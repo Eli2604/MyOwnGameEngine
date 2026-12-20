@@ -64,6 +64,9 @@
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
+   },
+   "gen": {
+    "kind": "climbFace"
    }
   }
  ],
@@ -1594,7 +1597,7 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 3,
  "kind": "thing",
  "motion": {
   "model": "rigid",
@@ -1710,5 +1713,120 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.882Z"
+ "savedAt": "2026-12-17T07:09:53.882Z",
+ "params": {
+  "kind": {
+   "value": "cliff",
+   "options": [
+    "cliff",
+    "slab",
+    "overhang",
+    "boulder"
+   ],
+   "label": "Kind (cliff, slab, overhang, boulder)"
+  },
+  "width": {
+   "value": 4,
+   "min": 1.5,
+   "max": 12,
+   "step": 0.5,
+   "label": "Width (m)"
+  },
+  "height": {
+   "value": 6,
+   "min": 2,
+   "max": 20,
+   "step": 0.5,
+   "label": "Height (m)"
+  },
+  "lean": {
+   "value": null,
+   "min": -60,
+   "max": 50,
+   "step": 1,
+   "label": "Lean (°; + overhangs; empty: the kind’s)"
+  },
+  "grade": {
+   "value": "medium",
+   "options": [
+    "easy",
+    "medium",
+    "hard"
+   ],
+   "label": "Grade (the holds: easy jugs … hard crimps and slopers)"
+  },
+  "depth": {
+   "value": null,
+   "min": 0.8,
+   "max": 20,
+   "step": 0.5,
+   "label": "Depth (m: how far back its top goes; empty: from its height)"
+  },
+  "spacing": {
+   "value": 0.38,
+   "min": 0.2,
+   "max": 0.8,
+   "step": 0.02,
+   "label": "Spacing of the holds (m)"
+  },
+  "seed": {
+   "value": 1,
+   "min": 1,
+   "max": 999,
+   "step": 1,
+   "label": "Variation"
+  },
+  "topRope": {
+   "value": "none",
+   "options": [
+    "none",
+    "top rope"
+   ],
+   "label": "A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)"
+  },
+  "relief": {
+   "value": "plain",
+   "options": [
+    "plain",
+    "natural"
+   ],
+   "label": "Rock (plain: a slab with holds in rows; natural: an arête, a corner with a crack, a roof or bulge, a ledge, holds as the rock’s own)"
+  },
+  "surface": {
+   "value": "rock",
+   "options": [
+    "rock",
+    "gym"
+   ],
+   "label": "Surface (rock; gym: a painted plywood wall, resin holds set as coloured routes, PLAN3 DR)"
+  },
+  "routes": {
+   "value": 3,
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "label": "Routes set on it (gym: each its own colour and grade)"
+  },
+  "volumes": {
+   "value": 0,
+   "min": 0,
+   "max": 8,
+   "step": 1,
+   "label": "Volumes bolted on (gym: plywood pyramids and triangles)"
+  },
+  "belay": {
+   "value": "none",
+   "options": [
+    "none",
+    "top rope",
+    "auto-belay",
+    "lead"
+   ],
+   "label": "Ropes (gym: a top rope and a belayer, an auto-belay, or lead with quickdraws)"
+  },
+  "topOut": {
+   "value": false,
+   "label": "A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)"
+  }
+ }
 }

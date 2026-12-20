@@ -36,7 +36,7 @@ import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SP
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../ai/archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS } from '../audio/voice.js';
-import { KINDS, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
+import { KINDS, UI_KINDS, uiKind, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
 import { SQUAD_TREE } from '../ai/squadSkills.js';
 import { MORALE_CAUSES } from '../ai/groupMorale.js';
 import { openOverlay, setOverlaySection } from '../ui/overlay.js';
@@ -484,11 +484,11 @@ export function mountGroupsPanel(root, o = {}) {
       const units = GROUP_KINDS[G.kind].cat === 'units';
       const A = agents();
       const kinds = [
-        ...(units ? KINDS : [...KINDS].reverse()).map((kind) => [`${KIND_LABELS[kind].replace(/ \(.*/, '')}s`, A.filter((a) => a.kind === kind && hit(`${a.name} ${describeAgent(a)}`)).map((a) => tile({ agent: a.name }, a.name, `${a.name} (${describeAgent(a)})`))]),
+        ...(units ? UI_KINDS : [...UI_KINDS].reverse()).map((kind) => [`${KIND_LABELS[kind].replace(/ \(.*/, '')}s`, A.filter((a) => uiKind(a.kind) === kind && hit(`${a.name} ${describeAgent(a)}`)).map((a) => tile({ agent: a.name }, a.name, `${a.name} (${describeAgent(a)})`))]),
         ...[['animal', 'Animal species'], ['dog', 'Wolves and dogs'], ['ape', 'Apes'], ['fish', 'Fish']].map(([as, title]) => [title, Object.entries(GROUP_SPECIES).filter(([k, S]) => S.as === as && hit(`${S.label} ${k}`)).map(([k, S]) => tile({ species: k }, S.label.replace(/ \(.*/, ''), S.label))]),
       ];
       // (a herd's species first; a squad's agents first)
-      if (!units) kinds.push(...kinds.splice(0, KINDS.length));
+      if (!units) kinds.push(...kinds.splice(0, UI_KINDS.length));
       for (const [title, tiles] of kinds) {
         if (!tiles.length) continue;
         const h = mk('h5', 'sub', `${title} `);

@@ -1,47 +1,55 @@
 import * as THREE from 'three';
-import { mat } from './materials.js';
+import { objectModel, wantObjectFile, drawsFrom } from './objectFiles.js';
 
 /**
  * Close combat drawn (PLAN3 ES; sim/closeCombat.js): the knives and pistols lying loose on the floor
  * (struck or kicked out of a hand, kicked away across it), and the weapon in a fighter's hand that
- * the close-combat code says he holds (m.ccHeld: a fight pair's man, the one who took it) and the
- * pistol in his holster (m.ccHolster). Loose ones redrawn only when they change (w.ccLoose.ver).
+ * the close-combat code says he holds (m.ccHeld) and the pistol in his holster (m.ccHolster).
+ *
+ * The weapons are the library's models (FEAT-200): kit/weapons/dagger (the fighting knife) and
+ * kit/weapons/pistol, drawn from their files in the grip's frame (the fist round the origin, the
+ * blade or the barrel out of it, up +y). The loose ones are redrawn only when they change
+ * (w.ccLoose.ver). What a man holds is his rig's (operator/rig.js setCloseCombatWeapon): the knife
+ * out of its sheath into his fist, the pistol in his fist, the sidearm in its holster, and the
+ * clips that go with them (knifeReady, stab, pistolHold).
  */
-const steel = () => mat('steel', { color: '#9aa0a6', rough: 0.3, metal: 0.9 });
-const dark = () => mat('gunmetal', { color: '#1d1f21', rough: 0.45, metal: 0.7 });
-const grip = () => mat('rubber', { color: '#151515', rough: 0.85 });
+export const CC_KNIFE = 'kit/weapons/dagger';
+export const CC_PISTOL = 'kit/weapons/pistol';
+drawsFrom(CC_KNIFE, CC_PISTOL);
 
-/** A knife, its blade along +y out of the grip (the frame of the rig's knife in the fist), its flat in z. */
-export function knifeMesh() {
+/** Where the fist closes on the pistol in its file's frame (the middle of the grip; the barrel along +x, up +y). */
+const PISTOL_GRIP = [0.05, 0.045, 0];
+
+/** A library object as a group in the grip's frame: at once where its file is read (node), else when its file comes. */
+function gripModel(id, place = null) {
   const g = new THREE.Group();
-  g.name = 'ccKnife';
-  const add = (geo, m, x, y, z = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.castShadow = true;
-    g.add(o);
-    return o;
+  const put = (M) => {
+    if (!M) return;
+    const inner = new THREE.Group();
+    inner.add(M.group);
+    place?.(inner);
+    inner.traverse((m) => {
+      if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
+    });
+    g.add(inner);
   };
-  add(new THREE.BoxGeometry(0.026, 0.16, 0.004), steel(), 0.002, 0.14);
-  add(new THREE.ConeGeometry(0.0135, 0.03, 4), steel(), 0.002, 0.235).scale.set(1, 1, 0.2);
-  add(new THREE.BoxGeometry(0.055, 0.008, 0.017), dark(), 0, 0.058);
-  add(new THREE.CylinderGeometry(0.0125, 0.0135, 0.11, 10), grip(), 0, 0);
+  const M = objectModel(id);
+  if (M) put(M);
+  else wantObjectFile(id).then(() => put(objectModel(id))).catch((e) => console.warn('close-combat model', id, e?.message ?? e));
   return g;
 }
-/** A pistol in the same frame: the grip along y in the fist, the slide and barrel forward along +x. */
-export function pistolMesh() {
-  const g = new THREE.Group();
+
+/** A knife in the grip's frame: the fist round the origin, the blade up +y out of the fist, an edge +x (kit/weapons/dagger). */
+export function knifeModel() {
+  const g = gripModel(CC_KNIFE);
+  g.name = 'ccKnife';
+  return g;
+}
+
+/** A pistol in the same frame: the fist round the grip at the origin, the slide and barrel along +x (kit/weapons/pistol). */
+export function pistolModel() {
+  const g = gripModel(CC_PISTOL, (inner) => inner.position.set(PISTOL_GRIP[0], PISTOL_GRIP[1], PISTOL_GRIP[2]));
   g.name = 'ccPistol';
-  const add = (geo, m, x, y, z = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.castShadow = true;
-    g.add(o);
-    return o;
-  };
-  add(new THREE.BoxGeometry(0.03, 0.11, 0.028), grip(), -0.008, 0).rotation.z = 0.25;
-  add(new THREE.BoxGeometry(0.19, 0.032, 0.026), dark(), 0.06, 0.07);
-  add(new THREE.BoxGeometry(0.05, 0.014, 0.02), dark(), 0.04, 0.045); // (the trigger guard)
   return g;
 }
 
@@ -70,13 +78,13 @@ export class CloseCombatRenderer {
       seen.add(it.id);
       let m = this.items.get(it.id);
       if (!m) {
-        m = it.kind === 'pistol' ? pistolMesh() : knifeMesh();
+        m = it.kind === 'pistol' ? pistolModel() : knifeModel();
         // (lying flat: its own z up; turned to its yaw about the vertical)
         m.rotation.order = 'YXZ';
         this.items.set(it.id, m);
         this.group.add(m);
       }
-      m.position.set(it.p[0], it.p[1] + (it.kind === 'pistol' ? 0.013 : 0.004), it.p[2]);
+      m.position.set(it.p[0], it.p[1] + (it.kind === 'pistol' ? 0.016 : 0.004), it.p[2]);
       m.rotation.set(-Math.PI / 2, it.yaw, 0);
     }
     for (const [id, m] of this.items)
@@ -93,41 +101,17 @@ export class CloseCombatRenderer {
 
 /**
  * The weapon a fighter holds as the close-combat code has it (e.ccHeld, e.ccHolster), on his figure
- * f (operator/rig.js OperatorFigure): the rig's own knife in his fist (holdKnife), a pistol in his
- * fist (in the knife's frame), the rig's sidearm pistol in its holster. Nothing for a man the code
- * does not hold a weapon for (undefined: the rig's own weapons, as the AI drives them).
+ * f (operator/rig.js OperatorFigure): its rig sets the weapon in his hand (the knife out of its
+ * sheath, the pistol from its library model) or in its holster, and the clips that go with it.
+ * Nothing for a man the code does not hold a weapon for (undefined: the rig's own weapons, as the
+ * AI drives them).
  */
 export function showHeld(f, e) {
   if (!f?.bones?.handR || (e.ccHeld === undefined && e.ccHolster === undefined)) return;
-  const key = `${e.dead ? '' : e.ccHeld ?? ''}|${!!e.ccHolster}`;
+  const held = e.dead ? null : e.ccHeld ?? null;
+  const holster = !!e.ccHolster;
+  const key = `${held ?? ''}|${holster}`;
   if (f.ccShown === key) return;
   f.ccShown = key;
-  const held = e.dead ? null : e.ccHeld;
-  // the knife: the rig's own, in his fist or (hidden) in its sheath
-  const k = f.parts?.knife;
-  if (k && !k.userData.pivot) {
-    if (held === 'knife') {
-      f.holdKnife?.(true);
-      k.visible = true;
-    } else if (k.parent === f.bones.handR) {
-      f.holdKnife?.(false);
-      k.visible = false;
-    }
-  }
-  // a pistol in his fist
-  if (held === 'pistol') {
-    if (!f.ccPistol) {
-      f.ccPistol = pistolMesh();
-      const T = f.A?.knifeHand;
-      if (T) {
-        f.ccPistol.position.copy(T.p);
-        f.ccPistol.quaternion.copy(T.q);
-      }
-    }
-    if (f.ccPistol.parent !== f.bones.handR) f.bones.handR.add(f.ccPistol);
-    f.ccPistol.visible = true;
-  } else if (f.ccPistol) f.ccPistol.visible = false;
-  // the one in his holster
-  if (e.ccHolster && f.setSidearm) f.setSidearm('pistol');
-  if (f.parts?.sidePistol && f.parts.sidePistol.parent === f.bones.hips) f.parts.sidePistol.visible = !!e.ccHolster;
+  f.setCloseCombatWeapon?.(held, holster);
 }

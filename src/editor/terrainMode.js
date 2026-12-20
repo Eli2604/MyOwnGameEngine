@@ -76,8 +76,11 @@ export const TOOLS = [
   ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
   ['dune', '🏜 Dunes', 'Paint the Dunes scene’s dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand)'],
+  ['lava', '🌋 Lava stream', 'Paint a stream of molten lava along a line: a channel dug to the depth, filled with lava, its bed and banks'],
+  ['snow', '❄ Snow field', 'A snow-covered area (brush): paints snow on the ground'],
+  ['avalanche', '❄ Avalanche slope', 'A snow-covered slope with an avalanche (lawine) potential'],
 ];
-const PREVIEW = { reef: 0xff7a8a, dune: 0xe0b060, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
+const PREVIEW = { reef: 0xff7a8a, dune: 0xe0b060, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
 
 /**
  * Where the camera goes to see a box of the world (cx, cz its centre, sx, sz its size, y its
@@ -210,6 +213,7 @@ export class TerrainMode {
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
     this.reef = { depth: 2.5, crest: 1.2, life: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's)
     this.dune = { ...DUNE_DEFAULTS }; // (the Dunes brush's own: its radius and falloff the brush's)
+    this.lava = { width: 4, depth: 0.8, flow: 8 };
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
     this.river = { width: 4, depth: 0.8, flow: 8, bank: 'mud', name: '', pick: 0 };
@@ -219,6 +223,7 @@ export class TerrainMode {
     this.stroke = null;
     this.drag = null;
     this.roadPts = [];
+    this.lavaPts = [];
     const v = ed.ctx.view;
     this.cv = v.renderer.domElement;
     // the view's overlay: the brush's ring, the stroke's preview, the road, the picked area's handles
@@ -302,6 +307,7 @@ export class TerrainMode {
     }
     this.stroke = this.drag = null;
     this.roadPts = [];
+    this.lavaPts = [];
     this.riverPts = [];
     this.routePts = [];
     this.panel.hidden = true;
@@ -535,10 +541,11 @@ export class TerrainMode {
     const q = this.terrainPoint(e, T);
     if (this.tool === 'areas') return this.areaDown(e, T, q);
     if (!q) return;
-    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') {
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
+      const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' ? (this.routePts ??= []) : (this.lavaPts ??= []);
       pts.push([r2(q[0]), r2(q[1])]);
       this.drawRoad(T);
-      const what = this.tool === 'road' ? 'Road' : this.tool === 'river' ? 'River' : 'Route';
+      const what = this.tool === 'road' ? 'Road' : this.tool === 'river' ? 'River' : this.tool === 'route' ? 'Route' : 'Lava stream';
       this.hint(`${what}: ${pts.length} point${pts.length > 1 ? 's' : ''} · Enter or double click lays it · Backspace: the last one away · Esc: drop it`);
       return;
     }
@@ -681,6 +688,7 @@ export class TerrainMode {
   layPolyline() {
     if (this.tool === 'river') return void this.layRiver();
     if (this.tool === 'route') return void this.layRoute();
+    if (this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') return void this.layLava();
     return void this.layRoad();
   }
   /** The road drawn: laid into the layer (one undo step). */
@@ -688,6 +696,7 @@ export class TerrainMode {
     const T = this.cur();
     const P = this.roadPts;
     this.roadPts = [];
+    this.lavaPts = [];
     if (!T || P.length < 2) return this.drawRoad(T);
     const ed = this.ed;
     const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
@@ -766,6 +775,24 @@ export class TerrainMode {
     if (!this.reground(old)) ed.rebuild();
     this.route.pick = Math.max(0, (D.routes?.length ?? 1) - 1);
     this.hint(`Route laid (${R.kind}): ${P.length} points, ${R.width} m wide, ${R.surface}.`);
+    this.refresh();
+  }
+  /** The lava stream drawn: a channel of molten lava carved into the layer (one undo step). */
+  layLava() {
+    const T = this.cur();
+    const P = this.lavaPts ?? [];
+    this.lavaPts = [];
+    if (!T || P.length < 2) return this.drawRoad(T);
+    const ed = this.ed;
+    const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
+    const D = layerFor(T.p);
+    const R = this.lava;
+    applyStroke(D, { tool: 'lava', points: P, width: R.width, depth: R.depth, flow: R.flow, base: T.p.base ?? 1 }, ground);
+    ed.snapshot();
+    const old = { ...T.ob.params };
+    T.ob.params.layer = encodeLayer(D);
+    if (!this.reground(old)) ed.rebuild();
+    this.hint(`Lava stream laid: ${P.length} points, ${R.width} m wide, depth ${R.depth} m.`);
     this.refresh();
   }
   /** Change a kept route's properties (saved at once; lay it again to reshape the strip). */
@@ -865,7 +892,12 @@ export class TerrainMode {
       g.setFromPoints([]);
       return;
     }
-    const r = this.tool === 'road' ? this.road.width / 2 : this.tool === 'river' ? this.river.width / 2 : this.tool === 'route' ? this.route.width / 2 : this.brush.radius;
+    let r = this.tool === 'road' ? this.road.width / 2 : this.tool === 'river' ? this.river.width / 2 : this.tool === 'route' ? this.route.width / 2 : this.brush.radius;
+    // (the brush paints at least a cell, so the ring shows the effective radius, not a smaller one)
+    if (this.tool !== 'road' && this.tool !== 'river' && this.tool !== 'route') {
+      const cell = layerFor(T.p).cell;
+      r = Math.max(r, cell * 0.5);
+    }
     const [cx, cz] = this.cursor;
     const pts = [];
     for (let k = 0; k <= 48; k++) {
@@ -970,8 +1002,8 @@ export class TerrainMode {
       if (T) this.drawRing(T);
       return;
     }
-    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route') {
-      const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : (this.routePts ??= []);
+    if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
+      const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' ? (this.routePts ??= []) : (this.lavaPts ??= []);
       if (e.code === 'Enter') return void (e.preventDefault(), this.layPolyline());
       if (e.code === 'Escape') return void ((pts.length = 0), this.drawRoad(this.cur()), this.hint(''));
       if (e.code === 'Backspace') return void (e.preventDefault(), pts.pop(), this.drawRoad(this.cur()));
@@ -984,6 +1016,7 @@ export class TerrainMode {
     if (this.tool === 'road' && t !== 'road') this.roadPts = [];
     if (this.tool === 'route' && t !== 'route') this.routePts = [];
     if (this.tool === 'river' && t !== 'river') { this.riverPts = []; this.drawFlow(this.cur()); }
+    if ((this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') && t !== this.tool) this.lavaPts = [];
     this.tool = t;
     this.refresh();
   }
@@ -1090,6 +1123,12 @@ export class TerrainMode {
       }
       box.append(sp);
       this.hint('Click the points of the river · Enter or double click lays it · Backspace: its last point · Esc: drop it · Arrows show flow direction and strength');
+    } else if (this.tool === 'lava') {
+      gui.add(this.lava, 'width', 0.5, 60, 0.1).name('Width (m)').onChange(redraw);
+      gui.add(this.lava, 'depth', 0.2, 6, 0.05).name('Depth (m)');
+      gui.add(this.lava, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)');
+      gui.add({ lay: () => this.layLava() }, 'lay').name('Lay the lava stream (Enter)');
+      this.hint('Click the points of the lava stream · Enter or double click lays it · Backspace: its last point · Esc: drop it');
     } else if (this.tool === 'route') {
       const R = this.route;
       gui.add(R, 'kind', ROUTE_KINDS).name('Kind').onChange((k) => { const dflt = ROUTE_DEFAULTS[k]; if (dflt) Object.assign(R, dflt); this.refresh(); });

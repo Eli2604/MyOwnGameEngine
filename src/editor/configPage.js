@@ -39,8 +39,28 @@ async function checkTrellis(server, allowRemote) {
   }
 }
 
+function resolvePane(ed, pane) {
+  if (pane) return pane;
+  if (ed?.assistant) return ed.assistant;
+  const KEY = 'fireEditor.assistant';
+  const loadSet = () => {
+    let s = {};
+    try { s = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { s = {}; }
+    const defaults = { base: OLLAMA_BASE, model: '', routerModel: '', taskModels: {}, port: 5245, token: '', confirm: false, autoApply: false, tools: 'smart', fallbacks: [], remote: { allow: false, base: '', model: '', key: '', label: '' } };
+    const out = { ...defaults, ...(s ?? {}) };
+    out.remote = { ...defaults.remote, ...((s ?? {}).remote ?? {}) };
+    out.fallbacks = Array.isArray(out.fallbacks) ? out.fallbacks : String(out.fallbacks ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    return out;
+  };
+  const S = loadSet();
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* (no storage) */ } };
+  const api = { confirmRemote: !!S.confirm };
+  return { ed, set: S, keep, base: null, model: null, routerModel: null, fallbacks: null, syncFromConfig() {}, bridgeLine: { textContent: 'Not connected.' }, bridge: { status: 'off', close() {}, connect() {} }, api };
+}
+
 /** Build the config page's content in body. Returns a refresh() function. */
-export function mountConfigPage(body, { ed, pane }) {
+export function mountConfigPage(body, { ed, pane } = {}) {
+  pane = resolvePane(ed, pane);
   const S = pane.set;
   const savePane = () => pane.keep?.();
   const refresh = [];
@@ -295,12 +315,14 @@ export function mountConfigPage(body, { ed, pane }) {
 }
 
 /** Open the one configuration page (over the editor). */
-export function openConfigPage({ ed, pane }) {
+export function openConfigPage({ ed, pane, host = null } = {}) {
+  pane = resolvePane(ed, pane);
   let mounted = null;
   const ov = openOverlay({
     title: 'AI assistant and helper tools configuration',
     subtitle: 'Ollama and its models, the online fallback, the MCP bridge, and the local helper servers (photo to 3D, floor plan, world map). Everything saves at once in this browser.',
     wide: true,
+    host,
     mount: (body) => {
       const wrap = el('div', { id: 'aiConfigPage', class: 'configPage' });
       body.append(wrap);

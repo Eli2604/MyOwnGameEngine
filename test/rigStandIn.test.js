@@ -41,8 +41,10 @@ test('its own skills: an animal its species’ instincts, a vehicle its crew’s
   const tank = skillRows({ kind: 'vehicle', vehicle: { type: 'tank' } });
   assert.deepEqual(tank.filter((r) => r.label.startsWith('Seat')).map((r) => r.value), ['Driver', 'Gunner', 'Commander', 'Loader']);
   assert.equal(skillRows({ kind: 'vehicle', vehicle: { type: 'motorcycle' } }).filter((r) => r.label.startsWith('Seat')).length, 1);
-  for (const k of ['dog', 'animal', 'vehicle']) assert.ok(sectionsFor(k).includes('skills') && sectionsFor(k).includes('anim'), k);
-  assert.ok(!sectionsFor('dog').includes('gear') && !sectionsFor('vehicle').includes('body'));
+  for (const k of ['dog', 'animal', 'vehicle', 'rigged', 'creature']) {
+    assert.deepEqual(sectionsFor(k), ['agent', 'looks', 'skills', 'gear', 'anim', 'hit'], k);
+    assert.ok(!sectionsFor(k).includes('body'), k);
+  }
 });
 
 test('the world’s dogs, animals and other vehicles open the Rig on their stand-in (not the human)', () => {

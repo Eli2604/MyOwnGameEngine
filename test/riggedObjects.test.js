@@ -256,7 +256,7 @@ test('in the Rig: a rigged octopus or ship opens on its own stand-in, with its m
   assert.deepEqual(ids, Object.keys(RF.RIG_CLIPS.octopus));
   for (const id of ids) assert.deepEqual(clipMotion(T.standIn, id), { anim: id, speed: 0 });
   assert.ok(skillRows(T.standIn).some((r) => r.label === 'IK chains' && r.value === '9'));
-  assert.deepEqual(sectionsFor('rigged'), ['anim', 'skills']);
+  assert.deepEqual(sectionsFor('rigged'), ['agent', 'looks', 'skills', 'gear', 'anim', 'hit']);
   assert.equal(rigListLabel(E), 'rigged as an octopus');
   const S = rigTargetForEntry({ id: 'f', name: 'Frigate', rig: RF.normalizeRig(SHIP.rig) });
   assert.equal(S.standIn.rigged.kind, 'pivots');

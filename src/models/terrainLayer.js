@@ -30,7 +30,7 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
  * blow-out, paths, marram grass, of a material, models/dunePaint.js; each kept in `dunes`).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche'];
 /** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
 export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
@@ -153,7 +153,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [] };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [], lavaStreams: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -166,23 +166,23 @@ export function decodeLayer(L) {
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune) };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune), lavaStreams: (L.lavaStreams ?? []).map((r, k) => normalizeLavaStream(r, k)) };
   cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}|${JSON.stringify(L.lavaStreams ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}) };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}), ...(D.lavaStreams?.length ? { lavaStreams: D.lavaStreams.map(copyLavaStream) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length);
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length && !D.lavaStreams?.length);
 }
 
 /**
@@ -192,14 +192,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune), lavaStreams: (old.lavaStreams ?? []).map(copyLavaStream) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes, lavaStreams: D.lavaStreams };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -395,6 +395,8 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'route') return applyRoute(D, s, ground);
   if (s.tool === 'reef') return applyReef(D, s, ground, water);
   if (s.tool === 'dune') return applyDunes(D, s, ground);
+  if (s.tool === 'lava' || s.tool === 'lavaStream' || s.tool === 'lavaRiver') return applyLavaStream(D, s, ground);
+  if (s.tool === 'snow' || s.tool === 'avalanche' || s.tool === 'snowAvalanche') { s.tool = 'paint'; s.surface = 'snow'; }
   const pts = s.points ?? [];
   if (!pts.length) return new Map();
   const cells = strokeCells(D, pts, s.radius ?? 2, s.falloff ?? 0.5);
@@ -457,6 +459,7 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'erase') {
     if (D.reefs?.length) recountReefs(D);
     if (D.dunes?.length) recountDunes(D);
+    if (D.lavaStreams?.length) recountLavaStreams(D);
   }
   return cells;
 }
@@ -753,6 +756,34 @@ export function applyReef(D, s, ground, water) {
 
 /* ---------------- dunes (models/dunePaint.js) ---------------- */
 const copyDune = (r) => ({ ...r, points: (r.points ?? []).map((P) => P.slice()), box: (r.box ?? [0, 0, 0, 0]).slice() });
+export function recountLavaStreams(D) {
+  const ids = new Set([D.surfaces.indexOf('lava') + 1].filter((j) => j > 0));
+  D.lavaStreams = (D.lavaStreams ?? []).filter((r) => {
+    const [x0, z0, x1, z1] = r.box ?? [0,0,0,0];
+    let n = 0;
+    const i0 = Math.max(0, Math.floor((x0 - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (ids.has(D.surf[i + D.nx * k])) n++;
+    r.area = Math.round(n * D.cell * D.cell);
+    return n > 0;
+  });
+}
+const copyLavaStream = (r) => ({ ...r, points: (r.points ?? []).map((P) => P.slice()), box: (r.box ?? [0, 0, 0, 0]).slice() });
+export function normalizeLavaStream(r = {}, k = 0) {
+  const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
+  const name = String(r.name ?? `Lava stream ${k + 1}`).trim().slice(0, 60) || `Lava stream ${k + 1}`;
+  return {
+    id: String(r.id ?? '').trim() || `lava-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
+    name,
+    points: pts,
+    width: clamp(r.width, RIVER_LIMITS.width, 4),
+    depth: clamp(r.depth, RIVER_LIMITS.depth, 0.8),
+    flow: clamp(r.flow, RIVER_LIMITS.flow, 8),
+    bank: 'basalt',
+    box: (r.box ?? [0, 0, 0, 0]).slice(),
+    area: r.area ?? 0,
+  };
+}
 /** Each dune stroke's area again (the cells in its box painted a dune material); those with none left dropped. */
 export function recountDunes(D) {
   const ids = new Set(DUNE_SURFACE_KEYS.map((n) => D.surfaces.indexOf(n) + 1).filter((j) => j > 0));
@@ -831,4 +862,53 @@ export function applyDunes(D, s, ground) {
   });
   recountDunes(D);
   return out;
+}
+
+/** A lava stream: a channel of molten lava along a polyline (like a river, but lava). Kept in D.lavaStreams. */
+export function applyLavaStream(D, s, ground) {
+  const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
+  const cells = new Map();
+  if (P.length < 2) return cells;
+  const half = Math.max(0.3, (s.width ?? 4) / 2);
+  const depth = clamp(s.depth, RIVER_LIMITS.depth, 0.8);
+  const base = Number.isFinite(+s.base) ? +s.base : 1;
+  const bank = Math.max(0, Math.min(2, s.bankWidth ?? 1));
+  const sid = surfaceId(D, 'lava');
+  const vid = vegId(D, BARE);
+  const lavaY = base + (D.water ?? -0.2);
+  const R = half + bank;
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+  const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+  const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+  for (let k = k0; k <= k1; k++)
+    for (let i = i0; i <= i1; i++) {
+      const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+      const { d } = polylineNearest(P, x, z);
+      if (d >= R) continue;
+      const c = i + D.nx * k;
+      (box[0] = Math.min(box[0], x - D.cell / 2)), (box[1] = Math.min(box[1], z - D.cell / 2)), (box[2] = Math.max(box[2], x + D.cell / 2)), (box[3] = Math.max(box[3], z + D.cell / 2));
+      if (d <= half) {
+        const t = depth * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (d / half) ** 2)));
+        const bed = lavaY - t;
+        D.dh[c] += (bed - ground(x, z)) * 0.9;
+        D.surf[c] = sid;
+        D.veg[c] = vid;
+        cells.set(c, 1);
+      } else {
+        const w = 1 - (d - half) / bank;
+        const ww = w * w * (3 - 2 * w);
+        D.dh[c] += Math.min(0, lavaY - 0.05 - ground(x, z)) * ww * 0.4;
+        if (ww > 0.4) D.veg[c] = vid;
+        cells.set(c, ww);
+      }
+    }
+  D.lavaStreams ??= [];
+  const id = s.id || `lava-${D.lavaStreams.length + 1}`;
+  const stream = normalizeLavaStream({ id, name: s.name ?? id ?? `Lava stream ${D.lavaStreams.length + 1}`, points: P, width: half * 2, depth, flow: s.flow ?? 8, box: box.map(r2v), area: 0 }, D.lavaStreams.length);
+  const at = D.lavaStreams.findIndex((r) => r.id === stream.id || (s.name && r.name === s.name));
+  if (at >= 0) D.lavaStreams[at] = stream;
+  else D.lavaStreams.push(stream);
+  return cells;
 }

@@ -1,0 +1,517 @@
+{
+ "id": "buildings/climb-gym-exterior",
+ "name": "Climbing gym exterior",
+ "tags": [
+  "building",
+  "climbgym",
+  "climbing",
+  "gym",
+  "exterior"
+ ],
+ "source": "designed",
+ "created": 1797790711049,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 222632
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Cladding",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:paintedSteel",
+    "kind": "paint",
+    "pbr": "paintedSteel",
+    "color": "#5c616b",
+    "draw": {
+     "scale": 0.6,
+     "color": [
+      0.36,
+      0.38,
+      0.42
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cladding 2",
+   "color": "#18191b",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "gunmetal",
+    "kind": "gunmetal",
+    "color": "#18191b",
+    "draw": {
+     "color": "#18191b",
+     "rough": 0.5,
+     "rain": 0
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass front",
+   "color": "#1c1a16",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "look": {
+    "name": "screen",
+    "kind": "screen",
+    "color": "#1c1a16",
+    "draw": {
+     "color": "#1c1a16",
+     "emissive": "#ffe2b0",
+     "emissiveIntensity": 0.55,
+     "rough": 0.1
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Sign",
+   "color": "#ebebeb",
+   "material": "ceramic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paper",
+    "kind": "paper",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#ffffff",
+     "emissive": "#ffffff",
+     "emissiveIntensity": 0.9,
+     "map": "own",
+     "emissiveMap": "own"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -22.200000762939453,
+   0,
+   -15.899999618530273
+  ],
+  "max": [
+   22.200000762939453,
+   14.399999618530273,
+   15.899999618530273
+  ],
+  "size": [
+   44.400001525878906,
+   14.399999630451202,
+   31.800000190734863
+  ],
+  "cell": 0.6937500238418579,
+  "origin": [
+   -22.200000762939453,
+   -0.08437544107437134,
+   -15.956250548362732
+  ],
+  "n": [
+   64,
+   21,
+   46
+  ],
+  "cells": "wQoBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AgIBPgICAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AAIBPgACAT4AAgE+AhMBLQITAQIDAQICAwECAgMBAgIDAQIBAwICAQMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQIBAwICAQMBAgIDEwECAwECAgMBAgIDAQICAwECAQMCAgEDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQICAwECAQMCAgEDAQICAxMBAgMBAgIDAQICAwECAgMBAgEDAgIBAwECAgMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBAgEDAgIBAwECAgMTAQYCAgMBAgIDAQIBAwICAQMBAgIDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQIBAwICAQMBAgIDEwECAwECAgMBAgIDAQICAwECAQMCAgEDAQICAwECAgMBAgIDAQICAwECAgMBAgIDAQICAwECAQMCAgEDAQICA8EHAZECAAcCuQoABwKoCAA=",
+  "count": 9674,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    14.4
+   ],
+   [
+    -0.99986,
+    -0.01666,
+    0,
+    22.05694
+   ],
+   [
+    0,
+    -0.01666,
+    -0.99986,
+    15.75781
+   ],
+   [
+    0.99986,
+    -0.01666,
+    0,
+    22.05694
+   ],
+   [
+    0,
+    -0.45668,
+    0.88963,
+    12.77512
+   ],
+   [
+    -0.99382,
+    -0.01104,
+    -0.11043,
+    23.66407
+   ],
+   [
+    -0.99995,
+    -0.0097,
+    0,
+    22.06314
+   ],
+   [
+    -1,
+    0,
+    0,
+    22.2
+   ],
+   [
+    0,
+    0,
+    -1,
+    15.9
+   ],
+   [
+    0,
+    -0.0097,
+    -0.99995,
+    15.76344
+   ],
+   [
+    0.04829,
+    -0.06323,
+    0.99683,
+    15.3798
+   ],
+   [
+    0.04994,
+    0,
+    0.99875,
+    15.59052
+   ],
+   [
+    0,
+    0.12317,
+    0.99239,
+    16.16322
+   ],
+   [
+    0,
+    0,
+    1,
+    15.9
+   ],
+   [
+    -0.99382,
+    -0.01104,
+    0.11043,
+    23.50947
+   ],
+   [
+    -0.12598,
+    -0.01118,
+    0.99197,
+    17.02376
+   ],
+   [
+    -0.11588,
+    0,
+    0.99326,
+    16.97487
+   ],
+   [
+    -0.11044,
+    -0.01104,
+    -0.99382,
+    18.09884
+   ],
+   [
+    1,
+    0,
+    0,
+    22.2
+   ],
+   [
+    0.99995,
+    -0.0097,
+    0,
+    22.06314
+   ],
+   [
+    0.99382,
+    -0.01104,
+    -0.11043,
+    23.66407
+   ],
+   [
+    0.01695,
+    -0.01017,
+    -0.9998,
+    16.13077
+   ],
+   [
+    0.05361,
+    -0.00937,
+    0.99852,
+    15.53739
+   ],
+   [
+    0.59432,
+    -0.01398,
+    0.8041,
+    24.65773
+   ],
+   [
+    0.99382,
+    -0.01104,
+    0.11043,
+    23.50947
+   ]
+  ],
+  "tris": 2678
+ },
+ "category": "Buildings",
+ "rev": 3,
+ "savedAt": "2026-12-20T18:28:09.485Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Cladding",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cladding 2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass front",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Sign",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-cladding",
+   "name": "Cladding",
+   "shape": "box",
+   "center": [
+    0,
+    7.2,
+    0.7
+   ],
+   "size": [
+    44.4,
+    14.4,
+    31.8
+   ],
+   "multiplier": 1,
+   "hp": 6000,
+   "effect": "none",
+   "linkedPart": "Cladding"
+  },
+  {
+   "id": "zone-glass-front",
+   "name": "Glass front",
+   "shape": "box",
+   "center": [
+    6,
+    2.45,
+    14.965
+   ],
+   "size": [
+    32,
+    4.3,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 3000,
+   "effect": "none",
+   "linkedPart": "Glass front"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-cladding",
+   "name": "Cladding",
+   "regions": [
+    0,
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass-front",
+   "name": "Glass front",
+   "regions": [
+    2
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sign",
+   "name": "Sign",
+   "regions": [
+    3
+   ],
+   "material": "ceramic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

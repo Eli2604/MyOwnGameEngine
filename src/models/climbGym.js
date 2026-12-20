@@ -29,6 +29,8 @@ export const GYM_NAME = 'BLOC & ROPE';
  * Its walls to climb, each a climbRock object (models/climbRock.js, surface 'gym'), in the building's
  * frame (bx across from its west wall, bz from its back wall; the face looking along +z, its foot at
  * y: on the mats). kind: 'boulder' | 'rope' | 'board' (the training area's system board).
+ * These settings are the ones the scene files keep (public/examples/scenes/portCity/portCity.scene.json,
+ * zone climbGym; climbGym.scene.json opens it): the gym's place and its walls are the scene's.
  */
 export const GYM_WALLS = [
   { id: 'slab', use: 'boulder', bx: 3.5, bz: 0.35, y: 0.35, p: { kind: 'slab', lean: -12, width: 4, height: 4.2, grade: 'easy', routes: 3, seed: 11 } },
@@ -124,12 +126,6 @@ export function gymLayout(p = {}) {
   };
 }
 
-/** A wall's place in the model's frame (its object's x, z, y). */
-export function wallAt(Wd, p = {}) {
-  const { W, D } = { ...GYM_SIZE, ...(p.width ? { W: p.width } : {}), ...(p.depth ? { D: p.depth } : {}) };
-  return { x: +(Wd.bx - W / 2).toFixed(3), z: +(Wd.bz - D / 2).toFixed(3), y: Wd.y };
-}
-
 export default {
   label: 'Climbing gym (a hall with bouldering and rope walls, a bar, its people coming and going)',
   params: {
@@ -213,42 +209,3 @@ export default {
     };
   },
 };
-
-/**
- * The gym's place (its inside, a place of its own: a child of the building in the city), with its
- * walls to climb. key: its zone's name; W, D: the building's size. The building's middle at
- * (sx/2, D/2 + 1.5) of the place; the street before its front, 6 m of it.
- */
-export function gymPlace(key = 'climbGym', { exitTo = '..' } = {}) {
-  const { W, D, H } = GYM_SIZE;
-  // (a 0.3 m grid: the hall's air and its walls; what is fine is drawn: the holds, the people)
-  const sx = W + 4.2, sz = D + 8.1, sy = H + 2.2;
-  const cx = sx / 2, cz = D / 2 + 1.5;
-  return {
-    type: 'place',
-    key,
-    name: `Climbing gym: ${GYM_NAME}`,
-    label: `Climbing gym (${GYM_NAME})`,
-    indoor: true,
-    exposure: 'indoor',
-    interior: true,
-    world: { size: [sx, sy, sz], h: 0.3, ground: 'concrete' },
-    // (its own air; its clock an October evening, its busiest hour: sim/climbGym.js busyAt)
-    weather: { ambient: 18, humidity: 0.42, day: 280, time: 18.6 },
-    // (from the lobby over the bouldering hall to the rope walls)
-    // (from the lobby, high, over the bouldering hall to its walls; walking in by the door)
-    view: { camera: [cx - 3.6, 4.6, cz + 8], target: [cx - 11, 2.0, cz - 13], walk: false },
-    walkStart: { p: [cx - 8, null, cz + 12.7], yaw: 0 },
-    prebuildNear: 40,
-    x: 0,
-    y: 0,
-    z: sz / 2 - cz, // (its middle before the building's: the street in it)
-    objects: [
-      { type: 'climbGym', params: { part: 'inside', exitTo }, x: cx, z: cz },
-      ...GYM_WALLS.map((Wd) => {
-        const a = wallAt(Wd);
-        return { type: 'climbRock', name: `Wall: ${Wd.id}`, params: { ...Wd.p, surface: 'gym', depth: 0.3 }, x: +(cx + a.x).toFixed(3), z: +(cz + a.z).toFixed(3), y: a.y };
-      }),
-    ],
-  };
-}

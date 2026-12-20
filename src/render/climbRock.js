@@ -1,24 +1,32 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { prefetchHolds } from '../models/climbHolds.js';
-import { rockSDF, sdfNormal } from '../models/climbRock.js';
+import { rockSDF, sdfNormal, rockSpec, CLIMB_ROCK_FILE } from '../models/climbRock.js';
 import { material } from './pbr.js';
 import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
 import { anchorOf } from '../ai/topRope.js';
 import { sagOfSlack, sagPoints } from '../sim/lines.js';
 import { lod } from './lod.js';
 import { mat } from './materials.js';
+import { objectModel, wantObjectFile, drawsFrom } from './objectFiles.js';
+import { defineGenerator, entryDefaults } from '../objects/procedural.js';
 
 /**
  * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
  * centimetres (surface nets over a grid sheared along the face, in a band in front of and
- * behind it), the rest of the rock (its back, sides, top) as a plain hull. The rock's voxels
- * are simulated but not drawn (`hidden`). Holds near a climber can be marked (chalk).
+ * behind it), the rest of the rock (its back, sides, top) as a plain hull; a gym's wall with its
+ * plywood face, resin holds in coloured routes and rope gear (render/climbGymWall.js).
+ *
+ * The drawing is a procedural region of the library object nature/rocks/climb-rock (its entry's part
+ * Rock has gen { kind: 'climbFace' }; objects/procedural.js): the file is the source of what a rock is,
+ * the placement's spec its parameters, and the region's generator (climbFaceGroup below) makes the
+ * rock's group or the gym's wall. This module draws each world.climbRocks record from that file.
  *
  *   const r = new ClimbRockRenderer(parent);
  *   r.update(world)            // every frame: builds a rock's mesh the first time it is seen
  *   r.chalk(rec, holds)        // mark these holds (local) on that rock; [] clears
  */
+drawsFrom(CLIMB_ROCK_FILE);
 
 /**
  * Surface nets over a grid of the SDF: the grid's points p(i, j, k) = at(i, j, k), the field
@@ -153,6 +161,33 @@ function hullGeometry(spec) {
 // (the material library's rock: the scanned set, triplanar on the rock's own frame)
 const ROCK_MAT = () => material('rock', { color: '#a39d92', scale: 0.6, space: 'object' });
 
+// ---- the climbing surfaces: the procedural region 'climbFace' of nature/rocks/climb-rock
+// (objects/procedural.js): the placement's params are the rock's spec (models/climbRock.js rockSpec);
+// with none, the entry's params make it. A gym's wall (surface 'gym') is render/climbGymWall.js's.
+let ROCK_M = null,
+  GYM_M = null;
+function specOf(ctx) {
+  const p = ctx.params ?? {};
+  if (typeof p.w === 'number' && typeof p.h === 'number' && Array.isArray(p.features) && Number.isFinite(p.lean)) return p;
+  return rockSpec({ ...entryDefaults(ctx.entry), ...p });
+}
+function climbFaceGroup(spec) {
+  if (spec.surface === 'gym') return gymWallGroup({ spec, origin: [0, 0, 0] }, (GYM_M ??= gymWallMaterials()));
+  const g = new THREE.Group();
+  ROCK_M ??= ROCK_MAT();
+  const m = rockFaceMesh(spec);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
+  geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
+  const face = new THREE.Mesh(geo, ROCK_M);
+  face.castShadow = face.receiveShadow = true;
+  g.add(face);
+  const hull = new THREE.Mesh(hullGeometry(spec), ROCK_M);
+  hull.castShadow = hull.receiveShadow = true;
+  g.add(hull);
+  return g;
+}
 const hashN = (i, j, k) => {
   let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -178,17 +213,18 @@ export function rockRelief(x, y, z) {
   return swell + knobs + bed;
 }
 
+defineGenerator('climbFace', (_gen, ctx) => climbFaceGroup(specOf(ctx)));
+
 export class ClimbRockRenderer {
   constructor(parent) {
     this.root = new THREE.Group();
     this.root.name = 'climbRocks';
     parent.add(this.root);
     this.made = new Map(); // rec → group
-    this.mat = ROCK_MAT();
     this.chalkMat = new THREE.MeshBasicMaterial({ color: '#f4f1e8' });
     this.chalkGeo = new THREE.SphereGeometry(0.012, 6, 4);
   }
-  /** Each rock's group: placed and turned as its object. */
+  /** Each rock's group: placed and turned as its object, drawn from the library object's procedural region. */
   groupOf(rec) {
     let g = this.made.get(rec);
     if (g) return g;
@@ -201,28 +237,20 @@ export class ClimbRockRenderer {
     g.matrixAutoUpdate = false;
     g.matrix.copy(M);
     g.matrixWorldNeedsUpdate = true;
-    // (a gym's wall: plywood, volumes and resin holds in their routes' colours: render/climbGymWall.js)
-    if (rec.spec.surface === 'gym') {
-      g.add(gymWallGroup(rec, (this.gymM ??= gymWallMaterials())));
-      g.userData.chalk = new THREE.Group();
-      g.add(g.userData.chalk);
-      this.root.add(g);
-      this.made.set(rec, g);
-      return g;
-    }
-    const m = rockFaceMesh(rec.spec);
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
-    geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
-    const face = new THREE.Mesh(geo, this.mat);
-    face.castShadow = face.receiveShadow = true;
-    g.add(face);
-    const hull = new THREE.Mesh(hullGeometry(rec.spec), this.mat);
-    hull.castShadow = hull.receiveShadow = true;
-    g.add(hull);
     g.userData.chalk = new THREE.Group();
     g.add(g.userData.chalk);
+    // (the face, its holds and its gear from the file's region, with this rock's spec; in a page the
+    // file arrives a moment after the prop)
+    const file = rec.object ?? CLIMB_ROCK_FILE;
+    const mount = () => {
+      if (g.userData.model) return true;
+      const F = objectModel(file, { params: rec.spec });
+      if (!F) return false;
+      g.userData.model = F;
+      g.add(F.group);
+      return true;
+    };
+    if (!mount()) wantObjectFile(file).then(mount).catch((e) => console.warn('climb rock file', file, e?.message ?? e));
     this.root.add(g);
     this.made.set(rec, g);
     return g;
@@ -238,7 +266,8 @@ export class ClimbRockRenderer {
         this.made.delete(rec);
       }
   }
-  /**
+
+/**
    * The top ropes (ai/topRope.js): from each tied-in climber's harness (his hips: an AI climber's
    * m.onRock.pose, yours rec.playerRope) up to the anchor over his lane and back down the face to
    * his belayer at its foot; an anchor bolt on the top over each lane of a roped rock.

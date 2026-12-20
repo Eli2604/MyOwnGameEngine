@@ -3,6 +3,7 @@ import { boardSeat, leaveSeat, seatWorld, rower, row, castOff, makeFast, boatAt,
 import { toWorld, floatOwns } from '../sim/buoyancy.js';
 import { MAT } from '../sim/materials.js';
 import { subBoardingNear } from '../sub/subWorld.js';
+import { KEYSETS, keysetLine } from './rideHud.js';
 
 /**
  * Rowing a boat yourself (a rowing boat afloat: models/rowBoat.js, sim/boats.js). Walk up to one
@@ -38,6 +39,7 @@ export class BoatRow {
     this.me = { player: true, name: 'you', mass: 85 };
     this.seat = boardSeat(f, this.me);
     this.look = [0, -0.15]; // yaw (from the bow), pitch
+    this.keyset = f.kind === 'sail' ? 'sail' : f.motor ? 'motor' : f.kind === 'canoe' ? 'canoe' : 'row';
     this.hud = document.createElement('div');
     this.hud.className = 'flightHud';
     Object.assign(this.hud.style, {
@@ -139,7 +141,7 @@ export class BoatRow {
     const M = f.motor, S = f.sailState;
     const mine = rower(f) === this.me;
     const what = M ? `motor ${underPower(f) ? `${Math.round(M.rpm)} rpm  throttle ${Math.round(M.throttle * 100)}%${M.cav > 0.3 ? '  CAVITATING' : ''}${M.racing ? '  RACING' : ''}` : M.why === 'drowned' || M.why === 'swamped' ? 'motor drowned' : 'motor off'}   ` : S ? `sail ${S.luff > 0.5 ? 'luffing' : S.fill > 0.4 ? 'drawing' : 'slack'}  sheet ${Math.round((1 - f.row.sheet) * 100)}%${f.row.autoTrim ? ' (trimmed)' : ''}  apparent wind ${S.U.toFixed(1)} m/s  heel ${Math.round((Math.abs(b.roll) * 180) / Math.PI)}°   ` : '';
-    const keys = !mine ? 'a passenger (someone else is at the ' + (M || S ? 'helm)' : f.kind === 'canoe' ? 'paddle)' : 'oars)') : S ? 'W/S sheet in / out  Q trim  A/D tiller' : M && underPower(f) ? 'W/S throttle  A/D tiller  R motor off' : M ? 'R start the motor  W/S row  A/D turn' : f.kind === 'canoe' ? 'W/S paddle  A/D turn' : 'W/S pull / back water   A/D port / starboard';
+    const keys = !mine ? 'a passenger (someone else is at the ' + (M || S ? 'helm)' : f.kind === 'canoe' ? 'paddle)' : 'oars)') : keysetLine(this.keyset = S ? 'sail' : M && underPower(f) ? 'motor' : M ? 'motorOff' : f.kind === 'canoe' ? 'canoe' : 'row');
     this.hud.textContent =
       `${(f.kind ?? 'row').toUpperCase()}  ${ahead >= 0 ? 'ahead' : 'astern'} ${Math.abs(ahead).toFixed(1)} m/s   heading ${Math.round((((-b.yaw * 180) / Math.PI) % 360 + 360) % 360)}°   ${st}\n${what}${what ? '\n' : ''}` +
       (mine ? keys + '   C ' + (f.mooring ? 'cast off' : 'make fast') : keys) +

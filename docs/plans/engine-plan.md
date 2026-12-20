@@ -12,7 +12,7 @@ is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, do
 **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two to three, L a week or more).
 **The priorities are first guesses** from the old list's wording and order, for the user to adjust.
 
-Counts: 25 items before 2026-12-16 — 21 open, 4 in progress; P1 3, P2 10, P3 12. (Since: ENG-13 partly done in GF; ENG-81 and ENG-90 partly done in GK; ENG-81 further and ENG-121, ENG-122 in progress in GL; ENG-120 … ENG-126 added by GF, all open: P1 2, P2 3, P3 2; ENG-130 … ENG-137 added 2026-12-16 (the ship on the engine): P1 5, P2 2, P3 1; ENG-130 … ENG-133 done and ENG-134 partly done in GN; ENG-127 added and done with FEAT-177's third pass; ENG-128 added and done in GR.)
+Counts: 52 items — 7 done, 4 in progress, 41 open; P1 5 done + 2 in progress + 5 partly done; P2 2 done + 2 in progress + 18 open; P3 18 open. (Recomputed 2026-12-19.)
 
 ## One engine
 

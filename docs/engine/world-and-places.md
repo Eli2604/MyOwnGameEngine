@@ -1290,8 +1290,11 @@ wall is not topped out (`topOut` off): at the top hold the climb returns `'topHo
 drops him to the mats or has him lowered off: ai/climbAI.js `lowerOff`). `belay`: 'top rope',
 'auto-belay' or 'lead' (each a rope over its routes: ai/topRope.js).
 
-**Drawn** ([render/climbGymWall.js](../../src/render/climbGymWall.js), from render/climbRock.js for a
-gym's wall; no SDF sampled — a 12.5 m wall would be millions of samples): the plywood face as a grid
+**Drawn** as a procedural region of the library object `nature/rocks/climb-rock` (part `object / Rock`
+has `gen: { kind: 'climbFace' }`; src/objects/procedural.js, render/objectFiles.js): render/climbRock.js
+registers the generator and draws the natural rock or, for surface 'gym', the wall from
+[render/climbGymWall.js](../../src/render/climbGymWall.js) (no SDF sampled — a 12.5 m wall would be
+millions of samples): the plywood face as a grid
 moved out by the volumes, each wall its paint, the volumes theirs, shoe rubber low down, the panels'
 seams and the T-nut grid in a texture; the holds as resin shapes by kind (one instanced mesh each) in
 their routes' colours, chalked on their tops (an instance attribute: more on the starts and the hard
@@ -1302,10 +1305,14 @@ the belayer's hands; a lead rope down through the quickdraws he has clipped; an 
 top ropes no one is on hanging down both strands.
 
 **The gym drawn** ([render/climbGym.js](../../src/render/climbGym.js) `ClimbGymDrawing`, a prop of the
-model): the hall, the mats, the rooms, the bar, the training area, the city beyond the glass, the lights;
-what moves: the drinks (made on the back counter, carried, on the tables, the empties on the tray), the
-people's gear (a chalk bag, a harness and its loops, near the camera), the chalk dust (motes puffed where
-a hand goes into a bag and off the climbers' hands, drifting down; more on the higher tiers).
+model): its geometry is library files, modeled once by scripts/makeClimbGymFile.mjs and drawn from them
+(render/objectFiles.js): `buildings/climb-gym-hall` (the hall, the mats, the rooms, the bar, the training
+area, the city beyond the glass, the LED high-bays, the menu board's and facades' canvas textures kept as
+PNGs) and `buildings/climb-gym-exterior` (the cladding, glass front and the lit sign, in the city). In code,
+the real lights and what moves: the drinks (made on the back counter, carried, on the tables, the empties
+on the tray), the people's gear (a chalk bag, a harness and its loops, near the camera), the chalk dust
+(motes puffed where a hand goes into a bag and off the climbers' hands, drifting down; more on the higher
+tiers).
 
 **Its life**: people-and-ai.md "The climbing gym's people". **Its sound**: the hall's chatter while it is
 busy (audio/sound.js, the feast's murmur), the thud of a body on the mats, the clip of a quickdraw, the

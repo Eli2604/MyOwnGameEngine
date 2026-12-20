@@ -38,6 +38,7 @@ function spots(H, shoulder) {
 }
 
 export function creatureHitZones(F, shoulder = 1) {
+  if (F?.kind === 'rigged') return riggedHitZones(F, shoulder);
   const H = ikHandles(F);
   const group = new THREE.Group();
   group.name = 'creatureHitZones';
@@ -79,6 +80,57 @@ export function creatureHitZones(F, shoulder = 1) {
       group.removeFromParent();
       geo.dispose();
       for (const m of new Set(balls.map((b) => b.material))) m.dispose();
+    },
+  };
+  api.update();
+  return api;
+}
+
+/** A rigged object's hit zones (an octopus's mantle, head and arms): balls on its bones and chains' tips. */
+function riggedHitZones(F, shoulder = 1) {
+  const b = F.b ?? {};
+  const defs = [];
+  if (b.head || b.mantle) defs.push({ k: 'head', label: b.head ? 'Head (brain)' : 'Mantle', mult: 2, color: '#ff5a5a', effect: 'drops it', at: b.head ?? b.mantle, r: 0.16 });
+  if (b.body || b.mantle) defs.push({ k: 'body', label: 'Body', mult: 1, color: '#ffcc33', effect: 'slows it; it bleeds', at: b.body ?? b.mantle, r: 0.3 });
+  (F.chains ?? []).forEach((c, i) => {
+    const at = c.end ?? c.chain?.at(-1);
+    if (at) defs.push({ k: c.id ?? `arm${i}`, label: c.label ?? `Arm ${i + 1}`, mult: 0.5, color: '#5ad1ff', effect: 'it limps: slower', at, r: 0.09 });
+  });
+  const group = new THREE.Group();
+  group.name = 'creatureHitZones';
+  const geo = new THREE.SphereGeometry(1, 18, 12);
+  const balls = [];
+  for (const d of defs) {
+    const mat = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false });
+    for (const a of Array.isArray(d.at) ? d.at : [d.at]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.renderOrder = 10;
+      m.scale.setScalar(d.r * shoulder);
+      m.userData = { zone: d, i: 0, at: a };
+      balls.push(m);
+      group.add(m);
+    }
+  }
+  const api = {
+    group,
+    zones: defs,
+    update() {
+      const p = new THREE.Vector3();
+      for (const m of balls) {
+        m.userData.at.getWorldPosition(p);
+        m.position.copy(group.parent ? group.parent.worldToLocal(p.clone()) : p);
+      }
+    },
+    pick(ray) {
+      return ray.intersectObjects(balls, false)[0]?.object.userData.zone ?? null;
+    },
+    light(k) {
+      for (const m of balls) m.material.opacity = k == null ? 0.32 : m.userData.zone.k === k ? 0.6 : 0.12;
+    },
+    dispose() {
+      group.removeFromParent();
+      geo.dispose();
+      for (const m of new Set(balls.map((x) => x.material))) m.dispose();
     },
   };
   api.update();

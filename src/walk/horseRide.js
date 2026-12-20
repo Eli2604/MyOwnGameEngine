@@ -3,6 +3,7 @@ import { knows } from '../ai/skills.js';
 import { loudNoise } from '../sim/animals.js';
 import { fireNear } from '../sim/fear.js';
 import { SPECIES } from '../models/animal.js';
+import { makeHud, keysetLine } from './rideHud.js';
 
 /**
  * Riding a horse yourself (PLAN3 Z; ai/riding.js, a saddled horse: models/animal.js tack). Walk up
@@ -28,15 +29,9 @@ export class HorseRide {
     this.gear = 0;
     this.prev = new Set();
     this.bob = 0;
+    this.keyset = 'horse';
     if (typeof document === 'undefined') return;
-    this.hud = document.createElement('div');
-    this.hud.className = 'flightHud';
-    Object.assign(this.hud.style, {
-      position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '8px 14px',
-      font: '13px/1.4 ui-monospace, monospace', color: '#f2e8d8', background: 'rgba(30,18,8,0.55)', border: '1px solid #864',
-      borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-    });
-    document.body.appendChild(this.hud);
+    this.hud = makeHud('horse');
     const unskilled = !knows(this.me, 'rideHorse');
     walk.say(`In the saddle – W/S a gait up / down, A/D the reins, E get down${unskilled ? ' – you have not learnt to ride: hold on' : ''}`, 5);
   }
@@ -106,7 +101,7 @@ export class HorseRide {
     }
     cam.updateMatrixWorld();
     this.me.p = a.p.slice();
-    if (this.hud) this.hud.textContent = `${HORSE_GEARS[this.gear].toUpperCase()}  ${v.toFixed(1)} m/s${a.ride?.spook && (this.sim.world.time ?? 0) < a.ride.spook.until ? '   SPOOKED!' : ''}\nW/S gait up / down   A/D reins   E get down   V view`;
+    if (this.hud) this.hud.textContent = `${HORSE_GEARS[this.gear].toUpperCase()}  ${v.toFixed(1)} m/s${a.ride?.spook && (this.sim.world.time ?? 0) < a.ride.spook.until ? '   SPOOKED!' : ''}\n` + keysetLine(this.keyset ?? 'horse');
   }
 
   eject() {

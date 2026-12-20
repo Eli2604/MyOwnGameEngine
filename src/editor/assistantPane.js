@@ -175,7 +175,7 @@ export class AssistantPane {
     });
     this.bridgeLine = el('div', { class: 'status' }, 'Not connected.');
     this.root.append(
-      el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('⚙ Config', 'All AI assistant and helper tools configuration (models, MCP bridge, photo to 3D, floor plan, world map)', () => this.openConfig()), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
+      el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
       el('div', { class: 'row' }, el('label', {}, 'Ollama'), this.base, btn('⟳', 'Look for Ollama and its models again', () => this.loadModels())),
       el('div', { class: 'row' }, el('label', {}, 'Model'), this.model),
       el('div', { class: 'row' }, el('label', {}, 'Router'), this.routerModel),

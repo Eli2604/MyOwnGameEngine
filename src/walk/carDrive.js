@@ -8,6 +8,7 @@ import { PlayerBoard } from './boardClip.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { carRot } from '../sim/carPhysics.js';
 import { driverEye, mirrorWorld, adjustMirror, foldMirrors, hasMirrors, MIRROR_AIM } from '../sim/carMirrors.js';
+import { makeHud, keysetLine } from './rideHud.js';
 
 /**
  * Driving a car yourself (one of the world's cars: sim/cars.js; the dynamics: sim/carPhysics.js).
@@ -55,14 +56,13 @@ export class CarDrive {
     c.player = true;
     c.drive = null;
     if (!c.running) startEngine(c);
-    this.hud = document.createElement('div');
-    this.hud.className = 'flightHud';
-    Object.assign(this.hud.style, {
-      position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '8px 14px',
-      font: '13px/1.4 ui-monospace, monospace', color: '#ffe9c8', background: 'rgba(28,14,0,0.55)', border: '1px solid #a76',
-      borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-    });
-    document.body.appendChild(this.hud);
+    this.keyset = CarDrive.keysetOf(c);
+    this.hud = makeHud('car');
+  }
+
+  /** The key set of this vehicle: a tank and a rocket truck are not driven as a car. */
+  static keysetOf(c) {
+    return c.td ? 'tank' : c.rl ? 'rocketTruck' : 'car';
   }
 
   /** The car whose door you are by (sim/cars.js carNear), or null. */
@@ -209,12 +209,21 @@ export class CarDrive {
       : hyb
       ? `charge ${Math.round(c.soc * 100)}%  fuel ${c.fuel.toFixed(1)} l  engine ${c.ice.on ? c.ice.mode : 'off'}`
       : `fuel ${c.fuel.toFixed(1)} l`;
+    // instruments and key set by the kind of vehicle: car / tank / rocket truck
+    let instruments;
+    if (c.td) {
+      const T = c.td, deg = (r) => Math.round((r * 180) / Math.PI);
+      instruments = `${c.label.toUpperCase()} TRACKED  ${String(kmh).padStart(3)} km/h   turret ${deg(T.turret)}°  gun ${deg(T.gunEl)}°  ${T.reload > 0 ? `loading ${T.reload.toFixed(1)} s` : 'gun ready'}  ammo ${(T.ammo ?? ['he']).join('/')}  fuel ${(c.fuel ?? 0).toFixed(0)} l`;
+    } else if (c.rl) {
+      const R = c.rl, deg = (r) => Math.round((r * 180) / Math.PI);
+      instruments = `${c.label.toUpperCase()} ${drive}  ${String(kmh).padStart(3)} km/h   ${gear.padEnd(3)}  ${String(Math.round(c.rpm)).padStart(5)} rpm ${bar}   pod ${deg(R.pod)}°  elev ${Math.round(R.el * 100)}%  rockets ${R.rockets}   ${energy}`;
+    } else {
+      instruments = `${c.label.toUpperCase()} ${drive}  ${String(kmh).padStart(3)} km/h   ${gear.padEnd(3)}  ${String(Math.round(c.rpm)).padStart(5)} rpm ${bar}   ${energy}`;
+    }
+    const keys = this.keyset === 'car' ? keysetLine('car', ...(hasMirrors(c) ? ['carMirrors'] : [])) : keysetLine(this.keyset);
     this.hud.textContent =
-      `${c.label.toUpperCase()} ${drive}  ${String(kmh).padStart(3)} km/h   ${gear.padEnd(3)}  ${String(Math.round(c.rpm)).padStart(5)} rpm ${bar}   ${energy}\n` +
-      `W/S on / brake (S at rest: reverse)  A/D steer  Space handbrake  H horn  R ${S.single ? 'power' : 'engine'}  E get out` +
-      (hasMirrors(c) ? '  V seat view  Z/X/C mirrors (IJKL adjust)  M fold' : '') +
-      (this.gateHint() ? `
-${this.gateHint()}` : '') +
+      `${instruments}\n` + keys +
+      (this.gateHint() ? `\n${this.gateHint()}` : '') +
       (warn.length ? `\n${warn.join('   ')}` : '');
   }
 

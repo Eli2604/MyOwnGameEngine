@@ -168,42 +168,6 @@ export const containerShip = {
 };
 
 /**
- * A straddle carrier (stacks 1 over 3): its legs either side of a row of boxes, on wheel bogies
- * along x (it drives along the rows), the frame on top, the cab high on a corner, the spreader
- * on its ropes (a box on it, or none). Its origin: the middle of its footprint.
- */
-export const straddleCarrier = {
-  label: 'Straddle carrier',
-  params: {
-    height: { value: 14, min: 6, max: 20, step: 0.5, label: 'Height (m)' },
-    load: { value: true, label: 'A container on the spreader' },
-    lift: { value: 0.3, min: 0, max: 1, step: 0.01, label: 'Spreader height (0 down … 1 up)' },
-    color: { value: '#d9a21b', color: true, label: 'Colour' },
-    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed' },
-  },
-  build(p, { rng }) {
-    const H = p.height;
-    const W = 2.15; // the legs either side of the box (z)
-    const Lx = 4.6;
-    const c = p.color;
-    const prims = [];
-    for (const z of [-W, W]) {
-      prims.push(box([-Lx - 0.6, 0, z - 0.4], [Lx + 0.6, 1.2, z + 0.4], '#2c2c2c'));
-      for (const x of [-Lx, Lx]) prims.push(box([x - 0.4, 1.2, z - 0.4], [x + 0.4, H - 1, z + 0.4], c));
-      prims.push(box([-Lx - 0.5, H - 1.6, z - 0.5], [Lx + 0.5, H, z + 0.5], c));
-    }
-    for (const x of [-Lx, Lx]) prims.push(box([x - 0.5, H - 1.4, -W], [x + 0.5, H, W], c));
-    prims.push(box([-2.5, H, -W], [1, H + 1.5, W], '#e6e7e8')); // engine house
-    prims.push(box([Lx - 1.6, H - 3.2, W - 0.6], [Lx + 0.6, H - 1, W + 1.4], '#23303a')); // cab
-    const ys = 0.5 + (H - 4.5) * p.lift;
-    prims.push(box([-FT40 / 2 + 0.3, ys + CH, -CW / 2], [FT40 / 2 - 0.3, ys + CH + 0.5, CW / 2], '#e0b52a'));
-    for (const x of [-3, 3]) prims.push({ shape: 'cylinder', a: [x, ys + CH + 0.5, 0], b: [x, H - 1.4, 0], r: 0.07, ...steel('#404040') });
-    if (p.load) prims.push(containerPrim(-FT40 / 2, ys, -CW / 2, FT40, pick(rng, LINE_COLOURS)));
-    return { prims };
-  },
-};
-
-/**
  * A train on the terminal's rail spur: a diesel locomotive and flat wagons (along x, from its
  * origin on), a 40 ft box or two 20 ft on each wagon (or none).
  */
@@ -404,4 +368,4 @@ export const terminalBuilding = {
   },
 };
 
-export const PORT_MODELS = { containerBlock, containerShip, straddleCarrier, railWagons, terminalGate, lightMast, crashBarrier, roadBridge, signGantry, terminalBuilding };
+export const PORT_MODELS = { containerBlock, containerShip, railWagons, terminalGate, lightMast, crashBarrier, roadBridge, signGantry, terminalBuilding };

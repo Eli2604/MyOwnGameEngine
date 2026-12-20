@@ -22,6 +22,8 @@
  * by where they are: on the arête, in the corner, under the roof, on the open face.
  */
 import { mulberry32 } from '../sim/rng.js';
+/** The library object whose procedural region (gen 'climbFace') draws a climbing rock or a gym's wall (render/climbRock.js; objects/procedural.js). */
+export const CLIMB_ROCK_FILE = 'nature/rocks/climb-rock';
 export const ROCK_KINDS = {
   cliff: { lean: 0, label: 'Cliff (vertical)' },
   slab: { lean: -40, label: 'Slab (leaning back)' },
@@ -60,9 +62,9 @@ export default {
     const b = rockBounds(spec);
     const gym = spec.surface === 'gym';
     return {
-      // (simulated as stone voxels, a gym's wall as plywood; drawn as its fine mesh: render/climbRock.js)
+      // (simulated as stone voxels, a gym's wall as plywood; drawn by the library object's procedural region, render/climbRock.js)
       prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: gym ? 'wood' : 'stone', anchored: true, hidden: true, color: gym ? [0.8, 0.78, 0.74] : [0.52, 0.5, 0.47], variation: 0.08 }],
-      climbRocks: [{ spec }],
+      climbRocks: [{ spec, object: CLIMB_ROCK_FILE }],
     };
   },
 };

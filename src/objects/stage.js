@@ -53,6 +53,11 @@ const CSS = `
 .objst .ed-props .row input[type=color]{width:28px;padding:0;height:22px}
 .objst .ed-props input,.objst .ed-props select{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:3px 5px;font:inherit;min-width:0}
 .objst .ed-props .grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.objst .ed-props .obj-part{display:grid;grid-template-columns:1fr;gap:5px;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px;margin:6px 0;background:rgba(255,255,255,.025)}
+.objst .ed-props .obj-part .partHead{display:flex;align-items:baseline;justify-content:space-between;gap:6px;color:var(--accent)}
+.objst .ed-props .obj-part .two{display:grid;grid-template-columns:1fr;gap:3px}
+.objst .ed-props .obj-force{border-top:1px solid rgba(255,255,255,.1);margin-top:3px;padding-top:5px}
+.objst .ed-props .obj-force button.big{margin:4px 0 0}
 .objst .ed-props button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:4px 8px;font:inherit;cursor:pointer;text-align:left}
 .objst .ed-props button.on{background:color-mix(in srgb,var(--accent) 25%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
 .objst .ed-props button.big{background:var(--accent);color:#1a1208;font-weight:600;width:100%;text-align:center;margin:6px 0}
@@ -129,6 +134,35 @@ export function mountObjects(root, opts = {}) {
   hitRoot.name = 'objectHitZones';
   holder.add(hitRoot);
   let hitMeshes = [];
+  // (the region picked in the outliner: its triangles drawn over the object in the accent colour)
+  let regionSelected = null, regionHi = null;
+  /** The region picked (null: none): its triangles as a see-through lit skin over the object. */
+  function highlightRegion(k) {
+    regionSelected = k ?? null;
+    if (regionHi) {
+      holder.remove(regionHi);
+      regionHi.geometry.dispose();
+      regionHi.material.dispose();
+      regionHi = null;
+    }
+    const m = panel?.doc?.()?.mesh;
+    if (regionSelected == null || !m || (panel?.explodeValue?.() ?? 0) > 0) return;
+    const P = [];
+    for (let t = 0; t < m.reg.length; t++) {
+      if (m.reg[t] !== regionSelected) continue;
+      for (let q = 0; q < 3; q++) {
+        const v = m.idx[t * 3 + q];
+        P.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]);
+      }
+    }
+    if (!P.length) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.computeVertexNormals();
+    regionHi = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    regionHi.renderOrder = 15;
+    holder.add(regionHi);
+  }
   const hitGizmo = new TransformControls(camera, renderer.domElement);
   hitGizmo.setSize(0.7);
   scene.add(hitGizmo.getHelper());
@@ -163,6 +197,11 @@ export function mountObjects(root, opts = {}) {
   mirrorRing.material = ring.material.clone();
   mirrorRing.material.opacity = 0.45;
   scene.add(mirrorRing);
+  // (where a force test acts, when it is a point on the object)
+  const forceMark = new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff6a2a, depthTest: false }));
+  forceMark.renderOrder = 25;
+  forceMark.visible = false;
+  holder.add(forceMark);
 
   let shown = false, raf = 0, panel = null, fitted = null;
   let lodMesh = null, lodKey = '';
@@ -416,7 +455,7 @@ export function mountObjects(root, opts = {}) {
       hitGizmo.getHelper().visible = false;
     }
   }
-  function testForce({ kind, id, direction = [1, 0, 0], strength = 100, region = null } = {}) {
+  function testForce({ kind, id, direction = [1, 0, 0], strength = 100, region = null, point = null, radius = 0.3 } = {}) {
     if (!view) return;
     const D = panel.doc();
     const m = D?.mesh;
@@ -436,20 +475,26 @@ export function mountObjects(root, opts = {}) {
       vertsByRegion.add(m.idx[t * 3 + 1]);
       vertsByRegion.add(m.idx[t * 3 + 2]);
     }
+    const R = Math.max(1e-4, +radius || 0.3);
     for (let k = 0; k < copy.pos.length; k += 3) {
-      let affected = false;
+      let w = 0;
       if (zone) {
         const p = [copy.pos[k], copy.pos[k + 1], copy.pos[k + 2]];
         const d = zone.size.map((v) => Math.max(1e-6, v));
-        affected = Math.abs(p[0] - zone.center[0]) / d[0] <= 0.5 &&
+        w = Math.abs(p[0] - zone.center[0]) / d[0] <= 0.5 &&
           Math.abs(p[1] - zone.center[1]) / d[1] <= 0.5 &&
-          Math.abs(p[2] - zone.center[2]) / d[2] <= 0.5;
-        if (!affected && linked) affected = vertsByRegion.has(k / 3);
+          Math.abs(p[2] - zone.center[2]) / d[2] <= 0.5 ? 1 : 0;
+        if (!w && linked) w = vertsByRegion.has(k / 3) ? 1 : 0;
+      } else if (point) {
+        // (around the picked point: strongest at it, fading to nothing at the radius)
+        const d = Math.hypot(copy.pos[k] - point[0], copy.pos[k + 1] - point[1], copy.pos[k + 2] - point[2]);
+        w = d <= R ? 1 - 0.7 * (d / R) : 0;
       } else if (region != null) {
-        affected = vertsByRegion.has(k / 3);
+        w = vertsByRegion.has(k / 3) ? 1 : 0;
       }
-      if (affected) copy.pos[k] += dir.x, copy.pos[k + 1] += dir.y, copy.pos[k + 2] += dir.z;
+      if (w > 0) copy.pos[k] += dir.x * w, copy.pos[k + 1] += dir.y * w, copy.pos[k + 2] += dir.z * w;
     }
+    if (forceMark && point) (forceMark.position.fromArray(point), (forceMark.visible = true));
     redraw({ ...D, mesh: copy }, 'dab');
     clearTimeout(testForce.t);
     testForce.t = setTimeout(() => redraw(D, 'mesh'), 650);
@@ -491,6 +536,7 @@ export function mountObjects(root, opts = {}) {
       view.geometry.computeVertexNormals();
       view.geometry.computeBoundingSphere();
       view.geometry.computeBoundingBox();
+      if (regionSelected != null) highlightRegion(regionSelected);
       return;
     }
     await loadTexture(m);
@@ -524,6 +570,7 @@ export function mountObjects(root, opts = {}) {
     }
   }
   function fit(D, B) {
+    if (regionSelected != null) highlightRegion(regionSelected);
     const key = `${D.entry?.id}:${B.size.map((v) => v.toFixed(2)).join(',')}`;
     if (fitted === key) return;
     fitted = key;
@@ -660,7 +707,14 @@ export function mountObjects(root, opts = {}) {
     panel.openObjectContextMenu?.(e.clientX, e.clientY);
   });
   canvas.addEventListener('pointerup', (e) => {
-    if (!hitMeshes.length || e.button !== 0) return;
+    if (e.button !== 0) return;
+    // (the force's point picked on the model: Physics › Push it)
+    if (panel?.forcePick?.()) {
+      const h = hitAt(e);
+      if (h) panel.setForcePoint(h.p);
+      return;
+    }
+    if (!hitMeshes.length) return;
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -705,6 +759,7 @@ export function mountObjects(root, opts = {}) {
   leftForTool(controls, canvas, (e) => {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
+    if (panel?.forcePick?.() && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
@@ -725,7 +780,7 @@ export function mountObjects(root, opts = {}) {
       syncHitZones(panel.doc().entry);
       opts.onHitZoneSelect?.(id);
     },
-    onRegionSelect: (k) => opts.onRegionSelect?.(k),
+    onRegionSelect: (k) => (highlightRegion(k), opts.onRegionSelect?.(k)),
     testForce,
     hitZoneTool: (mode) => {
       if (!hitZoneSelected) return;

@@ -45,6 +45,7 @@
  */
 import { LIVE } from '../render/quality.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from '../render/objectFiles.js';
+import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
@@ -1419,6 +1420,26 @@ function knifeDraw(t) {
   p.lPole = lerpA([1, -0.5, -0.25], K.lPole, sm01((t - 0.15) / 0.6));
   return p;
 }
+/**
+ * The pistol held on a man at arm's length (a weapon the close-combat code has him hold: ccHeld
+ * 'pistol', render/closeCombat.js; sim/closeCombat.js): right arm out, the muzzle on him, the left
+ * hand up guarding, light on his feet. The pistol hangs in the fist at knifeHand, so the knife's
+ * two axes turn it: kDir up, kEdge (the barrel) forward.
+ */
+function pistolHoldPose(p, f = 0) {
+  const b = sin(f);
+  p.hipsPos = [0, -0.08 - 0.006 * b, 0.03];
+  p.thighL = [-0.5, 0, 0.1]; p.shinL = [0.72, 0, 0]; p.footL = [-0.22, 0, 0];
+  p.thighR = [0.3, 0, -0.12]; p.shinR = [0.32, 0, 0]; p.footR = [-0.6, 0, 0];
+  p.spine = [0.08 + 0.01 * b, 0.12, 0]; p.chest = [0.02, 0.04, 0]; p.neck = [-0.04, 0, 0]; p.head = [-0.1, -0.1, 0];
+  fistsFree(p);
+  p.kW = 1; p.kDir = [0.02, 1, 0.02]; p.kEdge = [0.03, 0.03 + 0.012 * b, 1];
+  p.rT = [-0.09, 1.43 + 0.008 * b, 0.52];
+  p.rPole = [-1, -0.75, -0.25];
+  p.lT = [0.08, 1.46 + 0.008 * sin(f + 1), 0.32];
+  p.lPole = [1, -0.85, -0.25];
+  return p;
+}
 /** The lunge: chamber the knife back, step in off the front foot and drive it in at chest height, recover. */
 function stabPose(t) {
   const p = knifeStance(pose0());
@@ -2662,6 +2683,11 @@ const MELEE_LABELS = {
 };
 /** Unarmed (weapon 'fists'): what each clip becomes (the rest: the empty-handed versions). */
 const FIST_AS = { aim: 'guard', shoot: 'guard', crouchAim: 'guard', crouchShoot: 'guard', kneelAim: 'guard', kneelShoot: 'guard', knifeReady: 'guard', stab: 'jab', flame: 'guard', reload: 'guard', idle: 'guard', proneShoot: 'proneAim' };
+/** With a weapon the close-combat code has him hold (setCloseCombatWeapon): what each clip becomes. */
+const CC_AS = {
+  knife: { guard: 'knifeReady', idle: 'knifeReady', aim: 'knifeReady', stab: 'stab' },
+  pistol: { guard: 'pistolHold', idle: 'pistolHold', aim: 'pistolHold' },
+};
 
 /* ---------- gear: where each weapon is carried, dropping it, the pack off, picking things up ---------- */
 /**
@@ -3742,6 +3768,7 @@ const CLIPS = {
   drawKnife: [DRAW_T.knife, (t) => knifeDraw(t)],
   sheathKnife: [PUT_T, (t) => knifeDraw(DRAW_T.knife * (1 - t / PUT_T))],
   knifeReady: [2.0, (t, u) => knifeStance(pose0(), TAU * u)],
+  pistolHold: [2.0, (t, u) => pistolHoldPose(pose0(), TAU * u)],
   stab: [0.7, (t) => stabPose(t)],
   // the sword (a knight's, a samurai's): on guard, a cut, a thrust
   swordGuard: [2.0, (t, u) => swordStance(pose0(), TAU * u)],
@@ -3843,7 +3870,7 @@ export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
 export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
-  holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
+  holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', pistolHold: 'Pistol at gunpoint (one handed)', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', throwShuriken: 'Shuriken throw', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
   woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...CLOTH_LABELS, ...PEEK_TORCH_LABELS };
@@ -3857,7 +3884,7 @@ Object.assign(LABELS, RETREAT_LABELS);
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
 Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
@@ -4060,7 +4087,7 @@ function pistolReload(t) {
 }
 const RELOAD_AS = { shotgun: [SHOTGUN_RELOAD, shotgunReload], pistol: [PISTOL_RELOAD, pistolReload] };
 /** Clips a weapon's style leaves alone (they place the weapons themselves, or hold none). */
-const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, clothSlash: 1, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
+const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, clothSlash: 1, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
 Object.assign(NO_STYLE, RETREAT, ROPE_DRILL);
 /**
  * The pistol as a sidearm (a holster on the right thigh, ai/loadout.js sidearm 'pistol'): drawn
@@ -6028,6 +6055,9 @@ export class OperatorFigure {
    * the knife out or empty-handed after putting a weapon away (weapon 'knife' or 'none').
    */
   clipName(name) {
+    // a weapon the close-combat code has him hold (setCloseCombatWeapon): the knife's stance and stab, the pistol at gunpoint
+    const cc = this.ccHeld && CC_AS[this.ccHeld]?.[name];
+    if (cc) return cc;
     // a sword in his hands (setSword: a knight's, a samurai's): on guard, cuts, moving with it held at the ready
     if (this.weapon === 'fists' && this.sword && this.sword.userData.kind !== 'bow') {
       const n = SWORD_AS[name] ?? name;
@@ -6629,6 +6659,52 @@ export class OperatorFigure {
     this.bones['hand' + hand].add(g);
     this.sword = g;
     return this;
+  }
+  /**
+   * The weapon the close-combat code has him hold (render/closeCombat.js showHeld; sim/closeCombat.js):
+   * 'knife' (his own, out of its sheath into his right fist), 'pistol' (from its library model, in
+   * his right fist) or null; and whether a pistol sits in the holster on his right thigh (setSidearm).
+   * The clips follow (clipName: CC_AS): the knife's stance and stab, the pistol held at gunpoint.
+   */
+  setCloseCombatWeapon(held = null, holster = false) {
+    this.ccHeld = held === 'knife' || held === 'pistol' ? held : null;
+    this.ccHolster = !!holster;
+    // (the knife: the rig's own, in his fist or hidden in its sheath)
+    const k = this.parts?.knife;
+    if (k && !k.userData.pivot) {
+      if (this.ccHeld === 'knife') {
+        this.holdKnife(true);
+        k.visible = true;
+      } else if (k.parent === this.bones.handR) {
+        this.holdKnife(false);
+        k.visible = false;
+      }
+    }
+    // (a pistol in his fist)
+    this.holdPistol(this.ccHeld === 'pistol');
+    // (the one in his holster: his sidearm)
+    if (this.ccHolster) this.setSidearm('pistol');
+    const sp = this.parts?.sidePistol;
+    if (sp && sp.parent === this.bones.hips) sp.visible = this.ccHolster;
+    return this;
+  }
+  /** The close-combat pistol in his right fist (its library model, render/closeCombat.js pistolModel), or out of it. */
+  holdPistol(inHand) {
+    let g = this.ccPistol;
+    if (!inHand && !g) return;
+    if (!g) {
+      g = this.ccPistol = pistolModel();
+      g.visible = false;
+    }
+    if (inHand) {
+      if (g.parent !== this.bones.handR) {
+        this.bones.handR.add(g);
+        const T = this.A.knifeHand;
+        g.position.copy(T.p);
+        g.quaternion.copy(T.q);
+      }
+      g.visible = true;
+    } else g.visible = false;
   }
   /** The knife in the right hand, or in its sheath. */
   holdKnife(inHand) {
@@ -7293,7 +7369,7 @@ export class OperatorFigure {
       this.reequip(names);
     } else if (this.picking && this.shown !== this.picking.clip) this.picking = null;
     // the knife: in the hand from the moment he grips it until he lets go in the sheath
-    let inHand = this.weapon === 'knife';
+    let inHand = this.weapon === 'knife' || this.ccHeld === 'knife';
     if (a && this.shown === 'drawKnife') inHand = a.time >= KNIFE_T.grab;
     else if (a && this.shown === 'sheathKnife') inHand = a.time < KNIFE_T.release;
     this.holdKnife(inHand);

@@ -138,6 +138,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const k = String(id ?? '').trim();
       if (!k) return;
       const changed = k !== this.id;
+      if (changed) (this.stopForces(), (this.autoForcesFor = null));
       this.id = k;
       const it = this.curItem();
       if (kind && it.kind !== kind) it.kind = kind;
@@ -147,6 +148,15 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (changed) this.limping = false;
       // (its ragdoll as edited here, FEAT-203; else its file's)
       o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
+      // (an item that applies forces from its rig file, with no animations of its own, shows them once when opened: the kraken)
+      if (this.autoForcesFor !== this.id) {
+        const R = this.fileOf()?.rig;
+        const clips = Object.keys(this.forceDef().forces ?? {});
+        if (clips.length && !(R?.animations ?? []).length) {
+          this.autoForcesFor = this.id;
+          this.playForces(clips[0]);
+        }
+      }
       this.render();
     },
     toggle() {

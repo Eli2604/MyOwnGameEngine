@@ -34,7 +34,7 @@ import { normalizeGear, MAX_WORN, MAX_GARMENTS } from '../ai/agentKit.js';
 import { nearestPoint, pointLabel } from './attachPoints.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
-import { registerPane } from '../ui/panes.js';
+import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { mountVfxPanel } from './vfxPanel.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
@@ -118,7 +118,6 @@ import { setCueSink, cueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
 import { mountSoundtrack } from '../editor/soundtrackPanel.js';
 import GUI from 'lil-gui';
-import { routeToggleButton } from '../ui/routeToggle.js';
 import { mk } from '../ui/dom.js';
 import { lifeOf } from '../operator/faceAnim.js';
 import { libraryId } from '../objects/libraryIds.js';
@@ -376,7 +375,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
   </section>
 
   <section data-pane="hit" hidden>
-    <div class="row"><button data-id="tgZones" type="button" aria-pressed="false">Show hit areas</button><button data-id="tgFire2" type="button" aria-pressed="false">Damage on click</button></div>
+    <div class="row"><button data-id="tgFire2" type="button" aria-pressed="false">Damage on click</button></div>
     <label class="sl"><span>Zone</span><select data-id="zoneSel" style="grid-column:2/4"></select></label>
     <label class="sl"><span>Radius</span><input type="range" data-id="zR" min="0.03" max="0.35" step="0.005"><output data-id="zRo"></output></label>
     <label class="sl"><span>Length</span><input type="range" data-id="zL" min="0.5" max="1.8" step="0.01"><output data-id="zLo"></output></label>
@@ -396,6 +395,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
   </section>
 
   <section data-pane="gear" hidden>
+    <div data-id="gearPanel"></div>
     <div class="lab">Selected soldier's separate objects</div>
     <div class="grid">
       <button type="button" data-id="dropWpn" title="Whatever is in his hands (rifle, shotgun, pistol, machine gun, carbine, knife, the flame gun's wand): he is bare-handed after">Drop weapon</button>
@@ -606,8 +606,6 @@ export function mountRig(root, opts = {}) {
     if (opts.toolbar) {
       FPS.className = 'rig-fps';
       opts.toolbar.append(FPS);
-      // (the climbers' planned routes in the world's view: one setting with the editor's, ui/routeToggle.js)
-      opts.toolbar.append(routeToggleButton());
     }
     var strip = document.createElement('div');
     strip.className = 'rig-strip';
@@ -1718,7 +1716,7 @@ export function mountRig(root, opts = {}) {
   // eslint-disable-next-line no-var
   var agentOpts = null;
   agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
-    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills') },
+    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills'), gear: $('gearPanel') },
     host: root,
     selected: () => selected,
     // an agent of the library onto the figure, whole (the picker: editor/editor.js rigMenu)
@@ -1825,6 +1823,42 @@ export function mountRig(root, opts = {}) {
       });
     },
   }));
+  // the anatomy view (x-ray, echo): the top bar's View menu (not the properties panel)
+  registerViewOptions('rig', () => [
+    {
+      title: 'Show',
+      items: [
+        {
+          key: 'hitAreas',
+          label: 'Hit areas',
+          hint: 'the hit zones drawn on the figures',
+          on: zonesByHand,
+          select: () => {
+            zonesByHand = !zonesByHand;
+            showHitZones();
+          },
+        },
+      ],
+    },
+    {
+      title: 'Anatomy',
+      items: [
+        ['off', 'Skin', 'The figure as it is'],
+        ['xray', '🦴 X-ray', 'His bones, through him (what a round or a blade meets)'],
+        ['echo', '🫀 Echo', 'His vessels and organs, through him'],
+      ].map(([key, label, hint]) => ({
+        key,
+        label,
+        hint,
+        on: anatomyMode === key,
+        select: () => {
+          anatomyMode = key;
+          for (const s of soldiers) s.fig.showAnatomy(key);
+          viewOptionsChanged('rig');
+        },
+      })),
+    },
+  ]);
   /**
    * A dog's or an animal's agent groomed (the Looks section's ✂ Groom…): on a stand-in of its kind on
    * the stage (rig/groomPanel.js openCreatureGroom), its groom saved with the agent.
@@ -1872,8 +1906,12 @@ export function mountRig(root, opts = {}) {
     const host = $('standInZones');
     if (!host) return;
     host.replaceChildren();
-    // (a creature of a renderer of its own: its hit zones its renderer's, not a four-legged one's)
-    if (!standInAgent || standInAgent.kind === 'vehicle' || standInAgent.kind === 'creature') return;
+    if (!standInAgent) return;
+    // (a creature of a renderer of its own or a vehicle: its hit zones are in the Rig workbench's Hit zones section)
+    if (standInAgent.kind === 'vehicle' || standInAgent.kind === 'creature') {
+      host.append(mk('div', 'lab', 'Its hit zones'), mk('p', 'hint', 'Its hit zones are the workbench’s: open 🧩 Rig workbench, then Hit zones.'));
+      return;
+    }
     host.append(mk('div', 'lab', 'Its hit zones'));
     const list = mk('div', 'list zones');
     for (const z of standInZones?.zones ?? []) {
@@ -2045,6 +2083,17 @@ export function mountRig(root, opts = {}) {
     an.replaceChildren();
     sk.replaceChildren();
     if (!Ag) return;
+    // (a rigged object or a creature of its own is no library agent: its Agent and Looks panes say what it is)
+    if (Ag.kind === 'rigged' || Ag.kind === 'creature') {
+      const ap = $('agentPanel'), lp = $('looksPanel');
+      for (const [host, title, text] of [
+        [ap, 'Agent', Ag.kind === 'rigged' ? `An object of the 📦 Objects library (${Ag.entry ?? 'its entry'}), shown on its own rigged figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.` : `A creature of its renderer (${Ag.creature?.type ?? 'creature'}), shown on its own figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.`],
+        [lp, 'Looks', Ag.kind === 'rigged' ? 'Its look is its 📦 Objects model and materials; edit them in 📦 Objects.' : 'Its look is its renderer’s; edit its clips and hit zones in the Rig sections.'],
+      ]) {
+        if (!host) continue;
+        host.replaceChildren(mk('div', 'lab', title), mk('p', 'hint', text));
+      }
+    }
     const row = mk('div', 'siRow');
     const now = mk('b', '', '');
     const pp = mk('button', '', '');
@@ -2274,7 +2323,8 @@ export function mountRig(root, opts = {}) {
     // the overlays of the section left hidden, this one's shown again (ui/overlay.js)
     setOverlaySection('rig', t);
     // the Hit zones section: the zones drawn on him (over his body: x-ray), the one picked lit; off again after
-    zonesBySection = t === 'hit' || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle';
+    // (a soldier's hit areas are a View option; the other kinds' own zones show in their hit sections)
+    zonesBySection = (t === 'hit' && !(kind === 'human' || kind === 'squad')) || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle';
     showHitZones();
     setStandInZones(t === 'hit');
     edRefresh();
@@ -2285,7 +2335,9 @@ export function mountRig(root, opts = {}) {
     const on = zonesBySection || zonesByHand;
     // (over the body, the one picked lit: operator/rig.js showZones)
     showZones(on, +($('zoneSel')?.value ?? -1));
-    $('tgZones')?.setAttribute('aria-pressed', String(on));
+    // (a stand-in's own hit areas: the View option's, or the Hit zones section's)
+    if (standInFor && standIn) setStandInZones(on || root.dataset.section === 'hit');
+    viewOptionsChanged('rig');
     for (const [r, id] of [[dragonRig, 'tgDZones'], [phoenixRig, 'tgPZones'], [heliRig, 'tgHZones'], [vehicleRig, 'tgVZones']]) {
       if (!r) continue;
       const want = zonesBySection || $(id)?.getAttribute('aria-pressed') === 'true';
@@ -2352,7 +2404,8 @@ export function mountRig(root, opts = {}) {
       animsOv = openAnimsOverlay({ name: standInName ?? 'its stand-in' }, {
         agent: () => standInAgent,
         play: (id) => (standIn?.play(id), standInPaint?.(), edRefresh()),
-        subtitle: 'Its own clips, as its kind has them; a card plays it on it (on the spot), ▶ / ⏸ in the Clips section',
+        newClip: () => openKeys(),
+        subtitle: 'Its own clips, as its kind has them; a card plays it on it (on the spot), ▶ / ⏸ in the Clips section; + New animation opens 🦴 Keys to make one',
         ...docked(() => (animsOv = null)),
       });
       return animsOv;
@@ -3483,7 +3536,6 @@ export function mountRig(root, opts = {}) {
     fireMode = v;
     f1.setAttribute('aria-pressed', String(v));
   });
-  tg('tgZones', (v) => ((zonesByHand = v), showHitZones()));
   tg('tgPull', (v) => {
     pullOn = v;
     for (const e of soldiers) e.fig.cloth?.setPull(v);
@@ -4417,7 +4469,16 @@ export function mountRig(root, opts = {}) {
   function seedZones(id) {
     const D = defaultZones(id);
     if (D.length) return D;
-    return getEntry(id)?.hitZones ?? getEntry(libraryId(id))?.hitZones ?? [];
+    const E = getEntry(id) ?? getEntry(libraryId(id));
+    const hit = E?.hitZones ?? [];
+    if (hit.length) return hit;
+    // (a rigged object: a body zone from its rig's size, once)
+    const rg = E?.rig?.kind === 'octopus' || E?.rig?.kind === 'pivots' ? E.rig : null;
+    if (rg) {
+      const h = rg.height ?? 1, w = rg.width ?? h, l = rg.length ?? h;
+      return [{ id: 'body', name: 'Body', shape: 'sphere', center: [0, h * 0.45, 0], size: [w * 0.6, h * 0.5, l * 0.6], multiplier: 1, hp: 200, effect: 'bleed', amount: 1, linkedPart: 'body' }];
+    }
+    return [];
   }
   /** The user's zones of the item: in force in the simulation's tables, kept on its 📦 entry, drawn. */
   function zonesInForce(id, zones) {
@@ -4460,7 +4521,8 @@ export function mountRig(root, opts = {}) {
         return void syncStandIn(S);
       }
       const lib = agentUI?.library() ?? [];
-      const like = lib.find((a) => a.kind === S.kind && (S.name ? a.name === S.name : false)) ?? lib.find((a) => a.kind === S.kind && (S.kind === 'dog' ? a.dog?.breed === S.dog.breed : S.kind === 'animal' ? a.animal?.species === S.animal.species : a.vehicle?.type === S.vehicle.type));
+      const same = (a) => a.kind === S.kind || (S.kind === 'animal' && a.kind === 'dog');
+      const like = lib.find((a) => same(a) && (S.name ? a.name === S.name : false)) ?? lib.find((a) => same(a) && (S.kind === 'dog' ? a.dog?.breed === S.dog.breed : S.kind === 'animal' ? a.animal?.species === S.animal.species : a.vehicle?.type === S.vehicle.type));
       if (like && !S.entry && !S.pick) return void agentUI.select(like.name);
       showSections(S.kind);
       if (S.entry) objSel.value = `obj:${S.entry}`;
@@ -4621,7 +4683,7 @@ export function mountRig(root, opts = {}) {
     if (qs.get('weapon')) for (const e of soldiers) e.fig.switchWeapon(qs.get('weapon'));
     // ?play=stab&at=2.2: a clip later on (after a switch), for stills with ?t=
     if (qs.get('play')) LATER.push({ at: +(qs.get('at') ?? 2), fn: () => soldiers.forEach((e) => e.play(qs.get('play'))) });
-    if (qs.get('zones') === '1') $('tgZones').click();
+    if (qs.get('zones') === '1') ((zonesByHand = true), showHitZones());
     // ?ev=rollLeft|rollRight|rollForward|diveProne (a roll, over and over)
     if (qs.get('ev') && EVADE_ACTS[qs.get('ev')]) for (const e of soldiers) e.play(qs.get('ev'));
     // ?cas=woundedDown|dragCasualty|firstAid|coverFire

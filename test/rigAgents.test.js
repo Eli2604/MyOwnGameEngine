@@ -4,7 +4,7 @@ import { installFakeDom } from './fakeDom.js';
 import { presetTree, closeTree, knows, NODES } from '../src/ai/skills.js';
 import { BODY_PRESETS } from '../src/sim/body.js';
 import {
-  AGENT_PRESETS, KINDS, normalizeAgent, ensureLibrary, loadLibrary, saveLibrary, agentMenu, newAgent, duplicateAgent, renameAgent, deleteAgent, templatesFor,
+  AGENT_PRESETS, UI_KINDS, normalizeAgent, ensureLibrary, loadLibrary, saveLibrary, agentMenu, newAgent, duplicateAgent, renameAgent, deleteAgent, templatesFor,
   addNodeClip, removeNodeClip, nodeClipsOf, mergedNodeClips, loadKindClips, saveKindClips, agentToMan, outfitFor, loadRigAgent,
 } from '../src/ai/agents.js';
 import { clipAllowed } from '../src/editor/animations.js';
@@ -53,16 +53,16 @@ test('the presets: humans who are not all one soldier (each his own tree, gear, 
   assert.ok(new Set(seven.map((a) => JSON.stringify(a.skills))).size === 7, 'each its own skill tree');
 });
 
-test('the Rig picker: the library seeded once with the presets, listed by kind (humans, dogs, animals, vehicles)', () => {
+test('the Rig picker: the library seeded once with the presets, listed by kind (humans, animals, vehicles; a dog is an animal)', () => {
   const S = memory();
   const lib = ensureLibrary(S);
   assert.equal(lib.length, AGENT_PRESETS.length);
   const menu = agentMenu(lib);
-  assert.deepEqual(menu.map((g) => g.label), ['Humans', 'Dogs', 'Animals', 'Vehicles']);
-  assert.deepEqual(menu.map((g) => g.kind), KINDS);
+  assert.deepEqual(menu.map((g) => g.label), ['Humans', 'Animals', 'Vehicles']);
+  assert.deepEqual(menu.map((g) => g.kind), UI_KINDS);
   assert.ok(menu[0].agents.map((a) => a.name).join() .includes('Foot soldier,Sniper,Knight'));
   assert.ok(menu[0].agents.every((a) => a.kind === 'human'));
-  assert.deepEqual(menu[1].agents.map((a) => a.name), ['Rex']);
+  assert.deepEqual(menu[1].agents.map((a) => a.name), ['Rex', 'Alley cat']);
   // one of the user's own is kept; a preset he deleted is not put back
   deleteAgent(lib, 'Knight');
   newAgent(lib, { name: 'Grenadier', kind: 'human', from: 'p:Foot soldier' });

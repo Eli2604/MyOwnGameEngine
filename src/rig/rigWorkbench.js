@@ -53,8 +53,8 @@ import { normalizeZones } from '../models/hitZones.js';
 /* ------------------------------------------------------------------ view (FEAT-173) */
 
 export const VIEW_PARTS = ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod'];
-/** The parts off until asked for (FEAT-202: the forces on it and its level of detail). */
-export const VIEW_OFF = ['forces', 'lod'];
+/** The parts off until asked for (FEAT-202: its hit zones, the forces on it and its level of detail). */
+export const VIEW_OFF = ['zones', 'forces', 'lod'];
 export function normalizeView(v = {}) {
   const o = {};
   for (const k of VIEW_PARTS) o[k] = VIEW_OFF.includes(k) ? v?.[k] === true : v?.[k] !== false;

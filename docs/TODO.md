@@ -12,9 +12,8 @@ What is still open lives in three plans (split from this file on 2026-12-11, PLA
 
 **How items are named and prioritised.** Each item has a stable ID (`AAA-n`, `ENG-n`, `FEAT-n`) that does not change
 when items move or are done; its old number here is kept in brackets ("FEAT-2 (was TODO 51)"; the list before the
-split is in git at 9f1b188c). Each has a status (open, in progress, or done with its PLAN3 phase), a priority (P1 next,
-P2 soon, P3 later — first guesses, for the user to adjust) and a size (S a day's agent run, M two to three, L a week or
-more). When an item is done, mark it done with its phase in its plan and record the work in [PLAN3](plans/PLAN3.md);
+split is in git at 9f1b188c). Each has a status (open, in progress, or done with its PLAN3 phase), a priority (P0 critical, P1 next,
+P2 soon, P3 later) and a size (S a day's agent run, M two to three, L a week or more). When an item is done, mark it done with its phase in its plan and record the work in [PLAN3](plans/PLAN3.md);
 drop it from the plan at the next tidy-up.
 
 The leftovers after the work just finished (2026-12-19): [the leftover work plan](plans/leftover-plan.md).

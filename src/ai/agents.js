@@ -70,7 +70,11 @@ export function outfitFor(archetypeOutfit, looks) {
   return o;
 }
 export const KINDS = ['human', 'dog', 'animal', 'vehicle'];
-export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, big cat, bird, snake, ...)', vehicle: 'Vehicle (car, SUV, tank, motorbike)' };
+/** The kinds the Rig's pickers offer: a dog is an animal of a dog breed. */
+export const UI_KINDS = ['human', 'animal', 'vehicle'];
+/** The kind as the UI groups it (a dog under Animal). */
+export const uiKind = (kind) => (kind === 'dog' ? 'animal' : kind);
+export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (dog breeds, cat, big cat, bird, snake, ...)', vehicle: 'Vehicle (car, SUV, tank, motorbike)' };
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
@@ -127,12 +131,13 @@ export function normalizeAgent(a = {}) {
   o.sculpt = o.kind === 'human' && SCULPTS[a.sculpt] ? a.sculpt : null;
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
   if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, markings: 'none', tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
+  else o.dog = null;
   if (o.kind === 'animal') {
     const sp = SPECIES[a.animal?.species] ? a.animal.species : 'cat';
     o.animal = { size: 1, hunts: false, markings: 'none', ...(a.animal ?? {}), species: sp };
     // (its coat one of its species': else its own)
     if (!SPECIES[sp].coats.includes(o.animal.coat)) o.animal.coat = 'auto';
-  }
+  } else o.animal = null;
   // (its groom, sim/groom.js: a man's hair, beard, brows and body hair in his looks; a dog's or an animal's
   // coat with it; only what differs from the style's or the breed's base; none: the base)
   if (o.kind === 'human') {
@@ -158,6 +163,13 @@ export function normalizeAgent(a = {}) {
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
     else delete o.looks.face;
+  }
+  // (an animal's kit: its cloth and bags, ai/agentKit.js; kept compact)
+  if (o.kind !== 'human' && o.kit?.gear !== undefined) {
+    const G = normalizeGear(o.kit.gear);
+    o.kit = { ...o.kit };
+    if (G) o.kit.gear = G;
+    else delete o.kit.gear;
   }
   if (o.dog) o.dog.groom = normalizeGroom(o.dog.groom, 'dog');
   if (o.animal) o.animal.groom = normalizeGroom(o.animal.groom, 'animal');
@@ -399,7 +411,7 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
 /* ================= the library as the Rig's picker uses it (editor/editor.js rigMenu, rig/agentPanel.js) ================= */
 
 /** The kinds' headings in the picker. */
-export const KIND_GROUPS = { human: 'Humans', dog: 'Dogs', animal: 'Animals', vehicle: 'Vehicles' };
+export const KIND_GROUPS = { human: 'Humans', dog: 'Animals', animal: 'Animals', vehicle: 'Vehicles' };
 const SEEDED = 'fireSim.agents.seeded';
 /**
  * The library, seeded the first time with the presets (AGENT_PRESETS: those missing by name are
@@ -426,7 +438,7 @@ export function ensureLibrary(storage = globalThis.localStorage) {
 }
 /** The library by kind, as the picker lists it: [{ kind, label, agents }] (kinds with none left out). */
 export function agentMenu(lib) {
-  return KINDS.map((kind) => ({ kind, label: KIND_GROUPS[kind], agents: lib.filter((a) => a.kind === kind) })).filter((g) => g.agents.length);
+  return UI_KINDS.map((kind) => ({ kind, label: KIND_GROUPS[kind], agents: lib.filter((a) => uiKind(a.kind) === kind) })).filter((g) => g.agents.length);
 }
 /** A name not yet in the library: base, else "base 2", "base 3"... */
 export function uniqueName(lib, base) {
@@ -436,13 +448,17 @@ export function uniqueName(lib, base) {
 }
 /** What a new agent can start from: blank, the presets of its kind, the library's. → [[key, label]] ('p:Name' a preset, 'l:Name' the library's, '' blank). */
 export function templatesFor(lib, kind) {
-  return [['', 'Blank'], ...AGENT_PRESETS.filter((a) => a.kind === kind).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...lib.filter((a) => a.kind === kind).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+  // (a dog is an animal: the animal templates hold the dog breeds too)
+  const same = (a) => a.kind === kind || (kind === 'animal' && a.kind === 'dog');
+  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
 }
 /** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
 export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}) {
   const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
-  const base = src && src.kind === kind ? JSON.parse(JSON.stringify(src)) : { kind };
-  const a = normalizeAgent({ ...base, kind, name: uniqueName(lib, name || src?.name || KIND_LABELS[kind].replace(/ \(.*/, '')) });
+  const keep = src && (src.kind === kind || (kind === 'animal' && src.kind === 'dog'));
+  const base = keep ? JSON.parse(JSON.stringify(src)) : { kind };
+  const made = base.kind ?? kind;
+  const a = normalizeAgent({ ...base, kind: made, name: uniqueName(lib, name || src?.name || KIND_LABELS[made].replace(/ \(.*/, '')) });
   lib.push(a);
   return a;
 }

@@ -124,7 +124,7 @@ export const GROUPS = [
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (models/port.js, models/portCoast.js: the Port city's file)
-  ['Port & highway', ['containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
+  ['Port & highway', ['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
   // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
@@ -353,8 +353,10 @@ export class Editor {
     // 🤖 Assistant (PLAN3 FM): a local model (Ollama) or an MCP client asked about what is
     // marked here, acting through the editor's commands (editor/assistantPane.js), beside ? Help
     const ai = el('button', { class: 'assistantBtn', title: 'The AI assistant: ask a local model (Ollama) or an MCP client (Claude Code…) about what is selected; its changes previewed, applied with undo', onclick: () => this.openAssistant() }, '🤖 Assistant');
-    T.helpBtn?.before?.(ai);
+    const cfg = el('button', { class: 'assistantBtn', title: 'Configuration: Ollama, the MCP bridge and the local helper servers (photo to 3D, floor plan, world map, lip sync)', onclick: () => this.openConfig() }, '⚙ Config');
+    T.helpBtn?.before?.(cfg, ai);
     this.assistantBtn = ai;
+    this.configBtn = cfg;
     // Esc closes the picker (before anything else takes the key)
     window.addEventListener?.('keydown', (e) => {
       if ((e.code === 'Escape' || e.key === 'Escape') && !this.menu.hidden) {
@@ -392,6 +394,16 @@ export class Editor {
     this.assistant.toggle(show);
     this.assistantBtn?.classList.toggle('on', this.assistant.shown);
     return this.assistant;
+  }
+
+  /** The configuration page (editor/configPage.js), opened in the main editor area. */
+  async openConfig() {
+    if (!this.assistant) {
+      const { AssistantPane } = await import('./assistantPane.js');
+      this.assistant ??= new AssistantPane(this);
+    }
+    const { openConfigPage } = await import('./configPage.js');
+    return openConfigPage({ ed: this, pane: this.assistant });
   }
 
   /** The editor gone (the page torn down, main.js): its timers and its panels' stopped. */

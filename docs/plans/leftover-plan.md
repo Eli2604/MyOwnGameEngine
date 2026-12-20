@@ -9,27 +9,29 @@ Status key: `[ ]` open · `[~]` in progress · `[x]` done.
 
 ## 1. Failing and flaky tests (first)
 
-Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
+Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost); krakenPrey arms passed this run; buoyancy, seaDrawn, seaLife passed.
 
-- [ ] `test/heliTreeFall.test.js` — the rocket test: a branch snapped on his way down (0).
+- [ ] `test/heliTreeFall.test.js` — the rocket test: still failing (0 branches snapped). Story decision open (PLAN3 HJ).
       Cause: known since HJ (PLAN3 HJ says so): the helicopter hovers at 20 m over an 11 m oak, so the man starts
       about 10 m above the crown and his fall misses every limb by more than his 0.65 m reach (closest 1.32 m).
       The story's choice (where he falls, the tree, what a hard landing breaks) is open; the blades' assertion is
       the second open point.
-- [ ] `test/buoyancy.test.js` — the islet's red and blue boats: "to the lake island: keel 0.027 m under the sea".
+- [x] `test/buoyancy.test.js` — passed on the 2026-12-19 run.
       Observed: its mooring has a floor only 0.10 m under the water (`bottom` 2.48, water 2.58), so the hull sits
       almost on the bed; the draft is 0.027 m against a 0.03 m lower bound. Needs the mooring's depth or the scene's
       sea bed settled, not a wider bound.
-- [ ] `test/seaDrawn.test.js` (2) — the drawn sea under the launches: -0.65 m against the weather's 0.05 m; a launch heels to 91° at 12 m/s.
+- [x] `test/seaDrawn.test.js` (2) — passed on the 2026-12-19 run.
       Cause: the test dates from 2026-11-20 (3bdbb692), before the shore waves (CX/DL, 2026-12-01). `heightAt` now blends
       the shore wave in water shallower than 0.15 L0 (~16 m; the scene's sea bed is 7-9.6 m deep), so it no longer equals
       the open-sea `waveHeight`; the motor launch heels to 91° at 12.6 s when it reaches the shoaling surf. Decide whether
       the test or the launch's route is to change.
-- [ ] `test/seaLife.test.js` — the school-scatter test (flaky; passed on the 2026-12-19 run).
-- [ ] `test/krakenPrey.test.js` — flaky: arms kept out of masts, yards, shrouds and each other (1.12 m in her rig, bound 1.0 m).
-- [ ] `test/lines.test.js` — flaky (passed on the 2026-12-19 run).
+- [x] `test/seaLife.test.js` — passed on the 2026-12-19 run.
+- [~] `test/krakenPrey.test.js` — flaky: passed this run, failed earlier; arms margin 1.12 m vs 1.0 m bound.
+- [ ] `test/lines.test.js` — cost test flaky: 1.9 ms vs 1.5 ms budget; sometimes passes.
 
 ## 2. FEAT-200 — objects and models to files
+
+- [x] Per-model extraction plan: `docs/plans/model-extraction.md` (logic held, where it fits in rigging/group/tools/engine, order, blockers). First model extracted 2026-12-20: the climbing gym's hall and exterior as library files (`buildings/climb-gym-hall`, `buildings/climb-gym-exterior`; `scripts/makeClimbGymFile.mjs --check`); `render/climbGym.js` draws them from the files and keeps only the lights, drinks, gear and chalk dust.
 
 - [~] Port, rowing boat, catacombs and furniture pieces as files. (Started 2026-12-19: scoped only; no code changed yet. `node scripts/codeObjects.mjs --check` still passes: 57 match the code, 720 are files. Each of the four needs work the current file form does not cover yet; notes below.)
       - **Port** (`src/models/port.js`, 408 lines): 10 models left, each its own parametric builder with a seed and layout maths — `containerBlock` (bays, rows, tiers, fill, twenty, rowGap, bayGap, reefer, seed), `containerShip`, `crashBarrier`, `lightMast`, `railWagons`, `roadBridge`, `shipStowage`, `signGantry`, `straddleCarrier`, `terminalBuilding`, `terminalGate`. Drawn/placed by `render/terminal.js` and the port scenes; two baked recipes (`container-20`, `container-40`) in `src/objects/bakedModels.js`. Needs: a maker per kind, its pieces stored once and laid by `src/rig/rigLayout.js` (`=expr`, `when`, scale), seeded variation turned into parameters or layout, voxels from the pieces' meshes (`models/meshVoxels.js`), the terminal to draw the files, then the builders deleted. Spec: separate the seed-free geometry from the per-seed choices first; the container block and the gantry crane are the two with the most layout maths.
@@ -50,7 +52,7 @@ Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
       in code: furniture and loose props (chair, couch, fence, brazier, candle, candelabra, window, clothesline,
       woodPile, crate, sideTable, gasCylinder, metalBar, torch, deadWood, boulder, rope, spiderWeb, spikeStrip,
       trainingDummy, rangeTarget, gunRest, alarm, floodLight, phoenixPerch, wall, furniture, livingRoom); street and
-      place models (castle, hallway, cryptChapel, greatHall, castleCourt, cenote, climbGym, fairground, droneCamp,
+      place models (castle, hallway, cryptChapel, greatHall, castleCourt, cenote, fairground, droneCamp,
       riverCamp, militaryBase, solarPark, waterWorks, surveillance, spaceship, islandFall, campIsland); vehicles and
       ships (car, tank, motorcycle, rocketTruck, frigate, shipSection, navalLauncher, seaColossus, clothWorks,
       catapult); the four big ones above (port, rowBoat, catacombs, furniturePieces). The scan objects and the files'
@@ -91,7 +93,10 @@ Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
 
 ## 3. Decisions recorded
 
-- [x] Trees, plants and the climbing rock stay procedural (user's decision, 2026-12-19).
+- [x] Trees, plants and the climbing rock stay procedural (user's decision, 2026-12-19). The climbing
+      rock and its gym walls are a generated region of the library object `nature/rocks/climb-rock`
+      (part `object / Rock`, `gen: { kind: 'climbFace' }`, src/objects/procedural.js; 2026-12-20), not
+      coded geometry in a renderer; the gym is placed by the scene files.
 - [x] Behaviour of furniture, catacombs and boats goes through the rig (user's decision, 2026-12-19): a portal that
       moves a man, a seat that holds him, a heater that burns while lit, are rig events (triggers and actions), not model
       code. A locked gate is part story script (the key check cue) and part rig (the gate's opening animation). Missing:
@@ -128,8 +133,7 @@ Checked 2026-12-19: 5 fail in one run; seaLife's scatter passed.
       HH did the engine pieces — R1 `tuning`, R2 the rig index, R3 `layout`; the domains' tables and layouts are still in
       code, and R4 (richer events) and R5 (munitions) are not started. Status in features-plan.md set to in progress,
       citing HH.)
-- [ ] P0 in progress: FEAT-197, FEAT-201, FEAT-202, FEAT-203 (vehicles and boats left),
-      FEAT-204, FEAT-207 (remaining parts), FEAT-170, 171, 175, 176, 179.
-- [ ] P1: FEAT-165, 166, 169, 143, 152.
+- [~] P0: 14 in progress, 7 done, none open. See features-plan.md for the list.
+- [~] P1: 5 open (FEAT-1, 166, 169, 143, 152); 2 in progress (FEAT-165, 207); 9 done.
 - [ ] P3 parked: FEAT-209 (church fire and torches at a coarse voxel size), FEAT-210 (Fantasy world's load time: 34–187 s, needs a breakdown).
 - [ ] P2/P3 long tail (about 35 items, P2 listed in the features plan).

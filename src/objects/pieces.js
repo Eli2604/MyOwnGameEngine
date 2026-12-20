@@ -372,7 +372,7 @@ export function meshOfPiece(mesh, piece) {
  */
 export function explodedMesh(mesh, pieces, amount = 0) {
   const nt = (mesh.idx.length / 3) | 0;
-  if (!(amount > 0)) return mesh;
+  if (!(amount > 0) || !pieces?.length) return mesh;
   // (the object's bounds)
   let mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < mesh.pos.length; i += 3) for (let k = 0; k < 3; k++) (mn[k] = Math.min(mn[k], mesh.pos[i + k])), (mx[k] = Math.max(mx[k], mesh.pos[i + k]));
@@ -403,6 +403,9 @@ export function explodedMesh(mesh, pieces, amount = 0) {
   const reg = new Uint8Array(nt);
   const uv = mesh.uv ? new Float32Array(nv * 2) : null;
   const col = mesh.col ? new Float32Array(nv * 3) : null;
+  // (its normals, per drawn vertex too: the old ones are shorter than the split vertices, and the
+  // faces past them were drawn black or not at all)
+  const nrm = mesh.nrm ? new Float32Array(nv * 3) : null;
   for (let t = 0; t < nt; t++) {
     const o = off[owner[t]];
     reg[t] = mesh.reg[t];
@@ -413,9 +416,13 @@ export function explodedMesh(mesh, pieces, amount = 0) {
       for (let k = 0; k < 3; k++) pos[j * 3 + k] = mesh.pos[v * 3 + k] + o[k];
       if (uv) uv[j * 2] = mesh.uv[v * 2], (uv[j * 2 + 1] = mesh.uv[v * 2 + 1]);
       if (col) col[j * 3] = mesh.col[v * 3], (col[j * 3 + 1] = mesh.col[v * 3 + 1]), (col[j * 3 + 2] = mesh.col[v * 3 + 2]);
+      if (nrm) nrm[j * 3] = mesh.nrm[v * 3], (nrm[j * 3 + 1] = mesh.nrm[v * 3 + 1]), (nrm[j * 3 + 2] = mesh.nrm[v * 3 + 2]);
     }
   }
-  return { ...mesh, pos, idx, reg, regions: mesh.regions, uv, col };
+  const out = { ...mesh, pos, idx, reg, regions: mesh.regions, uv, col, src: null };
+  if (nrm) out.nrm = nrm;
+  else delete out.nrm;
+  return out;
 }
 
 export { ROLE_DEFAULTS, roleOfName };

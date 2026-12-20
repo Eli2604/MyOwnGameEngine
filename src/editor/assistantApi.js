@@ -929,6 +929,32 @@ AssistantApi.prototype.plans = {
     const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
     return { summary: `Dunes ${r} m across${pts.length > 1 ? `, ${r2(len)} m along the rows` : ''} on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells, ${rows} rows, ${surface}${a.marram === 0 ? ', no marram' : ', marram grass'}`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xe0b060 }, select: node };
   },
+  async placeLavaStream(a, T) {
+    const { node, k } = this.terrainIn(T.scene, a.id);
+    const p = resolveParams(MODELS.terrain, node.params);
+    const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
+    const r = Math.max(2, Math.min(60, a.radius ?? 10));
+    const len = a.length ?? 2 * r;
+    let pts;
+    if (a.x != null && a.z != null) {
+      const [cx, cz] = this.toTerrain(node, a.x, a.z);
+      pts = [[cx, cz]];
+    } else {
+      pts = [[0, 0]];
+    }
+    const half = Math.max(0, len / 2 - r);
+    if (half > 0 && pts.length === 1) {
+      const [cx, cz] = pts[0];
+      pts = [[cx - half, cz], [cx + half, cz]];
+    }
+    const width = a.width ?? 4;
+    const depth = a.depth ?? 0.8;
+    const done = await this.strokeOn(node, { tool: 'lava', points: pts.map(([x, z]) => [r2(x), r2(z)]), radius: r, falloff: 0.6, width, depth, flow: a.flow ?? 8, seed: (Math.round((pts[0]?.[0] ?? 0) * 7 + (pts[0]?.[1] ?? 0) * 13) % 997) + 1 });
+    const R = rotationMatrix(node.rotation ?? 0, 0, 0);
+    const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
+    return { summary: `A lava stream ${width} m wide, ${r2(len)} m long on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff4020 }, select: node };
+  },
+  async placeLava(a, T) { return this.placeLavaStream(a, T); },
   async placeForest(a, T) {
     const kind = FORESTS.includes(a.forest) ? a.forest : 'broadleaf';
     const r = a.radius ?? 10;

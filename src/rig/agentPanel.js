@@ -1,4 +1,4 @@
-import { LOOKS, LOOK_GROUPS, MARKINGS, KINDS, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor } from '../ai/agents.js';
+import { LOOKS, LOOK_GROUPS, MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -41,13 +41,13 @@ import { fail } from '../ui/dialogs.js';
 export function mountAgentPanel(el, o) {
   const storage = o.storage ?? globalThis.localStorage;
   const lib = ensureLibrary(storage);
-  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el };
+  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el };
   const split = !!o.panes;
   let current = null; // (its name in the library)
   let A = normalizeAgent({ name: 'Soldier' });
   let bound = null; // (the man it is on: only his changes are saved to it)
   let bodyUI = null;
-  let kitUI = null; // (the Agent tab's kit section: rig/agentKitPanel.js)
+  let kitUIs = []; // (the kit sections: rig/agentKitPanel.js; gear in Gear & loadout, skin and limbs in Looks)
   let pending = null;
   /** The library's copy of the agent edited here as last read or written (reload: an edit made elsewhere told apart). */
   let seen = null;
@@ -176,7 +176,7 @@ export function mountAgentPanel(el, o) {
       o.onAgent?.(A);
     });
     el.append(field('Name', name));
-    el.append(field('Kind', sel(KINDS.map((k) => [k, KIND_LABELS[k]]), A.kind, (v) => ((A = normalizeAgent({ ...A, kind: v })), touch(), draw(), o.onAgent?.(A)))));
+    el.append(field('Kind', sel(UI_KINDS.map((k) => [k, KIND_LABELS[k]]), uiKind(A.kind), (v) => ((A = normalizeAgent({ ...A, kind: v })), touch(), draw(), o.onAgent?.(A)))));
     const notes = document.createElement('textarea');
     notes.value = A.notes ?? '';
     notes.rows = 3;
@@ -205,33 +205,11 @@ export function mountAgentPanel(el, o) {
     }
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: on its own figure here, as the world draws it`));
     if (A.kind === 'human') drawVoice(el);
-    // what he carries and wears (PLAN3 EV: rig/agentKitPanel.js; the choices ai/agentKit.js), shown on him as they are set
-    if (A.kind === 'human')
-      kitUI = mountKitSection(el, {
-        kit: () => (o.kit?.() ?? A.kit ?? {}),
-        setKit: (k) => {
-          if (o.setKit) o.setKit(k);
-          else A.kit = k;
-          touch();
-        },
-        looks: () => A.looks,
-        setLooks: (L) => {
-          A.looks = { ...L };
-          show();
-          touch();
-        },
-        body: () => (o.selected?.() ? o.body?.() ?? A.body : A.body),
-        setBody: (B) => {
-          A.body = B;
-          o.setBody?.(B);
-          touch();
-        },
-        skills: () => o.selected?.()?.skills ?? A.skills ?? null,
-        fitness: () => o.selected?.()?.fitness ?? 0.5,
-        stats: () => o.kitStats?.() ?? null,
-        openSculpt: o.openSculpt ? () => o.openSculpt() : null,
-        openTab: o.openTab ?? null,
-      });
+    // (the kit's Looks part is mounted in drawLooks: skin, scars, tattoos and limbs; an animal's gear: cloth and bags)
+    if (split) panes.gear.replaceChildren();
+    if (A.kind === 'human') mountKit(panes.gear, split ? 'gear' : undefined);
+    else if (A.kind === 'dog' || A.kind === 'animal') mountKit(panes.gear, 'animal');
+    else if (split) panes.gear.append(mk('div', 'lab', 'Gear & loadout'), mk('p', 'hint', 'Gear & loadout is for humans and animals (cloth, bags).'));
     drawStatus();
     el.append(statusEl);
     const row = mk('div', 'row');
@@ -241,6 +219,37 @@ export function mountAgentPanel(el, o) {
     row.append(btn(o.openGroups ? '👥 New group with it…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? `A new squad in 👥 Groups with ${A.name || 'it'} its first member (members, formation, tactics), placed in the world` : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
     el.append(row);
     el.append(mk('p', 'hint', 'New and open agents: 🦴 Rig ▾ (File); duplicate, rename and delete the one shown: the second row.'));
+  }
+  /** A kit section (rig/agentKitPanel.js): gear in Gear & loadout, looks (skin, limbs) in Looks. */
+  function mountKit(host, part) {
+    if (!host) return;
+    const ui = mountKitSection(host, {
+      part,
+      kit: () => (o.kit?.() ?? A.kit ?? {}),
+      setKit: (k) => {
+        if (o.setKit) o.setKit(k);
+        else A.kit = k;
+        touch();
+      },
+      looks: () => A.looks,
+      setLooks: (L) => {
+        A.looks = { ...L };
+        show();
+        touch();
+      },
+      body: () => (o.selected?.() ? o.body?.() ?? A.body : A.body),
+      setBody: (B) => {
+        A.body = B;
+        o.setBody?.(B);
+        touch();
+      },
+      skills: () => o.selected?.()?.skills ?? A.skills ?? null,
+      fitness: () => o.selected?.()?.fitness ?? 0.5,
+      stats: () => o.kitStats?.() ?? null,
+      openSculpt: o.openSculpt ? () => o.openSculpt() : null,
+      openTab: o.openTab ?? null,
+    });
+    kitUIs.push(ui);
   }
   /**
    * His voice (audio/voice.js): each field his own once moved (else his body's and his name's: shown as
@@ -320,7 +329,10 @@ export function mountAgentPanel(el, o) {
     });
   }
   function drawLooks(to) {
-    if (split) to.replaceChildren();
+    if (split) {
+      to.replaceChildren();
+      kitUIs = kitUIs.filter((u) => u.el.parentNode !== to);
+    }
     const ch = () => touch();
     if (A.kind === 'human') {
       for (const [g, keys] of LOOK_GROUPS) {
@@ -337,19 +349,33 @@ export function mountAgentPanel(el, o) {
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
       head(to, 'Looks · Hair & fur');
       groomButton(to);
-    } else if (A.kind === 'dog') {
-      head(to, 'Looks (drawn in the world: models/dog.js)');
-      to.append(field('Breed (build, coat)', sel(Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), A.dog.breed, (v) => ((A.dog.breed = v), ch()))));
-      to.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => ((A.dog.size = v), ch())), { min: 0.6, max: 1.3, step: 0.05 })));
-      to.append(field('Markings', sel(MARKINGS, A.dog.markings, (v) => ((A.dog.markings = v), ch()))));
-      head(to, 'Looks · Hair & fur');
-      groomButton(to);
-    } else if (A.kind === 'animal') {
-      head(to, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
-      to.append(field('Species', sel(ANIMALS.map((k) => [k, SPECIES[k].label]), A.animal.species, (v) => ((A = normalizeAgent({ ...A, animal: { ...A.animal, species: v, coat: 'auto' } })), ch(), draw()))));
-      to.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => ((A.animal.coat = v), ch()))));
-      to.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => ((A.animal.size = v), ch())), { min: 0.7, max: 1.3, step: 0.05 })));
-      to.append(field('Markings', sel(MARKINGS, A.animal.markings, (v) => ((A.animal.markings = v), ch()))));
+      if (split) mountKit(to, 'looks');
+    } else if (A.kind === 'dog' || A.kind === 'animal') {
+      // (a dog is an animal: one list of breeds, the dog breeds and the animals' species)
+      const isDog = A.kind === 'dog';
+      head(to, 'Looks (its breed or species: drawn in the world)');
+      const breedVal = isDog ? `dog:${A.dog.breed}` : `sp:${A.animal.species}`;
+      const breeds = [
+        { group: 'Dogs' },
+        ...Object.keys(BREEDS).map((k) => [`dog:${k}`, `Dog · ${BREEDS[k].label ?? k}`]),
+        { group: 'Animals' },
+        ...ANIMALS.map((k) => [`sp:${k}`, SPECIES[k].label]),
+      ];
+      const pickBreed = (v) => {
+        const kept = isDog ? { size: A.dog.size, markings: A.dog.markings, groom: A.dog.groom } : { size: A.animal.size, markings: A.animal.markings, groom: A.animal.groom };
+        if (v.startsWith('dog:')) A = normalizeAgent({ ...A, kind: 'dog', dog: { breed: v.slice(4), ...kept }, animal: null });
+        else A = normalizeAgent({ ...A, kind: 'animal', animal: { species: v.slice(3), coat: 'auto', ...kept }, dog: null });
+        ch();
+        draw();
+        o.onAgent?.(A);
+      };
+      const breed = sel(breeds, breedVal, pickBreed);
+      breed.dataset.id = 'animalBreed';
+      to.append(field('Breed', breed));
+      if (!isDog) to.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => ((A.animal.coat = v), ch()))));
+      const size = isDog ? A.dog.size : A.animal.size;
+      to.append(field('Size', Object.assign(inp('range', size, (v) => (isDog ? (A.dog.size = v) : (A.animal.size = v), ch())), { min: isDog ? 0.6 : 0.7, max: 1.3, step: 0.05 })));
+      to.append(field('Markings', sel(MARKINGS, isDog ? A.dog.markings : A.animal.markings, (v) => (isDog ? (A.dog.markings = v) : (A.animal.markings = v), ch()))));
       head(to, 'Looks · Hair & fur');
       groomButton(to);
     } else {
@@ -383,8 +409,6 @@ export function mountAgentPanel(el, o) {
     bodyUI = mountBodySection(to, {
       get: () => (o.selected?.() ? o.body?.() ?? null : A.body),
       set: (B) => ((A.body = B), o.setBody?.(B), touch()),
-      anatomy: o.anatomy,
-      anatomyMode: o.anatomyMode,
       // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
       sculpt: o.openSculpt ? () => o.openSculpt() : null,
     });
@@ -419,7 +443,7 @@ export function mountAgentPanel(el, o) {
     refreshSummary: () => {},
     refreshBody: () => bodyUI?.refresh(),
     /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
-    refreshKit: () => kitUI?.refresh(),
+    refreshKit: () => kitUIs.forEach((u) => u.refresh()),
     agent: () => A,
     /**
      * One not of the library shown and edited (a breed, a species, a vehicle or a rigged object picked in the
@@ -486,11 +510,8 @@ export function mountAgentPanel(el, o) {
 
 /** The Rig's sections for an agent's kind (the top bar's second row: rig/stage.js shows these tabs). */
 export function sectionsFor(kind) {
-  // (a dog's, an animal's, a vehicle's own: its skills, its clips on its stand-in: rig/standIn.js)
-  if (kind === 'dog' || kind === 'animal') return ['agent', 'looks', 'skills', 'anim', 'hit'];
-  if (kind === 'vehicle') return ['agent', 'looks', 'skills', 'anim'];
-  // (a rigged object of 📦 Objects, an octopus or a ship's parts on pivots: no agent of the library; its clips first, its rig)
-  if (kind === 'rigged' || kind === 'creature') return ['anim', 'skills'];
+  // (one order for every non-human kind: Agent, Looks, Skills, Gear & loadout, Clips, Hit zones; a human adds Body)
+  if (kind === 'dog' || kind === 'animal' || kind === 'vehicle' || kind === 'rigged' || kind === 'creature') return ['agent', 'looks', 'skills', 'gear', 'anim', 'hit'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 
@@ -667,7 +688,7 @@ export function openNewAgent(lib, { onCreate, storage = globalThis.localStorage,
         f('1. Name', t);
         const k = document.createElement('select');
         k.dataset.id = 'naKind';
-        for (const kk of KINDS) k.add(new Option(KIND_LABELS[kk], kk, false, kk === S.kind));
+        for (const kk of UI_KINDS) k.add(new Option(KIND_LABELS[kk], kk, false, kk === uiKind(S.kind)));
         k.value = S.kind;
         k.addEventListener('change', () => {
           S.kind = k.value;

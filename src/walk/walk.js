@@ -31,6 +31,8 @@ import { drawbridgeNear, useDrawbridge, fountainNear } from '../sim/castleCourt.
 import { F_BROKEN } from '../sim/world.js';
 import { AGENTS } from '../sim/simulation.js';
 import { Flight } from './flight.js';
+import { keysetLine } from './rideHud.js';
+import { hasMirrors } from '../sim/carMirrors.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
 import { PlayerBoard } from './boardClip.js';
@@ -1085,8 +1087,7 @@ export class Walkthrough {
     this.aimK = 0;
     this.el.mask.hidden = true;
     this.lamp.intensity = 0;
-    const how = f.kind === 'sail' ? 'W/S sheet in / out, Q trim it for me, A/D tiller' : f.motor ? 'R start the motor, W/S throttle, A/D tiller' : f.kind === 'canoe' ? 'W/S paddle, A/D turn' : 'W/S pull / back water, A/D port / starboard';
-    this.say(`${how}, mouse to look, C cast off / make fast, E step ashore (Shift+E: over the side)`, 6);
+    this.say(`${keysetLine(this.flight.keyset)}, mouse to look, C cast off / make fast, E step ashore (Shift+E: over the side)`, 6);
   }
 
   /** Into a car's driver's seat and drive it (see carDrive.js): the door opened, in, shut first. */
@@ -1112,7 +1113,7 @@ export class Walkthrough {
     this.view.camera.updateProjectionMatrix();
     this.el.mask.hidden = true;
     this.lamp.intensity = 0;
-    this.say(`W/S on / brake (S held at a standstill: reverse), A/D steer, Space handbrake, H horn, R engine, mouse to look, E get out${c.burning ? '. IT IS ON FIRE' : c.dead ? `. It will not go: ${c.why ?? 'wrecked'}` : ''}`, 6);
+    this.say(`${keysetLine(this.flight.keyset)}${hasMirrors(c) ? '  V seat view  Z/X/C mirrors' : ''}, mouse to look${c.burning ? '. IT IS ON FIRE' : c.dead ? `. It will not go: ${c.why ?? 'wrecked'}` : ''}`, 6);
   }
 
   /** Into the helicopter's pilot seat and fly it (see heliFlight.js): up on the skid and in first. */
@@ -1132,7 +1133,7 @@ export class Walkthrough {
     this.view.camera.updateProjectionMatrix();
     this.el.mask.hidden = true;
     this.lamp.intensity = 0;
-    this.say('W/S collective, mouse (or arrows) cyclic, A/D pedals, G fast-rope the troops at a low hover, E climb out once landed', 6);
+    this.say(keysetLine(this.flight.keyset), 6);
   }
 
   /** Back on your feet after flying: next to the parked jet, or ejected at the spawn point. */

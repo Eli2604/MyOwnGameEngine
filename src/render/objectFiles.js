@@ -3,6 +3,7 @@ import { fileModel, fileModelNow } from './fileModels.js';
 import { mat, matUnique, MATERIAL_KINDS } from './materials.js';
 import { lod as lodManager } from './lod.js';
 import { material as pbrMaterial } from './pbr.js';
+import { makeRegion, partGens, plainPartName } from '../objects/procedural.js';
 
 /**
  * The library's objects drawn from their files (FEAT-200, PLAN3 GX): the world draws a vehicle (and whatever else
@@ -87,7 +88,7 @@ function record(id, model) {
   const levels = model.levels.map((m) => ({ regions: regionGeometries(m) }));
   const box = new THREE.Box3();
   for (const r of levels[0].regions) box.union(r.geometry.boundingBox);
-  const F = { id, entry, levels, box, radius: box.getSize(new THREE.Vector3()).length() / 2, pieceOf: pieceMap(entry, levels[0].regions) };
+  const F = { id, entry, levels, box, radius: box.getSize(new THREE.Vector3()).length() / 2, pieceOf: pieceMap(entry, levels[0].regions), gens: partGens(entry) };
   FILES.set(id, F);
   return F;
 }
@@ -165,9 +166,9 @@ function regionMaterial(r, o) {
   }
   if (opts.side != null) opts.side = +opts.side;
   // (its own map, and its bump from it: the image the file keeps for it, objects/bakedObjects.js bakedTextures)
-  if (opts.map === 'own' || opts.bumpMap === 'own') {
+  if (opts.map === 'own' || opts.bumpMap === 'own' || opts.emissiveMap === 'own') {
     const t = r.image ? imageTexture(r.image) : null;
-    for (const key of ['map', 'bumpMap']) if (opts[key] === 'own') t ? (opts[key] = t) : delete opts[key];
+    for (const key of ['map', 'bumpMap', 'emissiveMap']) if (opts[key] === 'own') t ? (opts[key] = t) : delete opts[key];
   }
   return o.unique ? matUnique(kind, opts) : mat(kind, opts);
 }
@@ -285,6 +286,17 @@ export function objectModel(id, o = {}) {
     const whole = lv > 0 && (F.entry.lod?.levels?.[lv - 1]?.materials ?? 0) > 0;
     for (const r of F.levels[lv].regions) {
       const g = whole ? wholeGroup() : pieceGroup(F.pieceOf.get(r.name) ?? 'Body');
+      // (a procedural region: its generator makes it, from the entry's parameters and the placement's,
+      // instead of the file's stored mesh: objects/procedural.js)
+      const gen = !whole ? F.gens.get(plainPartName(r.name)) : null;
+      if (gen) {
+        const made = makeRegion(gen, { params: o.params ?? {}, region: r, entry: F.entry, unique: !!o.unique });
+        if (made) {
+          made.name = r.name;
+          g.add(made);
+          continue;
+        }
+      }
       const m = new THREE.Mesh(r.geometry, matOf(F.levels[0].regions.find((q) => q.name === r.name) ?? r, g.name));
       m.name = r.name;
       m.castShadow = shadows;

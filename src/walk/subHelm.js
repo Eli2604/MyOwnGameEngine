@@ -4,6 +4,7 @@ import { subBoardingNear, holdHatch, subAt } from '../sub/subWorld.js';
 import { intercept } from '../sub/subCaptain.js';
 import { TORPEDO } from '../sub/torpedo.js';
 import { bodyAt } from '../sim/walkBodies.js';
+import { makeHud, keysetLine } from './rideHud.js';
 
 /**
  * You and a submarine (src/sub/: her simulation; walk/walk.js asks here).
@@ -56,7 +57,7 @@ export class SubHelm {
       walk.aiming = false;
       if (walk.el?.mask) walk.el.mask.hidden = true;
       if (walk.lamp) walk.lamp.intensity = 0;
-      walk.say('At the helm: W/S telegraph, A/D rudder, R/F planes, G/B flood/blow, 1 surface 2 periscope 3 deep, C crash dive, X emergency blow, Space/T fire, V periscope, E hand her back', 7);
+                walk.say(`At the helm: ${keysetLine('sub')}`, 7);
       return true;
     }
     // (not already on her decks: by her side, aboard)
@@ -92,13 +93,9 @@ export class SubHelm {
     this.look = [0, -0.05];
     this.scope = false;
     this.prevKeys = new Set();
-    this.hud = typeof document !== 'undefined' ? document.createElement('div') : null;
+    this.keyset = 'sub';
+    this.hud = makeHud('sub');
     if (this.hud) {
-      this.hud.className = 'flightHud';
-      Object.assign(this.hud.style, {
-        position: 'fixed', left: '12px', bottom: '16px', padding: '8px 12px', font: '12px/1.45 ui-monospace, monospace', color: '#ffd2c8', background: 'rgba(20,4,2,0.62)', border: '1px solid #844', borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-      });
-      document.body.appendChild(this.hud);
       this.mask = document.createElement('div');
       Object.assign(this.mask.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: 29, display: 'none', background: 'radial-gradient(circle at 50% 50%, transparent 0 34vh, #000 34.4vh)' });
       const cross = document.createElement('div');
@@ -255,7 +252,7 @@ export class SubHelm {
       `TELEGRAPH ${telS}   RUDDER ${Math.round((sub.ctl.rudder * 180) / Math.PI)}°   PLANES bow ${Math.round((sub.ctl.bow * 180) / Math.PI)}° stern ${Math.round((sub.ctl.stern * 180) / Math.PI)}°   PITCH ${((b.pitch * 180) / Math.PI).toFixed(1)}°\n` +
       `MAIN BALLAST ${Math.round(sub.mbtShare() * 100)}%${sub.valves.vents ? ' VENTS OPEN' : ''}${sub.valves.blow ? ' BLOWING' : ''}   AIR ${Math.round((sub.air / SUB_SIM.airBank) * 100)}%   BATTERY ${Math.round((sub.battery / SUB_SIM.battery) * 100)}%   HULL ${Math.round(D.hull * 100)}%${D.flood > 0.5 ? `   FLOODING ${Math.round(D.flood)} m³` : ''}${d > SUB.testDepth ? '   PAST TEST DEPTH' : ''}\n` +
       `TUBES ${tubes}   reloads fwd ${sub.racks.fore} aft ${sub.racks.aft}\n` +
-      `SONAR ${con ? '\n  ' + con : 'nothing heard'}`;
+      `SONAR ${con ? '\n  ' + con : 'nothing heard'}\n` + keysetLine(this.keyset ?? 'sub');
   }
 
   tryExit() {

@@ -61,6 +61,10 @@ const PRESETS = {
   Reef: { name: 'Reef', shape: 'ellipse', width: 24, depth: 16, height: 0, slope: 5, surface: 'keep', character: 'reef', reefDepth: 2.5, reefCrest: 1.2, reefLife: 1 },
   // (the Dunes scene's dunes: models/dunePaint.js; rows across its width, the wind blowing across its depth)
   Dunes: { name: 'Dunes', shape: 'rectangle', width: 26, depth: 26, height: 0, slope: 2, surface: 'keep', character: 'dune', duneSurface: 'sand', duneRows: 3, duneHeight: 1.4, duneBlowout: true, dunePaths: 1, duneMarram: 0.5 },
+  'Snow field': { name: 'Snow field', shape: 'ellipse', width: 20, depth: 20, height: 4, slope: 3, noise: 0.3, surface: 'snow', character: 'snow', snowLine: 2, glacier: 2, snow: 0.5, avalanche: 0.5 },
+  'Avalanche slope': { name: 'Avalanche slope', shape: 'rectangle', width: 16, depth: 12, height: 6, slope: 4, noise: 0.4, surface: 'snow', character: 'avalanche', snowLine: 1, glacier: 1, snow: 0.6, avalanche: 0.9, lawinePotential: 0.9 },
+  'Lava stream': { name: 'Lava stream', shape: 'rectangle', width: 8, depth: 20, height: -0.5, slope: 1.5, surface: 'lava', character: 'lavaStream', level: -0.2 },
+  'Lava field': { name: 'Lava field', shape: 'ellipse', width: 14, depth: 12, height: 0.5, slope: 3, surface: 'keep', character: 'lava', heat: 1180, vents: 2 },
 };
 
 /** A polygon's corners as text ("x z; x z; …") and back. */
@@ -389,11 +393,12 @@ export class TerrainEditing {
     if (S?.beach) add('beachDrop');
     // its character (PLAN3 CW): volcanic, eternal snow, a boulder field, and what each takes
     add('character');
-    if (r.character === 'volcanic') ['heat', 'vents'].forEach(add);
-    if (r.character === 'eternalSnow') ['snowLine', 'glacier', ...(S?.snow ? [] : ['snow'])].forEach(add);
+    if (r.character === 'volcanic' || r.character === 'lava' || r.character === 'lavaStream' || r.character === 'lavaRiver') ['heat', 'vents'].forEach(add);
+    if (r.character === 'eternalSnow' || r.character === 'snow' || r.character === 'avalanche' || r.character === 'snowAvalanche') ['snowLine', 'glacier', ...(S?.snow ? [] : ['snow']), 'avalanche', 'avalanchePotential', 'lawine', 'lawinePotential'].forEach(add);
     if (r.character === 'boulders') ['boulders', 'boulderSize', 'boulderSpread'].forEach(add);
     if (r.character === 'reef') ['reefDepth', 'reefCrest', 'reefLife'].forEach(add);
     if (r.character === 'dune') ['duneSurface', 'duneRows', 'duneHeight', 'duneBlowout', 'dunePaths', 'duneMarram'].forEach(add);
+    if (r.character === 'lava' || r.character === 'lavaStream' || r.character === 'lavaRiver') ['lavaFlow', 'lavaWidth', 'lavaDepth', 'level'].forEach(add);
     // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
     const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
     for (const k of VEG_KEYS) add(k, fv);

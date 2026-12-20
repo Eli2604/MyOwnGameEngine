@@ -5,6 +5,7 @@ import { MOUNT_T, rightBike, bikeToWorld, rideAct } from '../sim/bikeDynamics.js
 import { rideSpread } from '../ai/riding.js';
 import { knows } from '../ai/skills.js';
 import { shoot } from '../sim/wounds.js';
+import { KEYSETS, keysetLine } from './rideHud.js';
 
 /**
  * Riding a motorcycle or a bicycle yourself (PLAN3 AE; sim/bikeDynamics.js). Walk up to one and E
@@ -36,7 +37,8 @@ export class BikeRide extends CarDrive {
     if (c.spec.bicycle) c.running = true;
     else if (!c.running) startEngine(c);
     const unskilled = !knows(this.me, rideAct(c));
-    walk.say(`${c.spec.bicycle ? 'Bicycle' : 'Motorcycle'} – W/S, A/D (it leans), Space: hop / hold for a wheelie${unskilled ? ' – you have not learnt this: it will wobble' : ''}`, 5);
+    this.keyset = c.spec.bicycle ? 'bicycle' : 'motorcycle';
+    walk.say(`${c.spec.bicycle ? 'Bicycle' : 'Motorcycle'} – ${keysetLine(this.keyset)}${unskilled ? ' – you have not learnt this: it will wobble' : ''}`, 5);
   }
 
   /** R: a motorcycle's engine off, or started. */
@@ -133,7 +135,7 @@ export class BikeRide extends CarDrive {
     if (c.damage > 0.05) warn.push(`damage ${Math.round(c.damage * 100)}%`);
     this.hud.textContent =
       `${c.label.toUpperCase()}  ${String(kmh).padStart(3)} km/h   lean ${String(lean).padStart(2)}°` + (S.bicycle ? '' : `   gear ${c.gear}  ${String(Math.round(c.rpm)).padStart(5)} rpm   fuel ${c.fuel.toFixed(1)} l`) + '\n' +
-      `W/S ${S.bicycle ? 'pedal' : 'throttle'} / brake  A/D steer (lean)  Space hop · hold: wheelie  click fire  ${S.bicycle ? '' : 'R engine  '}E get off` +
+      keysetLine(this.keyset ?? (S.bicycle ? 'bicycle' : 'motorcycle')) +
       (warn.length ? `\n${warn.join('   ')}` : '');
   }
 

@@ -25,11 +25,11 @@ import { reefCell, REEF_DEFAULTS } from './reef.js';
 import { duneField } from './dunes.js';
 import { DUNE_DEFAULTS, DUNE_SURFACES, duneFieldOptions } from './dunePaint.js';
 
-export const CHARACTERS =['none', 'volcanic', 'eternalSnow', 'boulders', 'reef', 'dune'];
+export const CHARACTERS = ['none', 'volcanic', 'eternalSnow', 'boulders', 'reef', 'dune', 'snow', 'avalanche', 'snowAvalanche', 'lava', 'lavaStream', 'lavaRiver'];
 
 /** The character fields of an area: defaults and how the editor shows them. */
 export const CHARACTER_PARAMS = {
-  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders', 'Reef (under water only: its bed, crest, slope, coral, sea grass, kelp and its sea life)': 'reef', 'Dunes (rows shaped by the wind: a blow-out, paths, marram grass, of sand or another material)': 'dune' }, label: 'Character' },
+  character: { value: 'none', options: { 'None': 'none', 'Volcanic (hot ground, steam, lava where hot enough)': 'volcanic', 'Eternal snow (a snow line, glaciers)': 'eternalSnow', 'Boulder field': 'boulders', 'Reef (under water only: its bed, crest, slope, coral, sea grass, kelp and its sea life)': 'reef', 'Dunes (rows shaped by the wind: a blow-out, paths, marram grass, of sand or another material)': 'dune', 'Snow (a snow-covered area, with an avalanche / lawine potential)': 'snow', 'Avalanche (snow-covered, with a lawine potential)': 'avalanche', 'Lava stream (a stream of molten lava)': 'lava', 'Lava stream (flowing lava)': 'lavaStream' }, label: 'Character' },
   // dunes (models/dunePaint.js, the Dunes scene's dunes): rows across the wind (along the area's width; the wind blows across its depth), their height, a blow-out, paths, marram, the material
   duneRows: { value: DUNE_DEFAULTS.rows, min: 1, max: 6, step: 1, label: 'Dunes: rows across the wind' },
   duneHeight: { value: DUNE_DEFAULTS.height, min: 0.2, max: 6, step: 0.1, label: 'Dunes: height (m)' },
@@ -48,6 +48,15 @@ export const CHARACTER_PARAMS = {
   boulders: { value: 8, min: 0, max: 60, step: 0.5, label: 'Boulders per 100 m²' },
   boulderSize: { value: 1.2, min: 0.2, max: 5, step: 0.05, label: 'Boulder size (m, typical)' },
   boulderSpread: { value: 0.6, min: 0, max: 1, step: 0.05, label: 'Boulder sizes varied (0 alike .. 1 widely)' },
+  // snow-covered areas with an avalanche (lawine) potential (0: stable, 1: ready to slide)
+  avalanche: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Snow: avalanche (lawine) potential (0..1)' },
+  avalanchePotential: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Snow: avalanche (lawine) potential (0..1)' },
+  lawine: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Snow: avalanche (lawine) potential (0..1)' },
+  lawinePotential: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Snow: avalanche (lawine) potential (0..1)' },
+  // lava streams (a channel of molten lava)
+  lavaFlow: { value: 8, min: 0.05, max: 1000, step: 0.5, label: 'Lava stream: flow (m³/s)' },
+  lavaWidth: { value: 4, min: 0.5, max: 60, step: 0.5, label: 'Lava stream: width (m)' },
+  lavaDepth: { value: 0.8, min: 0.2, max: 6, step: 0.1, label: 'Lava stream: depth (m)' },
   // the dunes of a desert surface, a beach's fall to its waterline
   dunes: { value: 1.2, min: 0, max: 8, step: 0.1, label: 'Desert: dune height (m)' },
   duneDir: { value: 0, min: 0, max: 360, step: 5, label: 'Desert: the wind that built them (towards, °)' },
@@ -167,6 +176,8 @@ export function applyCharacters(F, p, areas, S) {
           (B[0] = Math.min(B[0], x)), (B[1] = Math.min(B[1], z)), (B[2] = Math.max(B[2], x)), (B[3] = Math.max(B[3], z));
           continue;
         }
+        const isSnow = a.character === 'eternalSnow' || a.character === 'snow' || a.character === 'avalanche' || a.character === 'snowAvalanche';
+        const isLavaStream = a.character === 'lava' || a.character === 'lavaStream' || a.character === 'lavaRiver';
         if (a.character === 'volcanic') {
           // patches of heat: hot spots ~4 m across in cooler ground, all of it warm
           const patch = Math.min(1, Math.max(0, (vnoise(x / 4, z / 4, seed) - 0.25) * 1.6));
@@ -183,21 +194,30 @@ export function applyCharacters(F, p, areas, S) {
           }
           snow[c] = 0;
           if (F.spec) F.spec[c] = 0;
-        } else if (a.character === 'eternalSnow') {
+        } else if (isSnow) {
           // the snow line, a little ragged (± 40 cm), and the glacier over it
-          const line = base + a.snowLine + (vnoise(x / 5, z / 5, seed) - 0.5) * 0.8;
+                     const line = base + (a.snowLine ?? 3) + (vnoise(x / 5, z / 5, seed) - 0.5) * 0.8;
           const g = ground[c];
           if (g < line || fluid[c] > g) continue;
-          const glacier = g >= line + a.glacier && I.glacier >= 0;
+                     const glacier = g >= line + (a.glacier ?? 2) && I.glacier >= 0;
           surf[c] = glacier ? I.glacier : I.snow;
           const depth = (a.snow ?? 0.3) * Math.min(1, 0.4 + 0.6 * w);
           snow[c] = depth;
           keep[c] = depth;
-          heat[c] = 0;
-          fluid[c] = -Infinity;
-          if (F.spec) F.spec[c] = 0;
-        }
-      }
+                     heat[c] = 0;
+           fluid[c] = -Infinity;
+           if (F.spec) F.spec[c] = 0;
+         } else if (isLavaStream) {
+           // a stream of lava: the ground sunk into a channel, filled with molten basalt
+           surf[c] = I.lava;
+           fluid[c] = Math.max(ground[c], (base ?? 1) + (a.level ?? -0.2));
+           ground[c] = Math.max(0, ground[c] - Math.max(0.3, 2 * h));
+           heat[c] = Math.max(heat[c], 1180);
+           snow[c] = 0;
+           keep[c] = 0;
+           if (F.spec) F.spec[c] = 0;
+         }
+       }
     if (reef) {
       // (its life: models/reef.js reefLife, over the cells it shaped; F.reefs.land: those it could not, on land)
       if (reef.wet) F.reefs?.push({ box: [reef.box[0] - h / 2, reef.box[1] - h / 2, reef.box[2] + h / 2, reef.box[3] + h / 2], area: Math.round(reef.wet * h * h), life: a.reefLife ?? 1, seed: seed % 997, name: a.name });

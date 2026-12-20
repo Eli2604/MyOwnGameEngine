@@ -6,7 +6,7 @@ import { OperatorFigure, BONES, ZONES, showZones, placeZone } from '../src/opera
 import { ARCHETYPES } from '../src/ai/archetypes.js';
 import { DISCIPLINE_KEYS, DISCIPLINES, presetTree } from '../src/ai/skills.js';
 import { animationGroups, clipAllowed, DOG_CLIPS, ANIMAL_CLIPS } from '../src/editor/animations.js';
-import { normalizeAgent, squadFromAgents, KINDS, AGENT_PRESETS, LOOKS, LOOK_GROUPS } from '../src/ai/agents.js';
+import { normalizeAgent, squadFromAgents, UI_KINDS, AGENT_PRESETS, LOOKS, LOOK_GROUPS } from '../src/ai/agents.js';
 
 // (the UI modules want a document when they load)
 const doc = installFakeDom();
@@ -170,14 +170,14 @@ test('looks on the figure: hair, chains, a rope coil on its bones; skin, tattoos
 test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each their own section; every kind its own looks; looks and body on the figure', () => {
   const mem = new Map();
   const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
-  const el = doc.createElement('div'), looks = doc.createElement('div'), bodyEl = doc.createElement('div'), skills = doc.createElement('div');
-  doc.body.append(el, looks, bodyEl, skills);
+  const el = doc.createElement('div'), looks = doc.createElement('div'), bodyEl = doc.createElement('div'), skills = doc.createElement('div'), gear = doc.createElement('div');
+  doc.body.append(el, looks, bodyEl, skills, gear);
   const e = man({ archetype: 'soldier', skills: null });
   const calls = { looks: [], body: [], anatomy: [], sculpt: 0 };
   const ui = mountAgentPanel(el, {
     storage,
     delay: 0,
-    panes: { looks, body: bodyEl, skills },
+    panes: { looks, body: bodyEl, skills, gear },
     selected: () => e,
     applyAgent: () => {},
     setLooks: (L) => calls.looks.push(L),
@@ -188,15 +188,20 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
     openSculpt: () => calls.sculpt++,
   });
   const labels = (x) => x.querySelectorAll('label').map((l) => l.children[0].textContent);
-  // the Agent section: its name, kind and notes first (the rest have their own sections); then his voice (PLAN3 EN) and
-  // his kit (PLAN3 EV: what he carries and wears)
+  // the Agent section: its name, kind and notes first (the rest have their own sections); then his voice (PLAN3 EN);
+  // his kit moved out: gear in Gear & loadout, skin and limbs in Looks
   assert.deepEqual(labels(el).slice(0, 3), ['Name', 'Kind', 'Notes']);
-  assert.ok(el.querySelector('[data-id="agentVoice"]') && el.querySelector('[data-id="agentKit"]'), 'his voice, his kit');
+  assert.ok(el.querySelector('[data-id="agentVoice"]') && !el.querySelector('[data-id="agentKit"]'), 'his voice, no kit in Agent');
   assert.ok(el.querySelector('[data-id="agentStatus"]'), 'the autosave says what it did');
+  // gear: his weapons, shield, armour, head and face, on him, worn objects, garments, footwear, equipment, wand, jewellery
+  assert.ok(gear.querySelector('[data-id="agentKit"]'), 'the kit in Gear & loadout');
+  for (const g of ['weapons', 'shield', 'armour', 'items', 'head', 'worn', 'garments', 'feet', 'tools', 'wand', 'jewellery']) assert.ok(gear.querySelector(`[data-kit-group="${g}"]`), g);
+  assert.ok(!gear.querySelector('[data-kit-group="skin"]') && !gear.querySelector('[data-kit-group="limbs"]'), 'no skin or limbs in gear');
   // Looks: its groups, every look there is (the period garment and the beard too)
   const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);
-  // (and Hair & fur: ✂ Groom…, the same for every kind)
-  assert.deepEqual(heads, [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Hair & fur']);
+  // (and Hair & fur: ✂ Groom…, the same for every kind; then the kit's skin and limbs)
+  assert.deepEqual(heads.slice(0, LOOK_GROUPS.length + 1), [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Hair & fur']);
+  assert.ok(looks.querySelector('[data-id="agentKit"]') && looks.querySelector('[data-kit-group="skin"]') && looks.querySelector('[data-kit-group="limbs"]'), 'skin and limbs in Looks');
   for (const k of Object.keys(LOOKS)) assert.ok(looks.querySelector(`[data-look="${k}"]`), k);
   const g = looks.querySelector('[data-look="garment"]');
   assert.deepEqual(g.children.map((o) => o.value), ['none', 'sailor', 'period', 'gentleman', 'pirate'], 'the garments operator/garment.js draws');
@@ -214,28 +219,28 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   preset.dispatch('change');
   assert.equal(calls.body.at(-1).preset, 'tallLean');
   assert.match(bodyEl.querySelector('[data-id="bodyStats"]').textContent, /Height 1.98 m/);
-  bodyEl.querySelector('[data-anatomy="xray"]').click();
-  bodyEl.querySelector('[data-anatomy="echo"]').click();
-  bodyEl.querySelector('[data-anatomy="echo"]').click();
-  assert.deepEqual(calls.anatomy, ['xray', 'echo', 'off'], 'a toggle: Echo clicked again turns it off');
+  assert.equal(bodyEl.querySelector('[data-anatomy]'), null, 'x-ray and echo are in the View menu, not the properties');
   // another kind: its own looks (breed, coat, size, markings) and skills; no body
   const kindSel = el.querySelectorAll('select')[0];
-  assert.deepEqual(kindSel.children.map((o) => o.value), KINDS);
-  kindSel.value = 'dog';
+  assert.deepEqual(kindSel.children.map((o) => o.value), UI_KINDS);
+  kindSel.value = 'animal';
   kindSel.dispatch('change');
-  assert.equal(ui.agent().kind, 'dog');
-  assert.ok(labels(looks).includes('Breed (build, coat)') && labels(looks).includes('Markings'));
+  assert.equal(ui.agent().kind, 'animal');
+  assert.ok(labels(looks).includes('Breed') && labels(looks).includes('Coat') && labels(looks).includes('Markings'));
+  assert.ok(gear.querySelector('[data-kit-group="animalCloth"]') && gear.querySelector('[data-kit-group="animalBags"]'), 'cloth and bags');
+  const breedSel = looks.querySelector('[data-id="animalBreed"]');
+  breedSel.value = 'dog:shepherd';
+  breedSel.dispatch('change');
+  assert.equal(ui.agent().kind, 'dog', 'a dog is an animal of a dog breed');
+  assert.ok(labels(looks).includes('Breed') && labels(looks).includes('Markings') && !labels(looks).includes('Coat'));
   assert.ok(labels(skills).includes('Tracking'));
   assert.equal(bodyEl.children.length, 0, 'a dog: no human body section');
   // (FEAT-174: Hit it on every kind with a body, the dog's and the animal's too)
-  assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'anim', 'hit']);
-  assert.deepEqual(sectionsFor('animal'), ['agent', 'looks', 'skills', 'anim', 'hit']);
-  assert.deepEqual(sectionsFor('vehicle'), ['agent', 'looks', 'skills', 'anim']);
-  el.querySelectorAll('select')[0].value = 'animal';
-  el.querySelectorAll('select')[0].dispatch('change');
-  assert.ok(labels(looks).includes('Species') && labels(looks).includes('Coat') && labels(looks).includes('Markings'));
+  assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'gear', 'anim', 'hit']);
+  assert.deepEqual(sectionsFor('animal'), ['agent', 'looks', 'skills', 'gear', 'anim', 'hit']);
+  assert.deepEqual(sectionsFor('vehicle'), ['agent', 'looks', 'skills', 'gear', 'anim', 'hit']);
   assert.deepEqual(sectionsFor('human'), ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit']);
-  for (const x of [el, looks, bodyEl, skills]) x.remove();
+  for (const x of [el, looks, bodyEl, skills, gear]) x.remove();
 });
 
 test('the squad designer: name, members from the library (humans, dogs, vehicles), the tactics; placed as one object', () => {

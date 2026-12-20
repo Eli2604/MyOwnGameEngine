@@ -196,6 +196,9 @@ export const FACEGEAR = {
   sunglasses: { label: 'Sunglasses', kg: 0.03, glasses: true },
   reading: { label: 'Reading glasses (half-moons)', kg: 0.02, glasses: true },
 };
+/** An animal's cloth (over its back) and bags: what it carries (ai/agents.js kit.gear). */
+export const ANIMAL_CLOTH = { none: { label: 'None' }, blanket: { label: 'A blanket' }, coat: { label: 'A dog coat' }, harness: { label: 'A harness' } };
+export const ANIMAL_BAGS = { none: { label: 'None' }, saddlebags: { label: 'Saddle bags (a pair over its back)' }, pack: { label: 'A pack' }, pouches: { label: 'Pouches (on a strap)' } };
 /** Accessories (small kit: dropped far off, PLAN3 ET's ladder). */
 export const ACCESSORIES = {
   belt: { label: 'A belt with its buckle', kg: 0.3 }, pouch: { label: 'Belt pouches', kg: 0.4 }, chalkBag: { label: 'A chalk bag', kg: 0.15 }, harness: { label: 'A climbing harness', kg: 0.45 },
@@ -367,6 +370,14 @@ export function normalizeGear(g) {
     o.over = over;
     if (hexOk(g.overColour)) o.overColour = hexOk(g.overColour);
   }
+  // (an animal's cloth and bags)
+  const cloth = pick(g.cloth, ANIMAL_CLOTH);
+  if (cloth && cloth !== 'none') {
+    o.cloth = cloth;
+    if (hexOk(g.clothColour)) o.clothColour = hexOk(g.clothColour);
+  }
+  const bags = pick(g.bags, ANIMAL_BAGS);
+  if (bags && bags !== 'none') o.bags = bags;
   const feet = pick(g.feet, FOOTWEAR);
   if (feet && feet !== 'auto') o.feet = feet;
   const wand = pick(g.wand, WANDS);

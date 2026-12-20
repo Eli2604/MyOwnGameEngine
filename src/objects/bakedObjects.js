@@ -135,6 +135,7 @@ function lookOf(M, mat = false) {
   if (ownTexture(M)) {
     draw.map = 'own';
     if (S.opts.bumpMap === S.opts.map) draw.bumpMap = 'own';
+    if (S.opts.emissiveMap === S.opts.map) draw.emissiveMap = 'own';
   }
   return { name: S.kind, kind: S.kind, ...(draw.color ? { color: draw.color } : {}), draw };
 }

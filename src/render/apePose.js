@@ -88,39 +88,90 @@ function stride(ph, duty) {
   return { z: -0.5 + sm(s), lift: Math.sin(Math.PI * s) };
 }
 
+/** The base aims in the rig file (primates.rig.json ape poses): a fresh copy, arrays copied too. */
+const BASE = AT.poses;
+const copy = (o) => JSON.parse(JSON.stringify(o));
 /** On all fours, standing: the pose the walks start from. */
 function fours() {
-  return {
-    hip: [0, 0.62, -0.36], pitch: 0.9, twist: 0, roll: 0, bend: 0.06, neck: -0.42, head: [-0.42, 0], jaw: 0, rootRoll: 0,
-    // the wrists (the knuckles on the ground under them), the ankles
-    hL: [0.27, 0.195, 0.12], hR: [-0.27, 0.195, 0.12], fL: [0.19, 0.085, -0.44], fR: [-0.19, 0.085, -0.44],
-    // its hands: pron (turned palm-back, on the knuckles), curlA / curlB (the fingers' two joints), wrist (bent back)
-    pronL: 1, pronR: 1, cAL: 0.35, cBL: 1.75, cAR: 0.35, cBR: 1.75, wrL: 0, wrR: 0,
-    // which way the elbows and knees point (out, up, forward): the limb's plane
-    eL: [0.55, 0, -1], eR: [-0.55, 0, -1], kL: [0.7, 0.2, 1], kR: [-0.7, 0.2, 1], toeL: 0, toeR: 0,
-  };
+  return copy(BASE.fours);
 }
 /** Sitting on its haunches. */
 function seated() {
   const P = fours();
-  Object.assign(P, {
-    hip: [0, 0.2, -0.08], pitch: 0.28, bend: 0.3, neck: -0.12, head: [-0.05, 0],
-    hL: [0.3, 0.4, 0.3], hR: [-0.3, 0.4, 0.3], fL: [0.27, 0.085, 0.34], fR: [-0.27, 0.085, 0.34],
-    pronL: 0.6, pronR: 0.6, cAL: 0.5, cBL: 0.6, cAR: 0.5, cBR: 0.6,
-    eL: [1, -0.6, -0.4], eR: [-1, -0.6, -0.4], kL: [0.9, 1, 0.3], kR: [-0.9, 1, 0.3],
-  });
+  Object.assign(P, copy(BASE.seated));
   return P;
 }
 /** Up on its legs. */
 function upright() {
   const P = fours();
-  Object.assign(P, {
-    hip: [0, 0.6, 0], pitch: 0.1, bend: -0.06, neck: -0.05, head: [-0.08, 0],
-    hL: [0.5, 0.52, 0.08], hR: [-0.5, 0.52, 0.08], fL: [0.2, 0.085, -0.02], fR: [-0.2, 0.085, -0.02],
-    pronL: 0.3, pronR: 0.3, cAL: 0.5, cBL: 0.7, cAR: 0.5, cBR: 0.7,
-    eL: [1, 0.2, -0.6], eR: [-1, 0.2, -0.6], kL: [0.6, 0, 1], kR: [-0.6, 0, 1],
-  });
+  Object.assign(P, copy(BASE.upright));
   return P;
+}
+
+/* ───────────────────────────── the acts in the rig file ───────────────────────────── */
+/**
+ * The acts' aims are data (primates.rig.json ape poses.acts): an entry is { base, extends?, steps }, its steps a
+ * small program over the aims: ['let', name, expr]; ['set', path, expr]; ['add', path, expr] (path: a key, or
+ * [key, index]). An expr is a number, a name (ph, t, TAU, PI, a tuning number, a let), a vector [x, y, z] of exprs
+ * (its first element a number or an expr), or ['+', a, b], ['-', a, b], ['neg', a], ['*', a, b], ['/', a, b],
+ * ['%', a, b], ['sin' | 'cos' | 'abs' | 'sm', a], ['max' | 'min', a, b], ['clamp', x, a, b], ['<', a, b], ['>', a, b],
+ * ['if', cond, a, b], ['stride', phase, duty] ({ z, lift }, the limb's place in its stride), ['get', name, field].
+ */
+const TUNE = Object.fromEntries(Object.entries(AT).filter(([, v]) => typeof v === 'number'));
+const BASE_OF = { fours, seated, upright };
+function ev(e, env) {
+  if (typeof e === 'number') return e;
+  if (typeof e === 'string') {
+    if (!(e in env)) throw new Error(`apePose: unknown name “${e}”`);
+    return env[e];
+  }
+  if (!Array.isArray(e)) throw new Error(`apePose: bad expression ${JSON.stringify(e)}`);
+  const op = e[0];
+  if (typeof op !== 'string') return e.map((x) => ev(x, env));
+  const a = (i) => ev(e[i], env);
+  switch (op) {
+    case '+': return a(1) + a(2);
+    case '-': return a(1) - a(2);
+    case 'neg': return -a(1);
+    case '*': return a(1) * a(2);
+    case '/': return a(1) / a(2);
+    case '%': return a(1) % a(2);
+    case 'sin': return Math.sin(a(1));
+    case 'cos': return Math.cos(a(1));
+    case 'abs': return Math.abs(a(1));
+    case 'sm': { const x = a(1); return x * x * (3 - 2 * x); }
+    case 'max': return Math.max(a(1), a(2));
+    case 'min': return Math.min(a(1), a(2));
+    case 'clamp': return clamp(a(1), a(2), a(3));
+    case '<': return a(1) < a(2);
+    case '>': return a(1) > a(2);
+    case 'if': return a(1) ? a(2) : a(3);
+    case 'stride': return stride(a(1), a(2));
+    case 'get': return env[e[1]][e[2]];
+    default: throw new Error(`apePose: unknown operation “${op}”`);
+  }
+}
+const setAim = (P, path, v) => (Array.isArray(path) ? (P[path[0]][path[1]] = v) : (P[path] = v));
+const addAim = (P, path, v) => (Array.isArray(path) ? (P[path[0]][path[1]] += v) : (P[path] += v));
+/** One act's aims from its data entry and the names (ph, t, …): its base pose and its steps. */
+function actPose(D, env) {
+  const P = BASE_OF[D.base]();
+  let steps = D.steps ?? [];
+  if (D.extends) {
+    const E = AT.poses.acts[D.extends];
+    if (!E) throw new Error(`apePose: no act “${D.extends}” to extend`);
+    steps = [...actSteps(E), ...steps];
+  }
+  for (const [cmd, k, v] of steps) {
+    if (cmd === 'let') env[k] = ev(v, env);
+    else if (cmd === 'set') setAim(P, k, ev(v, env));
+    else if (cmd === 'add') addAim(P, k, ev(v, env));
+    else throw new Error(`apePose: unknown step “${cmd}”`);
+  }
+  return P;
+}
+function actSteps(D) {
+  return D.extends ? [...actSteps(AT.poses.acts[D.extends]), ...(D.steps ?? [])] : (D.steps ?? []);
 }
 
 /** The aims for an ape now. */
@@ -128,221 +179,9 @@ export function poseOf(m, time = 0) {
   const ph = m.phase ?? 0;
   const anim = m.anim ?? 'stand';
   const t = time + (m.seed ?? 0) * 10;
-  let P;
-  switch (anim) {
-    case 'walk':
-    case 'carry': {
-      P = fours();
-      // the diagonal sequence: left hind, right fore, right hind, left fore; each planted most of its stride
-      const duty = AT.walkDuty, reachH = AT.walkReachHind, reachF = AT.walkReachFore;
-      const lh = stride(ph, duty), rf = stride(ph + 0.75, duty), rh = stride(ph + 0.5, duty), lf = stride(ph + 0.25, duty);
-      P.fL = [0.19, 0.085 + 0.1 * lh.lift, -0.44 + reachF * lh.z];
-      P.fR = [-0.19, 0.085 + 0.1 * rh.lift, -0.44 + reachF * rh.z];
-      P.hL = [0.27, 0.195 + 0.13 * lf.lift, 0.12 + reachH * lf.z];
-      P.hR = [-0.27, 0.195 + 0.13 * rf.lift, 0.12 + reachH * rf.z];
-      P.toeL = -0.5 * lh.lift;
-      P.toeR = -0.5 * rh.lift;
-      // (a swinging hand uncurls a little; the shoulders roll over the planted arm, the hips sway)
-      P.cBL = 1.75 - 0.5 * lf.lift;
-      P.cBR = 1.75 - 0.5 * rf.lift;
-      P.roll = 0.05 * Math.sin(TAU * ph);
-      P.twist = 0.07 * Math.sin(TAU * (ph + 0.12));
-      P.hip[1] += 0.012 * Math.cos(2 * TAU * ph);
-      P.hip[0] = 0.02 * Math.sin(TAU * ph);
-      P.head = [-0.42 + 0.03 * Math.sin(2 * TAU * ph), 0];
-      if (anim === 'carry') {
-        // its load held to its chest in the right hand: on three limbs, the trunk a little more upright
-        P.pitch = 0.8;
-        P.hip[1] += 0.03;
-        P.hR = [-0.16, 0.66, 0.36];
-        P.pronR = 0.2;
-        P.cAR = 1.1;
-        P.cBR = 1.2;
-        P.eR = [-1, -0.4, -0.3];
-      }
-      break;
-    }
-    case 'run': {
-      P = fours();
-      // a gallop: the fore pair reach and land (the left a moment before the right), then the hind
-      const duty = AT.runDuty;
-      const lf = stride(ph, duty), rf = stride(ph + 0.9, duty), lh = stride(ph + 0.5, duty), rh = stride(ph + 0.42, duty);
-      const g = Math.sin(TAU * (ph + 0.05)); // (+: gathered under it; −: stretched out)
-      P.hL = [0.26, 0.195 + 0.22 * lf.lift, 0.2 + 0.85 * lf.z];
-      P.hR = [-0.26, 0.195 + 0.22 * rf.lift, 0.2 + 0.85 * rf.z];
-      P.fL = [0.2, 0.085 + 0.2 * lh.lift, -0.4 + 0.75 * lh.z];
-      P.fR = [-0.2, 0.085 + 0.2 * rh.lift, -0.4 + 0.75 * rh.z];
-      P.toeL = -0.7 * lh.lift;
-      P.toeR = -0.7 * rh.lift;
-      P.pitch = 0.95 + 0.14 * g;
-      P.bend = 0.1 + 0.22 * g;
-      P.hip[1] = 0.6 + 0.06 * Math.sin(TAU * (ph + 0.3));
-      P.hip[2] = -0.34;
-      P.neck = -0.5 - 0.1 * g;
-      P.cBL = 1.75 - 0.9 * lf.lift;
-      P.cBR = 1.75 - 0.9 * rf.lift;
-      break;
-    }
-    case 'sit':
-    case 'groomed': {
-      P = seated();
-      P.bend += 0.02 * Math.sin(t * 1.3);
-      if (anim === 'groomed') (P.head = [0.35, 0]), (P.neck = 0.15);
-      break;
-    }
-    case 'eat': {
-      P = seated();
-      // the right hand from its lap up to its mouth and down again; the jaw chewing while it is down
-      const u = ph * 2 % 1, up = ph < 0.5 ? sm(clamp(u * 2.2, 0, 1)) * (1 - sm(clamp((u - 0.75) * 4, 0, 1))) : 0;
-      P.hR = [-0.26 + 0.2 * up, 0.38 + 0.46 * up, 0.3 - 0.02 * up];
-      P.pronR = 0.6 - 0.5 * up;
-      P.cAR = 1.0;
-      P.cBR = 1.1;
-      P.eR = [-1, -0.7, -0.2];
-      P.head = [0.05 + 0.12 * up, -0.08 * up];
-      P.jaw = up > 0.8 ? 0.35 : 0.1 + 0.1 * Math.max(0, Math.sin(t * 9));
-      break;
-    }
-    case 'gather': {
-      P = seated();
-      // leant forward, pulling at the stems before it with both hands in turn
-      const a = Math.sin(TAU * ph * 3), b2 = Math.sin(TAU * ph * 3 + Math.PI);
-      P.pitch = 0.62;
-      P.hip = [0, 0.24, -0.12];
-      P.hL = [0.14, 0.16 + 0.12 * Math.max(0, a), 0.56 - 0.08 * Math.max(0, a)];
-      P.hR = [-0.14, 0.16 + 0.12 * Math.max(0, b2), 0.56 - 0.08 * Math.max(0, b2)];
-      P.cAL = P.cAR = 1.1;
-      P.cBL = P.cBR = 1.2;
-      P.pronL = P.pronR = 0.2;
-      P.head = [0.3, 0];
-      break;
-    }
-    case 'groom': {
-      P = seated();
-      // both hands out to the other's coat, parting it and picking; the head bent to them
-      const a = Math.sin(TAU * ph * 2), b2 = Math.cos(TAU * ph * 3);
-      P.pitch = 0.45;
-      P.hL = [0.1 + 0.03 * a, 0.52 + 0.03 * b2, 0.52];
-      P.hR = [-0.1 + 0.03 * b2, 0.5 - 0.03 * a, 0.5];
-      P.pronL = P.pronR = 0.1;
-      P.cAL = 0.6 + 0.3 * a;
-      P.cAR = 0.6 + 0.3 * b2;
-      P.cBL = P.cBR = 0.8;
-      P.head = [0.4, 0.05 * a];
-      P.neck = 0.1;
-      break;
-    }
-    case 'climb': {
-      P = upright();
-      // against the trunk: hand over hand, the feet walking up it
-      const a = Math.sin(TAU * ph), b2 = Math.sin(TAU * ph + Math.PI);
-      P.hip = [0, 0.46, -0.06];
-      P.pitch = 0.16;
-      P.bend = 0.12;
-      P.hL = [0.16, 1.06 + 0.16 * a, 0.2];
-      P.hR = [-0.16, 1.06 + 0.16 * b2, 0.2];
-      P.fL = [0.15, 0.2 + 0.1 * b2, 0.14];
-      P.fR = [-0.15, 0.2 + 0.1 * a, 0.14];
-      P.kL = [1, 0.4, 0.5];
-      P.kR = [-1, 0.4, 0.5];
-      P.eL = [1, -0.5, -0.3];
-      P.eR = [-1, -0.5, -0.3];
-      P.pronL = P.pronR = 0;
-      P.cAL = P.cAR = 1.2;
-      P.cBL = P.cBR = 1.3;
-      P.toeL = P.toeR = 0.5;
-      P.neck = -0.2;
-      P.head = [-0.3, 0];
-      break;
-    }
-    case 'rise': {
-      P = upright();
-      P.bend = -0.08 + 0.02 * Math.sin(t * 2);
-      P.head = [-0.12, 0];
-      break;
-    }
-    case 'beat': {
-      P = upright();
-      // the chest out, the cupped hands drumming on it in turn (fast), the head back, hooting
-      const a = Math.sin(t * 34), k = Math.max(0, a), k2 = Math.max(0, -a);
-      P.pitch = 0.02;
-      P.bend = -0.16;
-      P.hL = [0.15 + 0.12 * k, 1.04 + 0.03 * k, 0.27 + 0.1 * k];
-      P.hR = [-0.15 - 0.12 * k2, 1.04 + 0.03 * k2, 0.27 + 0.1 * k2];
-      P.eL = [1, 0.1, -0.2];
-      P.eR = [-1, 0.1, -0.2];
-      P.pronL = P.pronR = -0.2;
-      P.cAL = P.cAR = 0.5;
-      P.cBL = P.cBR = 0.5;
-      P.neck = -0.2;
-      P.head = [-0.3, 0];
-      P.jaw = 0.3 + 0.1 * Math.sin(t * 7);
-      break;
-    }
-    case 'throw': {
-      P = upright();
-      // drawn back and up over the shoulder, then flung forward and down with the trunk (ph 0..1)
-      const u = clamp(ph, 0, 1), back = sm(clamp(u / 0.45, 0, 1)), fwd = sm(clamp((u - 0.45) / 0.3, 0, 1));
-      P.pitch = 0.1 - 0.2 * back + 0.55 * fwd;
-      P.twist = -0.5 * back + 0.9 * fwd;
-      P.hR = [-0.42 + 0.2 * fwd, 0.7 + 0.62 * back - 0.5 * fwd, -0.25 * back + 0.8 * fwd];
-      P.eR = [-1, 0.3, -0.5];
-      P.pronR = 0;
-      P.cAR = fwd > 0.6 ? 0.2 : 1.1;
-      P.cBR = fwd > 0.6 ? 0.3 : 1.2;
-      P.hL = [0.42, 0.6 + 0.2 * back, 0.25 * back];
-      P.jaw = 0.3 * fwd;
-      break;
-    }
-    case 'slap': {
-      P = fours();
-      // the hands beating the ground in turn, the body bouncing with it
-      const a = Math.sin(TAU * ph * 2);
-      P.hL = [0.3, 0.195 + 0.3 * Math.max(0, a), 0.26];
-      P.hR = [-0.3, 0.195 + 0.3 * Math.max(0, -a), 0.26];
-      P.cBL = P.cBR = 0.4;
-      P.cAL = P.cAR = 0.1;
-      P.pronL = P.pronR = 1;
-      P.wrL = P.wrR = -0.5;
-      P.hip[1] = 0.58 + 0.03 * Math.abs(a);
-      P.neck = -0.6;
-      P.head = [-0.5, 0];
-      P.jaw = 0.35;
-      break;
-    }
-    case 'call': {
-      P = fours();
-      // at the water's edge: the head up, the lips pushed out, hooting
-      P.pitch = 0.84;
-      P.neck = -0.62;
-      P.head = [-0.62, 0];
-      P.jaw = 0.18 + 0.16 * Math.max(0, Math.sin(t * 11));
-      break;
-    }
-    case 'alert': {
-      P = fours();
-      P.pitch = 0.86;
-      P.neck = -0.58;
-      P.head = [-0.5, 0];
-      break;
-    }
-    case 'dead': {
-      P = seated();
-      P.rootRoll = 1.45;
-      P.hip = [0, 0.3, 0];
-      P.pitch = 0.5;
-      P.head = [0.4, 0.3];
-      P.hL = [0.3, 0.3, 0.45];
-      P.hR = [-0.25, 0.25, 0.4];
-      break;
-    }
-    default: {
-      // standing on all fours: breathing, the weight shifting
-      P = fours();
-      P.hip[1] += 0.006 * Math.sin(t * 1.4);
-      P.bend += 0.015 * Math.sin(t * 1.4);
-    }
-  }
+  const D = AT.poses.acts?.[anim] ?? AT.poses.acts?.stand;
+  const P = actPose(D, { ...TUNE, ph, t, TAU, PI: Math.PI });
+
   // breathing (the chest), a blink of the head now and then
   P.breath = 0.5 + 0.5 * Math.sin(t * 1.5);
   // what it looks at: the head turned to it (its neck taking a part)

@@ -1,7 +1,7 @@
 import { mk } from '../ui/dom.js';
 import {
   HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, WANDS,
-  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -9,7 +9,7 @@ import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
 
 /**
- * The Agent tab's kit section (PLAN3 EV): what the agent carries and wears, each choice optional
+ * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
  * ("none" allowed), shown on him at once on the shared editor stage (the Rig's figure: the stage's setKit puts the kit
  * on him, operator/kitGear.js draws it), saved with the agent (his kit's gear, his looks' marks and jewellery, his body's
  * scars: ai/agents.js) and so in the squads and the scene files. Its groups (each folds):
@@ -31,8 +31,12 @@ import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
  *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
  *   and the weight of it all and what it does to him (ai/loadout.js kitMass, mobility)
  *
+ * part: 'gear' draws the Gear & loadout groups (weapons, shield, armour, on him, head and face, worn objects,
+ * garments, footwear, equipment, wand, jewellery, weight); 'looks' draws the Looks groups (skin, scars,
+ * tattoos, limbs); none: both.
+ *
  * mountKitSection(el, { kit(), setKit(kit), looks(), setLooks(L), body(), setBody(B), skills(), fitness(), stats(),
- *   openSculpt(), openTab(t) }) → { refresh(), el }
+ *   openSculpt(), openTab(t), part? }) → { refresh(), el }
  */
 export function mountKitSection(el, o) {
   const root = mk('div', 'agKit');
@@ -160,14 +164,18 @@ export function mountKitSection(el, o) {
 
   function refresh() {
     root.replaceChildren();
-    root.append(mk('div', 'lab', 'Kit: what he carries and wears'));
+    const part = o.part ?? null;
+    root.append(mk('div', 'lab', part === 'looks' ? 'Skin, scars, tattoos and limbs' : part === 'animal' ? 'Gear & loadout: cloth and bags' : 'Kit: what he carries and wears'));
     const K = kit();
     const G = gear();
+    const L = looks();
     const sk = o.skills?.();
     const can = (id) => !sk || knows({ skills: sk }, id);
+    let d;
 
+    if (!part || part === 'gear') {
     /* hand weapons */
-    let d = group('weapons', '⚔ Hand weapons');
+    d = group('weapons', '⚔ Hand weapons');
     const weapons = [];
     for (const g of WEAPON_GROUPS) {
       weapons.push({ group: g });
@@ -300,7 +308,6 @@ export function mountKitSection(el, o) {
 
     /* jewellery and accessories */
     d = group('jewellery', '💍 Jewellery and accessories');
-    const L = looks();
     const jw = new Set(Array.isArray(L.jewellery) ? L.jewellery : typeof L.jewellery === 'string' ? L.jewellery.split(/[ ,]+/).filter(Boolean) : []);
     const jg = mk('div', 'agKitGrid');
     for (const [k, label] of Object.entries(JEWELLERY)) jg.append(field(label, check(jw.has(k), (v) => setLook({ jewellery: (v ? [...jw, k] : [...jw].filter((x) => x !== k)).length ? (v ? [...jw, k] : [...jw].filter((x) => x !== k)) : undefined }), `jewel:${k}`)));
@@ -312,6 +319,26 @@ export function mountKitSection(el, o) {
     d.append(ag);
     d.append(mk('p', 'hint', 'Jewellery, piercings and small kit are drawn close up only (the ladder of detail).'));
 
+    /* the weight and its cost */
+    const fit = o.fitness?.() ?? 0.5;
+    const sum = mk('p', 'hint agKitSum', `${loadSummary(K, fit)}.`);
+    sum.dataset.id = 'kitSummary';
+    root.append(sum);
+    const st = o.stats?.();
+    if (st) root.append(mk('p', 'hint', `On him: ${st.pieces} pieces, ${st.tris.toLocaleString()} triangles${st.ms != null ? `, made in ${st.ms} ms` : ''} (the small kit drawn close up only; the shield, the helmet, the weapon and the mantle at every distance).`));
+    }
+
+    if (part === 'animal') {
+    /* an animal's cloth and bags */
+    d = group('animalCloth', '🧣 Cloth (over its back)');
+    d.append(field('Cloth', sel(Object.entries(ANIMAL_CLOTH).map(([k, C]) => [k, C.label]), G.cloth ?? 'none', (v) => setGear({ cloth: v === 'none' ? undefined : v }), 'cloth')));
+    if (G.cloth) d.append(field('Its colour', colour(G.clothColour ?? '#6a4f3a', (v) => setGear({ clothColour: v }), 'clothColour')));
+    d = group('animalBags', '🎒 Bags');
+    d.append(field('Bags', sel(Object.entries(ANIMAL_BAGS).map(([k, B]) => [k, B.label]), G.bags ?? 'none', (v) => setGear({ bags: v === 'none' ? undefined : v }), 'bags')));
+    root.append(mk('p', 'hint', 'Its cloth and bags are saved with the agent.'));
+    }
+
+    if (!part || part === 'looks') {
     /* skin */
     d = group('skin', '🩹 Skin: freckles, scars, bruises, tattoos');
     d.append(field('Freckles', range(L.freckles ?? 0, 0, 1, 0.05, (v) => setLook({ freckles: v > 0 ? v : undefined }), 'freckles')));
@@ -367,14 +394,7 @@ export function mountKitSection(el, o) {
     if (lim.legL || lim.legR) d.append(field('A crutch', check(!!G.crutch, (v) => setGear({ crutch: v || undefined }), 'crutch')));
     const X = limbEffects(G);
     d.append(mk('p', 'hint', `${X.label}: his pace ×${X.speed.toFixed(2)}${X.climb ? '' : ', no climbing'}${X.twoHands ? '' : ', a one-handed grip'}${X.crawl ? ', he crawls' : ''}.`));
-
-    /* the weight and its cost */
-    const fit = o.fitness?.() ?? 0.5;
-    const sum = mk('p', 'hint agKitSum', `${loadSummary(K, fit)}.`);
-    sum.dataset.id = 'kitSummary';
-    root.append(sum);
-    const st = o.stats?.();
-    if (st) root.append(mk('p', 'hint', `On him: ${st.pieces} pieces, ${st.tris.toLocaleString()} triangles${st.ms != null ? `, made in ${st.ms} ms` : ''} (the small kit drawn close up only; the shield, the helmet, the weapon and the mantle at every distance).`));
+    }
   }
   refresh();
   return { refresh, el: root };

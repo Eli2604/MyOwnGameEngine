@@ -12,6 +12,7 @@ import { PilotFigure } from '../render/pilotFigure.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { mat } from '../render/materials.js';
 import { cullDynamic } from '../render/culling.js';
+import { makeHud, keysetLine } from './rideHud.js';
 
 const G = 9.81;
 const V_LIFT = 45; // m/s: full lift (take-off speed)
@@ -115,14 +116,8 @@ export class Flight {
     this.trail = this.buildTrail();
     this.view.scene.add(this.trail.points);
     this.camPos = this.local(this.pos).add(new THREE.Vector3(-16 * Math.cos(this.heading), 6, 16 * Math.sin(this.heading)));
-    this.hud = document.createElement('div');
-    this.hud.className = 'flightHud';
-    Object.assign(this.hud.style, {
-      position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '8px 14px',
-      font: '13px/1.4 ui-monospace, monospace', color: '#b8ffb0', background: 'rgba(0,20,0,0.55)', border: '1px solid #3a6',
-      borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-    });
-    document.body.appendChild(this.hud);
+    this.keyset = 'jet';
+    this.hud = makeHud('air');
     this.engine = this.startEngine();
     cursor(this, 'flight', { from: 'now' }).reset(eventsOf(w));
     // take the parked jet's voxels out of the world
@@ -834,7 +829,7 @@ export class Flight {
     this.hud.textContent =
       `JET  throttle ${Math.round(this.throttle * 100)}%${this.boosting ? ' +BOOST' : ''}   speed ${Math.round(this.speed * 3.6)} km/h   alt ${Math.round(alt)} m   vs ${this.vy.toFixed(1)} m/s\n` +
       `pitch ${deg(this.pitch)}°  bank ${deg(this.roll)}°  heading ${(360 + deg(-this.heading)) % 360}°   rockets ${this.rockets}   flares ${this.flares} (F)   fuel ${Math.round(this.fuelLeft)} l\n` +
-      `damage: ${this.damageText()}` +
+      `damage: ${this.damageText()}` + `\n` + keysetLine(this.keyset ?? 'jet') +
       (this.onGround ? (this.speed < 1 ? '   [E] climb out' : this.speed < V_LIFT * 0.85 ? '   full throttle: catapult' : '   pull up (mouse)') : '') +
       (warn.length ? `\n${warn.join('   ')}` : '');
   }
@@ -952,6 +947,7 @@ export class Flight {
     const v = f.clone().multiplyScalar(this.speed).addScaledVector(u, 22);
     v.y = Math.max(v.y, 16);
     this.pilot = { p, v, age: 0, chute: false, heading: this.heading };
+    this.keyset = 'chute';
     // the seat, the separation, the canopy: the same as every pilot's (sim/ejection.js)
     this.pilot.c = new Chute({ p: p.toArray(), v: f.clone().multiplyScalar(this.speed).toArray(), heading: this.heading, up: u.toArray() });
     this.rollDrift = (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.3);
@@ -1017,7 +1013,7 @@ export class Flight {
     const alt = pl.p.y - g.y;
     this.hud.textContent =
       (pl.chute ? 'PARACHUTE' : 'EJECTED') + '   height ' + Math.max(0, alt).toFixed(0) + ' m   sink ' + (-pl.v.y).toFixed(1) + ' m/s   ground speed ' + Math.hypot(pl.v.x, pl.v.z).toFixed(1) + ' m/s\n' +
-      'A/D or mouse: steer   S/Space: flare' + (this.jetGone ? '' : '   – the jet flies on without you');
+      keysetLine('chute') + (this.jetGone ? '' : '   – the jet flies on without you');
     if (c.down || pl.p.y <= g.y) this.land(g);
   }
 

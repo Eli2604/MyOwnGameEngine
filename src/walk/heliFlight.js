@@ -1,6 +1,7 @@
 import { keyLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { heliToWorld, HELI } from '../ai/helicopter.js';
+import { makeHud, keysetLine } from './rideHud.js';
 
 /**
  * Flying a helicopter (ai/helicopter.js, one of the simulation's w.helis) yourself. Walk up to one
@@ -43,14 +44,8 @@ export class HeliFlight {
     this.collective = 0;
     this.crashT = 0;
     this.camPos = null;
-    this.hud = document.createElement('div');
-    this.hud.className = 'flightHud';
-    Object.assign(this.hud.style, {
-      position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '8px 14px',
-      font: '13px/1.4 ui-monospace, monospace', color: '#b8ffb0', background: 'rgba(0,20,0,0.55)', border: '1px solid #3a6',
-      borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-    });
-    document.body.appendChild(this.hud);
+    this.keyset = this.h.arms ? 'heliArmed' : 'heli';
+    this.hud = makeHud('air');
   }
 
   mouse(dx, dy) {
@@ -134,7 +129,7 @@ GUN ${A.gun?.ammo ?? 0} [Space]  RKT ${A.rockets} [click]  ATGM ${A.atgm}  AAM $
     this.hud.textContent =
       `HELI  collective ${Math.round(this.collective * 100)}%   rotor ${Math.round(h.omega * 100)}%   alt ${alt.toFixed(0)} m   speed ${Math.round(sp * 3.6)} km/h   vs ${h.v[1].toFixed(1)} m/s\n` +
       `pitch ${deg(h.pitch)}°  bank ${deg(h.roll)}°  heading ${(360 + deg(h.yaw)) % 360}°   troops ${troops}   contacts ${known}\n` +
-      `damage: ${parts}` + arms +
+      `damage: ${parts}` + arms + `\n` + keysetLine(this.keyset ?? 'heli') +
       (h.crashed ? '' : h.landed ? (sp < 0.5 ? '   [E] climb out   W: lift' : '') : troops ? '   [G] fast-rope' : '') +
       (h.ropes.some((r) => r.attached) ? '   ropes out ([G] cut)' : '') +
       (warn.length ? `\n${warn.join('   ')}` : '');

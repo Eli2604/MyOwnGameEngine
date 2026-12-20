@@ -661,7 +661,7 @@ export function itemSummary(kind, it) {
 }
 /** Its category in the Open dialog: an agent's kind, a group's heading, an object's source, a story's place. */
 export function itemCategory(kind, it) {
-  if (kind === 'agent') return { human: 'Humans', dog: 'Dogs', animal: 'Animals', vehicle: 'Vehicles' }[it.kind] ?? 'Agents';
+  if (kind === 'agent') return { human: 'Humans', dog: 'Animals', animal: 'Animals', vehicle: 'Vehicles' }[it.kind] ?? 'Agents';
   if (kind === 'group') return { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' }[GROUP_KINDS[it.kind]?.cat] ?? 'Groups';
   // (a 📦 object of the project's library: its folder, PLAN3 HC: Vehicles › Road)
   if (kind === 'object' && objectFolder(it.id)) return folderLabel(objectFolder(it.id));

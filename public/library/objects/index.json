@@ -4135,7 +4135,7 @@
   {
    "id": "nature/rocks/climb-rock",
    "name": "Climbing boulder",
-   "rev": 2,
+   "rev": 3,
    "savedAt": "2026-12-17T07:09:53.882Z",
    "files": [
     "object.glb",
@@ -4153,6 +4153,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/climb-gym-exterior",
+   "name": "Climbing gym exterior",
+   "rev": 3,
+   "savedAt": "2026-12-20T18:28:09.485Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "buildings/climb-gym-hall",
+   "name": "Climbing gym hall",
+   "rev": 3,
+   "savedAt": "2026-12-20T18:28:09.368Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6897,8 +6915,8 @@
   {
    "id": "machines/harbour/straddle-carrier",
    "name": "Straddle carrier",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:54.357Z",
+   "rev": 4,
+   "savedAt": "2026-12-20T16:24:28.179Z",
    "files": [
     "object.glb",
     "lod1.glb",

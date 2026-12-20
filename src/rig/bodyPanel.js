@@ -9,9 +9,6 @@ import { mountDesignSection } from './bodyDesignPanel.js';
  *    two lengths, the torso's width, the shoulders and hips, each arm and leg bone, hands and feet),
  *    shown on the figure as it moves.
  *  - What follows, read out: his height (the bones' lengths added up), mass, reach and stride.
- *  - 🦴 X-ray (his bones) and 🫀 Echo (his vessels and organs) on the stage's figures: his own
- *    anatomy, what a round or a blade meets in him, following the body and every clip.
- *
  *  - 🗿 Sculpt…: the sculpt mode (rig/sculptPanel.js): his muscle, fat and skin, and brushes on him.
  *    What it made (the body's `layers` and `sculpt`) is kept through these sliders.
  *
@@ -20,8 +17,7 @@ import { mountDesignSection } from './bodyDesignPanel.js';
  *    (skeleton, + muscle, + fat and skin, + clothes: drawn by the sculpt mode, opened on that view), the clothes'
  *    pattern editor, and what the design does in the simulation, read out.
  *
- * mountBodySection(el, { get: () => body | null, set(body), anatomy(mode: 'off' | 'xray' | 'echo'),
- *   anatomyMode: () => mode, sculpt?() → the sculpt mode (its setLayerView, setTab) }) → { refresh }
+ * mountBodySection(el, { get: () => body | null, set(body), sculpt?() → the sculpt mode (its setLayerView, setTab) }) → { refresh }
  */
 export function mountBodySection(el, o) {
   const box = document.createElement('div');
@@ -126,26 +122,8 @@ export function mountBodySection(el, o) {
       box.append(row);
       sliders[k] = { input, val };
     }
-    // see into him: his bones, his vessels and organs (on the stage's figures)
     const row = document.createElement('div');
     row.className = 'row';
-    const mode = o.anatomyMode?.() ?? 'off';
-    for (const [m, label, title] of [['xray', '🦴 X-ray', 'His bones, through him (what a round or a blade meets)'], ['echo', '🫀 Echo', 'His vessels and organs, through him'], ['off', 'Off', 'The figure as it is']]) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.title = title;
-      b.dataset.anatomy = m;
-      if (m === mode && m !== 'off') b.className = 'on';
-      if (m !== 'off') b.setAttribute('aria-pressed', String(m === mode));
-      // (a toggle: the one shown clicked again turns it off)
-      b.addEventListener('click', () => {
-        const now = o.anatomyMode?.() ?? 'off';
-        o.anatomy?.(m !== 'off' && m === now ? 'off' : m);
-        draw();
-      });
-      row.append(b);
-    }
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.textContent = '↺ Average';

@@ -177,7 +177,13 @@ export function mountObjectsPanel(root, o = {}) {
   const browse = { query: '', category: 'all', whole: false };
   const selection = { region: null, hitZone: null };
   const librarySelection = new Set();
-  const forceTest = { direction: [1, 0, 0], strength: 100 };
+  // (a force test on a part: which way, how hard, and where it acts: the whole part, or a point on it)
+  const forceTest = { dir: '+x', strength: 100, where: 'region', point: null, radius: 0.3, pick: false };
+  const FORCE_DIRS = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] };
+  const forceDir = () => FORCE_DIRS[forceTest.dir] ?? [1, 0, 0];
+  // (the outliner's rows, marked in place when a region or a hit zone is picked: no rebuild, no jump)
+  const regionBtns = [];
+  const zoneBtns = [];
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null, matte: 'auto', res: 512, server: 'http://127.0.0.1:8080', allowRemote: false, busy: null };
   // (the model server's address and the rented-GPU switch are shared with the ⚙ Config page: editor/helperConfig.js)
   import('../editor/helperConfig.js').then(({ loadHelperConfig }) => {
@@ -218,7 +224,10 @@ export function mountObjectsPanel(root, o = {}) {
   if (o.toolbar) o.toolbar.replaceChildren(tabs, readout);
   const say = (t) => {
     status.text = t;
-    drawList();
+    // (its line only: the list keeps its scroll and its rows)
+    const st = list.querySelector?.('[data-id="objStatus"]');
+    if (st) st.textContent = t;
+    else drawList();
   };
 
   /* ---------------- the document ---------------- */
@@ -229,6 +238,11 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.dirty) await save();
     const E = id ? await store.get(id) : null;
     D = { entry: E, mesh: null, sculpt: null, loading: !!E, dirty: false };
+    // (another object: no part, no zone picked any more)
+    selection.region = null;
+    selection.hitZone = null;
+    o.onRegionSelect?.(null);
+    o.onHitZoneSelect?.(null);
     // (opened as it is: its default look, PLAN3 HL)
     o.onLook?.(E, null);
     remeshT.preview = null;
@@ -315,7 +329,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (!D.entry || !D.mesh) return;
     D.dirty = true;
     status.text = '● Saving…';
-    drawList();
+    const st = list.querySelector?.('[data-id="objStatus"]');
+    if (st) st.textContent = status.text;
     clearTimeout(saveT);
     if (now) return save();
     saveT = setTimeout(save, 1200);
@@ -396,6 +411,8 @@ export function mountObjectsPanel(root, o = {}) {
   }
   async function drawList() {
     list.replaceChildren();
+    regionBtns.length = 0;
+    zoneBtns.length = 0;
     const E = D.entry;
     const path = E ? await hierarchyPath(E) : null;
     list.append(mk('h3', null, E ? `📦 ${E.name}` : 'No object'));
@@ -477,17 +494,19 @@ export function mountObjectsPanel(root, o = {}) {
           b.addEventListener('click', () => {
             selection.hitZone = zone.id;
             selection.region = null;
+            markSelection();
             section('physics');
             o.onHitZoneSelect?.(zone.id);
-            draw();
           });
+          b.dataset.hitZone = zone.id;
+          zoneBtns.push({ b, id: zone.id });
           b.addEventListener('contextmenu', (e) => {
             e.preventDefault();
-            brush.region = k;
-            selection.region = k;
-            selection.hitZone = null;
-            o.onRegionSelect?.(k);
-            openObjectContextMenu(e.clientX, e.clientY);
+            selection.hitZone = zone.id;
+            selection.region = null;
+            markSelection();
+            o.onHitZoneSelect?.(zone.id);
+            openHitZoneMenu(zone.id, e.clientX, e.clientY);
           });
           z.append(b);
         }
@@ -503,16 +522,11 @@ export function mountObjectsPanel(root, o = {}) {
         const b = mk('button', k === brush.region ? 'on' : '', `${k === brush.region ? '★ ' : ''}${r.name} (${r.material})`);
         b.type = 'button';
         b.dataset.region = String(k);
-        b.title = 'The region painted (Materials › Paint)';
-        b.addEventListener('click', () => {
-          brush.region = k;
-          selection.region = k;
-          selection.hitZone = null;
-          o.onRegionSelect?.(k);
-          draw();
-        });
-        b.addEventListener('contextmenu', (e) => { e.preventDefault(); openObjectContextMenu(e.clientX, e.clientY); });
+        b.title = 'The region painted (Materials › Paint); right-click its tools';
+        b.addEventListener('click', () => selectRegion(k));
+        b.addEventListener('contextmenu', (e) => { e.preventDefault(); selectRegion(k); openObjectContextMenu(e.clientX, e.clientY); });
         box.append(b);
+        regionBtns.push({ b, k });
       });
       list.append(box);
       const regionTools = mk('div', 'tools');
@@ -580,9 +594,9 @@ export function mountObjectsPanel(root, o = {}) {
         const row = mk('div', 'row');
         const b = mk('button', '', `▣ ${p.name}${p.tags?.length ? ` · ${p.tags.join(', ')}` : ''}${p.phys?.role ? ` (${p.phys.role})` : ''}`);
         b.type = 'button';
-        b.title = `${pieceFaces(D.mesh, p).size} triangles${p.material ? `, ${p.material}` : ''}`;
+        b.title = `${pieceFaces(D.mesh, p).size} triangles${p.material ? `, ${p.material}` : ''}; right-click for its tools`;
         b.addEventListener('click', () => say(`Piece ${p.name}: ${pieceFaces(D.mesh, p).size} triangles, ${p.material ?? 'material as its region'}${p.phys ? `, physics ${p.phys.role ?? p.phys.hit}` : ''}.`));
-        const toObj = btn('→ object', async () => {
+        const pieceToObject = async () => {
           try {
             const r = await promotePiece(store, E.id, p.id);
             await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), r.child.id])] }));
@@ -591,7 +605,7 @@ export function mountObjectsPanel(root, o = {}) {
           } catch (err) {
             say(`Not converted: ${err.message}`);
           }
-        }, 'Convert this piece to an object of the library', 'x');
+        };
         // (what it is for its rig, FEAT-181: rigid, on a pivot, cloth, a line, bends, flutters, hangs, worn, carried)
         const use = mk('select', 'use');
         use.dataset.id = 'objPieceUse';
@@ -603,14 +617,15 @@ export function mountObjectsPanel(root, o = {}) {
           if (u === useOfPart(p)) op.selected = true;
           use.append(op);
         }
-        use.addEventListener('change', () => setPieces(pieces.map((q, i) => (i === k ? { ...q, rig: { ...(q.rig ?? {}), use: use.value } } : q)), `${p.name}: ${PART_USES[use.value].label.toLowerCase()}.`));
-        const sep = btn('⋔', () => {
+        const setUse = (u) => setPieces(pieces.map((q, i) => (i === k ? { ...q, rig: { ...(q.rig ?? {}), use: u } } : q)), `${p.name}: ${PART_USES[u].label.toLowerCase()}.`);
+        use.addEventListener('change', () => setUse(use.value));
+        const pieceSeparate = () => {
           const r = separatePiece(D.mesh, pieces, k);
           if (!r.made.length) return say(`${p.name} is one connected part: nothing to separate (pick faces in Edit and give them to a part).`);
           setPieces(r.pieces, `${p.name} separated into ${r.made.length} parts.`);
-        }, 'Separate this piece into its connected parts (the guns into each gun, the masts into each mast)', 'x', 'objPieceSeparate');
+        };
         // (FEAT-204: saved as a garment another figure can wear: tagged by its name and place on this one)
-        const toGarment = btn('👕', async () => {
+        const pieceToGarment = async () => {
           try {
             const r = await promotePiece(store, E.id, p.id, { garment: true });
             await store.save(normalizeEntry({ ...await store.get(E.id), children: [...new Set([...(E.children ?? []), r.child.id])] }));
@@ -620,8 +635,29 @@ export function mountObjectsPanel(root, o = {}) {
           } catch (err) {
             say(`Not saved as a garment: ${err.message}`);
           }
-        }, `Save this piece as a garment another figure can wear${garmentTagFor(p.name) ? ` (${garmentTagFor(p.name).kind})` : ''}`, 'x', 'objPieceGarment');
-        row.append(b, use, sep, toGarment, toObj);
+        };
+        // (its tools in a right-click: the row keeps the piece's name and what it is for its rig)
+        b.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          const cur = useOfPart(p);
+          openContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            title: `▣ ${p.name}`,
+            items: [
+              { label: 'Make an object of it', action: () => pieceToObject() },
+              { label: 'Save it as a garment', action: () => pieceToGarment() },
+              { label: 'Separate into its connected parts', action: () => pieceSeparate() },
+              '-',
+              ...PART_USE_KEYS.map((u) => ({
+                label: `${u === cur ? '● ' : ''}For its rig: ${PART_USES[u].label}`,
+                title: PART_USES[u].note,
+                action: () => setUse(u),
+              })),
+            ],
+          });
+        });
+        row.append(b, use);
         pieceBox.append(row);
       }
       list.append(pieceBox);
@@ -745,12 +781,9 @@ export function mountObjectsPanel(root, o = {}) {
       { label: 'Edit hit zone', action: () => section('physics') },
       { label: 'Move hit zone', action: () => o.hitZoneTool?.('translate') },
       { label: 'Scale hit zone', action: () => o.hitZoneTool?.('scale') },
-      { label: 'Apply force', action: () => o.testForce?.({ kind: 'hitZone', id: selection.hitZone, direction: [1,0,0], strength: 100 }) },
+      { label: 'Apply force', action: () => o.testForce?.({ kind: 'hitZone', id: selection.hitZone, direction: forceDir(), strength: forceTest.strength }) },
       '-',
-      { label: 'Remove hit zone', action: () => {
-        const zones = (D.entry?.hitZones ?? []).filter((z) => z.id !== selection.hitZone);
-        saveMeta({ hitZones: zones }).then(() => { selection.hitZone = null; draw(); });
-      }, danger: true },
+      { label: 'Remove hit zone', action: () => removeHitZone(selection.hitZone), danger: true },
     ] : regionContext ? [
       { label: 'Edit region material', action: () => section('materials') },
       { label: 'Pick region faces', action: () => {
@@ -767,6 +800,8 @@ export function mountObjectsPanel(root, o = {}) {
         if (g) r.phys = normalizePhys({ role:g });
         touch(); draw();
       } },
+      '-',
+      { label: 'Remove region', danger: true, action: () => removeRegion(brush.region) },
     ] : [
       { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
       { label: 'Import…', action: () => section('io') },
@@ -788,14 +823,104 @@ export function mountObjectsPanel(root, o = {}) {
         touch(); draw();
       }, disabled: !D.entry || !D.mesh },
       '-',
-      { label: 'Remove selected hit zone', action: () => {
-        const zones = (D.entry?.hitZones ?? []).filter((z) => z.id !== selection.hitZone);
-        saveMeta({ hitZones: zones }).then(() => { selection.hitZone = null; draw(); });
-      }, disabled: !selection.hitZone },
+      { label: 'Remove selected hit zone', action: () => removeHitZone(selection.hitZone), disabled: !selection.hitZone },
       { label: 'Split picked region', action: () => splitObject(store, D.entry.id, { regions: [brush.region] }).then((r) => (say(`Split ${r.children.length} submodel(s).`), draw(), r.children[0] && open(r.children[0].id))), disabled: !D.entry || !D.mesh },
       { label: 'Split all regions', action: () => splitObject(store, D.entry.id, { regions: D.mesh.regions.map((_, k) => k) }).then((r) => (say(`Split ${r.children.length} submodels.`), draw())), disabled: !D.entry || !D.mesh },
     ];
     openContextMenu({ x, y, title: D.entry?.name ?? 'Objects', items });
+  }
+  /** The outliner's region and hit-zone rows marked in place (a click changes them only: the list keeps its scroll). */
+  function markSelection() {
+    for (const { b, k } of regionBtns) {
+      const on = k === brush.region;
+      b.classList.toggle('on', on);
+      const r = D.mesh?.regions[k];
+      if (r) b.textContent = `${on ? '★ ' : ''}${r.name} (${r.material})`;
+    }
+    for (const { b, id } of zoneBtns) b.classList.toggle('on', id === selection.hitZone);
+  }
+  /** A region picked in the outliner: painted, and shown in the 3D view; its own section drawn again. */
+  function selectRegion(k) {
+    if (k == null) {
+      // (every part shown at once: none picked)
+      selection.region = null;
+      selection.hitZone = null;
+      markSelection();
+      o.onRegionSelect?.(null);
+    } else {
+      brush.region = k;
+      selection.region = k;
+      selection.hitZone = null;
+      markSelection();
+      o.onRegionSelect?.(k);
+    }
+    if (active === 'physics' || active === 'materials' || active === 'uv') drawProps();
+  }
+  /** A hit zone's menu (its row in the outliner): its tools, and taking it off. */
+  function openHitZoneMenu(id, x, y) {
+    const zone = (D.entry?.hitZones ?? []).find((z) => z.id === id);
+    if (!zone) return;
+    openContextMenu({
+      x, y,
+      title: `◎ ${zone.name}`,
+      items: [
+        { label: 'Edit hit zone', action: () => section('physics') },
+        { label: 'Move hit zone', action: () => o.hitZoneTool?.('translate') },
+        { label: 'Scale hit zone', action: () => o.hitZoneTool?.('scale') },
+        { label: 'Apply a force…', action: () => (section('physics'), say('Set where and how hard in Physics, then Apply the force.')) },
+        '-',
+        { label: 'Remove hit zone', danger: true, action: () => removeHitZone(id) },
+      ],
+    });
+  }
+  /** A hit zone taken off the object (its entry saved). */
+  function removeHitZone(id) {
+    if (!id || !D.entry) return;
+    const zones = (D.entry.hitZones ?? []).filter((z) => z.id !== id);
+    if (selection.hitZone === id) selection.hitZone = null;
+    saveMeta({ hitZones: zones }).then(() => (markSelection(), draw()));
+  }
+  /** A region taken off the mesh: its faces go to the first region left, its pieces lose it. One step of the undo. */
+  function removeRegion(k) {
+    if (!D.mesh || !(k >= 0)) return;
+    if (D.mesh.regions.length <= 1) return say('It has one region: nothing to remove (add one first).');
+    const m = cloneMesh(D.mesh);
+    const name = m.regions[k]?.name ?? `Region ${k + 1}`;
+    const into = m.regions[0]?.name ?? 'the first region';
+    for (let t = 0; t < m.reg.length; t++) if (m.reg[t] === k) m.reg[t] = 0;
+    m.regions.splice(k, 1);
+    for (let t = 0; t < m.reg.length; t++) if (m.reg[t] > k) m.reg[t]--;
+    if (D.entry?.pieces?.length) {
+      const pieces = D.entry.pieces
+        .map((p) => ({ ...p, regions: (p.regions ?? []).filter((r) => r !== k).map((r) => (r > k ? r - 1 : r)) }))
+        .filter((p) => p.regions.length || p.faces?.length);
+      if (pieces.length) D.entry = normalizeEntry({ ...D.entry, pieces });
+    }
+    brush.region = Math.max(0, Math.min(brush.region, m.regions.length - 1));
+    selection.region = brush.region;
+    selection.hitZone = null;
+    applyMesh(m, 'regions', `${name} removed; its faces went to ${into}.`);
+    o.onRegionSelect?.(selection.region);
+  }
+  /** A level's menu (its row in the outliner): edit it, show it, lock it, make it again. */
+  function openLevelMenu(k, x, y) {
+    const L = normalizeLod(D.entry?.lod);
+    const lv = k ? L?.levels?.[k - 1] : null;
+    openContextMenu({
+      x, y,
+      title: k ? `LOD ${k}` : 'LOD 0 (full mesh)',
+      items: [
+        { label: k ? `Edit LOD ${k}` : 'Edit the full mesh', action: () => editLevel(k) },
+        { label: lodPreview === k ? `Show the full mesh again` : `Show ${k ? `LOD ${k}` : 'the full mesh'} on the stage`, action: () => previewLod(lodPreview === k ? 0 : k) },
+        ...(k ? [
+          { label: lv?.locked ? 'Unlock it (made again by its recipe)' : 'Lock it (kept as it is)', action: () => setLevel(k, { locked: !lv?.locked }, lv?.locked ? 'unlocking…' : 'locking…') },
+          { label: 'Make it again', action: () => setLevel(k, {}, 'making it again…') },
+        ] : []),
+        '-',
+        { label: 'Add a simpler level', action: addLevel, disabled: (L?.levels.length ?? 0) >= LOD_MAX_LEVELS },
+        { label: 'Remove all LOD levels', danger: true, action: removeLod, disabled: !L },
+      ],
+    });
   }
   /**
    * Its mesh changed (FEAT-199): its full mesh's, its levels made again by their recipes once it is saved, the
@@ -1771,11 +1896,12 @@ export function mountObjectsPanel(root, o = {}) {
     linked.placeholder = 'Submodel or region name';
     linked.addEventListener('change', () => saveZones(zones.map((z, i) => i === k ? normalizeHitZone({ ...z, linkedPart: linked.value }) : z), 'Hit zone linked part changed.'));
     box.append(field('Linked submodel / region', linked));
-    const forceRow = mk('div', 'row');
-    forceRow.append(field('Force', num(forceTest.strength, 0, 1000, 10, (v) => (forceTest.strength = v))));
-    forceRow.append(field('Direction', select([['+x', 'Push +X'], ['-x', 'Push -X'], ['+y', 'Push +Y'], ['-y', 'Push -Y'], ['+z', 'Push +Z'], ['-z', 'Push -Z']], forceTest.direction[0] > 0 ? (forceTest.direction[1] ? '+y' : '+x') : '-x', (v) => (forceTest.direction = { '+x': [1, 0, 0], '-x': [-1, 0, 0], '+y': [0, 1, 0], '-y': [0, -1, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] }[v]))));
+    const forceRow = mk('div', 'obj-force');
+    forceRow.append(mk('div', 'sub', 'Push it (a test in the view)'));
+    forceRow.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), 'objZoneForceStrength')));
+    forceRow.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), 'objZoneDir')));
     forceRow.append(
-      btn('Apply force', () => o.testForce?.({ kind: 'hitZone', id: zone.id, direction: forceTest.direction, strength: forceTest.strength }), 'Push the linked mesh/region and show the result', '', 'objZoneForce'),
+      btn('Apply force', () => o.testForce?.({ kind: 'hitZone', id: zone.id, direction: forceDir(), strength: forceTest.strength }), 'Push the zone’s mesh (or its linked region) and show the result', '', 'objZoneForce'),
     );
     box.append(forceRow);
     to.append(box);
@@ -1822,6 +1948,9 @@ export function mountObjectsPanel(root, o = {}) {
       else delete r.tags;
     }, `${m.regions[k].name}: ${patch.role !== undefined ? patch.role || 'no role' : patch.body !== undefined ? `${patch.body} body` : Object.entries(patch).map(([a, b]) => `${a} ${b}`).join(', ')}.`);
     const faces = (k) => m.reg.reduce((n, r) => n + (r === k ? 1 : 0), 0);
+    // (which part is shown: one, or every part at once)
+    const pickOpts = [['', `Every part (${m.regions.length})`], ...m.regions.map((r, k) => [String(k), `${r.name} (${r.material})`])];
+    to.append(field('Part', select(pickOpts, selection.region == null ? '' : String(selection.region), (v) => selectRegion(v === '' ? null : +v), 'objPartPick')));
     m.regions.forEach((r, k) => {
       if (selection.region != null && k !== selection.region) return;
       const P = normalizePhys(r.phys) ?? { body: 'rigid', wind: 'none', stiffness: 1, hit: 'normal', bounce: 0.1, friction: 0.6, damping: 0 };
@@ -1829,55 +1958,69 @@ export function mountObjectsPanel(root, o = {}) {
       const tags = physicsTags(null, { name: r.name, phys: P, tags: r.tags ?? [] });
       const box = mk('div', 'obj-part');
       box.dataset.part = String(k);
-      const head = mk('div', 'row');
-      const roleOpts = [['', 'No behaviour'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
-      head.append(mk('b', null, r.name), mk('span', 'hint', ` ${faces(k).toLocaleString()} faces `), select(roleOpts, P.role ?? '', (v) => setPhys(k, { role: v || null }), `objPartRole-${k}`));
+      const head = mk('div', 'partHead');
+      head.append(mk('b', null, r.name), mk('span', 'hint', `${faces(k).toLocaleString()} faces`));
       box.append(head);
-      const bodyRow = mk('div', 'row');
-      bodyRow.append(
-        mk('span', 'hint', 'What it is'),
-        select(Object.entries(BODY_TYPES).map(([v, b]) => [v, b.label]), P.body, (v) => setPhys(k, { body: v }), `objPartBody-${k}`),
-        mk('span', 'hint', `tags: ${tags.join(', ')}`),
-      );
-      box.append(bodyRow);
-      const row = mk('div', 'row');
-      row.append(
-        select(Object.entries(WIND_RESPONSES), P.wind, (v) => setPhys(k, { wind: v }), `objPartWind-${k}`),
-        mk('span', 'hint', 'Flexibility'),
-        num(P.stiffness, 0, 1, 0.05, (v) => setPhys(k, { stiffness: v }), `objPartStiff-${k}`),
-        select(Object.entries(HIT_KINDS), P.hit, (v) => setPhys(k, { hit: v }), `objPartHit-${k}`),
-      );
-      box.append(row);
-      const pRow = mk('div', 'row');
-      pRow.append(
-        mk('span', 'hint', 'Bounce'), num(P.bounce ?? BD.bounce, 0, 1, 0.05, (v) => setPhys(k, { bounce: v }), `objPartBounce-${k}`),
-        mk('span', 'hint', 'Friction'), num(P.friction ?? BD.friction, 0, 1, 0.05, (v) => setPhys(k, { friction: v }), `objPartFriction-${k}`),
-        mk('span', 'hint', 'Damping'), num(P.damping ?? BD.damping, 0, 1, 0.05, (v) => setPhys(k, { damping: v }), `objPartDamp-${k}`),
-        mk('span', 'hint', 'Break (N)'), num(P.breakForce ?? BD.breakForce, 0, 100000, 10, (v) => setPhys(k, { breakForce: v }), `objPartBreak-${k}`),
-      );
-      box.append(pRow);
-      const massRow = mk('div', 'row');
-      massRow.append(
-        mk('span', 'hint', 'Mass (kg)'), num(P.kg ?? 0, 0, 100000, 0.1, (v) => setPhys(k, { kg: v || undefined }), `objPartKg-${k}`),
-        mk('span', 'hint', 'Pressure (kPa)'), num(P.pressure ?? BD.pressure, 0, 100000, 1, (v) => setPhys(k, { pressure: v }), `objPartPressure-${k}`),
-        mk('span', 'hint', 'Viscosity'), num(P.viscosity ?? BD.viscosity, 0, 1, 0.05, (v) => setPhys(k, { viscosity: v }), `objPartViscosity-${k}`),
-      );
-      box.append(massRow);
+      const roleOpts = [['', 'No behaviour'], ...[...new Set([...roles, ...(P.role ? [P.role] : [])])].map((x) => [x, x])];
+      // (one field a row, labels in one column: its values line up and follow what is picked)
+      const grid = mk('div', 'two');
+      grid.append(field('Its role', select(roleOpts, P.role ?? '', (v) => setPhys(k, { role: v || null }), `objPartRole-${k}`)));
+      grid.append(field('What it is', select(Object.entries(BODY_TYPES).map(([v, b]) => [v, b.label]), P.body, (v) => setPhys(k, { body: v }), `objPartBody-${k}`)));
+      grid.append(field('In the wind', select(Object.entries(WIND_RESPONSES), P.wind, (v) => setPhys(k, { wind: v }), `objPartWind-${k}`)));
+      grid.append(field('A hit there', select(Object.entries(HIT_KINDS), P.hit, (v) => setPhys(k, { hit: v }), `objPartHit-${k}`)));
+      grid.append(field('Flexibility (0–1)', num(P.stiffness, 0, 1, 0.05, (v) => setPhys(k, { stiffness: v }), `objPartStiff-${k}`)));
+      grid.append(field('Bounce', num(P.bounce ?? BD.bounce, 0, 1, 0.05, (v) => setPhys(k, { bounce: v }), `objPartBounce-${k}`)));
+      grid.append(field('Friction', num(P.friction ?? BD.friction, 0, 1, 0.05, (v) => setPhys(k, { friction: v }), `objPartFriction-${k}`)));
+      grid.append(field('Damping', num(P.damping ?? BD.damping, 0, 1, 0.05, (v) => setPhys(k, { damping: v }), `objPartDamp-${k}`)));
+      grid.append(field('Break (N)', num(P.breakForce ?? BD.breakForce, 0, 100000, 10, (v) => setPhys(k, { breakForce: v }), `objPartBreak-${k}`)));
+      grid.append(field('Mass (kg)', num(P.kg ?? 0, 0, 100000, 0.1, (v) => setPhys(k, { kg: v || undefined }), `objPartKg-${k}`)));
+      grid.append(field('Pressure (kPa)', num(P.pressure ?? BD.pressure, 0, 100000, 1, (v) => setPhys(k, { pressure: v }), `objPartPressure-${k}`)));
+      grid.append(field('Viscosity', num(P.viscosity ?? BD.viscosity, 0, 1, 0.05, (v) => setPhys(k, { viscosity: v }), `objPartViscosity-${k}`)));
+      box.append(grid);
+      box.append(mk('p', 'hint', `Engine tags: ${tags.join(', ')}`));
       const tagIn = mk('input');
       tagIn.type = 'text';
       tagIn.value = (r.tags ?? []).join(', ');
-      tagIn.placeholder = 'tags (e.g. tyre, suspension, gear)';
+      tagIn.placeholder = 'tyre, suspension, gear…';
       tagIn.dataset.id = `objPartTags-${k}`;
       tagIn.addEventListener('change', () => change(() => {
         const t = tagIn.value.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
         if (t.length) r.tags = [...new Set(t)];
         else delete r.tags;
       }, `${r.name}: tags ${tagIn.value || 'none'}.`));
-      box.append(tagIn);
-      box.append(btn('Apply wind / pressure', () => o.testForce?.({ kind: 'region', region: k, direction: [1, 0, 0], strength: 100 }), 'Temporarily push this selected region (wind, pressure or an agent), then restore the mesh', '', `objRegionForce-${k}`));
+      box.append(field('Tags', tagIn));
+      box.append(drawForceTest(k));
       to.append(box);
     });
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
+  }
+  /** A force test on one part (Physics): where it acts, which way, how hard; pushed for a moment, then put back. */
+  function drawForceTest(k) {
+    const B = mk('div', 'obj-force');
+    B.append(mk('div', 'sub', 'Push it (a test in the view)'));
+    B.append(mk('p', 'hint', 'Wind, pressure or an agent on this part: pushed for a moment to show the result, then the mesh is put back.'));
+    B.append(field('Where', select([['region', 'The whole part'], ['point', 'Around a point on it']], forceTest.where, (v) => ((forceTest.where = v), draw()), `objForceWhere-${k}`)));
+    if (forceTest.where === 'point') {
+      B.append(field('Radius (m)', num(forceTest.radius, 0.01, 10, 0.01, (v) => (forceTest.radius = v), `objForceRadius-${k}`)));
+      B.append(field('Point', btn(
+        forceTest.pick ? 'Click the model…' : forceTest.point ? `${forceTest.point.map((v) => v.toFixed(2)).join(', ')} · pick again` : 'Pick it on the model',
+        () => ((forceTest.pick = !forceTest.pick), draw()),
+        'Click the model in the view: the force acts around that point',
+        forceTest.pick ? 'on' : '',
+        `objForcePick-${k}`,
+      )));
+    }
+    B.append(field('Direction', select(Object.keys(FORCE_DIRS).map((d) => [d, `${d} (${FORCE_DIRS[d].join(', ')})`]), forceTest.dir, (v) => (forceTest.dir = v), `objForceDir-${k}`)));
+    B.append(field('Force (N)', num(forceTest.strength, 1, 5000, 10, (v) => (forceTest.strength = v), `objForceStrength-${k}`)));
+    B.append(btn('Apply the force', () => {
+      if (forceTest.where === 'point' && !forceTest.point) return say('Pick the point on the model first (Point › Pick it on the model).');
+      o.testForce?.({
+        kind: 'region', region: k, direction: forceDir(), strength: forceTest.strength,
+        point: forceTest.where === 'point' ? forceTest.point : null, radius: forceTest.radius,
+      });
+      say(`Force ${forceTest.strength} N, ${forceTest.dir}, on ${D.mesh.regions[k].name}${forceTest.where === 'point' ? ` around its picked point (${forceTest.radius} m)` : ''}.`);
+    }, 'Push this part with the force set here, then put the mesh back', 'big', `objRegionForce-${k}`));
+    return B;
   }
   /** The faces picked in Edit given to part k (-1: a new part). One step of the undo. */
   function assignPicked(k) {
@@ -2326,7 +2469,8 @@ export function mountObjectsPanel(root, o = {}) {
     for (const r of rows) {
       const row = mk('div', 'row');
       const on = (D.level ?? 0) === r.k;
-      const b = btn(`${on ? '✎' : '▤'} LOD ${r.k}${r.k ? '' : ' (full)'} · ${r.faces.toLocaleString()} · ${r.method} · ${r.px}${r.l?.stale ? ' · stale' : ''}`, () => (section('lod'), editLevel(r.k)), r.k ? `Edit LOD ${r.k} (a change keeps it as hand-made, locked)` : 'Edit the full mesh', on ? 'on' : '', `objLevel-${r.k}`);
+      const b = btn(`${on ? '✎' : '▤'} LOD ${r.k}${r.k ? '' : ' (full)'} · ${r.faces.toLocaleString()} · ${r.method} · ${r.px}${r.l?.stale ? ' · stale' : ''}`, () => (section('lod'), editLevel(r.k)), r.k ? `Edit LOD ${r.k} (a change keeps it as hand-made, locked); right-click its tools` : 'Edit the full mesh; right-click its tools', on ? 'on' : '', `objLevel-${r.k}`);
+      b.addEventListener('contextmenu', (ev) => { ev.preventDefault(); section('lod'); openLevelMenu(r.k, ev.clientX, ev.clientY); });
       const eye = btn(lodPreview === r.k ? '◉' : '👁', () => previewLod(r.k), `Show LOD ${r.k} on the stage`, `x${lodPreview === r.k ? ' on' : ''}`, `objLevelEye-${r.k}`);
       row.append(b, eye);
       if (r.k) row.append(btn(r.l.locked ? '🔒' : '🔓', () => setLevel(r.k, { locked: !r.l.locked }, r.l.locked ? 'unlocking…' : 'locking…'), r.l.locked ? 'Locked: kept when the full mesh changes (unlock: made again by its recipe)' : 'Made again by its recipe when the full mesh changes (lock: kept as it is)', 'x', `objLevelLock-${r.k}`));
@@ -2476,7 +2620,8 @@ export function mountObjectsPanel(root, o = {}) {
     draw();
     o.onSection?.(active);
   }
-  function draw() {
+  /** The right dock's panel only (a part or a zone picked: no need to build the outliner again). */
+  function drawProps() {
     for (const b of Object.values(tabBtns)) b.classList.toggle('on', b._keys.includes(active));
     if (STEP_KEYS.includes(active)) lastStep = active;
     props.replaceChildren();
@@ -2485,6 +2630,9 @@ export function mountObjectsPanel(root, o = {}) {
     if (STEP_KEYS.includes(active)) drawSteps(panel);
     ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
+  }
+  function draw() {
+    drawProps();
     drawList();
   }
 
@@ -2516,6 +2664,15 @@ export function mountObjectsPanel(root, o = {}) {
     store,
     photo,
     explodeValue: () => explodeK,
+    forceDir,
+    forcePick: () => forceTest.pick,
+    /** The force's point picked on the model (the stage's click): its place in the object's frame. */
+    setForcePoint: (p) => {
+      forceTest.point = p ? [p[0], p[1], p[2]] : null;
+      forceTest.pick = false;
+      drawProps();
+      return forceTest.point;
+    },
     select: open,
     section,
     create,
