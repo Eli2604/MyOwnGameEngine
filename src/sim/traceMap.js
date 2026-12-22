@@ -340,7 +340,6 @@ export class TraceMap {
     this.N = N = this.L.N;
     this.Sn = new Float32Array(T); // snow lying on it
     this.Fz = new Float32Array(T); // frizz: hair (and fur) that has dried after a wetting stands up, fluffed
-    this.fresh = 0; // (a fluid's touch this step: hair wet again lies flat)
     this.W = new Float32Array(T); // wet (soaked in)
     this.M = new Float32Array(T); // mud
     this.Sd = new Float32Array(T); // sand
