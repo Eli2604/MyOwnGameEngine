@@ -9197,9 +9197,42 @@ environment on every rig) and FEAT-170 (one Rig UI). The rig files (FEAT-175, 17
   (ropes-work/rigdmg-check.mjs): the dragon, a tank, the boat and the car selected, the view drawn, hit by a shell
   and by a click, on a stormy sea.
 
+**One Rig UI (2026-12-22, branch of FEAT-170, 171, 178).**
+
+- **FEAT-170: the same sections for every kind, docked.** The workbench is docked in the Rig's properties
+  (rig/rigWorkbenchPanel.js `dock`: not a pane of its own, open all the time, under the selection) and its tab row is
+  the Rig's only one: the stage's old tabs (Agent, Looks, Body, Skills, Gear & loadout, Clips, Hit zones; the
+  dragon's "Acts & hit zones", the vehicles' "Acts & hit parts") are gone from the bar (rig/stage.js: `wbDocked`; the
+  aside's panes hidden, their controls in the workbench). A person's Clips are under Animations, his hit zones under
+  Hit zones; his Agent, Looks, Body, Skills and Gear & loadout are "its own" sections after the shared ones
+  (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections` from agentPanel.js `sectionsFor`: a dog's or an animal's
+  without Body; no other kind has any), a section the stage opens itself (🌳 Skills…) opens in the workbench
+  (`agentPaneOf`, `sectionOfAgentPane`; stage.js `wbSection`, openTab). `ownPaneFor` puts every control back in its
+  pane before moving a section's (before, a control moved for one section was left out of the page when another
+  opened). The workbench's widgets take the properties' look (stage.js CSS `:is(.panel,.rigWbPanel)`).
+- **FEAT-171: Animations.** 🎥 Record from motion capture (a video or GIF, its name, lite/full/heavy, mirror, ⏺
+  Record): stage.js `recordMocap` → `createFromVideo` (MediaPipe, rig/videoMocapRun.js; rig/videoMocap.js
+  retarget), the clip made, opened in the clip editor and put in the item's animations; a person's skeleton only
+  (`mocapWhyNot`: the dog's, the dragon's, a vehicle's say why). 🦴 Keys & IK: the dragon's, the phoenix's, a dog's,
+  an animal's bones on a timeline (stage.js `keysFor` → openDragonKeys, openPhoenixKeys, openKeys:
+  rig/beastClipPanel.js), its saved clips listed and opened on it (`api.open`); a person's: ✏️ Edit the clip and his
+  own clips in the clip editor; a vehicle's: its joints in Skeleton & IK (`keysWhyNot`).
+- **FEAT-178: the view.** (a) The Rig's camera stopped at 250 m (its far plane) and its fog closed at 80 m: the
+  dragon flown off faded out whatever the orbit's limit. stage.js `viewFit`, for every kind: the orbit's limit at
+  least 300 m, 40× its size and twice how far it went; the far plane and the fog kept beyond it as far as the camera
+  is from it; View › Follow for every kind (the dragon's, phoenix's and helicopter's own Follow pressed with it).
+  (b) Reproduced in the browser: File › Open… on Rex, the alley cat, the jeep (agents) and the dog objects, twice
+  over: each opened at once, no dialog (fixed in GR); the test of it waited one tick for the import and failed on a
+  loaded machine (test/libraryFileMenu.test.js now waits for it).
+- Tests: test/rigWorkbench.test.js (+3: an agent's own sections and panes; motion capture and keys by kind; the
+  panel docked — the same sections then an agent's own, its own controls in them, recorded into its animations,
+  keys opened, follow, a dragon and a car the same sections), test/libraryFileMenu.test.js. Browser (headless Edge):
+  the soldier, his Looks, Gear and Hit zones, the dragon (its keys on the timeline, flying followed), a car, Rex.
+
 **Left**: a zone added on the dragon, the phoenix or a vehicle is hit on the Rig but not yet in a scene's own ray
-tests; the dragon, the phoenix and the helicopter fly by their own code (not moved by the bench's environment); the
-human's own tabs (gear, skills, agent, looks, body) beside the workbench; the Animations section (FEAT-171).
+tests; the dragon, the phoenix and the helicopter fly by their own code (not moved by the bench's environment); a
+vehicle's joints keyed on a timeline; the outliner (left) still differs by kind (a person's figures, a creature's
+acts and zones) — it lists what is on the stage, not sections.
 
 ## Order
 

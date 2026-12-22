@@ -46,6 +46,60 @@ export function sectionApplies(section, kind) {
   return true;
 }
 
+/**
+ * A kind's own sections (FEAT-170): clearly its own, after the shared ones, never in their place. An agent (a
+ * person, a dog, an animal, a vehicle with its crew: rig/agentPanel.js sectionsFor) has its Agent, Looks, Body,
+ * Skills and Gear & loadout; its clips are the shared Animations', its hit zones the shared Hit zones'. Every
+ * other kind has none.
+ */
+export const OWN_SECTIONS = [
+  { id: 'agent', label: 'Agent', note: 'Its name, kind and notes in the agent library; the squad designer' },
+  { id: 'looks', label: 'Looks', note: 'Clothing, hair, skin, age, coat and markings: shown on it as they are set' },
+  { id: 'body', label: 'Body', note: 'His skeleton’s proportions, the x-ray of his anatomy, 🗿 Sculpt…' },
+  { id: 'skills', label: 'Skills', note: 'Its skill tree and what it is deployed as' },
+  { id: 'gear', label: 'Gear & loadout', note: 'What it carries and its weight, the weapon in hand, armour, the gear that comes off' },
+];
+export const OWN_SECTION_IDS = OWN_SECTIONS.map((s) => s.id);
+/** The own sections of an agent whose stage tabs are tabs (rig/agentPanel.js sectionsFor): in their order. */
+export function ownSections(tabs = []) {
+  const T = new Set(tabs);
+  return OWN_SECTIONS.filter((s) => T.has(s.id));
+}
+/** The stage's pane of an agent for a workbench section: Animations its clips, the hit sections its hit zones, its own sections theirs. */
+export function agentPaneOf(section) {
+  if (OWN_SECTION_IDS.includes(section)) return section;
+  if (section === 'hitZones' || section === 'hit') return 'hit';
+  return 'anim';
+}
+/** The workbench section of an agent's stage pane opened by itself (its clips: Animations; its hit zones: Hit zones unless Hit it is open). */
+export function sectionOfAgentPane(pane, current = null) {
+  if (OWN_SECTION_IDS.includes(pane)) return pane;
+  if (pane === 'hit') return current === 'hit' ? 'hit' : 'hitZones';
+  if (pane === 'anim') return 'animations';
+  return null;
+}
+
+/* ------------------------------------------------------------------ animations (FEAT-171) */
+
+/** The kinds whose skeleton is a person's: a video of a person retargets onto it (rig/videoMocap.js). */
+export const MOCAP_KINDS = ['human', 'squad'];
+/** Why its animations cannot be recorded from motion capture, or null when they can (FEAT-171). */
+export function mocapWhyNot(kind) {
+  const k = String(kind ?? 'human');
+  if (MOCAP_KINDS.includes(k)) return null;
+  if (k === 'dog' || k === 'animal' || k === 'horse') return 'Motion capture follows a person’s body (MediaPipe’s pose: a human’s 33 points, onto our 17 bones); a four-legged skeleton is not a person’s. Key it on the timeline instead (🦴 Keys & IK).';
+  if (k === 'dragon' || k === 'phoenix') return `Motion capture follows a person’s body (MediaPipe’s pose: a human’s 33 points); the ${k}’s wings, tail and neck are not a person’s. Key it on the timeline instead (🦴 Keys & IK).`;
+  return 'Motion capture follows a person’s body; this has no person’s skeleton (its parts move on their pivots: Skeleton & IK, and its acts).';
+}
+/** The kinds keyed on a timeline with IK (rig/beastClipPanel.js: their bones, IK on their feet, head, tail, wings). */
+export const KEYED_KINDS = ['dragon', 'phoenix', 'dog', 'animal', 'horse'];
+/** Why it has no keys on a timeline here, or null when it has (a person's clips are keyed in his clip editor). */
+export function keysWhyNot(kind) {
+  const k = String(kind ?? 'human');
+  if (KEYED_KINDS.includes(k) || MOCAP_KINDS.includes(k)) return null;
+  return 'Its moving parts are joints, not bones: set them in Skeleton & IK; its clips are its acts (above).';
+}
+
 /* hit zones (FEAT-172, 174): models/hitZones.js, shared with the simulation (sim/itemZones.js) */
 export { ZONE_EFFECTS, ZONE_EFFECT_KEYS, normalizeZone, normalizeZones, listZones, addZone, updateZone, removeZone, FORCES, FORCE_KEYS, hitZone, applyHit, resetZones } from '../models/hitZones.js';
 import { normalizeZones } from '../models/hitZones.js';

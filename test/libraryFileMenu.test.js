@@ -91,7 +91,8 @@ test('File › Open… in the Rig: the agents’ examples (thumbnails, categorie
   assert.deepEqual(cards().map((c) => c.getAttribute('data-id')), ['kaya']);
   cards()[0].querySelector('button.thumb').click();
   await shown;
-  await tick();
+  // (opened after the dialog closes: its file read, what it names fetched, then put in)
+  for (let i = 0; i < 400 && !ed.did.some((d) => d[1] === 'Kaya'); i++) await tick();
   assert.ok(loadLibrary(storage).some((a) => a.name === 'Kaya' && a.kind === 'dog'), 'into the library');
   assert.deepEqual(ed.did.at(-1), ['agent', 'Kaya'], 'selected in the Rig');
   // Yours: the library's agents, Kaya among them
