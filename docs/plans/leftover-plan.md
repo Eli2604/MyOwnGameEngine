@@ -137,3 +137,12 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 - [~] P1: 5 open (FEAT-1, 166, 169, 143, 152); 2 in progress (FEAT-165, 207); 9 done.
 - [ ] P3 parked: FEAT-209 (church fire and torches at a coarse voxel size), FEAT-210 (Fantasy world's load time: 34–187 s, needs a breakdown).
 - [ ] P2/P3 long tail (about 35 items, P2 listed in the features plan).
+
+## 8. Vehicles: HUD layout and button mappings editor (open)
+
+- [ ] Add a new top-bar module `vehicles` ("🚗 Vehicles") in `src/editor/topBar.js` (MODULES entry, moduleOf mapping) and wire it in `src/editor/editor.js` (STAGE_MODES, mountStage, setMode, buildUi, showVehicleSelection, setVehicle, vehiclesMenu, toggleMenu).
+- [ ] New stage page `src/editor/vehiclePage.js`: list vehicles grouped (Land/Water/Air), edit HUD layout (align, bottom, size, colours) with a live preview, edit button mappings (per-vehicle actions with key capture and swap), persisted in `localStorage` under `fireSim.rideLayouts`.
+- [ ] Finish the second-pass ride edits: `makeHud(theme, this.keyset)` and `keys = remapKeys(this.keyset, keys)` at the top of each ride's `update` (carDrive.js done; bikeRide.js, boatRow.js, heliFlight.js, flight.js, horseRide.js, subHelm.js still need it), plus `keysetLine`/`rideKeyName` usage and `makeHud('air','chute')` in flight.js eject.
+- [ ] Update `test/topBar.test.js` and `test/groups.test.js` module lists to include `vehicles`.
+- [ ] Add a ride-layout test.
+- [ ] Car direction-indicator and fog lights (added 2026-12-21): verify in browser; consider auto-cancel of indicators, separate front/rear fog toggles, and beams for fog lights.

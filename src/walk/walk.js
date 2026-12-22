@@ -31,7 +31,7 @@ import { drawbridgeNear, useDrawbridge, fountainNear } from '../sim/castleCourt.
 import { F_BROKEN } from '../sim/world.js';
 import { AGENTS } from '../sim/simulation.js';
 import { Flight } from './flight.js';
-import { keysetLine } from './rideHud.js';
+import { keysetLine, canonicalKey } from './rideHud.js';
 import { hasMirrors } from '../sim/carMirrors.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
@@ -285,16 +285,17 @@ export class Walkthrough {
       if (!this.active) return;
       this.keys.add(e.code);
       if (this.flight) {
-        if (e.code === 'KeyE') this.flight.tryExit(this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
-        if (e.code === 'KeyC' && !e.repeat) this.flight.castOff?.(); // (a boat: cast off / make fast)
-        if (e.code === 'KeyR' && !e.repeat) this.flight.engine?.(); // (a motor boat: pull the cord / switch off)
-        if (e.code === 'KeyX') this.flight.eject();
-        if (e.code === 'Space') this.flight.fireRequested = true;
-        if (e.code === 'KeyF') this.flight.flaresRequested = true;
-        if (e.code === 'KeyG' && !e.repeat) this.flight.ropes?.(); // (a helicopter: the troops down the ropes)
-        if (e.code === 'KeyG' && !e.repeat) this.flight.radioGate?.(); // (a car: radio the base to raise the gate)
-        if (e.code === 'KeyV' && !e.repeat) this.flight.toggleView?.(); // (a boat: your eyes / from outside)
-        if (e.code === 'KeyT' && !e.repeat) this.flight.missile?.(); // (an armed helicopter: a missile at what it has locked)
+        const code = canonicalKey(this.flight.keyset, e.code);
+        if (code === 'KeyE') this.flight.tryExit(this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+        if (code === 'KeyC' && !e.repeat) this.flight.castOff?.(); // (a boat: cast off / make fast)
+        if (code === 'KeyR' && !e.repeat) this.flight.engine?.(); // (a motor boat: pull the cord / switch off)
+        if (code === 'KeyX') this.flight.eject();
+        if (code === 'Space') this.flight.fireRequested = true;
+        if (code === 'KeyF') this.flight.flaresRequested = true;
+        if (code === 'KeyG' && !e.repeat) this.flight.ropes?.(); // (a helicopter: the troops down the ropes)
+        if (code === 'KeyG' && !e.repeat) this.flight.radioGate?.(); // (a car: radio the base to raise the gate)
+        if (code === 'KeyV' && !e.repeat) this.flight.toggleView?.(); // (a boat: your eyes / from outside)
+        if (code === 'KeyT' && !e.repeat) this.flight.missile?.(); // (an armed helicopter: a missile at what it has locked)
         return;
       }
       if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !this.swimming) this.toggleCrawl(); // in deep water: dive (held)
@@ -3279,7 +3280,7 @@ export class Walkthrough {
       const pf = this.feetPrev ?? [this.pos.x, this.pos.z];
       const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
       this.feetPrev = [this.pos.x, this.pos.z];
-      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl });
+      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot });
     }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
@@ -3593,7 +3594,7 @@ export class Walkthrough {
       this.say('“Hey! Get back!”', 1.5);
     }
     // where you are, for the enemies (they see your head)
-    sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl,
+    sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl, foot: this.gear().foot, weight: 80 + (this.gear().loadKg ?? this.gear().kg ?? 15), slide: !!this.slide,
       // (under water: hidden from above beyond what the water lets one see, bubbles from a scuba set: ai/perception.js)
       submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles, bubbleSrc: this,
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)

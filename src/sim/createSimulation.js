@@ -16,6 +16,7 @@ import { cityLife, cityInterior } from '../city/life.js';
 import { attachRail, LINE_PLACES } from '../rail/trains.js';
 import { attachVoyages, sceneVoyages } from '../voyage/voyages.js';
 import { attachTerminal } from '../harbour/terminal.js';
+import { attachCityRig } from '../city/cityRig.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -130,6 +131,8 @@ export function createSimulation(scene, prebuilt = null) {
   // a container terminal at work (src/harbour/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
   if (term) attachTerminal(sim, term);
+  // (a city's buildings on their rig: their doors on hinges, src/city/cityRig.js; none where there are none)
+  attachCityRig(sim);
   // boats on voyages round a world of places (src/voyage/voyages.js): its service in the place that
   // runs (main.js attaches it again to each place as it is made the one that runs)
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), zone ? scene.zone ?? scene.startZone : null, zone ? zone.origin ?? null : [0, 0, 0]);

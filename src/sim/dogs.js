@@ -8,6 +8,8 @@ import { routeStep } from './nav.js';
 import { weatherWind } from './wind.js';
 import { wildDogStep, petDogStep, wake } from './animalLife.js';
 import { heelSpot } from './companions.js';
+import { BREEDS } from '../models/dog.js';
+import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -65,6 +67,15 @@ export const GUST = { swing: 0.9, thin: 0.45, period: 7 };
 /** Ranging ahead of a file: how far in front of the point man (m), how wide it quarters, its leash from its handler. */
 export const RANGE_AHEAD = 5, RANGE_SWEEP = 3, RANGE_LEASH = 15;
 const BITE_DPS = 9;
+/**
+ * A dog's bare paw (sim/groundMarks.js beastFoot, for its prints and the snow it presses): the breed's
+ * build (its withers, models/dog.js BREEDS) and the individual's size.
+ */
+export function dogFoot(d) {
+  const B = BREEDS[d.breed] ?? BREEDS.shepherd, s = d.size ?? 1;
+  return beastFoot({ sole: 'paw', L: B.withers * 0.16, W: B.withers * 0.135, size: s });
+}
+
 /** The deepest water a dog casting round (search, a lost scent) goes into (m): a stream's edge, not a river. */
 const WADE = 0.3;
 
@@ -88,6 +99,10 @@ export function stepDogs(sim, dt) {
     }
     squadOrders(sim, d);
     think(sim, d, ddt);
+    // its bare paws on soft ground and in snow (sim/snow.js): the breed's build and its size, pressed by its weight
+    trackFeet(w, d, ddt, { weight: d.kg ?? 32, legs: 4, foot: dogFoot(d), gauge: 0.11 * (d.size ?? 1), pace: 0.3 * (d.size ?? 1) });
+    // sitting or lying: its body on the ground leaves a trail too
+    if (d.anim === 'sit' || d.anim === 'lie') stampBody(w, { x: d.p[0], y: d.p[1], z: d.p[2], yaw: d.yaw ?? 0, weight: d.kg ?? 32, len: 0.7 * (d.size ?? 1), wid: 0.3 * (d.size ?? 1) });
   }
 }
 

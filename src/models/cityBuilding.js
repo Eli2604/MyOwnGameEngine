@@ -184,7 +184,11 @@ const MODEL = {
     const NF = hi - lo;
     const hz = D / 2;
     const curtainCol = [[0.8, 0.75, 0.55], [0.6, 0.2, 0.2], [0.3, 0.4, 0.6], [0.85, 0.85, 0.82]][(p.seed ?? 1) % 4];
-    const prims = buildingPrims(fileId, h, fileCtx(fileId, { ...p, floors: F, floorH: H }, h, [lo, hi], wallCol, curtainCol));
+    const fctx = fileCtx(fileId, { ...p, floors: F, floorH: H }, h, [lo, hi], wallCol, curtainCol);
+    const prims = buildingPrims(fileId, h, fctx);
+    // (its outside drawn as its file's mesh over the hidden voxels on the city's coarse grid: a metre's
+    // voxels were a staircase of walls and windows, render/cityDrawing.js; its inside stays voxels)
+    const props = !full && h >= 0.4 ? [{ type: 'cityDrawing', kind: 'cityBuilding', params: { file: fileId, ctx: fctx }, p: [0, 0, 0] }] : [];
 
     const main = P.entrances[0];
     const portals = [];
@@ -197,7 +201,7 @@ const MODEL = {
         if (p.exitTo) portals.push({ p: [ex, 0, hz + 0.9], r: 0.9, to: p.exitTo, label: 'Door: out to the street', arrive: { p: [ex, 0, hz - WT - 1.4], yaw: -Math.PI / 2 } });
       }
     }
-    if (!full) return { prims, portals, city: { plan: summary(P), items: [] } };
+    if (!full) return { prims, portals, props, city: { plan: summary(P), items: [] } };
     // a band's stairs on to the bands above and below (portals at the stair core)
     {
       const { at } = coreMap(P.core);

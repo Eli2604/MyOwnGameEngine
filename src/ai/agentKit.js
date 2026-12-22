@@ -19,6 +19,7 @@
  *     armour    [ARMOUR_LAYERS keys] worn under to over (a gambeson under mail under a breastplate); metal ARMOUR_METALS key
  *     over      OVER key (a cloak, a mantle, a surcoat, a tabard over the armour); overColour
  *     feet      FOOTWEAR key ('auto': what he is deployed as wears)
+ *     shoe      { L, W (m), tread TREADS key, groove (m) }: his own sole over his footwear's defaults
  *     wand      WANDS key; wandAt 'hand' | 'belt' | 'back'
  *     head      HEADGEAR key ('auto': his kit's helmet); face FACEGEAR key (unset: what he is deployed as wears, a
  *               soldier his sunglasses; 'none' kept: bare-faced)
@@ -159,14 +160,29 @@ export const OVER = {
   surcoat: { label: 'Surcoat (sleeveless, to the knee)', kg: 1, loose: false },
   tabard: { label: 'Tabard (open sides)', kg: 0.8, loose: false },
 };
-/** Footwear: kg (a pair; the uniform's boots are 1.6), noise (dB to his steps), grip (× on a climb). */
+/**
+ * Tread patterns a sole leaves (sim/groundMarks.js treadAt; render/groundMarks.js sole), with the
+ * depth (m) of their grooves: how far the pattern presses into the ground for a given weight.
+ */
+export const TREADS = {
+  lugs: { label: 'Lugs (chevrons)', depth: 0.006 },
+  blocks: { label: 'Small blocks', depth: 0.004 },
+  ribs: { label: 'Ribs (across)', depth: 0.005 },
+  knobby: { label: 'Knobby (deep lugs)', depth: 0.009 },
+  smooth: { label: 'Smooth (no grooves)', depth: 0 },
+};
+/**
+ * Footwear: kg (a pair; the uniform's boots are 1.6), noise (dB to his steps), grip (× on a climb), and
+ * the sole it leaves in the ground: sole (SOLES key: boot, shoe, bare), L and W (m), A (area m²), tread
+ * (TREADS key) and groove (m, the depth of its grooves).
+ */
 export const FOOTWEAR = {
-  auto: { label: 'What he is deployed as wears', kg: 1.6, noise: 0, grip: 1 },
-  combat: { label: 'Combat boots', kg: 1.6, noise: 0, grip: 1 },
-  riding: { label: 'Riding boots (to the knee)', kg: 2, noise: 0.5, grip: 0.95 },
-  sandals: { label: 'Sandals', kg: 0.5, noise: -2, grip: 0.9 },
-  climbing: { label: 'Climbing shoes', kg: 0.5, noise: -1.5, grip: 1.2 },
-  barefoot: { label: 'Barefoot', kg: 0, noise: -4, grip: 1.05 },
+  auto: { label: 'What he is deployed as wears', kg: 1.6, noise: 0, grip: 1, sole: 'boot', L: 0.3, W: 0.11, A: 0.026, tread: 'lugs', groove: 0.006 },
+  combat: { label: 'Combat boots', kg: 1.6, noise: 0, grip: 1, sole: 'boot', L: 0.3, W: 0.11, A: 0.026, tread: 'lugs', groove: 0.006 },
+  riding: { label: 'Riding boots (to the knee)', kg: 2, noise: 0.5, grip: 0.95, sole: 'boot', L: 0.31, W: 0.11, A: 0.028, tread: 'ribs', groove: 0.007 },
+  sandals: { label: 'Sandals', kg: 0.5, noise: -2, grip: 0.9, sole: 'shoe', L: 0.26, W: 0.1, A: 0.021, tread: 'ribs', groove: 0.003 },
+  climbing: { label: 'Climbing shoes', kg: 0.5, noise: -1.5, grip: 1.2, sole: 'shoe', L: 0.27, W: 0.095, A: 0.022, tread: 'blocks', groove: 0.004 },
+  barefoot: { label: 'Barefoot', kg: 0, noise: -4, grip: 1.05, sole: 'bare', L: 0.25, W: 0.095, A: 0.016, tread: 'smooth', groove: 0 },
 };
 /** A magician's wand or staff: kg, and the focus it gives his spells (ai/magic.js reads m.wand). */
 export const WANDS = { none: { label: 'None', kg: 0 }, wand: { label: 'Wand', kg: 0.1, focus: 1.1 }, staff: { label: 'Staff (with its stone)', kg: 1.8, focus: 1.2 } };
@@ -380,6 +396,8 @@ export function normalizeGear(g) {
   if (bags && bags !== 'none') o.bags = bags;
   const feet = pick(g.feet, FOOTWEAR);
   if (feet && feet !== 'auto') o.feet = feet;
+  const shoe = normalizeShoe(g.shoe);
+  if (shoe) o.shoe = shoe;
   const wand = pick(g.wand, WANDS);
   if (wand && wand !== 'none') {
     o.wand = wand;
@@ -408,6 +426,34 @@ export function normalizeGear(g) {
 }
 
 const nm = (v, d, lo, hi) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, +v)) : d);
+/** His own sole over his footwear's defaults: { L, W (m), tread (TREADS key), groove (m) } (null: none). */
+function normalizeShoe(s) {
+  if (!s || typeof s !== 'object') return null;
+  const o = {};
+  const L = nm(s.L, null, 0.18, 0.42), W = nm(s.W, null, 0.06, 0.22), groove = nm(s.groove, null, 0, 0.02);
+  if (L != null) o.L = +L.toFixed(3);
+  if (W != null) o.W = +W.toFixed(3);
+  if (typeof s.tread === 'string' && TREADS[s.tread]) o.tread = s.tread;
+  if (groove != null) o.groove = +groove.toFixed(4);
+  return Object.keys(o).length ? o : null;
+}
+/**
+ * The sole an agent leaves in the ground: his footwear type (FOOTWEAR key, 'auto' the uniform's boots)
+ * with his own shoe overrides (gear.shoe): { type, sole ('boot'|'shoe'|'bare'), L, W (m), A (m²),
+ * tread (TREADS key), groove (m) }. His weight is separate (ai/loadout.js kitMass).
+ */
+export function footSpecOf(gear) {
+  const G = normalizeGear(gear);
+  const type = G?.feet && FOOTWEAR[G.feet] ? G.feet : 'auto';
+  const F = FOOTWEAR[type];
+  const S = G?.shoe ?? {};
+  const L = S.L ?? F.L, W = S.W ?? F.W;
+  // (the area follows the sole's size: the type's own area × the lengths' scales, no thinner than half)
+  const A = (F.A ?? 0.024) * Math.max(0.5, (L / F.L) * (W / F.W));
+  const tread = S.tread ?? F.tread ?? 'lugs';
+  const groove = S.groove ?? (tread === 'smooth' ? 0 : TREADS[tread]?.depth ?? F.groove ?? 0.005);
+  return { type, sole: F.sole ?? 'boot', L, W, A: +A.toFixed(4), tread, groove };
+}
 /** One library object worn at a point (null: not one): { object, at, name, offset [m], rot [deg], scale }. */
 export function normalizeWornItem(w) {
   if (!w || typeof w !== 'object' || !w.object) return null;
@@ -640,6 +686,9 @@ export function applyGear(m, kit) {
   if (G?.wand) (m.wand = G.wand), (m.spellFocus = WANDS[G.wand].focus);
   else delete m.wand;
   if (G?.feet) m.footNoise = FOOTWEAR[G.feet].noise;
+  // (his footwear on the ground: the sole's size, shape, tread and grooves, sim/groundMarks.js)
+  m.foot = footSpecOf(G);
+  m.sole = m.foot.sole;
   if (G?.offhand) m.offhand = G.offhand;
   else delete m.offhand;
   return m;

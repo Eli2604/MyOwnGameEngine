@@ -37,7 +37,8 @@ import { stepSubs } from '../sub/subWorld.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
-import { footfall, stepMarks } from './groundMarks.js';
+import { footfall, slideMark, stepMarks } from './groundMarks.js';
+import { footSpecOf } from '../ai/agentKit.js';
 import { stepDust } from './groundDust.js';
 import { stepDustLayer } from './dustLayer.js';
 import { stepOccupants } from './occupants.js';
@@ -149,6 +150,7 @@ import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
 import { stepTerminal } from '../harbour/terminal.js';
+import { stepCityRig } from '../city/cityRig.js';
 import { simRandom } from './rng.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -630,6 +632,7 @@ export class Simulation {
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/harbour/terminal.js)
+    if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
@@ -771,7 +774,12 @@ export class Simulation {
         e.p[0] += wd.drift[0];
         e.p[2] += wd.drift[1];
       }
-      // mud (sim/mud.js): slower, footprints, the mud on him (washed off wading)
+      // his weight, his footwear's sole (size, tread, grooves), and whether he is sliding (downhill,
+      // into cover, or a body dragged over the ground)
+      const weight = 80 + (e.kitKg ?? 15);
+      const foot = e.foot ?? (e.foot = footSpecOf(e.kit?.gear));
+      const sliding = e.anim === 'slide' || e.trav?.kind === 'slideCover' || e.thrown?.phase === 'ground' || !!e.sliding;
+      // mud (sim/mud.js): slower, footprints, the mud on him (washed off wading; sliding soils his cloth more)
       if (w.mud) {
         const m = mudAt(w, e.p[0], e.p[2]);
         if (m > 0.05 && d > 0) {
@@ -779,11 +787,16 @@ export class Simulation {
           e.p[0] = q[0] + (e.p[0] - q[0]) * k;
           e.p[2] = q[2] + (e.p[2] - q[2]) * k;
         }
-        e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
+        e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, slide: sliding ? 1 : 0, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
       } else if (e.mud && wd.depth > 0.1) e.mud = stepIn(w, { mud: e.mud, wading: wd.depth }, e.p, 0, 0, dt);
-      if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight: 80 + (e.kitKg ?? 15) });
-      // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
-      footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { weight: 80 + (e.kitKg ?? 15), sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
+      if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight });
+      if (sliding) {
+        // sliding: a wide drag trail pressed by his weight, smeared, grass flattened, mud thrown
+        slideMark(w, e.p, Math.atan2(dx, dz), d, dt, { weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
+      } else {
+        // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
+        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
+      }
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
       e.brush = r.state;

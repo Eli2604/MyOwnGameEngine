@@ -148,7 +148,10 @@ export function carLampWhen(c, kind = 'head', objId = null) {
     byKind = {};
     for (const piece of entryPieces(E)) {
       if (!isLightPiece(piece) || !explicitLight(piece)) continue;
-      const re = /head/i.test(piece.name) ? 'head' : /tail/i.test(piece.name) ? 'tail' : null;
+      const nm = piece.name ?? '';
+      const re = /head/i.test(nm) ? 'head' : /tail/i.test(nm) ? 'tail'
+        : /indicator|turn|signal/i.test(nm) ? (/left/i.test(nm) || /\bl\b/i.test(nm) ? 'indicatorL' : /right/i.test(nm) || /\br\b/i.test(nm) ? 'indicatorR' : 'indicator')
+        : /fog/i.test(nm) ? (/front/i.test(nm) ? 'fogFront' : /rear|back/i.test(nm) ? 'fogRear' : 'fog') : null;
       if (!re || byKind[re] !== undefined) continue;
       byKind[re] = normalizeWhen(baseLightOf(piece).when);
     }

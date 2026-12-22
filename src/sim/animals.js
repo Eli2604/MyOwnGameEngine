@@ -1,4 +1,4 @@
-import { SPECIES } from '../models/animal.js';
+import { SPECIES, footOfSpecies } from '../models/animal.js';
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { MAT } from './materials.js';
@@ -7,7 +7,7 @@ import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
-import { footfall } from './groundMarks.js';
+import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
@@ -122,13 +122,23 @@ export function stepAnimals(sim, dt) {
     a.lodN = 0;
     a.t = (a.t ?? 0) + step;
     think(sim, a, step);
-    // its feet: hoof and paw prints on soft ground (sim/groundMarks.js), the bigger beasts' only
+    // its feet: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js, sim/snow.js): its
+    // foot's length and width and its weight (kg × size³) set the print's size and depth (cats and up;
+    // no mice, snakes or birds)
     const S = SPECIES[a.species];
-    if (S && S.kg >= 15 && !a.air && S.kind !== 'snake' && S.kind !== 'bird') {
-      const q = a.feetAt ?? a.p;
-      const d = Math.hypot(a.p[0] - q[0], a.p[2] - q[2]);
-      a.feetAt = [a.p[0], a.p[1], a.p[2]];
-      if (d > 1e-3 && d < 3) footfall(w, (a.feet ??= {}), a.p, Math.atan2(a.p[0] - q[0], a.p[2] - q[2]), d, step, { weight: S.kg, legs: 4, sole: S.kind === 'ungulate' ? 'hoof' : 'paw', gauge: S.shoulder * 0.35 });
+    const isBird = S?.kind === 'bird';
+    if (S && (isBird ? S.kg >= 0.05 : S.kg >= 1) && !a.air && !a.tree && S.kind !== 'snake') {
+      const size = a.size ?? 1;
+      const legs = isBird ? 2 : 4;
+      const foot = isBird ? beastFoot({ sole: 'paw', L: S.shoulder * 0.09, W: S.shoulder * 0.06, size }) : beastFoot(footOfSpecies(S, size));
+      const gauge = isBird ? S.shoulder * 0.14 * size : S.shoulder * 0.35 * size;
+      const pace = isBird ? Math.max(0.05, S.shoulder * 0.3 * size) : Math.max(0.07, S.shoulder * 0.45 * size);
+      trackFeet(w, a, step, { weight: S.kg * size ** 3, legs, foot, gauge, pace });
+    }
+    // lying animals leave a body trail
+    if (S && !a.air && !a.tree && a.anim === 'lie') {
+      const size = a.size ?? 1;
+      stampBody(w, { x: a.p[0], y: a.p[1], z: a.p[2], yaw: a.yaw ?? 0, weight: S.kg * size ** 3, len: (S.length ?? S.shoulder * 2) * 0.6 * size, wid: S.shoulder * 0.4 * size });
     }
   }
   // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step

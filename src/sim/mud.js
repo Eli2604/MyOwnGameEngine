@@ -93,8 +93,9 @@ export const mudSlow = (m) => 1 - MUD.slow * Math.min(1, Math.max(0, m));
 
 /**
  * A man walking dist m at p (feet), facing yaw, this step (b: { mud: his state, crawl, wading
- * depth }): his footprints in the mud, the mud on him, washed off in water, drying. Returns
- * his state { boots, legs, body, wet, stride, side }.
+ * depth, slide (0..1: sliding on the ground: his seat and legs drag, his cloth soils more) }):
+ * his footprints in the mud, the mud on him, washed off in water, drying. Returns his state
+ * { boots, legs, body, wet, stride, side }.
  */
 export function stepIn(w, b, p, yaw, dist, dt) {
   const st = (b.mud ??= { boots: 0, legs: 0, body: 0, wet: 1, stride: 0, side: 1 });
@@ -116,15 +117,23 @@ export function stepIn(w, b, p, yaw, dist, dt) {
     st.boots = Math.min(1, st.boots + dist * 0.12 * m);
     if (m > 0.5) st.legs = Math.min(1, st.legs + dist * 0.05 * (m - 0.4) * (1 + (b.speed ?? 1) / 3));
     if (b.crawl) st.body = Math.min(1, st.body + dist * 0.2 * m);
+    // sliding: his seat, legs and boots drag through the mud, his cloth soils more
+    const slide = Math.max(0, Math.min(1, b.slide ?? 0));
+    if (slide > 0) {
+      const k = dist * m * slide * (1 + (b.speed ?? 1) / 4);
+      st.boots = Math.min(1, st.boots + 0.2 * k);
+      st.legs = Math.min(1, st.legs + 0.16 * k);
+      st.body = Math.min(1, st.body + (b.crawl ? 0.2 : 0.14) * k);
+    }
     st.wet = 1;
-    // footprints, left and right, a stride apart
+    // footprints, left and right, a stride apart (sliding: a smear of his boots and seat)
     st.stride += dist;
-    if (st.stride >= (b.crawl ? 0.5 : MUD.printEvery)) {
+    if (st.stride >= (b.crawl ? 0.5 : slide > 0 ? 0.3 : MUD.printEvery)) {
       st.stride = 0;
-      st.side = -st.side;
+      st.side = slide > 0 ? 0 : -st.side;
       const c = Math.cos(yaw), s = Math.sin(yaw);
       const F = (w.footprints ??= []);
-      F.push({ p: [p[0] + c * 0.11 * st.side, p[1], p[2] - s * 0.11 * st.side], yaw, t: w.time ?? 0, depth: m, crawl: !!b.crawl });
+      F.push({ p: [p[0] + c * 0.11 * st.side, p[1], p[2] - s * 0.11 * st.side], yaw, t: w.time ?? 0, depth: m, crawl: !!b.crawl, ...(slide > 0 ? { slide: 1 } : {}) });
       if (F.length > MAX_PRINTS) F.shift();
       w.footprintsV = (w.footprintsV ?? 0) + 1;
       // the squelch (heard by the guards: louder than a step on firm soil)

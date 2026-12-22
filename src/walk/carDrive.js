@@ -8,7 +8,7 @@ import { PlayerBoard } from './boardClip.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { carRot } from '../sim/carPhysics.js';
 import { driverEye, mirrorWorld, adjustMirror, foldMirrors, hasMirrors, MIRROR_AIM } from '../sim/carMirrors.js';
-import { makeHud, keysetLine } from './rideHud.js';
+import { makeHud, keysetLine, keyOf, remapKeys } from './rideHud.js';
 
 /**
  * Driving a car yourself (one of the world's cars: sim/cars.js; the dynamics: sim/carPhysics.js).
@@ -57,7 +57,13 @@ export class CarDrive {
     c.drive = null;
     if (!c.running) startEngine(c);
     this.keyset = CarDrive.keysetOf(c);
-    this.hud = makeHud('car');
+    this.hud = makeHud('car', this.keyset);
+    this.indWasL = this.indWasR = this.hazWas = this.fogWas = false;
+    c.indicator = c.indicator ?? null;
+    c.hazard = c.hazard ?? false;
+    c.fog = c.fog ?? false;
+    c.fogFront = c.fogFront ?? false;
+    c.fogRear = c.fogRear ?? false;
   }
 
   /** The key set of this vehicle: a tank and a rocket truck are not driven as a car. */
@@ -100,6 +106,7 @@ export class CarDrive {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const c = this.c;
     const o = CarDrive.controlsFrom(keys);
     // (the wheel turns as fast as hands turn it, and comes back by itself)
@@ -148,6 +155,16 @@ export class CarDrive {
     this.mirrorKeys(keys, dt);
     this.radioLines();
     this.fireRequested = this.flaresRequested = false;
+    // lights: indicators, hazard, fog
+    const LI = keyOf(this.keyset, 'leftIndicator'), RI = keyOf(this.keyset, 'rightIndicator'), HZ = keyOf(this.keyset, 'hazard'), FG = keyOf(this.keyset, 'fog');
+    if (LI && keys.has(LI) && !this.indWasL) { c.indicator = c.indicator === 'left' ? null : 'left'; c.hazard = false; if (c.indicator === 'left') c.indicator = 'left'; }
+    this.indWasL = !!(LI && keys.has(LI));
+    if (RI && keys.has(RI) && !this.indWasR) { c.indicator = c.indicator === 'right' ? null : 'right'; c.hazard = false; }
+    this.indWasR = !!(RI && keys.has(RI));
+    if (HZ && keys.has(HZ) && !this.hazWas) { c.hazard = !c.hazard; c.indicator = c.hazard ? 'hazard' : null; }
+    this.hazWas = !!(HZ && keys.has(HZ));
+    if (FG && keys.has(FG) && !this.fogWas) { const on = !(c.fogFront || c.fogRear); c.fogFront = c.fogRear = c.fog = on; }
+    this.fogWas = !!(FG && keys.has(FG));
     this.lookT = (this.lookT ?? 0) + dt;
     if (this.lookT > 1.5) {
       this.look[0] *= Math.exp(-2 * dt);
@@ -220,9 +237,12 @@ export class CarDrive {
     } else {
       instruments = `${c.label.toUpperCase()} ${drive}  ${String(kmh).padStart(3)} km/h   ${gear.padEnd(3)}  ${String(Math.round(c.rpm)).padStart(5)} rpm ${bar}   ${energy}`;
     }
+    const ind = c.hazard ? '◀▶' : (c.indicator === 'left' ? '◀' : c.indicator === 'right' ? '▶' : '');
+    const fog = (c.fogFront || c.fogRear) ? 'fog' : '';
+    const extras = [ind, fog].filter(Boolean).join(' ');
     const keys = this.keyset === 'car' ? keysetLine('car', ...(hasMirrors(c) ? ['carMirrors'] : [])) : keysetLine(this.keyset);
     this.hud.textContent =
-      `${instruments}\n` + keys +
+      `${instruments}${extras ? '  ' + extras : ''}\n` + keys +
       (this.gateHint() ? `\n${this.gateHint()}` : '') +
       (warn.length ? `\n${warn.join('   ')}` : '');
   }

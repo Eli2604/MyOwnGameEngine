@@ -280,7 +280,15 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   headLamps.name = 'car:headlamps';
   const tailLamps = new THREE.Group();
   tailLamps.name = 'car:taillamps';
-  lamps.add(headLamps, tailLamps);
+  const indicatorLamps = new THREE.Group();
+  indicatorLamps.name = 'car:indicatorL';
+  const indicatorRLamps = new THREE.Group();
+  indicatorRLamps.name = 'car:indicatorR';
+  const fogFrontLamps = new THREE.Group();
+  fogFrontLamps.name = 'car:fogFront';
+  const fogRearLamps = new THREE.Group();
+  fogRearLamps.name = 'car:fogRear';
+  lamps.add(headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps);
   for (const [grp, kind, g, L] of [[headLamps, 'car:headlamp', G.heads, R.lamps.head], [tailLamps, 'car:taillamp', G.tails, R.lamps.tail]]) {
     if (!g) continue;
     const m = new THREE.Mesh(g, lampMat(L));
@@ -289,13 +297,43 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     m.userData.noDent = true;
     grp.add(m);
   }
+  // indicator and fog lamps (small glowing lamps at the corners)
+  const L = S.L, W = S.W;
+  const fx = L / 2 - 0.18, rx = -L / 2 + 0.18, sz = W / 2 - 0.14, y = 0.55;
+  const addLamp = (grp, color, positions) => {
+    const geo = new THREE.SphereGeometry(0.06, 8, 6);
+    const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1.6, toneMapped: false });
+    for (const [x, yy, z] of positions) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, yy, z);
+      m.userData.shared = true;
+      m.userData.noDent = true;
+      grp.add(m);
+    }
+  };
+  addLamp(indicatorLamps, 0xffa020, [[fx, y, -sz], [rx, y, -sz]]);
+  addLamp(indicatorRLamps, 0xffa020, [[fx, y, sz], [rx, y, sz]]);
+  addLamp(fogFrontLamps, 0xfff4d8, [[fx, 0.42, -sz * 0.7], [fx, 0.42, sz * 0.7]]);
+  addLamp(fogRearLamps, 0xb3221a, [[rx, 0.42, -sz * 0.7], [rx, 0.42, sz * 0.7]]);
   lamps.visible = false;
   headLamps.visible = false;
   tailLamps.visible = false;
+  indicatorLamps.visible = false;
+  indicatorRLamps.visible = false;
+  fogFrontLamps.visible = false;
+  fogRearLamps.visible = false;
   lamps.userData.head = headLamps;
   lamps.userData.tail = tailLamps;
+  lamps.userData.indicatorL = indicatorLamps;
+  lamps.userData.indicatorR = indicatorRLamps;
+  lamps.userData.fogFront = fogFrontLamps;
+  lamps.userData.fogRear = fogRearLamps;
   lamps.head = headLamps;
   lamps.tail = tailLamps;
+  lamps.indicatorL = indicatorLamps;
+  lamps.indicatorR = indicatorRLamps;
+  lamps.fogFront = fogFrontLamps;
+  lamps.fogRear = fogRearLamps;
   body.add(lamps);
   // (the file's own pieces of the body: drawn fitted above)
   for (const name of [R.paint.pieces[0], R.glass.pieces[0], R.trim.pieces[0], R.lamps.head.pieces[0], R.lamps.tail.pieces[0]]) model.pieces.get(name)?.removeFromParent();
@@ -312,7 +350,7 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     wheels.push({ steer, spin, front, side, r: S.wr, x });
   }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, lamps, headLamps, tailLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass], paint, paintMat, lamps, headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {

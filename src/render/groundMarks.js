@@ -152,10 +152,12 @@ attribute vec4 iSize;  // length, width (m); depth (m); scuff
 attribute vec4 iGait;  // heel, toe, crush, wet
 attribute vec4 iKind;  // damp, loose, grass, hard
 attribute vec3 iSlope; // the ground's dy/dx, dy/dz; scuff's side
+attribute vec2 iTread; // the sole's tread pattern (0 lugs, 1 blocks, 2 ribs, 3 knobby, 4 smooth); its groove depth (×)
 varying vec2 vQ;
 varying vec3 vW;
 varying vec4 vRot, vSize, vGait, vKind;
 varying vec3 vSlope;
+varying vec2 vTread;
 void main() {
   // (the quad round the sole: room for its rim and its smear)
   vec2 q = position.xz * vec2(1.5 + iSize.w * 0.6, 1.9 + iSize.w * 1.6);
@@ -167,7 +169,7 @@ void main() {
   float y = iPos.y + iSlope.x * (xz.x - iPos.x) + iSlope.y * (xz.y - iPos.z) + 0.006;
   vec4 wp = modelMatrix * vec4(xz.x, y, xz.y, 1.0);
   vW = vec3(xz.x, y, xz.y);
-  vRot = iRot; vSize = iSize; vGait = iGait; vKind = iKind; vSlope = iSlope;
+  vRot = iRot; vSize = iSize; vGait = iGait; vKind = iKind; vSlope = iSlope; vTread = iTread;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `;
@@ -179,6 +181,7 @@ varying vec2 vQ;
 varying vec3 vW;
 varying vec4 vRot, vSize, vGait, vKind;
 varying vec3 vSlope;
+varying vec2 vTread;
 ${COMMON}
 float sdE(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
 float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
@@ -202,13 +205,25 @@ vec2 sole(vec2 q, float shape) {
       float ball = sdE(q - vec2(0.15, 0.0), vec2(0.36, 0.5));
       float heel = sdE(q - vec2(-0.31, 0.0), vec2(0.2, 0.44));
       d = smin(ball, heel, 0.12);
-      if (shape < 0.5) {
-        // a boot's lugs: chevrons across the sole, a gap at the waist
-        float c = fract(q.x * 8.5 + abs(q.y) * 2.4);
-        tread = step(0.5, c) * step(0.06, abs(q.x + 0.12) - 0.04);
-      } else {
-        float c = fract(q.x * 16.0) * fract(q.y * 7.0 + 0.5);
-        tread = step(0.35, c) * 0.6;
+      // the sole's own tread: its pattern and how deep its grooves press (footwear, sim/groundMarks.js)
+      float tr = vTread.x, td = vTread.y;
+      if (td > 0.01) {
+        if (tr < 0.5) {
+          // lugs: chevrons across the sole, a gap at the waist
+          float c = fract(q.x * 8.5 + abs(q.y) * 2.4);
+          tread = step(0.5, c) * step(0.06, abs(q.x + 0.12) - 0.04) * td;
+        } else if (tr < 1.5) {
+          // small blocks
+          float c = fract(q.x * 13.0) * fract(q.y * 6.0 + 0.5);
+          tread = step(0.35, c) * 0.6 * td;
+        } else if (tr < 2.5) {
+          // ribs across the sole
+          tread = step(0.45, fract(q.x * 9.0)) * 0.85 * td;
+        } else if (tr < 3.5) {
+          // knobby: deep staggered lugs
+          float c = fract(q.x * 7.0 + abs(q.y) * 3.0);
+          tread = step(0.55, c) * td;
+        }
       }
     }
   } else if (shape < 3.5) {
@@ -395,11 +410,13 @@ export class GroundMarksRenderer {
     const pg = new THREE.InstancedBufferGeometry();
     const quad = new THREE.PlaneGeometry(1, 1);
     quad.rotateX(-Math.PI / 2);
+    // (the rotation leaves the triangles clockwise as seen from above: flip one axis so they are front-facing)
+    quad.scale(1, 1, -1);
     pg.index = quad.index;
     pg.setAttribute('position', quad.getAttribute('position'));
     this.printMax = 4000;
     this.pAttr = {};
-    for (const [name, n] of [['iPos', 3], ['iRot', 4], ['iSize', 4], ['iGait', 4], ['iKind', 4], ['iSlope', 3]]) {
+    for (const [name, n] of [['iPos', 3], ['iRot', 4], ['iSize', 4], ['iGait', 4], ['iKind', 4], ['iSlope', 3], ['iTread', 2]]) {
       const a = new THREE.InstancedBufferAttribute(new Float32Array(this.printMax * n), n).setUsage(THREE.DynamicDrawUsage);
       pg.setAttribute(name, a);
       this.pAttr[name] = a;
@@ -492,7 +509,27 @@ export class GroundMarksRenderer {
     const fx = px - x0, fz = pz - z0;
     const q = [col(x0, z0), col(x0 + 1, z0), col(x0, z0 + 1), col(x0 + 1, z0 + 1)];
     // (not all ramped ground round it, or a step more than half a voxel off its own: its own top)
-    if (q.some((v) => v < 0 || Math.abs(v - y0) > h * 0.75)) return [y0, 0, 0];
+    if (q.some((v) => v < 0 || Math.abs(v - y0) > h * 0.75)) {
+      // (a steep or stepped edge, e.g. a shore: still drape the print on the local ground, clamped)
+      const xi = Math.max(0, Math.min(nx - 1, Math.floor(px)));
+      const zi = Math.max(0, Math.min(nz - 1, Math.floor(pz)));
+      const ci = xi + nx * zi;
+      const c = colTop[ci];
+      if (c >= 0) {
+        const left = xi > 0 ? colTop[ci - 1] : c;
+        const right = xi < nx - 1 ? colTop[ci + 1] : c;
+        const up = zi > 0 ? colTop[ci - nx] : c;
+        const down = zi < nz - 1 ? colTop[ci + nx] : c;
+        const y = (c + 1) * h;
+        if (left >= 0 && right >= 0 && up >= 0 && down >= 0) {
+          const gx = Math.max(-2, Math.min(2, (right - left) / 2));
+          const gz = Math.max(-2, Math.min(2, (down - up) / 2));
+          return [y, gx, gz];
+        }
+        return [y, 0, 0];
+      }
+      return [y0, 0, 0];
+    }
     const y = (q[0] * (1 - fx) + q[1] * fx) * (1 - fz) + (q[2] * (1 - fx) + q[3] * fx) * fz;
     const gx = ((q[1] - q[0]) * (1 - fz) + (q[3] - q[2]) * fz) / h;
     const gz = ((q[2] - q[0]) * (1 - fx) + (q[3] - q[1]) * fx) / h;
@@ -658,6 +695,7 @@ export class GroundMarksRenderer {
       A.iGait.setXYZW(n, p.heel ?? 1, p.toe ?? 1, p.crush ?? 0, p.wet ?? 0);
       A.iKind.setXYZW(n, ks[0], ks[1], ks[2], ks[3]);
       A.iSlope.setXYZ(n, p.g[1], p.g[2], p.sdir ?? 1);
+      A.iTread.setXY(n, p.tread ?? (p.shape === 1 ? 1 : p.shape === 0 ? 0 : 4), p.groove ?? (p.shape === 0 || p.shape === 1 ? 1 : 0));
       n++;
     }
     for (const a of Object.values(A)) a.needsUpdate = true;

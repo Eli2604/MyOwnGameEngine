@@ -12331,3 +12331,17 @@ by: GW's hull format), the catacombs (seeded, laid by the voxel size), furniture
 containers, candle, spike strip, window, clothesline, drone desk and jammer: each wants the same treatment (a maker that
 writes the file from the old builder, `--check`, the builder deleted). Not done for want of time in HN; the parametric
 file form (parameters, `=expr`, `when`, `tintWhen`, multi-part pieces) is there for them.
+
+## FEAT-211: piece uses in the assistant (2026-12-21)
+
+Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done, FEAT-212 and FEAT-213 are open.
+
+- `assistantObjects.js`: `setObjectPieces { use: { piece, use, axis?, pin? } }` sets a piece's `rig` through `normalizePieceRig` (bad use refused; `axis` for pivot, `pin` for cloth); `getObject` lists each piece's `use` and `rig`; new read tool `objectRig` runs `prepareRig` on the pieces and returns `describePrep` summary, bones, IK, parts and uses. Entry-only applies now also set the open document's `entry`, so reads and the panel show the saved pieces.
+- `assistantTools.js`: `objectRig` added to the tool table and `objectParts` group; `setObjectPieces` schema has `use` (`PART_USE_KEYS`).
+- `test/assistantObjects.test.js`: FEAT-211 test and the tool names list. Pass: `node --test test/assistantObjects.test.js test/assistant.test.js`.
+
+## FEAT-213 (2026-12-22, in progress)
+
+- src/objects/headFace.js: pure head-face module (head piece detection, simple jaw/lids/eyes rig from the piece shape, normalize/store/resolve, viseme re-exports from operator/faceAnim.js).
+- src/objects/panel.js: Head section (make face, expression, speech line, lip-sync track).
+- src/models/modelLibrary.js: headFace kept on the entry.

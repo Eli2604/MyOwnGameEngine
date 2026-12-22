@@ -33,6 +33,7 @@ export const RIDES = {
       A('mirrorLeft', 'Left mirror', 'KeyZ'), A('mirrorRight', 'Right mirror', 'KeyX'), A('mirrorInside', 'Inside mirror', 'KeyC'),
       A('adjustUp', 'Tilt mirror up', 'KeyI'), A('adjustDown', 'Tilt mirror down', 'KeyK'), A('adjustLeft', 'Turn mirror left', 'KeyJ'), A('adjustRight', 'Turn mirror right', 'KeyL'),
       A('fold', 'Fold mirrors', 'KeyM'),
+      A('leftIndicator', 'Left indicator', 'KeyQ'), A('rightIndicator', 'Right indicator', 'KeyE'), A('hazard', 'Hazard lights', 'KeyB'), A('fog', 'Fog lights', 'KeyF'),
     ],
   },
   tank: {
@@ -41,6 +42,7 @@ export const RIDES = {
       A('forward', 'Drive forward', 'KeyW'), A('back', 'Drive back', 'KeyS'), A('left', 'Steer left', 'KeyA'), A('right', 'Steer right', 'KeyD'),
       A('turretLeft', 'Turret left', 'KeyJ'), A('turretRight', 'Turret right', 'KeyL'), A('gunUp', 'Gun up', 'KeyI'), A('gunDown', 'Gun down', 'KeyK'),
       A('fire', 'Fire', 'Space'), A('horn', 'Horn', 'KeyH'), A('engine', 'Engine on / off', 'KeyR'), A('exit', 'Get out', 'KeyE'), A('radio', 'Radio the gate', 'KeyG'),
+      A('leftIndicator', 'Left indicator', 'KeyQ'), A('rightIndicator', 'Right indicator', 'KeyE'), A('hazard', 'Hazard lights', 'KeyB'), A('fog', 'Fog lights', 'KeyF'),
     ],
   },
   rocketTruck: {
@@ -49,6 +51,7 @@ export const RIDES = {
       A('forward', 'Drive forward', 'KeyW'), A('back', 'Brake / reverse', 'KeyS'), A('left', 'Steer left', 'KeyA'), A('right', 'Steer right', 'KeyD'),
       A('podLeft', 'Pod left', 'KeyJ'), A('podRight', 'Pod right', 'KeyL'), A('elevUp', 'Elevation up', 'KeyI'), A('elevDown', 'Elevation down', 'KeyK'),
       A('fire', 'Fire a ripple', 'Space'), A('horn', 'Horn', 'KeyH'), A('engine', 'Engine on / off', 'KeyR'), A('exit', 'Get out', 'KeyE'),
+      A('leftIndicator', 'Left indicator', 'KeyQ'), A('rightIndicator', 'Right indicator', 'KeyE'), A('hazard', 'Hazard lights', 'KeyB'), A('fog', 'Fog lights', 'KeyF'),
     ],
   },
   bicycle: {
@@ -154,7 +157,7 @@ export const rideOf = (ks) => (ks === 'passenger' ? null : ALIAS[ks] ?? (RIDES[k
 
 /** The hint line of each keyset; {actionId} is the action's key, as mapped. */
 const HINTS = {
-  car: '{forward}/{back} on / brake ({back} at rest: reverse)  {left}/{right} steer  {handbrake} handbrake  {horn} horn  {engine} engine  {exit} get out',
+  car: '{forward}/{back} on / brake ({back} at rest: reverse)  {left}/{right} steer  {handbrake} handbrake  {horn} horn  {engine} engine  {exit} get out  {leftIndicator} left indicator  {rightIndicator} right indicator  {hazard} hazard  {fog} fog lights',
   carMirrors: '{view} seat view  {mirrorLeft}/{mirrorRight}/{mirrorInside} mirrors ({adjustUp}{adjustLeft}{adjustDown}{adjustRight} adjust)  {fold} fold',
   tank: '{forward}/{back} drive  {left}/{right} steer (on the spot too)  {turretLeft}/{turretRight} turret  {gunUp}/{gunDown} gun  {fire} fire  {horn} horn  {engine} engine  {exit} get out',
   rocketTruck: '{forward}/{back} drive  {left}/{right} steer  {podLeft}/{podRight} pod  {elevUp}/{elevDown} elevation  {fire} fire a ripple  {horn} horn  {engine} engine  {exit} get out',

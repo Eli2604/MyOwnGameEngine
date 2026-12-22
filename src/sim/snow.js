@@ -3,6 +3,10 @@ import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
 import { F_HIDDEN } from './world.js';
 import { cursor } from './events.js';
+import { SPECIES, footOfSpecies } from '../models/animal.js';
+import { beastFoot } from './groundMarks.js';
+import { dogFoot } from './dogs.js';
+import { apeFoot } from './apes.js';
 
 const GG = [0, 0, 0], GP = [0, 0, 0];
 
@@ -542,15 +546,61 @@ export function snowShare(T) {
  * One step of the snow: what falls, settles and melts (every ~0.5 s of scene time, the
  * whole field), and what is pressed down by feet (every step).
  */
+/**
+ * A sole pressing the snow at p (feet at height p[1]), facing yaw: his footwear's sole (foot:
+ * ai/agentKit.js footSpecOf; default boots) and his weight (kg) set the footprint's size and
+ * pressure; sliding, his body spread over a wider patch packs less deeply.
+ */
+function pressSole(S, p, yaw, foot, weight, sliding = false) {
+  const sh = S.sh, sx = S.sx, sz = S.sz;
+  const L = foot?.L ?? 0.3, W = foot?.W ?? 0.11, A = foot?.A ?? 0.026;
+  const pPa = (weight * 9.81) / (A * (sliding ? 4 : 2));
+  const target = Math.min(SNOW.packed, 230 + pPa / 80);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const a = (sliding ? 0.55 : L * 0.5) + sh, b = (sliding ? 0.3 : W * 0.5) + sh;
+  const R = Math.ceil(Math.max(a, b) / sh);
+  const cx = Math.floor(p[0] / sh), cz = Math.floor(p[2] / sh);
+  let changed = false;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
+      const gx = cx + dx, gz = cz + dz;
+      if (gx < 0 || gz < 0 || gx >= sx || gz >= sz) continue;
+      const qx = (gx + 0.5) * sh - p[0], qz = (gz + 0.5) * sh - p[2];
+      const along = qx * fx + qz * fz, across = qx * -fz + qz * fx;
+      if ((along / a) ** 2 + (across / b) ** 2 > 1) continue;
+      const j = gx + sx * gz;
+      const d = S.depth[j];
+      if (d <= 0 || S.rho[j] >= target) continue;
+      if (Math.abs(p[1] - S.base[j]) > d + 0.35) continue;
+      S.depth[j] = (d * S.rho[j]) / target;
+      S.rho[j] = target;
+      changed = true;
+    }
+  if (changed) S.version++;
+}
+
 export function stepSnow(sim, dt, D) {
   const w = sim.world;
   const S = w.snow;
   if (!S) return;
-  // what walks on it
+  // what walks on it: his footwear's sole and his weight; sliding, a wider drag pressed shallower
   const pl = sim.ai?.player;
-  if (pl) S.press(pl.p[0], pl.p[1], pl.p[2], 0.2, 13000);
-  for (const e of w.enemies) S.press(e.p[0], e.p[1], e.p[2], e.dead ? 0.45 : 0.2, e.dead ? 2500 : 13000);
+  if (pl) pressSole(S, pl.p, pl.faceYaw ?? 0, pl.foot ?? null, pl.weight ?? 95, !!pl.slide);
+  for (const e of w.enemies) {
+    if (e.dead) S.press(e.p[0], e.p[1], e.p[2], 0.45, 2500);
+    else pressSole(S, e.p, e.yaw ?? 0, e.foot ?? null, 80 + (e.kitKg ?? 15), e.anim === 'slide' || e.trav?.kind === 'slideCover' || e.thrown?.phase === 'ground' || !!e.sliding);
+  }
   for (const d of w.dragons) if (d.mode === 'ground') S.press(d.p[0], d.p[1], d.p[2], 0.9 * (d.k ?? 1), 40000);
+  // the beasts' bare feet: the animals' paws and hooves, the dogs', the apes' (their own foot, their weight)
+  for (const a of w.animals ?? []) {
+    const Sp = SPECIES[a.species];
+    if (!Sp || a.dead || a.air || a.tree || Sp.kind === 'snake') continue;
+    if (Sp.kind === 'bird' ? Sp.kg < 0.05 : Sp.kg < 1) continue;
+    const size = a.size ?? 1;
+    pressSole(S, a.p, a.yaw ?? 0, beastFoot(footOfSpecies(Sp, size)), Sp.kg * size ** 3);
+  }
+  for (const d of w.dogs ?? []) if (!d.dead && !d.zoneFloat) pressSole(S, d.p, d.yaw ?? 0, dogFoot(d), d.kg ?? 32);
+  for (const m of w.apes ?? []) if (!m.dead && !m.hidden && !(m.up > 0.3 || m.act?.kind === 'climb' || m.act?.kind === 'down')) pressSole(S, m.p, m.yaw ?? 0, apeFoot(m), m.kg ?? 100);
   // blasts since last time
   for (const e of cursor(S, 'snow', { from: 'now' }).read(w)) {
     if (e.type === 'explosion') S.blast(e.pos, Math.max(1, (e.radius ?? 1) * 1.6));

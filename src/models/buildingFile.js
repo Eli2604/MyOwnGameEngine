@@ -407,6 +407,44 @@ function trianglesOf(mesh, r, k, n, o) {
 }
 
 /**
+ * Its drawing from its assembled mesh (a city building's shell, models/cityBuilding.js; render/cityDrawing.js draws it over the
+ * hidden voxels): its pieces laid in by its layout, a piece a part, its triangles (moved by -o) with its palette key (the part's
+ * `surface` or `look` tag, else its sim material), its tint (its colour, or the scene's for a named part). null: not read.
+ */
+export function assembledDrawing(id, ctx = {}) {
+  const F = fileOf(id);
+  if (!F?.mesh) return null;
+  F.asm ??= new Map();
+  const key = JSON.stringify(ctx);
+  if (!F.asm.has(key)) F.asm.set(key, assembled(F, ctx));
+  const { mesh, parts: P0 } = F.asm.get(key);
+  const o = originOf(F.entry, ctx) ?? [0, 0, 0];
+  const pieces = [];
+  for (const P of P0) {
+    const tags = P.tags ?? [];
+    if (tags.includes('drawn') || tags.includes('hidden')) continue;
+    // (its air, a finish over other part's voxels, a door's leaf that opens (render/doors.js): no mesh of their own)
+    if (tags.includes('carve') || tags.includes('doors') || tags.some((t) => t.startsWith('finish:') || t.startsWith('door:'))) continue;
+    if (P.when != null && !layoutHolds(P.when, ctx)) continue;
+    let n = 0;
+    for (const r of P.regions) n += mesh.regions[r].index.length / 3;
+    if (!n) continue;
+    const pos = new Float32Array(n * 9);
+    let at = 0;
+    for (const r of P.regions) {
+      const t = trianglesOf(mesh, r, 0, mesh.regions[r].index.length / 3, o);
+      pos.set(t, at);
+      at += t.length;
+    }
+    const tag = (k) => tags.find((t) => t.startsWith(k + ':'))?.slice(k.length + 1);
+    const cc = ctx.colors?.[partName(P.name)];
+    const tint = cc ? (Array.isArray(cc) ? cc : rgb(cc)) : P.color ? rgb(P.color) : null;
+    pieces.push({ pos, key: tag('surface') ?? tag('look') ?? P.material ?? 'wood', tint, name: P.name });
+  }
+  return { pieces, insts: [], shapes: new Map(), marks: [] };
+}
+
+/**
  * Its drawing, part by part, in its maker's frame (PLAN3 HI: the village's house, the docks' pieces): its `drawing`
  * point's pieces ({ g: its file part, n: its triangles, name, key: the palette's, tint, detail, follow, bind, lit }) with
  * their triangles (`pos`), its layout's instances ({ object, inst, matrix, tint, name }) and their shapes (object →

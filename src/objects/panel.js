@@ -52,6 +52,10 @@ import { normalizeLod, LOD_METHODS, LOD_METHOD_KEYS, LOD_MAX_LEVELS } from './lo
 import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
 import { voxelFaces, voxelForFaces } from './voxelRemesh.js';
 import { piecesOf, proposePieces, normalizePieces, normalizePiece, findPiece, pieceFaces, paintPiece } from './pieces.js';
+import { hairPiecesOf, objectGroomContext, objectGroomCell, normalizeObjectGroom, objectGroomStored } from './hairGroom.js';
+import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, objectHeadStored, resolveObjectHead, objectHeadFaces, simpleHeadRig, morphNamesOf } from './headFace.js';
+import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
+import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
 import { objectLooks } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
@@ -75,6 +79,8 @@ export const OBJECT_SECTIONS = [
   ['edit', 'Edit', 'Its vertices, edges and faces: pick, move, turn, scale; extrude, inset, bevel, loop cut, merge, delete, fill holes, mirror; its origin'],
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
+  ['groom', 'Hair', 'A hair piece turned into a groom: comb, grow, cut, clamp, curl, paint; its regions; saved with the object (FEAT-212)'],
+  ['head', 'Head', 'A head piece that speaks and shows its face: morph targets, a simple jaw, lids and eyes rig, a stored lip-sync track or a recorded speech line (FEAT-213)'],
   ['uv', 'Textures & UV', 'The ★ region’s texture maps (base colour, normal, roughness, metalness, occlusion, emissive), tint, tiling; its uv unwrapped and edited'],
   ['physics', 'Physics', 'What holds it in the world (a box, its hull, voxels), its weight, tags and name; how it moves (rigged as an animal, in the wind)'],
   ['lod', 'LOD', 'Simpler mesh levels made from it, kept with it, and the screen sizes where each one takes over'],
@@ -233,6 +239,7 @@ export function mountObjectsPanel(root, o = {}) {
   /* ---------------- the document ---------------- */
   /** An object of the library opened: its mesh read to sculpt (a designed one's own; an imported file's, turned). */
   async function open(id) {
+    closeGroom();
     clearTimeout(saveT);
     if (saving) await saving;
     if (D.dirty) await save();
@@ -1476,6 +1483,187 @@ export function mountObjectsPanel(root, o = {}) {
     o.onTool?.('edit');
     return true;
   }
+  /* ---------------- the hair pieces' groom (FEAT-212: objects/hairGroom.js, rig/groomPanel.js groomTab) ---------------- */
+  let groomApi = null, groomOf = null;
+  function closeGroom() {
+    if (groomApi) {
+      const G = groomApi;
+      groomApi = null;
+      groomOf = null;
+      G.close();
+    }
+    if (D) D.groomLive = null;
+    if (D?.headPlayback) {
+      disposeObjectHead(D.headPlayback);
+      D.headPlayback = null;
+    }
+  }
+  function makeGroom() {
+    if (!D.entry || !D.mesh) return null;
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = hairPiecesOf(D.entry, pieces);
+    if (!H.size) {
+      say('No hair piece: name a piece hair or beard, or tag it hair, in Pieces.');
+      return null;
+    }
+    const h = objectGroomCell(D.entry, pieces, D.mesh);
+    D.entry = normalizeEntry({ ...D.entry, groom: normalizeObjectGroom({ v: 1, h }) });
+    D.groomLive = null;
+    touch(true);
+    say(`Groom made from ${[...H.values()].map((v) => `${v.piece.name} (${v.region})`).join(', ')}: brush it here.`);
+    draw();
+    return D.entry.groom;
+  }
+  function ensureGroomTab() {
+    if (groomApi && groomOf === D.entry.id) return groomApi;
+    closeGroom();
+    const id = D.entry.id;
+    const h = D.entry.groom?.h ?? objectGroomCell(D.entry, piecesOf(D.entry, D.mesh), D.mesh);
+    groomOf = id;
+    const stage = o.groomScene?.() ?? null;
+    groomApi = groomTab({
+      kind: 'human',
+      h,
+      ctx: () => objectGroomContext(D.entry, piecesOf(D.entry, D.mesh), D.mesh),
+      stored: () => (D.entry?.id === id ? D.entry.groom ?? null : null),
+      save: (g) => {
+        if (!D.entry) return;
+        D.entry = normalizeEntry({ ...D.entry, groom: objectGroomStored(g, h) });
+        touch(true);
+      },
+      live: (regions, doc) => {
+        D.groomLive = { regions, doc };
+        o.onGroomLive?.(D);
+      },
+      pick: (R) => o.groomPick?.(R) ?? null,
+      mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
+      scene: stage?.scene ?? null,
+      camera: stage?.camera ?? null,
+    });
+    return groomApi;
+  }
+  function makeHeadFace() {
+    if (!D.entry || !D.mesh) return null;
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = headPiecesOf(D.entry, pieces);
+    if (!H.size) {
+      say('No head piece: name a piece head, face, skull, eye or teeth, or tag it head, in Pieces.');
+      return null;
+    }
+    const morphs = [];
+    // (morph targets, when the mesh carries them: read off the stage's view if present)
+    try {
+      const v = (typeof o.view === 'function' ? o.view() : null);
+      const names = morphNamesOf(v);
+      if (names.length) morphs.push(...names);
+    } catch {}
+    const rig = simpleHeadRig(D.mesh, (H.get('head') ?? H.values().next().value).piece, morphs);
+    D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ v: 1, morphs: morphs.length ? morphs : (D.entry.headFace?.morphs ?? []), rig, object: true }) });
+    touch(true);
+    say(`Head face made from ${[...H.values()].map((v) => v.piece.name).join(', ')}: ${morphs.length ? morphs.length + ' morph targets' : 'simple jaw, lids and eyes rig'}.`);
+    draw();
+    // attach playback on the stage's view mesh when available
+    try {
+      const view = typeof o.view === 'function' ? o.view() : null;
+      if (view) {
+        if (D.headPlayback) disposeObjectHead(D.headPlayback);
+        D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true });
+      }
+    } catch {}
+    o.onMesh?.(D, 'regions');
+    o.onHeadLive?.(D);
+    return D.entry.headFace;
+  }
+  function drawHead(to) {
+    if (!D.entry || !D.mesh) {
+      to.append(mk('p', 'hint', 'Open an object with a head piece.'));
+      return;
+    }
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = headPiecesOf(D.entry, pieces);
+    if (!H.size) {
+      to.append(mk('p', 'hint', 'No head piece. In the outliner’s Pieces, name a piece head, face, skull, eye or teeth (or give it the head tag): then it can speak and show its face.'));
+      return;
+    }
+    to.append(mk('div', 'lab', 'Head piece'));
+    to.append(mk('p', 'hint', [...H.values()].map((v) => `${v.piece.name} → ${v.kind} (${pieceFaces(D.mesh, v.piece).size} triangles)`).join(', ')));
+    if (!D.entry.headFace) {
+      to.append(btn('Make a face from the head piece', () => makeHeadFace(), 'Morph targets (when the mesh has them) or a simple jaw, lids and eyes rig from its shape; saved with the object', 'big', 'objHeadMake'));
+      return;
+    }
+    const HF = resolveObjectHead(D.entry, pieces, D.mesh);
+    to.append(mk('div', 'lab', 'Morph targets'));
+    to.append(mk('p', 'hint', HF.morphs.length ? HF.morphs.join(', ') : 'none (the simple jaw, lids and eyes rig is used)'));
+    to.append(mk('div', 'lab', 'Expression'));
+    const expr = mk('select');
+    for (const e of ['calm','joy','surprise','anger','fear','pain','shout','disgust','asleep','dead']) {
+      const o = mk('option'); o.value = e; o.textContent = e; if (e === HF.expression) o.selected = true; expr.append(o);
+    }
+    expr.addEventListener('change', () => {
+      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), expression: expr.value }) });
+      touch(true); draw();
+    });
+    to.append(expr);
+    to.append(mk('div', 'lab', 'Speech line'));
+    const inp = mk('input'); inp.type = 'text'; inp.value = HF.speech ?? ''; inp.placeholder = 'A line to say…';
+    inp.addEventListener('change', () => {
+      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), speech: inp.value }) });
+      touch(true);
+    });
+    to.append(inp);
+    to.append(btn('Say it', () => {
+      const t = inp.value.trim();
+      if (!t) { say('Type a line first.'); return; }
+      const track = lipTrack(t);
+      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), speech: t }) });
+      touch(true);
+      try {
+        const view = typeof o.view === 'function' ? o.view() : null;
+        if (view) {
+          if (D.headPlayback) disposeObjectHead(D.headPlayback);
+          D.headPlayback = attachHeadPlayback(view, resolveObjectHead(D.entry, pieces, D.mesh), { loop: true });
+        }
+      } catch {}
+      o.onMesh?.(D, 'regions');
+      o.onHeadLive?.(D);
+      say(`Said: “${t}” (${track.keys.length} visemes over ${track.dur.toFixed(1)} s).`);
+    }, 'Visemes → jawOpen and the mouth shapes, played on the stage', '', 'objHeadSay'));
+    to.append(mk('div', 'lab', 'Lip-sync track'));
+    const tr = mk('input'); tr.type = 'text'; tr.value = HF.track ?? ''; tr.placeholder = 'a stored track name';
+    tr.addEventListener('change', () => {
+      D.entry = normalizeEntry({ ...D.entry, headFace: normalizeObjectHead({ ...(D.entry.headFace ?? {}), track: tr.value }) });
+      touch(true);
+      o.onMesh?.(D, 'regions');
+      o.onHeadLive?.(D);
+    });
+    to.append(tr);
+    to.append(mk('p', 'hint', 'Play a stored track (assistant: playLipSyncTrack) on this head piece. Morph targets and the simple rig are saved with the object.'));
+    to.append(mk('p', 'hint', 'Head section (FEAT-213): morph targets listed; a stored track or a recorded speech line played on the Objects stage.'));
+  }
+  function drawGroom(to) {
+    if (!D.entry || !D.mesh) {
+      to.append(mk('p', 'hint', 'Open an object with a hair piece.'));
+      return;
+    }
+    const pieces = piecesOf(D.entry, D.mesh);
+    const H = hairPiecesOf(D.entry, pieces);
+    if (!H.size) {
+      to.append(mk('p', 'hint', 'No hair piece. In the outliner’s Pieces, name a piece hair, beard or brow (or give it the hair physics role): then it can become a groom.'));
+      return;
+    }
+    to.append(mk('div', 'lab', 'Hair piece'));
+    to.append(mk('p', 'hint', [...H.values()].map((v) => `${v.piece.name} → ${v.region} (${pieceFaces(D.mesh, v.piece).size} triangles)`).join(', ')));
+    if (!D.entry.groom) {
+      to.append(btn('Make a groom from the hair piece', () => makeGroom(), 'A groom on these faces: comb, grow, cut, paint; saved with the object', 'big', 'objGroomMake'));
+      return;
+    }
+    const G = ensureGroomTab();
+    const box = mk('div', 'obj-groom');
+    box.dataset.id = 'objGroom';
+    to.append(box);
+    G.draw(box);
+    to.append(mk('p', 'hint', 'Brush on the hair with the left button (drag), turn the view with the right button. The groom is saved with the object; in a scene its hair is drawn on the placed object.'));
+  }
   function drawSculpt(to) {
     if (!need(to)) return;
     to.append(mk('div', 'lab', 'Brush (drag on the object)'));
@@ -2611,6 +2799,7 @@ export function mountObjectsPanel(root, o = {}) {
 
   function section(k) {
     active = OBJECT_SECTIONS.some((s) => s[0] === k) ? k : 'shape';
+    if (active !== 'groom') groomApi?.showRing?.(null);
     const MAT_BRUSHES = ['paint', 'layer', 'layerErase', 'decal'];
     if (active !== 'sculpt' && active !== 'materials' && MAT_BRUSHES.includes(brush.kind)) brush.kind = 'pull';
     if (active === 'materials' && !MAT_BRUSHES.includes(brush.kind)) brush.kind = 'paint';
@@ -2628,7 +2817,7 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
-    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
+    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }
   function draw() {
@@ -2686,6 +2875,15 @@ export function mountObjectsPanel(root, o = {}) {
     updateHitZone,
     touch,
     setPieces,
+    groom: () => groomApi,
+    makeGroom,
+    makeHeadFace,
+    head: () => D.entry?.headFace ?? null,
+    headPlayback: () => D.headPlayback ?? null,
+    closeGroom,
+    groomDown: (R) => groomApi?.down(R) ?? false,
+    groomMove: (R) => groomApi?.move(R),
+    groomUp: () => groomApi?.up(),
     prepRig,
     saveRigFile,
     makeRigGroup,

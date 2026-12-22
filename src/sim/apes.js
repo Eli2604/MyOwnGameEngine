@@ -5,6 +5,7 @@ import { emitSound } from '../ai/perception.js';
 import { shyStep, dryGoal, dryWay, depthAt } from './waterShy.js';
 import { parkMiller } from './rng.js';
 import { idCounter } from './ids.js';
+import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
 
 /**
  * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
@@ -283,6 +284,15 @@ function go(sim, m, goal, speed, dt, fleeing = false) {
   // (its stride: longer the bigger it is; a gallop's bound)
   m.phase = (m.phase + (dt * m.speed) / ((run ? 1.9 : 1.15) * m.size * S.shoulder)) % 1;
   return true;
+}
+
+/**
+ * An ape's bare foot (sim/groundMarks.js beastFoot, for its prints and the snow it presses): a broad
+ * hand-like paw from its species' shoulder height (APE.species) and its own size.
+ */
+export function apeFoot(m) {
+  const S = m.troop?.S ?? APE.species[m.species] ?? APE.species.gorilla;
+  return beastFoot({ sole: 'paw', L: S.shoulder * 0.28, W: S.shoulder * 0.16, size: m.size ?? 1 });
 }
 
 /** Turned towards a point (on the spot). */
@@ -771,5 +781,13 @@ export function stepApes(sim, dt) {
     }
     const n = Math.max(1, Math.min(6, Math.ceil(h / APE.dt - 1e-6)));
     for (const m of T.members) for (let k = 0; k < n; k++) apeStep(sim, m, h / n);
+    // (their bare feet on the ground as they go: a great paw's print, sized and pressed by the individual)
+    for (const m of T.members) {
+      const S0 = APE.species[m.species] ?? APE.species.gorilla;
+      if (m.dead || m.hidden || m.up > 0.3 || m.act?.kind === 'climb' || m.act?.kind === 'down') continue;
+      trackFeet(w, m, h, { weight: m.kg ?? S0.kg, legs: 4, foot: apeFoot(m), gauge: S0.shoulder * 0.3 * m.size, pace: Math.max(0.1, S0.shoulder * 0.36 * m.size) });
+      // sitting, feeding or grooming: its body on the ground leaves a trail too
+      if (m.anim === 'sit' || m.act?.kind === 'sit' || m.act?.kind === 'eat' || m.act?.kind === 'groom') stampBody(w, { x: m.p[0], y: m.p[1], z: m.p[2], yaw: m.yaw ?? 0, weight: m.kg ?? S0.kg, len: S0.shoulder * 1.2 * m.size, wid: S0.shoulder * 0.6 * m.size });
+    }
   }
 }

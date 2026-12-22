@@ -5,7 +5,9 @@
  * the tool's arguments), previewBoolean (the tool's middle, turn and size; the result shown before it is done),
  * importTexture (an image into a region's slot), setMaterialLayers (a region's material layers), unwrapUV, remesh
  * (voxel: closed at a voxel size; decimate: fewer faces, uv kept) and quadRemesh (clean quads at a face count, a normal
- * map baked from the original): objects/remesh.js, PLAN3 GQ.
+ * map baked from the original): objects/remesh.js, PLAN3 GQ. FEAT-211: setObjectPieces { use } sets a piece's rig use
+ * (objects/partPhysics.js PART_USES), getObject lists each piece's use and objectRig reads the rig its pieces prepare
+ * (objects/rigPrep.js prepareRig).
  *
  * Each edit is planned on a copy of the object's mesh (objects/design.js cloneMesh) and shown on the Objects' stage
  * in its place (the preview: stage.previewMesh); applied, the mesh is put in as one step of the Objects' own undo
@@ -24,8 +26,9 @@ import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../object
 import { setSlot } from '../objects/texturePanel.js';
 import { splitObject, promotePiece, absorbObject } from '../objects/library.js';
 import { normalizeEntry } from '../models/modelLibrary.js';
-import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
-import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName } from '../objects/partPhysics.js';
+import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, normalizePieceRig, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
+import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName, PART_USE_KEYS, useOfPart } from '../objects/partPhysics.js';
+import { prepareRig, describePrep } from '../objects/rigPrep.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
 export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
@@ -357,13 +360,22 @@ export const objectPlans = {
       const [p] = findPiece(pieces, /^\d+$/.test(ref) ? Number(ref) : ref);
       p.name = String(nn).trim().slice(0, 60) || p.name;
     }
+    // (FEAT-211: one piece's use for its rig: cloth, pivot, flutter…, with its axis or where it is pinned)
+    let used = '';
+    if (a.use) {
+      const [p] = findPiece(pieces, a.use.piece);
+      if (!PART_USE_KEYS.includes(a.use.use)) throw new Error(`No piece use "${a.use.use}" (${PART_USE_KEYS.join(', ')}).`);
+      p.rig = normalizePieceRig({ ...(p.rig ?? {}), use: a.use.use, ...(a.use.axis !== undefined ? { axis: a.use.axis } : {}), ...(a.use.pin !== undefined ? { pin: a.use.pin } : {}) });
+      if (!p.rig) throw new Error('use: axis x, y or z for a pivot; pin top, bottom, front or back for cloth.');
+      used = `${p.name}: for its rig ${p.rig.use}${p.rig.axis ? ` (axis ${p.rig.axis})` : ''}${p.rig.pin ? ` (pinned ${p.rig.pin})` : ''}`;
+    }
     for (const ref of a.remove ?? []) {
       const [, k] = findPiece(pieces, /^\d+$/.test(String(ref)) ? Number(ref) : ref);
       pieces.splice(k, 1);
     }
     const tags = a.tags ? [...new Set(a.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean))] : E.tags;
     T.obj.entry = normalizeEntry({ ...E, pieces, tags });
-    return { summary: `${T.obj.name}: ${pieces.length} piece${pieces.length === 1 ? '' : 's'} (${pieces.map((p) => `${p.name}${p.tags?.length ? ` [${p.tags.join(', ')}]` : ''}`).join(', ') || 'one per region'})${a.tags ? `; tags: ${tags.join(', ') || 'none'}` : ''}.`, result: { pieces, tags } };
+    return { summary: `${T.obj.name}: ${pieces.length} piece${pieces.length === 1 ? '' : 's'} (${pieces.map((p) => `${p.name}${p.tags?.length ? ` [${p.tags.join(', ')}]` : ''}`).join(', ') || 'one per region'})${used ? `; ${used}` : ''}${a.tags ? `; tags: ${tags.join(', ') || 'none'}` : ''}.`, result: { pieces, tags } };
   },
   promotePiece(a, T) {
     const [piece] = findPiece(piecesOf(T.obj.entry, T.obj.mesh), a.piece);
@@ -482,13 +494,21 @@ export async function applyObject(api, T, args) {
   } else if (entryOnly) {
     afterEntry = normalizeEntry(target.obj.entry);
     await P.store.save(afterEntry);
+    // (the open document shows the entry just saved: its pieces, physics or tags)
+    P.doc().entry = afterEntry;
   }
   const entry = { label: r.summary, undo: () => {
     put(before);
-    if (entryOnly) P.store.save(normalizeEntry(beforeEntry));
+    if (entryOnly) {
+      P.store.save(normalizeEntry(beforeEntry));
+      P.doc().entry = normalizeEntry(beforeEntry);
+    }
   }, redo: () => {
     put(after);
-    if (entryOnly) P.store.save(normalizeEntry(afterEntry));
+    if (entryOnly) {
+      P.store.save(normalizeEntry(afterEntry));
+      P.doc().entry = normalizeEntry(afterEntry);
+    }
   } };
   if (api.ed.pushUndo) api.ed.pushUndo(entry);
   else (api.ed.undo ??= []).push(entry);
@@ -519,13 +539,37 @@ export const objectMethods = {
         collision: D.entry.collision,
         parts: D.entry.parts ?? [],
         tags: D.entry.tags ?? [],
-        pieces: piecesOf(D.entry, D.mesh).map((p, k) => ({ index: k, id: p.id, name: p.name, regions: p.regions, faces: p.faces ? p.faces.length : null, triangles: pieceFaces(D.mesh, p).size, material: p.material ?? null, phys: p.phys ?? null, tags: p.tags ?? [] })),
+        pieces: piecesOf(D.entry, D.mesh).map((p, k) => ({ index: k, id: p.id, name: p.name, regions: p.regions, faces: p.faces ? p.faces.length : null, triangles: pieceFaces(D.mesh, p).size, material: p.material ?? null, phys: p.phys ?? null, tags: p.tags ?? [], rig: p.rig ?? null, use: useOfPart(p) })),
         hitZones: D.entry.hitZones ?? [],
       },
       section: P.active?.(),
       view: st.tools?.state?.view ?? null,
       library: all.slice(0, 60).map((e) => ({ id: e.id, name: e.name })),
       note: 'Positions are the object’s own metres (its middle at x = z = 0); editMesh picks faces by select { all, facing, box, region, faces }. To propose its pieces from what you see: objectPicture, then proposePieceSplit with seen = [{ region, name, material, phys, tags }] (or part for a merged mesh).',
+    };
+  },
+  /**
+   * What the object's pieces make for a rig (FEAT-211, read): objects/rigPrep.js prepareRig on its pieces
+   * as they are now (no file is saved, nothing changes): the bones, IK chains, each part's rig and a summary.
+   */
+  async objectRig(args = {}) {
+    let got;
+    try {
+      got = await docOf(this, args, false);
+    } catch (e) {
+      return { object: null, note: String(e?.message ?? e) };
+    }
+    const { D } = got;
+    const pieces = piecesOf(D.entry, D.mesh);
+    const prep = prepareRig(D.entry, D.mesh, pieces);
+    return {
+      object: D.entry.name,
+      summary: describePrep(prep),
+      bones: prep.skeleton.bones.map((b) => ({ name: b.name, label: b.label ?? null, parent: b.parent ?? null, pivot: b.pivot, axis: b.axis ?? null, parts: b.parts ?? [] })),
+      ik: prep.skeleton.ik ?? [],
+      parts: prep.parts,
+      uses: pieces.map((p, k) => ({ index: k, name: p.name, use: useOfPart(p), ...(p.rig ? { set: p.rig } : {}), tags: p.tags ?? [] })),
+      note: 'A read: the rig is not saved. In the Objects panel §Pieces, Prepare rig saves it as a rig file and makes its group.',
     };
   },
   /**

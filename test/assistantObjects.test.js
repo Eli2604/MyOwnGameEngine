@@ -98,7 +98,7 @@ test('FEAT-181: regions split into linked subobjects with independent physics', 
 });
 
 test('the Objects’ tools: in the table and a group, their lists the module’s own, picked by their words', () => {
-  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
+  const names = ['getObject', 'objectPicture', 'setObjectView', 'editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
   for (const n of names) assert.ok(TOOLS.some((t) => t.name === n), n);
   // (HJ: the pieces, textures and physics a group of their own, objectParts: look + objects a small window)
   assert.deepEqual([...TOOL_GROUPS.objects.tools, ...TOOL_GROUPS.objectParts.tools].sort(), [...names].sort());
@@ -208,4 +208,30 @@ test('objectPicture and proposePieceSplit with seen: the picture names the piece
   assert.equal(piece.material, 'glass');
   assert.equal(piece.phys.role, 'glass');
   assert.ok(piece.tags.includes('light'));
+});
+
+test('FEAT-211: a piece’s use for its rig set from the assistant; objectRig reads the rig its pieces make', async () => {
+  const { P, api } = await setup();
+  const r = await api.call('setObjectPieces', { use: { piece: 0, use: 'cloth', pin: 'top' }, apply: true });
+  assert.ok(r.applied, JSON.stringify(r).slice(0, 300));
+  const saved = await P.store.get(P.doc().entry.id);
+  assert.equal(saved.pieces[0].rig.use, 'cloth');
+  assert.equal(saved.pieces[0].rig.pin, 'top');
+  // (getObject lists each piece's use and rig)
+  const g = await api.call('getObject', {});
+  assert.equal(g.object.pieces[0].use, 'cloth');
+  assert.equal(g.object.pieces[0].rig.pin, 'top');
+  // (the rig the pieces prepare: a cloth part pinned to the body)
+  const rig = await api.call('objectRig', {});
+  const cloth = rig.parts?.find((p) => p.use === 'cloth');
+  assert.ok(cloth, JSON.stringify(rig).slice(0, 300));
+  assert.equal(cloth.pin, 'top');
+  assert.equal(cloth.pinTo, 'body', 'pinned to the body bone');
+  assert.ok(rig.bones?.some((b) => b.name === 'body'), 'the body bone');
+  assert.match(rig.summary, /cloth/);
+  // (a use not known is refused, and nothing changes)
+  const bad = await api.call('setObjectPieces', { use: { piece: 0, use: 'nope' }, apply: true });
+  assert.match(bad.error, /one of rigid, pivot, cloth/);
+  const same = await P.store.get(P.doc().entry.id);
+  assert.equal(same.pieces[0].rig.use, 'cloth');
 });

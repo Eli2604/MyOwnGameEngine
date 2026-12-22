@@ -1037,8 +1037,11 @@ export class TreeRenderer {
     t.segs.forEach((s, k) => this.placeSeg(segMesh, k, s, h));
     segMesh.instanceMatrix.needsUpdate = true;
     // --- foliage: crossed leaf cards for every leaf voxel
-    const cards = t.species === 'willow' ? 2 : 3;
-    const size = Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8));
+    // (on a coarse grid a leaf voxel is a metre across: two or three cards of its size read as a blob.
+    // There a crown keeps the voxel's own tie but is filled with small cards, as a tree's leaves are)
+    const coarse = h >= 0.5;
+    const cards = coarse ? (t.species === 'willow' ? 5 : 7) : t.species === 'willow' ? 2 : 3;
+    const size = coarse ? Math.min(1.1, h) : Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8));
     const cardGeo = t.species === 'willow' ? new THREE.PlaneGeometry(size * 0.55, size * 1.6) : new THREE.PlaneGeometry(size, size);
     // autumn colours, winter's dead leaves, snow on the crown: the photo's light and shade, the season's hue
     const leafMat = leafMaterial(t.species, { ...this.leafUniforms(t.species), ...TU }, false);

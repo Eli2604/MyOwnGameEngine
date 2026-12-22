@@ -1,12 +1,13 @@
 import { mk } from '../ui/dom.js';
 import {
-  HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, WANDS,
+  HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, footSpecOf, WANDS,
   HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk, KIT_ITEMS, setKitItem, ANIMAL_CLOTH, ANIMAL_BAGS,
 } from '../ai/agentKit.js';
 import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
+import { soleView } from './soleView.js';
 
 /**
  * The kit sections (PLAN3 EV): what the agent carries and wears, each choice optional
@@ -23,7 +24,8 @@ import { attachPoints, ATTACH_KEYS, pointLabel } from './attachPoints.js';
  *                     pattern (the Looks tab)
  *   Head and face     a helmet, a knight's helm, a nasal helm, a cap, a hat, a hood; a gas mask, a balaclava, a carnival
  *                     or a ritual mask
- *   Footwear, Equipment (tools on the belt or in the hand), Wand or staff (in the hand, on the belt or the back)
+ *   Footwear (the kind, and the sole's length, width, tread and groove depth), Equipment (tools on the belt or in the hand),
+ *                     Wand or staff (in the hand, on the belt or the back)
  *   Jewellery and accessories   necklaces, rings, a bracelet, earrings and piercings, the metal; a belt, pouches, a
  *                     chalk bag, a harness
  *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
@@ -291,7 +293,22 @@ export function mountKitSection(el, o) {
 
     /* footwear, equipment, wand */
     d = group('feet', '🥾 Footwear');
-    d.append(field('On his feet', sel(Object.entries(FOOTWEAR).map(([k, F]) => [k, F.label]), G.feet ?? 'auto', (v) => setGear({ feet: v === 'auto' ? undefined : v }), 'feet')));
+    d.append(field('On his feet', sel(Object.entries(FOOTWEAR).map(([k, F]) => [k, F.label]), G.feet ?? 'auto', (v) => setGear({ feet: v === 'auto' ? undefined : v, shoe: undefined }), 'feet')));
+    // (the sole his prints and trails are made with: seen from below, worked on directly in the
+    // picture: drag its handles for length and width, click its tread, drag how deep it presses)
+    const fs = footSpecOf(G), shoe = G.shoe ?? {};
+    // (onLive: the figure and the sole follow the drag at once, the panel stays; onDone: the panel is drawn again)
+    const applyShoe = (p, live) => {
+      const k = kit();
+      const g = normalizeGear({ ...(k.gear ?? {}), shoe: { ...shoe, ...p } });
+      const next = { ...k };
+      if (g) next.gear = g;
+      else delete next.gear;
+      o.setKit(next);
+      if (!live) refresh();
+    };
+    d.append(soleView(fs, { onLive: (p) => applyShoe(p, true), onDone: (p) => applyShoe(p, false) }));
+    d.append(mk('p', 'hint', 'Drag the handles on the sole to size it. Click a tread pattern. Drag the cut through the ground to press the grooves deeper. With his weight, this sets his prints and trails in sand, mud, soil, grass and snow.'));
     d = group('tools', '🔨 Equipment (belt or hand)');
     const tools = G.tools ?? [];
     for (const [k, T] of Object.entries(TOOLS)) {

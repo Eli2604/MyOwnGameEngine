@@ -195,6 +195,23 @@ export function treadAt(kind, u, v) {
     }
     case 'bicycle':
       return fr(u / 0.04 + (v < 0 ? 0.5 : 0)) < 0.5 ? 0.4 : -0.3;
+    case 'lugs': {
+      // a boot's chevron lugs (pitch ~3.5 cm), the gaps between them, a gap at the waist
+      const a = fr(u / 0.035 + Math.abs(v) * 0.35);
+      return Math.abs(v) > 0.94 ? -0.6 : a < 0.55 ? 1 : -0.9;
+    }
+    case 'blocks': {
+      // a shoe's fine blocks
+      const a = fr(u / 0.022), b = fr((v + 1) * 3.5);
+      return a < 0.5 && b < 0.55 ? 0.8 : -0.7;
+    }
+    case 'ribs': {
+      // ribs across the sole, the grooves between them
+      const a = fr(u / 0.03);
+      return a < 0.5 ? 0.7 : -1;
+    }
+    case 'smooth':
+      return 0;
     default:
       return 0;
   }
@@ -350,11 +367,17 @@ export function addDust(w, x, z, mm) {
  * groundMarks.js PRINT_SHAPES: 0 boot, 1 shoe, 2 bare foot, 3 hoof, 4 paw).
  */
 export const SOLES = {
-  boot: { L: 0.3, W: 0.11, A: 0.026, shape: 0 },
-  shoe: { L: 0.27, W: 0.1, A: 0.022, shape: 1 },
-  bare: { L: 0.25, W: 0.095, A: 0.016, shape: 2 },
-  hoof: { L: 0.14, W: 0.13, A: 0.013, shape: 3 },
-  paw: { L: 0.1, W: 0.08, A: 0.005, shape: 4 },
+  boot: { L: 0.3, W: 0.11, A: 0.026, shape: 0, tread: 'lugs' },
+  shoe: { L: 0.27, W: 0.1, A: 0.022, shape: 1, tread: 'blocks' },
+  bare: { L: 0.25, W: 0.095, A: 0.016, shape: 2, tread: 'smooth' },
+  hoof: { L: 0.14, W: 0.13, A: 0.013, shape: 3, tread: 'smooth' },
+  paw: { L: 0.1, W: 0.08, A: 0.005, shape: 4, tread: 'smooth' },
+};
+/** The tread patterns a print carries (render/groundMarks.js sole reads their index): lugs, blocks, ribs, knobby, smooth. */
+export const TREAD_PATTERNS = ['lugs', 'blocks', 'ribs', 'knobby', 'smooth'];
+export const treadId = (t) => {
+  const i = TREAD_PATTERNS.indexOf(t);
+  return i < 0 ? 0 : i;
 };
 
 /**
@@ -372,9 +395,10 @@ export function soleSink(S, pKPa, b) {
  * apart, pressed by his weight into the ground there. st: his state ({} the first time: the
  * stride, the side, the way he faced); p: his feet (m), dir: the way he went (radians, atan2(dx,
  * dz)), dist: m this step. o: { weight (kg, all of him and what he carries), sole ('boot', 'shoe',
- * 'bare', 'hoof', 'paw'), speed (m/s), crawl, fight (0..1: stepping about in a fight), legs (2 or 4),
- * gauge (m between the feet: 0.2) }. On snow (sim/snow.js presses it itself) and hard ground no
- * print. → the print made (or null).
+ * 'bare', 'hoof', 'paw'), foot (his footwear's sole spec, ai/agentKit.js footSpecOf: L, W, A, sole,
+ * tread, groove), speed (m/s), crawl, fight (0..1: stepping about in a fight), legs (2 or 4),
+ * gauge (m between the feet: 0.2) }. The print's size, grooves and depth come from the sole and
+ * his weight. On snow (sim/snow.js presses it itself) and hard ground no print. → the print made (or null).
  */
 export function footfall(w, st, p, dir, dist, dt, o = {}) {
   if (!w?.mat || !st) return null;
@@ -391,22 +415,77 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
   const fight = o.fight ?? 0;
   if (fight > 0 && dt > 0) st.stride += dt * fight * 0.6;
   const legs = o.legs ?? 2;
-  const pace = o.crawl ? 0.45 : legs > 2 ? clamp(0.5 + 0.18 * sp, 0.5, 1.6) : clamp(0.55 + 0.22 * sp, 0.62, 1.7);
+  const pace = o.pace ?? (o.crawl ? 0.45 : legs > 2 ? clamp(0.5 + 0.18 * sp, 0.5, 1.6) : clamp(0.55 + 0.22 * sp, 0.62, 1.7));
   if (st.stride < pace) return null;
   st.stride = Math.min(st.stride - pace, pace);
   st.side = -(st.side || -1);
   st.n = (st.n ?? 0) + 1;
-  const sole = SOLES[o.sole ?? (legs > 2 ? 'hoof' : 'boot')] ?? SOLES.boot;
   const yaw = st.dir ?? dir;
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const gauge = (o.gauge ?? (legs > 2 ? 0.28 : 0.2)) / 2;
   const x = p[0] + c * gauge * st.side, z = p[2] - s * gauge * st.side;
-  const g = groundTop(w, x, z, (p[1] ?? 0) + 0.6);
+  const turn = clamp((st.turn ?? 0) / 1.2 + fight * 0.5, 0, 1);
+  return pressFoot(w, x, z, p[1], yaw, st.side, turn, sp, o);
+}
+
+/**
+ * A hoofed or pawed animal's bare foot from its build: a paw (a pad and its toes) or a hoof (a
+ * cloven ring) of its own length and width (m: L along, W across, at size 1: its species' foot,
+ * models/animal.js) and the pads' area on the ground (A m²: what bears its weight), smooth. size:
+ * the individual × its species (length and width × size, its weight × size³). → a foot spec for
+ * footfall (o.foot).
+ */
+export function beastFoot(o = {}) {
+  const size = o.size ?? 1;
+  const sole = o.sole === 'hoof' ? 'hoof' : 'paw';
+  const L = Math.max(0.012, (o.L ?? (sole === 'hoof' ? 0.09 : 0.08)) * size);
+  const W = Math.max(0.01, (o.W ?? L * (sole === 'hoof' ? 0.82 : 0.88)) * size);
+  const A = Math.max(0.0002, L * W * (sole === 'hoof' ? 0.8 : 0.55));
+  return { sole, L, W, A, tread: 'smooth', groove: 0 };
+}
+
+/**
+ * A beast's steps since its last one (e: its place e.p now, kept here as e.pawAt; its state
+ * e._paw): prints on soft ground as it goes, 1 mm to 3 m since then (footfall: each foot a stride
+ * apart, left and right by the gauge), with o: foot (beastFoot), weight (kg), legs: 4, gauge,
+ * pace. → the print made (or null).
+ */
+export function trackFeet(w, e, dt, o) {
+  const q = e.pawAt ?? e.p;
+  const d = Math.hypot(e.p[0] - q[0], e.p[2] - q[2]);
+  if (e.pawAt) {
+    e.pawAt[0] = e.p[0];
+    e.pawAt[1] = e.p[1];
+    e.pawAt[2] = e.p[2];
+  } else e.pawAt = [e.p[0], e.p[1], e.p[2]];
+  if (!(d > 1e-3 && d < 3)) return null;
+  return footfall(w, (e._paw ??= {}), e.p, Math.atan2(e.p[0] - q[0], e.p[2] - q[2]), d, dt, o);
+}
+
+/**
+ * One foot pressing the ground at (x, z), its height yRef (m), facing yaw, on the walker's side
+ * (side ±1), scuffed by turn (0..1: a turn on it, a fight), at speed sp (m/s), o (foot, weight,
+ * crawl, fight, legs, speed): the print left there (its size, tread, grooves and depth from the
+ * sole and his weight) and the field it presses. On snow (sim/snow.js presses it itself) and hard
+ * ground no print. → the print made (or null).
+ */
+export function pressFoot(w, x, z, yRef, yaw, side, turn = 0, sp = 0, o = {}) {
+  if (!w?.mat) return null;
+  const fight = o.fight ?? 0;
+  const legs = o.legs ?? 2;
+  // (his own footwear: the sole's shape, size, area, tread and grooves; else the named sole)
+  const F = o.foot;
+  const shapeKey = F?.sole ?? o.sole ?? (legs > 2 ? 'hoof' : 'boot');
+  const base = SOLES[shapeKey] ?? SOLES.boot;
+  const sole = F
+    ? { L: F.L ?? base.L, W: F.W ?? base.W, A: F.A ?? base.A, shape: base.shape, tread: F.tread ?? base.tread, groove: F.groove ?? 0 }
+    : { ...base, groove: base.groove ?? 0 };
+  const g = groundTop(w, x, z, (yRef ?? 0) + 0.6);
   if (!g) return null;
   const S = surfaceAt(w, g, x, z);
   // (a foot on the settled layer: its print pressed into it, a puff at the feet: sim/dustLayer.js)
   if (w.dustLayer) stepOnDust(w, x, S.y, z, yaw, sp);
-  if (S.snow || S.ice || S.water > 0.03) return null;
+  if (S.ice || S.water > 0.03) return null;
   const run = clamp((sp - 2.2) / 2.5, 0, 1);
   // the load on the foot: his weight, more at a heel strike, much more running
   const W = (o.weight ?? 85) * 9.81 * (legs > 2 ? 0.5 : 1) * (1.15 + 1.2 * run);
@@ -415,15 +494,16 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
   const M = marksOf(w);
   const G = GROUND_OF[kindId(S.kind)];
   const crush = G?.crush ? 1 : 0;
-  const turn = clamp((st.turn ?? 0) / 1.2 + fight * 0.5, 0, 1);
   const wetTar = !S.bek && (M.rainWet ?? 0) > 0.3 && S.kind === 'asphalt';
   if (d < 0.0015 && !crush && !wetTar) return null;
   // walking: the heel strikes deepest; running: the forefoot, the heel barely
   const heel = legs > 2 ? 1 : 1 - 0.65 * run;
   const toe = legs > 2 ? 1 : 0.8 + 0.45 * run;
   const pr = {
-    x, z, y: S.y, yaw, side: st.side, shape: sole.shape, L: sole.L * (o.crawl ? 1.6 : 1), W: sole.W * (o.crawl ? 1.3 : 1),
+    x, z, y: S.y, yaw, side, shape: sole.shape, L: sole.L * (o.crawl ? 1.6 : 1), W: sole.W * (o.crawl ? 1.3 : 1),
     d: Math.max(d, crush ? 0.004 : 0), d0: d, heel, toe, scuff: turn, sdir: rand(M) < 0.5 ? -1 : 1, kind: S.kind, crush, t: w.time ?? 0,
+    // (its tread pattern and how deep its grooves press: from the sole and his weight)
+    tread: treadId(sole.tread), groove: clamp((sole.groove ?? 0) * 100, 0, 1.5),
     wet: wetTar ? 1 : S.kind === 'mud' || S.kind === 'soilWet' || S.kind === 'sandWet' ? 1 : 0,
   };
   const P = M.prints;
@@ -438,9 +518,61 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
       kind: S.kind, press: d * 0.5, dig: 0.004 * turn * (G?.loose ?? 0.4), crush: crush * turn, loose: (G?.loose ?? 0.4) * 1.2, bermW: 0.05,
     });
   }
+  // the sole's own size, grooves and depth pressed into the field (his weight: soleSink above)
+  if (S.bek && d > 0.002) {
+    const half = sole.L * 0.35;
+    stampStrip(w, {
+      ax: x - Math.sin(yaw) * half, az: z - Math.cos(yaw) * half, bx: x + Math.sin(yaw) * half, bz: z + Math.cos(yaw) * half,
+      r: sole.W * 0.5, y0: S.y, kind: S.kind, press: d * 0.85, maxD: Math.min(0.15, d * 1.4 + 0.004),
+      tread: sole.tread, amp: Math.max(0, sole.groove ?? 0), fx: Math.sin(yaw), fz: Math.cos(yaw),
+      loose: (G?.loose ?? 0.4) * 0.7, bermW: Math.max(0.04, sole.W * 0.35), crush,
+    });
+  }
   // a runner on dry sand kicks a little of it up
   if (run > 0.2 && (S.kind === 'sand' || S.kind === 'tephra' || S.kind === 'soil') && !(S.wet > 0.4)) raiseDust(w, [x, S.y + 0.05, z], 0.0008 * run * (S.kind === 'soil' ? 0.4 : 1), { color: S.spray, v: [Math.sin(yaw) * -0.5, 0.4, Math.cos(yaw) * -0.5], r: 0.25 });
   return pr;
+}
+
+/**
+ * A walker sliding (downhill, into cover, a body on the ground) dist m this step at p, heading
+ * dir: the drag of his body, legs and boots along the ground, pressed and smeared into the field
+ * by his weight over a wide patch (wider than a boot), the soil pushed up beside it, grass laid
+ * flat, dust raised on dry sand or soil, bits of mud thrown off wet ground. o: { weight, foot,
+ * speed, from ([x, z] where he was), width, crush }. → the strip stamped, or null (snow, ice,
+ * water or hard ground: snow is pressed by sim/snow.js itself; hard ground takes no print).
+ */
+export function slideMark(w, p, dir, dist, dt, o = {}) {
+  if (!w?.mat || !(dist > 1e-4)) return null;
+  const x = p[0], z = p[2], fx = Math.sin(dir), fz = Math.cos(dir);
+  const g = groundTop(w, x, z, (p[1] ?? 0) + 0.6);
+  if (!g) return null;
+  const S = surfaceAt(w, g, x, z);
+  if (S.ice || S.water > 0.03) return null;
+  const G = GROUND_OF[kindId(S.kind)];
+  const foot = o.foot ?? {};
+  const width = o.width ?? Math.max(0.16, (foot.W ?? 0.11) * 1.9);
+  const area = Math.max(0.05, width * Math.min(0.6, Math.max(0.25, dist + 0.2)));
+  const W = (o.weight ?? 85) * 9.81 * 0.85;
+  const d = soleSink(S, W / area / 1000, width);
+  const crush = G?.crush ? 1 : 0;
+  // (soft ground takes the drag even where his weight over the wide patch sinks it little)
+  if (!S.bek && !crush) return null;
+  const press = Math.max(d, S.bek ? 0.003 : 0.004);
+  const ax = o.from ? o.from[0] : x - fx * dist, az = o.from ? o.from[1] : z - fz * dist;
+  if (Math.hypot(x - ax, z - az) < 1e-4) return null;
+  const M = marksOf(w);
+  const r = stampStrip(w, {
+    ax, az, bx: x, bz: z, r: width * 0.5, y0: S.y, kind: S.kind,
+    press, maxD: Math.min(0.16, press * 1.5 + 0.006), tread: 'smooth',
+    loose: (G?.loose ?? 0.4) * 0.9, bermW: Math.max(0.05, width * 0.35), crush,
+  });
+  if ((S.kind === 'sand' || S.kind === 'tephra' || S.kind === 'soil') && !(S.wet > 0.4) && (o.speed ?? 2) > 1)
+    raiseDust(w, [x, S.y + 0.05, z], 0.0006 * (o.speed ?? 2), { color: S.spray, v: [-fx * 0.4, 0.3, -fz * 0.4], r: 0.3 });
+  if (S.kind === 'mud' || S.kind === 'slush' || S.kind === 'soilWet' || S.kind === 'sandWet') {
+    const n = Math.min(4, Math.ceil((o.speed ?? 2) * dt * 3));
+    for (let i = 0; i < n; i++) pushSpray(w, [x, S.y + 0.03, z], [-fx * (0.4 + rand(M)), 0.5 + rand(M) * 0.6, -fz * (0.4 + rand(M))], S.spray ?? [0.35, 0.3, 0.24], { floor: S.y });
+  }
+  return r;
 }
 
 /** A body falling or lying on the ground (a thrown man, a fallen one): a shallow dent its length, grass flattened. o: { x, z, yaw, len, wid, weight } */

@@ -172,6 +172,7 @@ export default {
     box([x0 + 12, 0.3, z1 - t], [x1, 4.6, z1], glass);
     box([x0 + 12, 4.6, z1 - t], [x1, H, z1], clad);
     carve([dx - G.door.w / 2, 0, z1 - t], [dx + G.door.w / 2, G.door.h, z1]);
+    box([dx - G.door.w / 2, 0, z1 - t], [dx + G.door.w / 2, G.door.h, z1], { material: 'aluminium', color: [0.85, 0.88, 0.92], density: 0.04, door: 'gym door', doorRig: 'hinged', doorOpen: false });
     // ---- the changing rooms: their partition walls (doors in them), lockers, benches
     const part = { material: 'plaster', color: [0.86, 0.85, 0.82], anchored: true, hidden: true };
     const cm = G.changing.m.room, cw = G.changing.w.room;

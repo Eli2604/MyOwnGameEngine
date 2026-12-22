@@ -695,11 +695,13 @@ function rutGround(w, M, c, wl, S, T, ds, spin, slide, sl, dt, b, R) {
     (ax += ox), (az += oz), (bx += ox), (bz += oz);
   }
   const braking = sl.sv < -0.6 && (c.u ?? 0) > 2 ? Math.min(1, -sl.sv / 4) : 0;
+  // (a heavier vehicle presses its tread's grooves deeper: the wheel carries its share of the mass)
+  const mK = Math.min(1.6, Math.max(0.6, massOf(c) / 1400));
   const r = stampStrip(w, {
     ax, az, bx, bz, r: b / 2, y0: S.y, kind: S.kind,
     // (pressed to what it sinks into fresh ground, T.z0: the rut it runs in is not pressed again by itself, only deepened each pass)
     press: (T.z0 ?? T.z) * (S.keep ?? 0.7), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * frac, dig: digRate(S, spin, slide) * dt,
-    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0)), tread: treadOf(c.spec), fx: Math.cos(c.yaw), fz: -Math.sin(c.yaw),
+    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0)), tread: treadOf(c.spec), amp: Math.min(0.024, (0.3 * (T.z0 ?? T.z) + 0.003) * mK), fx: Math.cos(c.yaw), fz: -Math.sin(c.yaw),
     bumps: braking, loose: (S.soft ?? 0.3) >= 0.25 ? 0.35 + 0.5 * (S.soft ?? 0.3) : 0, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
   });
   return r.thrown;
@@ -724,9 +726,11 @@ function trackGround(w, c, wl, S, T, dt) {
   const fx = (front.x - wl.x) / (L || 1), fz = (front.z - wl.z) / (L || 1);
   const tear = Math.min(1, sweep / 1.5);
   const dig = digRate(S, 0, sweep * 2) * dt * (0.5 + tear);
+  // (the heavier the tank, the deeper its grousers press into soft ground)
+  const mK = Math.min(1.7, Math.max(0.55, massOf(c) / 1500));
   const base = {
     r: b / 2, y0: S.y, kind: S.kind, press: (T.z0 ?? T.z) * (S.keep ?? 0.7) + 0.01 * (S.soft ?? 0.3), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * Math.min(1, moved / 2 / Math.max(1, L)), // (each point under it pressed once a pass: a share of it each frame)
-    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0) + 0.05), tread: 'grouser', amp: 0.02 + 0.02 * (S.soft ?? 0.3), fx, fz, loose: 0.5 + 0.4 * (S.soft ?? 0.3), bermW: 0.35, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
+    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0) + 0.05), tread: 'grouser', amp: (0.02 + 0.02 * (S.soft ?? 0.3)) * mK, fx, fz, loose: 0.5 + 0.4 * (S.soft ?? 0.3), bermW: 0.35, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
   };
   if (tear < 0.1) return stampStrip(w, { ...base, ax: wl.x, az: wl.z, bx: front.x, bz: front.z, dig: dig * 0.3 }).thrown;
   // a pivot: the rear half swept one way, the front the other: each heaped on its own outside

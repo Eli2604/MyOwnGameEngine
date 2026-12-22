@@ -442,10 +442,29 @@ export class CarRenderer {
       if (m.lamps) {
         const H = m.headLamps ?? m.lamps.userData?.head;
         const T = m.tailLamps ?? m.lamps.userData?.tail;
+        const IL = m.indicatorLamps ?? m.lamps.userData?.indicatorL;
+        const IR = m.indicatorRLamps ?? m.lamps.userData?.indicatorR;
+        const FF = m.fogFrontLamps ?? m.lamps.userData?.fogFront;
+        const FR = m.fogRearLamps ?? m.lamps.userData?.fogRear;
+        const ind = (c.indicator ?? c.indicators ?? c.turnSignal ?? c.turn);
+        const leftOn = (ind === 'left' || ind === 'L' || !!c.indicatorLeft || !!c.leftIndicator || !!c.blinkLeft || !!c.indicatorL || ((ind === 'hazard' || ind === 'both' || !!c.hazard || !!c.hazards || !!c.flashers)));
+        const rightOn = (ind === 'right' || ind === 'R' || !!c.indicatorRight || !!c.rightIndicator || !!c.blinkRight || !!c.indicatorR || ((ind === 'hazard' || ind === 'both' || !!c.hazard || !!c.hazards || !!c.flashers)));
+        const fog = (typeof c.fog === 'boolean') ? c.fog : (c.fog && typeof c.fog === 'object' ? c.fog : null);
+        let fogFrontOn, fogRearOn;
+        if (fog === true) { fogFrontOn = true; fogRearOn = true; }
+        else if (fog === false) { fogFrontOn = false; fogRearOn = false; }
+        else { fogFrontOn = !!(fog && fog.front) || !!c.fogFront || !!c.frontFog || !!c.fogLightsFront; fogRearOn = !!(fog && fog.rear) || !!c.fogRear || !!c.rearFog || !!c.fogLightsRear; }
+        const fogFrontFinal = fogFrontOn;
+        const fogRearFinal = fogRearOn;
+        const blink = (Math.floor(((this.world?.time ?? 0)) * 1.6) % 2) === 0;
         if (H && T) {
           H.visible = headLit;
           T.visible = tailLit;
-          m.lamps.visible = headLit || tailLit;
+          if (IL) IL.visible = leftOn && blink;
+          if (IR) IR.visible = rightOn && blink;
+          if (FF) FF.visible = fogFrontFinal;
+          if (FR) FR.visible = fogRearFinal;
+          m.lamps.visible = headLit || tailLit || (IL?.visible) || (IR?.visible) || (FF?.visible) || (FR?.visible);
         } else m.lamps.visible = lampsLit;
       }
       if (m.shaped) m.group.visible = true;

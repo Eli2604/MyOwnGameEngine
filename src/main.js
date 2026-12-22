@@ -1794,6 +1794,11 @@ function frame(now) {
   }
   lap('render (the view)');
   view.render(dt, sim);
+  const perfEl = document.getElementById('perf');
+  if (perfEl) {
+    perfEl.hidden = editor?.mode === 'play';
+    perfEl.textContent = `FPS ${fps.toFixed(0)} · △ ${Number(view.renderer?.info?.render?.triangles ?? 0).toLocaleString()}`;
+  }
   if (!loadHas('ready')) loadWatch();
   lap('HUD, subtitles');
   updateHud(dt);

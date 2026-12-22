@@ -46,6 +46,8 @@ import { normalizeMotion } from '../objects/motionMap.js';
 import { normalizeLod } from '../objects/lod.js';
 import { PART_MATERIAL_NAMES } from '../objects/partMaterials.js';
 import { normalizeGarment } from '../objects/garmentTag.js';
+import { normalizeObjectGroom } from '../objects/hairGroom.js';
+import { normalizeObjectHead } from '../objects/headFace.js';
 import { resolveObjectId } from '../objects/libraryIds.js';
 
 export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
@@ -217,6 +219,10 @@ export function normalizeEntry(e = {}) {
     ...(Array.isArray(e.pieces) && e.pieces.length ? { pieces: normalizePieces(e.pieces) } : {}),
     // (a garment taken off a figure, for another to wear: its kind, what it covers, its source's frame; objects/garmentTag.js)
     ...(normalizeGarment(e.garment) ? { garment: normalizeGarment(e.garment) } : {}),
+    // (its hair pieces as a groom, brushed in the Objects panel's Hair section: objects/hairGroom.js, FEAT-212)
+    ...(normalizeObjectGroom(e.groom) ? { groom: normalizeObjectGroom(e.groom) } : {}),
+    // (its head piece as a face: morph targets, a simple rig, a stored lip-sync track or speech line: objects/headFace.js, FEAT-213)
+    ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
     ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
   };

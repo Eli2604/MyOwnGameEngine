@@ -80,15 +80,18 @@ export const COATS = {
  * nest; fly: a bird lifts off; away: it just goes), how high it can jump up onto something (m).
  * waterShy: afraid of water: the deepest (m) it sets a foot in (sim/waterShy.js: its goals and ways dry, it
  * flees along a bank and stops at the edge); none: it wades and swims (a tiger, a deer, a horse, an elephant).
+ * foot: the animal's bare foot, [length, width] m (a hoof or a paw: footOfSpecies; its prints on soft
+ * ground, sim/groundMarks.js): its own size, with its mass (kg) and size scaling the print (barefoot: no
+ * shoe, no tread; sim/animals.js, sim/groundMarks.js footfall). footSole: 'paw' for a round foot (an elephant).
  */
 export const SPECIES = {
-  cat: { label: 'House cat', kind: 'feline', shoulder: 0.25, kg: 4.5, fur: 0.01, coats: ['tabby', 'black', 'ginger', 'white'], gaits: { walk: 0.9, trot: 2.2, run: 8 }, sight: 30, hear: 1.6, nose: 0.5, alertAt: 14, fleeAt: 7, flee: 'hide', jump: 1.5, calm: 20, waterShy: 0.06 },
+  cat: { label: 'House cat', kind: 'feline', shoulder: 0.25, kg: 4.5, foot: [0.045, 0.04], fur: 0.01, coats: ['tabby', 'black', 'ginger', 'white'], gaits: { walk: 0.9, trot: 2.2, run: 8 }, sight: 30, hear: 1.6, nose: 0.5, alertAt: 14, fleeAt: 7, flee: 'hide', jump: 1.5, calm: 20, waterShy: 0.06 },
   // (courage: what a threat must weigh to turn it from its prey, sim/fear.js predatorThreat; hungrier bolder, hurt less)
-  tiger: { label: 'Tiger', kind: 'feline', shoulder: 1.0, kg: 220, fur: 0.014, coats: ['tiger'], gaits: { walk: 1.6, trot: 4.5, run: 15 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.0 },
-  leopard: { label: 'Leopard', kind: 'feline', shoulder: 0.65, kg: 60, fur: 0.01, coats: ['leopard'], gaits: { walk: 1.4, trot: 4, run: 16 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 1.2, calm: 30, bite: 30, courage: 0.8, waterShy: 0.35 },
-  lion: { label: 'Lion (male, maned)', kind: 'feline', shoulder: 1.1, kg: 190, fur: 0.012, coats: ['lion'], gaits: { walk: 1.6, trot: 4.5, run: 14 }, sight: 50, hear: 1.5, nose: 0.6, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.1, waterShy: 0.4 },
+  tiger: { label: 'Tiger', kind: 'feline', shoulder: 1.0, kg: 220, foot: [0.18, 0.16], fur: 0.014, coats: ['tiger'], gaits: { walk: 1.6, trot: 4.5, run: 15 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.0 },
+  leopard: { label: 'Leopard', kind: 'feline', shoulder: 0.65, kg: 60, foot: [0.11, 0.1], fur: 0.01, coats: ['leopard'], gaits: { walk: 1.4, trot: 4, run: 16 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 1.2, calm: 30, bite: 30, courage: 0.8, waterShy: 0.35 },
+  lion: { label: 'Lion (male, maned)', kind: 'feline', shoulder: 1.1, kg: 190, foot: [0.17, 0.15], fur: 0.012, coats: ['lion'], gaits: { walk: 1.6, trot: 4.5, run: 14 }, sight: 50, hear: 1.5, nose: 0.6, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.1, waterShy: 0.4 },
   squirrel: { label: 'Squirrel', kind: 'squirrel', shoulder: 0.09, kg: 0.3, fur: 0.008, coats: ['red', 'grey'], gaits: { walk: 0.6, trot: 1.5, run: 5 }, sight: 25, hear: 1.4, nose: 0.4, alertAt: 16, fleeAt: 10, flee: 'tree', jump: 0.5, calm: 18, waterShy: 0.03 },
-  rabbit: { label: 'Rabbit', kind: 'rabbit', shoulder: 0.16, kg: 1.8, fur: 0.01, coats: ['agouti'], gaits: { walk: 0.8, trot: 2, run: 9 }, sight: 35, hear: 1.8, nose: 0.6, alertAt: 22, fleeAt: 12, flee: 'cover', jump: 0.3, calm: 25, waterShy: 0.05 },
+  rabbit: { label: 'Rabbit', kind: 'rabbit', shoulder: 0.16, kg: 1.8, foot: [0.06, 0.04], fur: 0.01, coats: ['agouti'], gaits: { walk: 0.8, trot: 2, run: 9 }, sight: 35, hear: 1.8, nose: 0.6, alertAt: 22, fleeAt: 12, flee: 'cover', jump: 0.3, calm: 25, waterShy: 0.05 },
   // a mouse: quick and small; it keeps to the walls and to cover, darts and freezes; frightened, into its nest (home)
   mouse: { label: 'Mouse', kind: 'mouse', shoulder: 0.03, kg: 0.02, fur: 0.004, coats: ['houseMouse', 'woodMouse'], gaits: { walk: 0.25, trot: 0.8, run: 2.6 }, sight: 8, hear: 2.2, nose: 0.5, alertAt: 7, fleeAt: 4, flee: 'nest', jump: 0.2, calm: 14, waterShy: 0.02 },
   // the snakes (length, radius m): they feel a man's footsteps (alertAt) and slither off; a viper a
@@ -108,21 +111,31 @@ export const SPECIES = {
   // charges a man who corners it, or when wounded (chargeAt m, gore its tusks' harm); a fox hunts
   // mice and rabbits and slips off from people into cover. step: how high a step it takes (m);
   // male: the first of a herd a stag (antlers), a ram (horns), a tusker; rideable: a horse with its tack
-  deer: { label: 'Red deer (a herd: a stag and hinds)', kind: 'ungulate', body: 'deer', shoulder: 1.15, kg: 120, fur: 0.007, coats: ['redDeer'], gaits: { walk: 1.3, trot: 3.2, canter: 7, run: 14 }, sight: 70, hear: 2.2, nose: 1.0, alertAt: 55, fleeAt: 35, flee: 'herd', fleeTo: 90, herdR: 7, jump: 0.6, step: 0.6, calm: 45, male: 'stag' },
-  boar: { label: 'Wild boar (a sounder)', kind: 'ungulate', body: 'boar', shoulder: 0.85, kg: 90, fur: 0.03, coats: ['boar'], gaits: { walk: 1.0, trot: 2.6, canter: 5, run: 10 }, sight: 25, hear: 2, nose: 1.2, alertAt: 30, fleeAt: 16, flee: 'herd', fleeTo: 50, herdR: 6, chargeAt: 5, gore: 28, jump: 0.5, step: 0.55, calm: 35, male: 'tusker' },
-  fox: { label: 'Red fox', kind: 'fox', body: 'fox', shoulder: 0.38, kg: 7, fur: 0.022, coats: ['fox'], gaits: { walk: 0.9, trot: 2.6, canter: 5, run: 12 }, sight: 40, hear: 2.5, nose: 1.0, alertAt: 45, fleeAt: 28, flee: 'cover', jump: 1.0, step: 0.55, calm: 40 },
-  horse: { label: 'Horse', kind: 'ungulate', body: 'horse', shoulder: 1.6, kg: 500, fur: 0.005, coats: ['bay', 'chestnut', 'dappleGrey', 'blackHorse'], gaits: { walk: 1.6, trot: 3.6, canter: 6.5, run: 14 }, sight: 60, hear: 2, nose: 0.8, alertAt: 28, fleeAt: 14, flee: 'herd', fleeTo: 50, herdR: 8, jump: 0.7, step: 0.6, calm: 30, rideable: true },
-  cattle: { label: 'Cattle (cows)', kind: 'ungulate', body: 'cattle', shoulder: 1.4, kg: 650, fur: 0.007, coats: ['holstein', 'hereford', 'brownCow'], gaits: { walk: 1.1, trot: 2.6, canter: 5, run: 8 }, sight: 40, hear: 1.6, nose: 0.8, alertAt: 14, fleeAt: 6, flee: 'herd', fleeTo: 28, herdR: 9, jump: 0.3, step: 0.55, calm: 25 },
-  sheep: { label: 'Sheep (a flock)', kind: 'ungulate', body: 'sheep', shoulder: 0.75, kg: 70, fur: 0.03, coats: ['sheepWhite', 'sheepBlackFace'], gaits: { walk: 1.0, trot: 2.4, canter: 4.5, run: 8 }, sight: 40, hear: 1.8, nose: 0.6, alertAt: 20, fleeAt: 10, flee: 'herd', fleeTo: 32, herdR: 4, jump: 0.5, step: 0.5, calm: 25, male: 'ram', waterShy: 0.25 },
+  deer: { label: 'Red deer (a herd: a stag and hinds)', kind: 'ungulate', body: 'deer', shoulder: 1.15, kg: 120, foot: [0.085, 0.065], fur: 0.007, coats: ['redDeer'], gaits: { walk: 1.3, trot: 3.2, canter: 7, run: 14 }, sight: 70, hear: 2.2, nose: 1.0, alertAt: 55, fleeAt: 35, flee: 'herd', fleeTo: 90, herdR: 7, jump: 0.6, step: 0.6, calm: 45, male: 'stag' },
+  boar: { label: 'Wild boar (a sounder)', kind: 'ungulate', body: 'boar', shoulder: 0.85, kg: 90, foot: [0.08, 0.065], fur: 0.03, coats: ['boar'], gaits: { walk: 1.0, trot: 2.6, canter: 5, run: 10 }, sight: 25, hear: 2, nose: 1.2, alertAt: 30, fleeAt: 16, flee: 'herd', fleeTo: 50, herdR: 6, chargeAt: 5, gore: 28, jump: 0.5, step: 0.55, calm: 35, male: 'tusker' },
+  fox: { label: 'Red fox', kind: 'fox', body: 'fox', shoulder: 0.38, kg: 7, foot: [0.055, 0.048], fur: 0.022, coats: ['fox'], gaits: { walk: 0.9, trot: 2.6, canter: 5, run: 12 }, sight: 40, hear: 2.5, nose: 1.0, alertAt: 45, fleeAt: 28, flee: 'cover', jump: 1.0, step: 0.55, calm: 40 },
+  horse: { label: 'Horse', kind: 'ungulate', body: 'horse', shoulder: 1.6, kg: 500, foot: [0.12, 0.115], fur: 0.005, coats: ['bay', 'chestnut', 'dappleGrey', 'blackHorse'], gaits: { walk: 1.6, trot: 3.6, canter: 6.5, run: 14 }, sight: 60, hear: 2, nose: 0.8, alertAt: 28, fleeAt: 14, flee: 'herd', fleeTo: 50, herdR: 8, jump: 0.7, step: 0.6, calm: 30, rideable: true },
+  cattle: { label: 'Cattle (cows)', kind: 'ungulate', body: 'cattle', shoulder: 1.4, kg: 650, foot: [0.125, 0.105], fur: 0.007, coats: ['holstein', 'hereford', 'brownCow'], gaits: { walk: 1.1, trot: 2.6, canter: 5, run: 8 }, sight: 40, hear: 1.6, nose: 0.8, alertAt: 14, fleeAt: 6, flee: 'herd', fleeTo: 28, herdR: 9, jump: 0.3, step: 0.55, calm: 25 },
+  sheep: { label: 'Sheep (a flock)', kind: 'ungulate', body: 'sheep', shoulder: 0.75, kg: 70, foot: [0.065, 0.055], fur: 0.03, coats: ['sheepWhite', 'sheepBlackFace'], gaits: { walk: 1.0, trot: 2.4, canter: 4.5, run: 8 }, sight: 40, hear: 1.8, nose: 0.6, alertAt: 20, fleeAt: 10, flee: 'herd', fleeTo: 32, herdR: 4, jump: 0.5, step: 0.5, calm: 25, male: 'ram', waterShy: 0.25 },
   // a war elephant (Hannibal's: a forest elephant's build): it walks and ambles, its trunk to the
   // grass and up to its mouth, its ears fanning; it trumpets; fire panics it (with riders: amok, sim/mounts.js)
-  elephant: { label: 'Elephant (a war elephant)', kind: 'ungulate', body: 'elephant', shoulder: 2.8, kg: 4500, fur: 0.0015, coats: ['elephant'], gaits: { walk: 1.5, trot: 2.5, run: 5.5 }, sight: 30, hear: 2.5, nose: 1.3, alertAt: 30, fleeAt: 12, flee: 'herd', fleeTo: 60, herdR: 9, jump: 0, step: 0.6, calm: 40, trumpets: true },
+  elephant: { label: 'Elephant (a war elephant)', kind: 'ungulate', body: 'elephant', shoulder: 2.8, kg: 4500, foot: [0.46, 0.46], footSole: 'paw', fur: 0.0015, coats: ['elephant'], gaits: { walk: 1.5, trot: 2.5, run: 5.5 }, sight: 30, hear: 2.5, nose: 1.3, alertAt: 30, fleeAt: 12, flee: 'herd', fleeTo: 60, herdR: 9, jump: 0, step: 0.6, calm: 40, trumpets: true },
   // a golden eagle: soars on the thermals over the mountains and the cliffs, perches on high rocks and
   // dead trees, keeps to its nest (nest: an eyrie of sticks where it is set); stoops on a rabbit in the
   // open (or a fish at the water's top: sim/animals.js eaglePrey) and eats it where it took it
   eagle: { label: 'Golden eagle', kind: 'bird', shoulder: 0.35, kg: 4.5, length: 0.85, span: 2.1, coats: ['goldenEagle'], gaits: { walk: 0.6, trot: 1.2, run: 2 }, fly: 13, flap: 2.0, glides: 0.85, soars: true, hunter: true, sight: 120, hear: 1.3, nose: 0.1, alertAt: 50, fleeAt: 30, flee: 'fly', jump: 0, calm: 40, perches: 0.95 },
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
+/**
+ * A species' bare foot for its prints (sim/groundMarks.js beastFoot): a hoof (the hoofed) or a paw
+ * (cats, foxes, rabbits, apes, an elephant's round foot), its own length and width (foot: [L, W] m at
+ * its own size 1), scaled by size (its mass, kg, scales with size³).
+ */
+export function footOfSpecies(S, size = 1) {
+  const sole = S?.footSole ?? (S?.kind === 'ungulate' ? 'hoof' : 'paw');
+  const L = S?.foot?.[0] ?? (sole === 'hoof' ? 0.09 : 0.08);
+  return { sole, L, W: S?.foot?.[1] ?? L * (sole === 'hoof' ? 0.82 : 0.88), size };
+}
 // the forests' songbirds (a robin, a great tit, a chaffinch): small, quick, high in the trees; a
 // flock flits from crown to crown every half minute or so (moves: s between, at least and more);
 // their song: sim/forestLife.js. (Their colours linear, as the renderer takes them: a robin's brown back

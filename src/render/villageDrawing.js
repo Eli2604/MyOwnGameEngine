@@ -106,6 +106,11 @@ export const PALETTE = {
   barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
   water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
   brick: ['brick', { scale: 0.4 }],
+  // (a city building's parts, models/cityBuilding.js assembledDrawing: the sim materials its files name)
+  concrete: ['concrete', { scale: 0.6 }],
+  plastic: ['paintedSteel', { scale: 0.8, color: [1.1, 1.1, 1.08], roughness: 1.6, metalness: 0.1 }],
+  aluminium: ['steel', { scale: 0.5, color: [1.15, 1.15, 1.12], roughness: 1.4 }],
+  glassPane: ['glass', { transparent: true, opacity: 0.45, color: [0.7, 0.76, 0.78], roughness: 0.06 }],
 };
 
 // (the glow: an attribute added to the library's shader; one more program per variant)
@@ -301,10 +306,26 @@ export class VillageDrawing {
       return [c * dx - s * dz, y - O[1], s * dx + c * dz];
     };
     // its voxels (for the parts with none inside their bounds: the nearest)
-    const own = [];
-    for (let k = 0; k < w.solidCount; k++) {
-      const i = w.solids[k];
-      if (w.owner[i] === owner) own.push(i);
+    // (its owner's solids, indexed once a world: a city's hundred buildings each scanned them all)
+    if (!w.ownerIndex) {
+      w.ownerIndex = new Map();
+      for (let k = 0; k < w.solidCount; k++) {
+        const i = w.solids[k];
+        const o = w.owner[i];
+        const L = w.ownerIndex.get(o);
+        if (L) L.push(i);
+        else w.ownerIndex.set(o, [i]);
+      }
+    }
+    let own = w.ownerIndex.get(owner);
+    if (!own) {
+      // (a solid put in after the index was made: its own found here, and kept)
+      own = [];
+      for (let k = 0; k < w.solidCount; k++) {
+        const i = w.solids[k];
+        if (w.owner[i] === owner) own.push(i);
+      }
+      w.ownerIndex.set(owner, own);
     }
     if (!own.length) for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === owner) own.push(i);
     this.own = own;

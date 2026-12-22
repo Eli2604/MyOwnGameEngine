@@ -15,6 +15,20 @@ import { createAnimatedTexture, rectangle } from './animTextures.js';
 import { FIGURE_VARIANTS } from '../objects/objectLooks.js';
 
 const cache = new Map();
+/** A short stamp of a stored groom (its mesh's cache key). */
+function groomStamp(g) {
+  const s = JSON.stringify(g);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36) + s.length;
+}
+/** A short stamp of a stored head face (its mesh's cache key). */
+function headFaceStamp(h) {
+  const s = JSON.stringify(h);
+  let x = 2166136261;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619);
+  return (x >>> 0).toString(36) + s.length;
+}
 /** The objects whose figure has variants an old id may name (PLAN3 GY): their creature pick's kind (objects/creatures.js). */
 const VARIANT_PICKS = Object.fromEntries(Object.entries(FIGURE_VARIANTS).map(([id, F]) => [id, F.pick]));
 /** An ape's size against a silverback's as the world draws it (render/apes.js), its library object made so. */
@@ -92,13 +106,43 @@ export function loadImportedModel(id, level = 0) {
     const lv = level > 0 ? e.lod?.levels?.[level - 1] : null;
     if (level > 0 && !lv) return loadImportedModel(id, 0);
     const file = lv?.file ?? null;
-    const key = `${id}:${e.rev ?? 0}:${JSON.stringify(e.transform)}:${level}:${file ?? ''}`;
+    const key = `${id}:${e.rev ?? 0}:${JSON.stringify(e.transform)}:${level}:${file ?? ''}:${e.groom ? groomStamp(e.groom) : ''}:${e.headFace ? headFaceStamp(e.headFace) : ''}`;
     if (!cache.has(key))
       cache.set(
         key,
         (async () => {
           const root = await S.model(fid, file);
           if (!root) throw new Error(`the files of model ${id} are not in this browser`);
+          // (its hair piece as a groom, brushed in Objects: objects/hairGroom.js, operator/objectGroom.js, FEAT-212)
+          if (e.groom && !file) {
+            try {
+              const [{ loadDesign }, { piecesOf }, HG, OG] = await Promise.all([import('../objects/library.js'), import('../objects/pieces.js'), import('../objects/hairGroom.js'), import('../operator/objectGroom.js')]);
+              const D = await loadDesign(S, e.id);
+              const pieces = piecesOf(e, D.mesh);
+              const hf = HG.hairPiecesOf(e, pieces).size ? HG.objectHairFaces(e, pieces, D.mesh) : null;
+              if (hf?.count) {
+                const G = HG.resolveObjectGroom(e, pieces, D.mesh, e.groom);
+                const grp = OG.buildObjectGroom(D.mesh, G, hf);
+                if (grp) root.add(grp);
+              }
+            } catch (err) {
+              console.warn('object groom', id, err);
+            }
+          }
+          // (its head piece as a face that speaks, FEAT-213: objects/headFace.js, operator/objectHead.js)
+          if (e.headFace && !file) {
+            try {
+              const [{ loadDesign }, { piecesOf }, HF, OH] = await Promise.all([import('../objects/library.js'), import('../objects/pieces.js'), import('../objects/headFace.js'), import('../operator/objectHead.js')]);
+              const D = await loadDesign(S, e.id);
+              const pieces = piecesOf(e, D.mesh);
+              if (HF.headPiecesOf(e, pieces).size) {
+                const H = HF.resolveObjectHead(e, pieces, D.mesh, e.headFace);
+                OH.attachHeadPlayback(root, H, { loop: true });
+              }
+            } catch (err) {
+              console.warn('object head', id, err);
+            }
+          }
           // (its animated textures' bytes, kept as files of the entry beside its .glb)
           const names = new Set((e.parts ?? []).map((p) => p?.anim?.file).filter(Boolean));
           let anims = null;

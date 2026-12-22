@@ -9,6 +9,7 @@ import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
 import { simRandom, mulberryOn } from './rng.js';
 import { search } from './navSearch.js';
+import { toggleDoor } from './doors.js';
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -121,6 +122,24 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
     changing: Object.fromEntries(Object.entries(g.changing).map(([k, c]) => [k, { spots: c.spots.map(S), via: c.via }])),
     warm: g.warm.map((q) => ({ s: S(q.s), via: q.via })),
     benches: g.benches.map((q) => ({ s: S(q.s), via: q.via, watch: q.watch })),
+    stand: (() => {
+      const out = [];
+      const step = 2.2;
+      for (let bx = -g.W / 2 + 1; bx < g.W / 2 - 1; bx += step) {
+        for (let bz = -g.D / 2 + 1; bz < g.D / 2 - 1; bz += step) {
+          // skip mats (climbing areas): people stand on the floor between them
+          let onMat = false;
+          for (const M of g.mats ?? []) {
+            const r = M.r;
+            if (bx >= r[0] && bx <= r[2] && bz >= r[1] && bz <= r[3]) { onMat = true; break; }
+          }
+          if (onMat) continue;
+          const p = toWorld(bx, 0, bz);
+          out.push({ s: [p[0], p[1], p[2], 0, 1], via: null });
+        }
+      }
+      return out;
+    })(),
     train: { hang: g.train.hang.map((q) => ({ s: S(q.s), bar: P(q.bar), via: q.via })), campus: { s: S(g.train.campus.s), via: g.train.campus.via } },
     mats: g.mats.map((M) => ({ r: rect(M.r), h: M.h })),
     bar: {
@@ -225,6 +244,34 @@ function pickWeighted(L, R) {
 
 /** Into the world: his record, at p. */
 function enter(w, G, P, p, look) {
+  // (keep newcomers from being placed on top of someone already in the gym)
+  let x = p[0], z = p[2];
+  const outside0 = z > (G.box[3] ?? 0) + 0.5;
+  for (let tries = 0; tries < 8; tries++) {
+    let clash = false;
+    for (const Q of G.people) {
+      if (hyp(Q.e.p[0] - x, Q.e.p[2] - z) < 1.4) { clash = true; break; }
+    }
+    if (!clash) break;
+    x += (Math.random() - 0.5) * 2.4;
+    if (!outside0) z += (Math.random() - 0.5) * 2.4;
+  }
+  // (keep him off the walls and out of the solid parts: inside the hall, the door, or the street in front)
+  const [mnX, mnZ, mxX, mxZ] = G.box;
+  const outside = outside0;
+  const doorX = Array.isArray(G.door) ? G.door[0] : (G.door?.x ?? (mnX + mxX) / 2);
+  if (outside) {
+    // on the street in front: keep him on the pavement, but do not pull street arrivals into the door strip
+    z = Math.max(mxZ + 0.5, Math.min(mxZ + 8, z));
+    x = Math.max(mnX - 4, Math.min(mxX + 4, x));
+  } else {
+    x = Math.max(mnX - 2, Math.min(mxX + 2, x));
+    const inDoor = Math.abs(x - doorX) <= 2.2 / 2 + 0.3;
+    if (inDoor) z = Math.max(mnZ + 0.6, Math.min(mxZ + 2.0, z));
+    else z = Math.max(mnZ + 0.6, Math.min(mxZ - 0.6, z));
+    x = Math.max(mnX + 0.6, Math.min(mxX - 0.6, x));
+  }
+  p = [x, p[1], z];
   const e = person(P.name, p, look, { skills: SKILLS[P.level], gymId: P.id, gear: null });
   e.p[1] = floorAt(G, e.p[0], e.p[2]);
   w.enemies.push(e);
@@ -310,8 +357,17 @@ function walkOn(G, P, dt) {
       if (dt <= 0) break;
       continue;
     }
-    e.p[0] += (dx / d) * s;
-    e.p[2] += (dz / d) * s;
+    const nx = e.p[0] + (dx / d) * s;
+    const nz = e.p[2] + (dz / d) * s;
+    // (do not walk through walls: only the floor and the front door)
+    if (!walkable(G, nx, nz)) {
+      e.anim = 'idle';
+      e.moving = false;
+      e.speed = 0;
+      return false;
+    }
+    e.p[0] = nx;
+    e.p[2] = nz;
     e.yaw = Math.atan2(dx, dz);
     e.p[1] = floorAt(G, e.p[0], e.p[2]);
     e.anim = 'walk';
@@ -325,6 +381,19 @@ function walkOn(G, P, dt) {
   return true;
 }
 const face = (e, s) => (e.yaw = Math.atan2(s[3], s[4]));
+/** Is (x, z) a walkable spot (inside the hall, or through the front door)? */
+function walkable(G, x, z) {
+  const [mnX, mnZ, mxX, mxZ] = G.box;
+  // the street in front of the hall (outside): walkable along the whole front
+  if (z > mxZ) return x >= mnX - 4 && x <= mxX + 4 && z <= mxZ + 3.0;
+  // the front door corridor: may step outside a little
+  const doorX = Array.isArray(G.door) ? G.door[0] : (G.door?.x ?? (mnX + mxX) / 2);
+  const inDoor = Math.abs(x - doorX) <= 2.2 / 2 + 0.3;
+  if (inDoor) return z >= mnZ + 0.4 && z <= mxZ + 3.0;
+  // inside the hall
+  if (x < mnX + 0.4 || x > mxX - 0.4) return false;
+  return z >= mnZ + 0.4 && z <= mxZ - 0.4;
+}
 const at = (e, s) => {
   e.p[0] = s[0];
   e.p[2] = s[2];
@@ -523,7 +592,7 @@ function spotFor(G, P, to, R) {
   }
   if (to === 'warm') {
     const i = freeSpot(G, G.warm, 'warm', P, R);
-    if (i < 0) return { s: G.warm[0].s, via: G.warm[0].via };
+    if (i < 0) return null; // (no free warm spot: wait, do not clump at spot 0)
     P.spotI = i;
     return G.warm[i];
   }
@@ -1015,28 +1084,44 @@ function stepRest(sim, G, P, T, dt, R, done) {
     T.dur = (T.short ? 0.5 : 1) * (GYM.rest[0] + R() * (GYM.rest[1] - GYM.rest[0]));
     const want = P.kind === 'rope' ? 'rope' : 'boulder';
     const list = G.benches.map((b, i) => [b, i]).filter(([b]) => b.watch === want);
-    const pick = list.filter(([, i]) => !G.taken.has(`bench:${i}`));
+    let pick = list.filter(([, i]) => !G.taken.has(`bench:${i}`));
+    if (!pick.length) {
+      // (no bench of the right kind: take any free bench)
+      const any = G.benches.map((b, i) => [b, i]).filter(([, i]) => !G.taken.has(`bench:${i}`));
+      if (any.length) pick = any;
+    }
     if (pick.length) {
       const [b, i] = pick[Math.floor(R() * pick.length)];
       take(G, `bench:${i}`, P);
       T.key = `bench:${i}`;
       T.spot = b.s;
       P.way = wayTo(G, e.p, b.s, b.via);
-    } else T.spot = null;
+    } else {
+      // (no bench free: take a standing spot on the floor so he is not on top of anyone)
+      const si = freeSpot(G, G.stand, 'stand', P, R);
+      if (si >= 0) {
+        T.key = `stand:${si}`;
+        T.spot = G.stand[si].s;
+        P.way = wayTo(G, e.p, T.spot, null);
+      } else T.spot = null;
+    }
     T.state = 'go';
   }
   if (T.state === 'go') {
     if (T.spot && !walkOn(G, P, dt)) return;
     if (T.spot) {
       face(e, T.spot);
-      e.p[1] = T.spot[1] - 0.45 + 0.0;
+      if (String(T.key).startsWith('stand')) e.p[1] = floorAt(G, e.p[0], e.p[2]);
+      else e.p[1] = T.spot[1] - 0.45 + 0.0;
     }
     T.state = 'sit';
     P.t = 0;
   }
-  e.anim = T.spot ? (T.talk && T.talk.until > (w.time ?? 0) ? 'talkSit' : 'sitChair') : 'idle';
+  const standing = T.key && String(T.key).startsWith('stand');
+  e.anim = T.spot ? (standing ? 'idle' : (T.talk && T.talk.until > (w.time ?? 0) ? 'talkSit' : 'sitChair')) : 'idle';
   if (T.spot) {
-    e.p[1] = T.spot[1] - 0.45;
+    if (String(T.key).startsWith('stand')) e.p[1] = floorAt(G, e.p[0], e.p[2]);
+    else e.p[1] = T.spot[1] - 0.45;
     // watching someone on the walls before him
     const c = climberNear(w, e.p, 9);
     e.lookAt = c ? (c.onRock?.pose?.hips ?? c.p).slice() : null;
@@ -1393,9 +1478,18 @@ function arrive(w, G, R, already = false) {
     }
     return P;
   }
-  // already in, mid-session: dressed to climb, somewhere in the hall
-  const spot = G.warm[Math.floor(R() * G.warm.length)].s;
-  enter(w, G, P, [spot[0] + (R() - 0.5) * 3, 0, spot[2] + (R() - 0.5) * 2], P.climb);
+  // already in, mid-session: dressed to climb, spread across the hall (not all on the mats)
+  let sx, sz;
+  if (G.stand && G.stand.length && R() < 0.7) {
+    const st = G.stand[Math.floor(R() * G.stand.length)].s;
+    sx = st[0] + (R() - 0.5) * 1.6;
+    sz = st[2] + (R() - 0.5) * 1.6;
+  } else {
+    const spot = G.warm[Math.floor(R() * G.warm.length)].s;
+    sx = spot[0] + (R() - 0.5) * 3;
+    sz = spot[2] + (R() - 0.5) * 2;
+  }
+  enter(w, G, P, [sx, 0, sz], P.climb);
   dress(P, true);
   P.since = (w.time ?? 0) - R() * P.stay * 0.7;
   const k = R();
@@ -1404,7 +1498,7 @@ function arrive(w, G, R, already = false) {
     const Q = newMember(G, R, { kind: 'rope', level: P.level });
     Q.since = P.since;
     Q.stay = P.stay;
-    enter(w, G, Q, [P.e.p[0] + 0.8, 0, P.e.p[2]], Q.climb);
+    enter(w, G, Q, [P.e.p[0] + 2.0, 0, P.e.p[2] + (R() - 0.5) * 2], Q.climb);
     dress(Q, true);
     Q.tasks = [{ do: 'session' }];
     P.partner = Q;
@@ -1464,6 +1558,29 @@ export function stepClimbGyms(sim, dt) {
     climbLod(sim, G);
     for (const P of G.people.slice()) stepPerson(sim, G, P, dt, R);
     stepBarman(sim, G, dt);
+    // the front door: opens when someone (a member or the player) is near, closes again behind them
+    G.doorsOpened ??= [];
+    const di = (w.doors ?? []).findIndex((d) => d.name === 'gym door');
+    if (di >= 0) {
+      const d = w.doors[di];
+      // open only when someone is at the door (at the handle), not just nearby
+      let near = G.people.some((P) => hyp(P.e.p[0] - d.center[0], P.e.p[2] - d.center[2]) < 0.9);
+      const pp = sim.ai?.player?.p;
+      if (pp) near = near || hyp(pp[0] - d.center[0], pp[2] - d.center[2]) < 0.9;
+      if (near && !d.open && !d.locked) {
+        toggleDoor(sim, di, true);
+        G.doorsOpened = [{ k: di, until: (w.time ?? 0) + 4 }];
+      }
+      G.doorsOpened = G.doorsOpened.filter((q) => {
+        if ((w.time ?? 0) < q.until) return true;
+        const dd = w.doors[q.k];
+        const c = dd?.center;
+        if (c && G.people.some((P) => hyp(P.e.p[0] - c[0], P.e.p[2] - c[2]) < 1.2)) { q.until = (w.time ?? 0) + 1.5; return true; }
+        if (pp && c && hyp(pp[0] - c[0], pp[2] - c[2]) < 1.2) { q.until = (w.time ?? 0) + 1.5; return true; }
+        if (dd?.open) toggleDoor(sim, q.k, false);
+        return false;
+      });
+    }
     const de = G.staff.desk?.e;
     if (de) {
       const busy = G.people.some((P) => P.tasks[0]?.do === 'checkin');

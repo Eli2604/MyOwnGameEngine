@@ -8,6 +8,7 @@ import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
+import { CityDrawing } from './cityDrawing.js';
 import { FrigateDrawing, frigatePartsFailed } from './frigate.js';
 import { villageDecals } from './decals.js';
 import { railDrawing } from './rail.js';
@@ -463,6 +464,12 @@ export class PropsRenderer {
       case 'village': {
         // the harbour village's houses and props, modelled over their voxels (render/villageDrawing.js)
         const d = new VillageDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'cityBuilding': {
+        // a city building's modelled parts over its hidden voxels (render/cityDrawing.js: its file's assembled mesh)
+        const d = new CityDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }

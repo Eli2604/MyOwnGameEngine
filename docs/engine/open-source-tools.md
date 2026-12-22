@@ -707,3 +707,216 @@ textures.
   not fit the current three.js web app.
 - **Limits:** it is a low-level graphics layer, not a game engine. Metal support is commercial.
   Each module has its own third-party licences.
+
+## Character, voice, cloth, hair and UV tools (checked 2026-12-21)
+
+These five tools were checked from their own pages, READMEs, licences and release notes on
+2026-12-21. None was installed, built or tested here. The links in the request were cut off;
+the repos below are the matches: AC9 is `openfashion-labs/ac9_cloth_sim`, Mesh2Hair is
+`vibegameengine/mesh-2-hair`, and Foil is `codepawl/foil` (the UV unwrapper, not
+`usefoil/foil`, which is a macOS dictation app and overlaps Voicebox).
+
+| Tool | Licence | Runs in the browser? | What it could bring here | Recommendation |
+|---|---|---|---|---|
+| [Humanoit](#humanoit) | MIT (code); assets and add-ons have their own terms | Yes, Three.js + React/Vite, with a Node Companion for cloth | Body measurements with garment fit, lock-by-lock hair tint, MCP | **Do not embed.** Take ideas and export GLB; add measurements and fit check in our editor |
+| [Voicebox](#voicebox) | MIT (code); bundled parts GPL-3.0, OmniVoice weights CC-BY-NC | No (Tauri app + local Python server) | Local voice cloning and TTS in many languages, dictation (STT), agent voice over MCP | **Integrate as an optional local service** (HTTP API + MCP); add backend, cache and voice field in our editor |
+| [AC9 Cloth Sim](#ac9-cloth-sim) | GPL-3.0-or-later (Newton and warp parts Apache-2.0) | No (Blender 5.2 add-on, Windows + NVIDIA only) | Strong draping, pins, self-contact, fabric presets, CLO/DXF/SVG pattern import | **Do not integrate.** Add DXF/SVG pattern import and pin/self-contact improvements to our cloth; Newton is a separate GPU option |
+| [Mesh2Hair](#mesh2hair) | MIT | Yes, WebGPU + TSL only | Hair strands and a scalp from an AI `GLB` bust with baked-in hair | **Add the feature, port the maths.** Do not embed the app (we use WebGL2); add "hair from mesh" to the Objects module |
+| [Foil](#foil) | MIT | Yes (WASM, Three.js adapter) | Automatic UV unwrap with hidden seams, tight packing, broken-mesh input | **Integrate.** Add it as a new unwrap kind beside our own in `src/objects/uv.js` |
+
+---
+
+### Humanoit
+
+- **Repo:** https://github.com/azakhary/humanoit (site: https://humanoit.dev/). Created by Avetis
+  Zakharyan, open-sourced 2026-12-16. The editor is MIT; the character data package, third-party
+  components and the optional SAFE-Hair portrait-to-hair model have their own terms (SAFE-Hair is
+  non-commercial research). Only the code and three texture maps are MIT.
+- **What it is:** a browser 3D character editor, like MetaHuman Creator + Ornatrix + Marvelous
+  Designer in one page: parametric body proportions (pin a measurement, change another), face
+  landmark sculpting and expressions, strand hair grooming with per-lock tint, 2D garment
+  patterns sewn and draped, animation preview, and a built-in MCP server for assistants. Exports a
+  `.humanoit` project, rigged and animation-rig GLBs, OBJ and a measurements CSV.
+- **Stack:** React 19 + Vite 7 + Three.js 0.181, plus **Humanoit Companion**, a local Node helper
+  that prepares character files from a private asset directory (about 83 MB on first use) and runs
+  native cloth solvers. Desktop Chrome or Edge only.
+- **What we already have:** body design (`src/sim/bodyDesign.js`: muscle groups, fat, skeleton
+  presets), face sculpt (`src/sim/faceSculpt.js`, `src/operator/faceRig.js`), strand groom with
+  brushes (`src/sim/groom.js`, `src/rig/groomPanel.js`), pattern garments draped in a worker
+  (`src/sim/clothPattern.js`, `src/sim/clothDrape.js`, `src/rig/clothPanel.js`), our own MCP tool
+  table (`src/editor/assistantTools.js`).
+- **Why not embed:** it is a different app, not a library. It needs React and a Vite build with
+  its own asset pipeline and Companion; our app is plain ES modules that must run under
+  `npm run serve` with two npm dependencies (decision D2). Its cloth simulation needs Companion
+  and its character assets are not MIT.
+- **What to take instead:**
+  1. **External authoring:** keep its GLB export as an input we already read (Rigged model GLB →
+     📦 Objects import). A user who likes Humanoit makes the character there and imports it.
+  2. **Body measurements (feature):** add named measurements (height, chest, waist, hips, arm
+     length) on top of `bodyDesign.js`, with a pin-one-change-another mode, and a fit check that
+     reports where a garment's panels pull tight or clip (`src/sim/garmentFit.js` already measures
+     fit). Show the numbers in the Body panel and keep them with the agent's `body`.
+  3. **Hair tint by lock (feature):** our groom paints regions and colours; a tint brush that
+     writes a second colour into the groom along a stroke matches its Strands → Tint.
+  4. **Pattern alongside 3D (feature):** our garment panel edits panels as outlines; a 2D view
+     of the front/back panels beside the figure is a UI addition to `clothPanel.js`.
+
+### Voicebox
+
+- **Repo:** https://github.com/jamiepine/voicebox (site: https://voicebox.sh/, docs:
+  https://docs.voicebox.sh/). MIT for the app code; installers bundle parts under GPL-3.0 with a
+  source offer; the optional OmniVoice engine uses CC-BY-NC weights. v0.7.3, December 2026.
+- **What it is:** a local-first voice studio: voice cloning from a few seconds of audio, 9 TTS
+  engines (Qwen3-TTS, Qwen CustomVoice/VoiceDesign, LuxTTS, Chatterbox, Kokoro, …), 23 languages,
+  expressive tags, voices described in words, a multi-track Stories editor, Whisper dictation and
+  transcription, and agent voice output over MCP (`voicebox_speak` and ten more tools). It also
+  exposes an OpenAI-compatible API: `POST /v1/audio/speech`, `GET /v1/models`. Tauri desktop app
+  for macOS, Windows (CUDA), Linux (CUDA/ROCm) and Docker; about 5 GB of models.
+- **What we already have:** browser `speechSynthesis` for spoken lines with pitch/rate per agent
+  (`src/audio/voice.js` `speechFor`, `src/audio/radio.js` `voiceSay`); procedural vocal sounds
+  (shout, scream, cough, …) from a formant synth; a Text & speech library and assistant tools
+  (`src/audio/speechLines.js`, `src/editor/assistantSpeech.js` `speakLine`); lip sync from video
+  (`src/editor/assistantLipsync.js`). Nothing records a real voice and nothing does speech to text.
+- **Recommendation: integrate as an optional local service, like TRELLIS.2.** The app is too big
+  to bundle (desktop shell, Python sidecar, models), and its licence is only clear for MIT code.
+  Use its HTTP API from the page, loopback only, when the user has it installed and running.
+- **How to integrate:**
+  1. **TTS for speech lines:** in `audio/speechLines.js` add a backend choice: browser speech
+     (now) or Voicebox. When Voicebox is on, `speakLine` / `voiceSay` POST the line to
+     `http://127.0.0.1:<port>/v1/audio/speech` with the voice profile name, language, speed (and
+     Chatterbox tags such as `[whisper]`), play the returned audio and cache it per line in the
+     browser so a repeated line does not generate again. Long lines are chunked by Voicebox
+     itself. Keep browser speech as the fallback.
+  2. **A voice per agent:** add a `profile` (Voicebox voice name) field to `VOICE_FIELDS` in
+     `audio/voice.js`, saved with the agent like pitch and rate. Cloned voices let a named
+     character speak in the same voice in every scene.
+  3. **Lip sync from the generated audio (feature):** the lip-sync tools take video now; a voice
+     line rendered to a WAV can feed the same rig if we add a simple audio-driven jaw channel.
+  4. **Dictation for the assistant:** add a microphone button to the assistant pane
+     (`src/editor/assistantPane.js`) that records, sends the clip to a speech-to-text endpoint
+     (Voicebox's Whisper route or the browser's `SpeechRecognition` where available) and puts the
+     text in the prompt box. This is the "steer the agent by voice" part and does not need
+     cloning.
+  5. **MCP:** when Voicebox runs, an MCP client connected to both servers can call
+     `voicebox_speak`; no code change on our side. Say so in the docs, do not add a dependency.
+- **Limits:** the user installs and starts Voicebox; Windows needs CUDA for speed; the 0.7
+  security notes apply to its API (loopback only; no LAN or reverse proxy). Do not ship or
+  redistribute its models; the OmniVoice weights are non-commercial. Keep the default browser
+  speech so the engine still works on a fresh machine with nothing installed.
+
+### AC9 Cloth Sim
+
+- **Repo:** https://github.com/openfashion-labs/ac9_cloth_sim (guide:
+  https://openfashion-labs.github.io/ac9_cloth_sim/). GPL-3.0-or-later; bundles Newton 1.6.0
+  and warp-lang 1.17.0 (Apache-2.0) with AC9's own patches. Alpha, v0.7.0 in December 2026;
+  stable release planned for spring 2027.
+- **What it is:** a Blender 5.2 add-on for garments: draw 2D patterns, sew seams, place pieces
+  on guide cylinders round an avatar, pin parts, and simulate drape with Newton's VBD cloth
+  solver on the GPU. Imports BOM.xml/DXF/SVG patterns or a mesh with UV seams, has fabric and
+  interlining presets (weight, bending, stretch, shear, thickness), self-contact and fold
+  handling, pins you can drag while it simulates, and an AC9 Cloth Retopo link. Windows 64-bit
+  and NVIDIA RTX 20–50 only, about 1 GB of disk; no Mac.
+- **What we already have:** our own browser cloth: 2D panels cut as outlines, sewn and draped
+  round the figure (`src/sim/clothPattern.js`, `src/sim/clothDrape.js`, worker in
+  `clothDrape.worker.js`), with pins on edges, fabric materials, layers, live wind, and the
+  voxel world's cloth (laundry, tearing, burning: `src/sim/cloth.js`, `src/sim/clothCut.js`).
+  The assistant can edit garment patterns (`src/editor/assistantAuthoring.js`).
+- **Why not integrate:** it is a GPL Blender add-on for Windows and NVIDIA cards. Its licence
+  keeps it out of our repo (the positioning page already says Blender add-ons stay outside), it
+  cannot run in a browser, and it is alpha (saved files may not open in the next version).
+  Our cloth runs everywhere, in the worker, and shares the simulation's wind and physics.
+- **What to take instead:**
+  1. **Pattern import (feature):** AC9 and CLO export patterns as DXF and SVG (and BOM.xml with
+     seams). Add an importer that turns DXF/SVG outlines into `clothPattern.js` panels and maps
+     shared edges to seams. That lets users draw in any 2D CAD or pattern tool and bring the
+     garment in, which is more useful than the add-on itself.
+  2. **Simulation quality (feature):** compare our drape with AC9 on the same garment for
+     self-contact between cloth layers and seam-pulled panels; add pins that can be dragged
+     during a live drape preview if our solver can keep up.
+  3. **A GPU cloth backend (later, optional):** if we ever need a stronger solver off the main
+     thread, upstream **Newton + warp** is Apache-2.0 and can run as a local tool server behind
+     the same contract as TRELLIS.2. Take the library, not the add-on, and only if our solver is
+     measured to fall short (the same rule as Jolt, FEAT-157).
+
+### Mesh2Hair
+
+- **Repo:** https://github.com/vibegameengine/mesh-2-hair. MIT. Created 2026-12-14 by Pavel
+  (VibeGameEngine). TypeScript, strict ESM, Bun lockfile, Vite.
+- **What it is:** a browser tool that turns a single-mesh `GLB` bust (Tripo, Meshy, Rodin,
+  ZBrush) with hair fused into the head into real strand curves. It reads a **chroma-keyed**
+  input (skin and clothes painted green, hair left as textured), splits the mesh into 5 zones
+  (head hair, mustache, beard, stubble, eyebrows), rebuilds the skull and upper lip under the
+  removed hair, grows macro-locks by following the sculpted hair flow, gives 7 hair-curve brushes
+  (comb, cut, delete, smooth, pinch, grow/shrink, puff), simulates guides at 60 Hz with XPBD,
+  and exports Alembic `.abc` (UE5 Groom / MetaHuman), OBJ polylines, JSON curves, a `.py` for
+  Blender 4.3+, hair cards and GLB.
+- **What we already have:** our hair is a procedural groom on our own figures: regions with
+  length, density, clump, curl, colours and brushes (`src/sim/groom.js`, `src/rig/groomPanel.js`),
+  drawn as shells and cards (`src/operator/hairGroom.js`). Imported GLB objects keep their baked
+  mesh; we have no path from an AI-generated bust's baked hair to strands.
+- **Why not embed the app:** it is built for **WebGPU with three's TSL**; our view and stage
+  renderer is `THREE.WebGLRenderer` (`src/render/view.js`, `src/render/stage.js`). It is one
+  week old, needs the user to repaint the model green in another tool before it starts, and has
+  known gaps (no braids). We cannot drop it in beside our renderer.
+- **Recommendation: add the feature, port the parts that are plain maths.** The repo is MIT, so
+  a small module can be ported or vendored with its licence.
+- **How to add it in our editor:**
+  1. **A "hair from mesh" tool in 📦 Objects:** on an imported character object, let the user
+     paint which faces are hair (brushes on the mesh with a green colour key, or use the region
+     tools we already have) instead of repainting the texture in Blender.
+  2. **Segment and rebuild:** find hair faces by the mask/colour, remove them, close the scalp and
+     face with a smooth fill (the repo's Laplacian scalp dome and Dirichlet skin fill are the
+     reference), keep the result as the object's body mesh.
+  3. **Grow curves:** sample strand roots along the hair surface, trace curves along the flow
+     (geodesic locks or simply along the surface tangent toward the tip), assign them to our
+     groom regions (scalp, brows, beard) so the existing groom brushes and shader work on them.
+     Export from the tool is also possible: OBJ polylines or JSON curves are simple formats we
+     can read in `src/objects/`; a user can run the app locally and import its result.
+  4. **Expose it to the assistant** as an object tool beside `unwrapUV` and `remesh`
+     (`src/editor/assistantTools.js`), and run the heavy part in a worker like hair building
+     (`src/operator/hairBuild.worker.js`).
+- **Limits:** AI busts have the hair painted into the same texture atlas as the skin, so the
+  segmentation is the hard part and stays a user-assisted step. Braids and loose strands are not
+  handled. Our shell/card renderer draws our groom format, not UE curves, so the output must go
+  through our groom or hair cards.
+
+### Foil
+
+- **Repo:** https://github.com/codepawl/foil (CodePawl). MIT. Rust core with a WASM build, an
+  npm package `@codepawlhq/foil` with a Three.js adapter (`@codepawlhq/foil/three`), a CLI and a
+  Blender extension.
+- **What it is:** automatic UV unwrapping: it picks seams in creases and hidden places, flattens
+  charts, packs them tightly into one atlas, keeps quads whole from polygon IDs, keeps forced
+  seams, welds split vertices, and accepts broken meshes (triangle soups, non-manifold edges).
+  Presets: `balanced`, `fewer-islands`, `low-stretch`, `compact`; options for front direction,
+  mirror symmetry, pixel margin, texel density, UDIM tiles. It also checks stretch and overlap,
+  packs and optimizes existing UVs, and cleans up islands. `unwrap(geometry, opts)` in the
+  Three.js adapter returns a new geometry with the atlas in `uv1`.
+- **What we already have:** our own unwrap written for our mesh shape in `src/objects/uv.js`
+  (browser and Node, no dependency): `smart` (charts by angle and seams, packed in shelves),
+  `box`, `planar`, `cylinder`, `sphere`, plus islands, island move and a stretch measure. It is
+  in the Objects panel (`src/objects/texturePanel.js`) and the assistant's `unwrapUV` tool.
+- **Recommendation: integrate.** This is the clearest case of the five: a small MIT WASM module
+  with no JavaScript dependencies and a Three.js adapter, made for the browser and for exactly
+  the "unwrap a generated or imported mesh" problem our `smart` unwrap struggles with (tight
+  packing, seams placed sensibly, inputs from TRELLIS.2 or scans). The download size and the
+  serve-mode import map must be checked first, as the top of this page says.
+- **How to integrate:**
+  1. Add `@codepawlhq/foil` as a dependency (or vendor the WASM and its licence under
+     `src/vendor/` per decision D2) and add its entry to the import map in `scripts/serve.mjs`
+     so `npm run serve` still works without a bundler. Load the module lazily, only on the first
+     unwrap.
+  2. Add `foil` to `UNWRAPS` in `src/objects/uv.js` (for example "Automatic (foil)") with a
+     preset choice, and a branch in `unwrap` that converts our mesh (`pos`, `idx` in metres) to
+     the adapter's geometry or typed arrays, runs `unwrapAndPack`, and writes the result back
+     through our `rebuild` so vertices split at seams and colours/regions are kept as they are
+     now. Skip the adapter's `uv1`: our meshes keep one UV channel.
+  3. Run it in a worker for big meshes; add the new kind to the texture panel and to the
+     `unwrapUV` assistant tool's enum. Keep `box`, `planar`, `cylinder` and `sphere` ours: they
+     are for tiling textures in metres. Keep `smart` as the fallback while comparing.
+  4. Compare on real inputs (TRELLIS.2 output, scans, our own models) with our `uvStretch` and
+     the islands count, and make the better one the default for imported meshes.
+- **Limits:** the package is new (published 2026); check its size and speed on large meshes and
+  confirm its licence file ships with the WASM. It writes a packed atlas, while our `box` and
+  `planar` deliberately use metres for tiling, so it does not replace all kinds. Verify the
+  `.wasm` is included in the Vite build (`npm run build`) and in `dist/`.

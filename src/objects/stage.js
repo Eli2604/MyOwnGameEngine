@@ -21,6 +21,10 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { mountObjectsPanel } from './panel.js';
 import { toGeometry, meshBounds, cloneMesh } from './design.js';
 import { explodedMesh, piecesOf } from './pieces.js';
+import { hairPiecesOf, objectHairFaces, resolveObjectGroom } from './hairGroom.js';
+import { buildObjectGroom, disposeObjectGroom } from '../operator/objectGroom.js';
+import { headPiecesOf, resolveObjectHead } from './headFace.js';
+import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { loadLodMesh } from './library.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
@@ -568,6 +572,45 @@ export function mountObjects(root, opts = {}) {
       holder.position.set(0, -B.min[1], 0);
       fit(D, B);
     }
+    syncGroom(D);
+    syncHeadFace(D);
+  }
+  /* ---------------- the hair pieces' groom drawn (FEAT-212: objects/hairGroom.js, operator/objectGroom.js) ---------------- */
+  let groomGroup = null;
+  function syncGroom(D) {
+    if (groomGroup) {
+      holder.remove(groomGroup);
+      disposeObjectGroom(groomGroup);
+      groomGroup = null;
+    }
+    const E = D?.entry;
+    if (!E?.groom || !D.mesh || look.variant) return;
+    const pieces = piecesOf(E, D.mesh);
+    if (!hairPiecesOf(E, pieces).size) return;
+    const hf = objectHairFaces(E, pieces, D.mesh);
+    if (!hf.count) return;
+    const live = D.groomLive;
+    const stored = live ? { ...E.groom, regions: live.regions } : E.groom;
+    const G = resolveObjectGroom(E, pieces, D.mesh, stored, live?.doc ?? null);
+    const grp = buildObjectGroom(D.mesh, G, hf);
+    if (!grp) return;
+    groomGroup = grp;
+    holder.add(grp);
+  }
+  /* ---------------- the head piece's face played back (FEAT-213) ---------------- */
+  let headPlayback = null;
+  function syncHeadFace(D) {
+    if (headPlayback) {
+      disposeObjectHead(headPlayback);
+      headPlayback = null;
+    }
+    const E = D?.entry;
+    if (!E?.headFace || !D?.mesh || look.variant) return;
+    const pieces = piecesOf(E, D.mesh);
+    if (!headPiecesOf(E, pieces).size) return;
+    const H = resolveObjectHead(E, pieces, D.mesh);
+    const handle = attachHeadPlayback(view, H, { loop: true });
+    if (handle) headPlayback = handle;
   }
   function fit(D, B) {
     if (regionSelected != null) highlightRegion(regionSelected);
@@ -602,6 +645,24 @@ export function mountObjects(root, opts = {}) {
     if (n.clone().transformDirection(view.matrixWorld).dot(ray.ray.direction) > 0) n.negate();
     return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point, region: h.face.materialIndex ?? 0 };
   }
+  /** The camera's ray through a pointer event (the groom's brushes), and its hit on the object in the object's frame. */
+  function rayOfEvent(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.ray;
+  }
+  function rayHit(R) {
+    if (!view || !R) return null;
+    ray.ray.origin.copy(R.origin);
+    ray.ray.direction.copy(R.direction);
+    const h = ray.intersectObject(view, false)[0];
+    if (!h) return null;
+    const p = holder.worldToLocal(h.point.clone());
+    const n = h.face.normal.clone();
+    if (n.clone().transformDirection(view.matrixWorld).dot(ray.ray.direction) > 0) n.negate();
+    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point.toArray() };
+  }
   function showRing(h) {
     const B = panel.brush;
     ring.visible = !!h;
@@ -618,7 +679,7 @@ export function mountObjects(root, opts = {}) {
     const lay = LAYER_BRUSH.includes(B.kind) ? panel.layerCtx && pickedLayer(panel.doc().mesh?.regions[B.region], B.region) : null;
     ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' ? '#ff5a5a' : lay ? lay.color : '#ff9a4a');
   }
-  let stroking = null;
+  let stroking = null, grooming = false;
   // (the material layers' brushes, PLAN3 GE: the picked layer's mask painted, erased; its decal placed)
   const LAYER_BRUSH = ['layer', 'layerErase', 'decal'];
   const brushNow = (e) => {
@@ -643,6 +704,14 @@ export function mountObjects(root, opts = {}) {
     if (e.button !== 0) return;
     const D = panel.doc();
     const sec = panel.active();
+    if (sec === 'groom') {
+      if (panel.groomDown?.(rayOfEvent(e))) {
+        canvas.setPointerCapture?.(e.pointerId);
+        grooming = true;
+        controls.enabled = false;
+      }
+      return;
+    }
     if (!D.sculpt || (sec !== 'sculpt' && sec !== 'materials')) return;
     const h = hitAt(e);
     if (!h) return;
@@ -661,6 +730,10 @@ export function mountObjects(root, opts = {}) {
   canvas.addEventListener('pointermove', (e) => {
     if (!panel) return;
     const sec = panel.active();
+    if (grooming) {
+      panel.groomMove?.(rayOfEvent(e));
+      return;
+    }
     if (stroking) {
       const D = panel.doc();
       const B = brushNow(e);
@@ -690,6 +763,12 @@ export function mountObjects(root, opts = {}) {
     showRing(sec === 'sculpt' || sec === 'materials' ? hitAt(e) : null);
   });
   const endStroke = () => {
+    if (grooming) {
+      grooming = false;
+      controls.enabled = true;
+      panel.groomUp?.();
+      return;
+    }
     if (!stroking) return;
     stroking = null;
     const D = panel.doc();
@@ -760,6 +839,7 @@ export function mountObjects(root, opts = {}) {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
     if (panel?.forcePick?.() && hitAt(e)) return true;
+    if (sec === 'groom' && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
@@ -791,6 +871,10 @@ export function mountObjects(root, opts = {}) {
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
     onSection: (k) => (tools.section(k), opts.onSection?.(k)),
+    onGroomLive: (D) => syncGroom(D),
+    onHeadLive: (D) => syncHeadFace(D),
+    groomScene: () => ({ scene, camera }),
+    groomPick: (R) => rayHit(R),
     onTool: (what) => tools.tool(what),
     lookThumb: (look) => tools.lookThumb(look),
     previewLook: (look, k) => tools.previewLook(look, k),
@@ -851,6 +935,10 @@ export function mountObjects(root, opts = {}) {
     canvas,
     controls,
     renderer,
+    /** The object's head playback handle, when a head face is playing on the stage. */
+    headPlayback: () => headPlayback,
+    /** Sync the head face's playback on the stage (called on redraw). */
+    syncHeadFace: (D) => syncHeadFace(D ?? panel?.doc?.()),
     /** The object's mesh drawn (the captures: its materials). */
     view: () => view,
     /**

@@ -52,6 +52,19 @@ body {
 #stats span:nth-child(odd) {
   color: var(--muted);
 }
+#perf {
+  position: fixed;
+  right: 12px;
+  top: 56px;
+  z-index: 46;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(12, 14, 18, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ddd;
+  font: 12px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
 #legend {
   margin-top: 8px;
 }

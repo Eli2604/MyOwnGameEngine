@@ -15,6 +15,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.js';
 import { simRandom } from '../sim/rng.js';
 import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
+import { beastFoot, pressFoot, stampBody } from '../sim/groundMarks.js';
 
 /**
  * A dragon: a big predator on the island, built on real animals.
@@ -1929,6 +1930,8 @@ export class DragonAI {
   footfall(d, w, heavy = 0, impact = 0) {
     const k = d.k;
     d.steps++;
+    // (its clawed paws on soft ground: a great paw's pad and its toes, its weight on each foot)
+    const paw = beastFoot({ sole: 'paw', L: 0.52, W: 0.42, size: k }), pawW = (DRAGON_KG * k ** 3) / 4;
     if (!d.spine) return;
     const pair = Math.floor(d.gait * 2) & 1;
     const F = d.forward ?? [Math.sin(d.yaw), 0, Math.cos(d.yaw)];
@@ -1941,6 +1944,7 @@ export class DragonAI {
       const z = P[2] + side[2] * sd * (rx + 0.5) * k;
       const y = d.cling ? P[1] : groundAt(w, x, z, P[1] + 0.5 * k).y;
       d.footfalls.push({ p: [x, y, z], t: w.time, weight: (heavy ? 2 : 0.5 + 0.5 * Math.min(1, d.speed / (4 * k))) * k * k });
+      if (!d.cling) pressFoot(w, x, z, y, d.yaw, sd, 0, d.speed, { weight: pawW, legs: 4, foot: paw, speed: d.speed });
       // ice too thin for its weight: it breaks through
       const ice = w.ice?.at(w, x, z);
       if (ice && iceBears(ice.thick) < DRAGON_KG * k ** 3) w.ice.breakAt(w, x, z, 1.1 * k);
@@ -2122,8 +2126,19 @@ export class DragonAI {
 
   /** The chest leaves a trail that the trunk and tail follow. */
   updateTrail(d) {
+    const w = this.world;
     const t = d.trail;
     const k = d.k;
+    // its body and tail dragging over the ground leave a trail too
+    if (d.mode === 'ground' && Array.isArray(d.spine)) {
+      const segs = Math.max(1, d.spine.length - (d.iShoulder ?? 0));
+      const wseg = (DRAGON_KG * k ** 3) / segs;
+      for (let i = d.iShoulder ?? 0; i < d.spine.length; i++) {
+        const P = d.spine[i];
+        const [rx] = bodyRadius(i * PLAN.ds);
+        stampBody(w, { x: P[0], y: P[1], z: P[2], yaw: d.yaw ?? 0, weight: wseg, len: PLAN.ds * k, wid: Math.max(0.15 * k, rx * k * 2) });
+      }
+    }
     t[0] = [d.p[0], d.p[1], d.p[2], d.bank, d.mode === 'ground' ? d.cling : 0];
     // a new trail point once it has moved on (standing up or lying down in place is no move)
     const dh = Math.hypot(t[0][0] - t[1][0], t[0][2] - t[1][2]);

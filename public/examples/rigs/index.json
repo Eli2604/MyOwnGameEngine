@@ -38,7 +38,8 @@
     "animals",
     "primates",
     "giant-spider",
-    "sea-creatures"
+    "sea-creatures",
+    "city-building"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -77,6 +78,7 @@
     "whale": "cetaceans#whale",
     "ape": "primates#ape",
     "monkey": "primates#monkey",
-    "giantSpider": "giant-spider#giantSpider"
+    "giantSpider": "giant-spider#giantSpider",
+    "city-house": "city-building#cityBuilding"
   }
 }
