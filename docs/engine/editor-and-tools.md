@@ -1592,7 +1592,13 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 - `tuning` (PLAN3 HH, R1): the kind's numbers, `{ key: { value, unit, min, max, step, note } }` or `key: value`
   (rig/rigTuning.js: `tuningOf(rig, defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The
   workbench's **Tuning** section edits them (clamped to the range, live on the drivers, saved with 💾). The tea cup
-  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs.
+  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs. A kind whose code has several
+  tables keeps them in its one rig as groups, `'<group>.<key>'` ("gun.gasV", "sail.canvas"): a driver reads its own
+  with `tuned(ref, defaults, { group: 'gun' })` (the keys without the group's name; a table without a group reads
+  the keys with no dot). The frigate (gun, sail, hull, damage, fire, battle, tactics, anchor, crew, rigging, yard),
+  the submarine (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls) and the phoenix (ai) are
+  grouped; the kraken, the train (emu), the volcano, the feast and the drawbridge (doors.rig.json) plain (PLAN3 HH,
+  WP-2 … WP-5).
 - `animations`, `events`: as rig/rigEvents.js has them (the 🎬 Rig events pane).
 - The driver's own tables: `acts` (the buttons: `{ id, name }` and flags, e.g. the dragon's `ground`, `evade`;
   the helicopter's `guns`, `crash`), `params` (sliders: label, min, max, value), `parts` (rigParts.js: hinge or
