@@ -1,5 +1,8 @@
 import { MAT } from './materials.js';
 import { explode } from './explosions.js';
+import { tuned } from '../rig/rigTuning.js';
+import { rigOf } from '../rig/rigFiles.js';
+import { rigRoutine, stepRoutine } from '../rig/rigRoutines.js';
 
 /**
  * Volcanoes (models/volcano.js): asleep until a dragon comes within its trigger
@@ -18,24 +21,45 @@ import { explode } from './explosions.js';
  * boils off it in clouds of steam ("laze"). Lava that runs into a river, a canal or a pond
  * (water voxels) boils it where they touch: the water heats to boiling and goes up as steam,
  * the lava sets into rock against it; a small pond can boil dry, a big one stops the flow.
+ *
+ * What wakes it and its numbers are its rig file's (public/examples/rigs/volcano.rig.json; PLAN3 HH, FEAT-206 WP-4):
+ * its routine a near event (a dragon on the move within "$trigger", the placed one's trigger distance) that starts
+ * its 'erupt' act; its lava's heat, its blast, column, bombs and roar its tuning (live).
  */
-const LAVA_T = 1200;
+export const VOLCANO = tuned('volcano#volcano');
+/** Its routine: its rig file's events. */
+const KIND_EVENTS = rigOf('volcano', 'volcano').events ?? [];
+/** (each volcano's routine: kept off the world's data, which is saved and sent as it is) */
+const ROUTINES = new WeakMap();
+/** What a near event's kind is in the world ('dragon': w.dragons). */
+const KIND_LIST = { dragon: 'dragons' };
+
+/**
+ * Is something of a kind within r m of the crater (across)? With `moving`: only one on the move (it has to pass
+ * by, not lie asleep next to it): each one's place kept from the step before.
+ */
+function nearCrater(w, v, kind, r, dt, moving) {
+  let any = false;
+  for (const d of w[KIND_LIST[kind] ?? `${kind}s`] ?? []) {
+    if (!d?.p || d.dead) continue;
+    const last = (v.seen ??= new Map()).get(d);
+    v.seen.set(d, d.p.slice());
+    if (moving && !(last && Math.hypot(d.p[0] - last[0], d.p[2] - last[2]) > 0.2 * dt)) continue;
+    if (Math.hypot(d.p[0] - v.crater[0], d.p[2] - v.crater[2]) < r) any = true;
+  }
+  return any;
+}
 
 export function stepVolcanoes(sim, dt) {
   const w = sim.world;
   for (const v of w.volcanoes ?? []) {
     if (v.state === 'dormant') {
-      for (const d of w.dragons ?? []) {
-        if (!d?.p || d.dead) continue;
-        // it has to pass by: be on the move (not asleep next to it)
-        const last = (v.seen ??= new Map()).get(d);
-        v.seen.set(d, d.p.slice());
-        const moving = last && Math.hypot(d.p[0] - last[0], d.p[2] - last[2]) > 0.2 * dt;
-        if (moving && Math.hypot(d.p[0] - v.crater[0], d.p[2] - v.crater[2]) < v.trigger) {
-          erupt(sim, v);
-          break;
-        }
+      let R = ROUTINES.get(v);
+      if (!R) {
+        R = rigRoutine(KIND_EVENTS, { self: v, ctx: { trigger: v.trigger }, host: { sim: () => sim, act: (a) => a.id === 'erupt' && erupt(sim, v) } });
+        ROUTINES.set(v, R);
       }
+      stepRoutine(R, dt, { near: (kind, r, e) => nearCrater(w, v, kind, r, dt, !!e?.when?.moving) });
       continue;
     }
     if (v.state === 'erupting' || v.state === 'spent') quench(sim, v, dt);
@@ -58,7 +82,7 @@ export function stepVolcanoes(sim, dt) {
       }
     }
     // lava bombs: a few glowing lumps a second
-    v.bombAcc += dt * 3;
+    v.bombAcc += dt * VOLCANO.bombs;
     while (v.bombAcc >= 1) {
       v.bombAcc -= 1;
       const a = sim.rand() * Math.PI * 2;
@@ -67,19 +91,19 @@ export function stepVolcanoes(sim, dt) {
       w.debris.push({
         p: [v.crater[0], v.rim + 0.3, v.crater[2]],
         v: [Math.cos(a) * out, up, Math.sin(a) * out],
-        mat: MAT.basalt, temp: LAVA_T, skin: LAVA_T, fuel: 1, moist: 0, melt: 1, char: 0, flags: 0, dens: 1, owner: -1,
+        mat: MAT.basalt, temp: VOLCANO.lavaT, skin: VOLCANO.lavaT, fuel: 1, moist: 0, melt: 1, char: 0, flags: 0, dens: 1, owner: -1,
         tint: [60, 30, 20], age: 0,
         silent: true, // heard as part of the eruption's roar (below), not one by one
       });
     }
     // its roar: one loud noise from the crater every two seconds (guards far off hear it)
     v.roarAcc = (v.roarAcc ?? 0) + dt;
-    if (v.roarAcc >= 2) {
+    if (v.roarAcc >= VOLCANO.roarEvery) {
       v.roarAcc = 0;
-      w.noises.push({ p: v.crater.slice(), loud: 250, time: w.time, kind: 'eruption' });
+      w.noises.push({ p: v.crater.slice(), loud: VOLCANO.roarLoud, time: w.time, kind: 'eruption' });
     }
     // the column: strongest in the first minute
-    v.column.power = 2.5e6 * (v.t < 60 ? 1 : Math.max(0.2, 1 - (v.t - 60) / (v.duration - 60)));
+    v.column.power = VOLCANO.column * (v.t < 60 ? 1 : Math.max(0.2, 1 - (v.t - 60) / (v.duration - 60)));
   }
 }
 
@@ -91,11 +115,11 @@ export function erupt(sim, v) {
   v.t = 0;
   v.acc = 0;
   v.bombAcc = 0;
-  explode(sim, [v.crater[0], v.crater[1] + 0.5, v.crater[2]], 4e6, { name: 'eruption', flash: false });
-  w.noises.push({ p: v.crater.slice(), loud: 400, time: w.time, kind: 'explosion' });
+  explode(sim, [v.crater[0], v.crater[1] + 0.5, v.crater[2]], VOLCANO.blast, { name: 'eruption', flash: false });
+  w.noises.push({ p: v.crater.slice(), loud: VOLCANO.blastLoud, time: w.time, kind: 'explosion' });
   w.events.push({ type: 'eruption', pos: v.crater.slice(), time: w.time, name: 'the volcano' });
   // the ash and gas column over the crater
-  v.column = { pos: [v.crater[0], v.rim, v.crater[2]], power: 2.5e6, radius: v.craterRadius * 0.8, height: 6, on: true, label: 'eruption', smokeYield: 0.08, owner: -1 };
+  v.column = { pos: [v.crater[0], v.rim, v.crater[2]], power: VOLCANO.column, radius: v.craterRadius * 0.8, height: 6, on: true, label: 'eruption', smokeYield: 0.08, owner: -1 };
   w.heaters.push(v.column);
 }
 
@@ -116,7 +140,7 @@ function placeLava(sim, v) {
       if (x < 0 || z < 0 || x >= nx || z >= nz) continue;
       const i = x + nx * (y + ny * z);
       if (mat[i]) continue;
-      w.setVoxel(i, MAT.basalt, { temp: LAVA_T, color: [0.25, 0.12, 0.08], variation: 0.05 });
+      w.setVoxel(i, MAT.basalt, { temp: VOLCANO.lavaT, color: [0.25, 0.12, 0.08], variation: 0.05 });
       return true;
     }
   return false;

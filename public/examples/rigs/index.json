@@ -41,7 +41,9 @@
     "sea-creatures",
     "city-building",
     "bat",
-    "boats"
+    "boats",
+    "volcano",
+    "feast"
   ],
   "items": {
     "dragon": "dragon#dragon",

@@ -190,6 +190,47 @@
           "max": 30,
           "step": 0.5,
           "note": "How fast its head follows"
+        },
+        "ai.FLY_HEIGHT": {
+          "value": 1.45,
+          "unit": "m",
+          "min": 0,
+          "note": "Its body above the floor in flight"
+        },
+        "ai.PERCH_HEIGHT": {
+          "value": 0.32,
+          "unit": "m",
+          "min": 0,
+          "note": "Its body above what it stands on"
+        },
+        "ai.SPEED": {
+          "value": 3.4,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its flight after you (faster than you hurry: 2.2)"
+        },
+        "ai.KEEP": {
+          "value": 2,
+          "unit": "m",
+          "min": 0,
+          "note": "How far behind you it stays"
+        },
+        "ai.ASH_TIME": {
+          "value": 9,
+          "unit": "s",
+          "min": 0,
+          "note": "As ash before it is born again"
+        },
+        "ai.REBIRTH_TIME": {
+          "value": 2.2,
+          "unit": "s",
+          "min": 0,
+          "note": "The rebirth takes this"
+        },
+        "ai.MAX_HEALTH": {
+          "value": 100,
+          "min": 1,
+          "note": "Its health"
         }
       }
     }

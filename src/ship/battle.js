@@ -6,6 +6,7 @@ import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ram
 import { piratical } from './nations.js';
 import { getUnderWay } from './frigateWorld.js';
 import { simRandom } from '../sim/rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Ships of different flags that meet fight (src/ship/frigateWorld.js steps it for every frigate).
@@ -50,27 +51,8 @@ import { simRandom } from '../sim/rng.js';
  *   stepBattle(sim, F, dt)   (src/ship/frigateWorld.js stepFrigates, after her ship's step)
  *   F.battle  { enemy, state: 'closing' | 'engaged' | 'flight' | 'won' | 'struck', side, t, broadsides, log }
  */
-export const BATTLE = {
-  sight: 3000, // m: a lookout aloft sees a ship's topsails this far in clear weather
-  monster: 1500, // m: a monster in the sea is made out this far (its back, its arms, the white water)
-  lookEvery: 2, // s
-  guns: 9, // guns manned on the engaged side (four men each, and boys): ~16 men left for the sails
-  close: 700, // m: closing farther off, engaging nearer
-  range: 320, // m: the range she keeps engaged
-  open: 900, // m: the guns open fire within it
-  bear: 0.14, // rad: a gun bears within this of the enemy (her handspikes train it a little)
-  shift: 90, // s on the other side before the guns' crews are shifted over
-  breakHull: 0.45, breakRig: 0.35,
-  strikeMen: 0.45, strikeHull: 0.22, strikeWater: 330,
-  escape: 120, // s with a running enemy out of range before the chase is given up
-  rigAim: 16, // m: aiming at his rig, the shot this much higher at the range
-  rollMin: 0.015, // rad: her roll more than this, the guns wait for it
-  rollWait: 4, // s at most
-  spring: 2.5e6, // N·m: her spring's turning moment at most (a hawser hove in at the capstan, from her quarter to the cable)
-  springAfter: 12, // s with nothing bearing before a ship at her berth lets go and rides to a spring
-  boardNear: 140, // m: boarding, nearer than this she ranges up alongside; farther, the intercept
-  fighting: ['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'jib', 'foreTopmastStaysail', 'spanker'], // fighting sail
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'battle.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const BATTLE = tuned('frigate#frigate', {}, { group: 'battle' });
 
 /** What she aims at: 'hull' or 'rig' (a dismasting shot). */
 export function aimFor(F, G, B = F.battle) {

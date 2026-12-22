@@ -101,13 +101,13 @@ builders in models/ still draw the world's terrain/props until the world reads t
 
 Two engine packages first, in parallel (different files):
 - **WP-S0 `scenesSource` (A, B, G), L.** Done in HE (scenes read their files, one director and stage in cinema/).
-- **WP-R0 `rigTuning` (R1–R5), L.** Done in HH: R1 `tuning`, R2 the index, R3 `layout`, R4 partly (rigRoutines). Left: R4's missing behaviour actions (move, seat, light or heat), R5 munitions.
+- **WP-R0 `rigTuning` (R1–R5), L.** Done in HH: R1 `tuning` (and its groups, '<group>.<key>'), R2 the index, R3 `layout`, R4 partly (rigRoutines), R5 munitions (the torpedo the first domain's). Left: R4's missing behaviour actions (move, seat, light or heat).
 
 Then, by domain:
 1. **WP-1 `scenesOut`** (done in HE, d; left: stories and groups): rescueTeam, heliTreeFall, heliBattle, surveilScene, smithyPlace, stories and groups, campIsland, fantasyWorld (E), portCity (after WP-7), the `SCENARIOS` table, the three film scenes. Done in PLAN3 HE (d): the builders and the table's scenes deleted (the table reads the files; the land's height functions and the railway's constants, which the engine imports, stay in models/ and rail/ for E and F); left: stories and groups (the library's examples still made from code).
-2. **WP-2 ships** (in filesShips after GW): frigateLayout to the rig, then stations, clips, tables, nations, the sub, the torpedo (after R5), the shipyard, the kraken's tuning.
-3. **WP-3 land vehicles and weapons** (in filesVehicles): SUV, tank (owns R5), bikes, launchers, heli and tank-crew AI tables, catapult, small tools, the train.
-4. **WP-4 creatures** (in filesCreatures): species tuning tables, dragon and phoenix AI tables, the volcano trigger.
-5. **WP-5 `placeRigs`** (after WP-R0's events): tea, impactLab, castleCourt, fairground, feast, cenote, smithy, climbGym, terminal, camp/stage.js.
+2. **WP-2 ships** (in filesShips after GW): frigateLayout to the rig, then stations, clips, tables, nations, the sub, the torpedo (after R5), the shipyard, the kraken's tuning. Done (HH, 2026-12-23): the frigate's eleven tables, the sub's four, the torpedo as a munition, the kraken's tuning; left: nations, stations and clips, drills, the shipyard's routine.
+3. **WP-3 land vehicles and weapons** (in filesVehicles): SUV, tank (owns R5), bikes, launchers, heli and tank-crew AI tables, catapult, small tools, the train. Done (HH): the train's EMU; the rest left.
+4. **WP-4 creatures** (in filesCreatures): species tuning tables, dragon and phoenix AI tables, the volcano trigger. Done (GY, HM, HH 2026-12-23).
+5. **WP-5 `placeRigs`** (after WP-R0's events): tea, impactLab, castleCourt, fairground, feast, cenote, smithy, climbGym, terminal, camp/stage.js. Done (HH): tea, the drawbridge's numbers (doors.rig.json), the feast's (feast.rig.json), the terminal's crane; left: impactLab, fairground, cenote, smithy, climbGym, camp/stage.js and the routines.
 6. **WP-6 props geometry** (in filesProps; in progress: HN's kit, code-made objects, village props and carrier deck, and the crane's numbers in its rig's tuning; left: [leftover-plan.md](leftover-plan.md)): GZ's Left list.
 7. **WP-7 `railScene`** (before WP-1's portCity): the railway as scene objects.

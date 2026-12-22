@@ -5,6 +5,7 @@ import { impact as hitImpact, groundMaterial } from '../sim/impact.js';
 import { startRoll, stepRoll, pathClear, ROLLS } from './evade.js';
 import { evadeKind } from './weapons.js';
 import { startEvade as dragonEvade, hitFactor } from './dragonEvade.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The dragon in the air, against something: two acts on top of ai/dragon.js (which moves and
@@ -38,13 +39,15 @@ import { startEvade as dragonEvade, hitFactor } from './dragonEvade.js';
 const G = 9.81;
 
 /** The snatch: attack height and stand-off (m at 9 m), weight limit (kg at 9 m), passes, timings. */
-export const SNATCH = { height: 13, range: 24, maxKg: 400, passes: 3, reach: 1.4, strike: 0.6, dive: 17, carry: 3.4, toss: 7, dodge: 0.35 };
+// its numbers: public/examples/rigs/dragon.rig.json, rig dragon's tuning 'snatch.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const SNATCH = tuned('dragon#dragon', {}, { group: 'snatch' });
 
 /** What things weigh (kg). */
 export const MASS = { enemy: 90, player: 90, cylinder: 35, drum: 180, crate: 25, dummy: 70, car: 1200 };
 
 /** Raw damage of a blow in a fight (before the zone's multiplier) and how much it tears a wing. */
-export const BLOWS = { bite: { dmg: 90, tear: 55 }, claw: { dmg: 55, tear: 45 }, tail: { dmg: 45, tear: 30 }, buffet: { dmg: 20, tear: 12 } };
+// its numbers: public/examples/rigs/dragon.rig.json, rig dragon's tuning 'blows.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const BLOWS = tuned('dragon#dragon', {}, { group: 'blows' });
 
 /** What the events say (main.js shows them in its log). */
 export const AIR_EVENT_TEXT = { dragonEvade: 'evades', dragonDodged: 'slipped a shot', dragonPassDodged: 'twisted away from the blow', snatched: 'snatched its prey out of the air', snatchMiss: 'missed: it turns for another pass', thrown: 'threw its prey away', thrownLanded: 'hit the ground', dragonDuel: 'turns on the other dragon', dragonGrapple: 'locked talons: both spinning down', dragonBlow: 'is struck', dragonDuelEnd: 'won the fight' };

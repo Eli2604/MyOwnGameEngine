@@ -11638,6 +11638,47 @@ and penetration from the data); the format in
 [editor-and-tools.md](../engine/editor-and-tools.md#munitions-what-it-fires-as-data-plan3-hh-r5). The kind and its
 reader only: the example is the gun rest's rifle round; sim/ballistics.js, the tank's gun, the helicopter's arms
 and the torpedoes keep their tables until their domains move them (WP-2, WP-3). Tests: test/munitions.test.js.
+
+**WP-2 … WP-5, the domains' tables into their rigs (in part, 2026-12-23).** The engine on the way: tuning groups
+(rig/rigTuning.js: a key `'<group>.<key>'`, read with `tuned(ref, defaults, { group })`, `retune` keeping each
+group's table; `groupKey`, `tuningGroups`), so one rig holds a kind's several tables; a key with a dot is read only
+by its group. Moved, each table read from its file the same to the bit as the code's (JSON keeps a double exactly;
+test/rigTuningMoved.test.js against test/fixtures/rigTuningMoved.json, the values recorded from the code before the
+move), notes and units from the code's comments, `min: 0` on the magnitudes:
+- **WP-2, the sea.** frigate.rig.json `frigate`: gun (ship/guns.js GUN), sail (sails.js SAIL), hull
+  (hullDynamics.js HULL_DYN), damage (shipDamage.js DAMAGE), fire (shipFire.js SHIPFIRE), battle (battle.js BATTLE),
+  tactics (tactics.js TACTICS), anchor (anchors.js ANCHOR), crew (crew.js CREW), rigging (rigging.js RIG), yard
+  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (sub/subSim.js SUB_SIM), dyn (subDynamics.js
+  SUB_DYN; its planes' and rudder's places stay code, read from the layout), captain (subCaptain.js CAPTAIN), torpedo
+  (sub/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
+  submarine.rig.json munitions.torpedo: 53 cm, 1.5 t, 7.2 m, 11 m/s out of the tube, 20 m/s for 4.5 km, 280 kg TNT,
+  an acoustic seeker of 450 m), TORPEDO's length, radius, speed, range, homeRange and E read from it
+  (`torpedoOfMunition`). kraken.rig.json `kraken`: sim/kraken.js KRAKEN (its size, arms, radii and mass stay its
+  file's body and chains). train.rig.json `emu`: rail/dynamics.js EMU.
+- **WP-3, the land.** Only the train's EMU (above). The tank (TANK), the bikes (BIKES), the helicopter's and the tank
+  crew's AI tables, the launchers and the catapult are left: their rig files (tank, motorcycle, heli, vehicles) were
+  being changed on another branch (skeletons, ragdolls) at the time.
+- **WP-4, creatures.** dragon.rig.json `dragon`: plan (ai/dragon.js PLAN), wing (WING), snatch (ai/dragonAir.js
+  SNATCH), blows (BLOWS), walls (ai/dragonWalls.js WALLS; its sweep's numbers stay its forces' clip). phoenix.rig.json:
+  ai (ai/phoenix.js PHOENIX: its flight and perch heights, speed, keep, ash and rebirth times, health; the code reads
+  PHOENIX.* where it had seven constants). **The volcano's wake a routine** (R4): volcano.rig.json (new, in the index):
+  a `near` event on a `dragon` within "$trigger" (the placed one's trigger distance), `moving: true` (the driver's
+  near counts one on the move only, as before), once, `do: act erupt`; sim/volcano.js plays it by rigRoutine and only
+  erupts; its lava's heat, blast, column, bombs and roar its tuning. test/volcano.test.js as before.
+- **WP-5, places.** The drawbridge's numbers (sim/castleCourt.js: the windlass's time, the alarm's and the guard's
+  reach, the delay, how long a shout and an alarm hold it) on doors.rig.json `drawbridge`'s tuning; the feast
+  (feast.rig.json, new): its hours (from, to), the jester's acts and the fire breath (sim/feast.js FEAST; the show's
+  length `showT()` from the file as it is now). The old export names stay (the file's values at load) for their callers.
+Tests: test/rigTuningMoved.test.js (7: each table the code's; groups; a grouped live edit reaching its group only;
+every rig file's tuning checks clean; the torpedo munition; the volcano's routine; the drawbridge and the feast, edited
+live and back). The suites of what moved pass as before (340 tests of the ships, sub, kraken, rail and rig suites; the
+dragon, phoenix, volcano, feast and castle court suites), but frigateDrawingGolden's draw-call count (60 against 59),
+which fails the same on the base. WP-4's species tables were moved before (GY, HM: the animals, dogs, primates, spider,
+sea creatures, the phoenix's head); with the dragon's, the phoenix's AI and the volcano WP-4 is done. Left: WP-3 (the vehicles' tables above), the rest of WP-2 (nations, the sub's SUB
+layout sizes, crew clips and drills as orders, the shipyard's routine), WP-5's impact lab, fairground, cenote, smithy, climb
+gym, terminal and camp stage, and the routines beyond the volcano's (the feast's hours as clock events, the alarm as a
+rig event); the Rig workbench shows a group's keys with their group's name (no group headers yet), and the volcano
+and the feast have no workbench item of their own (their tuning is edited in their files).
 ## Phase HG — A reef painted with the terrain editor (`reefPaint`)
 
 Branch `reefPaint` (FEAT-207). The reef was code (models/seaLife.js `reefCoast`); now it is drawn in Terrain mode where

@@ -1,0 +1,76 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The king's evening feast in the great hall and the jester's fire show (models/greatHall.js places it, sim/feast.js plays it): its hours, the show's acts and the fire breath as its tuning (PLAN3 HH, FEAT-206 WP-5; what was FEAST_FROM, FEAST_TO, JESTER_ACTS and BREATH in sim/feast.js).",
+  "rigs": {
+    "feast": {
+      "id": "feast",
+      "label": "Feast and fire show",
+      "object": null,
+      "driver": "sim/feast.js",
+      "tuning": {
+        "from": {
+          "value": 18.5,
+          "unit": "h",
+          "min": 0,
+          "max": 24,
+          "step": 0.25,
+          "note": "It starts at this hour of the evening (the sky clock)"
+        },
+        "to": {
+          "value": 1.5,
+          "unit": "h",
+          "min": 0,
+          "max": 24,
+          "step": 0.25,
+          "note": "And ends at this hour (after midnight when it is under from)"
+        },
+        "jesterActs": {
+          "value": [
+            {
+              "act": "bow",
+              "clip": "jesterBow",
+              "dur": 3
+            },
+            {
+              "act": "juggle",
+              "clip": "juggle",
+              "dur": 12,
+              "applause": true
+            },
+            {
+              "act": "breathe",
+              "clip": "fireBreath",
+              "dur": 6,
+              "applause": true
+            },
+            {
+              "act": "poi",
+              "clip": "poi",
+              "dur": 10,
+              "applause": true
+            },
+            {
+              "act": "bow",
+              "clip": "jesterBow",
+              "dur": 3,
+              "applause": true
+            }
+          ],
+          "note": "The jester's show, looped: each act its id, its clip and length (dur, s); applause: the guests clap after it"
+        },
+        "breath": {
+          "value": {
+            "power": 120000,
+            "len": 2.4,
+            "r0": 0.12,
+            "r1": 0.45,
+            "flinch": 7,
+            "on": [1.35,2.2]
+          },
+          "note": "The fire breath: its jet's power (W), length (len, m) and spread (r0 at his mouth to r1 at its end, m); the guests flinch within flinch m; on: when in the act it burns (s)"
+        }
+      }
+    }
+  }
+}

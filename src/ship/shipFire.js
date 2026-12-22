@@ -1,5 +1,6 @@
 import { damageOf } from './shipDamage.js';
 import { DECK_Y } from './frigateLayout.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A gun's wad set burning (src/ship/frigateWorld.js, as each gun goes off): now and then
@@ -21,16 +22,8 @@ import { DECK_Y } from './frigateLayout.js';
  *   startFire(sim, F, q)      a fire at q (her frame): the voxels' at her berth, else F.fires
  *   stepShipFire(sim, F, dt)  her fires at sea and her men fighting them
  */
-export const SHIPFIRE = {
-  chance: 0.004, close: 45, closeChance: 0.05, start: 0.3,
-  // its growth a second (a share of its size): a fire on a wet deck takes minutes to get away, the
-  // wind over her deck fanning it up to windMax m/s (a gale does not make it explode in seconds)
-  grow: 0.016, wind: 0.0022, windMax: 14,
-  douse: 0.07, party: 4, reach: 2.2, burn: 0.0025, rig: 2.6,
-  // her magazine: a fire this size, burning this long with nobody at it (it has to eat down to her powder)
-  magazine: 4.5, magazineT: 75, powderMin: 200, // kg: less in her magazine, it burns, it does not blow her up
-  max: 6, maxSize: 9,
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'fire.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const SHIPFIRE = tuned('frigate#frigate', {}, { group: 'fire' });
 
 function rnd(F) {
   let s = (F._fs ??= 424242 + Math.floor((F.pr?.params?.seed ?? 1) * 6007)) >>> 0;

@@ -92,9 +92,10 @@ test('the assistant’s tools: in their own group, small; read and edit the trai
   await edit({ target: 'train#emu', op: 'removePoint', id: 'driver' });
   await assert.rejects(edit({ target: 'train#emu', op: 'addPoint', type: 'seat', near: 'attic' }), /No place “attic”/);
   assert.equal(rigOf('train', 'emu').layout.points, undefined, 'its rig file as it was: the edits are kept apart');
-  // a building's library object (its entry's layout, none yet): rooms, a row of windows, a seat, an ignite point
+  // a building's library object (its entry's layout: the cottage's has its origin, fire and drawing points since HI): rooms, a row of windows, a seat, an ignite point
   const B = 'buildings/cottage';
   assert.deepEqual((await get({ target: B })).parts, []);
+  const before = (await get({ target: B })).points;
   await edit({ target: B, op: 'setItem', kind: 'space', id: 'kitchen', data: HOUSE.spaces.kitchen });
   await edit({ target: B, op: 'setItem', kind: 'space', id: 'hall', data: HOUSE.spaces.hall });
   r = await edit({ target: B, op: 'placeAlong', part: { object: 'buildings/parts/window', into: 'Walls' }, side: 'south', spacing: 2, storeys: 2 });
@@ -103,10 +104,10 @@ test('the assistant’s tools: in their own group, small; read and edit the trai
   await edit({ target: B, op: 'addPart', part: { object: 'buildings/parts/door', into: 'Walls' }, near: 'south', id: 'frontDoor' });
   const L = T.lib[`object:${B}`].layout;
   assert.equal(layoutParts(L).filter((p) => p.into === 'Walls').length, 11);
-  assert.deepEqual(layoutPoints(L, 'ignite')[0].position, [2, 0, 2]);
+  assert.deepEqual(layoutPoints(L, 'ignite').find((p) => p.name === 'stove').position, [2, 0, 2]);
   assert.equal(L.points.stove.power, 3000);
   const S = await get({ target: B });
-  assert.deepEqual(S.points, { ignite: ['stove@2,0,2'] });
+  assert.deepEqual(S.points, { ...before, ignite: [...(before.ignite ?? []), 'stove@2,0,2'] });
   assert.deepEqual(S.problems, []);
   await assert.rejects(edit({ target: B, op: 'fly' }), /op:/);
 });

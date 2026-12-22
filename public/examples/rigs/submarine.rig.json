@@ -8,6 +8,335 @@
       "label": "Submarine",
       "object": "ships/ships/submarine",
       "driver": "sub/subLayout.js",
+      "tuning": {
+        "sim.vent": {
+          "value": 20,
+          "unit": "s",
+          "min": 0,
+          "note": "The main ballast flooded (vents open, surfaced)"
+        },
+        "sim.ventCrash": {
+          "value": 12,
+          "unit": "s",
+          "min": 0,
+          "note": "The main ballast flooded, crash diving"
+        },
+        "sim.blowFree": {
+          "value": 10,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "m³/s of free air: a normal blow"
+        },
+        "sim.blowEmergency": {
+          "value": 30,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "m³/s of free air: the emergency blow"
+        },
+        "sim.lpBlower": {
+          "value": 1.2,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "m³/s of water: the blower at the surface"
+        },
+        "sim.airBank": {
+          "value": 1600,
+          "unit": "m³",
+          "min": 0,
+          "note": "m³ of free air in the flasks"
+        },
+        "sim.pump": {
+          "value": 0.06,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "Her trim and drain pumps"
+        },
+        "sim.diesel": {
+          "value": 1200000,
+          "unit": "W",
+          "min": 0,
+          "note": "Her diesels (surfaced)"
+        },
+        "sim.motor": {
+          "value": 250000,
+          "unit": "W",
+          "min": 0,
+          "note": "Her electric motors (submerged)"
+        },
+        "sim.battery": {
+          "value": 3600,
+          "unit": "kWh",
+          "min": 0,
+          "note": "Her battery, full"
+        },
+        "sim.tubeReload": {
+          "value": 40,
+          "unit": "s",
+          "min": 0,
+          "note": "A tube reloaded from the racks by her torpedomen"
+        },
+        "sim.hatchTime": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "note": "A hatch shut or opened"
+        },
+        "sim.hatchCrash": {
+          "value": 1.2,
+          "unit": "s",
+          "min": 0,
+          "note": "A hatch shut, crash diving"
+        },
+        "sim.rudderRate": {
+          "value": 0.09,
+          "unit": "rad/s",
+          "min": 0
+        },
+        "sim.planeRate": {
+          "value": 0.1,
+          "unit": "rad/s",
+          "min": 0
+        },
+        "sim.maxRudder": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0
+        },
+        "sim.maxPlanes": {
+          "value": 0.42,
+          "unit": "rad",
+          "min": 0
+        },
+        "sim.periscopeDepth": {
+          "value": 14,
+          "unit": "m",
+          "min": 0,
+          "note": "Periscope depth (the periscope's head a metre and a half over the sea)"
+        },
+        "sim.crashDepth": {
+          "value": 45,
+          "unit": "m",
+          "min": 0,
+          "note": "A crash dive levelled off at this depth"
+        },
+        "sim.leakCd": {
+          "value": 0.6,
+          "min": 0,
+          "note": "A hole lets the sea in at Cd·A·√(2·g·depth)"
+        },
+        "sim.drain": {
+          "value": 0.05,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "The pumps against the sea coming in"
+        },
+        "dyn.dx": {
+          "value": 1,
+          "unit": "m",
+          "min": 0,
+          "note": "Her cells' length"
+        },
+        "dyn.dy": {
+          "value": 0.5,
+          "unit": "m",
+          "min": 0,
+          "note": "Her cells' height"
+        },
+        "dyn.GM": {
+          "value": 0.35,
+          "unit": "m",
+          "min": 0,
+          "note": "Her metacentric height"
+        },
+        "dyn.CdA": {
+          "value": 4,
+          "unit": "m²",
+          "min": 0,
+          "note": "Deep, skin friction"
+        },
+        "dyn.CdAsurf": {
+          "value": 2.7,
+          "unit": "m²",
+          "min": 0,
+          "note": "Surfaced: less of her wetted"
+        },
+        "dyn.Cw": {
+          "value": 9,
+          "min": 0,
+          "note": "The waves she makes: CdAsurf + Cw·max(0, Fn − 0.2)²·L·D/100"
+        },
+        "dyn.creep": {
+          "value": 60,
+          "unit": "s",
+          "min": 0,
+          "note": "The linear drag's time constant at a crawl"
+        },
+        "dyn.Yv": {
+          "value": 0.32,
+          "min": 0
+        },
+        "dyn.Cdc": {
+          "value": 0.75,
+          "min": 0
+        },
+        "dyn.xLat": {
+          "value": 0.1,
+          "unit": "× L",
+          "min": 0,
+          "note": "The cross-flow's centre ahead of G with way on (her Munk moment)"
+        },
+        "dyn.Nr": {
+          "value": 0.035,
+          "min": 0
+        },
+        "dyn.Ndr": {
+          "value": 0.5,
+          "min": 0
+        },
+        "dyn.rollZeta": {
+          "value": 0.12,
+          "min": 0
+        },
+        "dyn.rollDrag": {
+          "value": 2.5,
+          "min": 0
+        },
+        "dyn.sail": {
+          "value": {
+            "area": 30,
+            "x": -0.6,
+            "y": 3.6
+          },
+          "note": "The sail as a fin (its side area: a snap roll in a hard turn)"
+        },
+        "dyn.CLa": {
+          "value": 3.2,
+          "unit": "per rad",
+          "min": 0,
+          "note": "Low-aspect foils"
+        },
+        "dyn.stall": {
+          "value": 0.45,
+          "min": 0
+        },
+        "dyn.added": {
+          "value": {
+            "surge": 0.05,
+            "sway": 0.9,
+            "heave": 0.9,
+            "roll": 0.1,
+            "yaw": 0.8,
+            "pitch": 0.8
+          }
+        },
+        "captain.every": {
+          "value": 1,
+          "unit": "s",
+          "min": 0,
+          "note": "Her captain thinks this often"
+        },
+        "captain.evade": {
+          "value": 40,
+          "unit": "s",
+          "min": 0,
+          "note": "Evading a torpedo this long"
+        },
+        "captain.fireRange": {
+          "value": 1500,
+          "unit": "m",
+          "min": 0,
+          "note": "Firing within this"
+        },
+        "captain.approach": {
+          "value": 1400,
+          "unit": "m",
+          "min": 0,
+          "note": "Closing to this before the attack"
+        },
+        "captain.watch": {
+          "value": 50,
+          "unit": "s",
+          "min": 0,
+          "note": "After a shot, watching this long before the next"
+        },
+        "captain.spread": {
+          "value": 0.035,
+          "unit": "rad",
+          "min": 0,
+          "note": "Between the torpedoes of a spread"
+        },
+        "captain.track": {
+          "value": 15,
+          "unit": "s",
+          "min": 0,
+          "note": "A contact tracked this long before she fires on it"
+        },
+        "torpedo.accel": {
+          "value": 5,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "Its motor taking it up to its set speed"
+        },
+        "torpedo.arm": {
+          "value": 30,
+          "unit": "m",
+          "min": 0,
+          "note": "Armed this far from the tube"
+        },
+        "torpedo.turn": {
+          "value": 0.12,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "Its gyro's turn (r = v / turn ≈ 170 m)"
+        },
+        "torpedo.climb": {
+          "value": 1.2,
+          "unit": "m/s",
+          "min": 0,
+          "note": "m/s up or down to its depth"
+        },
+        "torpedo.homeCone": {
+          "value": 0.61,
+          "unit": "rad",
+          "min": 0,
+          "note": "A homing one's seeker: the half-angle of its cone ahead (±35°)"
+        },
+        "torpedo.start": {
+          "value": 0.9,
+          "unit": "s",
+          "min": 0,
+          "note": "Its motor started out of the tube"
+        },
+        "torpedo.trailEvery": {
+          "value": 0.12,
+          "unit": "s",
+          "min": 0,
+          "note": "A steam torpedo's exhaust bubbles: one every this"
+        }
+      },
+      "munitions": {
+        "torpedo": {
+          "label": "53 cm torpedo (WW2 type, steam)",
+          "kind": "torpedo",
+          "calibre": 0.54,
+          "mass": 1500,
+          "length": 7.2,
+          "v0": 11,
+          "speed": 20,
+          "range": 4500,
+          "warhead": {
+            "type": "he",
+            "tnt": 280,
+            "fuse": "proximity"
+          },
+          "seeker": {
+            "type": "acoustic",
+            "range": 450,
+            "fov": 70
+          },
+          "note": "sub/torpedo.js runs it: out of the tube on the air's push (v0), its motor started after its tuning's torpedo.start, up to its speed for its range; a homing one turns for the loudest thing in its seeker's cone (the cone's half-angle its tuning's torpedo.homeCone); its warhead's energy tnt × 4.184 MJ; its magnetic pistol fires within a metre and a half of a submarine"
+        }
+      },
       "layout": {
         "tables": {
           "beam": {

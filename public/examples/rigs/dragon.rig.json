@@ -8,6 +8,243 @@
       "label": "Dragon",
       "object": "creatures/fantasy/dragon",
       "driver": "rig/dragonStage.js",
+      "tuning": {
+        "plan.head": {
+          "value": 1.25,
+          "unit": "m",
+          "min": 0,
+          "note": "Its body plan at 9 m nose to tail (× k): the head"
+        },
+        "plan.neck": {
+          "value": 1.6,
+          "unit": "m",
+          "min": 0
+        },
+        "plan.trunk": {
+          "value": 2.6,
+          "unit": "m",
+          "min": 0,
+          "note": "Shoulders to hips"
+        },
+        "plan.tail": {
+          "value": 3.6,
+          "unit": "m",
+          "min": 0
+        },
+        "plan.clear": {
+          "value": 0.95,
+          "unit": "m",
+          "min": 0,
+          "note": "Chest above the ground, standing"
+        },
+        "plan.ds": {
+          "value": 0.2,
+          "unit": "m",
+          "min": 0,
+          "note": "Spacing of the spine points"
+        },
+        "plan.span": {
+          "value": 13,
+          "unit": "m",
+          "min": 0,
+          "note": "Wingspan"
+        },
+        "wing.hp": {
+          "value": 160,
+          "min": 0,
+          "note": "A wing's health: the raw damage of what hits it (not the zone's multiplier) tears it"
+        },
+        "wing.hurt": {
+          "value": 0.5,
+          "min": 0,
+          "note": "Of its hp: badly hurt, it cannot hold itself up (it comes down at once; on the ground it cannot take off)"
+        },
+        "wing.useless": {
+          "value": 1,
+          "min": 0,
+          "note": "Of its hp: the wing cannot be used at all (in the air it falls, spinning towards the bad one)"
+        },
+        "wing.heal": {
+          "value": 0.25,
+          "unit": "hp/s",
+          "min": 0,
+          "note": "Lying still the wings mend"
+        },
+        "snatch.height": {
+          "value": 13,
+          "unit": "m",
+          "min": 0,
+          "note": "The snatch's attack height (× k)"
+        },
+        "snatch.range": {
+          "value": 24,
+          "unit": "m",
+          "min": 0,
+          "note": "Its stand-off before it turns in (× k)"
+        },
+        "snatch.maxKg": {
+          "value": 400,
+          "unit": "kg",
+          "min": 0,
+          "note": "Nothing heavier than this it can lift (× k³)"
+        },
+        "snatch.passes": {
+          "value": 3,
+          "min": 0,
+          "note": "Passes before it gives up"
+        },
+        "snatch.reach": {
+          "value": 1.4,
+          "unit": "m",
+          "min": 0,
+          "note": "It grips within this (× k)"
+        },
+        "snatch.strike": {
+          "value": 0.6,
+          "unit": "s",
+          "min": 0,
+          "note": "Before it reaches its prey: committed to the strike"
+        },
+        "snatch.dive": {
+          "value": 17,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its dive"
+        },
+        "snatch.carry": {
+          "value": 3.4,
+          "unit": "s",
+          "min": 0,
+          "note": "Carried this long before it throws its prey away"
+        },
+        "snatch.toss": {
+          "value": 7,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its prey thrown away this fast"
+        },
+        "snatch.dodge": {
+          "value": 0.35,
+          "min": 0,
+          "note": "A guard's chance to jump aside at the last moment (his own dodgeChance first)"
+        },
+        "blows.bite": {
+          "value": {
+            "dmg": 90,
+            "tear": 55
+          },
+          "note": "A blow's raw damage (before the zone's multiplier) and how much it tears a wing"
+        },
+        "blows.claw": {
+          "value": {
+            "dmg": 55,
+            "tear": 45
+          }
+        },
+        "blows.tail": {
+          "value": {
+            "dmg": 45,
+            "tear": 30
+          }
+        },
+        "blows.buffet": {
+          "value": {
+            "dmg": 20,
+            "tear": 12
+          }
+        },
+        "walls.speed": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 0,
+          "note": "m/s × √k: a charge's top speed (a sprinting monitor, scaled)"
+        },
+        "walls.accel": {
+          "value": 6,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "m/s² × √k"
+        },
+        "walls.runUp": {
+          "value": 7,
+          "unit": "m",
+          "min": 0,
+          "note": "m × k it wants before a wall"
+        },
+        "walls.jPerHp": {
+          "value": 1400,
+          "unit": "J",
+          "min": 0,
+          "note": "J its body takes per health point (k = 1; × k³)"
+        },
+        "walls.dazed": {
+          "value": 1.6,
+          "unit": "s",
+          "min": 0,
+          "note": "s it stands dazed, stopped dead by a wall at full speed"
+        },
+        "walls.minHealth": {
+          "value": 0.5,
+          "min": 0,
+          "note": "of its health: under it, it does not ram"
+        },
+        "walls.before": {
+          "value": 0.6,
+          "unit": "rad",
+          "min": 0,
+          "note": "rad of swing before the place, where the stroke starts"
+        },
+        "walls.past": {
+          "value": 0.9,
+          "unit": "rad",
+          "min": 0,
+          "note": "rad past it, where it ends"
+        },
+        "walls.windT": {
+          "value": 0.5,
+          "unit": "s",
+          "min": 0,
+          "note": "s winding up"
+        },
+        "walls.lift": {
+          "value": 0.85,
+          "unit": "rad",
+          "min": 0,
+          "note": "How far up from level it raises its tail"
+        },
+        "walls.reach": {
+          "value": 0.8,
+          "min": 0,
+          "note": "of its tail's length to the place: the rest of it goes on past it (what stands behind a merlon)"
+        },
+        "walls.bend": {
+          "value": 0.7,
+          "min": 0,
+          "note": "The whip's curve: a part at u of its length turns by swing × u^bend"
+        },
+        "walls.spall": {
+          "value": 0.07,
+          "min": 0,
+          "note": "1/s: what the jet cracks of the stone it plays on (the middle of it)"
+        },
+        "walls.heatMax": {
+          "value": 0.85,
+          "min": 0,
+          "note": "Heat alone does not bring ashlar down"
+        },
+        "walls.burnFor": {
+          "value": 120,
+          "unit": "s",
+          "min": 0,
+          "note": "s a place it set alight is watched (and on while it burns)"
+        },
+        "walls.burnEvery": {
+          "value": 2,
+          "unit": "s",
+          "min": 0,
+          "note": "s between the marks"
+        }
+      },
       "acts": [
         {
           "id": "rest",
