@@ -10,6 +10,7 @@ import { markDamaged } from '../sim/collapseMarks.js';
 import { raiseDust } from '../sim/groundDust.js';
 import { simRandom } from '../sim/rng.js';
 import { PLAN, DRAGON_KG, groundAt, smoothGround, clearance, canFly } from './dragon.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The dragon breaks walls (PLAN3 FA), by the shared physics: nothing here breaks a voxel itself.
@@ -73,31 +74,14 @@ const TAIL = DRAGON_FORCES.clips.sweep.tracks.filter((t) => t.by === SWEEP.joint
 const TAIL_U = TAIL.map((c) => c.u);
 const TAIL_UU = TAIL_U.reduce((s, x) => s + x * x, 0);
 
-export const WALLS = {
-  speed: 9, // m/s × √k: a charge's top speed (a sprinting monitor, scaled)
-  accel: 6, // m/s² × √k
-  runUp: 7, // m × k it wants before a wall
-  jPerHp: 1400, // J its body takes per health point (k = 1; × k³)
-  dazed: 1.6, // s it stands dazed, stopped dead by a wall at full speed
-  minHealth: 0.5, // of its health: under it, it does not ram
-  // (the sweep's motor in the rig file: the tail's share of its weight, the hips and trunk swinging behind it
-  // (× the tail's own ½ I ω²), rad to each side at most, s × √k for the stroke; the kg behind a blow on a man)
-  tailKg: SWEEP.mass,
+// its numbers: public/examples/rigs/dragon.rig.json, rig dragon's tuning 'walls.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const WALLS = tuned('dragon#dragon', {
+  tailKg: SWEEP.mass, // (the sweep's motor in the rig file: the tail's share of its weight, the hips and trunk swinging behind it (× the tail's own ½ I ω²), rad to each side at most, s × √k for the stroke; the kg behind a blow on a man)
   tailBody: SWEEP.body,
   swing: SWEEP.swing,
-  before: 0.6, // rad of swing before the place, where the stroke starts
-  past: 0.9, // rad past it, where it ends
   swingT: SWEEP.time,
-  windT: 0.5, // s winding up
-  lift: 0.85, // rad: how far up from level it raises its tail
-  reach: 0.8, // of its tail's length to the place: the rest of it goes on past it (what stands behind a merlon)
-  bend: 0.7, // the whip's curve: a part at u of its length turns by swing × u^bend
   manKg: TAIL[0].mass,
-  spall: 0.07, // 1/s: what the jet cracks of the stone it plays on (the middle of it)
-  heatMax: 0.85, // heat alone does not bring ashlar down
-  burnFor: 120, // s a place it set alight is watched (and on while it burns)
-  burnEvery: 2, // s between the marks
-};
+}, { group: 'walls' });
 
 const SOFT = new Set(['grass', 'leaves', 'needles', 'twigs', 'ash', 'hay', 'straw', 'snow']);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

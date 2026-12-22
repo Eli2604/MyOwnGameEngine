@@ -9,6 +9,7 @@ import { CLIP, CREW_CLIPS } from './crewClips.js';
 import { headToWind } from './frigatePilot.js';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { windHeading } from '../sim/wind.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A captain's tactics beyond the gunnery (src/ship/battle.js calls these): what to do when she is
@@ -52,15 +53,8 @@ import { windHeading } from '../sim/wind.js';
  * Every link is a spring between a point of each ship (`stepLinks`, forces on ship.extra), on
  * world.shipLinks: [{ A, B, a, b (each ship's frame), rest, k, c, max, kind }].
  */
-export const TACTICS = {
-  shore: 2000, // m: running for the shore if it is this near
-  standOff: 450, // m: in under the shore this near, she runs along it (her master keeps her off the rocks)
-  ram: { range: 600, bow: 1.0, speed: 2.0, strength: 1.35, give: 150 }, // (give: s before giving up a ram)
-  restitution: 0.2,
-  grapnel: 30, // m: alongside within this, the grapnels go over
-  touch: 4.0, // m: lashed this close (her side to his), the boarders cross
-  board: { share: 0.75, pistol: [2.5, 9], pistolHit: 0.33, pistolDmg: 65, speed: 2.2, give: 0.15, jump: 3.2, wave: 0.12, rope: 1.6 },
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'tactics.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const TACTICS = tuned('frigate#frigate', {}, { group: 'tactics' });
 export const BOATS = { launch: 40, man: 25, room: 3.4, row: 1.3, pickup: 70 };
 
 const G = 9.81;

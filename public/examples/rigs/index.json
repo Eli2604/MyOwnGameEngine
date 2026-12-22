@@ -39,7 +39,8 @@
     "primates",
     "giant-spider",
     "sea-creatures",
-    "city-building"
+    "city-building",
+    "volcano"
   ],
   "items": {
     "dragon": "dragon#dragon",

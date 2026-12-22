@@ -1,3 +1,4 @@
+import { tuned } from '../rig/rigTuning.js';
 /**
  * A train's longitudinal dynamics (no three.js): the electric multiple unit of the Port city
  * railway (src/rail/trainData.js) along its route, and the driver (or the automatic one, an ATO)
@@ -19,18 +20,8 @@
  * as hard as it takes (v² / 2d) to stop at the mark.
  */
 
-export const EMU = {
-  mass: 132000, // kg, 3 cars empty (a Desiro ML's ~132 t)
-  perPassenger: 75, // kg
-  rot: 1.06, // the rotating masses' share (wheels, motors, gears)
-  F0: 150000, // N of tractive effort to the base speed (≈ 1 m/s² at 140 t with the rotating mass)
-  vBase: 20, // m/s: the base speed; constant power beyond it
-  davis: { A: 2200, B: 32, C: 6.5 }, // N, N/(m/s), N/(m/s)²
-  service: 1.0, // m/s²: the full service brake
-  emergency: 1.5, // m/s²
-  vmax: 27.8, // m/s: 100 km/h
-  jerk: 0.8, // m/s³: how fast the effort changes (the passengers standing)
-};
+// its numbers: public/examples/rigs/train.rig.json, rig emu's tuning (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const EMU = tuned('train#emu');
 export const G = 9.81;
 /** The driver's planning deceleration (below the full service brake: a margin). */
 export const PLAN_B = 0.75;

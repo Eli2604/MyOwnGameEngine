@@ -8,6 +8,866 @@
       "label": "Frigate",
       "object": "ships/ships/frigate",
       "driver": "ship/frigateLayout.js",
+      "tuning": {
+        "gun.muzzleV": {
+          "value": {
+            "gun": 480,
+            "upper": 450
+          },
+          "note": "m/s at the muzzle: the gun deck's 18-pounders, the upper deck's 8-pounders"
+        },
+        "gun.charge": {
+          "value": {
+            "gun": 2.7,
+            "upper": 1.2
+          },
+          "note": "kg of powder (a third of the ball's weight; less for the 8s)"
+        },
+        "gun.gasV": {
+          "value": 1100,
+          "unit": "m/s",
+          "min": 0,
+          "note": "m/s the powder gases leave with (their share of the recoil)"
+        },
+        "gun.carriage": {
+          "value": {
+            "gun": 600,
+            "upper": 380
+          },
+          "note": "kg of the carriage (gun deck, upper deck)"
+        },
+        "gun.rollFriction": {
+          "value": 0.12,
+          "min": 0
+        },
+        "gun.breeching": {
+          "value": {
+            "k": 600000,
+            "zeta": 0.6,
+            "slack": 0.02
+          },
+          "note": "N/m; it comes taut at the gun's recoil length"
+        },
+        "gun.runRate": {
+          "value": 0.35,
+          "unit": "m/s",
+          "min": 0,
+          "note": "m/s the tackles move it"
+        },
+        "gun.lidRate": {
+          "value": 0.5,
+          "unit": "1/s",
+          "min": 0,
+          "note": "of its swing a second"
+        },
+        "gun.ignition": {
+          "value": 0.12,
+          "unit": "s",
+          "min": 0,
+          "note": "s from the priming's flash to the charge"
+        },
+        "gun.touch": {
+          "value": 0.6,
+          "unit": "m",
+          "min": 0,
+          "note": "The match must be this near the vent"
+        },
+        "gun.elevation": {
+          "value": [-0.09,0.14],
+          "note": "rad: the quoin's range (−5° .. +8°)"
+        },
+        "gun.steps": {
+          "value": ["sponged","cartridge","wad","shot","rammed","primed"],
+          "note": "The loading drill's steps, in order"
+        },
+        "sail.n": {
+          "value": 8,
+          "min": 0,
+          "note": "Nodes along each edge of the cloth"
+        },
+        "sail.canvas": {
+          "value": 2,
+          "unit": "kg/m²",
+          "min": 0,
+          "note": "Flax canvas (~0.65) with its bolt ropes, reef bands and the air it carries along"
+        },
+        "sail.cnMax": {
+          "value": {
+            "square": 1.3,
+            "triangle": 1.45,
+            "gaff": 1.45
+          }
+        },
+        "sail.alpha0": {
+          "value": 0.2,
+          "unit": "rad",
+          "min": 0,
+          "note": "How fast Cn rises with the angle of attack (Cn = cnMax·(1 − e^(−α/α0)))"
+        },
+        "sail.ct": {
+          "value": 0.025,
+          "min": 0,
+          "note": "Skin friction along the wind"
+        },
+        "sail.luff": {
+          "value": 0.13,
+          "unit": "rad",
+          "min": 0,
+          "note": "rad (~7.5°): under this the sail does not fill, it shakes"
+        },
+        "sail.flutter": {
+          "value": 0.45,
+          "min": 0,
+          "note": "The shaking's force at a luffing panel (× its dynamic pressure)"
+        },
+        "sail.press": {
+          "value": 0.4,
+          "min": 0,
+          "note": "The share of the wind's pressure the cloth's shape is worked out under (the force on the ship is the flat panel's, all of it)"
+        },
+        "sail.netDamp": {
+          "value": 1.2,
+          "min": 0,
+          "note": "The net's damping (1/s: sim/lines.js net.damp)"
+        },
+        "sail.fullness": {
+          "value": [0.03,0.025],
+          "note": "The cloth cut fuller than its edges (across, down): its belly"
+        },
+        "sail.sub": {
+          "value": 0.03333333333333333,
+          "unit": "s",
+          "min": 0,
+          "note": "The cloth's step (the solver's small steps within it: the tier's hangCloth.sub) (1 / 30)"
+        },
+        "sail.sewn": {
+          "value": 1.2,
+          "min": 0,
+          "note": "A sail's cloth over the bare canvas's strength (sim/lines.js CLOTHS.sailcloth): its seams' doubled cloths, tablings and linings"
+        },
+        "sail.boltRope": {
+          "value": 4,
+          "min": 0,
+          "note": "Its edges over its cloth: the bolt ropes sewn round it"
+        },
+        "sail.rags": {
+          "value": 0.7,
+          "min": 0,
+          "note": "The share of its threads gone at which a sail is all torn (s.torn 1)"
+        },
+        "sail.band": {
+          "value": 2,
+          "min": 0,
+          "note": "A reef band over its cloth (a doubled strip across it: a tear stops there; sim/lines.js seamCloth)"
+        },
+        "sail.seams": {
+          "value": 1.4,
+          "min": 0,
+          "note": "What a tear's tip takes to cross its cloths (a seam every ~0.6 m in its way) over running along one"
+        },
+        "sail.flogs": {
+          "value": 0.25,
+          "min": 0,
+          "note": "What a piece of it no longer held between its head and its clews draws, flogging (s.rent)"
+        },
+        "sail.burnWeak": {
+          "value": 0.8,
+          "min": 0,
+          "note": "Burning: its canvas that much weaker (net.weak × s.burn)"
+        },
+        "sail.braceMax": {
+          "value": 0.61,
+          "unit": "rad",
+          "min": 0,
+          "note": "rad (35°): the yards braced up sharp, as far as the shrouds and stays let them"
+        },
+        "hull.dx": {
+          "value": 1,
+          "unit": "m",
+          "min": 0,
+          "note": "The hull's cells: their length"
+        },
+        "hull.dy": {
+          "value": 0.5,
+          "unit": "m",
+          "min": 0,
+          "note": "The hull's cells: their height"
+        },
+        "hull.top": {
+          "value": 7.5,
+          "unit": "m",
+          "min": 0,
+          "note": "Cells up to here (over the waterline: heeled, the side goes under)"
+        },
+        "hull.GM": {
+          "value": 1.6,
+          "unit": "m",
+          "min": 0,
+          "note": "Her metacentric height"
+        },
+        "hull.zeta": {
+          "value": {
+            "h": 0.22,
+            "r": 0.08,
+            "p": 0.25
+          }
+        },
+        "hull.rollDrag": {
+          "value": 1.5,
+          "min": 0,
+          "note": "The bilges' quadratic drag on rolling"
+        },
+        "hull.wetted": {
+          "value": 660,
+          "unit": "m²",
+          "min": 0
+        },
+        "hull.Cf": {
+          "value": 0.0032,
+          "min": 0,
+          "note": "Friction and fouling"
+        },
+        "hull.Cw0": {
+          "value": 0.0006,
+          "min": 0
+        },
+        "hull.Cw": {
+          "value": 3.6,
+          "min": 0,
+          "note": "Wave-making: Cw0 + Cw·max(0, Fn − 0.11)²"
+        },
+        "hull.Yv": {
+          "value": 0.55,
+          "min": 0,
+          "note": "The hull and keel's lift across (per rad of leeway, on ½ρLTU²)"
+        },
+        "hull.Cdc": {
+          "value": 1,
+          "min": 0,
+          "note": "Cross-flow drag"
+        },
+        "hull.creep": {
+          "value": 90,
+          "unit": "s",
+          "min": 0,
+          "note": "The linear drag's time constant at a crawl (none past 1.5 m/s)"
+        },
+        "hull.xLat": {
+          "value": 0.12,
+          "unit": "× L",
+          "min": 0,
+          "note": "Where the side force acts ahead of amidships with way on"
+        },
+        "hull.Nr": {
+          "value": 0.05,
+          "min": 0
+        },
+        "hull.Ndr": {
+          "value": 0.7,
+          "min": 0
+        },
+        "hull.rudderArea": {
+          "value": 7,
+          "unit": "m²",
+          "min": 0
+        },
+        "hull.rudderSpan": {
+          "value": 5.6,
+          "unit": "m",
+          "min": 0
+        },
+        "hull.windage": {
+          "value": {
+            "side": 380,
+            "front": 120,
+            "y": 6.5,
+            "x": -1,
+            "cd": 0.85
+          },
+          "note": "Hull, masts and the furled sails"
+        },
+        "hull.added": {
+          "value": {
+            "surge": 0.05,
+            "sway": 0.8,
+            "heave": 0.9,
+            "roll": 0.25,
+            "yaw": 0.4,
+            "pitch": 0.8
+          }
+        },
+        "damage.sinkE": {
+          "value": 5000000,
+          "unit": "J",
+          "min": 0,
+          "note": "J of strikes that batter her hull to nothing (25 * 2.0e5)"
+        },
+        "damage.hole": {
+          "value": 0.014,
+          "unit": "m²",
+          "min": 0,
+          "note": "An 18-pounder's hole"
+        },
+        "damage.wash": {
+          "value": 0.6,
+          "unit": "m",
+          "min": 0,
+          "note": "m over the waterline: still washed by the sea as she rolls"
+        },
+        "damage.Cd": {
+          "value": 0.6,
+          "min": 0
+        },
+        "damage.pump": {
+          "value": 0.03,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "Her chain pumps, manned"
+        },
+        "damage.founder": {
+          "value": 520,
+          "unit": "m³",
+          "min": 0,
+          "note": "m³ of water aboard: she goes down"
+        },
+        "damage.splinter": {
+          "value": 3.5,
+          "unit": "m",
+          "min": 0,
+          "note": "The splinters' reach inboard"
+        },
+        "damage.mastHits": {
+          "value": 3,
+          "min": 0
+        },
+        "damage.sternX": {
+          "value": -20.2,
+          "unit": "m",
+          "note": "A strike aft of this, low, finds her rudder"
+        },
+        "fire.chance": {
+          "value": 0.004,
+          "min": 0
+        },
+        "fire.close": {
+          "value": 45,
+          "unit": "m",
+          "min": 0
+        },
+        "fire.closeChance": {
+          "value": 0.05,
+          "min": 0
+        },
+        "fire.start": {
+          "value": 0.3,
+          "min": 0
+        },
+        "fire.grow": {
+          "value": 0.016,
+          "min": 0,
+          "note": "Its growth a second (a share of its size): a fire on a wet deck takes minutes to get away"
+        },
+        "fire.wind": {
+          "value": 0.0022,
+          "min": 0,
+          "note": "Its growth a second more for each m/s of wind over her deck"
+        },
+        "fire.windMax": {
+          "value": 14,
+          "unit": "m/s",
+          "min": 0,
+          "note": "The wind over her deck fans a fire up to this"
+        },
+        "fire.douse": {
+          "value": 0.07,
+          "min": 0
+        },
+        "fire.party": {
+          "value": 4,
+          "min": 0
+        },
+        "fire.reach": {
+          "value": 2.2,
+          "unit": "m",
+          "min": 0
+        },
+        "fire.burn": {
+          "value": 0.0025,
+          "min": 0
+        },
+        "fire.rig": {
+          "value": 2.6,
+          "min": 0
+        },
+        "fire.magazine": {
+          "value": 4.5,
+          "min": 0,
+          "note": "Her magazine: a fire this size, burning this long with nobody at it (it has to eat down to her powder)"
+        },
+        "fire.magazineT": {
+          "value": 75,
+          "unit": "s",
+          "min": 0,
+          "note": "A fire past magazine in size, burning longer than this with nobody at it near her magazine, blows her up"
+        },
+        "fire.powderMin": {
+          "value": 200,
+          "unit": "kg",
+          "min": 0,
+          "note": "Less in her magazine, it burns, it does not blow her up"
+        },
+        "fire.max": {
+          "value": 6,
+          "min": 0
+        },
+        "fire.maxSize": {
+          "value": 9,
+          "min": 0
+        },
+        "battle.sight": {
+          "value": 3000,
+          "unit": "m",
+          "min": 0,
+          "note": "A lookout aloft sees a ship's topsails this far in clear weather"
+        },
+        "battle.monster": {
+          "value": 1500,
+          "unit": "m",
+          "min": 0,
+          "note": "A monster in the sea is made out this far (its back, its arms, the white water)"
+        },
+        "battle.lookEvery": {
+          "value": 2,
+          "unit": "s",
+          "min": 0,
+          "note": "Her lookouts' sweep"
+        },
+        "battle.guns": {
+          "value": 9,
+          "min": 0,
+          "note": "Guns manned on the engaged side (four men each, and boys): ~16 men left for the sails"
+        },
+        "battle.close": {
+          "value": 700,
+          "unit": "m",
+          "min": 0,
+          "note": "Closing farther off, engaging nearer"
+        },
+        "battle.range": {
+          "value": 320,
+          "unit": "m",
+          "min": 0,
+          "note": "The range she keeps engaged"
+        },
+        "battle.open": {
+          "value": 900,
+          "unit": "m",
+          "min": 0,
+          "note": "The guns open fire within it"
+        },
+        "battle.bear": {
+          "value": 0.14,
+          "unit": "rad",
+          "min": 0,
+          "note": "A gun bears within this of the enemy (her handspikes train it a little)"
+        },
+        "battle.shift": {
+          "value": 90,
+          "unit": "s",
+          "min": 0,
+          "note": "s on the other side before the guns' crews are shifted over"
+        },
+        "battle.breakHull": {
+          "value": 0.45,
+          "min": 0
+        },
+        "battle.breakRig": {
+          "value": 0.35,
+          "min": 0
+        },
+        "battle.strikeMen": {
+          "value": 0.45,
+          "min": 0
+        },
+        "battle.strikeHull": {
+          "value": 0.22,
+          "min": 0
+        },
+        "battle.strikeWater": {
+          "value": 330,
+          "min": 0
+        },
+        "battle.escape": {
+          "value": 120,
+          "unit": "s",
+          "min": 0,
+          "note": "s with a running enemy out of range before the chase is given up"
+        },
+        "battle.rigAim": {
+          "value": 16,
+          "unit": "m",
+          "min": 0,
+          "note": "Aiming at his rig, the shot this much higher at the range"
+        },
+        "battle.rollMin": {
+          "value": 0.015,
+          "unit": "rad",
+          "min": 0,
+          "note": "Her roll more than this, the guns wait for it"
+        },
+        "battle.rollWait": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "note": "s at most"
+        },
+        "battle.spring": {
+          "value": 2500000,
+          "unit": "N·m",
+          "min": 0,
+          "note": "Her spring's turning moment at most (a hawser hove in at the capstan, from her quarter to the cable)"
+        },
+        "battle.springAfter": {
+          "value": 12,
+          "unit": "s",
+          "min": 0,
+          "note": "s with nothing bearing before a ship at her berth lets go and rides to a spring"
+        },
+        "battle.boardNear": {
+          "value": 140,
+          "unit": "m",
+          "min": 0,
+          "note": "Boarding, nearer than this she ranges up alongside; farther, the intercept"
+        },
+        "battle.fighting": {
+          "value": ["foreTopsail","mainTopsail","mizzenTopsail","jib","foreTopmastStaysail","spanker"],
+          "note": "Fighting sail"
+        },
+        "tactics.shore": {
+          "value": 2000,
+          "unit": "m",
+          "min": 0,
+          "note": "Running for the shore if it is this near"
+        },
+        "tactics.standOff": {
+          "value": 450,
+          "unit": "m",
+          "min": 0,
+          "note": "In under the shore this near, she runs along it (her master keeps her off the rocks)"
+        },
+        "tactics.ram": {
+          "value": {
+            "range": 600,
+            "bow": 1,
+            "speed": 2,
+            "strength": 1.35,
+            "give": 150
+          },
+          "note": "(give: s before giving up a ram)"
+        },
+        "tactics.restitution": {
+          "value": 0.2,
+          "min": 0
+        },
+        "tactics.grapnel": {
+          "value": 30,
+          "unit": "m",
+          "min": 0,
+          "note": "Alongside within this, the grapnels go over"
+        },
+        "tactics.touch": {
+          "value": 4,
+          "unit": "m",
+          "min": 0,
+          "note": "Lashed this close (her side to his), the boarders cross"
+        },
+        "tactics.board": {
+          "value": {
+            "share": 0.75,
+            "pistol": [2.5,9],
+            "pistolHit": 0.33,
+            "pistolDmg": 65,
+            "speed": 2.2,
+            "give": 0.15,
+            "jump": 3.2,
+            "wave": 0.12,
+            "rope": 1.6
+          }
+        },
+        "anchor.wSub": {
+          "value": 60,
+          "unit": "N/m",
+          "min": 0,
+          "note": "The wet hemp cable's weight in the water"
+        },
+        "anchor.EA": {
+          "value": 25000000,
+          "unit": "N",
+          "min": 0,
+          "note": "Its stiffness"
+        },
+        "anchor.holdOnBottom": {
+          "value": 2,
+          "min": 0
+        },
+        "anchor.holdDug": {
+          "value": 8,
+          "min": 0
+        },
+        "anchor.digIn": {
+          "value": 3,
+          "unit": "m",
+          "min": 0,
+          "note": "m of dragging to bed it in"
+        },
+        "anchor.drag": {
+          "value": 1.25,
+          "min": 0,
+          "note": "Cd·A (m²) of the anchor falling through water"
+        },
+        "anchor.payRate": {
+          "value": 1.2,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Veering cable at the bitts (letting it run to the scope asked)"
+        },
+        "anchor.pawlTeeth": {
+          "value": 8,
+          "min": 0,
+          "note": "Clicks a turn"
+        },
+        "anchor.breakOut": {
+          "value": 1.6,
+          "min": 0,
+          "note": "The anchor's weight times this lifts it out of the bottom"
+        },
+        "anchor.damp": {
+          "value": 800000,
+          "unit": "N·s/m",
+          "min": 0,
+          "note": "The taut cable's damping"
+        },
+        "crew.size": {
+          "value": 50,
+          "min": 0,
+          "note": "Men aboard"
+        },
+        "crew.walk": {
+          "value": 1.3,
+          "unit": "m/s",
+          "min": 0
+        },
+        "crew.run": {
+          "value": 2.6,
+          "unit": "m/s",
+          "min": 0
+        },
+        "crew.ladder": {
+          "value": 0.75,
+          "unit": "m/s",
+          "min": 0
+        },
+        "crew.climb": {
+          "value": {
+            "mount": 0.55,
+            "ratline": 0.8,
+            "futtock": 0.45,
+            "onto": 0.6,
+            "shroud": 0.65,
+            "step": 0.5,
+            "yard": 0.55
+          },
+          "note": "m/s up the rigging, by its part"
+        },
+        "crew.pushF": {
+          "value": 650,
+          "unit": "N",
+          "min": 0,
+          "note": "N a man drives a capstan bar with, standing (at no speed)"
+        },
+        "crew.pushV": {
+          "value": 1.35,
+          "unit": "m/s",
+          "min": 0,
+          "note": "As fast as he can walk it round pushing nothing"
+        },
+        "crew.barR": {
+          "value": [2.4,1.6],
+          "note": "m from the capstan's axis: the outer and inner man on a bar"
+        },
+        "crew.setRate": {
+          "value": 0.041666666666666664,
+          "unit": "1/s",
+          "min": 0,
+          "note": "A full gang's haul: of the set a second (1 / 24)"
+        },
+        "crew.hoistRate": {
+          "value": 0.03571428571428571,
+          "unit": "1/s",
+          "min": 0,
+          "note": "A full gang's haul: of the hoist a second (1 / 28)"
+        },
+        "crew.braceRate": {
+          "value": 0.09,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "A full gang's haul on the braces"
+        },
+        "crew.cycle": {
+          "value": 90,
+          "unit": "s",
+          "min": 0,
+          "note": "s from a gun's shot to its next, a trained crew"
+        },
+        "crew.hurtFor": {
+          "value": 12,
+          "unit": "s",
+          "min": 0,
+          "note": "s a man knocked down lies"
+        },
+        "crew.near": {
+          "value": 0.6,
+          "unit": "m",
+          "min": 0,
+          "note": "Close enough to a station"
+        },
+        "rigging.standing": {
+          "value": 4000,
+          "unit": "N",
+          "min": 0,
+          "note": "The shrouds and stays set up"
+        },
+        "rigging.running": {
+          "value": 300,
+          "unit": "N",
+          "min": 0,
+          "note": "A line belayed, nothing on it"
+        },
+        "rigging.ropeDensity": {
+          "value": 1000,
+          "unit": "kg/m³",
+          "min": 0,
+          "note": "kg/m³ tarred hemp"
+        },
+        "rigging.maxSag": {
+          "value": 0.18,
+          "unit": "× span",
+          "min": 0,
+          "note": "A line's sag at most, of its span"
+        },
+        "yard.walk": {
+          "value": 1.3,
+          "unit": "m/s",
+          "min": 0
+        },
+        "yard.brow": {
+          "value": 0.9,
+          "unit": "m/s",
+          "min": 0
+        },
+        "yard.ladder": {
+          "value": 0.7,
+          "unit": "m/s",
+          "min": 0
+        },
+        "yard.carry": {
+          "value": 1.05,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Walking with a load"
+        },
+        "yard.reach": {
+          "value": 220,
+          "unit": "m",
+          "min": 0,
+          "note": "A ship at anchor this near the quay is served by the yard's launch"
+        },
+        "yard.anchorage": {
+          "value": 70,
+          "unit": "m",
+          "min": 0,
+          "note": "m off the berth: where a ship alongside is warped to before she lets go and makes sail (room to swing)"
+        },
+        "yard.settle": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "note": "s a damaged ship lies still before she is taken in hand"
+        },
+        "yard.line": {
+          "value": 3.4,
+          "unit": "s",
+          "min": 0,
+          "note": "s a line of the captain's talk with the master takes"
+        },
+        "yard.hole": {
+          "value": 26,
+          "unit": "s",
+          "min": 0,
+          "note": "s to plug and plank a shot hole (two men on the stage)"
+        },
+        "yard.pump": {
+          "value": 0.5,
+          "unit": "m³/s",
+          "min": 0,
+          "note": "m³/s the pumps take out, four men at them (more when she is deep: the yard's pumps too)"
+        },
+        "yard.rig": {
+          "value": 16,
+          "unit": "s",
+          "min": 0,
+          "note": "The sheers raised"
+        },
+        "yard.sway": {
+          "value": 70,
+          "unit": "s",
+          "min": 0,
+          "note": "A new mast swayed up and stepped"
+        },
+        "yard.fish": {
+          "value": 22,
+          "unit": "s",
+          "min": 0,
+          "note": "A struck mast fished"
+        },
+        "yard.sails": {
+          "value": 110,
+          "unit": "s",
+          "min": 0,
+          "note": "s for a new suit of sails, three men"
+        },
+        "yard.splice": {
+          "value": 4.5,
+          "unit": "s",
+          "min": 0,
+          "note": "s a parted line, a man"
+        },
+        "yard.plank": {
+          "value": 12,
+          "min": 0,
+          "note": "Voxels of her planking put back at least, a shot hole's work (the rest shared out over the holes)"
+        },
+        "yard.caulk": {
+          "value": 0.0045,
+          "min": 0,
+          "note": "of her hull's soundness a man a second"
+        },
+        "yard.boat": {
+          "value": 1.7,
+          "unit": "m/s",
+          "min": 0,
+          "note": "The yard's launch"
+        },
+        "yard.boatWait": {
+          "value": 5,
+          "unit": "s",
+          "min": 0
+        },
+        "yard.boatSeats": {
+          "value": 8,
+          "min": 0
+        }
+      },
       "layout": {
         "points": {
           "headLine": {"type":"hawser","at":[19.6,5.7,-3.5],"note":"the head line made fast on her bow (starboard), out to a bollard ahead (the quay file’s mooring points name it: buildings/docks/quay)"},

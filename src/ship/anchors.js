@@ -1,4 +1,5 @@
 import { elasticCatenary } from '../sim/lines.js';
+import { tuned } from '../rig/rigTuning.js';
 /**
  * The frigate's ground tackle (src/ship/frigateLayout.js anchors, capstan): two bower anchors of
  * 2.4 t at the catheads, their hemp cables (17 cm, 219 m) in through the hawse holes, round the
@@ -24,18 +25,8 @@ import { elasticCatenary } from '../sim/lines.js';
  *    catted (stowed).
  */
 
-export const ANCHOR = {
-  wSub: 60, // N/m: the wet hemp cable's weight in the water
-  EA: 2.5e7, // N: its stiffness
-  holdOnBottom: 2,
-  holdDug: 8,
-  digIn: 3, // m of dragging to bed it in
-  drag: 1.25, // Cd·A (m²) of the anchor falling through water
-  payRate: 1.2, // m/s: veering cable at the bitts (letting it run to the scope asked)
-  pawlTeeth: 8, // clicks a turn
-  breakOut: 1.6, // the anchor's weight times this lifts it out of the bottom
-  damp: 8e5, // N·s/m: the taut cable's damping
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'anchor.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const ANCHOR = tuned('frigate#frigate', {}, { group: 'anchor' });
 const GRAV = 9.81;
 const RHO = 1025;
 

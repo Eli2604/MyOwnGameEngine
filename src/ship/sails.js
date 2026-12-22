@@ -45,30 +45,12 @@
  */
 
 import { makeCloth, setPin, stepNet, part, cellWhole, clothHit, roundThroughLines, sweepCut, seamCloth, clothHeld, CLOTHS } from '../sim/lines.js';
+import { tuned } from '../rig/rigTuning.js';
 
 export const RHO_AIR = 1.2;
 
-export const SAIL = {
-  n: 8, // nodes along each edge of the cloth
-  canvas: 2.0, // kg/m²: flax canvas (~0.65) with its bolt ropes, reef bands and the air it carries along
-  cnMax: { square: 1.3, triangle: 1.45, gaff: 1.45 },
-  alpha0: 0.2, // rad: how fast Cn rises with the angle of attack (Cn = cnMax·(1 − e^(−α/α0)))
-  ct: 0.025, // skin friction along the wind
-  luff: 0.13, // rad (~7.5°): under this the sail does not fill, it shakes
-  flutter: 0.45, // the shaking's force at a luffing panel (× its dynamic pressure)
-  press: 0.4, // the share of the wind's pressure the cloth's shape is worked out under (the force on the ship is the flat panel's, all of it)
-  netDamp: 1.2, // the net's damping (1/s: sim/lines.js net.damp)
-  fullness: [0.03, 0.025], // the cloth cut fuller than its edges (across, down): its belly
-  sub: 1 / 30, // s: the cloth's step (the solver's small steps within it: the tier's hangCloth.sub)
-  sewn: 1.2, // a sail's cloth over the bare canvas's strength (sim/lines.js CLOTHS.sailcloth): its seams' doubled cloths, tablings and linings
-  boltRope: 4, // its edges over its cloth: the bolt ropes sewn round it
-  rags: 0.7,// the share of its threads gone at which a sail is all torn (s.torn 1)
-  band: 2, // a reef band over its cloth (a doubled strip across it: a tear stops there; sim/lines.js seamCloth)
-  seams: 1.4, // what a tear's tip takes to cross its cloths (a seam every ~0.6 m in its way) over running along one
-  flogs: 0.25, // what a piece of it no longer held between its head and its clews draws, flogging (s.rent)
-  burnWeak: 0.8, // burning: its canvas that much weaker (net.weak × s.burn)
-  braceMax: 0.61, // rad (35°): the yards braced up sharp, as far as the shrouds and stays let them
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'sail.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const SAIL = tuned('frigate#frigate', {}, { group: 'sail' });
 
 const N = SAIL.n;
 const NN = N * N;

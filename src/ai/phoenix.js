@@ -2,6 +2,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { senses } from './perception.js';
 import { impact, groundMaterial } from '../sim/impact.js';
 import { simRandom } from '../sim/rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A phoenix: a bird of fire, locked in a dungeon cell in the catacombs
@@ -31,21 +32,18 @@ import { simRandom } from '../sim/rng.js';
  * and sets what the renderer draws: `f.pos` (the body), `f.yaw`, `f.pitch`,
  * `f.bank`, `f.wing` (0 folded .. 1 spread), `f.flap` (wingbeat phase), `f.look`.
  */
-const FLY_HEIGHT = 1.45; // body above the floor in flight
-const PERCH_HEIGHT = 0.32; // body above what it stands on
-const SPEED = 3.4; // m/s, faster than you hurry (2.2)
-const KEEP = 2.0; // how far behind you it stays
-const ASH_TIME = 9; // seconds as ash before it is born again
-const REBIRTH_TIME = 2.2; // seconds the rebirth takes
-const MAX_HEALTH = 100;
+/**
+ * Its numbers (its flight and perch heights, its speed, how far behind it keeps, its ash and rebirth times, its health):
+ * its rig file's tuning 'ai.*' (public/examples/rigs/phoenix.rig.json; PLAN3 HH, FEAT-206 WP-4), live: the Rig
+ * workbench's Tuning edits it in place. Also the rig stage's (rig/phoenixStage.js).
+ */
+export const PHOENIX = tuned('phoenix#phoenix', {}, { group: 'ai' });
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const dist2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const approach = (v, target, rate, dt) => v + (target - v) * Math.min(1, rate * dt);
 
-/** Its numbers (for the rig stage, rig/phoenixStage.js). */
-export const PHOENIX = { FLY_HEIGHT, PERCH_HEIGHT, SPEED, KEEP, ASH_TIME, REBIRTH_TIME, MAX_HEALTH };
 
 /**
  * Its hit zones: capsules (a segment with a radius, m) on its body, posed with it (see
@@ -77,7 +75,7 @@ export function phoenixToWorld(f, v) {
 
 /** Its size: `size` (the rig's slider) and, born again, growing out of the flames. */
 function phoenixScale(f) {
-  const grow = f.state === 'reborn' ? Math.min(1, 0.15 + (f.t / REBIRTH_TIME) * 0.85) : 1;
+  const grow = f.state === 'reborn' ? Math.min(1, 0.15 + (f.t / PHOENIX.REBIRTH_TIME) * 0.85) : 1;
   return (f.size ?? 1) * grow;
 }
 
@@ -138,7 +136,7 @@ export function initPhoenix(f, w) {
   if (f.init) return;
   f.init = true;
   f.state = 'caged';
-  f.health = MAX_HEALTH;
+  f.health = PHOENIX.MAX_HEALTH;
   f.pos = f.p.slice();
   f.perch = f.p.slice();
   f.vel = [0, 0, 0];
@@ -245,7 +243,7 @@ export class PhoenixAI {
     f.before = f.state === 'caged' ? 'caged' : 'follow';
     f.state = 'ashes';
     f.t = 0;
-    const g = this.floorAt([f.pos[0], f.pos[1] + 0.1, f.pos[2]]) ?? f.pos[1] - PERCH_HEIGHT;
+    const g = this.floorAt([f.pos[0], f.pos[1] + 0.1, f.pos[2]]) ?? f.pos[1] - PHOENIX.PERCH_HEIGHT;
     f.ash = [f.pos[0], g, f.pos[2]];
     f.burst = f.pos.slice();
     this.sim.addTorch([f.pos[0], f.pos[1], f.pos[2]], 80000, 2.5, 0.35);
@@ -357,27 +355,27 @@ export class PhoenixAI {
     const floor = this.floorAt([f.pos[0], f.pos[1] + 0.2, f.pos[2]]) ?? 0;
     if (!pl) {
       // nobody to follow: settle on the floor and wait
-      this.flyTo(f, w, dt, [f.pos[0], floor + PERCH_HEIGHT, f.pos[2]], 1.2, true);
+      this.flyTo(f, w, dt, [f.pos[0], floor + PHOENIX.PERCH_HEIGHT, f.pos[2]], 1.2, true);
       return;
     }
     const d = dist2(f.pos, pl.p);
     f.look = pl.head.slice();
     f.repath -= dt;
-    if (d > KEEP + 0.6 && (f.repath <= 0 || !f.route?.length)) {
+    if (d > PHOENIX.KEEP + 0.6 && (f.repath <= 0 || !f.route?.length)) {
       f.repath = 0.6;
       f.route = this.route([f.pos[0], floor, f.pos[2]], pl.p);
       if (f.route) f.route.shift(); // where it is now
     }
     let goal = null;
-    if (d > KEEP && f.route?.length) {
+    if (d > PHOENIX.KEEP && f.route?.length) {
       while (f.route.length > 1 && dist2(f.route[0], f.pos) < 0.45) f.route.shift();
       const r = f.route[0];
-      goal = [r[0], r[1] + FLY_HEIGHT, r[2]];
+      goal = [r[0], r[1] + PHOENIX.FLY_HEIGHT, r[2]];
     } else if (d < 1.0) {
       // too close: give you room
       const a = Math.atan2(f.pos[0] - pl.p[0], f.pos[2] - pl.p[2]);
-      goal = [pl.p[0] + Math.sin(a) * 1.3, floor + FLY_HEIGHT, pl.p[2] + Math.cos(a) * 1.3];
-    } else goal = [f.pos[0], floor + FLY_HEIGHT, f.pos[2]]; // hold here, hovering
+      goal = [pl.p[0] + Math.sin(a) * 1.3, floor + PHOENIX.FLY_HEIGHT, pl.p[2] + Math.cos(a) * 1.3];
+    } else goal = [f.pos[0], floor + PHOENIX.FLY_HEIGHT, f.pos[2]]; // hold here, hovering
     // a closed door in the way: it cannot open doors; it waits there and calls
     const ahead = [goal[0] - f.pos[0], 0, goal[2] - f.pos[2]];
     const al = Math.hypot(ahead[0], ahead[2]);
@@ -389,14 +387,14 @@ export class PhoenixAI {
         if (i >= 0 && w.mat[i] && w.doorTag[i]) door = w.doorTag[i] - 1;
       }
     if (door >= 0) {
-      goal = [f.pos[0], floor + FLY_HEIGHT, f.pos[2]];
+      goal = [f.pos[0], floor + PHOENIX.FLY_HEIGHT, f.pos[2]];
       if (f.state !== 'wait') {
         f.state = 'wait';
         w.events.push({ type: 'phoenixWaits', pos: f.pos.slice(), time: w.time, name: 'the phoenix', door: w.doors[door].name });
       }
       if (w.time - f.calledAt > 6) this.call(f);
     } else if (f.state === 'wait') f.state = 'follow';
-    this.flyTo(f, w, dt, goal, SPEED * (d > 8 ? 1.2 : 1));
+    this.flyTo(f, w, dt, goal, PHOENIX.SPEED * (d > 8 ? 1.2 : 1));
   }
 
   /** Up the stairs and out into the sky. */
@@ -416,11 +414,11 @@ export class PhoenixAI {
     f.vel = [0, 0, 0];
     f.wing = 0;
     f.flapRate = 0;
-    if (f.t > ASH_TIME) {
+    if (f.t > PHOENIX.ASH_TIME) {
       f.state = 'reborn';
       f.t = 0;
-      f.pos = [f.ash[0], f.ash[1] + PERCH_HEIGHT, f.ash[2]];
-      this.sim.addTorch([f.ash[0], f.ash[1] + 0.3, f.ash[2]], 40000, REBIRTH_TIME, 0.3);
+      f.pos = [f.ash[0], f.ash[1] + PHOENIX.PERCH_HEIGHT, f.ash[2]];
+      this.sim.addTorch([f.ash[0], f.ash[1] + 0.3, f.ash[2]], 40000, PHOENIX.REBIRTH_TIME, 0.3);
       w.events.push({ type: 'phoenixReborn', pos: f.pos.slice(), time: w.time, name: 'the phoenix' });
     }
   }
@@ -429,9 +427,9 @@ export class PhoenixAI {
     // it rises from the ash, wings opening, beating
     f.wing = approach(f.wing, 1, 2, dt);
     f.flapRate = 3;
-    f.pos[1] = approach(f.pos[1], f.ash[1] + (f.before === 'caged' ? PERCH_HEIGHT + 0.25 : FLY_HEIGHT), 1.5, dt);
-    if (f.t > REBIRTH_TIME) {
-      f.health = MAX_HEALTH;
+    f.pos[1] = approach(f.pos[1], f.ash[1] + (f.before === 'caged' ? PHOENIX.PERCH_HEIGHT + 0.25 : PHOENIX.FLY_HEIGHT), 1.5, dt);
+    if (f.t > PHOENIX.REBIRTH_TIME) {
+      f.health = PHOENIX.MAX_HEALTH;
       f.t = 0;
       if (f.before === 'caged' && !this.gateOpen(f)) {
         f.state = 'caged';

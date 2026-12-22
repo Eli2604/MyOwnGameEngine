@@ -3,6 +3,7 @@ import { railY, KEEL_Y, DECK_Y } from './frigateLayout.js';
 import { makeHold, holdWater, stepFlood, restOnBed } from '../sim/buoyancy.js';
 import { shotThroughLines, dropMast } from './shipParts.js';
 import { shotThroughSails, tearSail } from './sails.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * What round shot does to a ship (src/ship/battle.js; the shot: src/ship/guns.js, its strike on a
@@ -29,17 +30,8 @@ import { shotThroughSails, tearSail } from './sails.js';
  *   rigStruck(sim, F, a, b)            a shot's way a → b (her frame) through her rig
  *   stepDamage(sim, F, dt)             the sea coming in, the pumps, the water's weight
  */
-export const DAMAGE = {
-  sinkE: 25 * 2.0e5, // J of strikes that batter her hull to nothing
-  hole: 0.014, // m²: an 18-pounder's hole
-  wash: 0.6, // m over the waterline: still washed by the sea as she rolls
-  Cd: 0.6,
-  pump: 0.03, // m³/s: her chain pumps, manned
-  founder: 520, // m³ of water aboard: she goes down
-  splinter: 3.5, // m: the splinters' reach inboard
-  mastHits: 3,
-  sternX: -20.2, // m: a strike aft of this, low, finds her rudder
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'damage.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const DAMAGE = tuned('frigate#frigate', {}, { group: 'damage' });
 const G = 9.81;
 const MASTS = { fore: 15.5, main: 1, mizzen: -14 };
 

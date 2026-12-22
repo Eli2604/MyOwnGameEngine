@@ -16,6 +16,7 @@ import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.j
 import { simRandom } from '../sim/rng.js';
 import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
 import { beastFoot, pressFoot, stampBody } from '../sim/groundMarks.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A dragon: a big predator on the island, built on real animals.
@@ -76,15 +77,8 @@ const SEE_THROUGH = new Set(['grass', 'leaves', 'needles', 'twigs', 'glass']);
 const TREE = new Set(['oak', 'willow', 'pine', 'bark', 'deadWood', 'twigs', 'leaves', 'needles']); // it goes round trees, it does not climb them
 
 /** Body plan in metres at 9 m nose to tail. */
-export const PLAN = {
-  head: 1.25,
-  neck: 1.6,
-  trunk: 2.6, // shoulders to hips
-  tail: 3.6,
-  clear: 0.95, // chest above the ground, standing
-  ds: 0.2, // spacing of the spine points
-  span: 13, // wingspan
-};
+// its numbers: public/examples/rigs/dragon.rig.json, rig dragon's tuning 'plan.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const PLAN = tuned('dragon#dragon', {}, { group: 'plan' });
 
 // half width, half height of the body along the spine (m at 9 m; s from the back of the head)
 const KNOTS = [
@@ -557,7 +551,8 @@ const blowOf = (type) => BLOWS[type];
  * air it falls, flapping the good wing and spinning towards the bad one, and crashes.
  * Lying still the wings mend (`heal` a second).
  */
-export const WING = { hp: 160, hurt: 0.5, useless: 1, heal: 0.25 };
+// its numbers: public/examples/rigs/dragon.rig.json, rig dragon's tuning 'wing.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const WING = tuned('dragon#dragon', {}, { group: 'wing' });
 
 /** How badly its worse wing is hurt (0 whole, 1 useless), and which one: [w, 'wingL' | 'wingR']. */
 export function wingDamage(d) {

@@ -8,6 +8,133 @@
       "label": "Kraken",
       "object": "creatures/fantasy/kraken",
       "driver": "sim/kraken.js, render/kraken.js",
+      "tuning": {
+        "depth": {
+          "value": 60,
+          "unit": "m",
+          "min": 0,
+          "note": "m under the sea: where it lurks"
+        },
+        "speed": {
+          "value": 12,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its best pace (it overhauls a frigate)"
+        },
+        "cruise": {
+          "value": 2,
+          "min": 0,
+          "note": "Roaming"
+        },
+        "riseSpeed": {
+          "value": 5,
+          "min": 0
+        },
+        "accel": {
+          "value": 2.6,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "Its thrust on its mass (jet and arms)"
+        },
+        "sink": {
+          "value": 4.2,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "What it bears down with, a ship in its arms"
+        },
+        "dt": {
+          "value": 0.03333333333333333,
+          "unit": "s",
+          "min": 0,
+          "note": "Its step at most (the simulation's is cut up) (1 / 30)"
+        },
+        "added": {
+          "value": 1,
+          "min": 0,
+          "note": "The water moved with it"
+        },
+        "reach": {
+          "value": 11,
+          "unit": "m/s",
+          "min": 0,
+          "note": "An arm laid along its path (slower where it has to get round her)"
+        },
+        "crushTime": {
+          "value": 20,
+          "unit": "s",
+          "min": 0,
+          "note": "s of squeezing before it drags her down"
+        },
+        "reel": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0,
+          "note": "An arm shortening"
+        },
+        "dragSpeed": {
+          "value": 3,
+          "unit": "m/s",
+          "min": 0,
+          "note": "m/s down"
+        },
+        "under": {
+          "value": 6,
+          "unit": "m",
+          "min": 0,
+          "note": "Her rail this far under the sea: 'draggedUnder'"
+        },
+        "letGo": {
+          "value": 45,
+          "unit": "m",
+          "min": 0,
+          "note": "Her rail this far under: let go (sooner when she lies on the bottom: F.wreck)"
+        },
+        "sight": {
+          "value": 1200,
+          "unit": "m",
+          "min": 0,
+          "note": "A lookout sees it on the surface this far in clear weather (src/ship/battle.js)"
+        },
+        "flee": {
+          "value": 0.35,
+          "min": 0,
+          "note": "Its health under this: it lets go and goes down"
+        },
+        "shotE": {
+          "value": 6000000,
+          "unit": "J",
+          "min": 0,
+          "note": "J of round shot through it that would kill it (a 18-pounder at 400 m/s: 0.65 MJ)"
+        },
+        "snatchEvery": {
+          "value": 9,
+          "unit": "s",
+          "min": 0,
+          "note": "s between its arms reaching for a man"
+        },
+        "snatchMax": {
+          "value": 3,
+          "min": 0,
+          "note": "Men taken an attack"
+        },
+        "snatchReach": {
+          "value": 0.8,
+          "min": 0,
+          "note": "× an arm's length: how far from its socket a man may be"
+        },
+        "belly": {
+          "value": 0.24,
+          "unit": "× size",
+          "min": 0,
+          "note": "Its belly over the bottom (its body's centre no lower)"
+        },
+        "ink": {
+          "value": 28,
+          "unit": "s",
+          "min": 0,
+          "note": "s an ink cloud lasts"
+        }
+      },
       "frame": [-30,0,0,0,0,17.207293,24.574561,0,0,24.574561,-17.207293,0,0.6667,5.851855,-1.2411,1],
       "parts": {
         "body": ["Head","Mantle","Underside"],
