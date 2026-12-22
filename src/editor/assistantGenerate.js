@@ -132,15 +132,19 @@ export const generateMethods = {
     const r = await saveToProject(P.store, id);
     return { summary: `${r.item.name}: saved to the project (public/library/objects/${r.item.id}/, ${r.written.length} files); every editor of the project loads it.`, written: r.written, id: r.item.id };
   },
-  /** rig: 'fit' (a four-legged skeleton) | 'none'; wind: how its leaves are found | 'none'; parts { name: trunk | leaves | none }. */
+  /** rig: 'fit' (a four-legged skeleton) | 'person' (the operator's bones, the Rig's clips on it: objects/humanFit.js) | 'none'; wind: how its leaves are found | 'none'; parts { name: trunk | leaves | none }. */
   async objectMotion(a = {}) {
     const { P, id } = await libraryObject(this, a.object);
     const M = await import('../objects/motionEdit.js');
     const rigging = a.rig ?? (a.forward || a.height || a.like ? 'fit' : null);
     const winding = a.wind ?? (a.parts || a.kind || a.strength != null ? 'keep' : null);
-    if (!rigging && !winding) throw new Error('rig: "fit" (a four-legged animal), or wind: how its leaves are found ("colour", "height", "parts"; "none": still).');
+    if (!rigging && !winding) throw new Error('rig: "fit" (a four-legged animal), "person", or wind: how its leaves are found ("colour", "height", "parts"; "none": still).');
     const out = { id, summary: '' };
     if (rigging === 'none') out.summary = `${(await M.unrigObject(P.store, id)).name}: its rig taken off.`;
+    else if (rigging === 'person') {
+      const r = await M.rigObject(P.store, id, { kind: 'human', forward: a.forward, height: a.height });
+      Object.assign(out, { summary: r.summary, rig: { kind: 'human', forward: r.rig.forward, height: r.rig.height, from: r.rig.from }, share: r.share });
+    }
     else if (rigging) {
       const r = await M.rigObject(P.store, id, { forward: a.forward, like: a.like, height: a.height });
       Object.assign(out, { summary: r.summary, rig: { forward: r.rig.forward, height: r.rig.height, length: r.rig.length, shoulder: r.rig.shoulder, like: r.rig.like }, share: r.share });

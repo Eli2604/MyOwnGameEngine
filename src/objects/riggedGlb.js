@@ -133,6 +133,8 @@ async function entryFramePos(E, mesh, crease) {
 export async function writeRiggedGlb(E, mesh, o = {}) {
   const rig = normalizeRig(E?.rig);
   if (!rig) throw new Error(`${E?.name ?? 'It'} is not rigged (📦 Objects › Physics: rig it first).`);
+  // (a person's clips are the operator's, retargeted live: render/fittedPerson.js; not baked into a file yet, FEAT-166)
+  if (rig.kind === 'human') throw new Error(`${E.name}: a person's rigged .glb is not written yet; export it as a plain .glb (its rig stays on its entry).`);
   const fps = o.fps ?? RIGGED_FPS;
   const crease = o.crease ?? CREASE_DEFAULT;
   // (in its bones' frame: its head along +z, as glTF's front is)

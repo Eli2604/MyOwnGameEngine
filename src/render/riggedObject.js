@@ -25,6 +25,7 @@ import { rigsOfObject } from '../rig/rigFiles.js';
 import { skinOf } from '../rig/skinWeights.js';
 import { mappedSkin } from '../objects/mappedSkin.js';
 import { mappedSkeleton, boneSway, swayParams, stepSway, mappedWind, motionPartOfRigPart } from '../objects/motionMap.js';
+import { buildFittedPerson, posePerson } from './fittedPerson.js';
 
 const IDENTITY = new THREE.Matrix4();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -42,12 +43,14 @@ export function skeletonRigFor(E) {
 /** Is this entry's rig one this module builds (an octopus, pivots, its own skeleton)? */
 export const riggedKind = (E) => {
   const r = normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
-  if (r && (r.kind === 'octopus' || r.kind === 'pivots')) return r.kind;
+  if (r && (r.kind === 'octopus' || r.kind === 'pivots' || r.kind === 'human')) return r.kind;
   return skeletonRigFor(E) ? 'skeleton' : null;
 };
 
 export function buildRiggedFigure(E, o = {}) {
   let rig = o.rig ? normalizeRig(o.rig) : normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
+  // (a person's: render/fittedPerson.js, the Rig's clips on it; its own size, not fitted to the stage)
+  if (rig?.kind === 'human') return buildFittedPerson({ ...E, rig }, { size: o.size ?? 1, placed: o.placed });
   if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots' && rig.kind !== 'skeleton')) rig = skeletonRigFor(E) ?? rig;
   if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots' && rig.kind !== 'skeleton')) throw new Error(`${E?.name ?? 'It'} is not rigged as an octopus, on pivots or by a skeleton of its own`);
   const big = Math.max(rig.length, rig.height, rig.width ?? 0);
@@ -170,6 +173,7 @@ const turn = (ob, axis, a) => ob.quaternion.premultiply(_q.setFromAxisAngle(axis
  * rig/beastClips.js bakeClip). Its root's lift (swimming) in its parent's units.
  */
 export function poseRigged(F, anim, t = 0) {
+  if (F.rigKind === 'human') return posePerson(F, anim, t);
   const clips = F.rigKind === 'skeleton' ? F.rig.clips : RIG_CLIPS[F.rigKind] ?? {};
   const C = clips[anim] ?? clips.stand ?? { len: 2 };
   for (const ob of Object.values(F.b)) {

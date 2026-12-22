@@ -101,6 +101,8 @@ export function rigTargetForEntry(E) {
     const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
     return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
   }
+  // (a person from a picture, FEAT-166: its own mesh on the operator's bones, the Rig's clips on it: render/fittedPerson.js)
+  if (r?.kind === 'human' && r.bones) return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'human', like: 'person', rev: E.rev ?? 0, bones: 18, chains: 0 } } };
   // (a mapped object, FEAT-169: a plant, soft, cloth, or one its rig file names: on a stand-in of its own, its parts' forces in the weather)
   if (r?.kind !== 'quadruped') {
     const file = !r && E?.id ? rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) : null;
@@ -134,6 +136,7 @@ export function rigListLabel(E) {
   const r = E?.rig;
   if (r?.kind !== 'octopus' && r?.kind !== 'pivots' && r?.kind !== 'quadruped' && !(!r && mappedInRig(E)) && skeletonOf(E)) return `rigged by its own skeleton (${skeletonOf(E).skeleton.bones.length} bones)`;
   if (r?.kind === 'octopus') return 'rigged as an octopus';
+  if (r?.kind === 'human') return 'rigged as a person';
   if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
   // (a mapped object, FEAT-169)
   if (!r) {
