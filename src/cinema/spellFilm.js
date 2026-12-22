@@ -6,15 +6,18 @@
  * toss), time to watch it work and end; its camera over his shoulder at the target and on it, the
  * sky for the weather. Then the end: the hall is yours to walk.
  *
- * The film is data (beats, cues, shots; its code is the hooks below, by name), as the editor's film
- * pane shows and edits it (scene.film); a film saved with the scene keeps its beats, and a node of
- * the tree with no beat in it gets its own (spellFilm(saved)).
+ * The film is data (beats, cues, shots), as the editor's film pane shows and edits it (scene.film); a
+ * film saved with the scene keeps its beats, and a node of the tree with no beat in it gets its own
+ * (spellFilm(saved)). It names no hook (FEAT-205, PLAN3 HE): what the hall does is the generic script
+ * action { act: 'spell', op, spell?, then?, at?, yaw? } registered here (filmScript.js registerFilmActions),
+ * op one of SPELL_OPS: reset (the hall put back), prep (what a rule needs set up), cast, then (its second
+ * act: a throw, a toss, a pass-through act), handOver (the game begins at at: [x, z] on the hall's floor).
  *
  *   spellFilm(saved?)   the film's data
- *   SPELL_HOOKS         reset, prep, cast, then, handOver
+ *   SPELL_OPS           reset, prep, cast, then, handOver
  *   spellScript(film)   the film hydrated for the director (cinema/filmDirector.js, cinema/spellActions.js)
  */
-import { hydrateFilm } from './filmScript.js';
+import { hydrateFilm, registerFilmActions } from './filmScript.js';
 import { reset, castNow, throwHeld, toss, at, shootFrom, throwStone } from './spellActions.js';
 import { HALL, magicNodes, ruleOf, TARGETS } from './spellRules.js';
 
@@ -98,7 +101,10 @@ function shotsOf(R) {
   ];
 }
 
-const hook = (name, args = {}) => ({ act: 'hook', name, ...args });
+/** A generic action of the hall (SPELL_OPS, by op). */
+const hook = (op, args = {}) => ({ act: 'spell', op, ...args });
+/** Where the game begins at the film's end: the hall's floor, south of the mark, facing into the hall. */
+const HAND_OVER = () => [{ act: 'spell', op: 'handOver', at: [HALL.mark[0], 24], yaw: Math.PI }];
 /** How the director plays it (cinema/filmDirector.js; headless, cinema/filmStage.js runFilm): its seed, the world stepped at its own dt within each step, the hall built before a jump, the cast left to the zones of magic. */
 const DIRECTOR = { seed: 2412, substep: true, build: true, magic: true };
 
@@ -144,7 +150,7 @@ export function spellFilm(saved = null) {
   const nodes = magicNodes();
   const n = nodes.length;
   const fresh = [introBeat(n), ...nodes.map((N, k) => spellBeat(N, k + 1, n)), endBeat(n)];
-  if (!saved?.beats?.length) return { hooks: 'spellHall', handOver: { hook: 'handOver' }, director: DIRECTOR, beats: fresh };
+  if (!saved?.beats?.length) return { hooks: 'spellHall', handOver: HAND_OVER(), director: DIRECTOR, beats: fresh };
   const ids = new Set(nodes.map((N) => `spell:${N.id}`));
   const beats = saved.beats.filter((B) => !String(B.id).startsWith('spell:') || ids.has(B.id));
   const have = new Set(beats.map((B) => B.id));
@@ -153,7 +159,15 @@ export function spellFilm(saved = null) {
   beats.splice(end < 0 ? beats.length : end, 0, ...missing.filter((B) => B.id !== 'intro' && B.id !== 'end'));
   if (!have.has('intro')) beats.unshift(missing.find((B) => B.id === 'intro'));
   if (!have.has('end')) beats.push(missing.find((B) => B.id === 'end'));
-  return { hooks: 'spellHall', handOver: { hook: 'handOver' }, director: DIRECTOR, ...saved, beats };
+  // (a film saved before its hooks became actions: its hand-over the action's)
+  const handOver = !saved.handOver || saved.handOver.hook ? HAND_OVER() : saved.handOver;
+  return { hooks: 'spellHall', director: DIRECTOR, ...saved, handOver, beats: beats.map(unhook) };
+}
+
+/** A beat saved while the hall's acts were hooks ({ act: 'hook', name }): its actions the generic ones. */
+function unhook(B) {
+  const fix = (v) => (Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? (v.act === 'hook' && SPELL_OPS[v.name] ? (({ act, name, ...a }) => ({ act: 'spell', op: name, ...a }))(v) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)]))) : v);
+  return fix(B);
 }
 
 // ---------------------------------------------------------------- the film's code (by name)
@@ -206,7 +220,7 @@ export const PASS_ACTS = {
   },
 };
 
-export const SPELL_HOOKS = {
+export const SPELL_OPS = {
   reset(I, a = {}) {
     reset(I, a.spell ?? null);
   },
@@ -224,13 +238,13 @@ export const SPELL_HOOKS = {
     else if (then === 'toss') toss(I);
     else PASS_ACTS[then]?.(I, R);
   },
-  handOver(I) {
-    const s = HALL.mark;
-    I.stage.handOver?.({ p: at(I, [s[0], 24]), yaw: Math.PI });
+  handOver(I, a = {}) {
+    I.stage.handOver?.({ p: at(I, a.at ?? [HALL.mark[0], 24]), yaw: a.yaw ?? Math.PI });
   },
 };
+registerFilmActions({ spell: (I, a) => SPELL_OPS[a.op]?.(I, a) });
 
 /** The film hydrated for the director (a saved film: its beats kept, the tree's new nodes added). */
 export function spellScript(film = null) {
-  return hydrateFilm(spellFilm(film), SPELL_HOOKS);
+  return hydrateFilm(spellFilm(film));
 }
