@@ -12345,3 +12345,58 @@ Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done,
 - src/objects/headFace.js: pure head-face module (head piece detection, simple jaw/lids/eyes rig from the piece shape, normalize/store/resolve, viseme re-exports from operator/faceAnim.js).
 - src/objects/panel.js: Head section (make face, expression, speech line, lip-sync track).
 - src/models/modelLibrary.js: headFace kept on the entry.
+
+## Phase HO — The motion map in the Rig (`motionMap`)
+
+Branch `motionMap`; P1 items of the [features plan](features-plan.md): FEAT-165 (the motion map) done, FEAT-169 (a mapped
+object in the Rig) in progress, and FEAT-181's acceptance test walked again through them.
+
+- **The parts' forces (FEAT-165)** (objects/motionMap.js, pure): each mapped part sways as a damped spring pushed by the
+  wind's drag (`swayParams`, `stepSway`, `gustAt`): its phys's wind response (none, bend, flutter), stiffness (its
+  natural frequency 0.35–2.75 Hz, slower by the fourth root of its mass, and how far it gives: 1 − 0.85 × stiffness),
+  damping (its damping ratio 0.15–0.9) and mass (`kg`, else `ROLE_MASS`: a trunk 120 kg, a frond 2); its bend
+  maxBend (0.3 rad, a flutter 0.35) × give × (v / 25 m/s)² (at most 1.3 of it in a gust), gusts on top, a flutter over a fluttering part, a push (a hit) on its bend's speed.
+- **A rig file read into the map** (`motionFromRig`, `motionPartOfRigPart`): `motion.rigFile` ('file#rig', kept by
+  `normalizeMotion`), its parts mapped by their use (bend: a trunk or a mast; flutter: leaves; hang: fruit; cloth: a
+  sail; line; a pivot by its name), the model a plant when what bends carries leaves. The Objects editor's **Save rig
+  file** does it (FEAT-181's last step now maps the object). `setMotionPartPhys` (one part's forces by name),
+  `autoMotion` (auto-suggest first: names, a plant's rules, the rig file). Physics › **Motion map** in 📦 Objects: its
+  model, ✨ Auto-suggest, its parts and forces listed, its skeleton named, 🦴 Open in the Rig. The undo of the settings
+  now keeps `motion` too (it was left behind: an undone wind came back from the map).
+- **A mapped object in the Rig (FEAT-169)**: `mappedInRig` (a plant, soft, cloth, a person's map, or one a rig file
+  names; not a building, not a fitted rig's, which are listed as before); rig/objects.js `rigTargetForEntry` gives
+  it a stand-in `rigged` of kind `mapped` (its model, its rig file: the first file naming the object when the map
+  names none), listed under Rigged objects as "mapped: plant". render/riggedObject.js `buildMappedFigure`: its rig
+  file's skeleton (the palm's 11 bones, its trunk's IK chain), else `mappedSkeleton` from its shape (a trunk of four
+  and a crown; a top bone); its mesh skinned by objects/mappedSkin.js (a merged plant separated again by its shape as
+  the rig was prepared — trunk vertices on the trunk chain blended across each joint, each frond's on its bone —;
+  else by the nearest bone segment; painted `motion.weights` laid over), `boneSway` (each bone's part and share of
+  its bend), `poseMapped` (each bone turned about the level line across the wind, a frond fluttering about its own
+  axis). Its clips (objects/rigFit.js `RIG_CLIPS.mapped`): still air, in the Rig's weather (rig/weatherPanel.js
+  `rigWeather`, `setRigWeather`: the Weather tab's wind and direction), breeze 5 m/s, strong wind 12, gale 24
+  gusting, a hit. rig/mappedPanel.js on its stand-in: the Rig's wind and direction, each part's response, stiffness,
+  damping and mass, live and kept on its entry's map 0.6 s later (editor/modelStore.js).
+- Tests: test/objectMotionRig.test.js (5: the forces — a gale bends a trunk more than a breeze, a stiffer one less, a
+  heavier one slower, more damping less overshoot, a rigid part stands, a hit comes back; the palm's rig file read
+  into its map and kept by `normalizeEntry`; the Rig's listing, clips and rows, the tank and the frigate on their
+  pivots as before; the palm's 136 796 vertices skinned (each trunk bone and each frond has its own; weights sum to
+  one; painted weights over) in ~0.2–1 s; the palm built with three in node: still in still air, its crown downwind
+  in a gale (+x) and in the Rig's wind (+z), less with a stiffer trunk). objectMotion 8/8, rigStandIn 9/9,
+  rigWorkbench 10/10, groups 12/12, objects 13/13, motionViz 3/3; rigPrep 6/7 and objectsPanel 4/5 fail as they
+  do on main without these changes (the frigate's .glb textures in node: `self is not defined`; objectsPanel's
+  module test).
+- **FEAT-181's test, through FEAT-165/169**: the palm — Separate plant → a use per piece → Prepare rig → Save rig file
+  (now its motion map: plant, Trunk bends, six fronds flutter, `palm-tree#palmTree`) → listed in the Rig, swaying in
+  a gale and in the Rig's wind, its forces edited there → Make group (Palm grove). The tank and the frigate: their
+  pieces, Prepare rig, Save rig file and Make group as GS has them; in the Rig on their pivots (`rigged:pivots`,
+  steer, guns, brace…), not swayed by the weather.
+- In Edge (headless, SwiftShader): the palm listed in the Rig as "Palm tree (mapped: plant)" beside the Tank and the
+  Frigate on their pivots; its section with Trunk and six fronds; still in still air, bent downwind in a gale, towards
+  +z in the Rig's 24 m/s wind; the trunk made stiffer there and kept on its entry; the tank opened after it; no page
+  errors. Seen: where a frond's sector cut runs across a frond, a few triangles stretch between two bones.
+
+**Left**: the weather on a fitted animal or a rig on pivots (a camel walking into a gale; the frigate's sails and
+flags, her cords on the cloth and rope solvers in the Rig); rain on a mapped object; soft and cloth models sway on a
+top bone in the Rig, not on sim/softBodies.js or sim/hangingCloth.js; a joint of a rig file dragged in the Rig is the
+Skeleton & IK's (rig file), not written back to `motion.rig`; a merged plant other than a palm is skinned by its
+shape the palm's way (its fronds sectors round the trunk's top).

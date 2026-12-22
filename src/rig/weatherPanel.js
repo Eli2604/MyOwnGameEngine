@@ -41,6 +41,19 @@ const GROUNDS = ['none', 'mud', 'sand', 'dust', 'snow', 'blood'];
 const KEEP = { rain: 0, wind: 0, windDir: 0, snow: 0, T: 15, RH: 0.6, sun: 0.6, ground: 'none', amount: 0.5, water: 0, act: 'idle', speed: 10, run: true };
 
 
+/**
+ * The Rig's weather as it is set (FEAT-169: what a mapped object on the stage sways in, render/riggedObject.js
+ * poseMapped): { speed (m/s), dir (rad, towards: 0 +x, π/2 +z), gust, rain }. setRigWeather(k, v) sets one of it
+ * (wind, windDir in °, rain) from another panel: the tab shows the same.
+ */
+export function rigWeather() {
+  return { speed: KEEP.wind, dir: (KEEP.windDir * Math.PI) / 180, gust: Math.min(1, KEEP.wind / 14) * 0.6, rain: KEEP.rain };
+}
+export function setRigWeather(k, v) {
+  if (k in KEEP && Number.isFinite(+v)) KEEP[k] = +v;
+  return rigWeather();
+}
+
 /** The env and the activity the tab's settings make (sim/bodyWeather.js stepBodyWeather's). */
 export function tabEnv(s, yaw = 0) {
   const rad = (s.windDir * Math.PI) / 180;

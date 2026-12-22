@@ -70,7 +70,8 @@ import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, 
 import { describeRig } from './rigFit.js';
 import { PART_USES, PART_USE_KEYS, useOfPart } from './partPhysics.js';
 import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObject, describePrep, groupOfRig, USE_MAKES } from './rigPrep.js';
-import { keepRigFile, rigFileText, RIG_FILE_EXT } from '../rig/rigFiles.js';
+import { keepRigFile, rigFileText, RIG_FILE_EXT, rigsOfObject } from '../rig/rigFiles.js';
+import { normalizeMotion, MOTION_MODELS, motionFields, autoMotion, motionFromRig, mappedInRig } from './motionMap.js';
 import { loadGroups, saveGroups, putGroup } from '../ai/groups.js';
 
 /** The sections, in the bar's order. */
@@ -317,7 +318,10 @@ export function mountObjectsPanel(root, o = {}) {
     const kept = keepRigFile(name, file);
     o.download?.(`${name}${RIG_FILE_EXT}`, rigFileText(file), 'application/json');
     D.rigFile = name;
-    say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}.`);
+    // (its motion map reads the rig in, FEAT-165: its skeleton by the file, its parts' forces by their use; the Rig lists it, FEAT-169)
+    const rid = Object.keys(file.rigs)[0];
+    if (rid) saveMeta(motionFromRig(D.entry, file.rigs[rid], { ref: `${name}#${rid}` }));
+    say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}; its motion map reads it.`);
     return { name, file };
   }
   function makeRigGroup() {
@@ -1738,13 +1742,13 @@ export function mountObjectsPanel(root, o = {}) {
   /* ---------- an object's settings (its wind, kind, rig, parts' physics) in the same undo as its mesh ---------- */
   const entryUndo = [], entryRedo = [];
   function entrySettings(E) {
-    return E ? JSON.parse(JSON.stringify({ wind: E.wind, kind: E.kind, rig: E.rig, parts: E.parts })) : null;
+    return E ? JSON.parse(JSON.stringify({ wind: E.wind, kind: E.kind, rig: E.rig, parts: E.parts, motion: E.motion })) : null;
   }
   async function putSettings(S) {
     const E = await store.get(D.entry.id);
     if (!E) return;
     const next = { ...E, parts: S.parts ?? E.parts };
-    for (const k of ['wind', 'kind', 'rig']) {
+    for (const k of ['wind', 'kind', 'rig', 'motion']) {
       if (S[k] === undefined) delete next[k];
       else next[k] = S[k];
     }
@@ -2328,6 +2332,7 @@ export function mountObjectsPanel(root, o = {}) {
     } else {
       to.append(mk('p', 'hint', 'Not rigged yet. Use “Prepare for the Rig…” to choose the kind of movement first.'));
     }
+    drawMotionMap(to, E);
     if (kind === 'creature') return;
     // the wind (objects/wind.js: render/statue.js sways it)
     const W = E.wind;
@@ -2340,6 +2345,37 @@ export function mountObjectsPanel(root, o = {}) {
           to.append(field(p.name.replace(/^object \/ /, ''), select([['none', 'still'], ['trunk', 'trunk (bends)'], ['leaves', 'leaves (flutter)']], p.wind ?? 'none', (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, W, { [p.name]: v })), 'objWindPart')));
       to.append(mk('p', 'hint', 'It sways with the world’s wind (Edit world: the weather), its trunk bending by its height, its leaves fluttering: found by their colour (green) in its texture, above a share of its height, or by its parts as marked.'));
     }
+  }
+  /**
+   * The motion map (FEAT-165, objects/motionMap.js): its model, its parts mapped — auto-suggest first (their names,
+   * a plant's rules, its rig file's parts by their use) — and its rig file named; a mapped one opened in the Rig
+   * (FEAT-169: its parts' forces there, in the Rig's weather).
+   */
+  function drawMotionMap(to, E) {
+    const M = normalizeMotion(E);
+    to.append(mk('div', 'sub', 'Motion map: what it physically is, part by part'));
+    const keep = async (what, fields) => {
+      const before = entrySettings(D.entry);
+      await saveMeta(fields);
+      entryUndo.push({ seq: nextUndoSeq(), id: D.entry.id, what, before, after: entrySettings(D.entry) });
+      if (entryUndo.length > 50) entryUndo.shift();
+      entryRedo.length = 0;
+      say(`✓ ${what}`);
+      draw();
+    };
+    to.append(field('Model', select(Object.entries(MOTION_MODELS).map(([k, m]) => [k, m.label]), M?.model ?? 'rigid', (v) => keep(`Its motion: ${MOTION_MODELS[v].label}`, motionFields(D.entry, { model: v })), 'objMotionModel')));
+    const file = rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) ?? null;
+    const row = mk('div', 'row');
+    row.append(btn('✨ Auto-suggest', () => {
+      const r = autoMotion(D.entry, { rig: file?.rig ?? null, ref: file ? `${file.file}#${file.id}` : null });
+      keep(`Mapped: ${r.filled.length ? r.filled.join(', ') : 'nothing new'} by name or rule${file ? `; its rig file ${file.file} read in` : ''}`, r.fields);
+    }, 'Its parts mapped by their names (a trunk, leaves, a wheel), a plant’s by its rules (green: leaves; its top: leaves), and its rig file’s parts by their use (bends, flutters, pivots)', '', 'objMotionAuto'));
+    if (mappedInRig(D.entry, { rigFile: !!file })) row.append(btn('🦴 Open in the Rig', () => o.openRig?.({ entry: E.id, kind: 'rigged' }), 'Its parts’ forces, its skeleton and its clips in the Rig, in the Rig’s weather (a palm in a gale)', '', 'objMotionRig'));
+    to.append(row);
+    const parts = M?.parts ?? [];
+    if (parts.length) to.append(mk('p', 'hint', parts.slice(0, 12).map((p) => `${p.name}: ${p.phys ? `${p.phys.role ?? p.phys.body}, ${p.phys.wind}, stiffness ${p.phys.stiffness}` : '—'}`).join(' · ') + (parts.length > 12 ? ` · … ${parts.length - 12} more` : '')));
+    else to.append(mk('p', 'hint', 'No part mapped yet: Auto-suggest, pick faces in Edit and give them to a part, or set a part’s physics.'));
+    if (M?.rigFile || file) to.append(mk('p', 'hint', `Its skeleton: ${M?.rigFile ?? `${file.file}#${file.id}`} (its rig file; edited in the Rig’s Skeleton & IK).`));
   }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));

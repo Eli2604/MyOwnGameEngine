@@ -132,7 +132,7 @@ function animationGroupsOwn(agent = {}) {
   // (a rigged object of 📦 Objects, no animal: its kind of rig's moves by code, objects/rigFit.js RIG_CLIPS)
   if (agent.kind === 'rigged') {
     const k = agent.rigged?.kind;
-    return [{ group: k === 'octopus' ? 'The octopus' : 'Its moving parts', clips: Object.entries(RIG_CLIPS[k] ?? {}).map(([id, c]) => ({ id, label: c.label, allowed: true, why: '' })) }];
+    return [{ group: k === 'octopus' ? 'The octopus' : k === 'mapped' ? 'Its motion map (in the wind)' : 'Its moving parts', clips: Object.entries(RIG_CLIPS[k] ?? {}).map(([id, c]) => ({ id, label: c.label, allowed: true, why: '' })) }];
   }
   // (a creature drawn by a renderer of its own: its acts, rig/creatureStandIns.js)
   if (agent.kind === 'creature') {

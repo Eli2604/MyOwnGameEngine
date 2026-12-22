@@ -2627,6 +2627,26 @@ drawn mesh is read again).
   of it in 👥 Groups (`groupOfRig`: the new kind **Rigged objects**, its members `{ object, rig: 'file#rig',
   count }`, each placed in its formation's slot as an `imported` object: ai/groups.js `groupVehicles`). The
   example: public/examples/rigs/palm-tree.rig.json (the palm's: 11 bones) and the **Palm grove** group.
+- **The motion map and a mapped object in the Rig** (FEAT-165, FEAT-169; objects/motionMap.js, objects/mappedSkin.js,
+  render/riggedObject.js `buildMappedFigure`, rig/mappedPanel.js). Physics › **Motion map**: its model (rigid, plant,
+  four-legged, a person, a creature, soft, cloth), **✨ Auto-suggest** (its parts mapped by their names, a plant's by
+  its rules — green is leaves, its top band leaves — and its rig file's parts by their use: bends a trunk or a mast,
+  flutters leaves, hangs fruit, a pivot by its name, cloth a sail, a line), its parts listed with their forces, and
+  **🦴 Open in the Rig**. **Save rig file** (above) reads the rig into the map too (`motionFromRig`: `motion.rigFile`
+  = 'file#rig', its parts mapped), so the object is mapped as soon as its rig is saved. Each part's forces are its
+  phys: its wind response (none, bends, flutters), stiffness (its natural frequency, 0.35–2.75 Hz, and how far it
+  gives), damping and mass (kg, else its role's: a trunk 120, a frond 2); `stepSway` runs each part as a damped
+  spring pushed by the wind's drag (its bend ∝ (v / 25 m/s)², gusts on top), a fluttering part fluttering over it.
+  In the Rig an object with a map that no fitted rig plays — a plant, soft, cloth, a person's map, or one a rig file
+  names (`mappedInRig`; not a building) — is listed under *Rigged objects* as "mapped: plant…" beside the octopus
+  and the pivots. Its figure: its rig file's skeleton (the palm's 11 bones), else one made from its shape (a trunk
+  of four bones and a crown; a top bone), its own mesh skinned to it (a merged plant separated by its shape again,
+  as the rig was prepared: its trunk's vertices on the trunk chain blended across each joint, each frond on its
+  bone; the palm's 136 796 vertices in about 0.2 s in node; anything else by its nearest bone segment). Its clips:
+  still air, **In the Rig's weather** (the 🌧 Weather tab's wind and direction: `rigWeather`), a breeze (5 m/s), a
+  strong wind (12), a gale (24, gusting), a hit (a push, then back). Its section: the Rig's wind and its direction,
+  and each part's response, stiffness, damping and mass, changed live and kept on its entry's map a moment later.
+  Its bones in 🦴 Bones, its trunk's IK chain dragged in 🦴 Keys.
 - **Edit** (objects/meshEdit.js, the operations as plain data): vertices, edges, faces (1 / 2 / 3),
   picked by a click (Shift adds), a box, a loop (Alt+click, a double click); the gizmo (G / R / S,
   X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a

@@ -99,7 +99,9 @@ export function normalizeMotion(source = {}) {
   const weights = normalizePaintedWeights(m?.weights);
   const softs = normalizeNetSpecs(m?.softs, 'soft');
   const cloths = normalizeNetSpecs(m?.cloths, 'cloth');
-  if (!model && !want.length && !rig && !wind && !vertices?.length && !weights?.length && !softs?.length && !cloths?.length) return null;
+  // (its rig file, when a prepared rig was read into it: 'file#rig', FEAT-165 ⇄ FEAT-181)
+  const rigFile = typeof m?.rigFile === 'string' && m.rigFile.trim() ? m.rigFile.trim().slice(0, 120) : null;
+  if (!model && !want.length && !rig && !wind && !vertices?.length && !weights?.length && !softs?.length && !cloths?.length && !rigFile) return null;
   return {
     ...(model ? { model } : {}),
     ...(want.length ? { parts: want } : {}),
@@ -109,6 +111,7 @@ export function normalizeMotion(source = {}) {
     ...(weights?.length ? { weights } : {}),
     ...(softs?.length ? { softs } : {}),
     ...(cloths?.length ? { cloths } : {}),
+    ...(rigFile ? { rigFile } : {}),
   };
 }
 
@@ -823,4 +826,227 @@ export function setPartNetSpec(entry, partRef, spec, kind) {
   const list = [...((entry?.motion?.[key] ?? [])), made].filter((s, i, a) => a.findIndex((q) => cleanPartName(q.part) === cleanPartName(s.part)) === i);
   const out = { ...(entry ?? {}), motion: { ...(entry?.motion ?? {}), [key]: normalizeNetSpecs(list, k) ?? undefined } };
   return { entry: out, spec: made };
+}
+
+/* ---------------- the parts' forces: plant dynamics (FEAT-165) ----------------
+ *
+ * Each mapped part sways as a damped spring driven by the wind's drag: its phys (objects/partPhysics.js) gives its
+ * wind response (none, bend, flutter), its stiffness (0–1: its natural frequency and how far it gives), its damping
+ * (0–1) and its mass (kg; else its role's). A gale bends a trunk more than a breeze, a stiffer one less; a heavier
+ * one answers slower; more damping settles it sooner. Leaves flutter on top, by their give. No three.js: the Rig's
+ * mapped figure (render/riggedObject.js) and the tests step it the same way.
+ *
+ *   swayParams(phys) → { response, give, omega, zeta, mass, maxBend }
+ *   stepSway(state, parts, wind, dt, t) → state: { [part]: { x (bend, rad), v, flutter (rad) } }
+ *     parts: [{ name, phys }]; wind: { speed (m/s), gust (0–1), push ({ [part] | '*': impulse, rad/s }) }
+ */
+
+/** A role's mass when the part has none (kg, a few metres' plant or a vehicle's part). */
+export const ROLE_MASS = { trunk: 120, branch: 25, leaves: 2, fruit: 1.5, flowers: 0.3, mast: 400, sail: 30, flag: 2, line: 3, yard: 80, hair: 0.2, mane: 0.5, tail: 2, awning: 6, garment: 1.5 };
+/** The wind (m/s) at which a part gives fully (its maxBend × its give). */
+export const SWAY_FULL_WIND = 25;
+
+/** A part's sway from its phys: its response, give (0–1), natural pulse (rad/s), damping ratio, mass, its largest bend. */
+export function swayParams(phys) {
+  const P = normalizePhys(phys) ?? { wind: 'none', stiffness: 1, damping: 0 };
+  const response = P.wind ?? 'none';
+  const give = response === 'none' ? 0 : 1 - 0.85 * (P.stiffness ?? 1);
+  const mass = P.kg ?? ROLE_MASS[P.role] ?? 10;
+  // (its natural frequency by its stiffness, slower by its mass: a 120 kg trunk about 1 Hz at 0.6, a 2 kg frond about 0.8 Hz)
+  const f0 = 0.35 + 2.4 * (P.stiffness ?? 1);
+  const m = Math.min(20, Math.max(0.25, Math.pow(mass / 10, 0.25)));
+  const omega = (2 * Math.PI * f0) / m;
+  const zeta = 0.15 + 0.75 * (P.damping ?? 0);
+  return { response, give, omega, zeta, mass, maxBend: response === 'flutter' ? 0.35 : 0.3 };
+}
+
+/** The wind as it blows at t (m/s): its speed with its gusts (0–1: how gusty), out of step by phase ph. */
+export function gustAt(speed, gust, t, ph = 0) {
+  const g = Math.max(0, Math.min(1, gust ?? 0));
+  return Math.max(0, speed * (1 + g * (0.5 * Math.sin(0.7 * t + ph) + 0.3 * Math.sin(1.9 * t + 2 * ph) + 0.2 * Math.sin(4.3 * t + 3 * ph))));
+}
+
+/**
+ * One step of every mapped part's sway (dt s, at time t): each part's bend x driven towards the wind's push on it
+ * (maxBend × give × (v / SWAY_FULL_WIND)², a drag) through its spring and damper; a flutter on top of a fluttering
+ * part. A `push` (a hit) adds to its bend's speed. Substeps of at most 1/120 s. → state (changed in place).
+ */
+export function stepSway(state, parts, wind = {}, dt = 0, t = 0) {
+  const S = state ?? {};
+  const speed = Math.max(0, +wind.speed || 0);
+  for (const [i, p] of (parts ?? []).entries()) {
+    const name = cleanPartName(p.name);
+    const K = p.params ?? swayParams(p.phys);
+    const s = (S[name] ??= { x: 0, v: 0, flutter: 0 });
+    const imp = wind.push?.[name] ?? wind.push?.['*'] ?? 0;
+    if (imp) s.v += imp / Math.max(0.25, Math.pow(K.mass / 10, 0.25));
+    const n = Math.max(1, Math.ceil(dt * 120));
+    const h = dt / n;
+    for (let k = 0; k < n; k++) {
+      const tt = t + k * h;
+      const v = gustAt(speed, wind.gust, tt, i * 1.7);
+      const target = K.maxBend * K.give * Math.min(1.3, (v / SWAY_FULL_WIND) ** 2);
+      const a = K.omega * K.omega * (target - s.x) - 2 * K.zeta * K.omega * s.v;
+      s.v += a * h;
+      s.x += s.v * h;
+    }
+    s.x = Math.max(-1.2, Math.min(1.2, s.x));
+    s.flutter = K.response === 'flutter' ? K.give * Math.min(1.2, speed / SWAY_FULL_WIND) * 0.15 * Math.sin(2 * Math.PI * (3 + 2 * K.give) * t + i * 2.3) : 0;
+  }
+  return S;
+}
+
+/* ---------------- the motion map from a rig file (FEAT-165 ⇄ FEAT-181) ----------------
+ *
+ * A rig prepared from an object's parts (objects/rigPrep.js prepareRig, saved as a rig file: rig/rigFiles.js) is read
+ * into its motion map: `motion.rigFile` names it ('file#rig': its skeleton), and each of its parts is mapped with the
+ * physics its use implies (bends: a trunk or a mast; flutters: leaves; hangs: fruit; on a pivot: by its name; cloth:
+ * a sail; a line). The parts' forces are then edited on the map (setMotionPartPhys), in 📦 Objects or the Rig.
+ */
+
+/** A rig file's part use as a role (when its name says none). */
+const ROLE_OF_USE = { bend: 'trunk', flutter: 'leaves', hang: 'fruit', cloth: 'sail', line: 'line', garment: 'garment', gear: 'gear', pivot: null, rigid: null };
+
+/** A rig part (prepareRig's: { name, use }) as a motion part: { name, phys }. */
+export function motionPartOfRigPart(rp) {
+  const name = cleanPartName(rp?.name);
+  const named = roleOfName(name);
+  const role = rp?.use === 'bend' && /mast|pole/i.test(name) ? 'mast' : named ?? ROLE_OF_USE[rp?.use] ?? (rp?.use === 'pivot' ? 'metal part' : 'body');
+  return { name, phys: normalizePhys({ role }) };
+}
+
+/**
+ * The motion fields of an entry with its prepared rig read into it (prep, or a rig file's rig: { skeleton, parts }):
+ * `motion.rigFile` set (ref: 'file#rig'), its parts mapped by their use (those already mapped keep their phys), its
+ * model a plant when what bends carries leaves (or the entry is one), else the model it had, else rigid. → motionFields'.
+ */
+export function motionFromRig(entry, rig, { ref = null } = {}) {
+  const E = entry ?? {};
+  const had = normalizeMotion(E);
+  const old = new Map((had?.parts ?? []).map((p) => [p.name, p]));
+  const parts = (rig?.parts ?? []).map((rp) => old.get(cleanPartName(rp.name)) ?? motionPartOfRigPart(rp));
+  for (const p of had?.parts ?? []) if (!parts.some((q) => q.name === p.name)) parts.push(p);
+  const uses = new Set((rig?.parts ?? []).map((p) => p.use));
+  const plant = normalizeKind(E.kind) === 'plant' || (uses.has('bend') && (uses.has('flutter') || uses.has('hang')) && !uses.has('pivot'));
+  const model = plant ? 'plant' : had?.model && had.model !== 'creature' ? had.model : had?.rig ? had.model : 'rigid';
+  const motion = { ...(E.motion && typeof E.motion === 'object' ? E.motion : {}), model, parts, ...(ref ? { rigFile: String(ref).slice(0, 120) } : {}) };
+  return motionFields({ ...E, motion }, {});
+}
+
+/** An entry's motion part's physics set (by its name): → motionFields' (a part not mapped yet is added). */
+export function setMotionPartPhys(entry, name, phys) {
+  const E = entry ?? {};
+  const M = normalizeMotion(E) ?? {};
+  const key = cleanPartName(name);
+  const parts = (M.parts ?? []).slice();
+  const k = parts.findIndex((p) => p.name === key);
+  const next = setPartPhys(k >= 0 ? parts[k] : { name: key }, phys);
+  if (k >= 0) parts[k] = next;
+  else parts.push(next);
+  return motionFields({ ...E, motion: { ...(E.motion ?? {}), ...(M.model ? { model: M.model } : {}), parts } }, {});
+}
+
+/**
+ * Auto-suggest first (FEAT-165): its parts mapped by their names, else by the plant's rules (green leaves, the top
+ * band) when it is a plant (its kind, its model or its wind), else left for the user; a rig given (its prepared rig
+ * or rig file's) read in too. → fillPartsPhys' answer, with `fields` the entry's motion fields.
+ */
+export function autoMotion(entry, { weights = null, rig = null, ref = null } = {}) {
+  const E = entry ?? {};
+  const M = normalizeMotion(E);
+  const plant = normalizeKind(E.kind) === 'plant' || M?.model === 'plant' || !!M?.wind;
+  const r = fillPartsPhys(E, {}, weights, plant ? plantRules : []);
+  if (!rig) return r;
+  const fields = motionFromRig(r.entry, rig, { ref });
+  return { ...r, fields, entry: { ...r.entry, ...fields } };
+}
+
+/* ---------------- a mapped object in the Rig (FEAT-169) ----------------
+ *
+ * An object of the library with a motion map that no fitted rig plays (a plant, soft, cloth, a person's map, or one
+ * whose rig file names it) is listed in the Rig beside its agents, animals and vehicles: render/riggedObject.js
+ * builds it on a skeleton — its rig file's (motion.rigFile, else the first that names the object), else one made
+ * from its shape (mappedSkeleton) — and sways each bone by its part's forces (stepSway) in the Rig's weather.
+ */
+
+/** Is it a mapped object the Rig lists (FEAT-169)? Not a fitted rig's (those are listed as they were), not a building. */
+export function mappedInRig(E, { rigFile = false } = {}) {
+  const M = normalizeMotion(E);
+  if (!M) return false;
+  if (M.rig) return false;
+  if (normalizeKind(E?.kind) === 'building') return false;
+  if (M.rigFile || rigFile) return true;
+  return ['plant', 'soft', 'cloth', 'humanoid'].includes(M.model);
+}
+
+/**
+ * The skeleton a mapped object shows when its rig file gives none: from its shape (its entry's `shape` min/max, or
+ * `bounds`). A plant: a root at its base, a trunk of four bones up its axis to its crown (its wind's leafFrom share
+ * of its height, else 0.55), a crown bone carrying its leaves; anything else: a root and a top bone that sways.
+ * → { bones: [{ name, parent, pivot, axis, parts? }], ik: [] , made: true }.
+ */
+export function mappedSkeleton(E, bounds = null) {
+  const b = bounds ?? E?.shape ?? { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] };
+  const min = cleanVec(b.min, [-0.5, 0, -0.5]), max = cleanVec(b.max, [0.5, 1, 0.5]);
+  const cx = (min[0] + max[0]) / 2, cz = (min[2] + max[2]) / 2, H = Math.max(1e-3, max[1] - min[1]);
+  const R = (v) => Math.round(v * 1000) / 1000 + 0;
+  const M = normalizeMotion(E);
+  const bones = [{ name: 'body', parent: null, pivot: [R(cx), R(min[1]), R(cz)], axis: 'y' }];
+  if (M?.model === 'plant') {
+    const crown = Math.min(0.9, Math.max(0.2, M.wind?.leafFrom ?? 0.55));
+    const trunk = (M.parts ?? []).filter((p) => p.phys?.wind === 'bend').map((p) => p.name);
+    const leaves = (M.parts ?? []).filter((p) => p.phys?.wind === 'flutter').map((p) => p.name);
+    for (let k = 0; k < 4; k++) bones.push({ name: `trunk_${k}`, parent: k ? `trunk_${k - 1}` : 'body', pivot: [R(cx), R(min[1] + (H * crown * k) / 4), R(cz)], axis: 'z', ...(k === 0 ? { parts: trunk.length ? trunk : ['Trunk'] } : {}) });
+    bones.push({ name: 'crown', parent: 'trunk_3', pivot: [R(cx), R(min[1] + H * crown), R(cz)], axis: 'x', parts: leaves.length ? leaves : ['Leaves'] });
+    return { bones, ik: [{ id: 'ik-trunk', label: 'Trunk (tip)', chain: ['trunk_0', 'trunk_1', 'trunk_2'], end: 'trunk_3', target: [R(cx), R(min[1] + H * crown), R(cz)] }], made: true };
+  }
+  bones.push({ name: 'top', parent: 'body', pivot: [R(cx), R(min[1] + H * 0.5), R(cz)], axis: 'z', parts: (M?.parts ?? []).map((p) => p.name) });
+  return { bones, ik: [], made: true };
+}
+
+/**
+ * Which mapped part sways each bone, and its share of the part's bend (a chain shares it): a bone's own parts first
+ * (by name among the map's parts, else its role by name), else its parent's (a trunk's upper bones), else by its
+ * name (trunk, frond, leaf, crown, branch, mast, sail). → { [bone]: { part, phys, share } } (a bone of none: left out).
+ */
+export function boneSway(skeleton, motion) {
+  const bones = skeleton?.bones ?? [];
+  const mapped = new Map((motion?.parts ?? []).map((p) => [p.name, p]));
+  const out = {};
+  const byName = (n) => {
+    const role = roleOfName(n) ?? (/frond|crown|leaf/i.test(n) ? 'leaves' : null);
+    return role ? { part: n, phys: normalizePhys({ role }) } : null;
+  };
+  for (const B of bones) {
+    if (!B.parent) continue;
+    let hit = null;
+    for (const n of B.parts ?? []) {
+      const p = mapped.get(cleanPartName(n));
+      if (p?.phys) { hit = { part: p.name, phys: p.phys }; break; }
+      hit ??= byName(cleanPartName(n));
+    }
+    if (!hit && out[B.parent] && !(B.parts ?? []).length && /_\d+$/.test(B.name) && B.name.replace(/_\d+$/, '') === B.parent.replace(/_\d+$/, '')) hit = { part: out[B.parent].part, phys: out[B.parent].phys };
+    hit ??= byName(B.name) ?? byName(String(B.label ?? ''));
+    if (hit) out[B.name] = { ...hit, share: 1 };
+  }
+  const count = {};
+  for (const v of Object.values(out)) count[v.part] = (count[v.part] ?? 0) + 1;
+  for (const v of Object.values(out)) v.share = 1 / count[v.part];
+  return out;
+}
+
+/** The winds of a mapped object's clips (RIG_CLIPS.mapped): m/s and how gusty; `weather` the Rig's own. */
+export const MAPPED_WINDS = { stand: { speed: 0, gust: 0 }, breeze: { speed: 5, gust: 0.2 }, wind: { speed: 12, gust: 0.35 }, gale: { speed: 24, gust: 0.6 }, hit: { speed: 0, gust: 0 } };
+/**
+ * The wind a mapped object's clip blows on it: { speed (m/s), dir (rad: towards, 0 +x, π/2 +z), gust }. 'weather' is
+ * the Rig's weather (rig/weatherPanel.js rigWeather: { speed, dir }); the others take its direction, else +x.
+ */
+export function mappedWind(anim, weather = null) {
+  const dir = Number.isFinite(weather?.dir) ? weather.dir : 0;
+  if (anim === 'weather') {
+    const speed = Math.max(0, +weather?.speed || 0);
+    return { speed, dir, gust: Number.isFinite(weather?.gust) ? weather.gust : Math.min(1, speed / 14) * 0.6 };
+  }
+  const W = MAPPED_WINDS[anim] ?? MAPPED_WINDS.stand;
+  return { speed: W.speed, dir, gust: W.gust };
 }

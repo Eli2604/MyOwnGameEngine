@@ -8,6 +8,8 @@ import { normalizeKind } from '../ai/human.js';
 import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { mappedInRig, normalizeMotion, MOTION_MODELS } from '../objects/motionMap.js';
+import { rigsOfObject } from './rigFiles.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -98,7 +100,14 @@ export function rigTargetForEntry(E) {
     const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
     return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
   }
-  if (r?.kind !== 'quadruped') return null;
+  // (a mapped object, FEAT-169: a plant, soft, cloth, or one its rig file names: on a stand-in of its own, its parts' forces in the weather)
+  if (r?.kind !== 'quadruped') {
+    const file = !r && E?.id ? rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) : null;
+    if (!mappedInRig(E, { rigFile: !!file })) return null;
+    const M = normalizeMotion(E) ?? {};
+    const ref = M.rigFile ?? (file ? `${file.file}#${file.id}` : null);
+    return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'mapped', model: M.model ?? 'rigid', like: M.model ?? 'rigid', rev: E.rev ?? 0, ...(ref ? { rigFile: ref } : {}), parts: (M.parts ?? []).length } } };
+  }
   return { kind: 'human', standIn: { kind: 'animal', name: E.name, entry: E.id, animal: { species: E.rig.like ?? 'horse', coat: 'auto', size: 1, hunts: false, body: E.id } } };
 }
 /** How a rigged entry is listed in the Rig (its Object list, its Open…): "rigged like a horse", "an octopus"… */
@@ -106,6 +115,11 @@ export function rigListLabel(E) {
   const r = E?.rig;
   if (r?.kind === 'octopus') return 'rigged as an octopus';
   if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
+  // (a mapped object, FEAT-169)
+  if (!r) {
+    const M = normalizeMotion(E);
+    return `mapped: ${(MOTION_MODELS[M?.model]?.label ?? 'its parts').replace(/ \(.*$/, '').toLowerCase()}${M?.parts?.length ? `, ${M.parts.length} parts` : ''}`;
+  }
   return `rigged like a ${r?.like ?? 'horse'}`;
 }
 
