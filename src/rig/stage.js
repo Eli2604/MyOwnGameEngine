@@ -107,6 +107,7 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { dragonFlyer, phoenixFlyer, heliFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
 import { rigFileOfItem } from './rigFiles.js';
@@ -4226,7 +4227,8 @@ export function mountRig(root, opts = {}) {
     if (kind === 'dragon' && dragonRig) {
       const st = dragonRig.stage;
       return Object.assign(T, {
-        root: () => dragonRig.group, noEnv: true, flesh: true,
+        // (FEAT-179: in the bench's physics and environment by its own simulation: rig/flyerEnv.js)
+        root: () => dragonRig.group, flyer: dragonFlyer(st), flesh: true, frameScale: 4 * (st.dragon?.k ?? 1), home: st.center, leash: 40,
         // (FEAT-203: its ragdoll from the pose it is in: its spine, its head, its wings' fold, at its size)
         ragdollK: () => st.dragon?.k ?? 1,
         frame: () => dragonRig.group,
@@ -4265,7 +4267,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'phoenix' && phoenixRig) {
       const st = phoenixRig.stage;
       return Object.assign(T, {
-        root: () => phoenixRig.group, noEnv: true, flesh: true,
+        root: () => phoenixRig.group, flyer: phoenixFlyer(st), flesh: true, bodyZone: 'body', home: st.center, leash: 20,
         ownZones: (on) => (phoenixRig.showZones = on),
         zoneAt: (k) => {
           const Z = phoenixZones(st.bird).find((z) => z.k === k);
@@ -4284,7 +4286,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'helicopter' && heliRig) {
       const st = heliRig.stage;
       return Object.assign(T, {
-        root: () => heliRig.group, noEnv: true,
+        root: () => heliRig.group, flyer: heliFlyer(st), bodyZone: 'cabin', frameScale: 5, home: [0, 0, 0], leash: 120,
         ownZones: (on) => (heliRig.showZones = on),
         hit: (k, force) => {
           st.hitZone(k, WEAPON_OF[force] === 'arrow' ? 'bullet' : WEAPON_OF[force] ?? 'bullet');

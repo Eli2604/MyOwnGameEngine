@@ -9198,8 +9198,9 @@ environment on every rig) and FEAT-170 (one Rig UI). The rig files (FEAT-175, 17
   and by a click, on a stormy sea.
 
 **Left**: a zone added on the dragon, the phoenix or a vehicle is hit on the Rig but not yet in a scene's own ray
-tests; the dragon, the phoenix and the helicopter fly by their own code (not moved by the bench's environment); the
-human's own tabs (gear, skills, agent, looks, body) beside the workbench; the Animations section (FEAT-171).
+tests; the human's own tabs (gear, skills, agent, looks, body) beside the workbench; the Animations section (FEAT-171).
+(Done 2026-12-22: the dragon, the phoenix and the helicopter moved by the bench's environment in their own simulations,
+sim/flightEnv.js and rig/flyerEnv.js, their lift from their rig files: see GV's *The flyers' lift*.)
 
 ## Order
 
@@ -9727,7 +9728,20 @@ The API: [physics-and-sound.md](../engine/physics-and-sound.md#forces-from-a-rig
   stopped by a metre of concrete, a sweep with two men, three slams, 18 strikes and kicks: what broke, the cracks, the
   hurt, the injuries with their kN): the same.
 
-**Left** (by their domains, on this mechanism): the kraken's grip and pull (sim/kraken.js, `filesShips`), the cranes'
+**The flyers' lift** (FEAT-179 with FEAT-201, 2026-12-22): a `lift` track kind (`FORCE_KINDS`) and a `flight` block in
+the rig files of the dragon (each wing 11.5 m², a wingbeat 0.6 → 1.9 → 0.25 of its half-weight; 3000 kg × k³, up to
+1.4 × its weight, a line held against 20 m/s), the phoenix (7 kg, up to 2 ×, 12 m/s) and the helicopter (`heli`: the
+rotor's disc, its own load's mass, up to 1.5 ×, 21 m/s, × its rotor's speed²). sim/flightEnv.js (pure) plays the clip by
+the flyer's own beat's phase and moves it by the environment's drift: its lift against the gravity and the air, the wind
+with its gusts, the steady force, a push, a hit, a tow, the drag, its flight answering within its authority, its feet's
+friction on the ground, the stage's edge. rig/flyerEnv.js gives the bench each stage's point, ground, phase and power
+and moves it in its own simulation (rig/rigBench.js `stepFlight`, `flightForces` for View › Forces; the readout says
+how it flies). Their world code is not touched. test/flightEnv.test.js (7: the files, the beat, calm and heavy, the
+wind, a push / space / a tow, the ground, the three stages stepped beside their untouched twins); in headless Edge the
+dragon, the phoenix and the helicopter on the Rig: held in calm air, blown off by a storm, sinking under 25 m/s²,
+shoved by a push, their lift arrows drawn.
+
+**Left** (by their domains, on this mechanism): the kraken's grip and pull (sim/kraken.js, `filesShips`; done in GW), the cranes'
 and carriers' lifts (harbour/terminal.js, `filesProps`), a vehicle's push (`filesVehicles`); the martial arts' speeds
 read from the file by the AI (they are checked against it now); a contact's pressure as a tear load on sails, cloth
 and skins (GN, FF).

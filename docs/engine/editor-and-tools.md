@@ -1553,7 +1553,15 @@ rig/rigBench.js draws and plays it on the stage.
   lift holds it near where it flies and the wind and blows move it off, the wind of the weather with
   its gusts (sim/wind.js `gustAt`). The motor boat floats by Archimedes on the stage's sea (rig/
   vehicles.js `boat`, as the rowing boat does; it was a fixed bob), the workbench's wind on its side.
-  The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft.
+  The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft. The dragon, the
+  phoenix and the helicopter fly by their own code, so the bench moves them in their own simulations
+  (rig/flyerEnv.js, sim/flightEnv.js): their lift from their rig files' wingbeat or rotor clip against
+  the gravity and the air set here (more gravity than their wings give, or in the air a lift share set
+  down, and they sink to the ground; in space no lift and no wind, a push kept), the wind and its gusts
+  against what their flight holds (a storm blows them off their line, to the stage's edge), a push, a
+  hit, a tow; on the ground their feet's or skids' friction. The readout says how it flies (holds its
+  line, blown, sinks, down; the lift it needs and gives), View › Forces draws each wing's or the
+  rotor's lift through the beat, the wind on it and its weight.
 
 ### Rig files: every item's rig as a file (PLAN3 GR, FEAT-171, 175, 176)
 

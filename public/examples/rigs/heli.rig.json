@@ -81,7 +81,53 @@
         "rifle": 25
       },
       "animations": [],
-      "events": []
+      "events": [],
+      "flight": {
+        "note": "FEAT-179/201: how it flies in the Rig’s physics (sim/flightEnv.js): its mass is its own (ai/helicopter.js heliMass: fuel, men, guns); the wind on its side’s 40 m², its rotor up to 1.5 × its weight (HELI.thrustMax), a hover held against 21 m/s of wind, its cyclic turning it back at 1.5 m/s²; all of it × its rotor’s speed². Its lift is the clip `flight` (one turn of the rotor, its phase its own: four blades, a ripple each).",
+        "clip": "flight",
+        "mass": 7000,
+        "area": 40,
+        "cd": 1,
+        "liftMax": 1.5,
+        "holdsWind": 21,
+        "authority": 1.5,
+        "stand": 0,
+        "mu": 0.6
+      },
+      "contacts": {
+        "rotor": {
+          "zone": "rotor",
+          "shape": "disc",
+          "size": [8.2,0.3],
+          "material": "steel",
+          "note": "The main rotor’s disc: its lift (FEAT-179/201)"
+        }
+      },
+      "forces": {
+        "flight": {
+          "length": 1,
+          "loop": true,
+          "note": "One turn of the rotor: its lift, N (at 7000 kg its weight 68.7 kN), four blades a ripple of 3 %.",
+          "tracks": [
+            {
+              "contact": "rotor",
+              "kind": "lift",
+              "dir": [0,1,0],
+              "keys": [
+                [0,70730],
+                [0.125,66610],
+                [0.25,70730],
+                [0.375,66610],
+                [0.5,70730],
+                [0.625,66610],
+                [0.75,70730],
+                [0.875,66610],
+                [1,70730]
+              ]
+            }
+          ]
+        }
+      }
     },
     "heliMesh": {
       "id": "heliMesh",
