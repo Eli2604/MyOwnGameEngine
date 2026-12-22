@@ -1,4 +1,3 @@
-```powershell
 $ErrorActionPreference = "Stop"
 
 $Root = $PSScriptRoot
