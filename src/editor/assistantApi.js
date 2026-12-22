@@ -26,6 +26,7 @@ import { flattenObjects, isPlace, uniquifyPlaces, placeKeys, rotationMatrix } fr
 import { GROUPS } from './editor.js';
 import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js';
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
+import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
@@ -1164,6 +1165,9 @@ Object.assign(AssistantApi.prototype.plans, studioPlans);
 Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, rigLayoutMethods, sceneMethods, speechMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
 Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigLayoutPlans, scenePlans, speechPlans);
+// the game logic's tools (FEAT-152: logic/logicTools.js): the scene's rules and scripts
+Object.assign(AssistantApi.prototype, logicMethods);
+Object.assign(AssistantApi.prototype.plans, logicPlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called
