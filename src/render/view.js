@@ -104,6 +104,8 @@ import { ApeRenderer } from './apes.js';
 import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
 import { InsectRenderer } from './insects.js';
+import { SwarmRenderer } from './swarms.js';
+import { insectWeather } from '../sim/insects.js';
 import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
 import { WireRenderer } from './wire.js';
@@ -521,6 +523,7 @@ export class View {
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.treeDetailR = new TreeDetailRenderer(this.root); // a tree close up: roots, fungi, climbers, moss, lichen, mistletoe, resin (render/treeDetail.js; PLAN3 FJ)
     this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
+    this.swarms = new SwarmRenderer(this.root); // insects and small fish schools painted on a terrain, posed in the GPU (render/swarms.js, PLAN3 HM d)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.natureFx = new NatureFxRenderer(this.root); // a tsunami's flood, a meteor's fireball, a shower's streaks, a comet; the orbit camera shaken (render/natureFx.js, PLAN3 CZ)
@@ -1818,6 +1821,7 @@ export class View {
     this.treeDetailR?.setTier(P.name);
     this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
+    this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -2101,6 +2105,11 @@ export class View {
     // the bees and the flies (sim/insects.js): their budget and reach by the tier, drawn by distance (render/insects.js)
     if (this.world && this.preset?.name) this.world.insectTier = this.preset.name;
     this.insectsR.update(this.world, this.time, this.cameraLocal(), { light: this.breath?.light ?? 1, px: this.pointScale() });
+    // the painted insects and fish schools (world.swarms): spawned by the eye, out by the day's weather (once a second)
+    if (this.world?.swarms?.length) {
+      if (!(this._swarmWxT > this.time - 1) || this._swarmWxT > this.time) (this._swarmWx = sim ? insectWeather(sim) : null), (this._swarmWxT = this.time);
+      this.swarms.update(this.world, this.time, this.cameraLocal(), this._swarmWx);
+    } else if (this.swarms.list) this.swarms.update(this.world, this.time, this.cameraLocal());
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
     if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });

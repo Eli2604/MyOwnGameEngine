@@ -2,6 +2,7 @@ import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
 import { reefCell, REEF_DEFAULTS, REEF_SURFACES } from './reef.js';
 import { duneField } from './dunes.js';
 import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } from './dunePaint.js';
+import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
 
 /**
  * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
@@ -27,10 +28,13 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
  * (PLAN3 HG: only under water, the bed shaped and its zones painted, models/reef.js; each kept in
  * `reefs`: { id, name, points, radius, depth, crest, level, life, seed, box, area }, its sea life
  * made from it when the terrain builds), and dunes (the Dunes brush: rows shaped by the wind, a
- * blow-out, paths, marram grass, of a material, models/dunePaint.js; each kept in `dunes`).
+ * blow-out, paths, marram grass, of a material, models/dunePaint.js; each kept in `dunes`), and
+ * swarms (the Swarm brush, PLAN3 HM d: insects or small fish schools as a population in a painted
+ * region, models/swarmPaint.js; each kept in `swarms`: { id, name, kind, discs, density, mix, seed,
+ * box, area, near }; fish only under water; laid out when the terrain builds, spawned near the eye).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche', 'swarm'];
 /** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
 export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
@@ -153,7 +157,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [], lavaStreams: [] };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [], lavaStreams: [], swarms: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -166,23 +170,23 @@ export function decodeLayer(L) {
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune), lavaStreams: (L.lavaStreams ?? []).map((r, k) => normalizeLavaStream(r, k)) };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune), lavaStreams: (L.lavaStreams ?? []).map((r, k) => normalizeLavaStream(r, k)), swarms: (L.swarms ?? []).map((r, k) => normalizeSwarm(r, k)) };
   cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}|${JSON.stringify(L.lavaStreams ?? [])}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}|${JSON.stringify(L.lavaStreams ?? [])}|${JSON.stringify(L.swarms ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}), ...(D.lavaStreams?.length ? { lavaStreams: D.lavaStreams.map(copyLavaStream) } : {}) };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}), ...(D.lavaStreams?.length ? { lavaStreams: D.lavaStreams.map(copyLavaStream) } : {}), ...(D.swarms?.length ? { swarms: D.swarms.map(copySwarm) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length && !D.lavaStreams?.length);
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length && !D.lavaStreams?.length && !D.swarms?.length);
 }
 
 /**
@@ -192,14 +196,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune), lavaStreams: (old.lavaStreams ?? []).map(copyLavaStream) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune), lavaStreams: (old.lavaStreams ?? []).map(copyLavaStream), swarms: (old.swarms ?? []).map(copySwarm) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes, lavaStreams: D.lavaStreams };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes, lavaStreams: D.lavaStreams, swarms: D.swarms };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -395,6 +399,7 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'route') return applyRoute(D, s, ground);
   if (s.tool === 'reef') return applyReef(D, s, ground, water);
   if (s.tool === 'dune') return applyDunes(D, s, ground);
+  if (s.tool === 'swarm') return applySwarm(D, s, ground, water);
   if (s.tool === 'lava' || s.tool === 'lavaStream' || s.tool === 'lavaRiver') return applyLavaStream(D, s, ground);
   if (s.tool === 'snow' || s.tool === 'avalanche' || s.tool === 'snowAvalanche') { s.tool = 'paint'; s.surface = 'snow'; }
   const pts = s.points ?? [];
@@ -460,6 +465,7 @@ export function applyStroke(D, stroke, ground, water = null) {
     if (D.reefs?.length) recountReefs(D);
     if (D.dunes?.length) recountDunes(D);
     if (D.lavaStreams?.length) recountLavaStreams(D);
+    if (D.swarms?.length) eraseSwarms(D, pts, s.radius ?? 2);
   }
   return cells;
 }

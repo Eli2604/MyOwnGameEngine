@@ -12330,7 +12330,52 @@ test/kraken.test.js (14), krakenPrey (6), krakenForces (5), rigForces (11) pass 
 
 Left of (c): nothing of (a)–(c) as asked: the jellyfish and the crabs stay instanced on purpose (12). The cats, the
 small ones, the dogs, the fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js)
-with their clips by phase (1, 6). Not done: (d).
+with their clips by phase (1, 6).
+
+**16. (d) Insects and small fish schools as painted regions, posed in the GPU** (models/swarmPaint.js,
+render/swarms.js; the Terrain mode's 🦋 Swarm brush). The one part that stays code: many small things, one phase each,
+no bones to key.
+- **The region** (the terrain's brush layer, models/terrainLayer.js `swarms`, saved with it): its kind (`insects`:
+  butterflies, dragonflies, midge clouds, moths; `fish`: minnows, sticklebacks, sardines, damselfish), its density
+  (groups per 100 m²: a butterfly, a cloud of midges, a school), its species mix (a share each), its reach (`near`, m)
+  and the brush's dabs (`discs` [x, z, r], thinned to a quarter radius, 400 at most). Fish only where there is water
+  (0.3 m at least): a stroke all on land is refused and said, as the reef's; insects anywhere (over water at its
+  surface). A stroke over a region of its kind grows it and takes its settings; Erase takes its dabs away; the
+  brush's pane lists the regions (remove one). A swarm stroke changes no ground: models/terrainRebuild.js lays the
+  terrain's swarms again for its owner (no scene rebuild).
+- **The layout** (`swarmLayout`, when the terrain builds; deterministic by the region's seed): groups = density ×
+  area / 100 (6,000 instances a region at most), each of a species by the mix, at a spot in the region (fish: one
+  with water over it; their depth a share of the water's, kept off the bed and the surface; insects their species'
+  height over the ground or the water), its members spread round it (a school flattened, a midge cloud round). 12
+  floats an instance: home and the group's phase, its offset and its own phase, wander radius, speed, size, near.
+  models/voxelizer.js puts them in the world (`world.swarms`, `swarmsToWorld`).
+- **Near the eye** (`swarmChunks`, `stepSwarmChunks`): a region's instances in 16 m chunks; a chunk spawns within
+  `near` of the eye (40 m insects, 45 m fish, × the tier's reach) and despawns past 1.3 × near; the shader shrinks
+  them to nothing over the last quarter of `near`, so none pops.
+- **Posed in the GPU** (render/swarms.js `SwarmRenderer`): one instanced draw a species (an InstancedBufferGeometry,
+  the 12 floats interleaved; a Lambert material with its vertex stage replaced): the group's path round its home
+  (insects a wandering Lissajous with a bob, fish a flat loop), the heading its tangent, the members milling round
+  it, the wings swung about the body's axis by the beat (its Hz, each its own phase), a fish's tail a wave down its
+  body. The CPU only fills the buffer when a chunk comes or goes, the tier changes or the weather's share of a species
+  moves (`swarmShare`: sim/insects.js insectWeather's season, warmth, rain and wind; butterflies and dragonflies by
+  day, moths by night, midges either; fish always). Tiers: 6,000 / 4,000 / 2,000 / 800 / 300 instances a species,
+  reach × 1.25 … 0.5. The shapes are a few triangles each, made in the renderer (no figure file).
+
+Test (test/swarmPaint.test.js, 6): the brush refuses fish on land and keeps insects; a region saved and read back the
+same; grown by a second stroke, erased; the layout's groups within 2 of density × area, every fish between the bed
+and the surface, every insect over the ground, the same each time, capped; the terrain builds them and the world gets
+them moved by the object's place (laid again: replaced); a painted region in a simulation spawns all its chunks with
+the eye over it, keeps them a little past `near` and despawns them all past 1.3 × near; the weather's shares; the
+renderer one draw a species, every instance, no refill standing still or moving under 2 m, one when night falls (the
+butterflies go, the midges stay), capped by the tier, its shader posing them. Browser (headless Edge, SwiftShader, a
+60 m coast with a 714 m² insect region of density 6 and a fish region of density 3 in the sea; 644 instances):
+the shaders compile, butterflies and a dragonfly over the grass, damselfish under the surface; over the regions 12
+chunks, 629 instances (the 15 moths not out by day), 6 draws; 300 m off 0 chunks, 0 draws (12 despawned), back again 12.
+Cost: none before (nothing drew these). After, 6 draws near (one a species out), none far; the CPU 0.14–0.27 ms a
+frame in the mean over those frames, all of it in the refills when chunks come or go (a still frame sets 3 uniforms
+a species). Not done: the assistant has no tool for it yet (paintTerrain's brushes do not take its kind and mix);
+the reef's own fish schools (sim/seaLife.js, hunted by its shark) stay as they were; fireflies (a glow at night) not
+made.
 
 ## Phase HN — The kit and the code-made objects from their files (`kitFiles`)
 
