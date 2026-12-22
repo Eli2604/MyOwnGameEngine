@@ -2089,7 +2089,7 @@ export class View {
     this.enemies.update(this.world, this.time);
     // (the line simulation's budget by the tier: sim/lines.js LINE_TIERS)
     if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
-    this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time });
+    this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time, dt, weather: sim.weather });
     this.softs.update(this.world, { t: this.time });
     this.dragons.update(this.world, this.time, dt);
     // (their moods close up by the tier, sim/animalLife.js; the season's coat on every creature: render/furShade.js)

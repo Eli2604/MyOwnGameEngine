@@ -38,6 +38,7 @@ import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
 import { objectLooks, lookedId } from './objectLooks.js';
+import { objectSplat } from './splatTool.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -787,6 +788,12 @@ export function mountObjects(root, opts = {}) {
   });
   canvas.addEventListener('pointerup', (e) => {
     if (e.button !== 0) return;
+    // (Physics › Splat it: a click throws it there)
+    if (splat.wants()) {
+      const h = hitAt(e);
+      if (h) splat.click(h);
+      return;
+    }
     // (the force's point picked on the model: Physics › Push it)
     if (panel?.forcePick?.()) {
       const h = hitAt(e);
@@ -831,6 +838,7 @@ export function mountObjects(root, opts = {}) {
     const dt = Math.min(0.1, lastT ? (now - lastT) / 1000 : 0);
     lastT = now;
     tickAnimatedTextures(dt);
+    splat.tick(dt);
     controls.update();
     renderer.render(scene, camera);
   }
@@ -839,10 +847,13 @@ export function mountObjects(root, opts = {}) {
     const D = panel?.doc?.();
     const sec = panel?.active?.();
     if (panel?.forcePick?.() && hitAt(e)) return true;
+    if (splat.wants() && hitAt(e)) return true;
     if (sec === 'groom' && hitAt(e)) return true;
     if (D?.sculpt && (sec === 'sculpt' || sec === 'materials') && hitAt(e)) return true;
     return !!tools?.wantsLeft?.(e);
   });
+  // the Splat tool (FEAT-197: objects/splatTool.js): its stand-in in the object's place while on
+  const splat = objectSplat({ camera, view: () => view, doc: () => panel?.doc?.(), say: (t) => panel?.say?.(t) });
   const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, sv, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,
@@ -862,6 +873,7 @@ export function mountObjects(root, opts = {}) {
     },
     onRegionSelect: (k) => (highlightRegion(k), opts.onRegionSelect?.(k)),
     testForce,
+    splatTool: splat,
     hitZoneTool: (mode) => {
       if (!hitZoneSelected) return;
       hitGizmo.setMode(mode === 'scale' ? 'scale' : 'translate');

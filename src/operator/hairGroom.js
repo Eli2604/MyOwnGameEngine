@@ -71,7 +71,8 @@ export function cardGeometry(geo, G, style, full = 720, seed = 1) {
 
 /* ---------- the materials ---------- */
 // (the trace map's hair layer per vertex: vTrW its wet (by how far out: dried from the roots) and sand, vTrS the stain's or mud's colour and amount)
-const TRACE_HAIR = `float trWet = 0.0;vec4 trS = vec4(0.0);float trSd = 0.0;
+// (and its extras: vTrX the snow lying on it and the frizz where it dried after a wetting)
+const TRACE_HAIR = `float trWet = 0.0;vec4 trS = vec4(0.0);float trSd = 0.0;vec2 trXs = vec2(0.0);
 if (uTrOn.x > 0.5) {
   vec2 tuv = trUV(position, 0);vec4 ta = trA(tuv, 2.0);vec4 tb = trB(tuv, 2.0);
   // (what is on the skin it grows from wets it too: the forehead under a fringe, the chin under a beard)
@@ -80,11 +81,27 @@ if (uTrOn.x > 0.5) {
   vec3 sc = pow(tb.rgb * tb.rgb, vec3(2.2)) * mix(1.0, 0.55, tb.w);
   trS = ta.y > ta.w ? vec4(vec3(0.16, 0.11, 0.07), ta.y) : vec4(sc, ta.w);
   trSd = ta.z;
+  trXs = trX(tuv).xy;
 }
-vTrW = vec2(trWet, trSd);vTrS = trS;`;
+vTrW = vec2(trWet, trSd);vTrS = trS;vTrX = trXs;
+float frz = trXs.y * (1.0 - trWet);`;
+/**
+ * After the fur's colour chunk (FUR_FRAG_COLOUR): the trace map's snow lying on the strands that face up
+ * (the top of his head, a hood's crown: where it fell, not the whole head) and the frizz (drier, duller,
+ * a little lighter: the strands apart, catching the light each its own way).
+ */
+const TRACE_HAIR_AFTER = `{
+  float sn = vTrX.x * smoothstep(0.1, 0.55, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.3);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), sn);
+  furGloss *= 1.0 - 0.8 * sn;
+  float fz = vTrX.y * (1.0 - vTrW.x);
+  furGloss *= 1.0 - 0.55 * fz;
+  diffuseColor.rgb *= 1.0 + 0.1 * fz;
+}`;
 const VERT_COMMON = `#include <common>
 ${TRACE_GLSL}
 varying vec2 vTrW;
+varying vec2 vTrX;
 varying vec4 vTrS;
 uniform vec3 uFlow;
 uniform float uTime;
@@ -97,6 +114,7 @@ varying float vOut;
 ${FUR_VERT_DECL}`;
 const FRAG_COMMON = `#include <common>
 varying vec2 vTrW;
+varying vec2 vTrX;
 varying vec4 vTrS;
 varying vec3 vRoot;
 varying vec3 vTip;
@@ -122,8 +140,8 @@ varying float vPat;`)
 float hs = (float(gl_InstanceID) + 1.0) / max(1.0, uShells);
 ${TRACE_HAIR.replace('TR_OUT', 'hs')}
 float wet = max(clamp(uFurWx.x, 0.0, 1.0), trWet);
-float hL = aHairA.x * (1.0 - 0.25 * wet);
-vec3 hDir = normalize(aHairDir.xyz + normal * 0.05 * (1.0 - wet) - vec3(0.0, 0.6 * wet, 0.0) * step(0.02, hL));
+float hL = aHairA.x * (1.0 - 0.25 * wet) * (1.0 + 0.2 * frz);
+vec3 hDir = normalize(aHairDir.xyz + normal * (0.05 * (1.0 - wet) + 0.4 * frz) - vec3(0.0, 0.6 * wet, 0.0) * step(0.02, hL));
 transformed += hDir * hs * hL + normal * 0.0003;
 transformed.y -= hs * hs * hL * (0.15 + 0.4 * wet);
 vec3 hT = normalize(hDir - normal * dot(hDir, normal) + 1e-5);
@@ -131,7 +149,8 @@ vec3 hB = cross(normal, hT);
 // (along the comb in strand lengths: a strand one cell long, as long as it is; across ~1.6 mm)
 vSP = vec3(dot(position, hT) / max(0.0012, hL * 0.9), dot(position, hB), dot(position, normal));
 vHA = aHairA;
-vHA.z = clamp(vHA.z + 0.6 * wet, 0.0, 1.0);
+vHA.z = clamp(vHA.z + 0.6 * wet - 0.5 * frz, 0.0, 1.0);
+vHA.w += 0.8 * frz;
 vPat = aHairDir.w;
 vOut = hs;
 vRoot = aRoot;
@@ -177,11 +196,12 @@ float furOut = vOut;
   furWetL = vTrW.x;
   diffuseColor.rgb = c;
 }
-${FUR_FRAG_COLOUR}`)
+${FUR_FRAG_COLOUR}
+${TRACE_HAIR_AFTER}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-shells-v4';
+  m.customProgramCacheKey = () => 'hair-shells-v5';
   return m;
 }
 function cardMaterial() {
@@ -201,7 +221,8 @@ float ct = aCard.x;
 ${TRACE_HAIR.replace('TR_OUT', 'ct')}
 float wet = max(clamp(uFurWx.x, 0.0, 1.0), trWet);
 // (wider as there are fewer; wet: narrower, clumped, hanging straighter)
-transformed += aSide * (aCard.y - 0.5) * uCardW * (1.0 - 0.45 * wet);
+transformed += aSide * (aCard.y - 0.5) * uCardW * (1.0 - 0.45 * wet) * (1.0 + 0.5 * frz);
+transformed += normal * frz * ct * 0.012;
 vCard = vec2(aCard.y, ct);
 vOut = ct;
 vRoot = aRoot;
@@ -237,11 +258,12 @@ float furOut = vOut;
   furWetL = vTrW.x;
   diffuseColor.rgb = c;
 }
-${FUR_FRAG_COLOUR}`)
+${FUR_FRAG_COLOUR}
+${TRACE_HAIR_AFTER}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-cards-v3';
+  m.customProgramCacheKey = () => 'hair-cards-v4';
   return m;
 }
 

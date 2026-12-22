@@ -151,9 +151,14 @@ item and into a group.
   the middle distance's stain tint; clear glasses as face gear; the Splat tool in the Rig workbench beside Hit it and
   the `splat` assistant tool; the wine case. Second pass: streaks from where it hit, soft edges, maps 128 a side at
   high, drips that land and are coloured, hair and beard taking the wine, mud and sand that show on dark cloth.
-  **Left**: animals' fur and feathers' own maps (the fur chunk takes the
-  wet only), objects' cloth (sails, tents, flags), the hair frizzing as it dries, snow lying on hair, a Splat tool on
-  the Objects editor's library objects (it works on the Rig's figure).
+  Third pass: objects' cloth (sim/surfaceTrace.js on a hanging cloth's grid or a mesh's uv: sails, tents, awnings,
+  flags, banners, the wash; rain and snow on the side facing them, runs the way it hangs now, heavier where wet; by
+  the LOD: render/surfaceTraceFx.js), the Splat tool on the Objects editor's library objects (Physics › Splat it:
+  objects/splatTool.js, a stand-in shows it), snow lying on hair (and on the maps: melting, sliding off), the hair
+  frizzing as it dries, splashes onto a figure's map, his coverage rebuilt when a garment comes after his map, mud
+  flaking in patches.
+  **Left**: animals' fur and feathers' own maps (their coats take one wet and snow value), the assistant's `splat` on
+  a library object, snow drawn on skin and clothes from the map (the masks show it), a browser check of the third pass.
 
 - **FEAT-198** · in progress ([GU](PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): (a) the human's attach points in
   public/examples/rigs/human.rig.json, edited in Skeleton & IK and saved with the file; (b) kit items naming library

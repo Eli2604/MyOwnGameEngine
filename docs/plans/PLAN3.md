@@ -9628,13 +9628,38 @@ FEAT-197 in progress (P0).
   the throw replayed every 40 s, washed clean first: models/portrait.js `splat`, `glasses`); test/wineInFace.test.js
   checks the fringe wet, beads on the lenses with nothing soaked in, drips off the glasses, red runs below the chin, the
   shirt's stain spreading and drying darker, the region tint.
+- **Third pass: objects' cloth, the Splat tool on objects, snow and frizz.** sim/surfaceTrace.js: the same map on an
+  object's own texture space (one layer block: cloth, hard, skin or fur) — `gridLayout` over a hanging cloth's grid
+  (sim/lines.js nets: sails, tents, awnings, flags, banners, the wash), `meshLayout` from a mesh's uv (its seams joined
+  where they meet on the surface; a uv laid over itself counted: `overlap`), `relink` by which way is down now (a
+  sheet's run follows its shape; nothing lower: off a sheet's edge a drip, inside it a pool), rain and snow on whichever
+  side of a sheet faces them, `wetMass` (a cloth's points heavier by their wet × its soak: CLOTH_SOAK; given back dry
+  when the map goes). operator/surfaceTraceFig.js puts it on a clone of the mesh's material (wet darker, cloth less
+  glossy and a hard surface glossier, stains, mud dark wet and pale and cracked caked, sand grains, snow).
+  render/surfaceTraceFx.js: the near cloths by the LOD (within twice traceNear, the nearest traceMax + 1; 48 or 64 texels
+  a side; none at lowest), fed by their weather (sampleEnv at the sheet: rain, snow, the air's drying), relinked every
+  second, `net.splats` thrown at them; the world's cloths (render/ropes.js) and the frigate's sails
+  (render/frigateSail.js). **The Splat tool on library objects** (objects/splatTool.js, Physics › Splat it): what
+  (every fluid, snow, a bucket, rain for 10 s), how much, how wide, paint's colour, the surface (by its material, or
+  hard, cloth, skin, fur), click to throw or at its middle, time × 0 / 1 / 10 / 60, Reset, Off, a readout; a stand-in
+  in the object's place shows it (its own uv, or a smart unwrap for the test when its uv is missing or repeats): the
+  object itself untouched. On figures: **snow** lying on what faces up (`snow()`, a `snow` fluid: a snowball), sliding
+  off what is steep, melting into the wet (skin at once, the rest above freezing), drawn on his hair's strands where it
+  lies; **frizz**: hair that dried after a wetting stands up and apart, duller, lying down again in an hour or when wet
+  again; the texture one block taller (2N × 5N: the extras, snow and frizz: TRACE_GLSL trX); a **splash** (a wave on
+  him, a car through a puddle: bodyWeather's env.splash) thrown at his map from its side; his **coverage looked at again**
+  every second (a garment put on after his map: its layer comes, one taken off takes its stains with it: `recover`);
+  **mud flaking in patches** (each texel's cake at its own pace).
 - Tests: test/traceMap.test.js (the chart round trip and tiles, layers, soak and spread, runs and drips, drying and
   washing, mud and sand, rain and wading, cost and encode, the fold to masks, the LOD tiers, the proxy),
-  test/wineInFace.test.js.
+  test/wineInFace.test.js, test/surfaceTrace.test.js (a sheet's runs, soak, drying and stain; rain on either side, a
+  pool, a tilted board's drips; a net's map and its wet mass; a mesh's uv, seams and overlap; snow, frizz, coverage),
+  test/surfaceTraceFx.test.js (the material's patch and uploads; the near cloths' maps, mass and freeing).
 
-**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags); the hair frizzing as it dries, snow
-on hair; the Splat tool on the Objects editor's library objects (it works on the Rig's figure); drips coloured by their
-fluid; a figure's coverage rebuilt when garments come after his map.
+**Left**: animals' fur and feathers' own maps (their coats take one wet and snow value: render/furGroom.js); the
+assistant's `splat` on a library object (the Objects' Splat tool does it by hand); snow drawn on skin and clothes
+from the map (their region masks show it); a browser check of the third pass (sheets, the Objects' Splat, frizz and
+snow on hair: checked in node only).
 
 ## Phase GS — P0 objects: parts and species (`p0Objects`)
 
@@ -9748,9 +9773,7 @@ written into the file.
   square to his face. The Rig's Splat run in the browser (blood, mud and sand on the Foot soldier: hits, the readout,
   the map uploaded).
 
-**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags) and the Splat tool on the Objects
-editor's library objects (it works on the Rig's figure); the hair frizzing as it dries, snow on hair; a figure's
-coverage rebuilt when garments come after his map.
+**Left**: see the phase's own list above (third pass: objects' cloth, the Objects' Splat, snow, frizz and coverage done).
 
 ## Phase GV — Forces from a rig's animation (`rigForces`)
 

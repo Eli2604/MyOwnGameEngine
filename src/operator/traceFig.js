@@ -4,7 +4,8 @@ import { TR_CHART, TraceMap, TR_REGIONS, normalizeCoverage, THROWS, FLUIDS } fro
 
 /**
  * A figure's trace map (sim/traceMap.js, FEAT-197 / PLAN3 GT) on his materials: one small RGBA8
- * texture (2N × 4N: the four layers' wet, mud, sand, stain and the stain's colour and dryness) read
+ * texture (2N × 5N: the four layers' wet, mud, sand, stain and the stain's colour and dryness; above them the
+ * snow lying on him and his hair's frizz) read
  * by his skin's program (operator/skinShader.js wxSurf: his skin, his painted clothes, his glasses'
  * lenses and frames), his garments' (operator/clothFigure.js: their colour, and their cling by its
  * wet in the vertex stage) and his hair's (operator/hairGroom.js: wet locks clumping, darker, swinging
@@ -24,7 +25,8 @@ const v3 = (a) => `vec3(${a.map((x) => (+x).toFixed(5)).join(',')})`;
 const arr = (t, list) => `const ${t} ${list.name}[18]=${t}[18](${list.v.join(',')});`;
 /**
  * The chart in GLSL (TR_CHART's numbers: the same texel on the CPU and the GPU) and its lookups:
- * trUV(p, region) the layer's uv; trA / trB (uv, layer) the texel's two halves; trBody (skin and cloth
+ * trUV(p, region) the layer's uv; trA / trB (uv, layer) the texel's two halves; trX (uv) its extras (x the
+ * snow lying there, y the hair's frizz); trBody (skin and cloth
  * folded: what is on him here whichever layer it went to); trStain, trSand: their look on a colour.
  */
 export const TRACE_GLSL =
@@ -43,8 +45,9 @@ vec2 trUV(vec3 p,int r){vec3 q=p-TRA[r];vec2 n=TRT[r].zw*uTrOn.y;
  vec2 tx=vec2(u,v)*n*1.7;u+=(trN(tx)-.5)*1.3/n.x;v+=(trN(tx+17.3)-.5)*1.3/n.y;
  u=clamp(u,.5/n.x,1.-.5/n.x);v=clamp(v,.5/n.y,1.-.5/n.y);
  return TRT[r].xy+vec2(u,v)*TRT[r].zw;}
-vec4 trA(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5,(uv.y+l)*.25));}
-vec4 trB(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.25));}
+vec4 trA(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5,(uv.y+l)*.2));}
+vec4 trB(vec2 uv,float l){return texture2D(uTr,vec2(uv.x*.5+.5,(uv.y+l)*.2));}
+vec4 trX(vec2 uv){return texture2D(uTr,vec2(uv.x*.5,(uv.y+4.)*.2));}
 void trBody(vec2 uv,out vec4 a,out vec4 c){vec4 a0=trA(uv,0.),a1=trA(uv,1.),b0=trB(uv,0.),b1=trB(uv,1.);a=max(a0,a1);
  float s=a0.w+a1.w+1e-4;c=(vec4(b0.rgb*b0.rgb,b0.w)*a0.w+vec4(b1.rgb*b1.rgb,b1.w)*a1.w)/s;c.rgb=pow(c.rgb,vec3(2.2));}
 vec3 trStain(vec3 col,vec4 c,float st){vec3 s=c.rgb*mix(1.,.5,c.w);return mix(col,mix(col*s*2.6,s,.35),clamp(st,0.,1.));}
@@ -131,8 +134,8 @@ export function attachTraces(fig, o = {}) {
   if (fig.traces) return fig.traces;
   const N = o.map?.N ?? o.N ?? 64;
   const map = o.map ?? new TraceMap(N, o.coverage ?? coverageOf(fig));
-  const data = new Uint8Array(N * 2 * N * 4 * 4);
-  const tex = new THREE.DataTexture(data, N * 2, N * 4, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const data = new Uint8Array(N * 2 * N * 5 * 4);
+  const tex = new THREE.DataTexture(data, N * 2, N * 5, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.magFilter = tex.minFilter = THREE.LinearFilter;
   tex.generateMipmaps = false;
   tex.colorSpace = THREE.NoColorSpace;
@@ -155,7 +158,7 @@ export function stepTraces(fig, dt) {
     T.map.encode(T.data);
     // (only the rows that changed, once the whole has gone up: a run's few rows, not the map's 512 KB at 128)
     // (two steps before a frame draws: their rows added up; a whole upload waiting stays whole till it has gone up)
-    const M = T.map, rows = M.rowList, H = T.N * 4;
+    const M = T.map, rows = M.rowList, H = T.N * 5;
     const part = T.uploads > 0 && !T.wholeDue && rows.length < H * 0.5 && !!T.tex.addUpdateRange;
     if (part) for (const r of rows) T.tex.addUpdateRange(r * T.N * 2 * 4, T.N * 2 * 4);
     else {

@@ -152,7 +152,7 @@ test('cost: only the texels with something going on are stepped; a clean map cos
   steps(m, 10);
   assert.ok(m.cost.texels / m.cost.steps < 1500, `per step ${m.cost.texels / m.cost.steps}`);
   // encode: only what changed (a clear only what had something on it, written clean again)
-  const out = new Uint8Array(64 * 2 * 64 * 4 * 4);
+  const out = new Uint8Array(64 * 2 * 64 * 5 * 4); // (2N × 5N: four layers and the extras)
   m.encode(out);
   m.clear();
   const nc = m.encode(out);
