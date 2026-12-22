@@ -194,7 +194,7 @@ export function traceLayout(N, coverage) {
   const key = `${N}|${coverageKey(cov)}`;
   if (LAYOUTS.has(key)) return LAYOUTS.get(key);
   const NN = N * N, T = NN * 4;
-  const L = { N, NN, T, cov, mask: new Uint8Array(T), reg: new Int8Array(T).fill(-1), P: new Float32Array(NN * 3), Ny: new Float32Array(NN), Nx: new Float32Array(NN), Nz: new Float32Array(NN), nb: new Int32Array(NN * 4).fill(-1), link: new Int32Array(T).fill(-1), share: new Float32Array(T), tex: [] };
+  const L = { N, NN, T, nl: 4, base: 0, cov, mask: new Uint8Array(T), reg: new Int8Array(T).fill(-1), P: new Float32Array(NN * 3), Ny: new Float32Array(NN), Nx: new Float32Array(NN), Nz: new Float32Array(NN), nb: new Int32Array(NN * 4).fill(-1), link: new Int32Array(T).fill(-1), share: new Float32Array(T), tex: [] };
   const clothOn = new Uint8Array(NR);
   for (const r of cov.cloth) clothOn[r] = 1;
   // the tiles' texels (the same in every layer)
@@ -306,6 +306,7 @@ export const FLUIDS = {
   fuel: { label: 'Fuel', water: 0.4, col: [0.55, 0.47, 0.25], pig: 0.15, visc: 1.4, evap: 0.08, dryS: 30 },
   wine: { label: 'Wine', water: 0.95, col: [0.42, 0.03, 0.12], pig: 0.8, visc: 1, aged: [0.3, 0.08, 0.14], dryS: 120 },
   paint: { label: 'Paint', water: 0.4, col: [0.85, 0.85, 0.85], pig: 1.3, visc: 0.3, dryS: 60 },
+  snow: { label: 'Snow (a snowball, a branch shaken)', water: 0, col: null, pig: 0, visc: 0, snow: 1 },
 };
 export const FLUID_KEYS = Object.keys(FLUIDS);
 const FK = FLUID_KEYS;
@@ -333,9 +334,13 @@ const rnd = (s) => {
  */
 export class TraceMap {
   constructor(N = 64, coverage = {}, seed = SEED++) {
-    this.L = traceLayout(N, coverage);
+    // (a layout made elsewhere: an object's surface, sim/surfaceTrace.js; else a figure's chart by his coverage)
+    this.L = coverage?.mask ? coverage : traceLayout(N, coverage);
     const T = this.L.T;
-    this.N = N;
+    this.N = N = this.L.N;
+    this.Sn = new Float32Array(T); // snow lying on it
+    this.Fz = new Float32Array(T); // frizz: hair (and fur) that has dried after a wetting stands up, fluffed
+    this.fresh = 0; // (a fluid's touch this step: hair wet again lies flat)
     this.W = new Float32Array(T); // wet (soaked in)
     this.M = new Float32Array(T); // mud
     this.Sd = new Float32Array(T); // sand
@@ -350,7 +355,7 @@ export class TraceMap {
     this.dirtyList = [];
     this.drips = [];
     this.dripN = 0; // (drips off him so far)
-    this.rows = new Uint8Array(N * 4); // (the texture's rows encoded since the last upload: rowList)
+    this.rows = new Uint8Array(N * ((this.L.nl ?? 4) + 1)); // (the texture's rows encoded since the last upload: rowList)
     this.rowList = [];
     this.acc = 0;
     this.version = 0;
@@ -422,16 +427,25 @@ export class TraceMap {
   deposit(g, fl, k, a, col) {
     if (!(a > 0)) return;
     const hold = Math.max(this.W[g] * 1.3, this.M[g], this.F[g] * 3);
+    const layer = ((g / this.L.NN) | 0) + (this.L.base | 0);
+    if (fl.snow) {
+      // snow lies where it lands (step lets it slide off what is steep and melts it into the wet)
+      this.Sn[g] = Math.min(1, this.Sn[g] + a * (layer === 3 ? 0.3 : 1));
+      this.touch(g);
+      return;
+    }
     if (fl.sand) {
       // sand sticks to what is wet or muddy; off a dry surface most of it bounces
       // (cloth's weave catches some even dry; skin and glass little)
-      const layer = (g / this.L.NN) | 0;
       this.Sd[g] = Math.min(1, this.Sd[g] + a * ((layer === 1 ? 0.3 : 0.08) + 0.7 * clamp01(hold)));
       this.touch(g);
       return;
     }
+    // (hair wet again lies flat: its frizz gone till it dries again)
+    if (layer === 2 && fl.water > 0) this.Fz[g] *= 1 - Math.min(1, a * 3);
     if (fl.wash) {
       const wsh = clamp01(a * fl.wash * 1.5);
+      this.Sn[g] *= 1 - wsh * 0.5;
       this.M[g] *= 1 - wsh * 0.8;
       this.Sd[g] *= 1 - wsh;
       this.St[g] *= 1 - wsh * (1 - 0.6 * this.Ag[g]);
@@ -495,7 +509,9 @@ export class TraceMap {
       k -= 1;
       const t = Math.floor(rnd(this.r) * NN);
       if (L.reg[t] < 0) continue;
-      const face = L.Ny[t] * (1 - ws * 0.6) + (L.Nx[t] * wx + L.Nz[t] * wz) * ws;
+      // (a sheet (a sail, a flag) takes it on whichever side faces it: its one map is both sides)
+      const up = L.Ny[t], side = L.Nx[t] * wx + L.Nz[t] * wz;
+      const face = L.twoSided ? Math.abs(up) * (1 - ws * 0.6) + Math.abs(side) * ws : up * (1 - ws * 0.6) + side * ws;
       if (rnd(this.r) > face) continue;
       const layer = L.mask[3 * NN + t] ? 3 : L.mask[2 * NN + t] ? 2 : L.mask[NN + t] ? 1 : 0;
       this.deposit(layer * NN + t, FLUIDS.rain, FK.indexOf('rain'), 0.12, null);
@@ -505,32 +521,90 @@ export class TraceMap {
     return n;
   }
 
+  /**
+   * Snow falling on him for dt s (its water's mm/h, as sim/bodyWeather.js sampleEnv's snow; wind [x, z]
+   * m/s): flakes on what faces up most (they fall slowly: the wind slants them more than rain), on what
+   * is outermost there (his hair, his hood, his shoulders); step melts it on what is warm (his skin at
+   * once, his clothes and hair slowly above freezing) into the wet, and lets it slide off what is steep.
+   */
+  snow(mmh, wind = [0, 0], dt = 0.1, open = 1) {
+    if (!(mmh > 0) || !(dt > 0) || !(open > 0)) return 0;
+    const L = this.L, NN = L.NN;
+    let k = mmh * dt * open * 6;
+    const wl = Math.hypot(wind[0], wind[1]) || 1;
+    const wx = -wind[0] / wl, wz = -wind[1] / wl, ws = Math.min(1, Math.hypot(wind[0], wind[1]) / 4);
+    const flake = { water: 0, snow: 1, visc: 0, pig: 0 };
+    let n = 0;
+    while (k > 0) {
+      if (k < 1 && rnd(this.r) > k) break;
+      k -= 1;
+      const t = Math.floor(rnd(this.r) * NN);
+      if (L.reg[t] < 0) continue;
+      const up = L.Ny[t], side = L.Nx[t] * wx + L.Nz[t] * wz;
+      const face = L.twoSided ? Math.abs(up) * (1 - ws * 0.7) + Math.abs(side) * ws * 0.7 : up * (1 - ws * 0.7) + side * ws * 0.7;
+      if (rnd(this.r) > face) continue;
+      const li = L.mask[3 * NN + t] ? 3 : L.mask[2 * NN + t] ? 2 : L.mask[NN + t] ? 1 : 0;
+      this.deposit(li * NN + t, flake, 0, 0.05, null);
+      n++;
+    }
+    if (n) this.version++;
+    return n;
+  }
+
   /** Washed (wading, a bucket of water): everything below `below` m (bind pose height; Infinity: all of him), by `k` (0..1). */
   wash({ below = Infinity, k = 0.5 } = {}) {
-    const L = this.L, NN = L.NN;
+    const L = this.L, NN = L.NN, nl = L.nl ?? 4, base = L.base | 0;
     for (let t = 0; t < NN; t++) {
-      if (L.reg[t] < 0 || L.P[t * 3 + 1] > below) continue;
-      for (let layer = 0; layer < 4; layer++) {
-        const g = layer * NN + t;
+      if (L.reg[t] < 0 || this.heightOf(t) > below) continue;
+      for (let li = 0; li < nl; li++) {
+        const g = li * NN + t;
         if (!L.mask[g]) continue;
         this.M[g] *= 1 - k * 0.9;
         this.Sd[g] *= 1 - k;
+        this.Sn[g] *= 1 - k;
         this.St[g] *= 1 - k * (1 - 0.6 * this.Ag[g]);
-        if (layer !== 3) this.W[g] = Math.max(this.W[g], Math.min(1, k * 2));
+        if (li + base !== 3) this.W[g] = Math.max(this.W[g], Math.min(1, k * 2));
+        if (li + base === 2) this.Fz[g] = 0;
         this.touch(g);
       }
     }
     this.version++;
   }
+  /** A texel's height (the bind pose's y; an object's surface: along its up). */
+  heightOf(t) {
+    return this.L.P[t * 3 + 1];
+  }
+
+  /**
+   * What he wears changed after his map was made (a garment put on or taken off, his glasses, a hood): the
+   * layout made again for the new coverage (the same N: a texel is the same place), what is on a layer he
+   * still has kept, a layer gone dropped (what was on a garment he took off goes with it), a new one clean.
+   * → true when it changed.
+   */
+  recover(coverage) {
+    if (this.L.cov && coverageKey(normalizeCoverage(coverage)) === coverageKey(this.L.cov)) return false;
+    if (!this.L.cov) return false;
+    const L = traceLayout(this.L.N, coverage);
+    const arrs = [this.W, this.M, this.Sd, this.F, this.St, this.Ag, this.Sn, this.Fz];
+    for (let g = 0; g < L.T; g++) {
+      if (L.mask[g] === this.L.mask[g]) continue;
+      for (const a of arrs) a[g] = 0;
+      this.C[g * 3] = this.C[g * 3 + 1] = this.C[g * 3 + 2] = 0;
+      if (!this.dirty[g]) (this.dirty[g] = 1), this.dirtyList?.push(g);
+    }
+    this.L = L;
+    this.version++;
+    return true;
+  }
 
   /** Clean and dry (Reset). */
   clear() {
     // (only what has something on it marked to be written again: a few hundred texels, not the whole map)
-    const { W, M, Sd, F, St, Ag } = this;
+    const { W, M, Sd, F, St, Ag, Sn, Fz } = this;
     if (this.dirtyList) {
-      for (let g = 0; g < this.L.T; g++) if ((W[g] || M[g] || Sd[g] || F[g] || St[g] || Ag[g]) && !this.dirty[g]) (this.dirty[g] = 1), this.dirtyList.push(g);
+      for (let g = 0; g < this.L.T; g++) if ((W[g] || M[g] || Sd[g] || F[g] || St[g] || Ag[g] || Sn[g] || Fz[g]) && !this.dirty[g]) (this.dirty[g] = 1), this.dirtyList.push(g);
     }
-    for (const a of [this.W, this.M, this.Sd, this.F, this.St, this.C, this.Ag]) a.fill(0);
+    for (const a of [this.W, this.M, this.Sd, this.F, this.St, this.C, this.Ag, this.Sn, this.Fz]) a.fill(0);
     this.Fk.fill(0);
     for (const g of this.act) this.on[g] = 0;
     this.act.length = 0;
@@ -564,16 +638,21 @@ export class TraceMap {
   }
   stepOnce(h) {
     const L = this.L, NN = L.NN;
-    const { W, M, Sd, F, St, C, Ag, Fk } = this;
+    const { W, M, Sd, F, St, C, Ag, Fk, Sn, Fz } = this;
     const list = this.act;
     this.act = [];
     const dryK = this.env.dry ?? 1;
+    // (the air's temperature, °C: snow melts above freezing, on skin at once)
+    const airT = this.env.T ?? 10;
     const fall = [];
+    const base = L.base | 0;
     for (let i = 0; i < list.length; i++) {
       const g = list[i];
       this.on[g] = 0;
-      const layer = (g / NN) | 0, t = g - layer * NN;
+      // (li: the layer's block in this map; layer: what kind of surface it is (an object's sheet is cloth in block 0))
+      const li = (g / NN) | 0, t = g - li * NN, layer = li + base;
       const P = LAYER_PROPS[layer];
+      const w0 = W[g];
       const fl = FLUIDS[FK[Fk[g]]] ?? FLUIDS.water;
       if (F[g] > 1e-4) {
         // soaking in (a garment, hair; skin a little)
@@ -594,7 +673,8 @@ export class TraceMap {
         const tx = t % L.N, ty = (t / L.N) | 0;
         const ir = 0.7 * (((Math.imul(tx * 73856093 + 11, 2654435761) >>> 0) % 1000) / 1000) + 0.3 * (((Math.imul(tx * 73856093 ^ (ty * 19349663), 2654435761) >>> 0) % 1000) / 1000);
         const hold = P.hold * (fl.visc < 0.5 ? 1.6 : 1) * (layer === 1 ? 0.45 + 1.1 * ir : 1);
-        if (F[g] > hold && fl.visc > 0) {
+        // (link -2: nowhere lower to go, a hollow of a sheet or a flat top: it pools there and soaks or dries)
+        if (F[g] > hold && fl.visc > 0 && L.link[g] !== -2) {
           const e = (F[g] - hold) * Math.min(1, P.run * fl.visc * h);
           F[g] -= e;
           const to = L.link[g];
@@ -640,7 +720,7 @@ export class TraceMap {
         for (let k = 0; k < 4; k++) {
           const n = L.nb[t * 4 + k];
           if (n < 0) continue;
-          const b = layer * NN + n;
+          const b = li * NN + n;
           if (!L.mask[b]) continue;
           const dW = W[g] - W[b];
           if (dW > 0.05) {
@@ -662,7 +742,7 @@ export class TraceMap {
         let edge = 0;
         for (let k = 0; k < 4; k++) {
           const n = L.nb[t * 4 + k];
-          if (n < 0 || !L.mask[layer * NN + n] || W[layer * NN + n] < W[g] * 0.6) edge++;
+          if (n < 0 || !L.mask[li * NN + n] || W[li * NN + n] < W[g] * 0.6) edge++;
         }
         W[g] = Math.max(0, W[g] - P.dry * dryK * h * (1 + edge * 0.6) * (F[g] > 0.05 ? 0.2 : 1));
         if (W[g] < 1e-3) W[g] = 0;
@@ -672,10 +752,28 @@ export class TraceMap {
         const fs = FLUIDS[FK[Fk[g]]];
         Ag[g] = Math.min(1, Ag[g] + h / ((fs?.dryS ?? 90) * (layer === 1 ? 2 : 1)));
       }
-      // mud: caked as it dries, flaking off (cloth holds it longer)
+      // mud: caked as it dries, flaking off in patches (a texel's cake goes at its own pace: cracks), cloth holding it longer
       if (M[g] > 0 && W[g] < 0.12) {
-        M[g] = Math.max(0, M[g] - M[g] * h * (layer === 1 ? 1 / 3600 : 1 / 1800));
+        const fk = 0.25 + 1.5 * (((Math.imul((t * 2654435761) ^ 0x5bd1e995, 1597334677) >>> 0) % 1000) / 1000);
+        M[g] = Math.max(0, M[g] - M[g] * h * fk * (layer === 1 ? 1 / 3600 : 1 / 1800));
         if (M[g] < 2e-3) M[g] = 0;
+      }
+      // snow: slides off what is steep, melts into the wet (skin at once, above freezing the rest; glass sheds it)
+      if (Sn[g] > 0) {
+        const up = L.Ny[t];
+        const slide = up < 0.35 ? (0.35 - up) * 2 : 0;
+        const melt = layer === 0 ? 1 / 6 : Math.max(0, airT + 1) * (layer === 3 ? 1 / 60 : 1 / 400) + (this.env.sun ?? 0) / 4e5;
+        const d = Sn[g] * Math.min(1, (slide + melt) * h);
+        Sn[g] -= d;
+        if (layer !== 3) W[g] = Math.min(1, W[g] + d * melt / Math.max(1e-6, slide + melt) * 0.8);
+        if (Sn[g] < 2e-3) Sn[g] = 0;
+      }
+      // frizz: hair drying after a wetting fluffs up (the dried share of what was wet), lying down again slowly (an hour)
+      if (layer === 2) {
+        if (W[g] < w0 && w0 > 0.08 && W[g] < 0.55) Fz[g] = Math.min(1, Fz[g] + (w0 - W[g]) * 2.2);
+        else if (Fz[g] > 0) Fz[g] = Math.max(0, Fz[g] - h / 3600);
+        if (W[g] > 0.6) Fz[g] *= 0.9;
+        if (Fz[g] < 2e-3) Fz[g] = 0;
       }
       // sand: falls off what has dried (mud holds it)
       const holdS = Math.max(W[g] * 1.3, M[g], F[g] * 3);
@@ -685,34 +783,44 @@ export class TraceMap {
       }
       if (St[g] < 1e-3) St[g] = 0;
       // (still going on: kept in the active list)
-      const live = F[g] > 0 || W[g] > 0 || (St[g] > 0 && Ag[g] < 1) || (Sd[g] > 0 && holdS < 0.12) || (M[g] > 0 && W[g] < 0.12);
+      const live = F[g] > 0 || W[g] > 0 || (St[g] > 0 && Ag[g] < 1) || (Sd[g] > 0 && holdS < 0.12) || (M[g] > 0 && W[g] < 0.12) || Sn[g] > 0 || Fz[g] > 0;
       if (!this.dirty[g]) (this.dirty[g] = 1), this.dirtyList?.push(g);
       if (live && !this.on[g]) (this.on[g] = 1), this.act.push(g);
     }
-    for (let i = 0; i < fall.length; i += 4) {
-      const t = fall[i], a = fall[i + 1], fk = FK[fall[i + 2]];
-      // (from just out in front of where it left him, straight down)
-      const o = [L.P[t * 3] + L.Nx[t] * 0.012, L.P[t * 3 + 1] - 0.004, L.P[t * 3 + 2] + L.Nz[t] * 0.012];
-      const hit = proxyHit(o, [0, -1, 0], this.L.cov);
-      if (hit && hit.p[1] < o[1] - 0.01 && o[1] - hit.p[1] < 0.6) this.splat(hit.layer, hit.p, { fluid: fk, amount: Math.min(1.5, a * 9), radius: 0.008 + Math.min(0.012, a * 0.1) });
-    }
+    for (let i = 0; i < fall.length; i += 4) this.landDrop(fall[i], fall[i + 1], FK[fall[i + 2]]);
     this.cost.steps++;
     this.cost.texels += list.length;
   }
+  /** A drop that fell off him at texel t (a, fluid fk): it lands on what is below it there (off the chin onto the collar and the shirt front, off a lens onto the cheek; from there it runs on). */
+  landDrop(t, a, fk) {
+    const L = this.L;
+    // (from just out in front of where it left him, straight down)
+    const o = [L.P[t * 3] + L.Nx[t] * 0.012, L.P[t * 3 + 1] - 0.004, L.P[t * 3 + 2] + L.Nz[t] * 0.012];
+    const hit = proxyHit(o, [0, -1, 0], L.cov);
+    if (hit && hit.p[1] < o[1] - 0.01 && o[1] - hit.p[1] < 0.6) this.splat(hit.layer, hit.p, { fluid: fk, amount: Math.min(1.5, a * 9), radius: 0.008 + Math.min(0.012, a * 0.1) });
+  }
 
   /**
-   * Into an RGBA8 texture's data (2N wide, 4N high: the layers bottom up): left wet (with the liquid on
-   * it), mud, sand, the stain's amount; right the stain's colour (√: more steps in the dark) and how
-   * dry. Only what changed since the last time. → texels written.
+   * Into an RGBA8 texture's data (2N wide, (layers + 1) × N high: the layers bottom up, 5N a figure's): left wet
+   * (with the liquid on it), mud, sand, the stain's amount; right the stain's colour (√: more steps in the dark)
+   * and how dry. Above the layers one more block, the weather's extras, per texel of the chart: left the snow
+   * lying on the outermost layer there and the hair's frizz. Only what changed since the last time. → texels written.
    */
   encode(out) {
-    const L = this.L, N = L.N, NN = L.NN, W2 = N * 2;
+    const L = this.L, N = L.N, NN = L.NN, W2 = N * 2, nl = L.nl ?? 4, base = L.base | 0;
     const enc = (g) => {
-      const layer = (g / NN) | 0, t = g - layer * NN;
+      const li = (g / NN) | 0, t = g - li * NN, layer = li + base;
       const y = Math.floor(t / N), x = t - y * N;
-      const row = layer * N + y;
+      const row = li * N + y;
       const a = (row * W2 + x) * 4, b = a + N * 4;
       if (!this.rows[row]) (this.rows[row] = 1), this.rowList.push(row);
+      // the extras: the snow (the most of its layers' there) and the frizz (the hair's)
+      const xr = nl * N + y, xa = (xr * W2 + x) * 4;
+      if (!this.rows[xr]) (this.rows[xr] = 1), this.rowList.push(xr);
+      let sn = 0;
+      for (let k = 0; k < nl; k++) sn = Math.max(sn, this.Sn[k * NN + t]);
+      out[xa] = Math.round(clamp01(sn) * 255);
+      out[xa + 1] = Math.round(clamp01(2 - base < nl && base <= 2 ? this.Fz[(2 - base) * NN + t] : 0) * 255);
       const wet = layer === 3 ? Math.min(1, this.F[g] * 4) : Math.min(1, this.W[g] + this.F[g] * 1.5);
       out[a] = Math.round(wet * 255);
       out[a + 1] = Math.round(clamp01(this.M[g]) * 255);

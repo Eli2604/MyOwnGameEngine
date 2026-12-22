@@ -71,6 +71,11 @@ export class TraceFx {
         // (the figure pool hands figures on: another man's map is his, not this one's)
         if (fig.traces && fig.traces.owner !== (x.st ?? null)) this.free(fig, fig.traces.owner);
         if (!fig.traces) attachTraces(fig, { N: q.N || 64, coverage: coverageOf(fig) }).owner = x.st ?? null;
+        // (what he wears looked at again now and then: a garment put on after his map was made gets its layer)
+        else if ((fig.traces.covT = (fig.traces.covT ?? 0) + dt) > 1) {
+          fig.traces.covT = 0;
+          fig.traces.map.recover(coverageOf(fig));
+        }
         this.held.add(fig);
         S.near++;
         this.feed(fig, x, dt);
@@ -103,7 +108,20 @@ export class TraceFx {
     const env = x.env, st = x.st;
     if (!env) return;
     map.env.dry = Math.max(0.05, Math.min(6, dryRate(env) / DRY0));
+    map.env.T = env.T ?? 10;
+    map.env.sun = env.sun ?? 0;
     if (env.rain > 0 && !env.indoor) map.rain(env.rain, env.wind ?? [0, 0], dt, env.open ?? 1);
+    if (env.snow > 0 && !env.indoor) map.snow(env.snow, env.wind ?? [0, 0], dt, env.open ?? 1);
+    // a splash (a wave breaking on him, a car through a puddle): thrown at him from its side, low for a car's
+    const sp = env.splash;
+    if (sp?.amount > 0.02 && Math.random() < dt * 4) {
+      const d = sp.dir ?? [0, 1];
+      // (its way in his frame: the bind pose faces +z; his heading turns it)
+      const yaw = fig.group?.rotation?.y ?? 0, c = Math.cos(yaw), s = Math.sin(yaw);
+      const dx = d[0] * c - d[1] * s, dz = d[0] * s + d[1] * c;
+      const y0 = sp.low ? 0.3 : 1.2;
+      map.throwFluid({ fluid: sp.mud > 0.4 ? 'puddle' : 'water', amount: Math.min(1, sp.amount * 0.5), spread: 0.5, drops: 14, from: [dx * 1.2, y0, dz * 1.2], at: [0, y0 + (sp.low ? 0.15 : 0), 0] });
+    }
     if (st?.inWater > 0) map.wash({ below: st.inWater, k: Math.min(1, dt * 0.6) });
     // (mud picked up: what his masks gained at the feet and shins since, painted from the soles up)
     if (st) {

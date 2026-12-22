@@ -2180,6 +2180,8 @@ export function mountObjectsPanel(root, o = {}) {
       box.append(drawForceTest(k));
       to.append(box);
     });
+    // (the whole object: water, mud, a fluid or snow thrown at it and watched: objects/splatTool.js, FEAT-197)
+    if (o.splatTool) to.append(o.splatTool.section());
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
   }
   /** A force test on one part (Physics): where it acts, which way, how hard; pushed for a moment, then put back. */

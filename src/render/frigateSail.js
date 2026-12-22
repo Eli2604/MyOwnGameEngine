@@ -12,6 +12,7 @@ import { driveWreckage, dangling } from './shipWreckage.js';
 import { RigPointLight } from './lightRig.js';
 import { mat } from './materials.js';
 import { ClothSheets, sailGlow } from './hangingCloth.js';
+import { SurfaceTraceFx } from './surfaceTraceFx.js';
 import { CLOTH_TIERS } from '../sim/lines.js';
 import { cullDynamic } from './culling.js';
 
@@ -205,6 +206,7 @@ export function driveFrigate(d, dt) {
 }
 
 const CAM = new THREE.Vector3();
+const CAM_W = new THREE.Vector3();
 /**
  * Her sails' nets drawn (render/hangingCloth.js ClothSheets under her rig, the ship's frame): each
  * sail that has one (src/ship/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
@@ -256,6 +258,12 @@ function drawNets(d, ship, w, S) {
   }
   if (sheets.cloths.size > nets.length) sheets.prune(nets);
   sheets.end();
+  // her near sails' wet, stains and snow (FEAT-197: render/surfaceTraceFx.js; the camera in the world)
+  if (w?.eye) {
+    const dt = Math.min(0.25, Math.max(0, (S.t ?? 0) - (d.traceT ?? S.t ?? 0)));
+    d.traceT = S.t ?? 0;
+    (d.traces ??= new SurfaceTraceFx()).update(sheets, { dt, cam: CAM_W.set(w.eye[0], w.eye[1], w.eye[2]), world: w });
+  }
   // (what her sails' drawing took this frame: the overlay, the checks)
   const st = (ship.drawStats ??= { sheets: 0, uploaded: 0, tris: 0, holes: 0, ms: 0 });
   st.sheets = sheets.stats.sheets;
