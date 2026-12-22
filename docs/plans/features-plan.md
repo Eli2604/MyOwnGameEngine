@@ -499,7 +499,8 @@ Note: integrating needs Blender installed by the user (the agents still install 
   The skeleton's joints are shown as handles on the object (as the Rig's rig/boneHandles.js) and dragged to fix a
   fit. Weights are painted where the fit is wrong. Saved in the entry (`motion`) and in the project
   (projectLibrary).
-- **FEAT-166** · open · P1 · L — **A person from a picture**. The shell (TRELLIS) gets the human skeleton
+- **FEAT-166** · in progress · P1 · L — **A person from a picture** (2026-12-23: the fit, the photo's joints, the
+  skin and the Rig's clips are in; the agent in the world is not). The shell (TRELLIS) gets the human skeleton
   (operator/rig.js BONES):
   - the joints come from the same photo (MediaPipe Pose Landmarker, as rig/videoMocap.js), lifted onto the mesh
     by its front view and the mesh's depth at each joint, with symmetry and the body's proportions as the
@@ -508,6 +509,22 @@ Note: integrating needs Blender installed by the user (the agents still install 
   - the agent's body is the object (as an animal's body is now), and the Rig's clips play on it.
 
   A start, to be fixed by hand (FEAT-165's handles and weights).
+
+  *Done (2026-12-23):* rig kind `human` (objects/humanFit.js: `fitHuman`, `liftPhoto`, `humanWeights`, kept by
+  `normalizeRig`; its joints are the FEAT-165 handles through `rigBoneList`). The photo's pose
+  (objects/photoPose.js: MediaPipe on the still, its landmarks kept on the rig as `rig.photo`). 📦 Objects ›
+  Import › *A full 3D model* rigs a whole person it finds in the picture as soon as TRELLIS's model is in.
+  *Prepare for the Rig › Human* fits one to any object, from its kept photo pose if it has one. The Rig shows it as
+  a `rigged` stand-in (render/fittedPerson.js): 14 of the operator's clips (unarmed) play on it, retargeted bone by
+  bone (each limb points where his does, keeping its own lengths). The assistant's `objectMotion { rig: "person" }`
+  does the same. Checked: unit tests (test/humanFit.test.js); in Edge, the pirate fitted and walking, crouching
+  and signalling on the Rig; the photo path on a render of the operator (MediaPipe found him; the lifted joints
+  2–9 cm from his own bones, against 7–27 cm from the shape alone). The whole TRELLIS run is still to be checked,
+  because the TRELLIS server was not running.
+  *Left:* the agent in the world (an agent whose `looks` or body points at the object: render/people.js draws it in
+  place of the sculpt, its clips driven by the game); a person's rigged .glb (writeRiggedGlb refuses one for now);
+  the Rig's own saved/custom clips on it (only the built-in ones are retargeted); hand and finger bones, a twist on
+  the forearm; and a test of a person that does not face the camera.
 - **FEAT-167** · open · P2 · M — **Hair and fur from the shell**. A person's hair and an animal's coat are read
   from the object:
   - its scalp region is the texture's hair colour over the head's top and back, the length is guessed from how

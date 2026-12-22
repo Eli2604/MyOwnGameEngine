@@ -98,6 +98,8 @@ export function rigTargetForEntry(E) {
     const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
     return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
   }
+  // (a person from a picture, FEAT-166: its own mesh on the operator's bones, the Rig's clips on it: render/fittedPerson.js)
+  if (r?.kind === 'human' && r.bones) return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'human', like: 'person', rev: E.rev ?? 0, bones: 18, chains: 0 } } };
   if (r?.kind !== 'quadruped') return null;
   return { kind: 'human', standIn: { kind: 'animal', name: E.name, entry: E.id, animal: { species: E.rig.like ?? 'horse', coat: 'auto', size: 1, hunts: false, body: E.id } } };
 }
@@ -105,6 +107,7 @@ export function rigTargetForEntry(E) {
 export function rigListLabel(E) {
   const r = E?.rig;
   if (r?.kind === 'octopus') return 'rigged as an octopus';
+  if (r?.kind === 'human') return 'rigged as a person';
   if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
   return `rigged like a ${r?.like ?? 'horse'}`;
 }

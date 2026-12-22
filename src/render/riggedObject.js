@@ -13,6 +13,7 @@
 import * as THREE from 'three';
 import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS } from '../objects/rigFit.js';
 import { normalizeMotion } from '../objects/motionMap.js';
+import { buildFittedPerson, posePerson } from './fittedPerson.js';
 
 const IDENTITY = new THREE.Matrix4();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -24,11 +25,13 @@ const smooth = (a, b, x) => {
 /** Is this entry's rig one this module builds (an octopus, pivots)? */
 export const riggedKind = (E) => {
   const r = normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
-  return r && (r.kind === 'octopus' || r.kind === 'pivots') ? r.kind : null;
+  return r && (r.kind === 'octopus' || r.kind === 'pivots' || r.kind === 'human') ? r.kind : null;
 };
 
 export function buildRiggedFigure(E, o = {}) {
   const rig = normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
+  // (a person's: render/fittedPerson.js, the Rig's clips on it; its own size, not fitted to the stage)
+  if (rig?.kind === 'human') return buildFittedPerson({ ...E, rig }, { size: o.size ?? 1, placed: o.placed });
   if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots')) throw new Error(`${E?.name ?? 'It'} is not rigged as an octopus or on pivots`);
   const big = Math.max(rig.length, rig.height, rig.width ?? 0);
   const k = o.fit ? o.fit / big : o.size ?? 1;
@@ -149,6 +152,7 @@ const turn = (ob, axis, a) => ob.quaternion.premultiply(_q.setFromAxisAngle(axis
  * rig/beastClips.js bakeClip). Its root's lift (swimming) in its parent's units.
  */
 export function poseRigged(F, anim, t = 0) {
+  if (F.rigKind === 'human') return posePerson(F, anim, t);
   const clips = RIG_CLIPS[F.rigKind] ?? {};
   const C = clips[anim] ?? clips.stand ?? { len: 2 };
   for (const ob of Object.values(F.b)) {

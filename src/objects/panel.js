@@ -2225,7 +2225,7 @@ export function mountObjectsPanel(root, o = {}) {
     brush.region = k;
   }
   function openRigDialog(E, kind) {
-    const motion = { type: kind === 'creature' ? 'quadruped' : kind === 'vehicle' ? 'pivots' : kind === 'plant' ? 'none' : 'pivots', like: kind === 'creature' ? 'horse' : kind === 'vehicle' ? 'vehicle' : kind === 'building' ? 'building' : 'object' };
+    const motion = { type: E.rig?.kind === 'human' ? 'human' : kind === 'creature' ? 'quadruped' : kind === 'vehicle' ? 'pivots' : kind === 'plant' ? 'none' : 'pivots', like: kind === 'creature' ? 'horse' : kind === 'vehicle' ? 'vehicle' : kind === 'building' ? 'building' : 'object' };
     let motionSelect;
     openOverlay({
       title: 'Prepare for the Rig',
@@ -2267,7 +2267,9 @@ export function mountObjectsPanel(root, o = {}) {
             if (motion.type === 'none') {
               await saveMeta({ kind });
             } else if (motion.type === 'human') {
-              await saveMeta({ kind: 'creature' });
+              // (a person: the operator's bones fitted to it, from the photo it was made from when kept; objects/humanFit.js)
+              const M = await import('./motionEdit.js');
+              await M.rigObject(store, E.id, { kind: 'human' });
             } else if (motion.type === 'quadruped') {
               const M = await import('./motionEdit.js');
               await M.rigObject(store, E.id, { forward: '', like: motion.like, height: 0 });
@@ -2281,7 +2283,7 @@ export function mountObjectsPanel(root, o = {}) {
             const saved = await store.get(E.id);
             o.openRig?.({
               entry: saved.id,
-              kind: motion.type === 'human' ? 'human' : 'rigged',
+              kind: 'rigged',
               like: motion.like,
               motion: motion.type,
             });
@@ -2521,15 +2523,30 @@ export function mountObjectsPanel(root, o = {}) {
       say('Taking the background off…');
       const { pixels, how } = await G.cutout(img, { matte, bg, tol, onProgress: (f, what) => say(`${what} ${Math.round(f * 100)} %`) });
       const png = await G.pixelsToPng(pixels);
+      // (a person in it: its pose, its skeleton's joints once the model is made: objects/photoPose.js, FEAT-166)
+      const PP = await import('./photoPose.js');
+      const pose = await PP.detectPhotoPose(pixels).catch((e) => (console.warn('photo pose', e), null));
       // (given to TRELLIS on white, its own threshold cutting it out: a soft matte edge made a camel a flat card)
       const white = await G.pixelsToPng(G.onWhite(pixels));
       const t0 = Date.now();
       const glb = await G.generateModel(white, { base: server, allowRemote, resolution: res, bgRemoval: 'threshold', signal: ctl.signal, onProgress: (t) => say(t) });
       name ??= (file.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-      const entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
+      let entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
       const seconds = Math.round((Date.now() - t0) / 1000);
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.`);
-      return { entry, how, seconds, cutout: png };
+      // (a whole person: rigged as one, its joints from the photo; the Rig's clips play on it)
+      let person = null;
+      if (pose && PP.wholeBody(pose) && entry?.id)
+        try {
+          say('A person: fitting its skeleton to the photo’s pose…');
+          person = await (await import('./motionEdit.js')).rigObject(store, entry.id, { kind: 'human', photo: pose });
+          entry = person.entry;
+          await open(entry.id);
+          o.onSaved?.(entry);
+        } catch (e) {
+          console.warn('person rig', e);
+        }
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${person ? ' A person: rigged from the photo’s pose (🦴 Prepare for the Rig… opens it with its clips).' : ''}`);
+      return { entry, how, seconds, cutout: png, ...(person ? { person: { summary: person.summary, from: person.rig.from } } : {}) };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
