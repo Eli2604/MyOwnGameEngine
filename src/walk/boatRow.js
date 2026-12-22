@@ -3,7 +3,7 @@ import { boardSeat, leaveSeat, seatWorld, rower, row, castOff, makeFast, boatAt,
 import { toWorld, floatOwns } from '../sim/buoyancy.js';
 import { MAT } from '../sim/materials.js';
 import { subBoardingNear } from '../sub/subWorld.js';
-import { KEYSETS, keysetLine } from './rideHud.js';
+import { KEYSETS, keysetLine, makeHud, remapKeys } from './rideHud.js';
 
 /**
  * Rowing a boat yourself (a rowing boat afloat: models/rowBoat.js, sim/boats.js). Walk up to one
@@ -40,14 +40,7 @@ export class BoatRow {
     this.seat = boardSeat(f, this.me);
     this.look = [0, -0.15]; // yaw (from the bow), pitch
     this.keyset = f.kind === 'sail' ? 'sail' : f.motor ? 'motor' : f.kind === 'canoe' ? 'canoe' : 'row';
-    this.hud = document.createElement('div');
-    this.hud.className = 'flightHud';
-    Object.assign(this.hud.style, {
-      position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)', padding: '8px 14px',
-      font: '13px/1.4 ui-monospace, monospace', color: '#d8ecff', background: 'rgba(0,12,30,0.55)', border: '1px solid #468',
-      borderRadius: '6px', pointerEvents: 'none', zIndex: 30, whiteSpace: 'pre',
-    });
-    document.body.appendChild(this.hud);
+    this.hud = makeHud('boat', this.keyset);
   }
 
   /** The boat nearest you (within reach, afloat): the float, or null. */
@@ -80,6 +73,7 @@ export class BoatRow {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const f = this.f;
     this.fireRequested = this.flaresRequested = false;
     if (rower(f) === this.me) {

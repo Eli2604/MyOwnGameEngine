@@ -34,6 +34,7 @@ export const MODULES = [
   { key: 'rig', icon: '🦴', name: 'Rig', title: 'Characters and vehicles (human, squad, dragon, car, jet, boat, …): their animations, gear and hit zones (R in Edit world)', pick: 'Pick the character or vehicle to rig' },
   { key: 'groups', icon: '👥', name: 'Groups', title: 'Groups of agents: squads, patrols, crews; flocks, herds, packs; schools, troops. Named, saved, placed in the world as one, run by Play, named by the Story', pick: 'Pick the group, or make a new one' },
   { key: 'objects', icon: '📦', name: 'Objects', title: 'Objects: designed by sculpting (primitives, voxel blocks, booleans, painted materials), imported (glTF, OBJ, FBX, STL, PLY), scanned (point clouds) or made from a photo; named, kept, exported, placed in the world', pick: 'Pick the object, or make a new one' },
+  { key: 'vehicles', icon: '🚗', name: 'Vehicles', title: 'Vehicles: each vehicle’s HUD layout and button mappings', pick: 'Pick the vehicle to set up' },
   { key: 'story', icon: '📖', name: 'Story', title: 'The storylines: scenes, moments, endings and the choices between them, run in Play', pick: 'Pick the storyline' },
 ];
 
@@ -46,7 +47,7 @@ export const SCENE_MODES = [
 
 /** The module a mode of the editor belongs to (the drone camp's stage is a scene's). */
 export function moduleOf(mode) {
-  return mode === 'rig' || mode === 'story' || mode === 'groups' || mode === 'objects' ? mode : 'scene';
+  return mode === 'rig' || mode === 'story' || mode === 'groups' || mode === 'objects' || mode === 'vehicles' ? mode : 'scene';
 }
 
 /** What the module's selection button says: the name, shortened, and the ▾. */

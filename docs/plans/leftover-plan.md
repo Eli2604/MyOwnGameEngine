@@ -140,9 +140,18 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 
 ## 8. Vehicles: HUD layout and button mappings editor (open)
 
-- [ ] Add a new top-bar module `vehicles` ("🚗 Vehicles") in `src/editor/topBar.js` (MODULES entry, moduleOf mapping) and wire it in `src/editor/editor.js` (STAGE_MODES, mountStage, setMode, buildUi, showVehicleSelection, setVehicle, vehiclesMenu, toggleMenu).
-- [ ] New stage page `src/editor/vehiclePage.js`: list vehicles grouped (Land/Water/Air), edit HUD layout (align, bottom, size, colours) with a live preview, edit button mappings (per-vehicle actions with key capture and swap), persisted in `localStorage` under `fireSim.rideLayouts`.
-- [ ] Finish the second-pass ride edits: `makeHud(theme, this.keyset)` and `keys = remapKeys(this.keyset, keys)` at the top of each ride's `update` (carDrive.js done; bikeRide.js, boatRow.js, heliFlight.js, flight.js, horseRide.js, subHelm.js still need it), plus `keysetLine`/`rideKeyName` usage and `makeHud('air','chute')` in flight.js eject.
-- [ ] Update `test/topBar.test.js` and `test/groups.test.js` module lists to include `vehicles`.
+- [x] Add a new top-bar module `vehicles` ("🚗 Vehicles") in `src/editor/topBar.js` (MODULES entry, moduleOf mapping) and wire it in `src/editor/editor.js` (STAGE_MODES, mountStage, setMode, buildUi, showVehicleSelection, setVehicle, vehiclesMenu, toggleMenu).
+- [x] New stage page `src/editor/vehiclePage.js`: list vehicles grouped (Land/Water/Air), edit HUD layout (align, bottom, size, colours) with a live preview, edit button mappings (per-vehicle actions with key capture and swap), persisted in `localStorage` under `fireSim.rideLayouts`.
+- [x] Finish the second-pass ride edits: `makeHud(theme, this.keyset)` and `keys = remapKeys(this.keyset, keys)` at the top of each ride's `update` (carDrive.js done; bikeRide.js, boatRow.js, heliFlight.js, flight.js, horseRide.js, subHelm.js still need it), plus `keysetLine`/`rideKeyName` usage and `makeHud('air','chute')` in flight.js eject.
+- [x] Update `test/topBar.test.js` and `test/groups.test.js` module lists to include `vehicles`.
 - [ ] Add a ride-layout test.
 - [ ] Car direction-indicator and fog lights (added 2026-12-21): verify in browser; consider auto-cancel of indicators, separate front/rear fog toggles, and beams for fog lights.
+
+## 9. Player weapons HUD (requirements to implement)
+
+- [ ] Show the player's current weapon and its remaining ammunition on the HUD (rifle, pistol, etc.).
+- [ ] Show a weapon list and allow switching weapons from the HUD (keys 1..n and on-screen buttons).
+- [ ] Show reload state and ammo count for each weapon carried.
+- [ ] Add a HUD layout editor entry for the player (align, bottom, size, colours) like vehicles, persisted in `localStorage` under `fireSim.playerHud`.
+- [ ] Editor page lists weapons, maps keys per weapon, and previews the HUD.
+- [ ] Rides and walk mode read the mapped keys and the HUD style.

@@ -3,7 +3,7 @@ import { knows } from '../ai/skills.js';
 import { loudNoise } from '../sim/animals.js';
 import { fireNear } from '../sim/fear.js';
 import { SPECIES } from '../models/animal.js';
-import { makeHud, keysetLine } from './rideHud.js';
+import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
  * Riding a horse yourself (PLAN3 Z; ai/riding.js, a saddled horse: models/animal.js tack). Walk up
@@ -31,7 +31,7 @@ export class HorseRide {
     this.bob = 0;
     this.keyset = 'horse';
     if (typeof document === 'undefined') return;
-    this.hud = makeHud('horse');
+    this.hud = makeHud('horse', this.keyset);
     const unskilled = !knows(this.me, 'rideHorse');
     walk.say(`In the saddle – W/S a gait up / down, A/D the reins, E get down${unskilled ? ' – you have not learnt to ride: hold on' : ''}`, 5);
   }
@@ -63,6 +63,7 @@ export class HorseRide {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const a = this.a;
     const sim = this.sim;
     if (a.dead) return this.end('Your horse is down', dismountHorse(a));

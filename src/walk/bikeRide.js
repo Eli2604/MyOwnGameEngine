@@ -5,7 +5,7 @@ import { MOUNT_T, rightBike, bikeToWorld, rideAct } from '../sim/bikeDynamics.js
 import { rideSpread } from '../ai/riding.js';
 import { knows } from '../ai/skills.js';
 import { shoot } from '../sim/wounds.js';
-import { KEYSETS, keysetLine } from './rideHud.js';
+import { KEYSETS, keysetLine, makeHud, remapKeys } from './rideHud.js';
 
 /**
  * Riding a motorcycle or a bicycle yourself (PLAN3 AE; sim/bikeDynamics.js). Walk up to one and E
@@ -38,6 +38,8 @@ export class BikeRide extends CarDrive {
     else if (!c.running) startEngine(c);
     const unskilled = !knows(this.me, rideAct(c));
     this.keyset = c.spec.bicycle ? 'bicycle' : 'motorcycle';
+    this.hud?.remove?.();
+    this.hud = makeHud('car', this.keyset);
     walk.say(`${c.spec.bicycle ? 'Bicycle' : 'Motorcycle'} – ${keysetLine(this.keyset)}${unskilled ? ' – you have not learnt this: it will wobble' : ''}`, 5);
   }
 
@@ -54,6 +56,7 @@ export class BikeRide extends CarDrive {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const c = this.c, K = c.bk;
     // thrown off it (sim/bikeDynamics.js): down on the ground where you came off
     if (K.playerOff || !c.seats.some((s) => s.who === this.me)) {

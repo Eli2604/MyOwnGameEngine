@@ -1,7 +1,7 @@
 import { keyLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { heliToWorld, HELI } from '../ai/helicopter.js';
-import { makeHud, keysetLine } from './rideHud.js';
+import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
  * Flying a helicopter (ai/helicopter.js, one of the simulation's w.helis) yourself. Walk up to one
@@ -45,7 +45,7 @@ export class HeliFlight {
     this.crashT = 0;
     this.camPos = null;
     this.keyset = this.h.arms ? 'heliArmed' : 'heli';
-    this.hud = makeHud('air');
+    this.hud = makeHud('air', this.keyset);
   }
 
   mouse(dx, dy) {
@@ -67,6 +67,7 @@ export class HeliFlight {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const h = this.h;
     // the stick centres itself (the jet's mouse does the same)
     this.cyc[0] *= Math.exp(-2.5 * dt);

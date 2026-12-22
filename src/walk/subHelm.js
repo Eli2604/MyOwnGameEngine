@@ -4,7 +4,7 @@ import { subBoardingNear, holdHatch, subAt } from '../sub/subWorld.js';
 import { intercept } from '../sub/subCaptain.js';
 import { TORPEDO } from '../sub/torpedo.js';
 import { bodyAt } from '../sim/walkBodies.js';
-import { makeHud, keysetLine } from './rideHud.js';
+import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
  * You and a submarine (src/sub/: her simulation; walk/walk.js asks here).
@@ -94,7 +94,7 @@ export class SubHelm {
     this.scope = false;
     this.prevKeys = new Set();
     this.keyset = 'sub';
-    this.hud = makeHud('sub');
+    this.hud = makeHud('sub', this.keyset);
     if (this.hud) {
       this.mask = document.createElement('div');
       Object.assign(this.mask.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: 29, display: 'none', background: 'radial-gradient(circle at 50% 50%, transparent 0 34vh, #000 34.4vh)' });
@@ -114,6 +114,7 @@ export class SubHelm {
   /** The keys: what is held sets the blades, the telegraph and the valves; what is tapped gives an order. */
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     const sub = this.sub;
     const tap = (k) => keys.has(k) && !this.prevKeys.has(k);
     const S = SUB_SIM;

@@ -93,7 +93,7 @@ const remembered = (k, dflt, ok = () => true) => {
 const rigLabel = (kind) => (RIG_OBJECTS.find((o) => o.kind === kind)?.label ?? kind).replace(/ \(.*\)$/, '');
 /** The scene object (models/index.js) that puts a rig object into a world: RIG_TYPES the other way round. */
 /** The editor's modes shown on a stage of their own (the world paused behind it). */
-const STAGE_MODES = ['rig', 'camp', 'story', 'groups', 'objects'];
+const STAGE_MODES = ['rig', 'camp', 'story', 'groups', 'objects', 'vehicles'];
 export const RIG_PLACE = { human: 'enemy', squad: 'squad', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'motorBoat', jetFlight: 'jetFlight', helicopter: 'helicopter', rowBoat: 'rowBoat' };
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
 const CHARACTERS = { squad: 'human', enemy: 'human', campPatrol: 'human', dragon: 'dragon' };
@@ -347,6 +347,7 @@ export class Editor {
     // the Objects' object (the model library's: editor/modelStore.js), kept for the next visit
     this.objectId = remembered(OBJECT_KEY, null, (v) => !!v);
     this.showObjectSelection();
+    this.showVehicleSelection();
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
@@ -569,6 +570,8 @@ export class Editor {
     const st =
       m === 'objects'
         ? (await import('../objects/stage.js')).mountObjects(box, this.objectsOpts())
+        : m === 'vehicles'
+        ? (await import('../editor/vehiclePage.js')).mountVehicles(box, this.vehiclesOpts())
         : m === 'groups'
         ? (await import('../groups/stage.js')).mountGroups(box, this.groupsOpts())
         : m === 'story'
@@ -702,6 +705,7 @@ export class Editor {
     setTimeout(() => !m.hidden && m.dataset.module === key && foldHeadings(m, `menu:${key}`), 0);
     const item = (label, fn, cls, title) => el('button', { class: cls, title, onclick: () => (this.toggleMenu(false), fn()) }, label);
     if (key === 'rig') return this.rigMenu(m, item);
+    if (key === 'vehicles') return this.vehiclesMenu(m, item);
     if (key === 'story') return void this.storyMenu(m, item);
     if (key === 'groups') return this.groupsMenu(m, item);
     if (key === 'objects') return void this.objectsMenu(m, item);
@@ -843,10 +847,27 @@ export class Editor {
     };
   }
 
+  /** The Vehicles stage's options (src/editor/vehiclePage.js): the vehicle shown, the toolbar. */
+  vehiclesOpts() {
+    return { toolbar: this.topBar.tools('vehicles') };
+  }
+
+  /** The Vehicles' selection in the bar. */
+  showVehicleSelection() {
+    this.topBar.setSelection('vehicles', 'Vehicles');
+  }
+
   /**
    * The Groups' picker: the library's groups by heading (squads, patrols and crews; flocks, herds and
    * packs; schools and troops), + New group…, Duplicate, Rename, Delete; + Place it in the scene.
    */
+  vehiclesMenu(m, item) {
+    m.append(document.createElement('div'));
+    // (the vehicles are listed and edited on the stage; opening the module takes you there)
+    const go = () => this.setMode('vehicles');
+    m.append(item('Open the Vehicles editor', go, '', 'HUD layout and button mappings for every vehicle'));
+  }
+
   groupsMenu(m, item) {
     const lib = ensureGroups();
     const A = ensureLibrary();

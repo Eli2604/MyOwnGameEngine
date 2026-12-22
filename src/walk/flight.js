@@ -12,7 +12,7 @@ import { PilotFigure } from '../render/pilotFigure.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { mat } from '../render/materials.js';
 import { cullDynamic } from '../render/culling.js';
-import { makeHud, keysetLine } from './rideHud.js';
+import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 const G = 9.81;
 const V_LIFT = 45; // m/s: full lift (take-off speed)
@@ -117,7 +117,7 @@ export class Flight {
     this.view.scene.add(this.trail.points);
     this.camPos = this.local(this.pos).add(new THREE.Vector3(-16 * Math.cos(this.heading), 6, 16 * Math.sin(this.heading)));
     this.keyset = 'jet';
-    this.hud = makeHud('air');
+    this.hud = makeHud('air', this.keyset);
     this.engine = this.startEngine();
     cursor(this, 'flight', { from: 'now' }).reset(eventsOf(w));
     // take the parked jet's voxels out of the world
@@ -348,6 +348,7 @@ export class Flight {
 
   update(dt, keys) {
     if (this.done) return;
+    keys = remapKeys(this.keyset, keys);
     if (this.docked) {
       // parked at a docking port: drawn where it is, relative to the zone you are in
       if (this.zones) {
@@ -948,6 +949,8 @@ export class Flight {
     v.y = Math.max(v.y, 16);
     this.pilot = { p, v, age: 0, chute: false, heading: this.heading };
     this.keyset = 'chute';
+    this.hud?.remove?.();
+    this.hud = makeHud('air', this.keyset);
     // the seat, the separation, the canopy: the same as every pilot's (sim/ejection.js)
     this.pilot.c = new Chute({ p: p.toArray(), v: f.clone().multiplyScalar(this.speed).toArray(), heading: this.heading, up: u.toArray() });
     this.rollDrift = (Math.random() < 0.5 ? -1 : 1) * (0.15 + Math.random() * 0.3);
