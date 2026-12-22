@@ -293,9 +293,10 @@ The passengers are world agents the AI leaves alone (`actTask: 'intro'`), walked
 the place's frame or her frame (aboard, her deck carries them). The orders come at set times, so
 the film is the same each time (headless, Math.random is seeded for the run).
 
-**Editing a beat** (the scene file's `film.beats`, in the editor's 🗂 film pane or the file itself; what
-is code is a hook of src/intro/introScript.js `INTRO_HOOKS`, named in the file as `{ hook: 'dock.enter' }`;
-the fields as the code had them, documented at the top of introScript.js):
+**Editing a beat** (the scene file's `film.beats`, in the editor's 🗂 film pane or the file itself; since PLAN3 HE
+no film names a hook: every enter, step, cue and condition is a generic action, condition or spot below, the
+intro's and the office raid's (cinema/vesselActions.js, cinema/worldActions.js) and the spell hall's (`spell`,
+cinema/spellFilm.js); the older `{ hook: '<name>' }` form is still read for a film of one's own):
 
 - `dur`, `fadeIn`, `fadeOut` and `black` set its length and its blacks. `until(I)` ends it early on
   an event (`I.since('grapnels') > 6`).
@@ -398,7 +399,10 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   `vessel` (a ship placed aboard or beside another, `heading`, `speed`; sailed; her crew drilled; ordered:
   a captain's order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature`
   (the kraken raised at a vessel), `effect` kind `lightning` (`near`, `off`), `rig` (a car's or a ship's
-  rig control set, a signal sent); the condition `{ vessel, is: aground | wrecked | sunk | boarded }`.
+  rig control set, a signal sent), `spell` (the spell hall's: `op` reset (the hall put back), prep (what a
+  spell's rule sets up), cast, then (its second act: `then` throw, toss or a pass-through act), handOver
+  (`at` [x, z] on the hall's floor, `yaw`); `spell` the skill tree's node); the condition
+  `{ vessel, is: aground | wrecked | sunk | boarded }`.
   The vessel ones are src/cinema/vesselActions.js, registered on cinema/filmScript.js
   (`registerFilmActions`).
 - **Spots** (a point as data, where a walk, a put, a shot's `pos`, `look` or `at` take one):
@@ -417,11 +421,10 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   the camera's own; at a cut the new look comes with the picture (a dissolve blends both).
 
 **The films are files now.** The intro's and the office raid's beats, cues and shots are in
-public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
-is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
-`OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
-step by step). The lines, captions, marks, timings, fades, weathers, looks and nearly every shot are
-plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
+public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`), all of
+them data since PLAN3 HE (src/intro and src/office deleted; the generic actions above); the spell hall's film is
+made from the skill tree (cinema/spellFilm.js), its acts the `spell` action (FEAT-205, 2026-12-22: SPELL_HOOKS
+went). The lines, captions, marks, timings, fades, weathers, looks and the shots are plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
 into what the director plays; main.js plays the scene's own `film` when it has one (an edited and
 saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a file's
 `film` as the file has it (the rest of the scene still comes from src/scenarios.js); `check` compares
@@ -454,10 +457,8 @@ in the pane. Each clip's row has its look, the sequence's options the sequence's
 Limits: the agents of a place's script walk straight lines (through what is in the way); a ScriptPlayer
 does not rewind (it plays with ▶ Play movie, not under the Edit world's scrubbed playhead); a film's
 beats played from the pane start the film there (its setup), not a scrub of the running world; the
-film pane edits a film's beats and cues but not its shots (they stay in the file); the intro and the
-office raid keep some of their working in hooks (a beat's setup, the fights, the rope work), named but
-code: since PLAN3 HE 37 of the intro's and 44 of the office raid's hooks are the generic actions and spots
-above (98 → 54 office hooks, 70 → 47 intro ones). The films are one path: src/cinema/films.js `filmOf(scene)`
+film pane edits a film's beats and cues but not its shots (they stay in the file); no film keeps any of its
+working in hooks any more (PLAN3 HE: the intro's and the office raid's; 2026-12-22 the spell hall's). The films are one path: src/cinema/films.js `filmOf(scene)`
 (the film's kind by its flags or its hooks: intro, office, spell hall; its script, its director, its end
 title) for main.js, and src/cinema/filmStage.js `makeFilmStage` / `runFilm` for the headless stages
 (introStage.js and officeStage.js are thin over it; test/filmGolden.test.js holds all 14 beats to their

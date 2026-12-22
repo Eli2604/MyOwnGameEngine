@@ -10910,6 +10910,17 @@ still generated from code; the world's land as data (`LANDS`, models/fantasyIsla
 and the frigate's layouts ((e)(3)); the Port city places' frames both in coast.json and in the scene's zones (the
 city's height 29 there, 32 in coast.json); page scenes (camp.html, camp/stage.js: G).
 
+**The spell hall's acts as a generic action (2026-12-22, branch of agent filesLeft, f8a52ff7).** The last film that named
+hooks: cinema/spellFilm.js SPELL_HOOKS (reset, prep, cast, then, handOver) are now SPELL_OPS behind one registered script
+action `{ act: 'spell', op, spell?, then?, at?, yaw? }` (filmScript.js registerFilmActions; ACTIONS.spell for the film
+pane); the hand-over is data (`[{ act: 'spell', op: 'handOver', at: [x, 24], yaw }]`); a film saved with the old hooks is
+read as the actions (spellFilm unhook). No scene file and no generated film has a hook now (test/spellHall,
+test/filmActions). Played through headless (test/spellHall's 42 s run: every node cast, the hand-over at the end) and
+in the browser (spellHall ready in 174 s under SwiftShader). FEAT-205 (b) is done: the "other hooks" (enters, steps,
+fights, ropes; the intro's docks, yard and kraken) listed as left in the item's status were already data in HE
+(cinema/vesselActions.js, worldActions.js); src/intro, src/office and src/spellHall are gone. The hook mechanism stays
+for a user's own film.
+
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 
 Branch `garmentTransfer`: a piece of a figure split in 📦 Objects (his hat, jacket, boots) is saved as an object tagged
@@ -12331,6 +12342,43 @@ by: GW's hull format), the catacombs (seeded, laid by the voxel size), furniture
 containers, candle, spike strip, window, clothesline, drone desk and jammer: each wants the same treatment (a maker that
 writes the file from the old builder, `--check`, the builder deleted). Not done for want of time in HN; the parametric
 file form (parameters, `=expr`, `when`, `tintWhen`, multi-part pieces) is there for them.
+
+**8. The bronze brazier a file with its parameters (2026-12-22, branch of agent filesLeft, 05c308b9).** FEAT-200's "the
+brazier" (the temple's, the catapult's, the spell hall's and the gravity lab's: models/brazier.js built three bronze
+legs, the bowl and its carved hollow as prims from height and radius). public/library/objects/props/lights/bronze-brazier
+(the library's iron `props/lights/brazier` is another object and stays): its legs and its bowl stored once
+(props/lights/parts/brazier-legs, brazier-bowl: brass, anchored) and laid by its layout for the placement's height and
+radius (the legs scaled out by radius/0.3 and up by (height − 0.2)/0.75, the bowl raised to height − 0.1 and widened);
+its `params` height and radius with their ranges; its `heater` point at height − 0.05; its own mesh the brazier at the
+reference size, `drawn` (what the Objects module shows; its voxels are the pieces'). Made by scripts/makeBrazierFile.mjs
+from the old builder (e6aaeb88); `--check` voxelizes old and new at the scenes' four parameter sets: at 0.05 m brass
+315 → 308, 308 → 304, 468 → 491, 374 → 384 voxels (within 15 %), the heater the same (position, power, radius, smoke);
+at 0.1 m (coarser than a leg) the old prims' count jumped with the grid (50 to 103 voxels, their mass twice the fine
+grid's), the file's stays near its fine mass (66–90 voxels, 296–508 kg). Differences: a leg's ends are level (the
+prim's were square to it), the hollow is the cup's shape (not a carve: a building file's carves come before its
+parts), a leg is thicker with a wider bowl (0.04 m at radius 0.4). models/brazier.js reads the file
+(buildingPrims, buildingPoints) and keeps only the fire; BUILDING_FILES reads it before a scene; the catapult moves a
+file's prims (bounds, test). Tests: test/brazierFile.test.js (new: the entry, the voxels at three placements, the rim
+with the height, the heater at the file's point, the catapult's brazier beside its frame), temple, catapult,
+voxelShell, spellHall. Browser: gravityLab ready in 33 s (3 braziers' fires), spellHall 174 s (1), gravityLab objects
+mode 20 s.
+
+**Inventory of what is still made in code (2026-12-22, grep).** `codeObjects.mjs --check`: 0 match the code, 782 are
+files (whole): every object of the 📦 Objects list is a file, as are the 37 rig files of the Rig list (public/examples/rigs).
+What the user sees in the Rig stage still drawn in code: the Rig's motor launch (rig/vehicleMeshes.js buildBoatMesh:
+hull, cabin, outboard; the boats' rig work is FEAT-175/176/203's) and the stage props (the heli pad, the dragon's walls,
+the phoenix's perch, the tank's track shoes and muzzle flash, motion overlays: drawing aids, not objects). The
+creatures FEAT-200 still listed as left (apes and monkeys, the giant spider, the dragon) are drawn from their figure
+files already (render/apeAnatomy.js, giantSpider.js, dragon.js read figure.glb: GY); that line was stale. The world's
+own builders: src/models 173 files, 25 read a file, 78 still lay shape prims in code (the largest: tree 582 and
+climbRock: procedural by the user's decision; fantasyIsland 454, port 371, carrier 369, rowBoat 329, catacombs 329,
+clothWorks 321, militaryBase 323, beach 264, seaColossus 257, island 257, hallway 254, castle 253, waterWorks 242, docks
+236, rail 226, surveillance 222, climbGym 212, car 191, spaceship 189, campIsland 177, frigate 175; the small props: burner
+15, wall 23, boulder 25, crate 25, fence 25, sideTable 26, phoenixPerch 27 … gasCylinder 79, catapult 94, dustyAltar 105);
+src/render 247 files, 160 make three.js geometry (cityProps 49, church 37, enemies 30, frigateCrew 24, props 21, ossuary
+17, campPower 16, waterworks 14, pilotFigure 13, doors 13, heliMesh 12, cityLife 12, …: many are drawing aids, instancing
+and effects, which stay). Each kind's shape wants the brazier's treatment (a maker from the old builder, `--check` on
+the voxels, the builder deleted); the places (castle, hallway, waterWorks, militaryBase …) are FEAT-205 (c) world data.
 
 ## FEAT-211: piece uses in the assistant (2026-12-21)
 

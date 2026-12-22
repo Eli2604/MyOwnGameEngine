@@ -721,8 +721,8 @@ that file.
 The temple's shell (podium, walls, doors, columns, roof, altar) is its own model; what is in it
 are the existing objects, as its children (`templeObject(params, at)`): candles on the altar and
 in the wall niches (models/candle.js), candelabras either side of the altar and down the nave
-(models/candelabra.js), braziers inside the great door (models/brazier.js, a new reusable
-object), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of
+(models/candelabra.js), braziers inside the great door (models/brazier.js, a reusable object: its shape the file
+props/lights/bronze-brazier, its legs and bowl laid for its height and radius, its fire at the file's heater point), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of
 them can be moved, removed or changed in the editor like any other object.
 
 ## The sea colossus (the Fantasy world)
