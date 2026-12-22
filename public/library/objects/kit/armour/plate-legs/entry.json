@@ -4,6 +4,8 @@
  "tags": [
   "garment",
   "armour",
+  "plate",
+  "worn:body",
   "platelegs"
  ],
  "source": "designed",
@@ -12,17 +14,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 29484
+   "size": 35812
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 15388
-  },
-  {
-   "name": "lod2.glb",
-   "type": "model/gltf-binary",
-   "size": 8064
+   "size": 23460
   }
  ],
  "main": "object.glb",
@@ -35,7 +32,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -43,12 +40,21 @@
  },
  "parts": [
   {
-   "name": "object / Cuisse",
-   "color": "#9aa0a6",
+   "name": "object / Cuisse R @thighR",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
    "phys": {
     "role": "armour",
     "body": "rigid",
@@ -61,12 +67,21 @@
    }
   },
   {
-   "name": "object / Greave",
-   "color": "#9aa0a6",
+   "name": "object / Greave R @shinR",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
    "phys": {
     "role": "armour",
     "body": "rigid",
@@ -79,12 +94,102 @@
    }
   },
   {
-   "name": "object / Sabaton",
-   "color": "#9aa0a6",
+   "name": "object / Sabaton R @footR",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cuisse L @thighL",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Greave L @shinL",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sabaton L @footL",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.3
+    }
+   },
    "phys": {
     "role": "armour",
     "body": "rigid",
@@ -100,269 +205,263 @@
  "kg": 6,
  "shape": {
   "min": [
-   -0.18337030708789825,
-   0,
-   -0.20499999821186066
+   -0.1836305558681488,
+   0.03500000014901161,
+   -0.06835953146219254
   ],
   "max": [
-   0.18337030708789825,
-   0.7400000095367432,
-   0.20499999821186066
+   0.1836305558681488,
+   0.9100204110145569,
+   0.17999999225139618
   ],
   "size": [
-   0.3667406141757965,
-   0.739999994635582,
-   0.4099999964237213
+   0.3672611117362976,
+   0.8750204108655453,
+   0.24835952371358871
   ],
   "cell": 0.02,
   "origin": [
    -0.19,
-   -0.009999995231628422,
-   -0.21
+   0.032510205581784246,
+   -0.07417976960539818
   ],
   "n": [
    19,
-   38,
-   21
+   44,
+   13
   ],
-  "cells": "zwQAAwEJAAMBBAADAQkAAwEEAAMBCQADAQQAAwEJAAMBBAADAQkAAwEEAAMBCQADAQQAAwEJAAMBwgEAAwIJAAMCBAADAgkAAwIEAAMCCQADAgQAAwIJAAMCBAADAgkAAwIEAAMCCQADAqACAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAcEBAAMCCQADAgQAAwIJAAMCBAADAgkAAwIEAAMCCQADAgQAAwIJAAMCBAADAgkAAwKgAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQHAAQAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCnwIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBwAEABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAp4CAAcBBQAOAQUADgEFAA4BBQAOAQUADgEFAA4BBQAHAb8BAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQKeAgAHAQUADgEFAA4BBQAOAQUADgEFAA4BBQAOAQUABwG/AQAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCngIABwEFAA4BBQAOAQUADgEFAA4BBQAOAQUADgEFAAcBBwMFAA4DBQAOAwUADgMFAAcDcwAFAgcABQICAAUCBwAFAgIABQIHAAUCAgAFAgcABQICAAUCBwAFAgIABQIHAAUCnwIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAQAHAwUADgMFAA4DBQAOAwUABwN0AAMCCQADAgQAAwIJAAMCBAADAgkAAwIEAAMCCQADAgQAAwIJAAMCBAADAgkAAwKgAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQECAAUBBwAFAQIABQEHAAUBAgAFAQcABQEBAAcDBQAOAwUADgMFAA4DBQAHA3QAAwIJAAMCBAADAgkAAwIEAAMCCQADAgQAAwIJAAMCBAADAgkAAwIEAAMCCQADAqECAAMBCQADAQQAAwEJAAMBBAADAQkAAwEEAAMBCQADAQQAAwEJAAMBBAADAQkAAwEEAAMBCQADAQIABwMFAA4DBQAOAwUADgMFAAcDdQABAgsAAQIGAAECCwABAgYAAQILAAECBgABAgsAAQIGAAECCwABAgYAAQILAAECowIAAQELAAEBBgABAQsAAQEGAAEBCwABAQYAAQELAAEBBgABAQsAAQEGAAEBCwABAQYAAQELAAEBAwA=",
-  "count": 3562,
+  "cells": "BgMHAAYGBgMHAAYGBgMHAAYGnAUAAgEJAAIEBgADAQcAAwQFAAQBBwAEBAQABQEFAAUEBAAFAQUABQQEAAUBBQAFBAIABgMHAAYGBgMHAAYGBgMHAAYGJwAEAgkABAUCAAQCCQAEBQIABAIJAAQFAwADAgkAAwUEAAMCCQADBQQAAwIJAAMFBAACAgsAAgUFAAECCwABBdwCAAIBCQACBAYAAgEJAAIEBQAEAQcABAQEAAQBBwAEBAQABQEFAAUEAwAGAQUABgQCAAYBBQAGBAIABwEEAAYEAgAHAQMABwQCAAcBAwAHBAIABwEDAAcEAgAHAQMABwQCAAcBAwAHBAEABgMHAAYGBgMHAAYGBgMHAAYGJgAGAgcABgUBAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQMABAIHAAQFBAAEAgcABAUEAAMCCQADBQQAAwIJAAMFBAADAgkAAwUYAAIBCQACBAUAAwEIAAQEBAAEAQcABAQEAAQBBwAEBAMABgEFAAYEAgAGAQUABgQCAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAcBAwAHBAIABwEDAAcEAgAHAQMABwQBAAgBAwAIBAgBAwAIBAgBAwAIBAkBAQAJBAkBAQAJBAkBAQAJBAkBAQAJBAYDBwAGBgYDBwAGBgYDBwAGBiYABgIHAAYFBgIHAAYFBgIHAAYFBgIHAAYFBgIHAAYFBgIHAAYFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFAQAGAgUABgUCAAYCBQAGBQIABgIFAAYFAgAGAgUABgUCAAYCBQAGBQIABgIFAAYFAgAGAgUABgUVAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAYBBQAGBAEABwEFAAcECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECQEBAAkECQEBAAkECQEBAAkECQEBAAkECQEBAAkECQEBAAkEBgMHAAYGBgMHAAYGBgMHAAYGJgAGAgcABgUGAgcABgUGAgcABgUGAgcABgUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUHAgUABwUDAAECCwABBQMABwEFAAcEBwEFAAcECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECAEDAAgECQEBAAkECQEBAAkECQEBAAkECQEBAAkECQEBAAkECQEBAAkECQEBAAkEBgMHAAYGBgMHAAYGBgMHAAYGJwAFAgcABQUBAAYCBwAGBQYCBwAGBQYCBwAGBQYCBwAGBQYCBwAGBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQcCBQAHBQYCBwAGBQEABQIHAAUFAQAIAQMACAQDAQICAwEDAAMEAgUDBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAgBAwAIBAkBAQAJBAkBAQAJBAkBAQAJBAkBAQAJBAkBAQAJBAYDBwAGBgYDBwAGBgYDBwAGBicABAIJAAQFAgAEAgkABAUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQEABwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFBwIFAAcFAQAGAgYABQUCAAYCBQAGBQIAAQIFAQUABQQBBQEABQEBAgIBAwACBAEFBQQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMACAQIAQMABwQCAAcBAwAHBAIABwEDAAcEAQAGAwcABgYGAwcABgYGAwcABgZ1AAECCwABBQUAAwIJAAMFBAADAgkAAwUEAAMCCQADBQMABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABQIHAAUFAgAFAgcABQUCAAUCBwAFBQIABgIFAAYFAgAGAgUABgUCAAYCBQAGBQEABwIFAAcFAQAGAgUABgUCAAYCBQAGBQIABQIBAQUAAQQFBQEABwEFAAcEAQAGAQUABwQBAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAYBBQAGBAIABgEFAAYEAgAGAQUABgQCAAYBBQAGBAMABQEFAAUEBAAFAQUABQQEAAUBBQAFBAIABgMHAAYGBgMHAAYGBgMHAAYGjQIAAgIJAAMFBAADAgkAAwUEAAMCCQADBQQABAIHAAQFAwAFAgcABQUCAAUCBwAFBQIABQIGAAYFAgAGAgUABgUCAAUCBwAFBQIABQEHAAUEAgAFAQcABQQDAAQBBwAEBAQABAEHAAQEBAAEAQcABAQEAAQBBwAEBAQABAEHAAQEBAAEAQcABAQEAAQBBwAEBAUAAgEJAAIEBgACAQkAAgQHAAEBCQABBHYABgMHAAYGBgMHAAYGBgMHAAYG6wIAAwIJAAMFBAAEAgcABAUEAAQCBwAEBQQABAIHAAQFBQACAgkAAgXGAgAGAwcABgYGAwcABgYGAwcABgaLBgAGAwcABgYGAwcABgYGAwcABgaLBgAGAwcABgYGAwcABgYGAwcABgaLBgA=",
+  "count": 3923,
   "hull": [
    [
     0,
-    1,
-    0,
-    0.74
-   ],
-   [
-    0,
     -1,
     0,
-    0
+    -0.035
    ],
    [
     0,
     0,
     1,
-    0.205
+    0.18
    ],
    [
     0,
-    -0.53554,
-    -0.84451,
-    0.04645
+    -0.00973,
+    -0.99995,
+    0.05966
+   ],
+   [
+    -0.99995,
+    -0.00992,
+    0,
+    0.17464
    ],
    [
     0,
-    0.01492,
-    0.99989,
-    0.20602
-   ],
-   [
-    -0.99991,
-    -0.01372,
-    0,
-    0.17498
-   ],
-   [
-    -0.99872,
-    0,
-    0.05051,
-    0.18513
-   ],
-   [
-    0.99991,
-    -0.01372,
-    0,
-    0.17498
-   ],
-   [
-    -1,
-    0,
-    0,
-    0.18337
-   ],
-   [
-    0.62701,
-    -0.29022,
-    -0.72293,
-    0.14949
+    0.99892,
+    -0.04643,
+    0.90566
    ],
    [
     0,
-    -0.04932,
-    -0.99878,
-    0.17466
+    0.99604,
+    0.0889,
+    0.91289
    ],
    [
-    1,
-    0,
-    0,
-    0.18337
+    0.17332,
+    0.1356,
+    0.97549,
+    0.21744
    ],
    [
-    0.99872,
-    0,
-    0.05051,
-    0.18513
-   ],
-   [
-    0.98797,
-    0,
-    -0.15463,
-    0.18882
-   ],
-   [
-    0.9879,
-    -0.01216,
-    -0.15462,
-    0.18139
-   ],
-   [
-    0.93707,
-    -0.0361,
-    -0.34727,
-    0.18309
-   ],
-   [
-    -0.57371,
-    0.05929,
-    0.81691,
-    0.27202
-   ],
-   [
-    -0.65452,
-    -0.04594,
-    -0.75465,
-    0.20873
-   ],
-   [
-    -0.62701,
-    -0.29022,
-    -0.72293,
-    0.14949
-   ],
-   [
-    -0.57425,
-    -0.04038,
-    -0.81768,
-    0.2119
-   ],
-   [
-    -0.57472,
-    0,
-    -0.81835,
-    0.23673
+    0.51224,
+    0.13631,
+    0.84795,
+    0.25386
    ],
    [
     0,
+    0.12225,
+    0.9925,
+    0.18904
+   ],
+   [
     0,
-    -1,
-    0.205
+    0.99534,
+    -0.09639,
+    0.9
    ],
    [
-    -0.98797,
     0,
-    -0.15463,
-    0.18882
+    0.99693,
+    -0.07836,
+    0.90203
    ],
    [
-    0.57472,
+    0.80081,
+    0.10318,
+    0.58996,
+    0.25511
+   ],
+   [
+    -0.97597,
+    0.03565,
+    0.21498,
+    0.21252
+   ],
+   [
+    -0.99879,
     0,
-    -0.81835,
-    0.23673
+    0.04923,
+    0.18365
    ],
    [
-    0.65452,
-    -0.04594,
-    -0.75465,
-    0.20873
+    -0.17332,
+    0.1356,
+    0.97549,
+    0.21744
    ],
    [
-    0.57425,
-    -0.04038,
-    -0.81768,
-    0.2119
+    -0.51224,
+    0.13631,
+    0.84795,
+    0.25386
    ],
    [
-    0.92605,
+    -0.80081,
+    0.10318,
+    0.58996,
+    0.25511
+   ],
+   [
+    -0.99127,
     0,
-    -0.3774,
-    0.20714
+    -0.13184,
+    0.18138
    ],
    [
-    0.92556,
-    -0.03258,
-    -0.3772,
-    0.18715
-   ],
-   [
-    0.98764,
-    0.02584,
-    0.15458,
-    0.20633
-   ],
-   [
-    0.92471,
-    0.05375,
-    0.37685,
-    0.24284
-   ],
-   [
-    0.57371,
-    0.05929,
-    0.81691,
-    0.27202
-   ],
-   [
-    -0.98764,
-    0.02584,
-    0.15458,
-    0.20633
-   ],
-   [
-    -0.92471,
-    0.05375,
-    0.37685,
-    0.24284
-   ],
-   [
-    -0.92605,
+    -0.11348,
     0,
-    -0.3774,
-    0.20714
+    -0.99354,
+    0.07947
    ],
    [
-    -0.9879,
-    -0.01216,
-    -0.15462,
-    0.18139
+    0.99879,
+    0,
+    0.04923,
+    0.18365
    ],
    [
-    -0.92556,
-    -0.03258,
-    -0.3772,
-    0.18715
+    0.99995,
+    -0.00992,
+    0,
+    0.17464
    ],
    [
-    -0.93707,
-    -0.0361,
-    -0.34727,
-    0.18309
+    0,
+    0.99375,
+    -0.11164,
+    0.89848
+   ],
+   [
+    0.97597,
+    0.03565,
+    0.21498,
+    0.21252
+   ],
+   [
+    0.11348,
+    0,
+    -0.99354,
+    0.07947
+   ],
+   [
+    0.80005,
+    0.02463,
+    -0.59942,
+    0.17807
+   ],
+   [
+    0.97639,
+    0.00681,
+    -0.21592,
+    0.1844
+   ],
+   [
+    0.99127,
+    0,
+    -0.13184,
+    0.18138
+   ],
+   [
+    -0.17343,
+    0.00551,
+    -0.98483,
+    0.08991
+   ],
+   [
+    0,
+    0.95719,
+    -0.28945,
+    0.87567
+   ],
+   [
+    0,
+    0.98697,
+    -0.16093,
+    0.89427
+   ],
+   [
+    0.51097,
+    0.02337,
+    -0.85928,
+    0.14296
+   ],
+   [
+    0.17343,
+    0.00551,
+    -0.98483,
+    0.08991
+   ],
+   [
+    0,
+    0.99157,
+    -0.12955,
+    0.89694
+   ],
+   [
+    -0.97639,
+    0.00681,
+    -0.21592,
+    0.1844
+   ],
+   [
+    -0.51097,
+    0.02337,
+    -0.85928,
+    0.14296
+   ],
+   [
+    -0.80005,
+    0.02463,
+    -0.59942,
+    0.17807
    ]
   ],
-  "tris": 888
+  "tris": 616
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-22T22:31:32.179Z",
  "motion": {
   "parts": [
    {
-    "name": "Cuisse",
+    "name": "Cuisse R @thighR",
     "phys": {
      "role": "armour",
      "body": "rigid",
@@ -375,7 +474,7 @@
     }
    },
    {
-    "name": "Greave",
+    "name": "Greave R @shinR",
     "phys": {
      "role": "armour",
      "body": "rigid",
@@ -388,7 +487,46 @@
     }
    },
    {
-    "name": "Sabaton",
+    "name": "Sabaton R @footR",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cuisse L @thighL",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Greave L @shinL",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sabaton L @footL",
     "phys": {
      "role": "armour",
      "body": "rigid",
@@ -402,17 +540,80 @@
    }
   ]
  },
- "hitZones": [],
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-cuisse-r-thighr",
+   "name": "Cuisse R @thighR",
+   "shape": "box",
+   "center": [
+    -0.102,
+    0.727,
+    0.015
+   ],
+   "size": [
+    0.164,
+    0.365,
+    0.167
+   ],
+   "multiplier": 1,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Cuisse R @thighR"
+  },
+  {
+   "id": "zone-cuisse-l-thighl",
+   "name": "Cuisse L @thighL",
+   "shape": "box",
+   "center": [
+    0.102,
+    0.727,
+    0.015
+   ],
+   "size": [
+    0.164,
+    0.365,
+    0.167
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Cuisse L @thighL"
+  },
+  {
+   "id": "zone-greave-r-shinr",
+   "name": "Greave R @shinR",
+   "shape": "box",
+   "center": [
+    -0.116,
+    0.352,
+    0.04
+   ],
+   "size": [
+    0.12,
+    0.437,
+    0.171
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Greave R @shinR"
+  }
+ ],
  "lod": {
   "thresholds": [
-   80,
-   20
+   25
   ],
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 354,
-    "vertices": 189,
+    "triangles": 246,
+    "vertices": 280,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -421,26 +622,13 @@
     "locked": false,
     "drop": 0,
     "materials": 0
-   },
-   {
-    "file": "lod2.glb",
-    "triangles": 106,
-    "vertices": 65,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.3
-    },
-    "from": 1,
-    "locked": false,
-    "drop": 0.03,
-    "materials": 3
    }
   ]
  },
  "pieces": [
   {
-   "id": "piece-0",
-   "name": "Cuisse",
+   "id": "piece-cuisse-r-thighr",
+   "name": "Cuisse R @thighR",
    "regions": [
     0
    ],
@@ -458,8 +646,8 @@
    "tags": []
   },
   {
-   "id": "piece-1",
-   "name": "Greave",
+   "id": "piece-greave-r-shinr",
+   "name": "Greave R @shinR",
    "regions": [
     1
    ],
@@ -477,8 +665,8 @@
    "tags": []
   },
   {
-   "id": "piece-2",
-   "name": "Sabaton",
+   "id": "piece-sabaton-r-footr",
+   "name": "Sabaton R @footR",
    "regions": [
     2
    ],
@@ -494,7 +682,63 @@
     "damping": 0
    },
    "tags": []
+  },
+  {
+   "id": "piece-cuisse-l-thighl",
+   "name": "Cuisse L @thighL",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-greave-l-shinl",
+   "name": "Greave L @shinL",
+   "regions": [
+    4
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sabaton-l-footl",
+   "name": "Sabaton L @footL",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.099Z"
+ ]
 }

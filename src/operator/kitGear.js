@@ -3,9 +3,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mat, matUnique } from '../render/materials.js';
 import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
-import { REST, greatHelmGeometry } from './rig.js';
+import { REST } from './rig.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE,
 } from '../ai/agentKit.js';
 import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
@@ -73,6 +73,21 @@ function paintedTexture(key, w, h, draw, { srgb = true, repeat = null } = {}) {
   t.anisotropy = 4;
   TEX.set(key, t);
   return t;
+}
+const FILE_UV = new WeakMap();
+/**
+ * A painted texture as a 📦 file's uv reads it (glTF's v down the image, objects/glb.js: not turned over), its image
+ * shared with the texture (a picture loaded later shows on both). null stays null (node).
+ */
+function onFileUv(t) {
+  if (!t) return t;
+  if (!FILE_UV.has(t)) {
+    const c = t.clone();
+    c.flipY = false;
+    c.needsUpdate = true;
+    FILE_UV.set(t, c);
+  }
+  return FILE_UV.get(t);
 }
 /** Riveted mail: rows of rings, each overlapping the next (grey on dark: the map and the bump). */
 const mailTexture = () =>
@@ -410,127 +425,58 @@ const sheathFrame = (where, flip = false) => {
 
 /* ---------------------------------------------------------------- shields */
 
-/** A shield's outline (in its plane, m: x across, y up, centred), as points. */
-function outline(kind, w, h) {
-  const pts = [];
-  if (kind === 'kite') {
-    for (let k = 0; k <= 12; k++) {
-      const a = Math.PI - (k / 12) * Math.PI;
-      pts.push([(w / 2) * Math.cos(a), h * 0.32 + (w / 2) * Math.sin(a) * 0.55]);
-    }
-    pts.push([w * 0.36, -h * 0.05], [w * 0.16, -h * 0.35], [0, -h * 0.5], [-w * 0.16, -h * 0.35], [-w * 0.36, -h * 0.05]);
-  } else if (kind === 'heater') {
-    pts.push([-w / 2, h / 2], [w / 2, h / 2]);
-    for (let k = 1; k <= 12; k++) {
-      const t = k / 12;
-      pts.push([(w / 2) * Math.cos((t * Math.PI) / 2) ** 0.8, h / 2 - h * (1 - (1 - t) ** 1.6) - (t > 0.99 ? 0 : 0)]);
-    }
-    for (let k = 11; k >= 1; k--) {
-      const t = k / 12;
-      pts.push([-(w / 2) * Math.cos((t * Math.PI) / 2) ** 0.8, h / 2 - h * (1 - (1 - t) ** 1.6)]);
-    }
-  } else {
-    // a rectangle with its corners rounded (tower, riot, scutum)
-    const r = kind === 'riot' ? 0.05 : kind === 'scutum' ? 0.04 : 0.12;
-    const arc = (cx, cy, a0) => {
-      for (let k = 0; k <= 4; k++) {
-        const a = a0 + (k / 4) * (Math.PI / 2);
-        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
-      }
-    };
-    arc(w / 2 - r, h / 2 - r, 0);
-    arc(-w / 2 + r, h / 2 - r, Math.PI / 2);
-    arc(-w / 2 + r, -h / 2 + r, Math.PI);
-    arc(w / 2 - r, -h / 2 + r, Math.PI * 1.5);
-  }
-  return pts;
-}
+/** The kit objects a shield is (ai/agentKit.js SHIELD_KINDS keys; FEAT-198: kitGear's primitives baked into them). */
+export const SHIELD_OBJECTS = {
+  round: 'kit/shields/round-shield', kite: 'kit/shields/kite-shield', heater: 'kit/shields/heater-shield', tower: 'kit/shields/tower-shield',
+  buckler: 'kit/shields/buckler', riot: 'kit/shields/riot-shield', scutum: 'kit/shields/scutum', aspis: 'kit/shields/aspis',
+};
 /**
  * A shield (ai/agentKit.js SHIELD_KINDS, SHIELD_MATS): its face towards +z, the grip behind its middle at the origin.
- * Round ones (a round shield, a buckler, an aspis) a dished disc with a boss; the others an outline extruded and bent
- * round his body (a kite's, a tower's, a scutum's curve); its face painted (shieldTexture), its rim iron or rawhide, the
- * riot shield clear polycarbonate with its viewing window. kg on userData.
+ * Its 📦 kit object's file (FEAT-198: kit/shields/<kind>, the dished disc or the bent outline, rim, boss, grip and strap
+ * kitGear drew from primitives, baked into it and that code deleted), dressed in the gear's choices: its Shield face
+ * painted (shieldTexture, on the file's uv) or the riot shield's clear polycarbonate, its Rim iron or rawhide by the
+ * material; the rest as the file draws them. kg on userData. Its file not read yet: the group now, the shield in it
+ * when the file comes (fromFile).
  */
 export function shieldModel(gear) {
   const G = normalizeGear(gear) ?? {};
   const kind = G.shield;
   const S = SHIELD_KINDS[kind];
-  if (!S?.shape) return null;
-  const M = SHIELD_MATS[G.shieldMat ?? S.mat ?? 'wood'];
-  const g = new THREE.Group();
-  g.userData.kind = kind;
-  const tex = kind === 'riot' ? null : shieldTexture({ ...G, shieldMat: G.shieldMat ?? S.mat });
+  if (!S?.shape || !SHIELD_OBJECTS[kind]) return null;
+  const out = fromFile(SHIELD_OBJECTS[kind], (M) => shieldOf(M, G, kind));
+  out.userData.kind = kind;
+  out.userData.kg = S.kg;
+  return out;
+}
+/** The shield from its file (M), its face and rim in the gear's materials. */
+function shieldOf(M, G, kind) {
+  const S = SHIELD_KINDS[kind];
+  const Mt = SHIELD_MATS[G.shieldMat ?? S.mat ?? 'wood'];
+  const tex = kind === 'riot' ? null : onFileUv(shieldTexture({ ...G, shieldMat: G.shieldMat ?? S.mat }));
   const face =
     kind === 'riot'
-      ? mat('glass', { color: '#c8d8e8', opacity: 0.45, rough: 0.12, side: THREE.DoubleSide })
+      ? null
       : tex
-        ? matUnique(M.face === 'steel' ? 'paint' : M.face === 'metal' ? 'bronze' : 'paint', { map: tex, rough: M.face === 'metal' ? 0.4 : 0.6, wear: 0.25 })
-        : mat('paint', { color: G.shieldPaint ?? M.colour, wear: 0.25 });
-  const rimM = M.rim || M.face === 'steel' ? mat('iron') : M.face === 'metal' ? mat('bronze') : kind === 'riot' ? mat('rubber') : mat('leather', { color: '#4a3020' });
-  const back = mat('wood', { color: '#6a4e32' });
-  const put = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.rotation.set(rx, ry, rz);
-    o.castShadow = true;
-    o.receiveShadow = true;
-    g.add(o);
-    return o;
-  };
-  const th = M.face === 'steel' ? 0.008 : kind === 'riot' ? 0.008 : 0.018;
-  if (S.shape === 'round') {
-    const r = S.w / 2;
-    // the face: a shallow dish (its middle forward), its uv from its middle
-    const dish = new THREE.SphereGeometry(r * 3, 48, 4, 0, Math.PI * 2, 0, Math.asin(1 / 3));
-    dish.rotateX(Math.PI / 2);
-    const P = dish.attributes.position, UV = dish.attributes.uv;
-    const z0 = r * 3 * Math.cos(Math.asin(1 / 3));
-    for (let i = 0; i < P.count; i++) {
-      P.setZ(i, P.getZ(i) - z0);
-      UV.setXY(i, 0.5 + P.getX(i) / (2 * r), 0.5 + P.getY(i) / (2 * r));
-    }
-    dish.computeVertexNormals();
-    put(dish, face, 0, 0, 0.01);
-    const backGeo = new THREE.CircleGeometry(r * 0.99, 32);
-    put(backGeo, back, 0, 0, -0.002, 0, Math.PI, 0);
-    put(new THREE.TorusGeometry(r, kind === 'buckler' ? 0.008 : 0.011, 6, 48), rimM, 0, 0, 0.004);
-    if (S.boss || kind === 'buckler' || M.rim) {
-      const br = kind === 'buckler' ? r * 0.45 : r * 0.17;
-      const boss = new THREE.SphereGeometry(br, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-      boss.rotateX(Math.PI / 2);
-      put(boss, mat('iron', { color: '#55585c' }), 0, 0, 0.012);
-      put(new THREE.TorusGeometry(br, 0.006, 5, 20), mat('iron'), 0, 0, 0.012);
-    }
-  } else {
-    const pts = outline(S.shape, S.w, S.h);
-    const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
-    if (S.shape === 'riot') {
-      // (its viewing window: the clear panel's top with a darker frame)
-      put(new THREE.BoxGeometry(S.w * 0.7, 0.012, 0.012), mat('rubber'), 0, S.h * 0.22, 0.012);
-    }
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: th, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.004, bevelSegments: 1, curveSegments: 6 });
-    // (bent round him: z back by the square of the way across; a scutum and a tower shield most)
-    const bend = S.shape === 'scutum' ? 0.9 : S.shape === 'tower' ? 0.45 : S.shape === 'kite' ? 0.35 : S.shape === 'heater' ? 0.25 : 0.12;
-    const P = geo.attributes.position, UV = geo.attributes.uv;
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i), y = P.getY(i);
-      P.setZ(i, P.getZ(i) - bend * x * x);
-      UV.setXY(i, 0.5 + x / S.w, 0.5 + y / S.h);
-    }
-    geo.computeVertexNormals();
-    put(geo, face, 0, 0, -th / 2);
-    // the rim: a tube round its outline, on the bent face
-    const rim = new THREE.CatmullRomCurve3(pts.map(([x, y]) => V(x, y, th / 2 - bend * x * x)), true);
-    put(new THREE.TubeGeometry(rim, pts.length * 3, kind === 'riot' ? 0.009 : 0.007, 5, true), rimM);
-    if (S.boss) {
-      const boss = new THREE.SphereGeometry(0.075, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
-      boss.rotateX(Math.PI / 2);
-      put(boss, mat('iron'), 0, 0, th / 2);
-    }
+        ? matUnique(Mt.face === 'steel' ? 'paint' : Mt.face === 'metal' ? 'bronze' : 'paint', { map: tex, rough: Mt.face === 'metal' ? 0.4 : 0.6, wear: 0.25 })
+        : mat('paint', { color: G.shieldPaint ?? Mt.colour, wear: 0.25 });
+  const rim = kind === 'riot' ? null : Mt.rim || Mt.face === 'steel' ? mat('iron') : Mt.face === 'metal' ? mat('bronze') : mat('leather', { color: '#4a3020' });
+  const g = new THREE.Group();
+  g.userData.kind = kind;
+  const list = [];
+  M.group.traverse((m) => m.isMesh && m.visible && list.push(m));
+  for (const m of list) {
+    const piece = m.parent?.name ?? '';
+    if (piece === 'Shield face' && face) m.material = face;
+    else if (piece === 'Rim' && rim) m.material = rim;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.updateWorldMatrix(true, false);
+    const c = new THREE.Mesh(m.geometry, m.material);
+    c.applyMatrix4(m.matrixWorld);
+    c.castShadow = c.receiveShadow = true;
+    c.name = piece;
+    g.add(c);
   }
-  // the grip behind it (an iron bar, a leather strap for the forearm)
-  put(new THREE.BoxGeometry(0.1, 0.022, 0.03), mat('iron'), 0, 0, -0.03);
-  put(new THREE.BoxGeometry(0.03, 0.14, 0.008), mat('leather'), 0, 0.12, -0.02);
   g.userData.kg = S.kg;
   return g;
 }
@@ -819,6 +765,35 @@ export function tattooBox(M, out = new THREE.Matrix4()) {
 
 /* ---------------------------------------------------------------- on the figure */
 
+/* ---------------------------------------------------------------- armour: its objects in his kit's metal */
+
+/** How far each armour layer stands off his body (m): the cloth over it drapes that much farther out. */
+const ARMOUR_THICK = { gambeson: 0.018, mail: 0.024, lamellar: 0.03, breastplate: 0.04 };
+/**
+ * What an armour layer's pieces are drawn in (FEAT-198: its object's file has the bright steel's or the quilt's plain
+ * look; his kit chooses the metal, the mail's rings, the quilting, the lamellar's lacing): part → a material, or null
+ * for the file's own (a piece the user added of another stuff: its own look).
+ */
+function armourDress(layer, G, metal, metalCol) {
+  const isMetal = (part) => part.kind === 'steel' || part.kind === 'iron' || part.kind === 'paint';
+  if (layer === 'gambeson') {
+    const q = onFileUv(quiltTexture());
+    const cloth = mat('fabric', { color: '#b9a88a', rough: 0.95, ...(q ? { map: q, bumpMap: q, bumpScale: 3 } : {}) });
+    return (p, part) => (part.kind === 'fabric' ? cloth : null);
+  }
+  if (layer === 'mail') {
+    const tx = onFileUv(mailTexture());
+    const mm = tx ? matUnique('steel', { color: metalCol, rough: 0.45, map: tx, bumpMap: tx, bumpScale: 2.5 }) : mat('steel', { color: metalCol, rough: 0.45 });
+    return (p, part) => (isMetal(part) ? mm : null);
+  }
+  if (layer === 'lamellar') {
+    const tx = onFileUv(lamellarTexture('#7a1414'));
+    const lm = matUnique(G.metal === 'blackened' ? 'paint' : 'steel', { color: G.metal === 'blackened' ? '#2a2526' : metalCol, rough: 0.35, ...(tx ? { map: tx } : {}) });
+    return (p, part) => (isMetal(part) ? lm : null);
+  }
+  return (p, part) => (isMetal(part) ? metal : null);
+}
+
 /* ---------------------------------------------------------------- worn 📦 library objects (FEAT-198) */
 
 /** The figures wearing each object (dressed again when its library version comes in or changes). */
@@ -874,13 +849,30 @@ export function pointMatrix(P, item = {}) {
   return M;
 }
 /**
+ * A worn object's piece by its name (FEAT-198): "<label> @<bone>" is fitted, drawn on his bind pose and hung on that
+ * bone (operator/rig.js BONES, or headFrame: the head's frame as if it sat at the head bone's rest), the rest at the
+ * object's point; "(small)" at its end: small kit, drawn close up only (kitLadder). → { label, bone, small }.
+ */
+export function wornPiece(name) {
+  const m = /^(.*?)(?:\s+@(\w+))?(\s+\(small\))?$/.exec(String(name ?? ''));
+  return { label: m[1], bone: m[2] ?? null, small: !!m[3] };
+}
+/** A fitted piece's frame: its bone's bind place taken off (the head's frame: the head bone's). */
+const fittedMatrix = (bone) => {
+  const R = REST[bone === 'headFrame' ? 'head' : bone];
+  return R ? new THREE.Matrix4().makeTranslation(-R.x, -R.y, -R.z) : null;
+};
+/**
  * A 📦 library object hung on him at its attach point (operator/wornObjects.js: its parts, the library's or its recipe's;
- * its far level of detail beside its full mesh when it has one and is not small kit). item: { object, at, offset, rot,
- * scale, small (the close rungs only; auto: by its size), silhouette, trace (glasses: each figure's own materials reading
- * his traces) }. → true when it is on him (false: not known yet; it comes when it is read).
+ * its far level of detail beside its full mesh when it has one and is not small kit). item: { object, at ('body': each
+ * piece fitted on its own bone, wornPiece), offset, rot, scale, small (the close rungs only; auto: by its size; a
+ * "(small)" piece always), silhouette, trace (glasses: each figure's own materials reading his traces), dress(part) → a
+ * material of the kit's own for that part (his armour's metal, the mail's rings) or null, skip(part) → true: left off
+ * (the coif under a helm) }. → true when it is on him (false: not known yet; it comes when it is read).
  */
 export function wearObject(fig, K, put, item) {
   const pts = kitAttachPoints();
+  const fitted = item.at === 'body';
   const P = pts[item.at] ?? pts.chest;
   K.objects.push(item.object);
   wears(fig, item.object);
@@ -888,7 +880,8 @@ export function wearObject(fig, K, put, item) {
   if (!W?.parts?.length) return false;
   K.revs = (K.revs ?? '') + `${item.object}@${W.rev ?? 'file'};`;
   let small = item.small;
-  if (small === undefined || item.auto) {
+  if (fitted) small ??= false;
+  else if (small === undefined || item.auto) {
     let r = 0;
     for (const p of W.parts) {
       if (!p.geometry.boundingSphere) p.geometry.computeBoundingSphere();
@@ -898,11 +891,18 @@ export function wearObject(fig, K, put, item) {
   }
   const far = small ? 0 : wornFarLevel(item.object);
   const WF = far ? wornParts(item.object, { level: far }) : null;
-  const M = pointMatrix(P, item);
+  const M = fitted ? null : pointMatrix(P, item);
   const own = (K.traceCache ??= new Map());
   for (const [set, tag] of WF?.parts?.length ? [[W, 'near'], [WF, 'far']] : [[W, null]])
     for (const part of set.parts) {
-      let m = part.material;
+      const pc = wornPiece(part.name);
+      if (item.skip?.(pc, part)) continue;
+      // (a small piece: close up only, its full mesh; a fitted piece on its own bone)
+      const tiny = small || pc.small;
+      if (tiny && tag === 'far') continue;
+      const bone = fitted ? (pc.bone && (pc.bone === 'headFrame' || fig.bones?.[pc.bone]) ? pc.bone : null) : P.bone;
+      if (!bone) continue;
+      let m = item.dress?.(pc, part) ?? part.material;
       if (item.trace) {
         if (!own.has(m)) {
           const c = traceGlass(m.clone());
@@ -912,10 +912,42 @@ export function wearObject(fig, K, put, item) {
         m = own.get(m);
       }
       const o = new THREE.Mesh(part.geometry, m);
-      o.applyMatrix4(M);
-      put(o, P.bone, null, { small, silhouette: item.silhouette ?? !small, tag });
+      o.applyMatrix4(M ?? fittedMatrix(bone));
+      put(o, bone, null, { small: tiny, silhouette: item.silhouette ?? !tiny, tag: tiny ? null : tag });
     }
   return true;
+}
+
+/**
+ * A 📦 library object at an attach point as a plain group on its bone, not merged into his kit (what the figure shows
+ * and hides itself: his gas mask, operator/rig.js setMask): its parts at the point, filled when its file is read and
+ * again when the library's version comes in or changes (an edit in Objects). → the group.
+ */
+export function pointObject(fig, id, at) {
+  const P = kitAttachPoints()[at] ?? kitAttachPoints().head;
+  const par = P.bone === 'headFrame' ? fig.headFrame : fig.bones?.[P.bone];
+  const g = new THREE.Group();
+  g.name = `worn:${id}`;
+  const fill = () => {
+    const W = wornParts(id);
+    if (!W?.parts?.length) return;
+    g.clear();
+    const M = pointMatrix(P);
+    for (const part of W.parts) {
+      const o = new THREE.Mesh(part.geometry, part.material);
+      o.applyMatrix4(M);
+      o.castShadow = true;
+      o.name = part.name;
+      g.add(o);
+    }
+  };
+  fill();
+  const off = onWornReady((x) => {
+    if (!g.parent) return off();
+    if (x === id) fill();
+  });
+  par?.add(g);
+  return g;
 }
 
 /** (his face's mesh: the soldier's own, his sunglasses' place (operator/rig.js assemble marks it)) */
@@ -1065,77 +1097,22 @@ export function wearKitGear(fig, kit) {
   const metalCol = ARMOUR_METALS[G.metal ?? 'steel']?.colour ?? '#a9adb2';
   const metal = mat(G.metal === 'bronze' ? 'bronze' : G.metal === 'gilt' ? 'gold' : G.metal === 'iron' || G.metal === 'blackened' ? 'iron' : 'steel', { color: metalCol, rough: G.metal === 'blackened' ? 0.5 : 0.3 });
   const R = REST;
-  const arm = (s) => ({ sh: R['upperArm' + s].toArray(), el: R['foreArm' + s].toArray(), wr: R['hand' + s].toArray() });
   const leg = (s) => ({ hip: R['thigh' + s].toArray(), kn: R['shin' + s].toArray(), an: R['foot' + s].toArray() });
   const layers = new Set(G.armour ?? []);
   // (how far the cloth over him stands off: the layers' thickness under it)
   let thick = 0;
 
-  /* --- armour, under to over --- */
-  if (layers.has('gambeson')) {
-    const q = quiltTexture();
-    const cloth = mat('fabric', { color: '#b9a88a', rough: 0.95, ...(q ? { map: q, bumpMap: q, bumpScale: 3 } : {}) });
-    put(mesh(C(0.168, 0.178, 0.5, 24), cloth), 'chest', [0, 1.24, 0.005], { scale: [1.05, 1, 0.82] });
-    put(mesh(C(0.185, 0.2, 0.2, 24), cloth), 'hips', [0, 0.86, 0.0], { scale: [1.05, 1, 0.85] });
-    for (const s of ['L', 'R']) between(arm(s).sh, arm(s).el, 0.058, 0.05, cloth, 'upperArm' + s);
-    thick = Math.max(thick, 0.018);
-  }
-  if (layers.has('mail')) {
-    const tx = mailTexture();
-    const mm = matUnique('steel', { color: metalCol, rough: 0.45, ...(tx ? { map: tx, bumpMap: tx, bumpScale: 2.5 } : {}) });
-    put(mesh(C(0.176, 0.186, 0.52, 28), mm), 'chest', [0, 1.24, 0.005], { scale: [1.06, 1, 0.84] });
-    // (the hauberk's skirt to the knee, split front and back for riding: two halves)
-    put(mesh(C(0.192, 0.235, 0.36, 28), mm), 'hips', [0, 0.8, 0.0], { scale: [1.05, 1, 0.88] });
-    for (const s of ['L', 'R']) {
-      between(arm(s).sh, arm(s).el, 0.062, 0.054, mm, 'upperArm' + s);
-      between(arm(s).el, V(...arm(s).el).lerp(V(...arm(s).wr), 0.55).toArray(), 0.05, 0.045, mm, 'foreArm' + s);
-    }
-    // the coif under the helmet (or bare): a hood of mail round the face
-    if (!G.head || G.head === 'nasal' || G.head === 'greatHelm' || G.head === 'none') {
-      const coif = new THREE.SphereGeometry(0.128, 20, 14, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * 0.72);
-      put(mesh(coif, mm), 'headFrame', [0, 0.03, -0.005], { scale: [1, 1.08, 1.04] });
-      put(mesh(C(0.11, 0.17, 0.1, 20), mm), 'headFrame', [0, -0.12, -0.01]);
-      K.hidesHair = true;
-    }
-    thick = Math.max(thick, 0.024);
-  }
-  if (layers.has('lamellar')) {
-    const tx = lamellarTexture('#7a1414');
-    const lm = matUnique(G.metal === 'blackened' ? 'paint' : 'steel', { color: G.metal === 'blackened' ? '#2a2526' : metalCol, rough: 0.35, ...(tx ? { map: tx } : {}) });
-    put(mesh(C(0.182, 0.19, 0.44, 28), lm), 'chest', [0, 1.26, 0.005], { scale: [1.07, 1, 0.85] });
-    for (const [x, z, ry] of [[0, 0.16, 0], [0, -0.16, 0], [0.17, 0, Math.PI / 2], [-0.17, 0, Math.PI / 2]]) put(mesh(new THREE.BoxGeometry(0.2, 0.26, 0.012), lm), 'hips', [x, 0.84, z], { rot: [0, ry, 0] });
-    for (const s of ['L', 'R']) put(mesh(new THREE.BoxGeometry(0.035, 0.18, 0.16), lm), 'upperArm' + s, [(s === 'L' ? 1 : -1) * 0.25, 1.32, 0.01]);
-    thick = Math.max(thick, 0.03);
-  }
-  if (layers.has('breastplate')) {
-    // a breastplate turned on its profile: full at the chest, nipped at the waist, a ridge down its middle; the backplate;
-    // the fauld's lames over the belly
-    const prof = [[0.15, -0.22], [0.172, -0.16], [0.19, -0.02], [0.192, 0.1], [0.17, 0.2], [0.11, 0.24]].map(([r, y]) => new THREE.Vector2(r, y));
-    const plate = new THREE.LatheGeometry(prof, 32);
-    put(mesh(plate, metal), 'chest', [0, 1.3, 0.008], { scale: [1.06, 1, 0.86] });
-    put(mesh(new THREE.BoxGeometry(0.012, 0.38, 0.01), metal), 'chest', [0, 1.3, 0.172], { rot: [-0.08, 0, 0] });
-    for (let k = 0; k < 3; k++) put(mesh(C(0.178 + k * 0.006, 0.186 + k * 0.006, 0.05, 28, true), metal), 'hips', [0, 1.04 - k * 0.045, 0.004], { scale: [1.05, 1, 0.86] });
-    thick = Math.max(thick, 0.04);
-    K.coverChest = true;
-  }
-  if (layers.has('plateArms')) {
-    for (const s of ['L', 'R']) {
-      const x = s === 'L' ? 1 : -1;
-      put(mesh(new THREE.SphereGeometry(0.1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), metal), 'upperArm' + s, [x * 0.21, 1.44, 0.01], { scale: [1.1, 0.9, 1.1], rot: [0, 0, -x * 0.4], silhouette: true });
-      between(V(...arm(s).sh).lerp(V(...arm(s).el), 0.25).toArray(), arm(s).el, 0.056, 0.05, metal, 'upperArm' + s, false);
-      put(mesh(new THREE.SphereGeometry(0.045, 12, 8), metal), 'foreArm' + s, arm(s).el);
-      between(V(...arm(s).el).lerp(V(...arm(s).wr), 0.1).toArray(), V(...arm(s).el).lerp(V(...arm(s).wr), 0.85).toArray(), 0.048, 0.04, metal, 'foreArm' + s, false);
-      put(mesh(new THREE.BoxGeometry(0.075, 0.05, 0.1), metal), 'hand' + s, arm(s).wr, { small: false });
-    }
-  }
-  if (layers.has('plateLegs')) {
-    for (const s of ['L', 'R']) {
-      const L = leg(s);
-      between(V(...L.hip).lerp(V(...L.kn), 0.12).toArray(), V(...L.hip).lerp(V(...L.kn), 0.92).toArray(), 0.082, 0.064, metal, 'thigh' + s, false, [1, 1, 0.9]);
-      put(mesh(new THREE.SphereGeometry(0.05, 12, 8), metal), 'shin' + s, V(...L.kn).add(V(0, 0, 0.03)).toArray());
-      between(V(...L.kn).lerp(V(...L.an), 0.08).toArray(), V(...L.kn).lerp(V(...L.an), 0.9).toArray(), 0.06, 0.05, metal, 'shin' + s, false);
-      put(mesh(new THREE.BoxGeometry(0.1, 0.05, 0.24), metal), 'foot' + s, V(...L.an).add(V(0, -0.04, 0.06)).toArray());
-    }
+  /* --- armour, under to over: 📦 library objects fitted on his bones (FEAT-198), in his kit's metal --- */
+  // (the mail's coif: under a nasal helm or a great helm, or bare-headed; not under a hat, a cap or a hood)
+  const coif = !G.head || G.head === 'nasal' || G.head === 'greatHelm' || G.head === 'none';
+  for (const layer of ARMOUR_ORDER) {
+    if (!layers.has(layer) || !kitObject('armour', layer)) continue;
+    const dress = armourDress(layer, G, metal, metalCol);
+    wearObject(fig, K, put, { ...kitObject('armour', layer), dress, skip: (p) => layer === 'mail' && !coif && /^Coif\b/.test(p.label) });
+    if (layer === 'mail' && coif) K.hidesHair = true;
+    // (how far the cloth over him stands off: the layers' thickness under it)
+    thick = Math.max(thick, ARMOUR_THICK[layer] ?? 0);
+    if (layer === 'breastplate') K.coverChest = true;
   }
 
   /* --- over the armour: cloth by a pattern, draped (operator/clothFigure.js) --- */
@@ -1168,8 +1145,9 @@ export function wearKitGear(fig, kit) {
     K.coverHead = true;
     if (H.hides) K.hidesHair = true;
     if (kitObject('head', G.head)) {
-      // (a 📦 library object: the hat, the cap, the nasal helm; FEAT-198)
-      wearObject(fig, K, put, { ...kitObject('head', G.head), silhouette: true });
+      // (a 📦 library object: the hat, the cap, the nasal helm, the great helm (in his metal, its eye slits dark); FEAT-198)
+      wearObject(fig, K, put, { ...kitObject('head', G.head), silhouette: true, ...(G.head === 'greatHelm' ? { dress: (p, part) => (part.kind === 'steel' ? metal : null) } : {}) });
+      if (G.head === 'greatHelm') K.hidesFace = true;
     } else if (G.head === 'military') {
       if (fig.parts?.helmet) {
         K.helmetForced = true;
@@ -1177,13 +1155,6 @@ export function wearKitGear(fig, kit) {
         fig.parts.helmet.visible = true;
         K.coverHead = false;
       }
-    } else if (G.head === 'greatHelm') {
-      put(mesh(greatHelmGeometry(), metal), 'headFrame', [0, 0, 0.005], { silhouette: true });
-      const dark = mat('rubber', { color: '#0c0c0d' });
-      for (const x of [-1, 1]) put(mesh(new THREE.BoxGeometry(0.072, 0.011, 0.03), dark), 'headFrame', [x * 0.05, 0.068, 0.13], { rot: [0, x * 0.37, 0] });
-      put(mesh(new THREE.BoxGeometry(0.024, 0.25, 0.012), metal), 'headFrame', [0, 0.03, 0.137], { rot: [-0.03, 0, 0] });
-      put(mesh(C(0.139, 0.139, 0.02, 28, true), metal), 'headFrame', [0, 0.094, 0.005]);
-      K.hidesFace = true;
     } else if (G.head === 'hood') {
       try {
         const piece = fig.clothPiece?.(templateGarment('hood', { col: G.overColour ?? '#3a2e4a' }), { off: 0.012, tag: 'kit:hood' });
@@ -1325,22 +1296,13 @@ export function wearKitGear(fig, kit) {
 
   /* --- accessories (small kit) --- */
   for (const a of G.acc ?? []) {
+    // (the belt, the harness, the chalk bag, the watch, rings, a necklace, earrings: 📦 library objects, FEAT-198)
     if (kitObject('acc', a)) wearObject(fig, K, put, kitObject('acc', a));
-    else if (a === 'belt') {
-      put(mesh(C(0.178, 0.18, 0.045, 28, true), mat('leather', { color: '#2e2016' })), 'hips', [0, 0.985, 0.002], { scale: [1.04, 1, 0.86] });
-      put(mesh(new THREE.BoxGeometry(0.05, 0.045, 0.012), mat('brass')), 'hips', [0, 0.985, 0.158], { small: true });
-    } else if (a === 'pouch') {
+    else if (a === 'pouch') {
       for (const x of [-0.1, 0.1]) {
         const p = toolModel('pouch');
         put(p, 'hips', [x, 0.97, 0.15], { small: true });
       }
-    } else if (a === 'chalkBag') {
-      put(mesh(C(0.045, 0.04, 0.11, 14, false), mat('fabric', { color: '#2a5a9a' })), 'hips', [0, 0.9, -0.2], { small: true });
-    } else if (a === 'harness') {
-      const web = mat('fabric', { color: '#d8a020', rough: 0.7 });
-      put(mesh(new THREE.TorusGeometry(0.17, 0.012, 5, 28), web), 'hips', [0, 0.96, 0.002], { rot: [Math.PI / 2, 0, 0], scale: [1.04, 0.86, 1] });
-      for (const s of ['L', 'R']) put(mesh(new THREE.TorusGeometry(0.085, 0.01, 5, 20), web), 'thigh' + s, [(s === 'L' ? 1 : -1) * 0.1, 0.83, 0.01], { rot: [Math.PI / 2, 0, 0] });
-      put(mesh(new THREE.TorusGeometry(0.02, 0.006, 5, 12), mat('aluminium')), 'hips', [0, 0.9, 0.17], { small: true });
     }
   }
 
@@ -1572,7 +1534,12 @@ export function kitLadder(fig) {
   wearDefaultFace(fig);
   const K = fig.kitGear;
   if (!K) return;
-  garmentFrame(fig);
+  // (a garment of another figure fitted on a shape he no longer has: dressed again on his own, FEAT-204)
+  if (garmentFrame(fig) === 'refit') {
+    fig.kitGearKey = null;
+    wearKitGear(fig, fig.kitGearKit);
+    return kitLadder(fig);
+  }
   const show = (fig.rung ?? 0) <= 1;
   if (K.smallShown === show) return;
   K.smallShown = show;

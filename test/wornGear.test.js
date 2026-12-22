@@ -53,7 +53,9 @@ test('the kit items name library objects (one copy): each is an example recipe a
     for (const [k, I] of Object.entries(T)) {
       assert.ok(ids.has(I.object), `${k}: ${I.object} a recipe`);
       assert.ok(fs.existsSync(LIB(I.object)), `${I.object} in public/library/objects`);
-      assert.ok(attachPoints()[I.at], `${k}: its point ${I.at}`);
+      // (a point; or 'body': fitted, each piece on the bone its name says, "<label> @<bone>")
+      assert.ok(attachPoints()[I.at] || I.at === 'body', `${k}: its point ${I.at}`);
+      if (I.at === 'body') assert.ok(JSON.parse(fs.readFileSync(LIB(I.object), 'utf8')).pieces.every((p) => / @\w+( \(small\))?$/.test(p.name)), `${I.object}: each piece names its bone`);
       const E = JSON.parse(fs.readFileSync(LIB(I.object), 'utf8'));
       assert.equal(E.transform.pivot, 'origin', `${I.object}: authored at its point`);
     }

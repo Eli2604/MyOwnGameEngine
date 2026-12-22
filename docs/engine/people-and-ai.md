@@ -3227,8 +3227,16 @@ API: rig/attachPoints.js `ATTACH_BONES`, `ATTACH_KEYS`, `attachPoints`, `setAtta
 operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`, `setWornLoader`. Tests:
 test/wornGear.test.js.
 
-Limits: weapons, shields, armour layers, cloaks, the great helm, the military helmet, the gas mask, tools, the belt
-and pouches are still kitGear's procedural pieces (the same library objects exist; moving them is the next step);
+- **The rest of his kit as objects** (FEAT-198 part 2): shields (`SHIELD_OBJECTS`, kit/shields/*: the face painted
+  with his device, the rim his metal), armour layers (`KIT_OBJECTS.armour`: kit/armour/gambeson, mail, lamellar,
+  breastplate, plate-arms, plate-legs), the great helm, the gas mask (`KIT_OBJECTS.mask`; the soldier's `setMask` by
+  `pointObject`), belt, harness, chalk bag. **Fitted** objects (`at: 'body'`): each piece named `"<label> @<bone>"`
+  in bind space (`@headFrame`: the head's frame), `" (small)"` at the close rungs only (kitGear.js `wornPiece`);
+  their kit's look applied at wear time (`armourDress`: mail rings, quilt, lamellae, plates of his metal; the coif
+  off under a helm). Tests: test/kitWornObjects.test.js (bounds equal to the old code's, test/kitWornGolden.json).
+
+Limits: cloaks, mantles, surcoats, tabards and hoods (pattern cloth), the military helmet (his sculpt), balaclava and
+masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are still kitGear's code;
 the looks' jewellery (`jewelMeshes`) is still drawn apart from the worn rings and necklace; a worn object is placed
 rigid on one bone (a necklace does not drape); the cap lost its tint by the over-garment's colour and the nasal helm
 its metal's colour (the object's own colours now).
@@ -3279,8 +3287,12 @@ API: objects/garmentTag.js `GARMENT_KINDS`, `garmentTagFor`, `normalizeGarment`,
 `clearGarmentFits`; ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `setKitItem`; operator/rig.js `setBare`, `BARE`; objects/library.js `promotePiece`
 (`garment`), `figureBox`; objects/kit/figures.js `pirateMesh`. Tests: test/garmentTransfer.test.js.
 
-Limits: fitted to the average man's body, not the wearer's sculpted shape; skinned cloth, not simulated close up;
-his own clothes cut by height bands (a garment lower or higher on one side than the other cuts by its range);
+- **His own shape, cloth close up**: the fit is made on the body he is sculpted as (his flesh's muscle and fat
+  layers, `growOf`; his proportions by his skeleton) and made again when that changes (`garmentFrame` returns
+  'refit', kitLadder dresses him again); the fit's loose cloth (a coat's skirts) is a LiveCloth at the close rung
+  within the quality's cloth tier (`stepGarments`, sim/clothDrape.js `clothLod`), skinned past it.
+
+Limits: his own clothes cut by height bands (a garment lower or higher on one side than the other cuts by its range);
 the headset and the shemagh come off as his head and body drawn bare, not as objects of their own; the pack is
 his kit's own sculpted pack (its drop, pick-up, the dive's stowage and the antenna hang on it), not a library object; the source figure read as standing straight.
 

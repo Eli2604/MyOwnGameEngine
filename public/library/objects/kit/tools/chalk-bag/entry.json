@@ -1,0 +1,314 @@
+{
+ "id": "kit/tools/chalk-bag",
+ "name": "Chalk bag",
+ "tags": [
+  "gear",
+  "tool",
+  "chalk",
+  "worn:body"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3980
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 3048
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Chalk bag @hips (small)",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#2a5a9a",
+    "draw": {
+     "color": "#2a5a9a"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 0.15,
+ "shape": {
+  "min": [
+   -0.04387175664305687,
+   0.8450000286102295,
+   -0.24500000476837158
+  ],
+  "max": [
+   0.04387175664305687,
+   0.9549999833106995,
+   -0.1550000011920929
+  ],
+  "size": [
+   0.08774351328611374,
+   0.10999995470046997,
+   0.09000000357627869
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.05,
+   0.8400000059604644,
+   -0.2500000029802322
+  ],
+  "n": [
+   5,
+   6,
+   5
+  ],
+  "cells": "AQADAQIAAwECAAMBAgADAQEAZAEBAAMBAgADAQIAAwECAAMBAQAKAQ==",
+  "count": 134,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.955
+   ],
+   [
+    0.2223,
+    -0.04427,
+    0.97397,
+    -0.19324
+   ],
+   [
+    0,
+    -1,
+    0,
+    -0.845
+   ],
+   [
+    0.90009,
+    -0.04427,
+    0.43346,
+    -0.08514
+   ],
+   [
+    0.62288,
+    -0.04427,
+    0.78106,
+    -0.15466
+   ],
+   [
+    -0.2223,
+    -0.04427,
+    0.97397,
+    -0.19324
+   ],
+   [
+    0.62288,
+    -0.04427,
+    0.78107,
+    -0.15466
+   ],
+   [
+    0.62288,
+    -0.04427,
+    -0.78106,
+    0.15776
+   ],
+   [
+    0.99902,
+    -0.04427,
+    0,
+    0.00155
+   ],
+   [
+    0.90009,
+    -0.04427,
+    -0.43346,
+    0.08824
+   ],
+   [
+    0.62288,
+    -0.04427,
+    -0.78107,
+    0.15776
+   ],
+   [
+    0.2223,
+    -0.04427,
+    -0.97397,
+    0.19634
+   ],
+   [
+    -0.2223,
+    -0.04427,
+    -0.97397,
+    0.19634
+   ],
+   [
+    -0.90009,
+    -0.04427,
+    -0.43346,
+    0.08824
+   ],
+   [
+    -0.62288,
+    -0.04427,
+    0.78107,
+    -0.15466
+   ],
+   [
+    -0.99902,
+    -0.04427,
+    0,
+    0.00155
+   ],
+   [
+    -0.90009,
+    -0.04427,
+    0.43346,
+    -0.08514
+   ],
+   [
+    -0.62288,
+    -0.04427,
+    0.78106,
+    -0.15466
+   ],
+   [
+    -0.62288,
+    -0.04427,
+    -0.78107,
+    0.15776
+   ],
+   [
+    -0.62288,
+    -0.04427,
+    -0.78106,
+    0.15776
+   ]
+  ],
+  "tris": 56
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-22T22:31:32.622Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Chalk bag @hips (small)",
+    "phys": {
+     "role": "body",
+     "body": "cloth",
+     "wind": "none",
+     "stiffness": 0.6,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-chalk-bag-hips-small-",
+   "name": "Chalk bag @hips (small)",
+   "shape": "box",
+   "center": [
+    0,
+    0.9,
+    -0.2
+   ],
+   "size": [
+    0.088,
+    0.11,
+    0.09
+   ],
+   "multiplier": 1,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Chalk bag @hips (small)"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   25
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 22,
+    "vertices": 28,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-chalk-bag-hips-small-",
+   "name": "Chalk bag @hips (small)",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "cloth",
+    "wind": "none",
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  }
+ ]
+}

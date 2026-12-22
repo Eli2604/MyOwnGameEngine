@@ -1,11 +1,12 @@
 {
  "id": "kit/garments/belt",
- "name": "Belt with pouches",
+ "name": "Belt",
  "tags": [
   "garment",
+  "gear",
   "belt",
-  "pouch",
-  "gear"
+  "worn:body",
+  "pouch"
  ],
  "source": "designed",
  "created": 1767225600000,
@@ -13,17 +14,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 18332
+   "size": 5364
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 10060
-  },
-  {
-   "name": "lod2.glb",
-   "type": "model/gltf-binary",
-   "size": 5736
+   "size": 4076
   }
  ],
  "main": "object.glb",
@@ -36,7 +32,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -44,48 +40,20 @@
  },
  "parts": [
   {
-   "name": "object / Belt",
-   "color": "#2b2118",
-   "material": "fabric",
-   "tags": [
-    "physics:spring"
-   ],
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 0.8,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Buckle",
-   "color": "#c9a24a",
-   "material": "brass",
-   "tags": [
-    "physics:rigid"
-   ],
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / Pouch",
-   "color": "#5a4632",
+   "name": "object / Belt @hips",
+   "color": "#ffffff",
    "material": "fabric",
    "tags": [
     "physics:cloth"
    ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2e2016",
+    "draw": {
+     "color": "#2e2016"
+    }
+   },
    "phys": {
     "role": "body",
     "body": "cloth",
@@ -96,283 +64,262 @@
     "friction": 0.5,
     "damping": 0.5
    }
+  },
+  {
+   "name": "object / Buckle @hips (small)",
+   "color": "#dbb366",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "draw": {}
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
   }
  ],
- "kg": 0.7,
+ "kg": 0.3,
  "shape": {
   "min": [
-   -0.26499998569488525,
-   0,
-   -0.1587499976158142
+   -0.18720000982284546,
+   0.9624999761581421,
+   -0.15280000865459442
   ],
   "max": [
-   0.26499998569488525,
-   0.16500000655651093,
-   0.1587499976158142
+   0.18720000982284546,
+   1.0075000524520874,
+   0.164000004529953
   ],
   "size": [
-   0.5299999713897705,
-   0.16500000469386578,
-   0.3175000101327896
+   0.3744000196456909,
+   0.04500007629394531,
+   0.3168000131845474
   ],
   "cell": 0.02,
   "origin": [
-   -0.27,
-   -0.007499996721744534,
-   -0.16
+   -0.19,
+   0.9550000143051147,
+   -0.1544000020623207
   ],
   "n": [
-   27,
-   9,
+   19,
+   3,
    16
   ],
-  "cells": "jwEACwEQAAsBEAALARAACwGVAQAPAQwADwEMAA8BDAAPAZEBABMBCAATAQgAEwEIABMBjgEAFQEGABUBBgAVAQYAFQGMAQAXAQUAFQEGABUBBQAXAYsBABcBBAAXAQQAFwEEABcBiwEAFwEEABcBBAAXAQQAFwGLAQAXAQQAFwEEABcBBAAXAYsBABcBBAAXAQQAFwEEABcBiwEAFwEEABcBBAAXAQQAFwGLAQAXAQUAFQEGABUBBQAXAQIABwMNAA4DDQAOAw0ADgMNAA4DDQAKAxUBBgMCAREDAgEGAwIBEQMCAQMDAwAVAQMABwMNAA4DDQAOAw0ADgMNAA4DDQALAxMBCAMCAQ8DBQEFAwIBDwMCAQQDBAATAQQABwMNAA4DDQAOAw0ADgMNAA4DDQANAw8BDAMPAQwDDwEGAwYADwEGAAcDDQAOAw0ADgMNAA4DDQAOAw0ADgMNAQ4DAQALAQEADgMBAAsBAQAHAwcADQGZAQACAgEBAgIWAAICAQECAhYAAgIBAQICFgACAgEBAgILAA==",
-  "count": 1588,
+  "cells": "BQAJAQoACQEKAAkBCAANAQYADQEGAA0BBQAPAQQADwEEAA8BAwARAQIAEQECABEBAQAmAQEAEQEBANYCAQEAEQECABEBAgARAQIAEQECABEBAgARAQMADwEEAA8BBAAPAQUADQEHAAwBBwALAQoABwEMAAcBDAAHAQYA",
+  "count": 763,
   "hull": [
    [
-    -0.16092,
     0,
-    0.98697,
-    0.16231
-   ],
-   [
-    -1,
+    1,
     0,
-    0,
-    0.265
-   ],
-   [
-    0,
-    -0.90248,
-    -0.43073,
-    -0.02638
+    1.0075
    ],
    [
     0,
     -1,
     0,
-    0
-   ],
-   [
-    0,
-    1,
-    0,
-    0.165
-   ],
-   [
-    -0.46142,
-    0,
-    -0.88718,
-    0.17371
-   ],
-   [
-    -0.14723,
-    0,
-    -0.9891,
-    0.15702
+    -0.9625
    ],
    [
     0,
     0,
     1,
-    0.15875
+    0.164
    ],
    [
-    0.16092,
+    -0.92002,
+    0.04477,
+    0.38931,
+    0.22519
+   ],
+   [
+    0.37197,
     0,
-    0.98697,
-    0.16231
+    0.92824,
+    0.16153
    ],
    [
+    0.79548,
+    0.04315,
+    0.60445,
+    0.21751
+   ],
+   [
+    0.63672,
+    0.04136,
+    0.76999,
+    0.20885
+   ],
+   [
+    -0.4607,
+    0.03977,
+    -0.88666,
+    0.19759
+   ],
+   [
+    -0.63672,
+    0.04136,
+    -0.76999,
+    0.20577
+   ],
+   [
+    -0.37197,
     0,
-    -0.32267,
-    0.94651,
-    0.11476
+    0.92824,
+    0.16153
    ],
    [
-    1,
-    0,
-    0,
-    0.265
+    -0.4607,
+    0.03977,
+    0.88666,
+    0.20114
    ],
    [
-    0.34531,
-    0.93849,
-    0,
-    0.23228
+    -0.39879,
+    0.03955,
+    0.91619,
+    0.20007
    ],
    [
-    -0.93028,
-    0,
-    -0.36685,
-    0.22405
+    -0.98981,
+    0.04575,
+    0.13487,
+    0.2296
    ],
    [
-    -0.80445,
-    0,
-    -0.59402,
-    0.20541
+    0.92002,
+    0.04477,
+    0.38931,
+    0.22519
    ],
    [
-    -0.77615,
-    -0.26292,
-    -0.57312,
-    0.17058
+    -0.79548,
+    0.04315,
+    -0.60445,
+    0.21509
    ],
    [
-    -0.32507,
-    -0.70969,
-    -0.62503,
-    0.04786
+    0.0927,
+    0.03803,
+    -0.99497,
+    0.18863
    ],
    [
-    -0.07462,
-    -0.86204,
-    -0.50132,
-    -0.01093
+    0.27774,
+    0.03863,
+    -0.95988,
+    0.19169
    ],
    [
-    -0.34531,
-    0.93849,
-    0,
-    0.23228
+    0.4607,
+    0.03977,
+    -0.88666,
+    0.19759
    ],
    [
-    0.93028,
-    0,
-    -0.36685,
-    0.22405
+    0.98981,
+    0.04575,
+    0.13487,
+    0.2296
    ],
    [
-    -0.09554,
-    0.93696,
-    0.33612,
-    0.20662
+    0.4607,
+    0.03977,
+    0.88666,
+    0.20114
    ],
    [
-    0.32507,
-    -0.70969,
-    -0.62503,
-    0.04786
+    0.39879,
+    0.03955,
+    0.91619,
+    0.20007
    ],
    [
-    0.07462,
-    -0.86204,
-    -0.50132,
-    -0.01093
+    -0.92002,
+    0.04477,
+    -0.38931,
+    0.22363
    ],
    [
-    0.14723,
-    0,
-    -0.9891,
-    0.15702
+    -0.27774,
+    0.03863,
+    -0.95988,
+    0.19169
    ],
    [
-    0.80445,
-    0,
-    -0.59402,
-    0.20541
+    -0.0927,
+    0.03803,
+    -0.99497,
+    0.18863
    ],
    [
-    0.46142,
-    0,
-    -0.88718,
-    0.17371
+    0.92002,
+    0.04477,
+    -0.38931,
+    0.22363
    ],
    [
-    0.77615,
-    -0.26292,
-    -0.57312,
-    0.17058
+    -0.79548,
+    0.04315,
+    0.60445,
+    0.21751
    ],
    [
-    -0.03199,
-    0.97611,
-    0.21491,
-    0.19141
+    -0.63672,
+    0.04136,
+    0.76999,
+    0.20885
    ],
    [
-    0,
-    0.96152,
-    0.27472,
-    0.19746
+    -0.98981,
+    0.04575,
+    -0.13487,
+    0.22906
    ],
    [
-    -0.09453,
-    0.97879,
-    0.18176,
-    0.19391
+    0.63672,
+    0.04136,
+    -0.76999,
+    0.20577
    ],
    [
-    -0.13198,
-    0.98645,
-    0.09746,
-    0.19476
+    0.79548,
+    0.04315,
+    -0.60445,
+    0.21509
    ],
    [
-    0.03199,
-    0.97611,
-    0.21491,
-    0.19141
-   ],
-   [
-    0.09554,
-    0.93696,
-    0.33612,
-    0.20662
-   ],
-   [
-    0.09453,
-    0.97879,
-    0.18176,
-    0.19391
-   ],
-   [
-    0.13198,
-    0.98645,
-    0.09746,
-    0.19476
+    0.98981,
+    0.04575,
+    -0.13487,
+    0.22906
    ]
   ],
-  "tris": 492
+  "tris": 68
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-22T22:31:32.189Z",
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Belt",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 0.8,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Buckle",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "Pouch",
+    "name": "Belt @hips",
     "phys": {
      "role": "body",
      "body": "cloth",
@@ -383,20 +330,77 @@
      "friction": 0.5,
      "damping": 0.5
     }
+   },
+   {
+    "name": "Buckle @hips (small)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
    }
   ]
  },
- "hitZones": [],
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-belt-hips",
+   "name": "Belt @hips",
+   "shape": "box",
+   "center": [
+    0,
+    0.985,
+    0.002
+   ],
+   "size": [
+    0.374,
+    0.05,
+    0.31
+   ],
+   "multiplier": 1,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Belt @hips"
+  },
+  {
+   "id": "zone-buckle-hips-small-",
+   "name": "Buckle @hips (small)",
+   "shape": "box",
+   "center": [
+    0,
+    0.985,
+    0.158
+   ],
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Buckle @hips (small)"
+  }
+ ],
  "lod": {
   "thresholds": [
-   80,
-   20
+   25
   ],
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 196,
-    "vertices": 106,
+    "triangles": 27,
+    "vertices": 37,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -405,45 +409,32 @@
     "locked": false,
     "drop": 0,
     "materials": 0
-   },
-   {
-    "file": "lod2.glb",
-    "triangles": 58,
-    "vertices": 37,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.3
-    },
-    "from": 1,
-    "locked": false,
-    "drop": 0.03,
-    "materials": 3
    }
   ]
  },
  "pieces": [
   {
-   "id": "piece-0",
-   "name": "Belt",
+   "id": "piece-belt-hips",
+   "name": "Belt @hips",
    "regions": [
     0
    ],
    "material": "fabric",
    "phys": {
     "role": "body",
-    "body": "rigid",
+    "body": "cloth",
     "wind": "none",
-    "stiffness": 0.8,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
+    "stiffness": 0.6,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
    },
    "tags": []
   },
   {
-   "id": "piece-1",
-   "name": "Buckle",
+   "id": "piece-buckle-hips-small-",
+   "name": "Buckle @hips (small)",
    "regions": [
     1
    ],
@@ -459,26 +450,6 @@
     "damping": 0
    },
    "tags": []
-  },
-  {
-   "id": "piece-2",
-   "name": "Pouch",
-   "regions": [
-    2
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "cloth",
-    "wind": "none",
-    "stiffness": 0.6,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
-   },
-   "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.133Z"
+ ]
 }
