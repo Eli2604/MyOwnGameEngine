@@ -626,6 +626,24 @@
    ]
   },
   {
+   "id": "props/lights/parts/brazier-bowl",
+   "name": "Brazier bowl (the bronze brazier’s)",
+   "rev": 2,
+   "savedAt": "2026-12-22T22:17:34.961Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/lights/parts/brazier-legs",
+   "name": "Brazier legs (the bronze brazier’s)",
+   "rev": 2,
+   "savedAt": "2026-12-22T22:17:34.853Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/armour/breastplate",
    "name": "Breastplate",
    "rev": 2,
@@ -663,6 +681,17 @@
    "name": "Brick house (the dry garden’s)",
    "rev": 15,
    "savedAt": "2026-12-18T08:39:30.601Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/lights/bronze-brazier",
+   "name": "Bronze brazier",
+   "rev": 3,
+   "savedAt": "2026-12-22T22:17:35.094Z",
    "files": [
     "object.glb",
     "lod1.glb",

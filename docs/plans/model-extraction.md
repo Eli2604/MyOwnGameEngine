@@ -71,6 +71,9 @@ chair, couch, fence, brazier, candle, candelabra, window, clothesline, woodPile,
 gasCylinder, metalBar, torch, deadWood, boulder, rope, spiderWeb, spikeStrip, trainingDummy,
 rangeTarget, gunRest, alarm, floodLight, phoenixPerch, wall, furniture, livingRoom.
 
+Done 2026-12-22: brazier (props/lights/bronze-brazier with its pieces and parameters, models/brazier.js reads it:
+scripts/makeBrazierFile.mjs; PLAN3 HN 8) — the pattern for the rest of this list.
+
 Fit: geometry → object files (most already are files: dead-log, dead-stump, boulder, burner,
 candle, metal-bar, gas-cylinder, spike-strip, range-target, range-target-wood, gun-rest,
 training-dummy, clothesline, curtain, window, wall-segment, wall-razor, wood-pile, side-table).

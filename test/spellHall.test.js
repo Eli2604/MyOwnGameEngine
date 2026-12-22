@@ -12,8 +12,8 @@ import { runSpellHall, makeSpellStage } from '../src/cinema/filmRuns.js';
 import { FilmDirector as SpellDirector } from '../src/cinema/filmDirector.js';
 import { body } from '../src/cinema/spellActions.js';
 import { SPELL_FILM } from '../src/cinema/films.js';
-import { missingHooks } from '../src/cinema/filmScript.js';
-import { SPELL_HOOKS } from '../src/cinema/spellFilm.js';
+import { missingHooks, ACTIONS } from '../src/cinema/filmScript.js';
+import { SPELL_OPS } from '../src/cinema/spellFilm.js';
 import { HALL } from '../src/cinema/spellRules.js';
 
 const F_BURNING = 8;
@@ -83,12 +83,23 @@ test('the film is made from the skill tree: a beat per node of the Magic branch,
     const B = F.beats.find((x) => x.id === `spell:${id}`);
     const cap = B.cues.flatMap((c) => c.do).find((a) => a.act === 'caption');
     assert.ok(cap.text.includes(DISCIPLINES.magic.nodes[id].label) && cap.text.includes(`Magic › ${id}`), `${id}: ${cap.text}`);
-    assert.ok(B.cues.some((c) => c.do.some((a) => a.act === 'hook' && a.name === 'cast' && a.spell === id)), `${id} is cast`);
-    assert.ok(B.enter.some((a) => a.act === 'hook' && a.name === 'reset'), `${id}: the hall put back first`);
+    assert.ok(B.cues.some((c) => c.do.some((a) => a.act === 'spell' && a.op === 'cast' && a.spell === id)), `${id} is cast`);
+    assert.ok(B.enter.some((a) => a.act === 'spell' && a.op === 'reset'), `${id}: the hall put back first`);
     assert.ok(B.shots.length >= 1 && B.shots.every((S) => S.cam && (S.pos || S.from)), `${id}: its camera`);
     assert.ok(SPELL_RULES[id], `${id} has a rule of its own`);
   }
-  assert.deepEqual(missingHooks(F, SPELL_HOOKS), []);
+  // (FEAT-205: no hook: every act of the hall the generic 'spell' action, its op one the hall knows)
+  assert.deepEqual(missingHooks(F, {}), []);
+  assert.ok(!/"act":"hook"/.test(JSON.stringify(F)), 'no hook action');
+  assert.ok(ACTIONS.spell, 'the spell action is one of the script actions');
+  const ops = [];
+  JSON.stringify(F, (k, v) => (v && v.act === 'spell' && ops.push(v.op), v));
+  assert.ok(ops.length && ops.every((op) => SPELL_OPS[op]), 'every op known');
+  assert.deepEqual(F.handOver, [{ act: 'spell', op: 'handOver', at: [HALL.mark[0], 24], yaw: Math.PI }]);
+  // (a film saved while they were hooks: read as the actions)
+  const old = spellFilm({ handOver: { hook: 'handOver' }, beats: [{ id: 'intro', title: 'x', dur: 3, enter: [{ act: 'hook', name: 'reset' }], cues: [], shots: [] }] });
+  assert.equal(old.beats[0].enter[0].act, 'spell');
+  assert.equal(old.handOver[0].op, 'handOver');
   assert.doesNotThrow(() => spellScript(F));
   // a node added to the tree later: a beat of its own, cast by the default rule; a saved film keeps its beats and gets it
   const N = DISCIPLINES.magic.nodes;

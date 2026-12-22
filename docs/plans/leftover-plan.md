@@ -60,6 +60,9 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 - [ ] The 18 voxel models as files (inside the audit above).
 - [ ] Small fixed objects as files: containers, candle, spike strip, window, clothesline, drone desk, jammer (inside
       the audit above).
+- [x] The bronze brazier (models/brazier.js) a file with its parameters: props/lights/bronze-brazier, its legs and
+      bowl laid by its layout for height and radius, its heater point; scripts/makeBrazierFile.mjs `--check`; the
+      builder's prims deleted (2026-12-22, PLAN3 HN 8).
 - [x] Audit of src/objects (done 2026-12-19): every one of the 241 example recipes is a file now. The 57 made by code
       were held to their stored files first (`codeObjects.mjs --check`: all 57 matched), then their recipes `file: true`
       went into objects/fileObjects.js FILE_OBJECT_RECIPES and the code recipes went: `objects/bakedModels.js` deleted,
