@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 137 items — 21 done, 19 in progress, 94 open, 3 partly done; P0 7 done + 14 in progress (none open); P1 9 done + 2 in progress + 5 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open.)
+Counts: 137 items — 21 done, 20 in progress, 93 open, 3 partly done; P0 7 done + 14 in progress (none open); P1 9 done + 3 in progress + 4 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open; 2026-12-23: FEAT-152 in progress.)
 
 ## Critical: first to fix (P0)
 
@@ -562,10 +562,31 @@ Note: integrating needs Blender installed by the user (the agents still install 
 build your systems yourself; we are a live-world engine with the systems built in. We do not compete as a general
 engine (no 2D); we close the gaps that stop a game maker from shipping a game made here.
 
-- **FEAT-152** · open · P1 · L — **Game logic you write yourself** (raises FEAT-18): visual scripting (events → conditions
+- **FEAT-152** · in progress · P1 · L — **Game logic you write yourself** (raises FEAT-18): visual scripting (events → conditions
   → actions on the world's events, agents, groups, objects, stories; a behaviour-tree editor and a debug view of the AI's
   decisions) and a sandboxed JavaScript API for game rules (a script per scene or object, hot-reloaded, with the
   assistant able to write and fix scripts); saved in the scene and the library files.
+  *Status (2026-12-23):* **done — the engine and the assistant's half.** `scene.logic = { rules, scripts }`, saved
+  with the scene file. **Rules** (src/logic/rules.js; the data a visual editor will edit): `on` a world event (matched
+  as a story's, every n-th), the start, every s, after s, or when a condition becomes true; `if` the story's
+  conditions (story.js holds: flags, counters, agent/group/object states, items, talks) plus `below` and `chance`;
+  `do` say (with {counter} and {e.field}), set flags/counters, emit an event of our own, wait, if/then/else,
+  enable/disable a rule, log, or any of the story's world actions; once, cooldown, enabled; checkRules says what is
+  wrong. **Scripts** (src/logic/scriptHost.js): JavaScript per scene, or per object/agent/group (`target`, its
+  `self`), with on/every/after/onStart/onFrame, the flags and counters the rules share, say/emit/act, a read-only
+  `world`, a `store` kept across hot reloads; a changed script is reloaded while the game plays (handlers and timers
+  new, store kept, onStart not run again). The sandbox is a guard, not a wall: strict mode, the page's names
+  (window, document, fetch, localStorage, Function, timers…) hidden, eval/import()/constructor/prototype/__proto__
+  refused; errors reported and a script stopped after 5 errors or 3 calls over 30 ms. **Played** by
+  src/logic/logicRunner.js (main.js: with the story's hooks, each frame in Play; leaving Play starts it anew); the
+  world actions through story/runner.js doAction (taken out of StoryRunner.frame, shared); `debug()` gives flags,
+  counters, rule fires, scripts' state, trace, errors. **Assistant** (src/logic/logicTools.js, a `logic` tool group):
+  listLogic, checkLogic, setLogicRule, deleteLogicRule, setLogicScript, deleteLogicScript — previewed, one undo step,
+  refused with what is wrong so it can fix it. Tests: test/logic.test.js, test/logicTools.test.js.
+  **Left:** the editor's own panel (a rule list/editor and a script editor with its errors, the debug view of
+  fires/trace); a node-graph view of the rules; the behaviour-tree editor and the AI decisions' debug view; scripts
+  on library objects (saved in their library files, not only the scene's); a worker-run sandbox (a loop that never
+  ends still holds the page; a script from someone else should not run in the page); a browser check in Play.
 - **FEAT-153** · open · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of
   the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen
   later).

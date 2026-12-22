@@ -164,31 +164,7 @@ export class StoryRunner {
     const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name), object: (name) => objectState(w, name, (id) => getEntry(id)?.name), agent: (name) => agentState(w, name) });
     for (const e of taken) {
       const a = e.action ?? {};
-      if (a.message) this.h.say?.(a.message);
-      if (a.load || a.place) this.h.load?.(a.load ?? null, a.place ?? null);
-      // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
-      if (a.riot) this.h.riot?.(a.riot);
-      // (the castle's drawbridge raised or let down: sim/castleCourt.js)
-      if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
-      // (the king's feast begun or ended: sim/feast.js)
-      if (a.feast && w) setFeast(w, a.feast === 'stop' ? 'stop' : 'start');
-      // (an object of the 📦 Objects library taken out of the world, or put into it: story/objectActions.js)
-      if (a.removeObject && w) removeObject(w, a.removeObject);
-      if (a.spawnObject && w) spawnObject(w, a, { player: this.h.player?.() ?? null, yaw: this.h.playerYaw?.() ?? 0 });
-      // (a character's attitude set by the story: dialogue.js applyAttitude, on each living one named)
-      if (a.agent && a.attitude && w) {
-        for (const g of agentsNamed(w, a.agent)) {
-          if (g.dead) continue;
-          (w.events ??= []).push(...applyAttitude(g, a.attitude, { time: w.time ?? 0, player: this.h.player?.() ?? null }));
-          if (a.attitude === 'alarm') this.h.alarm?.(g);
-        }
-      }
-      // (nature's forces: an earthquake, a tsunami, a tornado, a meteor, a shower, a comet: sim/nature.js)
-      if (w && NATURE_KEYS.some((k) => a[k] !== undefined)) natureAction(this.h.getSim(), a);
-      // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
-      if (a.followCam) this.h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
-      // (training at a place: a camp, a school, a master; his skill tree's nodes learnt there: ai/training.js)
-      if (a.train && w) trainAction(w, a.train, { player: this.h.playerMan?.() ?? this.h.getSim()?.ai?.player ?? null, find: (name) => (w.enemies ?? []).find((m) => m.name === name && !m.dead) ?? null });
+      doAction(a, w, this.h);
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);
@@ -210,4 +186,38 @@ export class StoryRunner {
       /* (no storage) */
     }
   }
+}
+
+/**
+ * A world action done (a story edge's action; the rules' and the scripts' world actions too: logic/logicRunner.js):
+ * a message, a scene or place loaded, a riot, the drawbridge, the feast, an object spawned or removed, a
+ * character's attitude, nature's forces, a follow camera, training. h: the runner's hooks.
+ */
+export function doAction(a, w, h) {
+  if (!a) return;
+  if (a.message) h.say?.(a.message);
+  if (a.load || a.place) h.load?.(a.load ?? null, a.place ?? null);
+  // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
+  if (a.riot) h.riot?.(a.riot);
+  // (the castle's drawbridge raised or let down: sim/castleCourt.js)
+  if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
+  // (the king's feast begun or ended: sim/feast.js)
+  if (a.feast && w) setFeast(w, a.feast === 'stop' ? 'stop' : 'start');
+  // (an object of the 📦 Objects library taken out of the world, or put into it: story/objectActions.js)
+  if (a.removeObject && w) removeObject(w, a.removeObject);
+  if (a.spawnObject && w) spawnObject(w, a, { player: h.player?.() ?? null, yaw: h.playerYaw?.() ?? 0 });
+  // (a character's attitude set by the story: dialogue.js applyAttitude, on each living one named)
+  if (a.agent && a.attitude && w) {
+    for (const g of agentsNamed(w, a.agent)) {
+      if (g.dead) continue;
+      (w.events ??= []).push(...applyAttitude(g, a.attitude, { time: w.time ?? 0, player: h.player?.() ?? null }));
+      if (a.attitude === 'alarm') h.alarm?.(g);
+    }
+  }
+  // (nature's forces: an earthquake, a tsunami, a tornado, a meteor, a shower, a comet: sim/nature.js)
+  if (w && NATURE_KEYS.some((k) => a[k] !== undefined)) natureAction(h.getSim(), a);
+  // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
+  if (a.followCam) h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
+  // (training at a place: a camp, a school, a master; his skill tree's nodes learnt there: ai/training.js)
+  if (a.train && w) trainAction(w, a.train, { player: h.playerMan?.() ?? h.getSim()?.ai?.player ?? null, find: (name) => (w.enemies ?? []).find((m) => m.name === name && !m.dead) ?? null });
 }

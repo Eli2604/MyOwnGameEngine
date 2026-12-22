@@ -66,6 +66,7 @@ import { sceneStatus } from './render/sceneReady.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
+import { LogicRunner } from './logic/logicRunner.js';
 import { DialogueBox } from './story/dialogueBox.js';
 import { YardTalkUI } from './ship/yardTalk.js';
 import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
@@ -1714,6 +1715,8 @@ function frame(now) {
   view.loadingHold = loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
+  // the scene's game logic (FEAT-152: its rules and scripts, logic/logicRunner.js), while it plays
+  logic.frame(dt, editor.mode === 'play');
   // a riot waiting for its city (a story's action, ?riot=60): it breaks out once the city is there
   if (pendingRiot && sim?.world?.city && !sim.world.city.view) {
     startRiot(sim, pendingRiot);
@@ -1927,6 +1930,8 @@ const story = new StoryRunner({
   movie: (m, done) => playStoryMovie(m, done),
   canPlay: () => editor.mode === 'play' && !loading.busy && !intro && !view.cinema?.active,
 });
+// the scene's game logic (FEAT-152: scene.logic, its rules and scripts; logic/), with the story's hooks
+const logic = new LogicRunner({ ...story.h, scene: () => scene });
 /**
  * A story's movie (story/runner.js playMovie): m.film a film scene (the intro: its scene opened if it is
  * not the one shown, played by the intro's player; at its end you walk where it leaves you), or

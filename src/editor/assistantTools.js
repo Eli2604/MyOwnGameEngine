@@ -41,6 +41,7 @@ import { DUNE_SURFACE_KEYS } from '../models/dunePaint.js';
 import { FLOORPLAN_SOURCE_KEYS, MAP_SOURCE_KEYS } from './worldSources.js';
 import { LIPSYNC_SOURCE_KEYS } from './lipSyncSources.js';
 import { SCRIPT_KINDS, STEP_KINDS, SCRIPT_EVENT_KINDS } from './assistantScripts.js';
+import { LOGIC_TOOLS, LOGIC_TOOL_NAMES } from '../logic/logicTools.js';
 import { FACE_SPOT_KEYS, GROOM_SPOT_KEYS } from './assistantAuthoring.js';
 import { LOOK_KINDS, PATTERNS } from '../render/materialLibrary.js';
 import { EMOTION_SPEECH_KEYS, VOICE_TYPE_KEYS, TONE_KEYS, SPEECH_TRIGGER_KEYS } from '../audio/speechLines.js';
@@ -259,6 +260,8 @@ export const TOOLS = [
   { name: 'listLipSyncTracks', kind: 'read', title: 'Lip-sync tracks', description: 'The face tracks kept in this browser (name, frames, duration).', input: obj() },
   { name: 'playLipSyncTrack', kind: 'view', title: 'Play a lip-sync track', description: 'Play a stored track on a head model (📦 Objects): its morph targets and head turn follow the track.', input: obj({ track: str('Track name (listLipSyncTracks).'), object: str('📦 object (name, id).'), loop: { type: 'boolean', description: '[true]' } }, ['track']) },
   { name: 'deleteLipSyncTrack', kind: 'view', title: 'Delete a lip-sync track', description: 'Remove a stored track.', input: obj({ track: str('Track name.') }, ['track']) },
+  // ---------------------------------------------------------------- game logic (FEAT-152: logic/logicTools.js): the scene's rules and scripts
+  ...LOGIC_TOOLS,
 ];
 
 /** The edit tools take apply: true to be done at once (else: a preview). */
@@ -366,6 +369,7 @@ export const TOOL_GROUPS = {
   // (HJ: split from objects, which had grown to twice its GH size: look + objects fits a small window again)
   objectParts: { about: 'the 📦 Objects module’s object: split into pieces or library objects, textures, material layers, physics, what each piece is for its rig', tools: ['importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'objectRig', 'promotePiece', 'absorbObject', 'setObjectPhysics'] },
   movie: { about: 'the place’s movie: its film script, shots, the camera and its keyed moves, play it, record a video', tools: ['getFilmScript', 'editFilmScript', 'addShot', 'playMovie', 'setCamera', 'keyCamera', 'record', 'wait', 'getRecording'] },
+  logic: { about: 'the scene’s game logic: rules (event → condition → actions) and JavaScript game scripts; write, check, fix them', tools: LOGIC_TOOL_NAMES },
   scripts: { about: 'scripts: their steps (beats, cues, actions), events, dialogue; play one, fire an event', tools: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'] },
 };
 
@@ -410,6 +414,7 @@ const GROUP_WORDS = {
   worldbuild: /\b(floor ?plans?|world ?map|real map|map area|open ?street ?map|\bosm\b|terrain from (a |the )?map|house from (a |the )?(floor ?plan|pdf|dxf|dwg)|map tool|floor ?plan tool)/i,
   lipsync: /\b(lip ?sync|lip ?read|lip ?reading|face (capture|mocap|motion)|mocap (face|lip)|blendshape|viseme|mouth (shape|motion)|head (pose|motion)|eye (gaze|motion)|track (the |a )?face|from (a|the|this|that|my) (video|movie|clip)\b.{0,40}(face|lip|mouth)|face (track|from (a|the )?video))/i,
   movie: /\b(movie|film\b|films|(?<!(was|got|been|is|get) )shots?\b|(?<!(security|cctv|surveillance) )cameras?\b|record(ing)?\b(?! of)|video|cinemat|footage)/i,
+  logic: /\b(game (logic|rules?)|logic\b|rules?\b(?! of thumb)|visual script|scripting|javascript|hot.?reload)/i,
   scripts: /\b(scripts?|cues?\b|(?<!(pull|pulls|pulled|squeeze) the )triggers?\b|events?\b|dialog|conversations?|(?<![a-z0-9]-)(?<![0-9] )stor(y|ies)\b(?![- ]?(house|building|tower|high))|beats?\b(?! (the|him|her|them|up))|steps?\b(?! (up|down|to|forward|back|north|south|east|west|away|aside|of))|repl(y|ies))/i,
 };
 
