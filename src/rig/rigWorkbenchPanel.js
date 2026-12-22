@@ -23,7 +23,14 @@
  * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
  * edited here and saved with the rig file (💾 Save the rig file).
  *
- * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay, onForces }) → panel API
+ * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
+ * all the time; its section tabs are the only ones. A kind's own controls sit in the shared sections (o.ownPane), an
+ * agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) come after the shared ones,
+ * clearly its own. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
+ * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
+ * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
+ *
+ * mountRigWorkbenchPanel({ host, dock, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -66,6 +73,11 @@ const CSS = `
 .rigWbPanel .wbOut{color:#ffcc88;min-height:16px}
 .rigWbPanel .wbField{display:inline-flex;gap:3px;align-items:center}
 .rigWbPanel input[type=number]{width:58px}
+.rigWbPanel.docked{position:static;left:auto;top:auto;width:auto;max-height:none;overflow:visible;z-index:auto;border:0;border-radius:0;box-shadow:none;padding:6px 6px 10px;background:transparent}
+.rigWbPanel.docked .wbRow{padding:4px}
+.rigWbPanel .wbTabs .wbOwnHead{color:#a9a6a0;font-size:11px;align-self:center;margin-left:4px}
+.rigWbPanel .wbTabs button.wbOwnTab{border-style:dashed}
+.rigWbPanel .wbOwn>.wbOwnBox{min-width:0}
 `;
 
 /** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
@@ -79,24 +91,36 @@ export function forceReadout(f) {
 /** Per-item workbench state in storage, and the same sections for every kind. */
 export function mountRigWorkbenchPanel(o = {}) {
   const storage = o.storage ?? globalThis.localStorage;
-  const panel = el('div', { id: 'rigWorkbenchPanel', class: 'rigWbPanel', hidden: true });
-  panel.hidden = true;
+  const docked = !!o.dock;
+  const panel = el('div', { id: 'rigWorkbenchPanel', class: docked ? 'rigWbPanel docked' : 'rigWbPanel', hidden: true });
+  panel.hidden = !docked;
   document.head?.append(el('style', {}, CSS));
-  document.body.append(panel);
-  try {
-    registerPane(panel, { module: 'rig', id: 'rigworkbench', label: 'Rig workbench', side: 'left', sides: ['left', 'right', 'float'] });
-  } catch {
-    /* (a bare page without the pane registry) */
+  // (FEAT-170: in the editor, docked in the Rig's properties for every kind; else a pane of its own)
+  if (docked) o.dock.append(panel);
+  else {
+    document.body.append(panel);
+    try {
+      registerPane(panel, { module: 'rig', id: 'rigworkbench', label: 'Rig workbench', side: 'left', sides: ['left', 'right', 'float'] });
+    } catch {
+      /* (a bare page without the pane registry) */
+    }
   }
   const button = el('button', { class: 'rigWbBtn', title: 'Rig workbench: the same sections for every rig kind', onclick: () => api.toggle() }, '🧩 Rig workbench');
-  (o.host ?? document.body).append(button);
+  if (!docked) (o.host ?? document.body).append(button);
 
   const api = {
     panel,
     button,
     storage,
-    open: false,
+    docked,
+    open: docked,
     section: 'animations',
+    following: false,
+    /** The sections of the item on the stage: the shared ones, then its own (an agent's), FEAT-170. */
+    sections() {
+      const own = (o.extraSections?.() ?? []).filter((x) => x && !RIG_SECTIONS.some((r) => r.id === x.id)).map((x) => ({ ...x, own: true }));
+      return [...RIG_SECTIONS, ...own];
+    },
     items: loadWorkbench(storage),
     rigs: loadRigEvents(storage),
     id: o.itemId ?? 'door',
@@ -160,6 +184,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
     },
     toggle() {
+      if (this.docked) return this.render();
       this.open = !this.open;
       panel.hidden = !this.open;
       button.classList.toggle('on', this.open);
@@ -186,12 +211,50 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       this.showLayout();
     },
-    openSection(s) {
-      if (!RIG_SECTIONS.some((x) => x.id === s)) return;
+    /** A section opened (quiet: the stage asked for it, not told back). */
+    openSection(s, { quiet = false } = {}) {
+      if (!this.sections().some((x) => x.id === s)) return;
       const was = this.section;
       this.section = s;
       if (s === 'layout' || was === 'layout') this.showLayout();
       this.render();
+      if (!quiet && s !== was) o.onSection?.(s, was);
+    },
+    /** View › Follow (FEAT-178): the camera goes with the item as it moves (flies off, drives away). */
+    follow(on = !this.following) {
+      this.following = !!on;
+      o.onFollow?.(this.following);
+      this.render();
+      return this.following;
+    },
+    /** Animations › motion capture (FEAT-171): a video of a person → a clip of its skeleton, in its animations. */
+    async recordMocap(spec = {}) {
+      const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
+      if (why) return this.fail(why), null;
+      if (!spec.file) return this.fail('Choose a video (or a GIF) of a person, the whole body in view.'), null;
+      this.status = 'Motion capture: loading MediaPipe and its pose model…';
+      this.render();
+      try {
+        const r = await o.mocap.record({ ...spec, onProgress: (u, m) => ((this.status = `Motion capture: ${m ?? ''} ${Math.round((u ?? 0) * 100)}%`), this.render()) });
+        if (r?.id) {
+          const D = this.curRig();
+          if (!D.animations.some((a) => a.clip === r.id)) this.addAnimation({ name: spec.name || r.id, target: 'agent', clip: r.id, length: r.length ?? 1 });
+        }
+        this.status = r?.msg ?? (r?.id ? `Recorded: ${r.id}` : 'Nothing recorded.');
+      } catch (e) {
+        this.status = `Error: ${e?.message ?? e}`;
+      }
+      this.render();
+      return this.status;
+    },
+    /** Animations › keys and IK on a timeline (FEAT-171): its bones keyed (a clip, or a new one). */
+    openKeys(id = null) {
+      const K = o.keys?.();
+      if (!K || K.why) return this.fail(K?.why ?? 'No keys here.'), null;
+      const r = K.open(id);
+      if (typeof r === 'string') this.status = r;
+      this.render();
+      return r;
     },
     /* ---------- the item's rig file (rig/rigFiles.js) ---------- */
     /** { file, id, rig } of the item on the bench, or null (an item without a rig file: saved in this browser only). */
@@ -986,15 +1049,23 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('input', { type: 'text', value: this.id, title: 'The rig item', style: 'width:110px', onchange: (e) => this.setId(e.target.value) }),
         el('span', { class: 'wbSmall' }, ENVIRONMENTS[it.environment.environment].label),
         el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
-        el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
+        this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
-      const tabs = el('div', { class: 'wbTabs' });
-      for (const s of RIG_SECTIONS) {
-        tabs.append(el('button', { class: s.id === this.section ? 'on' : '', title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+      const all = this.sections();
+      // (an own section of another kind left open: back to Animations)
+      if (!all.some((s) => s.id === this.section)) this.section = 'animations';
+      const tabs = el('div', { class: 'wbTabs', role: 'tablist' });
+      let ownHead = false;
+      for (const s of all) {
+        if (s.own && !ownHead) (ownHead = true), tabs.append(el('span', { class: 'wbOwnHead', title: 'Its own sections: after the shared ones, only for the kinds that have them' }, 'its own:'));
+        tabs.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
       }
       panel.append(tabs);
-      if (!sectionApplies(this.section, it.kind)) {
-        panel.append(el('p', { class: 'wbSmall' }, `“${RIG_SECTIONS.find((s) => s.id === this.section).label}” does not apply to a ${it.kind}. The other sections work the same way.`));
+      const cur = all.find((s) => s.id === this.section);
+      if (cur.own) {
+        panel.append(this.ownBody(cur, it));
+      } else if (!sectionApplies(this.section, it.kind)) {
+        panel.append(el('p', { class: 'wbSmall' }, `“${cur.label}” does not apply to a ${it.kind}. The other sections work the same way.`));
       } else {
         panel.append(this.bodyFor(it, D));
       }
@@ -1052,6 +1123,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       });
       return B;
     },
+    /** An own section (an agent's Agent, Looks, Body, Skills, Gear & loadout): its controls, as its kind has them. */
+    ownBody(S, it) {
+      const B = el('div', { style: 'display:grid;gap:6px' });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, S.label), el('span', { class: 'wbSmall' }, S.note)));
+      const own = o.ownPane?.(S.id, it);
+      B.append(own ? el('div', { class: 'wbRow wbOwn' }, own) : el('p', { class: 'wbSmall' }, `Nothing of its own here for a ${it.kind}.`));
+      return B;
+    },
     bodyFor(it, D) {
       const B = el('div', { style: 'display:grid;gap:6px' });
       const sec = this.section;
@@ -1080,6 +1159,30 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, `${(+T.t).toFixed(2)} / ${ta.length} s`),
             el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
             el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
+        }
+        // (FEAT-171: a new one recorded from motion capture: a person's skeleton; else why not)
+        const mwhy = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
+        if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
+        else {
+          const M = (this.mocapSpec ??= { name: '', model: 'full', mirror: false, file: null });
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
+            el('strong', {}, '🎥 Record from motion capture'),
+            el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (M.file = e.target.files?.[0] ?? null) }),
+            el('input', { type: 'text', placeholder: 'its name', value: M.name, style: 'width:90px', onchange: (e) => (M.name = e.target.value) }),
+            el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (M.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === M.model }, k))),
+            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: M.mirror, onchange: (e) => (M.mirror = e.target.checked) }), ' mirror'),
+            el('button', { 'data-id': 'wbMocapGo', title: 'Track the video and make the clip: in its animations, opened in the clip editor', onclick: () => this.recordMocap({ ...M }) }, '⏺ Record')));
+        }
+        // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
+        const K = o.keys?.() ?? { why: 'No keys here.' };
+        if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
+        else {
+          const row = el('div', { class: 'wbRow', 'data-id': 'wbKeys' },
+            el('strong', {}, '🦴 Keys & IK'),
+            el('button', { 'data-id': 'wbKeysOpen', title: K.title ?? 'Its bones on a timeline: bake one of its moves into keys or start from it standing, drag its IK ends (feet, head, tail, wings), key, play, save', onclick: () => this.openKeys(null) }, K.label ?? '✎ On the timeline…'));
+          for (const c of K.clips ?? []) row.append(el('button', { 'data-key-clip': c.id, title: `${c.label ?? c.id}: its keys on the timeline`, onclick: () => this.openKeys(c.id) }, `✎ ${c.label ?? c.id}`));
+          if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
+          B.append(row);
         }
         // (its acts, the rig file's: played on the stage)
         const acts = this.acts();
@@ -1150,6 +1253,10 @@ export function mountRigWorkbenchPanel(o = {}) {
         const lf = el('select', { 'data-id': 'wbLodForce', title: 'Preview a rung of the level of detail (by distance: as the camera has it)', onchange: (e) => this.lodForce(e.target.value === '' ? null : +e.target.value) },
           el('option', { value: '', selected: this.lodForced == null }, 'by the camera’s distance'), ...['close', 'near', 'figure', 'crowd'].map((n, k) => el('option', { value: k, selected: this.lodForced === k }, `forced: ${n}`)));
         B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'LOD preview'), lf));
+        // (FEAT-178: the camera goes with it: a dragon flying off, a car driving away; the view out as far as it goes)
+        B.append(el('label', { class: 'wbRow', 'data-id': 'wbFollow' },
+          el('input', { type: 'checkbox', checked: this.following, onchange: (e) => this.follow(e.target.checked) }),
+          el('span', {}, 'Follow'), el('span', { class: 'wbSmall' }, 'the camera goes with it as it moves; zoom out as far as it is big and goes')));
         B.append(el('p', { class: 'wbSmall' }, 'The same switches for every kind: any mix works.'));
       } else if (sec === 'hit') {
         const zones = listZones(it.entry);
@@ -1291,6 +1398,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       return B;
     },
   };
+  // (docked: drawn at once, open all the time)
+  if (docked) api.render();
   // (the species coat picker follows the species picked)
   return api;
 }

@@ -8,7 +8,9 @@ import {
   updateZone, removeZone, hitZone, FORCE_KEYS, VIEW_PARTS, normalizeView, toggleView,
   pivotSkeleton, pivotClips, sampleIK, ENVIRONMENTS, normalizeEnvironment, stepEnvironment,
   SPECIES_KEYS, speciesGroomPreset, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
+  OWN_SECTION_IDS, ownSections, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot,
 } from '../src/rig/rigWorkbench.js';
+import { sectionsFor } from '../src/rig/agentPanel.js';
 import { mountRigWorkbenchPanel } from '../src/rig/rigWorkbenchPanel.js';
 import { rigDoorExample, loadRigEvents } from '../src/rig/rigEvents.js';
 
@@ -284,4 +286,94 @@ test('FEAT-170/172/174/179: the panel follows the stage’s item, saves its zone
   P.setItem('human', 'human');
   assert.equal(P.id, 'human');
   assert.equal(listZones(P.curItem().entry).length, 0);
+});
+
+test('FEAT-170: an agent’s own sections after the shared ones (a dog has no Body); its stage panes for each section and back', () => {
+  assert.deepEqual(OWN_SECTION_IDS, ['agent', 'looks', 'body', 'skills', 'gear']);
+  assert.deepEqual(ownSections(sectionsFor('human')).map((s) => s.id), ['agent', 'looks', 'body', 'skills', 'gear']);
+  assert.deepEqual(ownSections(sectionsFor('dog')).map((s) => s.id), ['agent', 'looks', 'skills', 'gear']);
+  for (const s of OWN_SECTION_IDS) assert.ok(!RIG_SECTION_IDS.includes(s), `${s}: never one of the shared sections`);
+  // (his Clips are Animations, his hit zones Hit zones (and Hit it), his own sections theirs; the others show his clips' pane)
+  assert.deepEqual(['animations', 'hitZones', 'hit', 'looks', 'gear', 'view', 'skeleton', 'physics'].map(agentPaneOf), ['anim', 'hit', 'hit', 'looks', 'gear', 'anim', 'anim', 'anim']);
+  assert.equal(sectionOfAgentPane('anim', 'view'), 'animations');
+  assert.equal(sectionOfAgentPane('hit', 'view'), 'hitZones');
+  assert.equal(sectionOfAgentPane('hit', 'hit'), 'hit');
+  assert.equal(sectionOfAgentPane('skills', 'animations'), 'skills');
+  assert.equal(sectionOfAgentPane('dragon', 'animations'), null);
+});
+
+test('FEAT-171: motion capture onto a person’s skeleton only (the others say why); keys and IK on a timeline for the creatures', () => {
+  assert.equal(mocapWhyNot('human'), null);
+  assert.equal(mocapWhyNot('squad'), null);
+  for (const k of ['dog', 'animal', 'dragon', 'phoenix', 'car', 'tank', 'helicopter', 'parts']) assert.match(mocapWhyNot(k), /person/, k);
+  assert.match(mocapWhyNot('dragon'), /Keys & IK/);
+  for (const k of ['human', 'dragon', 'phoenix', 'dog', 'animal']) assert.equal(keysWhyNot(k), null, k);
+  for (const k of ['car', 'tank', 'jet', 'parts']) assert.match(keysWhyNot(k), /Skeleton & IK/, k);
+});
+
+test('FEAT-170/171/178: the panel docked for every kind: open, the shared sections then an agent’s own, its own controls in them; motion capture, keys, follow', async () => {
+  installFakeDom();
+  const S = memStorage();
+  const dock = document.createElement('div');
+  document.body.append(dock);
+  const calls = { sections: [], follow: [], rec: null, keys: [] };
+  let kind = 'human';
+  const P = mountRigWorkbenchPanel({
+    dock, storage: S, itemId: 'human',
+    kindOf: () => kind,
+    extraSections: () => (kind === 'human' ? ownSections(sectionsFor('human')) : []),
+    ownPane: (sec) => (sec === 'looks' ? Object.assign(document.createElement('div'), { textContent: 'His clothing and hair' }) : sec === 'animations' && kind === 'human' ? Object.assign(document.createElement('div'), { textContent: 'Open clips' }) : null),
+    onSection: (s) => calls.sections.push(s),
+    mocap: { why: () => mocapWhyNot(kind), record: async (spec) => ((calls.rec = spec), { id: 'walkCap', length: 2.4, msg: 'Made from 70 of 72 frames' }) },
+    keys: () => (keysWhyNot(kind) ? { why: keysWhyNot(kind) } : { why: null, clips: [{ id: 'fly', label: 'Fly' }], open: (id) => (calls.keys.push(id), '') }),
+    onFollow: (on) => calls.follow.push(on),
+  });
+  assert.equal(P.docked, true);
+  assert.equal(P.open, true, 'open all the time');
+  assert.equal(P.panel.hidden, false);
+  assert.ok(dock.children.includes(P.panel), 'in the properties, not a pane of its own');
+  // (the fake DOM's selectors read dataset; the panel's attributes are set: found by them)
+  const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
+  const tabs = () => P.panel.querySelectorAll('*').map((b) => b.getAttribute('data-section')).filter(Boolean);
+  assert.deepEqual(tabs(), [...RIG_SECTION_IDS, 'agent', 'looks', 'body', 'skills', 'gear'], 'the shared sections, then his own');
+  assert.match(P.panel.textContent, /its own:/);
+  assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
+  P.openSection('looks');
+  assert.deepEqual(calls.sections, ['looks'], 'the stage told');
+  assert.match(P.panel.textContent, /His clothing and hair/);
+  P.openSection('view', { quiet: true });
+  assert.deepEqual(calls.sections, ['looks'], 'not told back what it asked for');
+  // View › Follow
+  assert.match(P.panel.textContent, /Follow/);
+  P.follow(true);
+  assert.deepEqual(calls.follow, [true]);
+  assert.equal(P.following, true);
+  // Animations: recorded from motion capture, into its animations
+  P.openSection('animations');
+  assert.ok(byAttr('data-id', 'wbMocapGo'), 'a person: ⏺ Record');
+  await P.recordMocap({ file: { name: 'walk.mp4' }, name: 'Walk (captured)', model: 'lite' });
+  assert.equal(calls.rec.name, 'Walk (captured)');
+  assert.equal(calls.rec.model, 'lite');
+  assert.ok(P.curRig().animations.some((a) => a.clip === 'walkCap' && a.name === 'Walk (captured)'), 'in its animations');
+  assert.match(P.status, /Made from 70/);
+  // the dragon: the same sections, none of its own; motion capture says why; its keys on the timeline
+  kind = 'dragon';
+  P.setItem('dragon', 'dragon');
+  assert.deepEqual(tabs(), RIG_SECTION_IDS, 'the same sections, in the same order');
+  assert.ok(!byAttr('data-id', 'wbMocapGo'));
+  assert.match(byAttr('data-id', 'wbMocap').textContent, /wings/);
+  P.openKeys('fly');
+  byAttr('data-key-clip', 'fly').click();
+  assert.deepEqual(calls.keys, ['fly', 'fly']);
+  // a person's own section left open, then a dragon: back to Animations
+  kind = 'human';
+  P.setItem('human', 'human');
+  P.openSection('gear');
+  kind = 'dragon';
+  P.setItem('dragon', 'dragon');
+  assert.equal(P.section, 'animations');
+  // a car: its keys are its joints
+  kind = 'car';
+  P.setItem('car', 'car');
+  assert.match(byAttr('data-id', 'wbKeys').textContent, /Skeleton & IK/);
 });

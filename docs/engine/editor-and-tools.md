@@ -37,8 +37,8 @@ at the top has two levels (`src/editor/topBar.js`):
   objects). The item shown's ⧉ Duplicate, ✎ Rename…, 🗑 Delete… head the module's second row (editor.js `libActs`).
   Esc or a click elsewhere closes it.
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
-  ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
-  human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
+  ◇ Patrols · 🎬 Movie. Rig: the read-outs (its sections are the 🧩 Rig workbench's, at the top of its
+  properties, the same for every kind: FEAT-170), the stage's figures on the right. Groups: Members ·
   Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Objects: Shape · Edit · Sculpt ·
   Materials · Textures & UV · Physics · Import/Export · Place (see [*Objects*](#objects-the--objects-module)). Story: New
   story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
@@ -106,8 +106,8 @@ The modes:
   helicopter's or vehicle's acts, a click plays one; the hit zones or parts, a click picks one in
   the properties), on the right the properties in a lil-gui panel as Edit world's `#props` (the same
   widgets, fonts and spacing: `.ed-outliner` / `.ed-props` share the editor's CSS), the stage in
-  the middle with the FPS and force read-outs, the hint line under it, its sections in the bar's
-  second row. The object is picked in the top bar's **🦴 Rig ▾**: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
+  the middle with the FPS and force read-outs, the hint line under it; its sections are the
+  🧩 Rig workbench's, docked at the top of the properties, the same for every kind (below). The object is picked in the top bar's **🦴 Rig ▾**: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
   (the fire team of `models/squad.js` in formation, playing clips together; pick a member, add a
   flame trooper or a drone operator), the *dragon* (acts, wings, hit zones), the *phoenix* (acts,
   flame wings, hit zones, rebirth), a *car* (idle, drive,
@@ -1281,7 +1281,8 @@ will not keep it). Only the man the agent was loaded on is saved to it (in a squ
 selected is not). A figure that is no agent of the library says so and offers **💾 Keep as a new
 agent**.
 
-**The sections** (the bar's second row, per kind of agent: rig/agentPanel.js `sectionsFor`):
+**The sections** (the workbench's own sections of an agent, after its shared ones (FEAT-170), per kind of agent:
+rig/agentPanel.js `sectionsFor`; his Clips are the workbench's Animations, his Hit zones its Hit zones):
 
 - a human: **Agent** · **Looks** · **Body** · **Skills** · **Gear & loadout** · **Clips** · **Hit zones**;
 - a dog, an animal or a vehicle: Agent · Looks · Skills · Clips, on a **stand-in** of its own (rig/standIn.js): the
@@ -1499,8 +1500,16 @@ Every rig item (the soldier, a dog or an animal on its stand-in, the dragon, the
 helicopter, a car, a jet, a boat, the rowing boat, a parts rig such as the tank, a rigged 📦 object
 such as the palm) is worked in the same pane, 🧩 Rig workbench (rig/rigWorkbenchPanel.js), with the
 same sections in the same order: Animations · Events · Hit zones · View · Hit it · Skeleton & IK ·
-Physics & environment (rig/rigWorkbench.js `RIG_SECTIONS`). A section that does not apply says so;
-it never looks different. The workbench follows what is on the stage (rig/stage.js `benchItem`:
+Physics & environment · Tuning · Layout (rig/rigWorkbench.js `RIG_SECTIONS`). A section that does not
+apply says so; it never looks different. In the editor it is **docked in the Rig's properties** (the right
+dock: `mountRigWorkbenchPanel({ dock })`), open all the time, under the selection (a person's name and
+health); its tab row is the Rig's only one (the stage's old tabs are gone from the bar). An agent's **own
+sections** come after the shared ones, marked *its own:* (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections`):
+a person's Agent · Looks · Body · Skills · Gear & loadout, a dog's or an animal's without Body; no other kind has
+any. A person's Clips (the clips panel, the obstacle, Apply to all, Damage on click, ✋ Pull the cloth, ✏️ Edit the
+clip) are under Animations, his hit zones (the zone, its radius, length and ×) under Hit zones (stage.js
+`ownPaneFor`, `agentPaneOf`); a section opened by the stage itself (🌳 Skills…) opens it in the workbench
+(`sectionOfAgentPane`). The workbench follows what is on the stage (rig/stage.js `benchItem`:
 `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`, `rowBoat`, the
 parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person.
 rig/rigBench.js draws and plays it on the stage.
@@ -1509,9 +1518,21 @@ rig/rigBench.js draws and plays it on the stage.
   parts rig's panes are no longer panes of their own: their controls sit under the workbench's
   sections (stage.js `ownPaneFor`: speed, flight, crew and the parts' clips under Animations; the
   table's sliders under Hit zones; the weapon, damage on click, revive or repair, the last hit and
-  the parts' damage under Hit it), and go back to their pane when another kind comes. The acts stay
-  in the outliner's Acts list, the same for every kind. A person keeps his own sections (Agent,
-  Looks, Body, Skills, Gear, Clips) beside the workbench.
+  the parts' damage under Hit it), and go back to their pane when another section or kind comes (they
+  are never out of the page). The acts stay in the outliner's Acts list, the same for every kind. A
+  person's are the same way: his panes' controls in the workbench's sections and his own sections,
+  the properties showing the workbench under his name.
+- **Animations** (FEAT-171): the item's animations (＋, name, target, clip, ✕; ▶ and the transport: play,
+  stop, scrub, speed, loop), then **🎥 Record from motion capture** — a video or a GIF of a person (the
+  whole body in view), its name, the pose model (lite, full, heavy), mirror, ⏺ Record: tracked by MediaPipe
+  (rig/videoMocapRun.js), retargeted onto his skeleton (rig/videoMocap.js), made his clip (stage.js
+  `createFromVideo`, as + New animation › From a video does) and put in the item's animations; only for a
+  person's skeleton, the others say why (`mocapWhyNot`: a dog's, the dragon's, a vehicle's) — then **🦴 Keys &
+  IK**: the dragon's, the phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js: bake one of
+  its moves into keys or start from it standing, drag its IK ends — feet, head, tail, wings —, turn a bone, key,
+  play, save), its saved clips listed, each opened on the timeline (`api.open`); a person's: ✏️ Edit the clip
+  (the clip shown, at the frame shown) and his own clips in the clip editor; a vehicle's moving parts are its
+  joints (Skeleton & IK, `keysWhyNot`). Then its acts and its rig file.
 - **Hit zones** (FEAT-172): one zone format (models/hitZones.js: id, name, box or sphere, centre and
   size in the item's frame, multiplier, hit points, effect: bleed, leak (oil or fuel), fire, smoke,
   break, slow, kill, with its amount, and the bone or part it is linked to). An item's zones are
@@ -1531,6 +1552,11 @@ rig/rigBench.js draws and plays it on the stage.
   the rest drawn), its skeleton (its bones; the dragon's spine; a kind without bones its parts'
   tree), its hit zones (the kind's own drawing, on its bones and pivots, and the zones added, drawn
   in its frame), its IK handles (the ends of its chains) and its physics parts (each part's box).
+  **Follow** (FEAT-178), for every kind: the camera keeps its offset to it as it moves (the dragon's,
+  the phoenix's and the helicopter's own Follow pressed with it). Whatever is on the stage, the view
+  goes out as far as it is big and goes (stage.js `viewFit`): the orbit's limit at least 300 m, 40×
+  its size and twice how far it went; the far plane and the fog kept beyond it as the camera pulls
+  back (the dragon flown 200 m off no longer fades into the fog or past the far plane at 250 m).
 - **Hit it** (FEAT-174): a weapon or force (fist, knife, rifle bullet, tank shell, fire, water),
   then a click on the item (the zone nearest the ray: stage.js `benchPick`) or a zone's 💥: the
   kind's own hit runs (the soldier's damage and fall, the dragon's wound and blood, a vehicle part's
@@ -1630,8 +1656,8 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
 <name>.rig.json), 📄 Import… (a file from this computer), ↺ Built-in. The **workbench**'s Animations section has
-the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts (played on the stage) and a transport for
-an animation (▶, ■, scrub, ×speed, loop: FEAT-171). Its **Skeleton & IK** edits the bones (name, parent, hinge or
+the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts (played on the stage), a transport for
+an animation (▶, ■, scrub, ×speed, loop: FEAT-171), 🎥 Record from motion capture and 🦴 Keys & IK (above). Its **Skeleton & IK** edits the bones (name, parent, hinge or
 slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`),
 seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
 (FEAT-175). For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
