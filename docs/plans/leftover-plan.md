@@ -125,7 +125,7 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 
 ## 6. Creatures (FEAT-208)
 
-- [ ] Insects and fish schools as painted terrain regions (part d).
+- [x] Insects and fish schools as painted terrain regions (part d). (2026-12-23: the Terrain mode's 🦋 Swarm brush, models/swarmPaint.js, render/swarms.js; PLAN3 HM 16. Left: an assistant tool for it; fireflies.)
 - [ ] The kraken's shadow does not follow the curl squeeze.
 - [x] A creature's stand-in in the Rig still shows "Soldier 1" in the side panel. (2026-12-19: rig/stage.js syncStandIn sets the row: the stand-in's name from its agent or CREATURE_STAND_INS label, state 'stand-in'; back to the soldier when the stand-in is cleared. Not viewed in a browser.)
 - [ ] Readiness: the reef and the harbour report ready before all their files are in.

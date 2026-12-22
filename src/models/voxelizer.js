@@ -19,6 +19,7 @@ import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
+import { swarmsToWorld } from './swarmPaint.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -436,6 +437,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
     (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });
   }
+  // insects and small fish schools painted on a terrain (models/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
+  if (built.swarms?.length || world.swarms?.some((s) => s.owner === ownerIndex)) swarmsToWorld(world, built.swarms ?? [], toWorld, ownerIndex, (d) => dirToWorld(d));
   for (const fl of built.flights ?? []) world.flights.push({ ...fl, p: toWorld(...fl.p), target: toWorld(...fl.target), home: toWorld(...fl.home), owner: ownerIndex });
   for (const he of built.helis ?? []) world.helis.push({ ...he, p: toWorld(...he.p), lz: toWorld(...he.lz), yaw: (he.yaw ?? 0) + rot, owner: ownerIndex }); // ai/helicopter.js
   for (const ph of built.phoenixes ?? []) world.phoenixes.push({ ...ph, owner: ownerIndex, p: toWorld(...ph.p), yaw: (ph.yaw ?? 0) + rot, exit: toWorld(...ph.exit), flight: ph.flight.map((q) => toWorld(...q)) });

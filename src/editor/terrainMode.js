@@ -46,6 +46,7 @@ import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './t
 import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
 import { FORESTS } from '../models/vegetation.js';
 import { DUNE_DEFAULTS, DUNE_SURFACES } from '../models/dunePaint.js';
+import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } from '../models/swarmPaint.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { el } from '../ui/dom.js';
@@ -79,8 +80,9 @@ export const TOOLS = [
   ['lava', '🌋 Lava stream', 'Paint a stream of molten lava along a line: a channel dug to the depth, filled with lava, its bed and banks'],
   ['snow', '❄ Snow field', 'A snow-covered area (brush): paints snow on the ground'],
   ['avalanche', '❄ Avalanche slope', 'A snow-covered slope with an avalanche (lawine) potential'],
+  ['swarm', '🦋 Swarm', 'Paint a region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water): its density and species mix; they come near the eye, posed in the GPU'],
 ];
-const PREVIEW = { reef: 0xff7a8a, dune: 0xe0b060, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
+const PREVIEW = { swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d };
 
 /**
  * Where the camera goes to see a box of the world (cx, cz its centre, sx, sz its size, y its
@@ -213,6 +215,8 @@ export class TerrainMode {
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
     this.reef = { depth: 2.5, crest: 1.2, life: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's)
     this.dune = { ...DUNE_DEFAULTS }; // (the Dunes brush's own: its radius and falloff the brush's)
+    // (the Swarm brush's own, PLAN3 HM d: a region's kind, density, species mix and reach; models/swarmPaint.js)
+    this.swarm = { kind: 'insects', density: SWARM_DEFAULTS.insects.density, near: SWARM_DEFAULTS.insects.near, mix: { ...SWARM_DEFAULTS.insects.mix }, pick: 0 };
     this.lava = { width: 4, depth: 0.8, flow: 8 };
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
@@ -608,6 +612,7 @@ export class TerrainMode {
     if (this.tool === 'flatten' && b.fixed) stroke.target = (T.p.base ?? 1) + b.height;
     if (this.tool === 'reef') Object.assign(stroke, this.reef);
     if (this.tool === 'dune') Object.assign(stroke, this.dune);
+    if (this.tool === 'swarm') Object.assign(stroke, { kind: this.swarm.kind, density: this.swarm.density, near: this.swarm.near, mix: { ...this.swarm.mix } });
     const D = layerFor(T.p);
     const done = applyStroke(D, stroke, ground, waterSampler(F, T.p));
     if (this.tool === 'dune') this.hint(`Dunes painted over ${done?.size ?? 0} cells (${this.dune.rows} rows, ${DUNE_SURFACES[this.dune.surface] ?? this.dune.surface}).`);
@@ -616,6 +621,12 @@ export class TerrainMode {
       const msg = reefMessage(done);
       this.hint(msg);
       if (done.refused) return void notify(msg, { key: 'reef-land', ms: 5000 });
+    }
+    // (fish on land: nothing done, and said, as a reef's; PLAN3 HM d)
+    if (this.tool === 'swarm') {
+      const msg = swarmMessage(done, this.swarm.kind);
+      this.hint(msg);
+      if (done.refused) return void notify(msg, { key: 'swarm-land', ms: 5000 });
     }
     ed.snapshot();
     const old = { ...T.ob.params };
@@ -813,6 +824,27 @@ export class TerrainMode {
     }
   }
   /** Remove a kept route from the list (the painted strip stays; the name and properties go). */
+  /** The picked swarm region taken away (the Swarm brush's list). */
+  removeSwarm() {
+    const T = this.cur();
+    if (!T) return;
+    const D = layerFor(T.p);
+    if (!(D.swarms?.length > +this.swarm.pick)) return;
+    this.ed.snapshot();
+    const old = { ...T.ob.params };
+    D.swarms.splice(+this.swarm.pick, 1);
+    this.swarm.pick = Math.max(0, Math.min(D.swarms.length - 1, +this.swarm.pick));
+    T.ob.params.layer = layerEmpty(D) ? null : encodeLayer(D);
+    if (!this.reground(old)) this.ed.rebuild();
+    this.refresh();
+  }
+  /** A swarm kind picked: its defaults (density, reach, mix). */
+  swarmKind(kind) {
+    const d = SWARM_DEFAULTS[kind] ?? SWARM_DEFAULTS.insects;
+    Object.assign(this.swarm, { kind, density: d.density, near: d.near, mix: { ...d.mix } });
+    this.refresh();
+  }
+
   removeRoute() {
     const T = this.cur();
     if (!T) return;
@@ -1158,7 +1190,7 @@ export class TerrainMode {
       this.hint('Click the points of the route · Enter or double click lays it · Backspace: its last point · Esc: drop it · a highway is a wide paved strip, a rail line a ballast strip, a canal a dug water channel');
     } else {
       gui.add(b, 'radius', 0.3, 40, 0.1).name('Radius (m)  [ ]').onChange(redraw);
-      if (this.tool !== 'paint' && this.tool !== 'vegetation' && this.tool !== 'reef' && this.tool !== 'dune') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');
+      if (this.tool !== 'paint' && this.tool !== 'vegetation' && this.tool !== 'reef' && this.tool !== 'dune' && this.tool !== 'swarm') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');
       gui.add(b, 'falloff', 0, 1, 0.05).name('Falloff (0: a hard edge)');
       if (this.tool === 'flatten') {
         gui.add(b, 'fixed').name('At a height (else: where it begins)');
@@ -1170,6 +1202,27 @@ export class TerrainMode {
         gui.add(this.reef, 'depth', 0.6, 10, 0.1).name('Its flat under the water (m)');
         gui.add(this.reef, 'crest', 0, 4, 0.05).name('Its crest, seaward (m)');
         gui.add(this.reef, 'life', 0, 3, 0.1).name('Sea life (× a reef’s; 0: none)');
+      }
+      if (this.tool === 'swarm') {
+        // (PLAN3 HM d, models/swarmPaint.js: a population in a painted region, spawned near the eye, posed in the GPU)
+        const sw = this.swarm;
+        gui.add(sw, 'kind', { 'Insects': 'insects', 'Small fish schools (in water only)': 'fish' }).name('Kind').onChange((v) => this.swarmKind(v));
+        gui.add(sw, 'density', SWARM_LIMITS.density[0], SWARM_LIMITS.density[1], 0.1).name(sw.kind === 'fish' ? 'Schools per 100 m²' : 'Swarms per 100 m²');
+        gui.add(sw, 'near', SWARM_LIMITS.near[0], SWARM_LIMITS.near[1], 1).name('Spawned within (m of the eye)');
+        const mf = gui.addFolder('Species mix (shares)');
+        for (const k of speciesOf(sw.kind)) {
+          sw.mix[k] ??= 0;
+          mf.add(sw.mix, k, 0, 1, 0.05).name(SWARM_SPECIES[k].label);
+        }
+        const T = this.cur();
+        const regions = T ? decodeLayer(T.p.layer)?.swarms ?? [] : [];
+        if (regions.length) {
+          const rf = gui.addFolder(`Regions (${regions.length})`);
+          const names = Object.fromEntries(regions.map((r, k) => [`${r.name} · ${r.kind} · ${r.area} m²`, k]));
+          sw.pick = Math.min(+sw.pick, regions.length - 1);
+          rf.add(sw, 'pick', names).name('Region');
+          rf.add({ remove: () => this.removeSwarm() }, 'remove').name('Remove this region');
+        }
       }
       if (this.tool === 'dune') {
         // (models/dunePaint.js: the Dunes scene's dunes, of a material)
