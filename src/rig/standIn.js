@@ -98,7 +98,7 @@ export function skillRows(A) {
     if (R.bones != null) rows.push({ label: 'Bones', value: String(R.bones), hint: 'Its 🦴 Keys turn them; 🦴 Bones draws them' });
     if (R.chains != null) rows.push({ label: 'IK chains', value: String(R.chains), hint: 'Each dragged by its end in 🦴 Keys (an arm by its tip)' });
     if (R.pivots?.length) rows.push({ label: 'Pivots', value: R.pivots.join(', ') });
-    rows.push({ label: 'Its moves', value: Object.keys(RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
+    rows.push({ label: 'Its moves', value: Object.keys(R.clips ?? RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
     return rows;
   }
   if (A?.kind === 'creature') {
@@ -267,7 +267,9 @@ export async function buildStandIn(A) {
     poseFn = (m, time, dt) => {
       // (on the spot: its wheels turned at its speed, its body on its springs)
       spin += (m.speed * dt) / 0.35;
-      for (const w of M.wheels ?? []) if (w.spin) w.spin.rotation.z = -spin;
+      // (a car of its rig file's joints by them, FEAT-176: car.rig.json)
+      if (M.pose) M.pose({ spinF: spin, spinR: spin });
+      else for (const w of M.wheels ?? []) if (w.spin) w.spin.rotation.z = -spin;
       if (M.wheelF) M.wheelF.rotation.z = -spin;
       if (M.wheelR) M.wheelR.rotation.z = -spin;
       if (M.body) {
@@ -312,7 +314,7 @@ export async function buildStandIn(A) {
       return S.editing ?? (BC ? BC.clipFor(S.figKey, S.clip) : null);
     },
     /** How long one of its moves by code is (s; a rigged object's: RIG_CLIPS), else null (rig/beastClipPanel.js bakes 2 s). */
-    lenOf: (id) => (A.kind === 'rigged' ? RIG_CLIPS[A.rigged?.kind]?.[id]?.len ?? null : null),
+    lenOf: (id) => (A.kind === 'rigged' ? (A.rigged?.clips ?? RIG_CLIPS[A.rigged?.kind])?.[id]?.len ?? null : null),
     /** Its built-in move id at t (for a bake): the pose by code, as if nothing were saved. */
     poseBuiltIn(id, t, dt) {
       // (its saved clips not played by its pose here: the stage plays them itself, rig/beastClips.js clipOf)

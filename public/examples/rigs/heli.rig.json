@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "note": "heliMesh.core (FEAT-203: physics/heliCore.js through physics/rigCore.js): its airframe on the rigid-body core: the cabin a box over the skids, the tail boom and the two skids capsules; aluminium, its damping, its mass when its model gives none, its centre of mass high in the cabin (the engines and gearbox on its roof), its inertia a box's, its skids' grip (a slide sideways trips it) and bounce. heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
   "rigs": {
     "heli": {
       "id": "heli",
@@ -111,6 +111,26 @@
         "disc": [0, 0, 0],
         "tailDisc": [0, 0, 0.06],
         "tailDiscR": 1.65
+      },
+      "core": {
+        "shape": "compound",
+        "parts": [
+          { "box": [2.6, 0.85, 1.05], "pos": [0.3, 1.45, 0], "note": "the cabin (5.2 m × 1.7 m × 2.1 m), over the skids" },
+          { "capsule": 0.32, "a": [-2.2, 0, 0], "b": [-8.6, 0.25, 0], "pos": [0, 1.95, 0], "note": "the tail boom" },
+          { "capsule": 0.06, "a": [-1.6, 0, 0], "b": [2.3, 0, 0], "pos": [0, 0.06, 1.2], "note": "the skids" },
+          { "capsule": 0.06, "a": [-1.6, 0, 0], "b": [2.3, 0, 0], "pos": [0, 0.06, -1.2] }
+        ],
+        "material": "aluminium",
+        "linearDamping": 0.02,
+        "angularDamping": 0.1,
+        "gravityScale": 0,
+        "mass": 7000,
+        "centreOfMass": [0.2, 1.6, 0],
+        "inertiaBox": [11, 2.6, 2.6],
+        "friction": 0.9,
+        "restitution": 0.1,
+        "buoyant": false,
+        "canSleep": false
       },
       "animations": [],
       "events": []

@@ -1602,7 +1602,11 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 - **Joints** (FEAT-176): `{ axis: 'x'|'y'|'z', type: 'hinge'|'slide', pivot, drive: 'a.path' or [paths: the first
   there], scale, offset, rest, min, max }`. `compileJoints(joints, nodes)` once, `jointsPose(list, state)` each frame
   (allocation-free: 600 joints in 0.015 ms): the bikes' steering, wheels and cranks, the rocket truck's launcher, the
-  terminal's cranes and carriers. A joint without a drive is left to its code (the bike's stand).
+  terminal's cranes and carriers, the car's wheels, the motor and row boats' outboard, oars, boom and tiller
+  (boats.rig.json), the frigate's wheel, capstan, rudder, yards, boom, gaff and guns. A joint without a drive is left
+  to its code (the bike's stand).
+- **Core** (FEAT-203): the physics body of a vehicle or boat, `{ shape: chassis | hull | compound, …, material,
+  damping, mass, centreOfMass, inertiaBox, friction, restitution, buoyant }` (physics/rigCore.js; car, heli, boats).
 
 | File | Rigs | Driver |
 |------|------|--------|
@@ -1625,7 +1629,11 @@ the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts 
 an animation (▶, ■, scrub, ×speed, loop: FEAT-171). Its **Skeleton & IK** edits the bones (name, parent, hinge or
 slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`),
 seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
-(FEAT-175). For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
+(FEAT-175). Its **Weights** block paints a skinned figure's weights (rig/weightPaint.js, src/rig/skinWeights.js): a bone,
+🖌 Paint (add, subtract, smooth, normalize; radius, strength) on the stage with the heat shown, Normalize, By nearness,
+💾 Keep (into the rig file's `weights`: the points and their four bones). A library object whose rig file has a
+`skeleton` (the bat: public/examples/rigs/bat.rig.json, 11 bones, its wings' IK, clips stand, spread, flap, glide,
+fold) is skinned by it in the Rig and plays its file's `clips`. For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
 **attach points** (FEAT-198, PLAN3 GU): head, eyes, face, ears, neck, chest, back, belt, hips, each wrist, hand and
 finger, thighs, feet, each a bone (or his head's frame), an offset (m) and a turn (°). An edit moves what every
 figure wears there at once (`onAttach` → operator/kitGear.js `useAttachPoints`) and is saved into the file's

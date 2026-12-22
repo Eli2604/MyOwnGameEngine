@@ -328,10 +328,14 @@ export class VehicleRig {
     });
     v.body.position.y = shake - 0.06 * Math.max(...this.flat);
     v.body.rotation.set(0.06 * side - ((s.speed * s.speed) / R) * 0.012, 0, -0.05 * front);
-    for (const w of v.wheels) {
-      if (w.front) w.steer.rotation.y = s.steer;
-      w.spin.rotation.z -= (s.speed / w.r) * dt;
-    }
+    // (FEAT-176: its wheels by its rig file's joints, car.rig.json: the steer, each wheel's roll)
+    s.wheelTurn = (s.wheelTurn ?? 0) + (s.speed / (v.wheels[0]?.r || 0.35)) * dt;
+    if (v.pose) v.pose({ steer: s.steer, spinF: s.wheelTurn, spinR: s.wheelTurn });
+    else
+      for (const w of v.wheels) {
+        if (w.front) w.steer.rotation.y = s.steer;
+        w.spin.rotation.z -= (s.speed / w.r) * dt;
+      }
     v.doors.forEach((d) => (d.rotation.y = d.userData.side * s.doors * 1.15));
     v.group.position.set(s.x, 0, s.z);
     v.group.rotation.set(0, s.yaw, 0);
@@ -485,8 +489,9 @@ export class VehicleRig {
     s.roll = b.roll;
     s.pitch = b.pitch;
     this.sunk = b.sunk ? 1 : b.Vcap > 0 ? Math.min(0.99, b.water / b.Vcap) : 0;
-    v.motor.rotation.y = -s.steer;
-    v.prop.rotation.x += (engineOut ? 0 : 6 + s.speed * 8) * dt;
+    // (FEAT-176: its outboard's swing and its propeller by its rig file's joints, boats.rig.json motorBoat)
+    s.propTurn = (s.propTurn ?? 0) + (engineOut ? 0 : 6 + s.speed * 8) * dt;
+    v.pose({ steer: s.steer, prop: s.propTurn });
   }
 
   /**

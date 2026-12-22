@@ -677,6 +677,9 @@ export function mountRig(root, opts = {}) {
           ownPane: (sec) => ownPaneFor(sec),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
+          // (FEAT-175: its skeleton edited: a figure rigged by its own skeleton rebuilt on it; the weights brush)
+          onSkeleton: (S) => globalThis.__rigWeights?.skeleton(S),
+          weights: () => globalThis.__rigWeights ?? null,
           // (PLAN3 HH, R3: the Layout section's frames, points, boxes, spaces and placed parts drawn over the model, moved by the gizmo)
           onLayout: (L, ctx, P) => showLayoutGizmos(L, ctx, P),
           onLayoutMode: (m) => globalThis.__rigLayoutGizmos?.mode(m),
@@ -4445,6 +4448,10 @@ export function mountRig(root, opts = {}) {
     return best?.z ?? null;
   }
   globalThis.__rigBenchPick = (x, y) => (bench ? benchPick(x, y) : null);
+  // (FEAT-175: the weights brush on a figure rigged by its own skeleton, the bat's: rig/weightPaint.js, from Skeleton & IK)
+  import('./weightPaint.js')
+    .then(({ mountWeightPaint }) => mountWeightPaint({ renderer, camera, figure: () => (standIn?.kind === 'rigged' ? standIn.figure : null) }))
+    .catch((e) => console.warn('rig: the weights brush not made', e));
   /** Every kind's own controls back in their panes. */
   function ownPanesBack() {
     for (const P of root.querySelectorAll('section[data-pane]')) if (P.__kids) P.append(...P.__kids);

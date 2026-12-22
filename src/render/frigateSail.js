@@ -108,7 +108,8 @@ export function driveFrigate(d, dt) {
   const sp = ship.sails.spanker;
   if (sp) {
     d.setSpar('boom', { swing: sp.swing });
-    d.setSpar('gaff', { swing: sp.swing * 0.8 });
+    // (the gaff swings 0.8 of the boom: its joint's scale, frigate.rig.json)
+    d.setSpar('gaff', { swing: sp.swing });
   }
   // (canvas lets the light through: a sail's shaded side glows with what falls on its other face, not black)
   if (!S.cloth && d.sailMesh) {

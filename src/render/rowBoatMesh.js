@@ -3,6 +3,10 @@ import { rowBoatHull } from '../sim/buoyancy.js';
 import { thwartsOf, sailRigOf, ROWLOCK_X, BOAT_PRESETS } from '../models/rowBoat.js';
 import { mat, matUnique } from './materials.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
+import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
+
+/** The row boats' joints (FEAT-176: public/examples/rigs/boats.rig.json rowBoat): what drives each, its scale and limits. */
+const RJ = rigOf('boats', 'rowBoat').joints;
 
 // ------------------------------------------------------------------ its fittings: their files
 
@@ -258,17 +262,20 @@ export function buildRowBoatMesh(params = {}) {
       sweeps.push({ pivot, arm, sd });
     }
   }
+  // (FEAT-176: the oars' sweep by the file's joints; their dip by its scale (the drive) and min (the recovery))
+  const oarJoints = sweeps.length ? compileJoints({ oarL: RJ.oarL, oarR: RJ.oarR }, { oarL: sweeps.find((s) => s.sd < 0)?.pivot, oarR: sweeps.find((s) => s.sd > 0)?.pivot }) : [];
+  const DIP = RJ.oarDip;
   /** The oars from the rowing state (null: shipped, laid along the thwarts). */
   const setOars = (row) => {
     const out = !!row && row.oars?.some((o) => o.out);
     for (const o of oars) o.visible = !out;
+    if (out) jointsPose(oarJoints, { row });
     for (const [k, s] of sweeps.entries()) {
       s.pivot.visible = out;
       if (!out) continue;
       const o = row.oars[k];
-      // sweep: + the blade towards the bow; dip: the blade down into the water (the loom up)
-      s.pivot.rotation.y = s.sd * o.sweep;
-      s.arm.rotation.x = s.sd * (o.dip > 0 ? 0.28 : -0.08) * (o.dip > 0 ? o.dip : 1);
+      // sweep: + the blade towards the bow (its joint); dip: the blade down into the water (the loom up)
+      s.arm.rotation.x = s.sd * (o.dip > 0 ? DIP.scale : DIP.min) * (o.dip > 0 ? o.dip : 1);
     }
   };
   // the kind's own: a sailing dinghy's rig, an outboard, a canoe's paddle (setRig moves them)
@@ -357,6 +364,7 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid }) {
     tp.add(tiller);
     group.add(tp);
     let t = 0;
+    const sailJoints = compileJoints({ boom: RJ.boom, tiller: RJ.tiller }, { boom: pivot, tiller: tp });
     const shape = (fill, luff, lee, U) => {
       for (let i = 0; i <= NR; i++) {
         const h = i / NR;
@@ -379,9 +387,9 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid }) {
       t += dt;
       const S = f?.sailState;
       if (!S) return;
-      pivot.rotation.y = S.boom;
       shape(S.fill, S.luff, S.lee ?? 1, S.U);
-      tp.rotation.y = -0.5 * (f.row?.turn ?? 0);
+      // (the boom and the tiller by the file's joints: FEAT-176)
+      jointsPose(sailJoints, f);
     };
     out.sail = sail;
     out.boom = pivot;
@@ -415,6 +423,8 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid }) {
     foam.position.set(hull.x0 - 0.8, -0.02, 0);
     group.add(foam);
     let t = 0;
+    const motorJoints = compileJoints({ outboard: RJ.outboard, prop: RJ.prop }, { outboard: turn, prop });
+    const ms = { motor: null, prop: 0 };
     out.set = (f, dt = 0) => {
       t += dt;
       const M = f?.motor;
@@ -422,8 +432,10 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, onFit, mid }) {
       const on = M.running || M.cranking > 0;
       // tilted up when it is off, down when it runs
       clamp.rotation.z += ((on ? 0 : -1.1) - clamp.rotation.z) * Math.min(1, dt * 3);
-      turn.rotation.y = 0.6 * M.steer;
-      prop.rotation.x += (M.rpm / 60) * 2 * Math.PI * dt * 0.05; // (slowed: a strobe of it)
+      // (its swing and its propeller by the file's joints, FEAT-176; the propeller slowed: a strobe of it)
+      ms.motor = M;
+      ms.prop += (M.rpm / 60) * 2 * Math.PI * dt * 0.05;
+      jointsPose(motorJoints, ms);
       head.position.y = 0.25 + (on ? 0.003 * Math.sin(t * M.rpm * 0.1) : 0);
       const w = Math.min(1, Math.abs(M.thrust) / (130 * M.power));
       foam.material.opacity = 0.6 * w * (M.imm ?? 1);

@@ -1,13 +1,117 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The frigate's layout (PLAN3 GW, FEAT-206 R3): her hull's lines as offset tables, in her frame (x forward, y up from the waterline, z to port; metres). ship/frigateLayout.js reads them (stemX, sternX, railY, halfBreadth) in place of the formulas it had; everything that shapes her (the hull drawn, her voxels, decks, ports, rigging's chains, the sea at her side) goes through them. halfBreadth is by the share of the way from the stern to the stem at each waterline, so the ends stay sharp; 0 outside them and under the keel.",
+  "note": "The frigate's layout (PLAN3 GW, FEAT-206 R3): her hull's lines as offset tables, in her frame (x forward, y up from the waterline, z to port; metres). ship/frigateLayout.js reads them (stemX, sternX, railY, halfBreadth) in place of the formulas it had; everything that shapes her (the hull drawn, her voxels, decks, ports, rigging's chains, the sea at her side) goes through them. halfBreadth is by the share of the way from the stern to the stem at each waterline, so the ends stay sharp; 0 outside them and under the keel. joints (FEAT-176): her moving parts, driven by her simulation (render/frigate.js, handed her state by render/frigateSail.js): the wheel (rad about x), the capstan (about y), the rudder with its tiller about its stock (its line: stock; within her rudder’s 35°), each yard braced about its mast, the boom and the gaff swung about the mizzen (the gaff 0.8 of the boom), each gun elevated on its trunnions: each its axis, drive (her state’s value), scale, offset, limits and pivot (the wheel and the capstan placed at theirs). The Rig’s Skeleton & IK edits them (the 📦 frigate) and saves them here.",
   "rigs": {
     "frigate": {
       "id": "frigate",
       "label": "Frigate",
       "object": "ships/ships/frigate",
       "driver": "ship/frigateLayout.js",
+      "joints": {
+        "wheel": {
+          "label": "The wheel",
+          "parent": "body",
+          "axis": "x",
+          "drive": "wheel",
+          "pivot": [-17.2,7,0]
+        },
+        "capstan": {
+          "label": "The capstan (its drum, head and bars)",
+          "parent": "body",
+          "axis": "y",
+          "drive": "capstan.angle",
+          "pivot": [-6,3.75,0]
+        },
+        "rudder": {
+          "label": "The rudder and tiller (about its stock)",
+          "parent": "body",
+          "axis": "y",
+          "stock": [[-21.43,-5.2,0],[-23.31,4.6,0]],
+          "drive": "rudder.angle",
+          "min": -0.6108652381980153,
+          "max": 0.6108652381980153,
+          "pivot": [-21.43,-5.2,0]
+        },
+        "foreYard": {
+          "label": "Fore Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.foreYard.brace",
+          "pivot": [15.5,16.6,0]
+        },
+        "foreTopsailYard": {
+          "label": "Fore Topsail Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.foreTopsailYard.brace",
+          "pivot": [15.5,27,0]
+        },
+        "foreTopgallantYard": {
+          "label": "Fore Topgallant Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.foreTopgallantYard.brace",
+          "pivot": [15.5,35,0]
+        },
+        "mainYard": {
+          "label": "Main Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.mainYard.brace",
+          "pivot": [1,18.4,0]
+        },
+        "mainTopsailYard": {
+          "label": "Main Topsail Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.mainTopsailYard.brace",
+          "pivot": [1,30,0]
+        },
+        "mainTopgallantYard": {
+          "label": "Main Topgallant Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.mainTopgallantYard.brace",
+          "pivot": [1,39,0]
+        },
+        "crossjackYard": {
+          "label": "Crossjack Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.crossjackYard.brace",
+          "pivot": [-14,14,0]
+        },
+        "mizzenTopsailYard": {
+          "label": "Mizzen Topsail Yard: braced about its mast",
+          "parent": "body",
+          "axis": "y",
+          "drive": "yards.mizzenTopsailYard.brace",
+          "pivot": [-14,22.4,0]
+        },
+        "boom": {
+          "label": "Boom: swung about the mizzen",
+          "parent": "body",
+          "axis": "y",
+          "drive": "spanker.swing",
+          "pivot": [-14.35,8,0]
+        },
+        "gaff": {
+          "label": "Gaff: swung about the mizzen",
+          "parent": "body",
+          "axis": "y",
+          "drive": "spanker.swing",
+          "scale": 0.8,
+          "pivot": [-14.35,15,0]
+        },
+        "guns": {
+          "label": "Each gun: elevated on its trunnions (+ the muzzle up)",
+          "parent": "body",
+          "axis": "x",
+          "drive": "guns.<id>.elevation",
+          "place": "each gun’s trunnions (her layout’s guns)"
+        }
+      },
       "layout": {
         "points": {
           "headLine": {"type":"hawser","at":[19.6,5.7,-3.5],"note":"the head line made fast on her bow (starboard), out to a bollard ahead (the quay file’s mooring points name it: buildings/docks/quay)"},

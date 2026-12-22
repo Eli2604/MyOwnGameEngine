@@ -13,7 +13,7 @@ import { RigPointLight } from '../render/lightRig.js';
 import { mat, matUnique } from '../render/materials.js';
 import { drawsFrom, objectModel, pieceDebris } from '../render/objectFiles.js';
 import { powertrainOf, tankLiters } from '../sim/carPhysics.js';
-import { rigOf } from './rigFiles.js';
+import { rigOf, compileJoints, jointsPose } from './rigFiles.js';
 
 /** Frees every geometry and material under `o` (but those in keep: a library object's, every copy's). */
 export function disposeTree(o, keep = null) {
@@ -100,7 +100,8 @@ export function buildCarMesh(params = {}) {
     if (J.wheel) {
       group.add(n);
       const spin = model.nodes.get(J.wheel);
-      wheels.push({ steer: n, spin, front: !!J.drive, side: Math.sign(n.userData.at[2]), r: n.userData.at[1], x: n.position.x });
+      // (a front wheel: the one its spin joint drives by the front axle's roll)
+      wheels.push({ steer: n, spin, front: R.joints[J.wheel]?.drive === 'spinF', side: Math.sign(n.userData.at[2]), r: n.userData.at[1], x: n.position.x });
     } else {
       n.userData.side = J.side;
       doors.push(n);
@@ -111,8 +112,11 @@ export function buildCarMesh(params = {}) {
   // what its parameters show
   const shows = (Q) => (Q.param ? (Q.is != null ? p[Q.param] === Q.is : p[Q.param] !== Q.not) : Q.fuel ? tankLiters(p) > 0 : Q.powertrain ? powertrainOf(p) === Q.powertrain : true);
   for (const [name, Q] of Object.entries(R.show)) if (model.pieces.has(name)) model.pieces.get(name).visible = shows(Q);
+  // (FEAT-176: the wheels' steer and spin driven by the file's joints from the car's state: steer, steerRear, spinF, spinR)
+  const joints = compileJoints(R.joints, Object.fromEntries(model.nodes));
   return {
-    group, body, paint, doors, wheels, glass, model,
+    group, body, paint, doors, wheels, glass, model, joints,
+    pose: (state) => jointsPose(joints, state),
     dims: [L, H, W],
     params: p,
     dispose: () => disposeTree(group, keep),
@@ -213,14 +217,16 @@ export function buildBoatMesh(params = {}) {
   const tank = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.36), mat('plastic', { color: 0xc23a22, rough: 0.5 })));
   tank.position.set(-1.75, 0.2, 0.5);
   group.add(tank);
+  // (FEAT-176: the outboard and its propeller on their rig file's pivots, driven by its joints: boats.rig.json motorBoat)
+  const BJ = rigOf('boats', 'motorBoat').joints;
   const motor = new THREE.Group();
-  motor.position.set(-2.45, gun, 0);
+  motor.position.set(...BJ.motor.pivot);
   const cowl = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.32), dark));
   cowl.position.set(-0.15, 0.2, 0);
   const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.08), dark);
   leg.position.set(-0.18, -0.4, 0);
   const prop = new THREE.Group();
-  prop.position.set(-0.24, -0.75, 0);
+  prop.position.set(...BJ.prop.pivot);
   for (let k = 0; k < 3; k++) {
     const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.06), dark);
     blade.position.y = 0.09;
@@ -231,7 +237,8 @@ export function buildBoatMesh(params = {}) {
   }
   motor.add(cowl, leg, prop);
   group.add(motor);
-  return { group, hull, hullMat, cabin, glass, motor, prop, dims: [4.8, 1.4, 1.84], dispose: () => disposeTree(group) };
+  const joints = compileJoints(BJ, { motor, prop });
+  return { group, hull, hullMat, cabin, glass, motor, prop, joints, pose: (state) => jointsPose(joints, state), dims: [4.8, 1.4, 1.84], dispose: () => disposeTree(group) };
 }
 
 /* ---------------------------------------------------------------- the sea (for the boat) */

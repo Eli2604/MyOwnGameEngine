@@ -40,7 +40,7 @@
  *   pushCarVelocity(c)            the car's velocity (changed by the world layer: people) to its body
  *   takeImpacts(c)                the impacts on it since the last call
  */
-import { ConvexHull } from './shapes.js';
+import { needCore, coreShape, coreBodyOptions, coreSurface } from './rigCore.js';
 import { Body } from './body.js';
 import { quatFromMat3 } from './math.js';
 import { groundWorld, vehicleWorld, vehicleColliderOf, vehicleFilter, setMassProps, boxInertia, inertiaAbout, yprOf } from './vehicleCore.js';
@@ -48,7 +48,9 @@ import { subStep, massOf, sfx, G, carRot, aeroForces } from '../sim/carPhysics.j
 import { groundDrag } from '../sim/groundContact.js';
 import { wheelGround } from '../sim/ground.js';
 
-const W_SPRING = 2 * Math.PI * 1.6;
+/** Its chassis, its stuff and its springs: its rig file's core (FEAT-203: car.rig.json carPlain.core, physics/rigCore.js). */
+export const CAR_CORE = needCore('car', 'carPlain');
+const W_SPRING = 2 * Math.PI * CAR_CORE.suspension.hz;
 /**
  * The tyres' sub-step on the core (carPhysics' subStep inside the force generator): one per world
  * substep (1/120 s) on the move; at walking pace and below, where the slip angle's floor (UMIN) makes
@@ -57,7 +59,7 @@ const W_SPRING = 2 * Math.PI * 1.6;
  */
 export const CORE_TYRE_STEP = 1 / 120;
 const CORE_TYRE_STEP_SLOW = 1 / 240;
-const Z_SPRING = 0.55;
+const Z_SPRING = CAR_CORE.suspension.zeta;
 const WRAP = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (the one wheel contact, sim/ground.js wheelGround: null where there is nothing under a wheel)
 const groundAt = (env, x, z, y) => wheelGround(env, x, z, y);
@@ -75,21 +77,11 @@ function chassisOf(c, h) {
   if (K.body) return K.body;
   const S = c.spec;
   const clear = chassisClearance(S, h);
-  const top = Math.max(clear + 0.35, S.H * 0.96);
-  const hl = S.L / 2 - 0.02, hw = S.W / 2 - 0.02;
-  // (its underside bevelled all round, as a car's is: a step it meets slides it up rather than snag it)
-  const bev = Math.min(0.3, (top - clear) * 0.3);
-  const pts = [];
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    pts.push([x * (hl - bev), clear, z * (hw - bev * 0.7)]);
-    pts.push([x * hl, clear + bev, z * hw], [x * hl, top, z * hw]);
-  }
+  // (its chassis from its rig file: its underside bevelled all round, as a car's is: a step it meets slides it up
+  // rather than snag it; a car's body crumples: little bounce, as the old model's car–car e; no rolling resistance)
   const R = carRot(c.yaw, c.pitch ?? 0, c.roll ?? 0);
-  const B = new Body({ shape: new ConvexHull(pts), position: [c.x, c.y, c.z], quaternion: quatFromMat3([0, 0, 0, 1], R), material: 'steel', linearDamping: 0, angularDamping: 0.05, mass: 1000 });
-  B.buoyant = false;
-  // (a car's body crumples: little bounce; nothing like a ball's rolling resistance)
-  B.restitution = 0.2; // (as the old model's car–car e)
-  B.rollingResistance = 0;
+  const B = new Body(coreBodyOptions(CAR_CORE, { shape: coreShape(CAR_CORE, { spec: S, clear }), position: [c.x, c.y, c.z], quaternion: quatFromMat3([0, 0, 0, 1], R), mass: 1000 }));
+  coreSurface(CAR_CORE, B);
   B.vel = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
   B.angVel = [0, c.wz ?? 0, 0];
   B.userData = { car: c, onImpact: (e, self, other) => K.impacts.push({ e, other }), onBlast: (dv) => blastDents(c, dv) };

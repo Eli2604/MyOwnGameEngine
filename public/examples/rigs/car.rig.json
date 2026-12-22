@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The plain car's rig (rig/vehicleMeshes.js buildCarMesh draws the 📦 object vehicles/road/plain-car, FEAT-200): one file for every plain car, jeep and truck, sized by its parameters (models/car.js length, width, height). sizes: the size the file was made at; its pieces stretched to the car's length and width (cabin: its glasshouse and roof also to its height, above the belt line), the pivots' places along it (edge: kept at the side), the wheels and the gun their own size; dent: the pieces a crash folds (their triangles divided first). joints: the doors' hinges and the wheels (steer, then spin in it), as the simulation turns them (render/cars.js). paint: its own per car, from bodyColor (the doors a shade darker); glass: its own per car (the rain on it, its cracks); upholstery: the seats in the car's upholstery. show: the pieces drawn only when its parameters say so (the roof gun, the fuel tank, the electric pack). debris: what a crash tears off drawn from its pieces (a part's id: its pieces), at the car's size.",
+  "note": "The plain car's rig (rig/vehicleMeshes.js buildCarMesh draws the 📦 object vehicles/road/plain-car, FEAT-200): one file for every plain car, jeep and truck, sized by its parameters (models/car.js length, width, height). sizes: the size the file was made at; its pieces stretched to the car's length and width (cabin: its glasshouse and roof also to its height, above the belt line), the pivots' places along it (edge: kept at the side), the wheels and the gun their own size; dent: the pieces a crash folds (their triangles divided first). joints: the doors' hinges and the wheels (steer, then spin in it), driven by the simulation's state (FEAT-176: rig/rigFiles.js jointsPose; render/cars.js, render/cityLife.js and the Rig's car pose them by the file: the front steer by steer, the rear by steerRear (none: straight), each wheel's spin by spinF or spinR turned the way it rolls, scale -1). paint: its own per car, from bodyColor (the doors a shade darker); glass: its own per car (the rain on it, its cracks); upholstery: the seats in the car's upholstery. show: the pieces drawn only when its parameters say so (the roof gun, the fuel tank, the electric pack). debris: what a crash tears off drawn from its pieces (a part's id: its pieces), at the car's size. core (FEAT-203: physics/carCore.js through physics/rigCore.js, every car on the rigid-body core): its chassis a convex hull of its length and width less inset, from its clearance to topShare of its height (at least minTop over the clearance), its underside bevelled all round (bevelMax m at most, bevelShare of its sides, bevelSide of that across) so a step slides it up; steel, its damping, bounce and rolling; its wheels' springs at hz with damping ratio zeta.",
   "rigs": {
     "carPlain": {
       "id": "carPlain",
@@ -45,6 +45,7 @@
           "label": "Rear left (no steering)",
           "parent": "body",
           "axis": "y",
+          "drive": "steerRear",
           "wheel": "wheelRL",
           "edge": true
         },
@@ -52,6 +53,7 @@
           "label": "Rear right (no steering)",
           "parent": "body",
           "axis": "y",
+          "drive": "steerRear",
           "wheel": "wheelRR",
           "edge": true
         },
@@ -60,6 +62,7 @@
           "parent": "steerFL",
           "axis": "z",
           "drive": "spinF",
+          "scale": -1,
           "pieces": ["Wheel FL"]
         },
         "wheelFR": {
@@ -67,6 +70,7 @@
           "parent": "steerFR",
           "axis": "z",
           "drive": "spinF",
+          "scale": -1,
           "pieces": ["Wheel FR"]
         },
         "wheelRL": {
@@ -74,6 +78,7 @@
           "parent": "steerRL",
           "axis": "z",
           "drive": "spinR",
+          "scale": -1,
           "pieces": ["Wheel RL"]
         },
         "wheelRR": {
@@ -81,6 +86,7 @@
           "parent": "steerRR",
           "axis": "z",
           "drive": "spinR",
+          "scale": -1,
           "pieces": ["Wheel RR"]
         }
       },
@@ -144,6 +150,22 @@
         "Battery": {
           "powertrain": "electric"
         }
+      },
+      "core": {
+        "shape": "chassis",
+        "inset": 0.02,
+        "topShare": 0.96,
+        "minTop": 0.35,
+        "bevelMax": 0.3,
+        "bevelShare": 0.3,
+        "bevelSide": 0.7,
+        "material": "steel",
+        "linearDamping": 0,
+        "angularDamping": 0.05,
+        "restitution": 0.2,
+        "rollingResistance": 0,
+        "buoyant": false,
+        "suspension": { "hz": 1.6, "zeta": 0.55 }
       },
       "debris": {
         "bumperF": ["Bumper F"],
