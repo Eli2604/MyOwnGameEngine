@@ -829,7 +829,7 @@ export function rigChains(rig) {
 }
 
 /** What each kind of rig is, as the panels say it. */
-export const RIG_KIND_LABELS = { quadruped: 'a four-legged animal', octopus: 'an octopus (its arms in chains)', pivots: 'its moving parts on pivots', skeleton: 'its own skeleton (its rig file’s bones, IK and painted weights)' };
+export const RIG_KIND_LABELS = { quadruped: 'a four-legged animal', octopus: 'an octopus (its arms in chains)', pivots: 'its moving parts on pivots', skeleton: 'its own skeleton (its rig file’s bones, IK and painted weights)', mapped: 'its motion map (its parts’ forces, in the weather)' };
 
 /**
  * The moves each kind of rig has by code (render/riggedObject.js poseRigged; the Rig's clips for a rigged object of
@@ -851,6 +851,15 @@ export const RIG_CLIPS = {
     capstan: { label: 'Heave at the capstan', len: 6 },
     hoist: { label: 'Hoist: raise and lower (its sliding parts)', len: 8 },
     all: { label: 'Everything at once', len: 8 },
+  },
+  // (a mapped object, FEAT-169: its parts sway by their forces, objects/motionMap.js stepSway; the wind each says)
+  mapped: {
+    stand: { label: 'Still air', len: 4 },
+    weather: { label: 'In the Rig’s weather (its wind)', len: 8 },
+    breeze: { label: 'A breeze (5 m/s)', len: 8 },
+    wind: { label: 'A strong wind (12 m/s)', len: 8 },
+    gale: { label: 'A gale (24 m/s, gusting)', len: 8 },
+    hit: { label: 'Hit: a push from the side', len: 4 },
   },
 };
 

@@ -2197,6 +2197,8 @@ export function mountRig(root, opts = {}) {
         grid.append(a, b);
       }
       sk.append(grid);
+      // (a mapped object, FEAT-169: its weather and its parts' forces, rig/mappedPanel.js)
+      if (Ag.kind === 'rigged' && Ag.rigged?.kind === 'mapped' && standIn?.figure?.rigKind === 'mapped') import('./mappedPanel.js').then((P) => sk.querySelector('[data-id="mappedRig"]') || sk.append(P.mappedSection(standIn.figure)));
     }
   }
   /** A creature's (or vehicle's) transport in the strip: its clip, ▶ / ⏸, its time scrubbed (held), its speed, 🦴 Keys. */

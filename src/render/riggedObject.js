@@ -23,6 +23,8 @@ import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS, skeletonRi
 import { normalizeMotion } from '../objects/motionMap.js';
 import { rigsOfObject } from '../rig/rigFiles.js';
 import { skinOf } from '../rig/skinWeights.js';
+import { mappedSkin } from '../objects/mappedSkin.js';
+import { mappedSkeleton, boneSway, swayParams, stepSway, mappedWind, motionPartOfRigPart } from '../objects/motionMap.js';
 
 const IDENTITY = new THREE.Matrix4();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -366,4 +368,161 @@ export function setSkeleton(F, S, { weights = null } = {}) {
   }
   poseJoints(F, F.values ?? {});
   return F;
+}
+
+/* ---------------- a mapped object (FEAT-169: an object with a motion map in the Rig) ---------------- */
+/**
+ * A mapped object as a figure (a plant, soft, cloth, or one its rig file names: objects/motionMap.js mappedInRig): its
+ * skeleton its rig file's (o.ref 'file#rig', else motion.rigFile, else the first file naming the object: rig/rigFiles.js;
+ * the palm's from FEAT-181) or one made from its shape (mappedSkeleton), its own mesh skinned to it (objects/mappedSkin.js),
+ * each bone swayed by its part's forces (boneSway, stepSway) in the clip's wind or the Rig's weather (F.weather()).
+ *   buildMappedFigure(E, { fit, size, placed, ref, skeleton }) → F (as buildRiggedFigure's; F.sway, F.swayParts, F.motion)
+ *   poseMapped(F, anim, t, dt)
+ */
+export function buildMappedFigure(E, o = {}) {
+  const motion = normalizeMotion(E) ?? { model: 'rigid' };
+  let skel = o.skeleton ?? null, from = o.skeleton ? 'given' : 'made', rigParts = [];
+  const ref = o.ref ?? motion.rigFile ?? null;
+  if (!skel && o.rigs) {
+    const R = (ref && o.rigs.rigRef(ref)) || o.rigs.rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) || null;
+    if (R?.rig?.skeleton?.bones?.length) (skel = R.rig.skeleton), (rigParts = R.rig.parts ?? []), (from = `${R.file}#${R.id}`);
+  }
+  if (!skel) skel = mappedSkeleton(E);
+  // (the rig file's parts mapped too when the map has none of them: their forces by their use)
+  const mparts = (motion.parts ?? []).slice();
+  for (const rp of rigParts) if (!mparts.some((p) => p.name === String(rp.name).replace(/^object \/ /, ''))) mparts.push(motionPartOfRigPart(rp));
+  const M = { ...motion, parts: mparts };
+  const bones3 = skel.bones;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (const b of bones3) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], b.pivot[k])), (hi[k] = Math.max(hi[k], b.pivot[k]));
+  const sh = E.shape?.size ?? [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+  const big = Math.max(1e-3, ...sh);
+  const k = o.fit ? o.fit / big : o.size ?? 1;
+  const root = new THREE.Group();
+  root.name = 'mapped:' + E.id;
+  root.scale.setScalar(k);
+  const by = {};
+  const at = Object.fromEntries(bones3.map((b) => [b.name, b.pivot]));
+  const bones = bones3.map((b) => {
+    const ob = new THREE.Bone();
+    ob.name = b.name;
+    const pp = b.parent ? at[b.parent] : [0, 0, 0];
+    ob.position.set(b.pivot[0] - pp[0], b.pivot[1] - pp[1], b.pivot[2] - pp[2]);
+    ob.userData.rest = ob.position.clone();
+    ob.userData.axis = b.axis ?? 'z';
+    (b.parent && by[b.parent] ? by[b.parent] : root).add(ob);
+    return (by[b.name] = ob);
+  });
+  const skeleton = new THREE.Skeleton(bones, bones3.map((b) => new THREE.Matrix4().makeTranslation(-b.pivot[0], -b.pivot[1], -b.pivot[2])));
+  const chains = (skel.ik ?? []).filter((c) => by[c.end] && c.chain.every((n) => by[n])).map((c) => {
+    const t = new THREE.Object3D();
+    t.name = '_tip';
+    const lp = at[c.end], tp = c.target ?? lp;
+    t.position.set(tp[0] - lp[0], tp[1] - lp[1], tp[2] - lp[2]);
+    by[c.end].add(t);
+    return { id: c.id, label: c.label ?? c.id, chain: [...c.chain, c.end].map((n) => by[n]), end: t };
+  });
+  const sway = boneSway(skel, M);
+  const swayParts = [...new Map(Object.values(sway).map((s) => [s.part, { name: s.part, phys: s.phys, params: swayParams(s.phys) }])).values()];
+  const F = {
+    kind: 'rigged',
+    rigKind: 'mapped',
+    model: M.model ?? 'rigid',
+    motion: M,
+    skeletonFrom: from,
+    rigParts,
+    entry: E.id,
+    name: E.name,
+    clipKey: 'entry:' + E.id,
+    root,
+    b: by,
+    chains,
+    arms: [],
+    skeleton,
+    skel,
+    scale: k,
+    tall: (E.shape?.size?.[1] ?? hi[1] - lo[1]) * k,
+    phase: 0,
+    merged: [],
+    casters: [],
+    sway: {},
+    boneSway: sway,
+    swayParts,
+    weather: o.weather ?? null,
+    lastT: 0,
+  };
+  F.ready = (o.placed ? Promise.resolve(o.placed) : import('./importedModels.js').then((m) => m.loadImportedModel(E.id)))
+    .then((placed) => skinMapped(F, placed))
+    .catch((e) => console.warn('mapped object', E.id, e));
+  poseMapped(F, 'stand', 0, 0);
+  return F;
+}
+
+/** A part's forces changed (the Rig's Its parts' forces): its sway re-read, its motion kept on F. */
+export function setMappedPart(F, name, phys) {
+  const p = F.swayParts.find((q) => q.name === name);
+  if (p) (p.phys = phys), (p.params = swayParams(phys));
+  for (const v of Object.values(F.boneSway)) if (v.part === name) v.phys = phys;
+  const mp = F.motion.parts.find((q) => q.name === name);
+  if (mp) mp.phys = phys;
+}
+
+function skinMapped(F, placed) {
+  placed.updateMatrixWorld(true);
+  const meshes = [];
+  placed.traverse((m) => m.isMesh && meshes.push(m));
+  const S = [];
+  for (const m of meshes) {
+    const geo = m.geometry.clone();
+    geo.applyMatrix4(m.matrixWorld);
+    const P = geo.getAttribute('position');
+    const pos = P.array instanceof Float32Array ? P.array : Float32Array.from(P.array);
+    const idx = geo.index ? Uint32Array.from(geo.index.array) : Uint32Array.from({ length: P.count }, (_, i) => i);
+    const w = mappedSkin({ pos, idx }, F.skel, { parts: F.rigParts, plant: F.model === 'plant', painted: S.length ? null : F.motion.weights });
+    S.push(w.by);
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(w.index, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(w.weight, 4));
+    const sm = new THREE.SkinnedMesh(geo, m.material);
+    sm.name = m.name || 'mapped';
+    sm.bind(F.skeleton, IDENTITY);
+    sm.castShadow = sm.receiveShadow = true;
+    sm.frustumCulled = false;
+    sm.userData.fittedMaterial = true;
+    F.root.add(sm);
+    F.casters.push(sm);
+    F.merged.push(sm);
+  }
+  F.skinnedBy = S;
+  return F;
+}
+
+const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+const _bend = new THREE.Vector3();
+/**
+ * Its clip at t (RIG_CLIPS.mapped: still, the Rig's weather, a breeze, a strong wind, a gale, a hit), dt s on: each
+ * part's sway stepped (dt 0: held as it is) and each bone turned by its share of its part's bend, about the level line
+ * across the wind (it bends downwind), a fluttering part's bone fluttering about its own axis on top.
+ */
+export function poseMapped(F, anim, t = 0, dt = 0) {
+  const W = mappedWind(anim, F.weather?.() ?? null);
+  if (anim === 'hit' && (F.lastAnim !== 'hit' || t < F.lastT)) W.push = { '*': 1.6 };
+  F.lastAnim = anim;
+  F.lastT = t;
+  if (dt > 0 || W.push) stepSway(F.sway, F.swayParts, W, Math.min(0.1, dt), t);
+  for (const ob of Object.values(F.b)) {
+    ob.quaternion.identity();
+    ob.position.copy(ob.userData.rest);
+  }
+  F.anim = anim;
+  const len = RIG_CLIPS.mapped[anim]?.len ?? 4;
+  F.phase = (((t / len) % 1) + 1) % 1;
+  // (the axis it bends about: level, across the wind; a hit pushes it towards +x)
+  _bend.set(Math.cos(W.dir), 0, Math.sin(W.dir)).cross(Y).negate().normalize();
+  for (const [name, v] of Object.entries(F.boneSway)) {
+    const ob = F.b[name], s = F.sway[v.part];
+    if (!ob || !s) continue;
+    if (s.x) turn(ob, _bend, s.x * v.share);
+    if (s.flutter) turn(ob, AXES[ob.userData.axis] ?? AXES.z, s.flutter);
+  }
+  F.root.updateMatrixWorld(true);
 }

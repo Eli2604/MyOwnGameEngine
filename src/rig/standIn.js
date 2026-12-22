@@ -98,6 +98,10 @@ export function skillRows(A) {
     if (R.bones != null) rows.push({ label: 'Bones', value: String(R.bones), hint: 'Its 🦴 Keys turn them; 🦴 Bones draws them' });
     if (R.chains != null) rows.push({ label: 'IK chains', value: String(R.chains), hint: 'Each dragged by its end in 🦴 Keys (an arm by its tip)' });
     if (R.pivots?.length) rows.push({ label: 'Pivots', value: R.pivots.join(', ') });
+    if (R.kind === 'mapped') {
+      rows.push({ label: 'Motion map', value: R.model ?? 'rigid', hint: 'objects/motionMap.js: its parts and their forces (📦 Objects › Physics, or Its parts’ forces here)' });
+      rows.push({ label: 'Skeleton', value: R.rigFile ?? 'made from its shape', hint: 'Its rig file’s (FEAT-181: Prepare rig, Save rig file), else a trunk and crown or a top made from its shape' });
+    }
     rows.push({ label: 'Its moves', value: Object.keys(R.clips ?? RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
     return rows;
   }
@@ -229,10 +233,17 @@ export async function buildStandIn(A) {
     const R = await import('../render/riggedObject.js');
     const E = getEntry(A.rigged?.entry ?? A.entry);
     if (!E) throw new Error(`${A.name ?? 'Its object'} is not in the library (📦 Objects)`);
-    F = R.buildRiggedFigure(E, { fit: 3.6 });
+    if (A.rigged?.kind === 'mapped') {
+      // (a mapped object, FEAT-169: its rig file's skeleton or one from its shape, its parts' forces in the Rig's weather)
+      const W = await import('./weatherPanel.js');
+      F = R.buildMappedFigure(E, { fit: 3.6, ref: A.rigged.rigFile ?? null, rigs: await import('./rigFiles.js'), weather: W.rigWeather });
+      poseFn = (m, t, dt) => R.poseMapped(F, m.anim, t, dt);
+    } else {
+      F = R.buildRiggedFigure(E, { fit: 3.6 });
+      poseFn = (m, t) => R.poseRigged(F, m.anim, t);
+    }
     root = F.root;
     tall = Math.max(0.5, F.tall);
-    poseFn = (m, t) => R.poseRigged(F, m.anim, t);
   } else if (A.kind === 'creature') {
     // (an ape, a monkey, the giant spider, a sea creature: its figure as its renderer builds it, its pose by code on the
     // spot, its saved clips played by its own pose as in the world: rig/creatureStandIns.js)

@@ -8,6 +8,7 @@ import { normalizeKind } from '../ai/human.js';
 import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { mappedInRig, normalizeMotion, MOTION_MODELS } from '../objects/motionMap.js';
 import { rigsOfObject } from './rigFiles.js';
 import { skeletonRigOf } from '../objects/rigFit.js';
 
@@ -100,7 +101,16 @@ export function rigTargetForEntry(E) {
     const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
     return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
   }
+  // (a mapped object, FEAT-169: a plant, soft, cloth, or one its rig file names: on a stand-in of its own, its parts' forces in the weather)
   if (r?.kind !== 'quadruped') {
+    const file = !r && E?.id ? rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) : null;
+    // (mapped first when its map says so: a plant, soft, cloth or a person, or a map tied to its rig file, the palm;
+    // else its rig file's own skeleton, FEAT-175, the bat; else mapped by its rig file alone)
+    if (mappedInRig(E) || (!skeletonOf(E) && mappedInRig(E, { rigFile: !!file }))) {
+      const M = normalizeMotion(E) ?? {};
+      const ref = M.rigFile ?? (file ? `${file.file}#${file.id}` : null);
+      return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'mapped', model: M.model ?? 'rigid', like: M.model ?? 'rigid', rev: E.rev ?? 0, ...(ref ? { rigFile: ref } : {}), parts: (M.parts ?? []).length } } };
+    }
     // (FEAT-175: a skeleton of its own in its rig file, the bat's: its bones, IK chains, clips and painted weights)
     const S = skeletonOf(E);
     if (!S) return null;
@@ -122,9 +132,14 @@ function skeletonOf(E) {
 }
 export function rigListLabel(E) {
   const r = E?.rig;
-  if (r?.kind !== 'octopus' && r?.kind !== 'pivots' && r?.kind !== 'quadruped' && skeletonOf(E)) return `rigged by its own skeleton (${skeletonOf(E).skeleton.bones.length} bones)`;
+  if (r?.kind !== 'octopus' && r?.kind !== 'pivots' && r?.kind !== 'quadruped' && !(!r && mappedInRig(E)) && skeletonOf(E)) return `rigged by its own skeleton (${skeletonOf(E).skeleton.bones.length} bones)`;
   if (r?.kind === 'octopus') return 'rigged as an octopus';
   if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
+  // (a mapped object, FEAT-169)
+  if (!r) {
+    const M = normalizeMotion(E);
+    return `mapped: ${(MOTION_MODELS[M?.model]?.label ?? 'its parts').replace(/ \(.*$/, '').toLowerCase()}${M?.parts?.length ? `, ${M.parts.length} parts` : ''}`;
+  }
   return `rigged like a ${r?.like ?? 'horse'}`;
 }
 

@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 137 items — 21 done, 20 in progress, 93 open, 3 partly done; P0 7 done + 14 in progress (none open); P1 9 done + 3 in progress + 4 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open; 2026-12-23: FEAT-152 in progress.)
+Counts: 137 items — 22 done, 19 in progress, 93 open, 3 partly done; P0 7 done + 14 in progress (none open); P1 10 done + 2 in progress + 4 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open; FEAT-165 done, FEAT-169 in progress.)
 
 ## Critical: first to fix (P0)
 
@@ -453,7 +453,7 @@ Note: integrating needs Blender installed by the user (the agents still install 
   the Blender LiveSync route documented. One way (no public D5 API found, 2026-12): nothing comes back.
 
 **An object's physics: mapped to what moves it (2026-12-12)**
-- **FEAT-165** · in progress · P1 · L — **The motion map** (2026-12-15: the `motion` field, part rules, faces,
+- **FEAT-165** · done ([HO](PLAN3.md#phase-ho--the-motion-map-in-the-rig-motionmap), 2026-12-22: the parts' forces run — each part a damped spring in the wind's drag by its response, stiffness, damping and mass (`stepSway`); a rig file read into the map (`motionFromRig`, `motion.rigFile`; Save rig file does it); Auto-suggest and the Motion map block in Physics; painted weights on a mapped skin. Left: the Rig's handles drag a rig file's joints through Skeleton & IK, not back into `motion.rig`; soft and cloth models sway on a top bone, not on their solvers, in the Rig) · P1 · L — **The motion map** (2026-12-15: the `motion` field, part rules, faces,
   projects, painted vertex groups and weights, joint handles, and the soft/cloth model specs are in;
   the test scene `heliTreeFall` is in, with its example files). **An object's Physics says what it physically is, in one
   model per object, as a list of parts with forces on them. It replaces the separate `rig` and `wind`; both read
@@ -519,7 +519,7 @@ Note: integrating needs Blender installed by the user (the agents still install 
 - **FEAT-168** · open · P2 · S — **📦 Objects' tabs**. Model (start from nothing, a file or the library; combine;
   edit; sculpt: done, 2026-12-12), Look (Materials and Textures & UV in one), Physics (what holds it, its
   weight, the motion map), Import/Export, Place.
-- **FEAT-169** · open · P1 · M — **A mapped object in the Rig**. An object with a motion map (rigged, a plant,
+- **FEAT-169** · in progress ([HO](PLAN3.md#phase-ho--the-motion-map-in-the-rig-motionmap), 2026-12-22: a mapped object — a plant, soft, cloth, a person's map, or one a rig file names — listed under Rigged objects; its rig file's skeleton (else one from its shape), its mesh skinned to it, its clips (still, the Rig's weather, breeze, strong wind, gale, a hit), the Rig's wind and its parts' forces edited on it and kept on its entry; the palm in a gale in Edge. Left: the weather on a fitted animal or a rig on pivots — a camel walking into a gale, the frigate's sails — and rain on it) · P1 · M — **A mapped object in the Rig**. An object with a motion map (rigged, a plant,
   soft, cloth) is listed in the Rig's subject drop-down beside the agents, animals and vehicles. There:
   - its skeleton's handles, its weights and its parts' forces are edited;
   - its clips play (a quadruped's gaits, a person's clips);
