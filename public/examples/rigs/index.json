@@ -40,7 +40,8 @@
     "giant-spider",
     "sea-creatures",
     "city-building",
-    "volcano"
+    "volcano",
+    "feast"
   ],
   "items": {
     "dragon": "dragon#dragon",

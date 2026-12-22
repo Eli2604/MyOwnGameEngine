@@ -477,5 +477,54 @@
   "ASH_TIME": 9,
   "REBIRTH_TIME": 2.2,
   "MAX_HEALTH": 100
+ },
+ "src/sim/castleCourt.js#RAISE_T": 9,
+ "src/sim/castleCourt.js#ALARM_R": 60,
+ "src/sim/castleCourt.js#GUARD_R": 45,
+ "src/sim/castleCourt.js#ALARM_DELAY": 3,
+ "src/sim/feast.js#FEAST_FROM": 18.5,
+ "src/sim/feast.js#FEAST_TO": 1.5,
+ "src/sim/feast.js#JESTER_ACTS": [
+  {
+   "act": "bow",
+   "clip": "jesterBow",
+   "dur": 3
+  },
+  {
+   "act": "juggle",
+   "clip": "juggle",
+   "dur": 12,
+   "applause": true
+  },
+  {
+   "act": "breathe",
+   "clip": "fireBreath",
+   "dur": 6,
+   "applause": true
+  },
+  {
+   "act": "poi",
+   "clip": "poi",
+   "dur": 10,
+   "applause": true
+  },
+  {
+   "act": "bow",
+   "clip": "jesterBow",
+   "dur": 3,
+   "applause": true
+  }
+ ],
+ "src/sim/feast.js#SHOW_T": 34,
+ "src/sim/feast.js#BREATH": {
+  "power": 120000,
+  "len": 2.4,
+  "r0": 0.12,
+  "r1": 0.45,
+  "flinch": 7,
+  "on": [
+   1.35,
+   2.2
+  ]
  }
 }

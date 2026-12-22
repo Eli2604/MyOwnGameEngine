@@ -3,6 +3,7 @@ import { toggleDoor } from './doors.js';
 import { ring } from './wading.js';
 import { cursor, eventsOf } from './events.js';
 import { simRandom } from './rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The castle's court (models/castleCourt.js, PLAN3 BR): its fountain and its drawbridge. Pure
@@ -38,10 +39,16 @@ import { simRandom } from './rng.js';
  * Its log (B.log): 'raising:hand', 'up', 'lowering:story', 'down', 'alarm:guards', 'burnt', ...;
  * w.events { type: 'drawbridge', what, by, pos } (the creak and the chains: audio/sound.js).
  */
-export const RAISE_T = 9; // s the windlass takes to raise it (or let it down)
-export const ALARM_R = 60;
-export const GUARD_R = 45;
-export const ALARM_DELAY = 3;
+/**
+ * The drawbridge's numbers: its rig's tuning (public/examples/rigs/doors.rig.json, rig drawbridge; PLAN3 HH, FEAT-206
+ * WP-5), live: raiseT (s the windlass takes), alarmR, guardR, alarmDelay, shoutHold, alarmHold.
+ */
+export const DRAWBRIDGE = tuned('doors#drawbridge');
+/** (the file's values as the module read them: the names it had) */
+export const RAISE_T = DRAWBRIDGE.raiseT;
+export const ALARM_R = DRAWBRIDGE.alarmR;
+export const GUARD_R = DRAWBRIDGE.guardR;
+export const ALARM_DELAY = DRAWBRIDGE.alarmDelay;
 const FILL = 0.88; // (the pond's top layer: how full its voxels are kept, under the brim)
 const G = 9.81;
 
@@ -334,10 +341,10 @@ const fit = (m) => m && !m.dead && !m.down && !(m.health != null && m.health <= 
 function alarmed(w, B) {
   let hit = false;
   for (const e of cursor(B, 'alarm', { from: 'now' }).read(w)) {
-    if ((e.type === 'alarm' || e.type === 'shout') && e.pos && Math.hypot(e.pos[0] - B.hinge[0], e.pos[2] - B.hinge[2]) < ALARM_R) hit = true;
+    if ((e.type === 'alarm' || e.type === 'shout') && e.pos && Math.hypot(e.pos[0] - B.hinge[0], e.pos[2] - B.hinge[2]) < DRAWBRIDGE.alarmR) hit = true;
   }
-  if (hit) B.alarmUntil = w.time + 60;
-  if ((w.alarms ?? []).some((A) => A.active && Math.hypot(A.p[0] - B.hinge[0], A.p[2] - B.hinge[2]) < ALARM_R)) B.alarmUntil = w.time + 5;
+  if (hit) B.alarmUntil = w.time + DRAWBRIDGE.shoutHold;
+  if ((w.alarms ?? []).some((A) => A.active && Math.hypot(A.p[0] - B.hinge[0], A.p[2] - B.hinge[2]) < DRAWBRIDGE.alarmR)) B.alarmUntil = w.time + DRAWBRIDGE.alarmHold;
   return (B.alarmUntil ?? -1) > w.time;
 }
 
@@ -362,9 +369,9 @@ function stepBridge(sim, B, dt) {
   if (alarmed(w, B)) {
     if (B.state === 'down' || B.state === 'lowering') {
       if (B.alarmAt == null) {
-        const guard = (w.enemies ?? []).some((m) => fit(m) && m.side !== 'blue' && Math.hypot(m.p[0] - B.lever[0], m.p[2] - B.lever[2]) < GUARD_R);
+        const guard = (w.enemies ?? []).some((m) => fit(m) && m.side !== 'blue' && Math.hypot(m.p[0] - B.lever[0], m.p[2] - B.lever[2]) < DRAWBRIDGE.guardR);
         if (guard) {
-          B.alarmAt = w.time + ALARM_DELAY;
+          B.alarmAt = w.time + DRAWBRIDGE.alarmDelay;
           B.log.push('alarm:guards');
         }
       } else if (w.time >= B.alarmAt) {
@@ -374,7 +381,7 @@ function stepBridge(sim, B, dt) {
     }
   } else B.alarmAt = null;
   // the windlass turning: the angle towards up or down
-  const rate = Math.PI / 2 / RAISE_T;
+  const rate = Math.PI / 2 / DRAWBRIDGE.raiseT;
   if (B.state === 'raising') {
     // (a little faster as it nears the top: the chains' pull more square to it)
     B.angle = Math.min(Math.PI / 2, B.angle + rate * dt * (0.85 + 0.3 * Math.sin(B.angle)));

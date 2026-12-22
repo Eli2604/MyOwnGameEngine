@@ -2,6 +2,7 @@ import { timeOf } from './clock.js';
 import { MATERIALS } from './materials.js';
 import { F_BURNING } from './world.js';
 import { simRandom } from './rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The king's evening feast in the castle's great hall, and the jester's fire show (PLAN3 BT;
@@ -26,19 +27,20 @@ import { simRandom } from './rng.js';
  * torches: [[x, y, z]], poi: [[x, y, z]], breath: { on, p, dir, len } } }. Events: 'feast'
  * { what: 'start' | 'stop' }, 'jesterAct' { act }, 'fireBreath', 'applause' (audio/sound.js).
  */
-export const FEAST_FROM = 18.5;
-export const FEAST_TO = 1.5;
-/** The show: each act its clip and length (s). */
-export const JESTER_ACTS = [
-  { act: 'bow', clip: 'jesterBow', dur: 3 },
-  { act: 'juggle', clip: 'juggle', dur: 12, applause: true },
-  { act: 'breathe', clip: 'fireBreath', dur: 6, applause: true },
-  { act: 'poi', clip: 'poi', dur: 10, applause: true },
-  { act: 'bow', clip: 'jesterBow', dur: 3, applause: true },
-];
-export const SHOW_T = JESTER_ACTS.reduce((a, q) => a + q.dur, 0);
-/** The fire breath: its jet (W, its length m, its spread), and the guests' flinch within reach. */
-export const BREATH = { power: 120000, len: 2.4, r0: 0.12, r1: 0.45, flinch: 7, on: [1.35, 2.2] };
+/**
+ * Its numbers: its rig file's tuning (public/examples/rigs/feast.rig.json; PLAN3 HH, FEAT-206 WP-5), live: from and to
+ * (its hours), jesterActs (the show: each act its clip and length, s), breath (the fire breath: its jet's power W,
+ * its length m, its spread, the guests' flinch within reach, when in the act it burns).
+ */
+export const FEAST = tuned('feast#feast');
+/** (the file's values as the module read them: the names they had) */
+export const FEAST_FROM = FEAST.from;
+export const FEAST_TO = FEAST.to;
+export const JESTER_ACTS = FEAST.jesterActs;
+export const BREATH = FEAST.breath;
+/** The show's length (s): its acts' (the file's as it is now). */
+export const showT = () => FEAST.jesterActs.reduce((a, q) => a + q.dur, 0);
+export const SHOW_T = showT();
 
 /**
  * Who wears what (plain data: operator/rig.js draws them: 'royal', 'jester', 'gentleman', 'period',
@@ -83,7 +85,7 @@ export function feastToWorld(f, toWorld, dirToWorld, owner) {
 }
 
 /** Is it the feast's time: dusk, the evening, the night's first hours? */
-export const feastTime = (h) => h >= FEAST_FROM || h < FEAST_TO;
+export const feastTime = (h) => h >= FEAST.from || h < FEAST.to;
 
 /** Start (or 'stop') the world's feast (the first, or F). Returns its state. */
 export function setFeast(w, what = 'start', F = null) {
@@ -189,10 +191,11 @@ function flame(w, F, k, o) {
 
 /** The show at time ts into its loop: the act, the torches' and the poi's places, the breath. */
 export function showAt(ts, Fr) {
-  let t = ((ts % SHOW_T) + SHOW_T) % SHOW_T;
+  const T = showT();
+  let t = ((ts % T) + T) % T;
   let i = 0;
-  while (t >= JESTER_ACTS[i].dur) t -= JESTER_ACTS[i++].dur;
-  const A = JESTER_ACTS[i];
+  while (t >= FEAST.jesterActs[i].dur) t -= FEAST.jesterActs[i++].dur;
+  const A = FEAST.jesterActs[i];
   const out = { i, act: A.act, clip: A.clip, t, torches: [], poi: [], breath: null, torchLit: 0 };
   if (A.act === 'juggle') {
     // a cascade of three: each torch thrown from one hand, crossing, caught in the other, a beat apart
@@ -209,9 +212,9 @@ export function showAt(ts, Fr) {
     const tb = t % 3;
     out.torches.push(at(Fr, 0.45, 1.45, -0.12));
     out.torchLit = 1;
-    if (tb >= BREATH.on[0] && tb <= BREATH.on[1]) {
+    if (tb >= FEAST.breath.on[0] && tb <= FEAST.breath.on[1]) {
       const d = [Fr.f[0] * 0.78, 0.62, Fr.f[2] * 0.78];
-      out.breath = { p: at(Fr, 0.3, 1.62, 0), dir: d, len: BREATH.len * Math.min(1, (tb - BREATH.on[0]) / 0.25) };
+      out.breath = { p: at(Fr, 0.3, 1.62, 0), dir: d, len: FEAST.breath.len * Math.min(1, (tb - FEAST.breath.on[0]) / 0.25) };
     }
   } else if (A.act === 'poi') {
     // two flaming heads on their chains, round in circles either side of him, the other way round each
@@ -232,7 +235,7 @@ export function breathContact(sim, B, dt) {
   const n = 8;
   for (let k = 1; k <= n; k++) {
     const t = k / n;
-    const r = BREATH.r0 + (BREATH.r1 - BREATH.r0) * t;
+    const r = FEAST.breath.r0 + (FEAST.breath.r1 - FEAST.breath.r0) * t;
     const q = [B.p[0] + B.dir[0] * B.len * t, B.p[1] + B.dir[1] * B.len * t, B.p[2] + B.dir[2] * B.len * t];
     // (flame contact: what burns within the jet catches over a fraction of a second)
     let fuel = false;
@@ -253,7 +256,7 @@ function stepFeastOn(sim, F, dt) {
     const Fr = frameOf(F.jester, je);
     const S = showAt(F.t, Fr);
     if (S.i !== F.show.act) {
-      const prev = JESTER_ACTS[F.show.act];
+      const prev = FEAST.jesterActs[F.show.act];
       F.show.act = S.i;
       w.events.push({ type: 'jesterAct', act: S.act, pos: je.p.slice(), time: w.time });
       // after an act, the hall claps and laughs
@@ -273,14 +276,14 @@ function stepFeastOn(sim, F, dt) {
     const B = S.breath;
     const was = F.show.breath?.on;
     F.show.breath = B ? { on: true, ...B } : { on: false };
-    flame(w, F, 5, B ? { on: true, pos: B.p.slice(), dir: B.dir.slice(), jet: true, power: BREATH.power, radius: BREATH.r0 * 1.4, height: B.len } : { on: false });
+    flame(w, F, 5, B ? { on: true, pos: B.p.slice(), dir: B.dir.slice(), jet: true, power: FEAST.breath.power, radius: FEAST.breath.r0 * 1.4, height: B.len } : { on: false });
     if (B) {
       if (!was) {
         w.events.push({ type: 'fireBreath', pos: B.p.slice(), dir: B.dir.slice(), time: w.time });
         w.noises?.push({ p: B.p.slice(), loud: 10, time: w.time, kind: 'fire' });
         // those near flinch from it
         for (const P of F.people)
-          if (P.e.seated && Math.hypot(P.e.p[0] - B.p[0], P.e.p[2] - B.p[2]) < BREATH.flinch) {
+          if (P.e.seated && Math.hypot(P.e.p[0] - B.p[0], P.e.p[2] - B.p[2]) < FEAST.breath.flinch) {
             P.react = { anim: 'flinchSit', until: F.t + 1.2 };
             F.flinches = (F.flinches ?? 0) + 1;
           }

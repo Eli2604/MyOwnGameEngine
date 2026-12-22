@@ -86,3 +86,25 @@ test('the volcano\'s wake is its rig file\'s routine (WP-4): a near event on a d
   const { VOLCANO } = await import('../src/sim/volcano.js');
   assert.deepEqual({ ...VOLCANO }, { lavaT: 1200, blast: 4e6, blastLoud: 400, column: 2.5e6, bombs: 3, roarEvery: 2, roarLoud: 250 }, 'the numbers that were code');
 });
+
+test('the places (WP-5): the drawbridge\'s numbers on its rig (doors#drawbridge), the feast\'s hours, show and breath in its file', async () => {
+  const { DRAWBRIDGE } = await import('../src/sim/castleCourt.js');
+  assert.deepEqual([DRAWBRIDGE.raiseT, DRAWBRIDGE.alarmR, DRAWBRIDGE.guardR, DRAWBRIDGE.alarmDelay, DRAWBRIDGE.shoutHold, DRAWBRIDGE.alarmHold], [9, 60, 45, 3, 60, 5], 'the numbers that were code');
+  const { FEAST, feastTime, showT, showAt } = await import('../src/sim/feast.js');
+  assert.equal(showT(), 34);
+  assert.equal(feastTime(19), true);
+  assert.equal(feastTime(12), false);
+  // live: the workbench's edit of its hours and its show
+  const T0 = tuningTable('feast#feast');
+  try {
+    retune('feast#feast', setTuningValue(T0, 'from', 12));
+    assert.equal(feastTime(12.5), true, 'the feast at noon');
+    retune('feast#feast', setTuningValue(tuningTable('feast#feast'), 'jesterActs', [{ act: 'bow', clip: 'jesterBow', dur: 2 }]));
+    assert.equal(showT(), 2);
+    assert.equal(showAt(3, { p: [0, 0, 0], yaw: 0 })?.act ?? FEAST.jesterActs[0].act, 'bow');
+  } finally {
+    retune('feast#feast', T0);
+  }
+  assert.equal(FEAST.from, 18.5);
+  assert.equal(showT(), 34);
+});
