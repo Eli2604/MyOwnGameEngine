@@ -1,0 +1,52 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The boats' moving parts (FEAT-176) and their physics cores (FEAT-203). motorBoat: the Rig's motor boat (rig/vehicleMeshes.js buildBoatMesh): its outboard swings about its clamp to steer (steer, the other way: scale -1) and its propeller spins (prop: its turn, rad), each at the file's pivot (in its parent's frame; frame: x to the bow, y up, z to starboard). rowBoat: the world's row boats, launches, dinghies and motor boats (render/rowBoatMesh.js; their pivots placed by their hull's lines, which differ per boat: the rowlocks at the sheer, the tiller at the transom): the oars swept about their rowlocks (row.oars.<k>.sweep, the port one the other way) and dipped (dip: its scale the drive's lift, its min the recovery's), the sailing dinghy's boom (sailState.boom) and tiller (row.turn, scale -0.5), the outboard's swing (motor.steer, scale 0.6) and its propeller (prop: its turn). defaults.core: the boats' hull body on the rigid-body core (physics/boatCore.js, physics/rigCore.js): the convex hull of its lines sampled at stations along it and fractions of its depth, its stuff by its spec (aluminium or wood), its bounce, damping and sleep.",
+  "defaults": {
+    "core": {
+      "shape": "hull",
+      "stations": 9,
+      "depths": [0, 0.35, 1],
+      "material": "wood",
+      "materials": ["wood", "aluminium"],
+      "linearDamping": 0,
+      "angularDamping": 0,
+      "gravityScale": 0,
+      "restitution": 0.2,
+      "rollingResistance": 0,
+      "canSleep": false,
+      "buoyant": false,
+      "yawInertia": { "radius": 0.27, "k": 1.3 }
+    }
+  },
+  "rigs": {
+    "motorBoat": {
+      "id": "motorBoat",
+      "label": "Motor boat (the Rig's): outboard and propeller",
+      "driver": "rig/vehicleMeshes.js",
+      "joints": {
+        "motor": { "label": "Outboard (steers)", "parent": "body", "axis": "y", "drive": "steer", "scale": -1, "min": -0.7, "max": 0.7, "pivot": [-2.45, 0.55, 0] },
+        "prop": { "label": "Propeller", "parent": "motor", "axis": "x", "drive": "prop", "pivot": [-0.24, -0.75, 0] }
+      },
+      "animations": [],
+      "events": []
+    },
+    "rowBoat": {
+      "id": "rowBoat",
+      "label": "Row boats: oars, boom, tiller, outboard",
+      "object": "ships/boats/rowboat",
+      "driver": "render/rowBoatMesh.js",
+      "joints": {
+        "oarL": { "label": "Oar (port): sweep", "parent": "body", "axis": "y", "drive": "row.oars.0.sweep", "scale": -1, "place": "the port rowlock (the hull's sheer)" },
+        "oarR": { "label": "Oar (starboard): sweep", "parent": "body", "axis": "y", "drive": "row.oars.1.sweep", "scale": 1, "place": "the starboard rowlock" },
+        "oarDip": { "label": "Oars: dip (the blade into the water)", "parent": "oarL", "axis": "x", "scale": 0.28, "min": -0.08, "note": "dip > 0: dip × scale (the drive); else min (the recovery); the port one the other way" },
+        "boom": { "label": "Boom (sailing dinghy)", "parent": "body", "axis": "y", "drive": "sailState.boom", "place": "the mast at the boom's height" },
+        "tiller": { "label": "Tiller (sailing dinghy)", "parent": "body", "axis": "y", "drive": "row.turn", "scale": -0.5, "place": "the transom" },
+        "outboard": { "label": "Outboard (steers)", "parent": "body", "axis": "y", "drive": "motor.steer", "scale": 0.6, "place": "its clamp on the transom" },
+        "prop": { "label": "Outboard's propeller", "parent": "outboard", "axis": "x", "drive": "prop", "place": "the outboard's foot" }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

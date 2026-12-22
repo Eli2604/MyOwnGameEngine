@@ -7,8 +7,11 @@
  * (its `skeleton`, and back as its `joints`: what the drivers read from the file).
  *
  *   skeleton: { bones: [{ name, label, parent, pivot: [x, y, z], axis: 'x'|'y'|'z', type: 'hinge'|'slide',
- *                         min, max, drive, parts: [] }],
- *               ik: [{ id, label, chain: [bone, … root first], end: bone, target: [x, y, z] | null }] }
+ *                         min, max, drive, parts: [], tip: [x, y, z] (where it ends, in its frame: optional) }],
+ *               ik: [{ id, label, chain: [bone, … root first], end: bone, target: [x, y, z] | null }],
+ *               frame: 'parent' | 'object' }   (where its pivots are: each in its parent's frame, as a rig file's joints
+ *                                                 are; or each in the object's own, as objects/rigPrep.js makes them;
+ *                                                 none said: the object's)
  *
  * Every edit returns a new skeleton (the one given is left as it was). Pure: no three.js, no DOM.
  */
@@ -36,6 +39,8 @@ export function normalizeBone(b = {}, k = 0) {
   if (o.min !== undefined && o.max !== undefined && o.min > o.max) [o.min, o.max] = [o.max, o.min];
   if (b.drive) o.drive = Array.isArray(b.drive) ? b.drive.map(String) : String(b.drive);
   if (Array.isArray(b.parts) && b.parts.length) o.parts = b.parts.map(String);
+  // (where it ends, in its own frame: its segment for the skin's weights, rig/skinWeights.js; else its children's pivots)
+  if (Array.isArray(b.tip) && b.tip.length >= 3) o.tip = vec(b.tip);
   return o;
 }
 /** A skeleton kept whole: names unique, parents that exist (else the root), no loops, IK chains of its bones. */
@@ -71,7 +76,7 @@ export function normalizeSkeleton(s = {}) {
     ids.add(id);
     ik.push({ id, label: String(c.label ?? id).slice(0, 60), chain, end, target: Array.isArray(c.target) ? vec(c.target) : null });
   }
-  return { bones, ik };
+  return s?.frame === 'parent' || s?.frame === 'object' ? { bones, ik, frame: s.frame } : { bones, ik };
 }
 
 /** A bone added (a name made unique; its parent one of the bones or none). */
@@ -88,6 +93,7 @@ export function updateBone(s, name, patch = {}) {
   if (to !== b.name && S.bones.some((x) => x.name === to)) throw new Error(`A bone is already called “${to}”`);
   const ren = (n) => (n === b.name ? to : n);
   return normalizeSkeleton({
+    ...S,
     bones: S.bones.map((x) => (x.name === b.name ? { ...x, ...patch, name: to } : { ...x, parent: x.parent ? ren(x.parent) : null })),
     ik: S.ik.map((c) => ({ ...c, chain: c.chain.map(ren), end: ren(c.end) })),
   });
@@ -98,6 +104,7 @@ export function removeBone(s, name) {
   const b = S.bones.find((x) => x.name === name);
   if (!b) throw new Error(`No bone “${name}”`);
   return normalizeSkeleton({
+    ...S,
     bones: S.bones.filter((x) => x.name !== name).map((x) => (x.parent === name ? { ...x, parent: b.parent } : x)),
     ik: S.ik.map((c) => ({ ...c, chain: c.chain.filter((n) => n !== name) })).filter((c) => c.end !== name),
   });
@@ -129,7 +136,7 @@ export function removeIK(s, id) {
 /* ---------------------------------------------------------------- to and from what the drivers read */
 /** A rig file's joints ({ id: { label, parent, pivot, axis, type, min, max, drive, … } }) as a skeleton. */
 export function skeletonFromJoints(joints = {}) {
-  return normalizeSkeleton({ bones: Object.entries(joints ?? {}).map(([name, J]) => ({ ...J, name })) });
+  return normalizeSkeleton({ bones: Object.entries(joints ?? {}).map(([name, J]) => ({ ...J, name })), frame: 'parent' });
 }
 /** A 📦 library entry's pivots rig ({ kind: 'pivots', body, pivots: [{ name, parent, at, axis, min, max, joint, parts }] }) as a skeleton. */
 export function skeletonFromPivots(rig) {

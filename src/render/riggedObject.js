@@ -9,10 +9,20 @@
  *   buildRiggedFigure(E, { fit (m: its largest side shown this big), size (× its own), placed (an Object3D: its
  *     mesh as placed, instead of its files read) }) → F { root, b, chains, rig, skeleton, tall, ready (a promise) }
  *   poseRigged(F, anim, t)   its move anim at t s (looped over its len)
+ *
+ * A rig of its own skeleton (FEAT-175, objects/rigFit.js 'skeleton': its rig file's bones, IK chains, clips and painted
+ * weights, the bat's): its bones each a joint (a hinge about its axis or a slide along it), its clips its file's keys
+ * (sampleSkeletonClip), its weights the file's when they are this mesh's (rig/skinWeights.js, by the mesh's points),
+ * else by the bones' nearness. F.skin (one skin over all its meshes' vertices, F.skinPos their bind places) is what
+ * rig/weightPaint.js paints; applySkin(F) hands it to the meshes, setSkeleton(F, S) rebuilds its bones as edited.
+ *   skeletonRigFor(E) → its rig file's skeleton rig (rig/rigFiles.js rigsOfObject), or null
+ *   poseJoints(F, { bone: value })   its bones set by value (rad / m), the rest at rest
  */
 import * as THREE from 'three';
-import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS } from '../objects/rigFit.js';
+import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS, skeletonRigOf, sampleSkeletonClip } from '../objects/rigFit.js';
 import { normalizeMotion } from '../objects/motionMap.js';
+import { rigsOfObject } from '../rig/rigFiles.js';
+import { skinOf } from '../rig/skinWeights.js';
 
 const IDENTITY = new THREE.Matrix4();
 const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
@@ -21,15 +31,23 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
-/** Is this entry's rig one this module builds (an octopus, pivots)? */
+/** An entry's skeleton rig from its rig file (FEAT-175: the first of its rig files' rigs with a skeleton), or null. */
+export function skeletonRigFor(E) {
+  if (!E?.id) return null;
+  const R = rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length);
+  return R ? skeletonRigOf(R.rig, E, `${R.file}#${R.id}`) : null;
+}
+/** Is this entry's rig one this module builds (an octopus, pivots, its own skeleton)? */
 export const riggedKind = (E) => {
   const r = normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
-  return r && (r.kind === 'octopus' || r.kind === 'pivots') ? r.kind : null;
+  if (r && (r.kind === 'octopus' || r.kind === 'pivots')) return r.kind;
+  return skeletonRigFor(E) ? 'skeleton' : null;
 };
 
 export function buildRiggedFigure(E, o = {}) {
-  const rig = normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
-  if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots')) throw new Error(`${E?.name ?? 'It'} is not rigged as an octopus or on pivots`);
+  let rig = o.rig ? normalizeRig(o.rig) : normalizeRig(E?.rig) ?? normalizeMotion(E)?.rig;
+  if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots' && rig.kind !== 'skeleton')) rig = skeletonRigFor(E) ?? rig;
+  if (!rig || (rig.kind !== 'octopus' && rig.kind !== 'pivots' && rig.kind !== 'skeleton')) throw new Error(`${E?.name ?? 'It'} is not rigged as an octopus, on pivots or by a skeleton of its own`);
   const big = Math.max(rig.length, rig.height, rig.width ?? 0);
   const k = o.fit ? o.fit / big : o.size ?? 1;
   const root = new THREE.Group();
@@ -45,6 +63,7 @@ export function buildRiggedFigure(E, o = {}) {
     ob.position.set(b.pos[0] - pp[0], b.pos[1] - pp[1], b.pos[2] - pp[2]);
     ob.userData.rest = ob.position.clone();
     if (b.pivot) ob.userData.pivot = b.pivot;
+    if (b.joint) ob.userData.joint = b.joint;
     (b.parent ? by[b.parent] : root).add(ob);
     return (by[b.name] = ob);
   });
@@ -86,7 +105,7 @@ export function buildRiggedFigure(E, o = {}) {
     casters: [],
   };
   F.ready = (o.placed ? Promise.resolve(o.placed) : import('./importedModels.js').then((m) => m.loadImportedModel(E.id)))
-    .then((placed) => skinMeshes(F, placed))
+    .then((placed) => (rig.kind === 'skeleton' ? skinSkeleton(F, placed) : skinMeshes(F, placed)))
     .catch((e) => console.warn('rigged object', E.id, e));
   poseRigged(F, 'stand', 0);
   return F;
@@ -149,7 +168,7 @@ const turn = (ob, axis, a) => ob.quaternion.premultiply(_q.setFromAxisAngle(axis
  * rig/beastClips.js bakeClip). Its root's lift (swimming) in its parent's units.
  */
 export function poseRigged(F, anim, t = 0) {
-  const clips = RIG_CLIPS[F.rigKind] ?? {};
+  const clips = F.rigKind === 'skeleton' ? F.rig.clips : RIG_CLIPS[F.rigKind] ?? {};
   const C = clips[anim] ?? clips.stand ?? { len: 2 };
   for (const ob of Object.values(F.b)) {
     ob.quaternion.identity();
@@ -160,6 +179,7 @@ export function poseRigged(F, anim, t = 0) {
   F.root.position.y = 0;
   F.root.rotation.z = 0;
   if (F.rigKind === 'octopus') poseOctopus(F, F.anim, t, C.len);
+  else if (F.rigKind === 'skeleton') poseJoints(F, sampleSkeletonClip(C, t), false);
   else posePivots(F, F.anim, t, C.len);
   F.root.updateMatrixWorld(true);
 }
@@ -231,4 +251,119 @@ function posePivots(F, anim, t, len) {
     if (q.joint === 'slide') ob.position.copy(ob.userData.rest).addScaledVector(_v.set(...q.axis), a);
     else ob.quaternion.copy(_q2.setFromAxisAngle(_v.set(...q.axis), a));
   }
+}
+
+/* ---------------------------------------------------------------- its own skeleton (FEAT-175) */
+const AXIS = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+/** Its bones set from values ({ bone: rad about its axis, or m along it; within its limits }); the others at rest unless keep. */
+export function poseJoints(F, values = {}, reset = true) {
+  for (const ob of Object.values(F.b)) {
+    if (reset) {
+      ob.quaternion.identity();
+      ob.position.copy(ob.userData.rest);
+    }
+    const J = ob.userData.joint;
+    const v0 = values[ob.name];
+    if (!J || v0 === undefined) continue;
+    const v = Math.min(J.max ?? Infinity, Math.max(J.min ?? -Infinity, +v0 || 0));
+    if (J.type === 'slide') ob.position.copy(ob.userData.rest).addScaledVector(AXIS[J.axis] ?? AXIS.y, v);
+    else ob.quaternion.setFromAxisAngle(AXIS[J.axis] ?? AXIS.y, v);
+  }
+  F.values = { ...values };
+  F.root.updateMatrixWorld(true);
+}
+
+/** Its meshes skinned to its skeleton: one skin over all their vertices (by their points: the file's painted weights, else by nearness). */
+function skinSkeleton(F, placed) {
+  placed.updateMatrixWorld(true);
+  const meshes = [];
+  placed.traverse((m) => m.isMesh && meshes.push(m));
+  const geos = meshes.map((m) => m.geometry.clone().applyMatrix4(m.matrixWorld));
+  const n = geos.reduce((s, g) => s + g.getAttribute('position').count, 0);
+  const pos = new Float32Array(n * 3);
+  let o = 0;
+  const offs = geos.map((g) => {
+    const P = g.getAttribute('position');
+    for (let i = 0; i < P.count; i++) pos.set([P.getX(i), P.getY(i), P.getZ(i)], (o + i) * 3);
+    const at = o;
+    o += P.count;
+    return at;
+  });
+  F.skinPos = pos;
+  F.boneNames = rigBoneList(F.rig).map((b) => b.name);
+  const K = skinOf(pos, F.rig.skeleton, F.boneNames, F.rig.weights ?? null);
+  F.skin = K.skin;
+  F.skinFromFile = K.fromFile;
+  F.skinMeshes = [];
+  meshes.forEach((m, j) => {
+    const geo = geos[j];
+    const N = geo.getAttribute('position').count;
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(F.skin.index.slice(offs[j] * 4, (offs[j] + N) * 4), 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(F.skin.weight.slice(offs[j] * 4, (offs[j] + N) * 4), 4));
+    const sm = new THREE.SkinnedMesh(geo, m.material);
+    sm.name = m.name || 'rigged';
+    sm.bind(F.skeleton, IDENTITY);
+    sm.castShadow = sm.receiveShadow = true;
+    sm.frustumCulled = false;
+    sm.userData.fittedMaterial = true;
+    sm.userData.skinAt = offs[j];
+    F.root.add(sm);
+    F.casters.push(sm);
+    F.merged.push(sm);
+    F.skinMeshes.push(sm);
+  });
+  return F;
+}
+/** Its skin (F.skin, painted) handed to its meshes. */
+export function applySkin(F) {
+  for (const sm of F.skinMeshes ?? []) {
+    const at = sm.userData.skinAt, I = sm.geometry.getAttribute('skinIndex'), W = sm.geometry.getAttribute('skinWeight');
+    I.array.set(F.skin.index.subarray(at * 4, at * 4 + I.array.length));
+    W.array.set(F.skin.weight.subarray(at * 4, at * 4 + W.array.length));
+    I.needsUpdate = W.needsUpdate = true;
+  }
+}
+/**
+ * Its skeleton rebuilt as edited (rig/rigSkeleton.js S, the Rig's Skeleton & IK): its bones made again at their pivots,
+ * its meshes bound to them; its weights kept by bone name (a bone new or moved: its weights by nearness where it is
+ * the nearest, the painted kept elsewhere: weights is the skin to keep, else made again).
+ */
+export function setSkeleton(F, S, { weights = null } = {}) {
+  if (F.rigKind !== 'skeleton') return F;
+  const rig = normalizeRig({ ...F.rig, skeleton: S, weights: weights ?? undefined });
+  if (!rig) return F;
+  for (const ob of Object.values(F.b)) if (ob.parent === F.root) F.root.remove(ob);
+  const list = rigBoneList(rig);
+  const at = Object.fromEntries(list.map((b) => [b.name, b.pos]));
+  const by = {};
+  const bones = list.map((b) => {
+    const ob = new THREE.Bone();
+    ob.name = b.name;
+    const pp = b.parent ? at[b.parent] : [0, 0, 0];
+    ob.position.set(b.pos[0] - pp[0], b.pos[1] - pp[1], b.pos[2] - pp[2]);
+    ob.userData.rest = ob.position.clone();
+    ob.userData.joint = b.joint;
+    (b.parent ? by[b.parent] : F.root).add(ob);
+    return (by[b.name] = ob);
+  });
+  F.rig = rig;
+  F.b = by;
+  F.skeleton = new THREE.Skeleton(bones, list.map((b) => new THREE.Matrix4().makeTranslation(-b.pos[0], -b.pos[1], -b.pos[2])));
+  F.chains = rigChains(rig).map((c) => {
+    const last = c.bones.at(-1), lp = at[last];
+    const tip = new THREE.Object3D();
+    tip.name = '_tip';
+    tip.position.set(c.tip[0] - lp[0], c.tip[1] - lp[1], c.tip[2] - lp[2]);
+    by[last].add(tip);
+    return { id: c.id, label: c.label, chain: c.bones.map((x) => by[x]), end: tip };
+  });
+  if (F.skinPos) {
+    F.boneNames = list.map((b) => b.name);
+    F.skin = skinOf(F.skinPos, rig.skeleton, F.boneNames, weights).skin;
+    F.skinFromFile = weights ? 1 : 0;
+    for (const sm of F.skinMeshes ?? []) sm.bind(F.skeleton, IDENTITY);
+    applySkin(F);
+  }
+  poseJoints(F, F.values ?? {});
+  return F;
 }

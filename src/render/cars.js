@@ -406,12 +406,16 @@ export class CarRenderer {
         m.shatter.update(this.world?.time ?? 0);
       }
       this.wreckLook(m, c, dt);
+      // (FEAT-176: a car of the file's joints turns its wheels by them: rig/vehicleMeshes.js pose)
+      if (m.pose) m.pose(c);
       for (const wl of m.wheels) {
         // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
         const WH = c.wreck && !c.bk ? wheelHarm(c.wreck, wl) : null;
-        wl.steer.rotation.y = (wl.front ? c.steer : 0) + (WH?.toe ?? 0);
+        if (m.pose) {
+          if (WH?.toe) wl.steer.rotation.y += WH.toe;
+        } else wl.steer.rotation.y = (wl.front ? c.steer : 0) + (WH?.toe ?? 0);
         if (WH || c.susp) wl.steer.rotation.x = WH?.camber ?? 0; // (the arms' camber over it: poseArms)
-        wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
+        if (!m.pose) wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
         // (a car on the rigid-body core: its chassis dips on its springs braking, loaded, landing,
         // and the wheels drawn on it went into the road with it; each drawn where its tyre meets the
         // ground: up by what its spring is compressed, down by what it hangs, physics/carCore.js gap)

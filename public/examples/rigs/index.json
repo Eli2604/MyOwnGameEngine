@@ -39,7 +39,9 @@
     "primates",
     "giant-spider",
     "sea-creatures",
-    "city-building"
+    "city-building",
+    "bat",
+    "boats"
   ],
   "items": {
     "dragon": "dragon#dragon",

@@ -19,6 +19,23 @@ import { worldLampCtx, entryLightOn } from '../models/pieceLightWorld.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
+import { rigOf } from '../rig/rigFiles.js';
+
+/**
+ * Her moving parts are her rig file's joints (FEAT-176: public/examples/rigs/frigate.rig.json frigate.joints): the
+ * wheel, the capstan, the rudder about its stock, each yard, the boom and the gaff, the guns' elevation. A value set
+ * by her simulation goes through its joint (jointValue: × its scale, + its offset, within its limits; a joint of
+ * none of them: the value as it is), the wheel and the capstan placed at its pivot, the rudder about its stock's line.
+ */
+const SHIP_JOINTS = rigOf('frigate').joints ?? {};
+export function jointValue(J, v) {
+  if (!J || (J.scale == null && J.offset == null && J.min == null && J.max == null)) return v;
+  let x = J.scale != null ? v * J.scale : v;
+  if (J.offset != null) x += J.offset;
+  if (J.min != null && x < J.min) x = J.min;
+  if (J.max != null && x > J.max) x = J.max;
+  return x;
+}
 
 /**
  * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
@@ -668,7 +685,7 @@ export class FrigateDrawing {
     if (!Y) return;
     const st = (this.yardState[id] ??= { y: Y.y, brace: 0 });
     if (y != null) st.y = y;
-    if (brace != null) st.brace = brace;
+    if (brace != null) st.brace = jointValue(SHIP_JOINTS[id], brace);
     const m = this.L.masts.find((q) => q.id === Y.mast);
     // (it turns about its mast: its centre forward of the mast swings with it)
     const dx = Y.x - m.x;
@@ -688,7 +705,7 @@ export class FrigateDrawing {
     const len = d.length();
     d.normalize();
     if (peak) d.applyAxisAngle(V(0, 0, 1), -peak);
-    d.applyAxisAngle(UP, swing);
+    d.applyAxisAngle(UP, jointValue(SHIP_JOINTS[id], swing));
     const mid = a.clone().addScaledVector(d, len / 2);
     const z = d;
     const x = V(0, 1, 0).cross(z).normalize();
@@ -1142,7 +1159,7 @@ export class FrigateDrawing {
     if (!G || k == null) return false;
     const st = (this.gunState[id] ??= { run: 1, elevation: 0 });
     if (run != null) st.run = run;
-    if (elevation != null) st.elevation = elevation;
+    if (elevation != null) st.elevation = jointValue(SHIP_JOINTS.guns, elevation);
     const s = Math.sign(G.axis[2]);
     const sc = G.length / BARREL_LENGTH;
     const back = (1 - st.run) * G.recoil;
@@ -1182,7 +1199,7 @@ export class FrigateDrawing {
     // its file's (ships/parts/capstan), fitted once it is in (fitParts)
     this.capstan = new THREE.Group();
     this.capstan.name = 'frigate:capstan';
-    this.capstan.position.set(...this.L.capstan.at);
+    this.capstan.position.set(...(SHIP_JOINTS.capstan?.pivot ?? this.L.capstan.at));
     const own = (key, name) => {
       const m = new THREE.Mesh(noGeometry(true), villageMaterial(key, true));
       m.name = name;
@@ -1202,7 +1219,7 @@ export class FrigateDrawing {
 
   setCapstan(angle, bars = true) {
     this.capstanAngle = angle;
-    this.capstan.rotation.y = angle;
+    this.capstan.rotation.y = jointValue(SHIP_JOINTS.capstan, angle);
     this.capstanBars.visible = !!bars;
     this.capstan.updateMatrix();
     this.capstan.updateMatrixWorld(true);
@@ -1223,13 +1240,15 @@ export class FrigateDrawing {
     };
     this.wheel = new THREE.Group();
     this.wheel.name = 'frigate:wheel';
-    this.wheel.position.set(...L.wheel.centre);
+    this.wheel.position.set(...(SHIP_JOINTS.wheel?.pivot ?? L.wheel.centre));
     this.wheelMeshes = [mesh('shipOak', 'frigate:wheel:shipOak'), mesh('shipGilt', 'frigate:wheel:shipGilt')];
     this.wheel.add(...this.wheelMeshes);
     this.rig.add(this.wheel);
     const Rd = L.rudder;
-    const a = V(...Rd.axis[0]);
-    this.rudderAxis = V(...Rd.axis[1]).sub(a).normalize();
+    // (about its stock: the joint's line, else the layout's)
+    const stock = SHIP_JOINTS.rudder?.stock ?? Rd.axis;
+    const a = V(...stock[0]);
+    this.rudderAxis = V(...stock[1]).sub(a).normalize();
     this.rudder = new THREE.Group();
     this.rudder.name = 'frigate:rudder';
     this.rudder.position.copy(a);
@@ -1240,11 +1259,11 @@ export class FrigateDrawing {
   }
 
   setWheel(angle) {
-    this.wheel.rotation.x = angle;
+    this.wheel.rotation.x = jointValue(SHIP_JOINTS.wheel, angle);
   }
 
   setRudder(angle) {
-    this.rudder.quaternion.setFromAxisAngle(this.rudderAxis, angle);
+    this.rudder.quaternion.setFromAxisAngle(this.rudderAxis, jointValue(SHIP_JOINTS.rudder, angle));
   }
 
   // ---------------------------------------------------------------- anchors

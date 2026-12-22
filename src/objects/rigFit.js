@@ -18,6 +18,9 @@
  * fore or hind, and below the body), its body spread between hips, body and chest by where it is.
  */
 
+import { normalizeSkeleton } from '../rig/rigSkeleton.js';
+import { boneSegments, autoWeights } from '../rig/skinWeights.js';
+
 export const RIG_BONES = ['body', 'hips', 'chest', 'neck', 'neck2', 'head', 'jaw', 'earL', 'earR', 'tail0', 'tail1', 'tail2', 'tail3'];
 export const RIG_LEGS = ['LF', 'RF', 'LH', 'RH'];
 for (const L of RIG_LEGS) for (let k = 0; k < 4; k++) RIG_BONES.push(L + k);
@@ -210,6 +213,7 @@ export function fitQuadruped(pos, o = {}) {
  */
 export function normalizeRig(r) {
   if (r?.kind === 'octopus') return normalizeOctopus(r);
+  if (r?.kind === 'skeleton') return normalizeSkeletonRig(r);
   if (r?.kind === 'pivots') return normalizePivots(r);
   if (!r || r.kind !== 'quadruped' || !r.bones || typeof r.bones !== 'object') return null;
   for (const b of RIG_BONES) if (!Array.isArray(r.bones[b]) || r.bones[b].length !== 3 || !r.bones[b].every(Number.isFinite)) return null;
@@ -249,6 +253,7 @@ export function rigWeights(pos, rig, o = {}) {
   // (an octopus's and a rig of pivots' bones: rigBoneList's order; o.part: the part these vertices are, for pivots)
   if (rig?.kind === 'octopus') return octopusWeights(pos, rig);
   if (rig?.kind === 'pivots') return pivotWeights(pos, rig, o.part);
+  if (rig?.kind === 'skeleton') return autoWeights(pos, boneSegments(rig.skeleton));
   const B = rig.bones;
   const BI = Object.fromEntries(RIG_BONES.map((b, k) => [b, k]));
   const H = rig.height ?? 1;
@@ -722,17 +727,100 @@ function pivotWeights(pos, rig, part) {
   return { index, weight };
 }
 
+/* ------------------------------------------------------------------ a skeleton of its own (FEAT-175) */
+
+/**
+ * A rig of its own skeleton (FEAT-175: made or adapted in the Rig's Skeleton & IK, kept in its rig file, the bat's):
+ *   { kind: 'skeleton', file: 'bat#bat' (the rig file it is from), skeleton (rig/rigSkeleton.js: bones with their
+ *     pivot, axis, hinge or slide, limits, tip; IK chains), clips: { id: { label, len, loop, keys: [{ t, pose: { bone:
+ *     value (rad about its axis, or m along it) } }] } }, weights (rig/skinWeights.js encodeWeights: painted; none: by
+ *     the bones' nearness), height, length, width (m) }
+ * Its bones' frame is the object's own (yaw 0, scale 1). From a rig file's rig: skeletonRigOf.
+ */
+export function normalizeSkeletonRig(r) {
+  const skeleton = normalizeSkeleton(r?.skeleton);
+  if (!skeleton.bones.length) return null;
+  const pos = (v, d) => (Number.isFinite(v) && v > 0 ? v : d);
+  const clips = {};
+  for (const [id, c] of Object.entries(r.clips ?? {})) {
+    const keys = (Array.isArray(c?.keys) ? c.keys : []).filter((k) => Number.isFinite(+k?.t) && k.pose && typeof k.pose === 'object').map((k) => ({ t: +k.t, pose: Object.fromEntries(Object.entries(k.pose).filter(([, v]) => Number.isFinite(+v)).map(([b, v]) => [b, +v])) })).sort((a, b) => a.t - b.t);
+    clips[id] = { label: String(c?.label ?? id).slice(0, 80), len: pos(+c?.len, Math.max(1, keys.at(-1)?.t ?? 1)), loop: c?.loop !== false, keys };
+  }
+  if (!clips.stand) clips.stand = { label: 'At rest', len: 2, loop: true, keys: [] };
+  return {
+    kind: 'skeleton',
+    like: String(r.like ?? 'skeleton').replace(/[^\w -]/g, '').slice(0, 24) || 'skeleton',
+    forward: '+z',
+    yaw: 0,
+    scale: 1,
+    file: r.file ? String(r.file) : null,
+    height: pos(r.height, 1),
+    length: pos(r.length, 1),
+    width: pos(r.width, 1),
+    skeleton,
+    clips,
+    ...(r.weights?.data ? { weights: r.weights } : {}),
+  };
+}
+/** A rig file's rig with a skeleton (FEAT-175) as an object's rig: its size the entry's (E.shape.size). null: none. */
+export function skeletonRigOf(fileRig, E = null, file = null) {
+  if (!fileRig?.skeleton?.bones?.length) return null;
+  const sz = E?.shape?.size ?? [1, 1, 1];
+  return normalizeSkeletonRig({ ...fileRig, kind: 'skeleton', file, width: sz[0], height: sz[1], length: sz[2] });
+}
+/** A skeleton rig's clip at t (s): { bone: value } (keys eased between, looped over its len). */
+export function sampleSkeletonClip(clip, t) {
+  const out = {};
+  const K = clip?.keys ?? [];
+  if (!K.length) return out;
+  const len = clip.len || 1;
+  const u = clip.loop ? ((t % len) + len) % len : Math.min(len, Math.max(0, t));
+  const bones = new Set(K.flatMap((k) => Object.keys(k.pose)));
+  for (const b of bones) {
+    // (the keys that set this bone; before the first: the last (looped) or the first)
+    const ks = K.filter((k) => b in k.pose);
+    let i = ks.findIndex((k) => k.t > u);
+    if (i === -1) i = ks.length;
+    const A = i > 0 ? ks[i - 1] : clip.loop ? { t: ks.at(-1).t - len, pose: ks.at(-1).pose } : ks[0];
+    const B = i < ks.length ? ks[i] : clip.loop ? { t: ks[0].t + len, pose: ks[0].pose } : ks.at(-1);
+    const span = B.t - A.t;
+    let f = span > 0 ? (u - A.t) / span : 0;
+    f = f * f * (3 - 2 * f);
+    out[b] = A.pose[b] + (B.pose[b] - A.pose[b]) * f;
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ any rig: its bones, chains, clips */
 
 /** A rig's bones in order (parents first): [{ name, parent, pos (its rest place in the bones' frame) }]; their index is the skin's. */
 export function rigBoneList(rig) {
   if (rig?.kind === 'octopus') return octopusBoneNames(rig.arms, rig.segs).map((name) => ({ name, parent: octopusParent(name), pos: rig.bones[name] }));
   if (rig?.kind === 'pivots') return [{ name: 'body', parent: null, pos: rig.body ?? [0, 0, 0] }, ...rig.pivots.map((q) => ({ name: q.name, parent: q.parent ?? 'body', pos: q.at, pivot: q }))];
+  if (rig?.kind === 'skeleton') {
+    // (its bones parents first, each at its pivot in the object's frame; its joint: its axis, hinge or slide, limits)
+    const segs = new Map(boneSegments(rig.skeleton).map((s) => [s.name, s]));
+    const S = rig.skeleton.bones, done = new Set(), out = [];
+    const add = (b, d = 0) => {
+      if (done.has(b.name) || d > 64) return;
+      const p = b.parent && S.find((x) => x.name === b.parent);
+      if (p) add(p, d + 1);
+      done.add(b.name);
+      out.push({ name: b.name, parent: p ? p.name : null, pos: segs.get(b.name).a, joint: b });
+    };
+    for (const b of S) add(b);
+    return out;
+  }
   return RIG_BONES.map((name) => ({ name, parent: RIG_PARENT[name] ?? null, pos: rig.bones[name] }));
 }
 
 /** Its chains for IK (rig/beastClips.js ikHandles): [{ id, label, bones: [names, root first], tip: [x, y, z] (where it ends) }]. */
 export function rigChains(rig) {
+  if (rig?.kind === 'skeleton') {
+    // (its IK chains, rig/rigSkeleton.js: each from its chain's root to its end bone's tip)
+    const segs = new Map(boneSegments(rig.skeleton).map((s) => [s.name, s]));
+    return rig.skeleton.ik.map((c) => ({ id: c.id, label: c.label, bones: [...c.chain, c.end], tip: segs.get(c.end).b }));
+  }
   if (rig?.kind !== 'octopus') return [];
   const out = [];
   for (let i = 0; i < rig.arms; i++) out.push({ id: 'arm' + i, label: armLabel(rig, i), bones: Array.from({ length: rig.segs }, (_, k) => armBone(i, k)), tip: rig.tips[i] });
@@ -741,7 +829,7 @@ export function rigChains(rig) {
 }
 
 /** What each kind of rig is, as the panels say it. */
-export const RIG_KIND_LABELS = { quadruped: 'a four-legged animal', octopus: 'an octopus (its arms in chains)', pivots: 'its moving parts on pivots' };
+export const RIG_KIND_LABELS = { quadruped: 'a four-legged animal', octopus: 'an octopus (its arms in chains)', pivots: 'its moving parts on pivots', skeleton: 'its own skeleton (its rig file’s bones, IK and painted weights)' };
 
 /**
  * The moves each kind of rig has by code (render/riggedObject.js poseRigged; the Rig's clips for a rigged object of
@@ -770,6 +858,7 @@ export const RIG_CLIPS = {
 export function describeRig(rig) {
   if (!rig) return 'Not rigged';
   const m = (v) => `${(+v).toFixed(v < 10 ? 2 : 1)} m`;
+  if (rig.kind === 'skeleton') return `Rigged by its own skeleton (${rig.file ?? 'its rig file'}): ${rig.skeleton.bones.length} bones, ${rig.skeleton.ik.length} IK chains, ${Object.keys(rig.clips).length} clips${rig.weights ? ', painted weights' : ''}`;
   if (rig.kind === 'octopus') return `Rigged as an octopus: ${rig.arms} arms of ${rig.segs} bones each, its head and mantle; ${m(rig.height)} high, ${m(rig.length)} across its arms`;
   if (rig.kind === 'pivots') {
     const roles = {};

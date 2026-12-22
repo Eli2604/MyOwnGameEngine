@@ -15,6 +15,8 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  *                    ragdoll: { mass, parts: { part: { bone, a, b, radius | shape box, half, center, rest, mass,
  *                               parent, joint: { type, at, axis, cone, twist | lower, upper }, drag } }, limbs, chains,
  *                               wings }   (FEAT-203: physics/ragdoll.js, what goes limp),
+ *                    skeleton, clips, weights: its own skeleton (FEAT-175: rig/rigSkeleton.js), its clips keyed on its bones,
+ *                    its skin's painted weights (rig/skinWeights.js encodeWeights), the bat's,
  *                    bones, digits, chains, poses, muscles: its detail by the level of detail, each item's lod (FEAT-202:
  *                    rig/rigDetail.js), grip: { radius } on a held object's rig,
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
@@ -292,7 +294,7 @@ export function registerRigDriver(name, impl) {
 /** The driver a rig (or a rigRef's answer) names, or null when none is registered under it. */
 export const rigDriver = (r) => RIG_DRIVERS[typeof r === 'string' ? r : r?.driver ?? r?.rig?.driver] ?? null;
 /** What the editor changes on a rig (the rest is the file's own tables, kept as they are). */
-export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions'];
+export const RIG_EDIT_KEYS = ['label', 'object', 'animations', 'events', 'hitZones', 'joints', 'skeleton', 'acts', 'clips', 'attach', 'contacts', 'forces', 'ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights'];
 /**
  * A rig file with the editor's changes laid over it: edits { rigId: def } (the 🎬 Rig events' or the workbench's
  * store), only the rigs the file has and only RIG_EDIT_KEYS. → a new file (checked).

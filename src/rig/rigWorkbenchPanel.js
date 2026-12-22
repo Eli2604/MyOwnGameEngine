@@ -266,7 +266,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions'].filter((k) => r[k]).map((k) => [k, r[k]])) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -700,6 +700,9 @@ export function mountRigWorkbenchPanel(o = {}) {
     skeleton() {
       const D = this.curRig();
       if (D.skeleton) return normalizeSkeleton(D.skeleton);
+      // (its rig file's own skeleton: the bat's, a palm's)
+      const FS = this.fileOf()?.rig?.skeleton;
+      if (FS?.bones?.length) return normalizeSkeleton(FS);
       const J = D.joints ?? this.fileOf()?.rig?.joints;
       if (J) return skeletonFromJoints(J);
       return skeletonFromPivots(o.rigOf?.(this.id));
@@ -732,6 +735,41 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     removeIK(id) {
       return this.editSkeleton((S) => removeIK(S, id), `IK chain “${id}” removed`);
+    },
+    /* ---------- the weights brush (FEAT-175: rig/weightPaint.js on the stage, rig/skinWeights.js) ---------- */
+    /** The stage's brush when a figure rigged by its own skeleton is on it, else null. */
+    weightsApi() {
+      const W = o.weights?.() ?? globalThis.__rigWeights ?? null;
+      return W?.ready ? W : null;
+    },
+    setWeights(opts = {}) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage (a bat: 📦 Objects › Rig it).');
+      if (opts.paint !== undefined) W.paint(!!opts.paint);
+      const r = W.set(opts);
+      this.render();
+      return r;
+    },
+    weightsDo(what) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
+      if (what === 'normalize') W.normalizeAll();
+      else if (what === 'nearness') W.byNearness();
+      this.status = what === 'normalize' ? 'Weights normalized: each vertex’s add up to 1.' : 'Weights made again by the bones’ nearness.';
+      this.render();
+      return true;
+    },
+    /** The painted weights kept on the rig (and with Save into its rig file: its `weights`). */
+    async keepWeights({ save = true, download = true } = {}) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
+      const w = W.encode();
+      this.rigs[this.id] = { ...this.curRig(), weights: w, ...(this.curRig().skeleton ? {} : { skeleton: this.skeleton() }) };
+      this.saveRig();
+      this.status = `Weights kept: ${w.count} points, ${w.bones.length} bones.`;
+      if (save && this.fileOf()) return this.saveToFile({ download });
+      this.render();
+      return w;
     },
     fail(e) {
       this.status = `Error: ${e?.message ?? e}`;
@@ -1318,6 +1356,27 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('button', { title: 'Delete it (its children to its parent)', onclick: () => this.removeBone(b.name) }, '✕')));
         }
         for (const c of S.ik) B.append(el('div', { class: 'wbRow', 'data-ik': c.id }, el('span', {}, `IK ${c.label}`), el('span', { class: 'wbSmall' }, `${c.chain.join(' → ')} → ${c.end}`), el('button', { onclick: () => this.removeIK(c.id) }, '✕')));
+        // (FEAT-175: its skin's weights painted on the stage: a bone picked, its influence as a heat colour)
+        {
+          const W = this.weightsApi();
+          B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Weights'), el('span', { class: 'wbSmall' }, W ? 'paint each bone’s influence on its skin: drag over it on the stage (blue none … red all)' : 'a skinned figure of its own skeleton on the stage paints here (a bat: 📦 Objects › Rig it)')));
+          if (W) {
+            const O = W.options, names = W.bones();
+            B.append(el('div', { class: 'wbRow', 'data-id': 'wbWeights' },
+              el('button', { class: W.painting ? 'on' : '', 'data-id': 'wbPaint', title: 'The brush on the stage (the view turns when you drag off the figure)', onclick: () => this.setWeights({ paint: !W.painting }) }, W.painting ? '🖌 Painting' : '🖌 Paint'),
+              el('select', { title: 'The bone painted (its weights shown)', 'data-id': 'wbWBone', onchange: (e) => this.setWeights({ bone: +e.target.value }) }, ...names.map((n, k) => el('option', { value: k, selected: k === O.bone }, n))),
+              el('select', { title: 'add: more of it; subtract: less; smooth: blended with round it; normalize: adding up to 1', 'data-id': 'wbWMode', onchange: (e) => this.setWeights({ mode: e.target.value }) }, ...['add', 'subtract', 'smooth', 'normalize'].map((m) => el('option', { value: m, selected: m === O.mode }, m))),
+              el('input', { type: 'number', step: 0.01, min: 0.01, max: 1, value: O.radius, style: 'width:52px', title: 'Radius (a share of its size)', onchange: (e) => this.setWeights({ radius: +e.target.value }) }),
+              el('input', { type: 'number', step: 0.05, min: 0, max: 1, value: O.strength, style: 'width:52px', title: 'Strength (0..1)', onchange: (e) => this.setWeights({ strength: +e.target.value }) }),
+              el('select', { title: 'Falloff to the brush’s rim', onchange: (e) => this.setWeights({ falloff: e.target.value }) }, ...['smooth', 'linear', 'constant'].map((m) => el('option', { value: m, selected: m === O.falloff }, m)))));
+            const Sm = W.summary();
+            B.append(el('div', { class: 'wbRow' },
+              el('button', { title: 'Each vertex’s weights adding up to 1', onclick: () => this.weightsDo('normalize') }, 'Normalize all'),
+              el('button', { title: 'Forget the painting: by the bones’ nearness again', onclick: () => this.weightsDo('nearness') }, 'By nearness'),
+              el('button', { title: 'Keep the weights on the rig and save its rig file', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
+              Sm ? el('span', { class: 'wbSmall', 'data-id': 'wbWeightsOut' }, `${Sm.vertices} vertices${Sm.fromFile ? ` (${Math.round(Sm.fromFile * 100)}% from the file)` : ''}: ${Object.entries(Sm.bones).filter(([, n]) => n).map(([b, n]) => `${b} ${n}`).join(', ')}`) : ''));
+          }
+        }
         if (rig?.kind === 'pivots') {
           for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
         }

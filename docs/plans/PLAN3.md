@@ -9557,10 +9557,35 @@ plan](engine-plan.md) ENG-128.
   pane's open, save, import, reset; a door, a crate and the glass door operated walking), test/libraryFileMenu.test.js
   (an example opened twice: no dialog, yours kept).
 
+- **Weights painted (FEAT-175).** src/rig/skinWeights.js: a skeleton's bones as segments (`boneSegments`, its
+  pivots in the object's frame — `skeleton.frame: 'object'`, as rigPrep's — or each in its parent's, as joints are),
+  weights by nearness (`autoWeights`), a brush (`paintWeights`: add, subtract, smooth, normalize; smooth, linear or
+  constant falloff), the heat colours, and the weights in the rig file (`weights`: `encodeWeights` /
+  `decodeWeights`, the mesh's distinct points as int16 and four bones and weights a point, base64; read back by the
+  nearest point, so a mesh re-exported with its vertices in another order keeps them). A library object whose rig file
+  has a `skeleton` is a skinned figure in the Rig (render/riggedObject.js kind `skeleton`: one skin over its meshes,
+  `poseJoints`, `setSkeleton`), its clips the file's (`clips: { id: { label, len, keys: [{ t, pose }] } }`,
+  objects/rigFit.js `sampleSkeletonClip`). Skeleton & IK has a **Weights** block (rig/weightPaint.js on the stage,
+  `globalThis.__rigWeights`): 🖌 Paint with a bone, mode, radius and strength on the figure (the orbit held while
+  painting), heat view, normalize, by nearness, and 💾 keep the weights into the rig file (`weights` now a rig edit key).
+- **The bat (FEAT-175).** public/examples/rigs/bat.rig.json (creatures/animals/bat, driver render/riggedObject.js):
+  11 bones — body, head, tail, each wing's shoulder (sweep), arm (flap), elbow and hand (with its tip) —, IK chains
+  wingL, wingR and look, clips stand, spread, flap (0.6 s), glide, fold, its weights painted by nearness and the brush
+  (717 points). The Rig lists it "rigged by its own skeleton (11 bones)"; its wings move and are animated. The palm
+  tree's skeleton (rigPrep) is listed the same way.
+- **The car, the boats and the frigate's joints (FEAT-176).** car.rig.json's wheels (spin `scale -1`, the rear's
+  steer `drive: steerRear`): rig/vehicleMeshes.js buildCarMesh and buildBoatMesh return `joints` and `pose(state)`,
+  render/cars.js, cityLife.js and the Rig's vehicles pose by them (the jeep is the plain car). boats.rig.json (new):
+  `motorBoat` (the outboard's steer and prop) and `rowBoat` (the oars' sweep and dip, the boom, the tiller, the
+  outboard and prop; render/rowBoatMesh.js reads them). frigate.rig.json `joints`: the wheel, capstan, rudder (its
+  stock line the axis, ±35°), eight yards braced, boom, gaff (0.8 of the boom), guns' elevation — render/frigate.js
+  `jointValue` maps the sim's value through each joint (the instanced yards and guns take the value, not
+  `jointsPose`), the wheel and capstan stand at their pivots. test/rigCore.test.js.
+
 **Left**: a renderer that moves a placed object's pieces by `o.pose` (the walk plays the animations; the voxel object
-does not yet move its pieces in the world); the car's, jet's, helicopter's, boats' and frigates' pivots still in their
-mesh code; recording an animation from motion capture in the workbench, and the dragon's keys on a timeline; weights
-painted on a skinned mesh; the assistant's tools for rig files (getRigEvents / editRigEvents work on the browser's
+does not yet move its pieces in the world); the canoe's paddle (several axes) and the row boat's oar dip curve still in code (its numbers the
+file's); recording an animation from motion capture in the workbench, and the dragon's keys on a timeline; the
+assistant's tools for rig files (getRigEvents / editRigEvents work on the browser's
 items, not yet on the files).
 
 ## Phase GT — Wet, mud, stains and sand on skin, cloth and hair (`wetTraces`)
@@ -9960,8 +9985,15 @@ Branch `rigRagdoll`: a ragdoll is the rig file's, for any rigged thing, instead 
   20.5 s, the frame's GPU 29.6 ms standing, 30.5 while the 14 m dragon (22 bodies, 12 986 kg) falls limp, calls up to
   761; windowEntry 24.4 s, GPU 21.5 / 20.6 ms, calls up to 459.
 
-**Left**: the vehicles' and boats' cores (physics/carCore.js, heliCore.js, boatCore.js) still build their body shapes
-in code (with FEAT-200's `filesVehicles`, `filesShips`); the sim's animals (sim/animals.js) do not yet go limp when
+- **The vehicles' and boats' cores (FEAT-203).** src/physics/rigCore.js: a rig's `core` (`coreOfRig`, `needCore`) makes
+  the body's shape — `chassis` (the convex hull of the car's voxels: inset, top share, bevels), `hull` (a boat's
+  stations and depths, `hullPoints`), `compound` (boxes, capsules, spheres) — its body options (material, damping,
+  gravity scale, mass, centre of mass, inertia box, sleep) and its surface (friction, restitution, rolling resistance,
+  buoyant). car.rig.json carPlain (and its suspension's hz and zeta), heli.rig.json heliMesh, boats.rig.json's
+  defaults; physics/carCore.js, heliCore.js and boatCore.js build from them (`CAR_CORE`, `HELI_CORE`, `BOAT_CORE`): the
+  same shapes, masses and inertia as the code's before (test/rigCore.test.js golden).
+
+**Left**: the sim's animals (sim/animals.js) do not yet go limp when
 killed (the horse's file is ready; their drawing has no bones to take the ragdoll's); the dragon's LOD (the sim has
 no camera); the joints' axes and rest points are edited as numbers, not dragged on the stage.
 
