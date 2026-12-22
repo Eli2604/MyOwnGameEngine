@@ -11,11 +11,20 @@
  */
 import brazierModel from './brazier.js';
 
-/** A model's parts moved by d (its prims' points, its heaters). */
+/** A model's parts moved by d (its prims' points, its heaters; a file's prim, its bounds and tests: the brazier's). */
 function moved(built, d) {
   const add = (p) => (p ? [p[0] + d[0], p[1] + d[1], p[2] + d[2]] : p);
+  const sh = (f) => (f ? (x, y, z) => f(x - d[0], y - d[1], z - d[2]) : f);
   return {
-    prims: built.prims.map((q) => ({ ...q, ...(q.min ? { min: add(q.min), max: add(q.max) } : {}), ...(q.a ? { a: add(q.a), b: add(q.b) } : {}), ...(q.c ? { c: add(q.c) } : {}) })),
+    prims: built.prims.map((q) => ({
+      ...q,
+      ...(q.min ? { min: add(q.min), max: add(q.max) } : {}),
+      ...(q.a ? { a: add(q.a), b: add(q.b) } : {}),
+      ...(q.c ? { c: add(q.c) } : {}),
+      ...(q.bounds ? { bounds: q.bounds.map(add) } : {}),
+      ...(q.test ? { test: sh(q.test) } : {}),
+      ...(q.densityAt ? { densityAt: sh(q.densityAt) } : {}),
+    })),
     heaters: (built.heaters ?? []).map((h) => ({ ...h, pos: add(h.pos) })),
   };
 }
@@ -31,7 +40,7 @@ export default {
     crew: { value: true, label: 'Its crew (5 men)' },
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side' },
   },
-  build(p) {
+  build(p, ctx = {}) {
     const oak = { material: 'oak', color: [0.42, 0.3, 0.18], density: 0.8 };
     const dark = { material: 'oak', color: [0.3, 0.21, 0.12], density: 0.8 };
     const iron = { material: 'steel', color: [0.22, 0.22, 0.23] };
@@ -74,7 +83,7 @@ export default {
         ].map((c, k) => ({ p: c.p, catapultCrew: { role: c.role, k }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, side: p.side }))
       : [];
     // the brazier the bolts are lit at (models/brazier.js, a hot charcoal fire)
-    const br = moved(brazierModel.build({ height: 0.9, radius: 0.3, lit: true, smoke: 0.2 }), [2.4, 0, -2.6]);
+    const br = moved(brazierModel.build({ height: 0.9, radius: 0.3, lit: true, smoke: 0.2 }, { h: ctx.h }), [2.4, 0, -2.6]);
     return {
       prims: [...prims, ...br.prims],
       enemies: crew,

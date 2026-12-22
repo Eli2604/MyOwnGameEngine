@@ -1,0 +1,366 @@
+{
+ "id": "props/lights/parts/brazier-bowl",
+ "name": "Brazier bowl (the bronze brazier’s)",
+ "tags": [
+  "brazier",
+  "prop",
+  "part",
+  "bronze"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 12808
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Bowl",
+   "color": "#8c6633",
+   "material": "brass",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4,
+ "shape": {
+  "min": [
+   -0.30096662044525146,
+   0,
+   -0.30096662044525146
+  ],
+  "max": [
+   0.30096662044525146,
+   0.19999998807907104,
+   0.30096662044525146
+  ],
+  "size": [
+   0.6019332408905029,
+   0.19999998807907104,
+   0.6019332408905029
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.31,
+   -5.960464483090178e-9,
+   -0.31
+  ],
+  "n": [
+   31,
+   10,
+   31
+  ],
+  "cells": "CwAJARYACQEWAAkBFgAJARYACQEWAAkBFgAJARYACQEWAAkBFgAJARMADwEQAA8BEAAPARAADwEQAA8BEAAPARAADwEQAA8BEAAPARAADwEPABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDAAVAQoAFQEKABUBCgAVAQoAFQEKABUBCgAVAQoAFQEKABUBCgAVAQkAFwEIABcBCAAXAQgACQEFAAkBCAAJAQUACQEIAAkBBQAJAQgACQEFAAkBCAAJAQUACQEIAAkBBQAJAQgACQEFAAkBBwAZAQYAGQEGABkBBgAHAQsABwEGAAcBCwAHAQYABwELAAcBBgAHAQsABwEGAAcBCwAHAQYABwELAAcBBgAHAQsABwEGABkBBgAZAQYAGQEGAAYBDQAGAQYABgENAAYBBgAGAQ0ABgEGAAYBDQAGAQYABgENAAYBBgAGAQ0ABgEGAAYBDQAGAQUAGwEEABsBBAAbAQQABQERAAUBBAAFAREABQEEAAUBEQAFAQQABQERAAUBBAAFAREABQEEAAUBEQAFAQQABQERAAUBAwAdAQIAHQECAB0BAgAGAREABgECAAYBEQAGAQIABgERAAYBAgAGAREABgECAAYBEQAGAQIABgERAAYBAgAGAREABgECAB0BAgAdAQIAHQECAAUBEwAFAQIABQETAAUBAgAFARMABQECAAUBEwAFAQIABQETAAUBAgAFARMABQECAAUBEwAFAQIAHQECAB0BAgAdAQIABAEVAAQBAgAEARUABAECAAQBFQAEAQIABAEVAAQBAgAEARUABAECAAQBFQAEAQIABAEVAAQBAQBiARUACgEVAAoBFQAKARUACgEVAAoBFQAKARUAZwEVAAoBFQAKARUACgEVAAoBFQAKARUACgEVAGYBFwAIARcACAEXAAgBFwAIARcACAEXAAgBFwBlARcACAEXAAgBFwAIARcACAEXAAgBFwAIARcAZQEXAAgBFwAIARcACAEXAAgBFwAIARcACAEXAGUBFwAIARcACAEXAAgBFwAIARcACAEXAAgBFwBlARcACAEXAAgBFwAIARcACAEXAAgBFwAIARcAZgEVAAoBFQAKARUACgEVAAoBFQAKARUACgEVAGcBFQAKARUACgEVAAoBFQAKARUACgEVAAoBFQAFAQEAHQECAB0BAgAdAQIABAEVAAQBAgAEARUABAECAAQBFQAEAQIABAEVAAQBAgAEARUABAECAAQBFQAEAQIABAEVAAQBAgAdAQIAHQECAB0BAgAFARMABQECAAUBEwAFAQIABQETAAUBAgAFARMABQECAAUBEwAFAQIABQETAAUBAgAFARMABQECAB0BAgAdAQIAHQECAAYBEQAGAQIABgERAAYBAgAGAREABgECAAYBEQAGAQIABgERAAYBAgAGAREABgECAAYBEQAGAQMAGwEEABsBBAAbAQQABQERAAUBBAAFAREABQEEAAUBEQAFAQQABQERAAUBBAAFAREABQEEAAUBEQAFAQQABQERAAUBBQAZAQYAGQEGABkBBgAGAQ0ABgEGAAYBDQAGAQYABgENAAYBBgAGAQ0ABgEGAAYBDQAGAQYABgENAAYBBgAGAQ0ABgEGABkBBgAZAQYAGQEGAAcBCwAHAQYABwELAAcBBgAHAQsABwEGAAcBCwAHAQYABwELAAcBBgAHAQsABwEGAAcBCwAHAQcAFwEIABcBCAAXAQgACQEFAAkBCAAJAQUACQEIAAkBBQAJAQgACQEFAAkBCAAJAQUACQEIAAkBBQAJAQgACQEFAAkBCQAVAQoAFQEKABUBCgAVAQoAFQEKABUBCgAVAQoAFQEKABUBCgAVAQwAEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEOABEBDgARAQ4AEQEPAA8BEAAPARAADwEQAA8BEAAPARAADwEQAA8BEAAPARAADwEQAA8BEwAJARYACQEWAAkBFgAJARYACQEWAAkBFgAJARYACQEWAAkBFgAJAQsA",
+  "count": 4935,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.2
+   ],
+   [
+    -0.99518,
+    0,
+    0.09802,
+    0.29952
+   ],
+   [
+    -0.09802,
+    0,
+    0.99518,
+    0.29952
+   ],
+   [
+    -0.29028,
+    0,
+    0.95694,
+    0.29952
+   ],
+   [
+    0.09802,
+    0,
+    0.99518,
+    0.29952
+   ],
+   [
+    0.29028,
+    0,
+    0.95694,
+    0.29952
+   ],
+   [
+    0.99518,
+    0,
+    0.09802,
+    0.29952
+   ],
+   [
+    0.95694,
+    0,
+    0.29028,
+    0.29952
+   ],
+   [
+    0.99518,
+    0,
+    -0.09802,
+    0.29952
+   ],
+   [
+    0.95694,
+    0,
+    -0.29028,
+    0.29952
+   ],
+   [
+    0.09802,
+    0,
+    -0.99518,
+    0.29952
+   ],
+   [
+    -0.09802,
+    0,
+    -0.99518,
+    0.29952
+   ],
+   [
+    -0.29028,
+    0,
+    -0.95694,
+    0.29952
+   ],
+   [
+    -0.99518,
+    0,
+    -0.09802,
+    0.29952
+   ],
+   [
+    -0.95694,
+    0,
+    -0.29028,
+    0.29952
+   ],
+   [
+    -0.88192,
+    0,
+    0.4714,
+    0.29952
+   ],
+   [
+    -0.95694,
+    0,
+    0.29028,
+    0.29952
+   ],
+   [
+    -0.4714,
+    0,
+    0.88192,
+    0.29952
+   ],
+   [
+    0.4714,
+    0,
+    0.88192,
+    0.29952
+   ],
+   [
+    0.63439,
+    0,
+    0.77301,
+    0.29952
+   ],
+   [
+    0.77301,
+    0,
+    0.63439,
+    0.29952
+   ],
+   [
+    0.88192,
+    0,
+    0.4714,
+    0.29952
+   ],
+   [
+    0.63439,
+    0,
+    -0.77301,
+    0.29952
+   ],
+   [
+    0.4714,
+    0,
+    -0.88192,
+    0.29952
+   ],
+   [
+    0.88192,
+    0,
+    -0.4714,
+    0.29952
+   ],
+   [
+    0.77301,
+    0,
+    -0.63439,
+    0.29952
+   ],
+   [
+    0.29028,
+    0,
+    -0.95694,
+    0.29952
+   ],
+   [
+    -0.4714,
+    0,
+    -0.88192,
+    0.29952
+   ],
+   [
+    -0.63439,
+    0,
+    -0.77301,
+    0.29952
+   ],
+   [
+    -0.77301,
+    0,
+    -0.63439,
+    0.29952
+   ],
+   [
+    -0.88192,
+    0,
+    -0.4714,
+    0.29952
+   ],
+   [
+    -0.63439,
+    0,
+    0.77301,
+    0.29952
+   ],
+   [
+    -0.77301,
+    0,
+    0.63439,
+    0.29952
+   ]
+  ],
+  "tris": 320
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-22T22:17:34.961Z",
+ "kind": "thing",
+ "motion": {
+  "parts": [
+   {
+    "name": "Bowl",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-bowl",
+   "name": "Bowl",
+   "shape": "box",
+   "center": [
+    0,
+    0.1,
+    0
+   ],
+   "size": [
+    0.602,
+    0.2,
+    0.602
+   ],
+   "multiplier": 1,
+   "hp": 40,
+   "effect": "break",
+   "linkedPart": "Bowl"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-bowl",
+   "name": "Bowl",
+   "regions": [
+    0
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
