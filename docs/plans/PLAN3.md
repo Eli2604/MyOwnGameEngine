@@ -9778,8 +9778,21 @@ face and his small things are 📦 library objects, one copy: an edit in Objects
   (59.2). faceGallery (portraits to the far crowd): GPU 288 ms against 279 in headless Chrome (its frame is the
   hair's and faces' and was not changed here), calls up to 214 (195: the first run caught the figures still swapping).
 
-**Left**: weapons, shields, armour layers, cloaks, the great helm, the military helmet, the gas mask, tools, the belt
-and pouches are still kitGear's procedural pieces (their library objects exist: the same `wearObject` path next); the
+**Done next** (`wornGear`, part 2): the **shields** (kit/shields/*: their face painted with his device or colour, the
+rim his kit's metal, at the hand; `SHIELD_OBJECTS`), the **armour layers** (ai/agentKit.js `KIT_OBJECTS.armour`:
+kit/armour/gambeson, -mail with its coif, -lamellar, -breastplate, -plate-arms, -plate-legs), the **great helm**
+(kit/headgear/great-helm at the head), the **gas mask** (kit/headgear/gas-mask at the face, the soldier's `setMask`
+too: kitGear.js `pointObject`), the **belt, harness and chalk bag** (kit/garments/belt, kit/tools/harness,
+-chalk-bag) are library objects worn by `wearObject`, one copy. The armour is **fitted**: an entry worn `at: 'body'`
+whose pieces are named `"<label> @<bone>"` (bind space; `@headFrame` the head's frame) and `" (small)"` for the
+close rungs only (`wornPiece`); the kit dresses it at wear time (`armourDress`: the mail's rings, the quilt, the
+lamellae, the plates his metal), the coif off under a helm, the gambeson's thickness kept. Their files baked from the
+old code, so he looks as before: test/kitWornObjects.test.js compares every piece's bounds and triangles with the
+old code's (test/kitWornGolden.json: 54 pieces, equal), an edit of the breastplate in Objects re-dresses the wearer,
+and a real figure's pieces are skinned to his bones and shared. **Left**: cloaks, mantles, surcoats, tabards and
+hoods (pattern cloth, `clothPiece`: FEAT-204's garment fit could take library cloaks), the military helmet (the
+soldier's sculpt), the balaclava, carnival and ritual masks, riding, climbing and sandal footwear, the scabbard, the
+crutch, the banner's cloth and the crossbow's string are still code; the aspis's iron rim boss is the file's; the
 looks' jewellery (operator/rig.js `jewelMeshes`) still apart from the worn rings and necklace; worn objects are rigid on
 one bone (a necklace does not drape, a hat is not fitted to the hair); the cap's tint by the over-garment's colour and
 the nasal helm's metal colour are the objects' own colours now; the crowd's far look (render/crowdFigures.js `kitLook`)
@@ -10978,10 +10991,14 @@ body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-
   (`fireSim.agents`) keeps the three, worn again after a reload. Screenshots: ropes-work/shots/hd-hd*-objects-pirate,
   -objects-jacket-garment, -soldier-before, -soldier-after, -soldier-after-upper, -soldier-after-back, -soldier-limp,
   -soldier-reloaded.
-**Left**: the fit's body is the average man's (`bodyDistance`), not the wearer's sculpted shape; a garment is cloth
-skinned to his bones, not simulated close up (LiveCloth is ready for it); his own clothes are cut by height bands (a
+**Done next** (`garmentTransfer`, part 2): the fit is made on **his sculpted shape** (his flesh's muscle and fat
+layers, `growOf`, and his proportions by his skeleton) and made again when it changes (`garmentFrame` → 'refit',
+kitLadder dresses him again; not mid-stroke); the fit's **loose cloth is simulated close up** (operator/garmentWear.js
+`stepGarments`: a LiveCloth per part at the close rung within the quality's cloth tier, `clothLod`, skinned past it).
+Tested: test/garmentTransfer.test.js (the jacket's front over his belly 0.170 → 0.217 m on an obese body; the live
+cloth shown at rung 0 and finite, hidden at rung 2). **Left**: his own clothes are cut by height bands (a
 garment much lower on one side cuts by its whole range); the pack is his kit's sculpted pack, not a library object
-(its drop, pick-up, the dive's stowage and the antenna hang on it); the headset off takes his sculpted stubble with it
+(its drop, pick-up, the dive's stowage and the antenna hang on it; it is sculpted with his body's atlas and shader); the headset off takes his sculpted stubble with it
 (the bare head is shaven; a looks beard stays); a figure from a picture is read as standing straight (a sitting or turned one
 is not); a rigid garment other than headwear and eyewear (a breastplate) has no point of its own yet.
 

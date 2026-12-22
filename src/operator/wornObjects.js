@@ -48,8 +48,22 @@ export function setWornLoader(fn) {
 }
 const loadModel = (id, level) => (loader ? loader(id, level) : import('../render/importedModels.js').then((M) => M.loadImportedModel(id, level)));
 
-/** A region's look as one of render/materials.js's shared materials (its file's: no async look). */
+/**
+ * A region's look as one of render/materials.js's shared materials (its file's: no async look). A look baked from a
+ * builder's material (objects/bakedObjects.js: its render/materials.js kind and options, `draw`) is that material again,
+ * the same shared one (the armour, the shields and the gas mask drawn as kitGear drew them, FEAT-198).
+ */
 function regionMaterial(r) {
+  if (r.look?.draw && r.look.kind) {
+    try {
+      const o = { ...r.look.draw };
+      if (o.side != null) o.side = +o.side;
+      for (const k of ['map', 'bumpMap', 'emissiveMap']) if (o[k] === 'own') delete o[k];
+      return mat(r.look.kind, o);
+    } catch {
+      /* (a kind this build has not: its normalized look below) */
+    }
+  }
   const L = regionLook(r);
   const o = { color: L.color, rough: L.rough };
   if (L.metal != null) o.metal = L.metal;
@@ -74,7 +88,7 @@ function glbParts(M) {
     if (uv) sub.setAttribute('uv', uv);
     sub.setIndex(new THREE.BufferAttribute(r.index, 1));
     if (!nrm) sub.computeVertexNormals();
-    parts.push({ geometry: sub, material: regionMaterial(r), name: r.name, glass: r.material === 'glass' });
+    parts.push({ geometry: sub, material: regionMaterial(r), name: r.name, kind: r.look?.kind ?? regionLook(r).kind, glass: r.material === 'glass' });
   }
   return parts;
 }
@@ -151,7 +165,11 @@ function fetchLib(id, level) {
       if (LOADING.get(key) !== rev) return;
       LOADING.delete(key);
       if (!root) return;
-      LIB.set(key, { rev, parts: modelParts(root) });
+      const parts = modelParts(root);
+      // (each part's look kind, by its region's name: what the kit dresses in its own metal or cloth, kitGear.js)
+      const byName = new Map((getEntry(id)?.parts ?? []).map((p) => [String(p.name).replace(/^object \/ /, ''), p]));
+      for (const p of parts) p.kind ??= byName.has(p.name) ? regionLook(byName.get(p.name)).kind : null;
+      LIB.set(key, { rev, parts });
       for (const f of READY) f(id);
     })
     .catch(() => {

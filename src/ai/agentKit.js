@@ -224,13 +224,22 @@ export const ACCESSORIES = {
 /**
  * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
  * in public/library/objects its source, FEAT-200: objects/kit/index.js): by table and key,
- * { object (its id), at (the attach point, rig/attachPoints.js), small (drawn close up only: the ladder) }.
- * What is not listed is still drawn from code (operator/kitGear.js).
+ * { object (its id), at (the attach point, rig/attachPoints.js; 'body': fitted, each piece on the bone its name says,
+ * operator/kitGear.js wornPiece), small (drawn close up only: the ladder) }. The shields are kitGear's SHIELD_OBJECTS,
+ * the hand weapons its WEAPON_OBJECTS, the tools and wands their kit/tools and kit/weapons files; what is not listed
+ * anywhere is still drawn from code (operator/kitGear.js: the cloth over him cut by a pattern, the balaclava, the
+ * carnival and ritual masks, the riding and climbing footwear, the scabbard, the crutch).
  */
 export const KIT_OBJECTS = {
-  head: { hat: { object: 'kit/headgear/hat', at: 'head' }, cap: { object: 'kit/headgear/cap', at: 'head' }, nasal: { object: 'kit/headgear/nasal-helm', at: 'head' } },
+  head: { hat: { object: 'kit/headgear/hat', at: 'head' }, cap: { object: 'kit/headgear/cap', at: 'head' }, nasal: { object: 'kit/headgear/nasal-helm', at: 'head' }, greatHelm: { object: 'kit/headgear/great-helm', at: 'head' } },
+  armour: {
+    gambeson: { object: 'kit/armour/gambeson', at: 'body' }, mail: { object: 'kit/armour/mail', at: 'body' }, lamellar: { object: 'kit/armour/lamellar', at: 'body' },
+    breastplate: { object: 'kit/armour/breastplate', at: 'body' }, plateArms: { object: 'kit/armour/plate-arms', at: 'body' }, plateLegs: { object: 'kit/armour/plate-legs', at: 'body' },
+  },
+  mask: { gasMask: { object: 'kit/headgear/gas-mask', at: 'face' } },
   face: { glasses: { object: 'kit/headgear/glasses', at: 'eyes', small: true }, sunglasses: { object: 'kit/headgear/sunglasses', at: 'eyes', small: true }, reading: { object: 'kit/headgear/reading-glasses', at: 'eyes', small: true } },
   acc: {
+    belt: { object: 'kit/garments/belt', at: 'body' }, harness: { object: 'kit/tools/harness', at: 'body' }, chalkBag: { object: 'kit/tools/chalk-bag', at: 'body' },
     watch: { object: 'kit/jewellery/watch', at: 'wristL', small: true }, ringL: { object: 'kit/jewellery/ring', at: 'fingerL', small: true }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR', small: true },
     necklace: { object: 'kit/jewellery/necklace', at: 'neck', small: true }, earrings: { object: 'kit/jewellery/earrings', at: 'ears', small: true },
   },

@@ -75,7 +75,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
-import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame } from './kitGear.js';
+import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
@@ -7870,38 +7870,13 @@ export class OperatorFigure {
     }
   }
   /**
-   * His gas mask on (sim/gas.js m.maskOn): a rubber facepiece over his eyes, nose and mouth, two
-   * lenses, a filter canister on the left cheek, the head harness; made the first time it is worn
-   * (a few meshes in the head's frame, none on a man who never wears one).
+   * His gas mask on (sim/gas.js m.maskOn): the 📦 library's kit/headgear/gas-mask (FEAT-198: its rubber facepiece over
+   * his eyes, nose and mouth, two lenses, a filter canister on the left cheek, the head harness, once made here) at his
+   * face's attach point; made the first time it is worn (none on a man who never wears one), filled when its file is
+   * read (operator/kitGear.js pointObject).
    */
   setMask(on) {
-    if (on && !this.gasMask && this.headFrame) {
-      const rubber = mat('rubber', { color: '#1d1f21', rough: 0.75 });
-      const lens = mat('glass', { color: '#2a3a40', rough: 0.08, opacity: 0.85 });
-      const can = mat('paint', { color: '#3d4236', rough: 0.5, wear: 0.2 });
-      const g = new THREE.Group();
-      const face = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), rubber);
-      face.scale.set(0.95, 1.15, 0.62);
-      face.position.set(0, -0.025, 0.118);
-      g.add(face);
-      for (const x of [0.034, -0.034]) {
-        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 14), lens);
-        l.rotation.x = Math.PI / 2;
-        l.position.set(x, 0.018, 0.168);
-        g.add(l);
-      }
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14), can);
-      c.rotation.set(Math.PI / 2, 0, -0.5);
-      c.position.set(-0.05, -0.075, 0.17);
-      g.add(c);
-      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 6, 24), rubber);
-      strap.rotation.x = Math.PI / 2 - 0.35;
-      strap.position.set(0, 0.0, 0.01);
-      strap.scale.set(1, 1.2, 1);
-      g.add(strap);
-      this.headFrame.add(g);
-      this.gasMask = g;
-    }
+    if (on && !this.gasMask && this.headFrame) this.gasMask = pointObject(this, 'kit/headgear/gas-mask', 'face');
     if (this.gasMask) this.gasMask.visible = !!on;
   }
   /** Gear the squad wears: thermal monocular down, weapon light on, a rope coil on the pack (rope: undefined leaves it as it is). */

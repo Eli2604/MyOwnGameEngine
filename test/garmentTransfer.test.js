@@ -27,6 +27,7 @@ import { attachTraces } from '../src/operator/traceFig.js';
 import { fullKit } from '../src/ai/loadout.js';
 import { normalizeGear, normalizeGarments, MAX_GARMENTS, KIT_ITEMS, kitItemOf, setKitItem } from '../src/ai/agentKit.js';
 import { normalizeAgent } from '../src/ai/agents.js';
+import { layersPreset } from '../src/sim/bodyLayers.js';
 import { studioPlans } from '../src/editor/assistantStudio.js';
 
 /** A region of a design mesh as its own { pos, idx } (the piece's faces, compacted). */
@@ -464,4 +465,62 @@ test('his own clothes cut where a garment covers them: his skinned meshes only, 
   const src = fs.readFileSync(new URL('../src/operator/shader.js', import.meta.url), 'utf8');
   assert.match(src, /#ifdef USE_SKINNING\\nvSk=1\.;/, 'the skinned flag from the vertex shader');
   assert.match(src, /void coverCut\(\)\{if\(vSk<\.5\)return;/, 'a mesh on a bone (its own frame) not cut');
+});
+
+test('FEAT-204: the garments fitted to his sculpted shape (fitted again when it changes) and their loose cloth simulated close up', async () => {
+  const { store, out } = await savedPirate();
+  registerEntries(Object.values(out));
+  clearGarmentFits();
+  setWornLoader(async (id, level) => {
+    const e = await store.get(id);
+    return toObject(level ? (await loadLodMesh(store, e, level - 1)).mesh ?? (await loadLodMesh(store, e, level - 1)) : (await loadDesign(store, id)).mesh);
+  });
+  try {
+    const jacket = Object.values(out).find((e) => e.garment?.kind === 'top');
+    assert.ok(jacket, 'the jacket saved as a top');
+    const gear = { garments: [{ object: jacket.id, name: jacket.name }] };
+    const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
+    fig.setLoadout(fullKit(undefined, { primary: 'none', gear }));
+    for (let i = 0; i < 100 && !fig.kitGear?.garments?.[0]?.near?.length; i++) await new Promise((r) => setTimeout(r, 10));
+    const K1 = fig.kitGear;
+    assert.equal(K1.garments.length, 1);
+    // the jacket's front over his belly (bind pose): how far ahead of him it stands, on average
+    const belly = (K) => {
+      let z = 0, n = 0;
+      for (const m of K.garments[0].near) {
+        const p = m.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.1 && p.getZ(i) > 0 && p.getY(i) > 1.0 && p.getY(i) < 1.15) (z += p.getZ(i)), n++;
+      }
+      return z / n;
+    };
+    const z1 = belly(K1);
+    // his flesh comes in (an obese man's: his belly's fat): the jacket fitted again over it, not over the average man
+    fig.flesh = { key: 'obese', B: { layers: layersPreset('obese') } };
+    fig.rung = 2;
+    kitLadder(fig);
+    const K2 = fig.kitGear;
+    assert.notEqual(K2, K1, 'dressed again on his shape');
+    for (let i = 0; i < 100 && !K2.garments?.[0]?.near?.length; i++) await new Promise((r) => setTimeout(r, 10));
+    const z2 = belly(K2);
+    assert.ok(z2 > z1 + 0.025, `over his belly: ${z1.toFixed(3)} → ${z2.toFixed(3)} m ahead`);
+    // the same shape again: not fitted again
+    kitLadder(fig);
+    assert.equal(fig.kitGear, K2, 'kept while his shape stands');
+    // close up: its loose skirts a live cloth (drawn by its own mesh), skinned again far off
+    const live = K2.garments[0].live;
+    assert.ok(live.length > 0, 'the coat has loose cloth');
+    fig.rung = 0;
+    kitLadder(fig);
+    await new Promise((r) => setTimeout(r, 20));
+    kitLadder(fig);
+    assert.ok(K2.liveCloth > 0 && live.some((it) => it.liveMesh?.visible && !it.mesh.visible), 'simulated close up');
+    const P = live[0].liveMesh.geometry.attributes.position.array;
+    assert.ok(P.every(Number.isFinite), 'its points finite');
+    fig.rung = 2;
+    kitLadder(fig);
+    assert.ok(live.every((it) => !it.liveMesh?.visible), 'skinned past the close rung');
+  } finally {
+    setWornLoader(null);
+    for (const e of Object.values(out)) unregisterEntry(e.id);
+  }
 });

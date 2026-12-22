@@ -161,8 +161,12 @@ item and into a group.
   to his body and sculpted head, merged and skinned one mesh per material, shared by figures alike, the ladder and
   kitCover kept; (c) clear, sun and reading glasses, a watch, rings, a necklace, earrings as objects and kit choices,
   the soldier's sunglasses an object, not his sculpt; (d) any object worn at a point, dropped onto a man in the Rig;
-  (e) weight and head protection from the object's parts. Left: weapons, shields, armour, cloaks, the great and
-  military helmets, the gas mask, tools, belt and pouches still procedural; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
+  (e) weight and head protection from the object's parts; (f) the shields, the armour layers (gambeson, mail and its
+  coif, lamellar, breastplate, plate arms and legs: fitted pieces, each named by its bone), the great helm, the gas
+  mask, the belt, harness and chalk bag worn as library objects, one copy, drawn as before (their bounds against the
+  old code's: test/kitWornObjects.test.js); weapons, tools and pouches were files already. Left: cloaks, mantles,
+  surcoats, tabards and hoods (pattern cloth draped on him), the military helmet (his sculpt), the balaclava and
+  masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
   operator/kitGear.js from primitives in code, while the same things are library objects (kit/headgear/hat, -boots,
   -gloves, -gas-mask, -belt, -pouch, -shirt, -trousers, -cloak, -breastplate, -military-helmet, -rifle, -pistol…)
@@ -265,7 +269,7 @@ item and into a group.
   capsule). The same for the vehicles' and boats' cores where their shapes are code (physics/carCore.js,
   heliCore.js, boatCore.js): their bodies from the object's pieces and rig file (with FEAT-200).
 
-- **FEAT-204** · in progress (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; his own boots, legs and uniform cut where covered; his glasses, pack, headset and scarf on and off (Rig toggles, the assistant's kitItem; the headset and scarf by his head and body drawn bare); left: the fit to his sculpted shape, the cloth simulated close up, the pack as a library object) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
+- **FEAT-204** · in progress (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; his own boots, legs and uniform cut where covered; his glasses, pack, headset and scarf on and off (Rig toggles, the assistant's kitItem; the headset and scarf by his head and body drawn bare); fitted to his sculpted shape (his muscle and fat, his proportions; fitted again when it changes) and its loose cloth simulated close up (LiveCloth at the close rung, skinned past it); left: the pack as a library object) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
   (FEAT-181), such as the pirate made from a picture, has his hat, jacket, trousers and boots as pieces. A piece can
   already be saved as its own object (objects/library.js promotePiece), and FEAT-198 lets a figure wear any object
   at an attach point, but rigid on one bone: a jacket taken from the pirate would not fit the soldier, bend with his

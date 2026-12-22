@@ -4,7 +4,8 @@
  "tags": [
   "garment",
   "armour",
-  "lamellar"
+  "lamellar",
+  "worn:body"
  ],
  "source": "designed",
  "created": 1767225600000,
@@ -12,17 +13,12 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 151040
+   "size": 11016
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 74516
-  },
-  {
-   "name": "lod2.glb",
-   "type": "model/gltf-binary",
-   "size": 32992
+   "size": 7412
   }
  ],
  "main": "object.glb",
@@ -35,7 +31,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -43,12 +39,21 @@
  },
  "parts": [
   {
-   "name": "object / Lamellar plate",
-   "color": "#6b5a3a",
+   "name": "object / Tassets @hips",
+   "color": "#ffffff",
    "material": "steel",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.35
+    }
+   },
    "phys": {
     "role": "armour",
     "body": "rigid",
@@ -61,105 +66,461 @@
    }
   },
   {
-   "name": "object / Torso lining",
-   "color": "#8a7a52",
-   "material": "fabric",
+   "name": "object / Lamellar @chest",
+   "color": "#ffffff",
+   "material": "steel",
    "tags": [
-    "physics:cloth"
+    "physics:rigid"
    ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.35
+    }
+   },
    "phys": {
-    "role": "body",
-    "body": "cloth",
+    "role": "armour",
+    "body": "rigid",
     "wind": "none",
-    "stiffness": 0.6,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shoulder plates R @upperArmR",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.35
+    }
+   },
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shoulder plates L @upperArmL",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#a9adb2",
+    "draw": {
+     "color": "#a9adb2",
+     "rough": 0.35
+    }
+   },
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
  "kg": 8,
  "shape": {
   "min": [
-   -0.24500000476837158,
-   0,
-   -0.17599999904632568
+   -0.26750001311302185,
+   0.7100000381469727,
+   -0.16599999368190765
   ],
   "max": [
-   0.24500000476837158,
-   0.5800000429153442,
-   0.17599999904632568
+   0.26750001311302185,
+   1.4800000190734863,
+   0.1665000021457672
   ],
   "size": [
-   0.49000000953674316,
-   0.5800000131130219,
-   0.35199999809265137
+   0.5350000262260437,
+   0.7699999809265137,
+   0.33249999582767487
   ],
   "cell": 0.02,
   "origin": [
-   -0.25,
-   -0.00999997854232787,
-   -0.18
+   -0.27,
+   0.7050000286102295,
+   -0.16974999576807023
   ],
   "n": [
-   25,
-   30,
-   18
+   27,
+   39,
+   17
   ],
-  "cells": "7gUBOwAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCpQEADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAqABABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQKdAQATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCmwEAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVApkBABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwKYAQAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCmAEAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXApgBABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwKYAQAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCmAEAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXAgIAFwICABcCAgAXApkBABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQIEABUCBAAVAgQAFQKbAQATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCBgATAgYAEwIGABMCnQEAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAggAEQIIABECCAARAqABAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQIMAA0CDAANAgwADQKlAQAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCEgAHAhIABwISAAcCbQDuBQE=",
-  "count": 8508,
+  "cells": "CAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwFIAAcCFAAHAhQABwIUAAcCFAAHAhUABQIWAAUCFgAFAhYABQIWAAUCFgAFAhYABQIWAAUCFgAFAhcAAwIYAAMCGAADAhgAAwIYAAMCGAADAhkAAQIaAAECGgABAsUDAAMCBQADAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwIQAAsCEAALAhAACwK+AwACAgsAAgIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAg0ADQIOAA0CCwACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAT8AAgINAAICCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgkAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE+AAICDwACAggAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAgQAAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAQAEwIJABECCgARAgkAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE+AAECEQABAggAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAgQAAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAQAEwIIABMCCAATAggAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAECEwABAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAMAFQIGABUCBwATAggAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAECEwABAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAMAFQIGABUCBgAVAgcAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAECEwABAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAMAFQIGABUCBgAVAgcAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAECEwABAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAMAFQIGABUCBgAVAgcAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAECEwABAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAIDAQAVAgEAAgQCAwEAFQIBAAIEAgMBABUCAQACBAMAFQIGABUCBgAVAgcAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE9AAICEQACAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgYAFQIGABUCBgAVAgMAAgMBABUCAQACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAQAEwIIABMCCAATAggAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE+AAECEQABAggAEwIIABMCCAATAggAEwIIABMCCAATAggAEwIIABMCCAATAgQAAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAIDAgATAgIAAgQCAwIAEwICAAIEAgMCABMCAgACBAQAEwIIABMCCAATAggAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgEIAAIBDwACAQgAAgEPAAIBCAACAQ8AAgE+AAICDwACAggAEwIIABMCCAASAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQIKABECCgARAgoAEQK6AwADAgsAAwIKABECCgARAgoAEQIKABECCgARAgsAEAILAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CDAAPAgwADwIMAA8CvQMAAwIHAAMCDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg4ADQIOAA0CDgANAg8ACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBEAALARAACwEQAAsBRwAJAhIACQISAAkCEgAJAhIACQISAAkCEgAJAhIACQISAAkCEgAJAhIACQISAAkCEgAJAhIACQISAAkCEgAJAhIACQITAAcCFAAHAhQABwIUAAcCFAAHAhQABwIKAA==",
+  "count": 7576,
   "hull": [
    [
     0,
-    1,
-    0,
-    0.58
-   ],
-   [
-    0,
     -1,
     0,
-    0
+    -0.71
    ],
    [
+    0.69331,
+    0.72064,
     0,
-    0,
-    1,
-    0.176
+    1.20157
    ],
    [
+    0.41319,
     0,
-    0,
-    -1,
-    0.176
+    0.91065,
+    0.19249
    ],
    [
     1,
     0,
     0,
-    0.245
+    0.2675
+   ],
+   [
+    0,
+    1,
+    0,
+    1.48
+   ],
+   [
+    0.98487,
+    -0.1733,
+    0,
+    0.05029
+   ],
+   [
+    0.49725,
+    0,
+    -0.8676,
+    0.19375
+   ],
+   [
+    0.65238,
+    -0.10035,
+    0.75122,
+    0.11869
+   ],
+   [
+    0.01581,
+    0.01545,
+    0.99976,
+    0.18253
+   ],
+   [
+    0.005,
+    0,
+    0.99999,
+    0.1665
+   ],
+   [
+    0,
+    -0.00152,
+    1,
+    0.16492
+   ],
+   [
+    -0.65238,
+    -0.10035,
+    0.75122,
+    0.11869
+   ],
+   [
+    -0.98487,
+    -0.1733,
+    0,
+    0.05029
+   ],
+   [
+    0.30185,
+    0.04954,
+    0.95207,
+    0.23628
+   ],
+   [
+    0.4038,
+    0.42722,
+    0.80897,
+    0.7832
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.166
+   ],
+   [
+    0.654,
+    -0.07163,
+    -0.75309,
+    0.13956
+   ],
+   [
+    -0.35432,
+    0.06859,
+    -0.9326,
+    0.25678
+   ],
+   [
+    -0.49725,
+    0,
+    -0.8676,
+    0.19375
+   ],
+   [
+    -0.41319,
+    0,
+    0.91065,
+    0.19249
+   ],
+   [
+    -0.005,
+    0,
+    0.99999,
+    0.1665
+   ],
+   [
+    -0.01581,
+    0.01545,
+    0.99976,
+    0.18253
+   ],
+   [
+    0.50464,
+    0.76551,
+    0.39916,
+    1.25029
+   ],
+   [
+    0.46327,
+    0.6673,
+    0.58318,
+    1.1173
+   ],
+   [
+    0.55628,
+    0.79405,
+    0.24503,
+    1.29047
+   ],
+   [
+    0.63395,
+    0.76813,
+    0.08992,
+    1.26074
+   ],
+   [
+    0.26749,
+    0.04893,
+    0.96232,
+    0.23395
+   ],
+   [
+    0.08911,
+    0.02977,
+    0.99558,
+    0.20305
+   ],
+   [
+    0.42223,
+    0.32588,
+    -0.84589,
+    0.63164
+   ],
+   [
+    0.35432,
+    0.06859,
+    -0.9326,
+    0.25678
    ],
    [
     -1,
     0,
     0,
-    0.245
+    0.2675
+   ],
+   [
+    -0.654,
+    -0.07163,
+    -0.75309,
+    0.13956
+   ],
+   [
+    -0.26749,
+    0.04893,
+    0.96232,
+    0.23395
+   ],
+   [
+    -0.08911,
+    0.02977,
+    0.99558,
+    0.20305
+   ],
+   [
+    -0.30185,
+    0.04954,
+    0.95207,
+    0.23628
+   ],
+   [
+    0.52729,
+    0.74029,
+    -0.41707,
+    1.21405
+   ],
+   [
+    0.48949,
+    0.61703,
+    -0.61618,
+    1.04408
+   ],
+   [
+    0.57205,
+    0.78056,
+    -0.25198,
+    1.27125
+   ],
+   [
+    0.64024,
+    0.76278,
+    -0.09081,
+    1.25315
+   ],
+   [
+    0,
+    0.03194,
+    -0.99949,
+    0.1969
+   ],
+   [
+    -0.08904,
+    0.04925,
+    -0.99481,
+    0.22182
+   ],
+   [
+    -0.2672,
+    0.06772,
+    -0.96126,
+    0.25198
+   ],
+   [
+    0.08904,
+    0.04925,
+    -0.99481,
+    0.22182
+   ],
+   [
+    0.2672,
+    0.06772,
+    -0.96126,
+    0.25198
+   ],
+   [
+    -0.52729,
+    0.74029,
+    -0.41707,
+    1.21405
+   ],
+   [
+    -0.57205,
+    0.78056,
+    -0.25198,
+    1.27125
+   ],
+   [
+    -0.48949,
+    0.61703,
+    -0.61618,
+    1.04408
+   ],
+   [
+    -0.42223,
+    0.32588,
+    -0.84589,
+    0.63164
+   ],
+   [
+    -0.64024,
+    0.76278,
+    -0.09081,
+    1.25315
+   ],
+   [
+    -0.69331,
+    0.72064,
+    0,
+    1.20157
+   ],
+   [
+    -0.4038,
+    0.42722,
+    0.80897,
+    0.7832
+   ],
+   [
+    -0.63395,
+    0.76813,
+    0.08992,
+    1.26074
+   ],
+   [
+    -0.55628,
+    0.79405,
+    0.24503,
+    1.29047
+   ],
+   [
+    -0.46327,
+    0.6673,
+    0.58318,
+    1.1173
+   ],
+   [
+    -0.50464,
+    0.76551,
+    0.39916,
+    1.25029
    ]
   ],
-  "tris": 4488
+  "tris": 128
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
   "from": "example"
  },
- "rev": 2,
+ "rev": 5,
+ "savedAt": "2026-12-22T22:31:31.877Z",
  "motion": {
-  "model": "rigid",
   "parts": [
    {
-    "name": "Lamellar plate",
+    "name": "Tassets @hips",
     "phys": {
      "role": "armour",
      "body": "rigid",
@@ -172,31 +533,120 @@
     }
    },
    {
-    "name": "Torso lining",
+    "name": "Lamellar @chest",
     "phys": {
-     "role": "body",
-     "body": "cloth",
+     "role": "armour",
+     "body": "rigid",
      "wind": "none",
-     "stiffness": 0.6,
-     "hit": "weak",
-     "bounce": 0,
-     "friction": 0.5,
-     "damping": 0.5
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shoulder plates R @upperArmR",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shoulder plates L @upperArmL",
+    "phys": {
+     "role": "armour",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
     }
    }
   ]
  },
- "hitZones": [],
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-lamellar-chest",
+   "name": "Lamellar @chest",
+   "shape": "box",
+   "center": [
+    0,
+    1.26,
+    0.005
+   ],
+   "size": [
+    0.407,
+    0.44,
+    0.323
+   ],
+   "multiplier": 1,
+   "hp": 200,
+   "effect": "none",
+   "linkedPart": "Lamellar @chest"
+  },
+  {
+   "id": "zone-tassets-hips",
+   "name": "Tassets @hips",
+   "shape": "box",
+   "center": [
+    0,
+    0.84,
+    0
+   ],
+   "size": [
+    0.352,
+    0.26,
+    0.332
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Tassets @hips"
+  },
+  {
+   "id": "zone-shoulder-plates-r-upperarmr",
+   "name": "Shoulder plates R @upperArmR",
+   "shape": "box",
+   "center": [
+    -0.25,
+    1.32,
+    0.01
+   ],
+   "size": [
+    0.05,
+    0.18,
+    0.16
+   ],
+   "multiplier": 1.2,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Shoulder plates R @upperArmR"
+  }
+ ],
  "lod": {
   "thresholds": [
-   80,
-   20
+   25
   ],
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 1794,
-    "vertices": 979,
+    "triangles": 50,
+    "vertices": 87,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -205,26 +655,13 @@
     "locked": false,
     "drop": 0,
     "materials": 0
-   },
-   {
-    "file": "lod2.glb",
-    "triangles": 538,
-    "vertices": 351,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.3
-    },
-    "from": 1,
-    "locked": false,
-    "drop": 0.03,
-    "materials": 3
    }
   ]
  },
  "pieces": [
   {
-   "id": "piece-0",
-   "name": "Lamellar plate",
+   "id": "piece-tassets-hips",
+   "name": "Tassets @hips",
    "regions": [
     0
    ],
@@ -242,24 +679,61 @@
    "tags": []
   },
   {
-   "id": "piece-1",
-   "name": "Torso lining",
+   "id": "piece-lamellar-chest",
+   "name": "Lamellar @chest",
    "regions": [
     1
    ],
-   "material": "fabric",
+   "material": "steel",
    "phys": {
-    "role": "body",
-    "body": "cloth",
+    "role": "armour",
+    "body": "rigid",
     "wind": "none",
-    "stiffness": 0.6,
-    "hit": "weak",
-    "bounce": 0,
-    "friction": 0.5,
-    "damping": 0.5
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shoulder-plates-r-upperarmr",
+   "name": "Shoulder plates R @upperArmR",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shoulder-plates-l-upperarml",
+   "name": "Shoulder plates L @upperArmL",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "armour",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   }
- ],
- "savedAt": "2026-12-17T07:09:53.090Z"
+ ]
 }

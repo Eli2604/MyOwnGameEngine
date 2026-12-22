@@ -3,7 +3,11 @@ import { getEntry } from '../models/modelLibrary.js';
 import { wornParts, wornFarLevel } from './wornObjects.js';
 import { normalizeGarment, garmentTagFor, garmentSlot, slotOfTemplate, GARMENT_KINDS, boxOf } from '../objects/garmentTag.js';
 import { fitGarment, splitFitted, rigidFit, vertexNormals } from '../sim/garmentFit.js';
-import { growOf } from '../sim/clothDrape.js';
+import { growOf, LiveCloth, clothLod, bodyCapsules } from '../sim/clothDrape.js';
+import { CLOTH_MATERIALS } from '../sim/clothPattern.js';
+import { LIVE } from '../render/quality.js';
+import { lod as LOD } from '../render/lod.js';
+import { FUR_WIND } from '../render/furShade.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { drapeGeometry, clothMaterial } from './clothFigure.js';
 
@@ -24,8 +28,16 @@ import { drapeGeometry, clothMaterial } from './clothFigure.js';
  *  - **what it replaces**: his own garments of the same slot (his pattern clothes, fig.cloth's) hidden; a top hides his
  *    plate carrier (the jacket on his shirt, not over the plates); headwear his helmet.
  *
+ *  - **his own shape**: the fit is made on the body he is sculpted as (his muscle and fat: fig.flesh's layers, growOf;
+ *    his proportions by his skeleton's bone maps, as his body is) and made again when that changes (his flesh comes in
+ *    after he is dressed, a preset or a sculpt in the Rig: garmentFrame says 'refit', kitLadder dresses him again).
+ *  - **simulated close up**: its loose cloth (a coat's skirts, a hem: the fit's `live` vertices) a LiveCloth at the
+ *    close rung, as his own garments are (operator/clothFigure.js ClothRig: the quality's cloth tier, his capsules,
+ *    the wind at him), skinned past it (the ladder: render/people.js rungAllows, sim/clothDrape.js clothLod).
+ *
  *   wearGarment(fig, K, put, item, { wears, points, pointMatrix }) → true when it is on him (false: its parts not read yet)
- *   garmentFrame(fig)    each frame (kitLadder): the weather on its cloth, what it covers kept hidden
+ *   garmentFrame(fig)    each frame (kitLadder): the weather on its cloth, what it covers kept hidden, its loose cloth
+ *                        stepped close up; → 'refit' when his shape is not the one it was fitted on
  *   garmentOf(id)        the object's garment tag (its entry's; else proposed from its name)
  *   GARMENT_STATS        fits made, their time, vertices
  */
@@ -212,12 +224,14 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   // cloth: fitted to his body, skinned to his bones, one mesh a part
   const body = fig.lod?.[0]?.[0];
   if (!fig.skel || !body?.parent) return false;
-  const made = { id, kind: garment.kind, fit: 'cloth', near: [], far: [], mats: [] };
+  const made = { id, kind: garment.kind, fit: 'cloth', near: [], far: [], mats: [], live: [] };
+  // (the shape it is fitted on: his flesh as it is now; garmentFrame refits when it changes)
+  K.garmentShape = shapeOf(fig);
   for (const [set, tag, level] of WF?.parts?.length ? [[W, 'near', 0], [WF, 'far', far]] : [[W, null, 0]]) {
     const fits = fitFor(fig, id, garment, set, level);
     made.stats ??= fits.stats;
     if (tag !== 'far') coverOf(K, garment, fits);
-    fits.forEach(({ geo }, k) => {
+    fits.forEach(({ geo, D }, k) => {
       const pm = set.parts[k].material;
       let mat;
       if (hardPart(pm)) mat = pm;
@@ -237,6 +251,8 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
       K.parts.push(m);
       K.silhouette.push(m);
       if (tag === 'near') (K.near.push(m), made.near.push(m));
+      // (its loose cloth simulated close up: the near level's, or the only one)
+      if (tag !== 'far' && D?.live?.some((x) => x > 0)) made.live.push({ D, mesh: m, mat, cloth: garment.cloth, near: tag === 'near', sim: null, liveMesh: null, skinned: null });
       if (tag === 'far') (K.far.push(m), made.far.push(m), (m.castShadow = false));
     });
   }
@@ -285,6 +301,12 @@ const KIND_WX = { top: [2, 3, 4, 5, 6, 7, 8, 9], shirt: [2, 3, 4, 5, 6, 7, 8, 9]
 export function garmentFrame(fig) {
   const K = fig.kitGear;
   if (!K?.garments?.length) return;
+  // (his shape not the one the cloth was fitted on: dressed again by the caller; not mid-stroke in the Rig's sculpt)
+  if (K.garmentShape !== undefined && fig.flesh?.key !== 'live' && fig.flesh !== K.garmentFlesh) {
+    K.garmentFlesh = fig.flesh;
+    if (shapeOf(fig) !== K.garmentShape) return 'refit';
+  }
+  stepGarments(fig, K);
   if (K.garmentTop && fig.parts?.carrier?.visible) {
     K.carrierWas ??= true;
     fig.parts.carrier.visible = false;
@@ -318,8 +340,119 @@ export function garmentFrame(fig) {
   }
 }
 
+/** The shape a fit is made on: his flesh's layers' key ('avg': the average man's). */
+const shapeOf = (fig) => {
+  const L = fig.flesh?.B?.layers ?? null;
+  return L ? layersKey(L) : 'avg';
+};
+const _m4 = new THREE.Matrix4(), _v3 = new THREE.Vector3(), _inv4 = new THREE.Matrix4(), _hp = new THREE.Vector3();
+/** How far the view is from him (m, as the ladder measures: his own cloth rig's, else the view's camera). */
+function viewDistance(fig) {
+  if (fig.cloth?.distance) return fig.cloth.distance();
+  const b = fig.bones?.chest;
+  if (!b || !LOD.cam) return 0;
+  b.getWorldPosition(_hp);
+  const d = Math.hypot(_hp.x - LOD.cam[0], _hp.y - LOD.cam[1], _hp.z - LOD.cam[2]);
+  return LOD.equivalentDistance ? LOD.equivalentDistance(d) : d;
+}
+/**
+ * The worn garments' loose cloth each frame: simulated at the close rung within the quality's reach (the cloth tier,
+ * capped by his rung), skinned past it. Its skinned place on the CPU (his bones' matrices), the LiveCloth stepped
+ * against his limbs' capsules (his flesh's) in the wind at him, drawn by a plain mesh in its place.
+ */
+function stepGarments(fig, K) {
+  const items = K.garments.flatMap((g) => g.live ?? []);
+  if (!items.length || !fig.skel) return;
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const dt = K.liveAt ? Math.min(0.05, (now - K.liveAt) / 1000) : 0;
+  K.liveAt = now;
+  const L = (fig.rung ?? 0) === 0 ? clothLod(Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), viewDistance(fig), LIVE.clothNear ?? 4) : { mode: 'baked' };
+  const live = L.mode === 'live';
+  K.liveCloth = 0;
+  for (const it of items) {
+    if (!live || !it.mesh.parent) {
+      if (it.liveMesh?.visible) (it.liveMesh.visible = false), (it.mesh.visible = !it.near || (fig.rung ?? 0) <= 1);
+      continue;
+    }
+    if (dt > 0) stepLive(fig, it, dt, L), K.liveCloth++;
+  }
+}
+/** One garment part's live cloth for this frame (operator/clothFigure.js ClothRig.stepLive's way). */
+function stepLive(fig, it, dt, L) {
+  const D = it.D;
+  it.sim ??= new LiveCloth(D);
+  if (!it.liveMesh) {
+    const src = it.mesh.geometry, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
+    for (const k of ['aCl', 'aSeam', 'aWxR', 'aBind', 'uv']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
+    g.setIndex(src.index);
+    const m = new THREE.Mesh(g, it.mat);
+    m.name = 'garment:live';
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    m.userData.cloth = it.mesh.userData.cloth;
+    m.matrixAutoUpdate = false;
+    it.mesh.parent.add(m);
+    it.liveMesh = m;
+    it.skinned = new Float32Array(D.n * 3);
+  }
+  fig.skel.update();
+  const bm = fig.skel.boneMatrices;
+  const S = it.skinned, P = D.pos, si = it.mesh.geometry.attributes.skinIndex.array, sw = D.sw;
+  for (let i = 0; i < D.n; i++) {
+    let x = 0, y = 0, z = 0;
+    const px = P[i * 3], py = P[i * 3 + 1], pz = P[i * 3 + 2];
+    for (let k = 0; k < 4; k++) {
+      const w = sw[i * 4 + k];
+      if (w <= 0) continue;
+      const o = si[i * 4 + k] * 16;
+      x += w * (bm[o] * px + bm[o + 4] * py + bm[o + 8] * pz + bm[o + 12]);
+      y += w * (bm[o + 1] * px + bm[o + 5] * py + bm[o + 9] * pz + bm[o + 13]);
+      z += w * (bm[o + 2] * px + bm[o + 6] * py + bm[o + 10] * pz + bm[o + 14]);
+    }
+    S[i * 3] = x;
+    S[i * 3 + 1] = y;
+    S[i * 3 + 2] = z;
+  }
+  // his limbs' capsules where they are now (his flesh's radii)
+  const K = fig.kitGear;
+  if (K.capsFlesh !== fig.flesh || !K.caps) {
+    K.capsFlesh = fig.flesh;
+    K.caps = bodyCapsules(fig.flesh?.B?.layers ?? null).map((c) => ({ ...c, bi: fig.skel.bones.findIndex((b) => b.name === c.bone), A: c.a, B: c.b, a: [0, 0, 0], b: [0, 0, 0] }));
+  }
+  for (const c of K.caps) {
+    if (c.bi < 0) continue;
+    _m4.fromArray(bm, c.bi * 16);
+    _v3.fromArray(c.A).applyMatrix4(_m4).toArray(c.a);
+    _v3.fromArray(c.B).applyMatrix4(_m4).toArray(c.b);
+  }
+  const Wd = fig.windLocal ?? FUR_WIND.value;
+  const pos = it.sim.step(dt, S, K.caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.cloth] ?? CLOTH_MATERIALS.wool ?? CLOTH_MATERIALS.cotton });
+  const m = it.liveMesh;
+  _inv4.copy(m.parent.matrixWorld).invert();
+  const pa = m.geometry.attributes.position, e = _inv4.elements;
+  for (let i = 0; i < D.n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    pa.array[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12];
+    pa.array[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13];
+    pa.array[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+  }
+  pa.needsUpdate = true;
+  m.geometry.computeVertexNormals();
+  m.matrix.identity();
+  m.updateMatrixWorld(true);
+  m.visible = true;
+  it.mesh.visible = false;
+}
+
 /** What wearGarment hid, shown again (removeKitGear). */
 export function unwearGarments(fig, K) {
+  for (const g of K.garments ?? [])
+    for (const it of g.live ?? []) {
+      it.liveMesh?.parent?.remove(it.liveMesh);
+      it.liveMesh?.geometry.dispose();
+    }
   if (K.carrierWas && fig.parts?.carrier && fig.armour) fig.parts.carrier.visible = true;
   if (K.helmetWasG && fig.parts?.helmet) fig.parts.helmet.visible = true;
   for (const g of K.garments ?? []) for (const m of g.mats ?? []) m.dispose();
