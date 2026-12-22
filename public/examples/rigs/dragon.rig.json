@@ -570,7 +570,37 @@
           }
         }
       },
+      "flight": {
+        "note": "FEAT-179/201: how it flies in the Rig’s physics (rig/rigBench.js through sim/flightEnv.js): its mass (kg at k = 1, × k³), the area the wind takes (m² × k²) and its drag, the most lift its wings give (× its weight: more gravity or thinner air than that and it sinks), the wind it still holds its line against (m/s; over it it is blown off), how hard it turns back to its line (m/s²), how high its chest stands (m × k) and its feet’s friction. Its lift is the clip `flight` (a wingbeat, its phase its own flapPhase: phase 0 the wings up, the downstroke the lift).",
+        "clip": "flight",
+        "mass": 3000,
+        "area": 24,
+        "cd": 1,
+        "liftMax": 1.4,
+        "holdsWind": 20,
+        "authority": 2,
+        "stand": 0.5,
+        "mu": 0.8
+      },
       "contacts": {
+        "wingL": {
+          "zone": "wingL",
+          "shape": "patch",
+          "size": [4.6,2.5],
+          "area": 11.5,
+          "scale": "k",
+          "material": "scales",
+          "note": "The left wing’s membrane: what its lift is on (FEAT-179/201)"
+        },
+        "wingR": {
+          "zone": "wingR",
+          "shape": "patch",
+          "size": [4.6,2.5],
+          "area": 11.5,
+          "scale": "k",
+          "material": "scales",
+          "note": "The right wing’s membrane"
+        },
         "chest": {
           "bone": "chest",
           "shape": "box",
@@ -653,6 +683,41 @@
         }
       },
       "forces": {
+        "flight": {
+          "length": 1,
+          "loop": true,
+          "note": "A wingbeat (its time the beat’s phase, 0..1): the lift of each wing, N at k = 1 (its weight 29.4 kN: the beat’s mean holds it); the downstroke 1.9 × its weight, the upstroke a quarter. Scaled by the Rig’s physics to the weight it holds (sim/flightEnv.js).",
+          "tracks": [
+            {
+              "contact": "wingL",
+              "kind": "lift",
+              "dir": [0,1,0],
+              "keys": [
+                [0,8829],
+                [0.15,23544],
+                [0.3,27959],
+                [0.5,14715],
+                [0.7,3679],
+                [0.85,4415],
+                [1,8829]
+              ]
+            },
+            {
+              "contact": "wingR",
+              "kind": "lift",
+              "dir": [0,1,0],
+              "keys": [
+                [0,8829],
+                [0.15,23544],
+                [0.3,27959],
+                [0.5,14715],
+                [0.7,3679],
+                [0.85,4415],
+                [1,8829]
+              ]
+            }
+          ]
+        },
         "charge": {
           "length": 9,
           "note": "Its body driven into a wall at its run: ½ m v² of its 3000 kg (× k³), 55% into what it meets (the rest its flesh and bone take)",

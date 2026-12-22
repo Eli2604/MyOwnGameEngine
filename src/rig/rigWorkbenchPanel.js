@@ -1268,7 +1268,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', { class: 'wbSmall' }, 'a hit (Hit it) pushes it too')));
         B.append(this.ragdollBlock());
         const st = o.envState?.();
-        if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}.`));
+        if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}${st.flight ? ` · in flight: ${st.flight}` : ''}.`));
       }
       if (sec === 'skeleton' || sec === 'physics' || sec === 'hitZones') {
         // (the species groom preset of FEAT-180 sits under physics & environment: the animal's own coat)

@@ -2043,6 +2043,27 @@ into the structure and the face it presses with, landed through `rigRam` (the dr
 test/fixtures/vehicleForcesGolden.json (recorded by test/vehicleForcesGolden.mjs) holds what the hand-coded rams did in
 four scenes; test/vehicleForces.test.js compares.
 
+**The flyers' lift** (FEAT-179/201, PLAN3 GP): a `lift` track (keys t:N, its `dir` up) on a wing's or a rotor's
+contact, in a clip played by the flyer's own beat's phase (its time 0..1 one wingbeat or one turn of the rotor), and
+a `flight` block beside the tables saying how it flies: `mass` (kg at k = 1, × k³; the helicopter's its own load's),
+`area` (m² the wind takes, × k²) and `cd`, `liftMax` (the most lift, × its weight), `holdsWind` (m/s of wind it
+still holds its line against) or `authority` (m/s², how hard its flight turns it back), `stand` (m, × k: its point's
+height standing) and `mu` (its feet's or skids' friction). dragon.rig.json (each wing 11.5 m², a wingbeat 0.6 → 1.9 →
+0.25 × its half-weight), phoenix.rig.json (its wings, the same beat), heli.rig.json (`heli`: the rotor's disc, 4
+blades a 3 % ripple). sim/flightEnv.js plays them (pure):
+
+| Call | Does |
+|---|---|
+| `flightSpec(rig, { k, mass })` | the `flight` block and its clip made ready (the beat's mean lift; `kq` = ½ ρ Cd A / m; its authority) |
+| `liftShare(F, phase, beat)` | its lift now over the beat's mean (1 gliding) |
+| `flightAir(env)` | the air of a Rig environment: `rho` (space 0), `lift` (in the air its lift share, the environment's buoyancy) |
+| `stepFlightEnv(F, S, E, dt)` | one step of the environment's drift on it: its lift against the gravity (the most `liftMax` × ρ × lift × its power: more and it sinks, the beat's pulse bobs it), the wind (½ ρ Cd A \|u − v\| (u − v), with its gusts), the steady force, a tow, the drag; its flight answering within its authority; on the ground its friction; the stage's edge (`home`, `leash`) → `S.dp`, `S.out` { state: holds, blown, sinks, down, floats, stands, slides; need, most, lift } |
+| `sampleLift(F, phase, scale)`, `flightText(out)` | the clip's samples (View › Forces' arrows), the readout |
+
+The Rig's bench moves the dragon, the phoenix and the helicopter by it in their own simulations (rig/flyerEnv.js:
+their point, ground, beat's phase and power; `move(dp)`; their own code flies on from there): their world behaviour
+is not touched. test/flightEnv.test.js.
+
 **The terminal's hoists** (PLAN3 GZ): cranes.rig.json's `stsCrane` has the clips `hoistEmpty` (2.2 m/s) and
 `hoistLoaded` (1.2 m/s), the `straddleCarrier` `hoist` (0.45 m/s): a motor track on the hoist joint each (its drum's
 arm 0.5 m, keyed rad/s, maxTorque 368 kN·m: 65 t under the spreader; 221 kN·m: 40 t), the spreader's mass the machine's

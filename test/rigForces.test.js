@@ -31,7 +31,7 @@ const RIG = {
 
 test('the format: contacts with a shape and an area, force tracks keyed over time; checked with the reason', () => {
   assert.deepEqual(CONTACT_SHAPES, ['box', 'sphere', 'disc', 'capsule', 'patch']);
-  assert.deepEqual(FORCE_KINDS, ['push', 'pull', 'grip', 'strike', 'ram', 'motor']);
+  assert.deepEqual(FORCE_KINDS, ['push', 'pull', 'grip', 'strike', 'ram', 'motor', 'lift']);
   assert.ok(near(shapeArea('box', [0.1, 0.2, 1]), 0.02));
   assert.ok(near(shapeArea('sphere', [0.1]), Math.PI * 0.01));
   assert.ok(near(shapeArea('capsule', [0.1, 2]), 0.4));

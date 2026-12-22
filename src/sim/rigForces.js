@@ -20,6 +20,8 @@ import { resolveImpact } from './ballistics.js';
  *       min, minVoxels }       the least patch it presses on a structure ([w, h, d] m, or in voxels): the ram's face
  *   forces: { <clip id>: { length (s), loop, tracks: [
  *       { contact, kind: 'push' | 'pull' | 'grip', dir: [x, y, z] (the rig's frame), keys: [[t, N], …], from, to },
+ *       { contact, kind: 'lift', dir, keys: [[t, N], …] }  (a wing's or a rotor's lift on the air: a clip played by its
+ *         beat's phase, the rig's `flight` block saying how it flies: sim/flightEnv.js, FEAT-179)
  *       { contact, kind: 'push', by: <joint> }  (a part a motor of the clip swings: its torque at the part's lever)
  *       { contact, kind: 'strike', keys: [[t, m/s]] (the moment it lands and its speed), contact time },
  *       { contact, kind: 'ram', share, mass (kg × k³: the body behind it at the rig's own speed) },
@@ -47,7 +49,7 @@ import { resolveImpact } from './ballistics.js';
  */
 
 export const CONTACT_SHAPES = ['box', 'sphere', 'disc', 'capsule', 'patch'];
-export const FORCE_KINDS = ['push', 'pull', 'grip', 'strike', 'ram', 'motor'];
+export const FORCE_KINDS = ['push', 'pull', 'grip', 'strike', 'ram', 'motor', 'lift'];
 export const G = 9.81;
 
 /** The crushing strength of a stuff (Pa: the pressure over which a contact breaks into it), by ballistic class. */
