@@ -20,29 +20,22 @@
  * browser, whose vertices may come in another order or split along their normals, take the same weights.
  * Pure: no three.js, no DOM.
  */
+import { bonePlaces } from './rigSkeleton.js';
+
 export const PAINT_MODES = ['add', 'subtract', 'smooth', 'normalize'];
 export const PAINT_FALLOFFS = ['smooth', 'linear', 'constant'];
 const MIN_W = 1 / 255;
 
 /* ---------------------------------------------------------------- the bones as segments */
 /**
- * A skeleton's bones as segments in the object's frame: from its pivot (frame 'parent': in its parent's frame, added
- * up the parents; else the object's) to its tip (its own `tip`, from its pivot), else the middle of its children's
- * pivots, else its pivot (a point).
+ * A skeleton's bones as segments in the object's frame: from its pivot (in its parent's frame: added up the
+ * parents, rig/rigSkeleton.js bonePlaces) to its tip (its own `tip`, from its pivot), else the middle of its
+ * children's pivots, else its pivot (a point).
  */
 export function boneSegments(skeleton) {
   const bones = skeleton?.bones ?? [];
-  const by = new Map(bones.map((b) => [b.name, b]));
-  const head = new Map();
-  const at = (b, depth = 0) => {
-    if (head.has(b.name)) return head.get(b.name);
-    const p = b.pivot ?? [0, 0, 0];
-    const par = skeleton?.frame === 'parent' && b.parent && by.has(b.parent) && depth < 64 ? at(by.get(b.parent), depth + 1) : [0, 0, 0];
-    const h = [par[0] + p[0], par[1] + p[1], par[2] + p[2]];
-    head.set(b.name, h);
-    return h;
-  };
-  for (const b of bones) at(b);
+  const P = bonePlaces(skeleton);
+  const head = new Map(bones.map((b) => [b.name, P[b.name]]));
   return bones.map((b) => {
     const a = head.get(b.name);
     let tip = null;

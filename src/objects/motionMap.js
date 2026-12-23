@@ -35,6 +35,7 @@
  * maps a part with that body to that net even when its role does not say so (softNetOf below).
  */
 import { normalizeRig, rigBoneList } from './rigFit.js';
+import { parentFrameOf } from '../rig/rigSkeleton.js';
 import { normalizeWind, leafColour } from './wind.js';
 import { normalizePhys, normalizeKind, partWindOf, roleOfName, movesByParts, OBJECT_KINDS } from './partPhysics.js';
 
@@ -983,7 +984,8 @@ export function mappedInRig(E, { rigFile = false } = {}) {
  * The skeleton a mapped object shows when its rig file gives none: from its shape (its entry's `shape` min/max, or
  * `bounds`). A plant: a root at its base, a trunk of four bones up its axis to its crown (its wind's leafFrom share
  * of its height, else 0.55), a crown bone carrying its leaves; anything else: a root and a top bone that sways.
- * → { bones: [{ name, parent, pivot, axis, parts? }], ik: [] , made: true }.
+ * → { bones: [{ name, parent, pivot (in its parent's frame, as every skeleton's: rig/rigSkeleton.js), axis, parts? }],
+ * ik: [] (a target: a point of the object), made: true }.
  */
 export function mappedSkeleton(E, bounds = null) {
   const b = bounds ?? E?.shape ?? { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] };
@@ -991,6 +993,12 @@ export function mappedSkeleton(E, bounds = null) {
   const cx = (min[0] + max[0]) / 2, cz = (min[2] + max[2]) / 2, H = Math.max(1e-3, max[1] - min[1]);
   const R = (v) => Math.round(v * 1000) / 1000 + 0;
   const M = normalizeMotion(E);
+  // (placed in the object's frame, kept in the parent frame)
+  const made = (s) => {
+    const P = parentFrameOf(s);
+    P.bones = P.bones.map((B) => ({ ...B, pivot: B.pivot.map(R) }));
+    return P;
+  };
   const bones = [{ name: 'body', parent: null, pivot: [R(cx), R(min[1]), R(cz)], axis: 'y' }];
   if (M?.model === 'plant') {
     const crown = Math.min(0.9, Math.max(0.2, M.wind?.leafFrom ?? 0.55));
@@ -998,10 +1006,10 @@ export function mappedSkeleton(E, bounds = null) {
     const leaves = (M.parts ?? []).filter((p) => p.phys?.wind === 'flutter').map((p) => p.name);
     for (let k = 0; k < 4; k++) bones.push({ name: `trunk_${k}`, parent: k ? `trunk_${k - 1}` : 'body', pivot: [R(cx), R(min[1] + (H * crown * k) / 4), R(cz)], axis: 'z', ...(k === 0 ? { parts: trunk.length ? trunk : ['Trunk'] } : {}) });
     bones.push({ name: 'crown', parent: 'trunk_3', pivot: [R(cx), R(min[1] + H * crown), R(cz)], axis: 'x', parts: leaves.length ? leaves : ['Leaves'] });
-    return { bones, ik: [{ id: 'ik-trunk', label: 'Trunk (tip)', chain: ['trunk_0', 'trunk_1', 'trunk_2'], end: 'trunk_3', target: [R(cx), R(min[1] + H * crown), R(cz)] }], made: true };
+    return made({ bones, ik: [{ id: 'ik-trunk', label: 'Trunk (tip)', chain: ['trunk_0', 'trunk_1', 'trunk_2'], end: 'trunk_3', target: [R(cx), R(min[1] + H * crown), R(cz)] }], made: true });
   }
   bones.push({ name: 'top', parent: 'body', pivot: [R(cx), R(min[1] + H * 0.5), R(cz)], axis: 'z', parts: (M?.parts ?? []).map((p) => p.name) });
-  return { bones, ik: [], made: true };
+  return made({ bones, ik: [], made: true });
 }
 
 /**

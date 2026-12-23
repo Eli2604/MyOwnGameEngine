@@ -23,7 +23,7 @@ const { loadDesign, saveDesign } = await import('../src/objects/library.js');
 const { piecesOf } = await import('../src/objects/pieces.js');
 const { useOfPart, roleOfName, PART_USE_KEYS } = await import('../src/objects/partPhysics.js');
 const RP = await import('../src/objects/rigPrep.js');
-const { updateBone, addBone, setIK, removeBone, skeletonFromJoints, normalizeSkeleton } = await import('../src/rig/rigSkeleton.js');
+const { updateBone, addBone, setIK, removeBone, skeletonFromJoints, normalizeSkeleton, bonePlaces } = await import('../src/rig/rigSkeleton.js');
 const { readRigFile, rigFileText, keptRigFile, rigFile, rigsOfObject, withRigEdits, compileJoints, jointsPose, forgetRigFile, BUILTIN_RIG_FILES } = await import('../src/rig/rigFiles.js');
 const { normalizeGroup, memberList, groupVehicles, placeMembers, loadGroups, GROUP_KINDS } = await import('../src/ai/groups.js');
 const { mountObjectsPanel } = await import('../src/objects/panel.js');
@@ -210,7 +210,10 @@ test('FEAT-181 acceptance: the tank from the movie, its turret and gun on pivots
   const hand = BUILTIN_RIG_FILES.tank.rigs.tank.joints;
   assert.equal(gun.axis, hand.gun.axis, 'the gun elevates about the same axis as the hand-made rig’s');
   assert.equal(hand.gun.parent, 'turret');
-  assert.ok(gun.pivot[1] > turret.pivot[1], 'its trunnions above the turret ring');
+  // (its pivot in its parent's frame, WP-C: from the turret's, as the hand-made rig's joints are)
+  assert.ok(gun.pivot[1] > 0, 'its trunnions above the turret ring');
+  assert.ok(bonePlaces(S).gun[1] > bonePlaces(S).turret[1], 'in the object too');
+  assert.deepEqual(T.rig.joints.gun.pivot, gun.pivot, 'its joints the skeleton’s, in the same frame');
   assert.ok(T.prep.parts.find((p) => p.name === 'Tracks').use === 'rigid' && T.prep.parts.find((p) => p.name === 'Armour').bone === 'body');
   assert.equal(T.rig.joints.gun.parent, 'turret');
   assert.ok(T.rig.animations.some((a) => a.clip === 'traverse') && T.rig.animations.some((a) => a.clip === 'elevate'));

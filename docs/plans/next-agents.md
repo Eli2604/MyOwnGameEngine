@@ -81,10 +81,10 @@ Both describe the same skeleton, but a reader must know which one a file uses. T
 `jointsFromSkeleton` doesn't convert between the two, so a skeleton in the object frame read as joints comes out wrong.
 
 **Decided: make it uniform.**
-- [ ] Use one convention everywhere: the **parent frame** (what three.js bones and the joint lists already use).
-- [ ] Convert every skeleton in the rig files (`public/examples/rigs/*.rig.json`, the palm, the bat, the rigPrep
+- [x] Use one convention everywhere: the **parent frame** (what three.js bones and the joint lists already use).
+- [x] Convert every skeleton in the rig files (`public/examples/rigs/*.rig.json`, the palm, the bat, the rigPrep
   output) to the parent frame once, with a script that checks the world positions before and after are the same.
-- [ ] rigPrep writes the parent frame from now on. Drop the `frame` field and its two code paths; a loader may still
+- [x] rigPrep writes the parent frame from now on. Drop the `frame` field and its two code paths; a loader may still
   accept an old object-frame file and convert it on load (with a test).
 
 ### WP-D · Worn gear as library objects (FEAT-198, FEAT-204)  · P1 · L

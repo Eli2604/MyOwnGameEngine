@@ -29,19 +29,23 @@ const bar = () => {
   for (let i = 0; i <= 20; i++) for (const z of [-0.05, 0, 0.05]) pos.push(i * 0.1, 0, z);
   return new Float32Array(pos);
 };
+// (a bone's pivot in its parent's frame: WP-C, every skeleton; an old one in the object's frame converted when read)
 const two = (frame) =>
-  normalizeSkeleton(frame === 'parent'
+  normalizeSkeleton(frame === 'object'
     ? { frame, bones: [{ name: 'a', pivot: [0, 0, 0], axis: 'z' }, { name: 'b', parent: 'a', pivot: [1, 0, 0], axis: 'z', tip: [1, 0, 0] }] }
     : { bones: [{ name: 'a', pivot: [0, 0, 0], axis: 'z' }, { name: 'b', parent: 'a', pivot: [1, 0, 0], axis: 'z', tip: [1, 0, 0] }] });
 
-test('bones as segments in either frame; weights by nearness add up to 1, a bone’s middle its own', () => {
+test('bones as segments (pivots in their parents’ frames; an old object-frame one converted); weights by nearness add up to 1, a bone’s middle its own', () => {
   for (const fr of ['parent', 'object']) {
     const S = boneSegments(two(fr));
     assert.deepEqual(S.map((s) => [s.name, s.a, s.b]), [['a', [0, 0, 0], [1, 0, 0]], ['b', [1, 0, 0], [2, 0, 0]]], fr);
+    assert.ok(!('frame' in two(fr)), 'no frame field kept');
   }
   // (in the parent's frame a child's pivot adds up)
-  const P = boneSegments(normalizeSkeleton({ frame: 'parent', bones: [{ name: 'r', pivot: [0, 1, 0] }, { name: 'c', parent: 'r', pivot: [0, 1, 0] }] }));
+  const P = boneSegments(normalizeSkeleton({ bones: [{ name: 'r', pivot: [0, 1, 0] }, { name: 'c', parent: 'r', pivot: [0, 1, 0] }] }));
   assert.deepEqual(P[1].a, [0, 2, 0]);
+  // (an old skeleton that says it is in the object's frame, handed in as it is: read the same)
+  assert.deepEqual(boneSegments({ frame: 'object', bones: [{ name: 'r', pivot: [0, 1, 0] }, { name: 'c', parent: 'r', pivot: [0, 2, 0] }] })[1].a, [0, 2, 0]);
   const pos = bar();
   const skin = autoWeights(pos, boneSegments(two()));
   assert.equal(sums(skin), 1);

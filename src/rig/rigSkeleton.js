@@ -8,10 +8,14 @@
  *
  *   skeleton: { bones: [{ name, label, parent, pivot: [x, y, z], axis: 'x'|'y'|'z', type: 'hinge'|'slide',
  *                         min, max, drive, parts: [], tip: [x, y, z] (where it ends, in its frame: optional) }],
- *               ik: [{ id, label, chain: [bone, … root first], end: bone, target: [x, y, z] | null }],
- *               frame: 'parent' | 'object' }   (where its pivots are: each in its parent's frame, as a rig file's joints
- *                                                 are; or each in the object's own, as objects/rigPrep.js makes them;
- *                                                 none said: the object's)
+ *               ik: [{ id, label, chain: [bone, … root first], end: bone, target: [x, y, z] | null }] }
+ *
+ * One frame everywhere (FEAT-175, WP-C): each bone's pivot is in its PARENT's frame (from its parent's pivot; a root's
+ * from the object's origin), as a rig file's joints and three.js bones are. Its tip is from its own pivot; an IK
+ * target is a point of the object (the object's frame). Where a bone is in the object: bonePlaces(s). An old skeleton
+ * written in the object's frame (`frame: 'object'`, rig files before version 2: rig/rigFiles.js upgradeRigFile) is
+ * converted when read (normalizeSkeleton); a skeleton made in the object's frame (objects/rigPrep.js, a library
+ * entry's pivots) is turned into the parent frame by parentFrameOf.
  *
  * Every edit returns a new skeleton (the one given is left as it was). Pure: no three.js, no DOM.
  */
@@ -45,6 +49,8 @@ export function normalizeBone(b = {}, k = 0) {
 }
 /** A skeleton kept whole: names unique, parents that exist (else the root), no loops, IK chains of its bones. */
 export function normalizeSkeleton(s = {}) {
+  // (an old skeleton in the object's frame: its pivots made its parents'-frame ones first)
+  if (s?.frame === 'object') s = parentFrameOf(s);
   const seen = new Set();
   const bones = (Array.isArray(s?.bones) ? s.bones : []).map(normalizeBone).map((b) => {
     let n = b.name, i = 2;
@@ -76,7 +82,53 @@ export function normalizeSkeleton(s = {}) {
     ids.add(id);
     ik.push({ id, label: String(c.label ?? id).slice(0, 60), chain, end, target: Array.isArray(c.target) ? vec(c.target) : null });
   }
-  return s?.frame === 'parent' || s?.frame === 'object' ? { bones, ik, frame: s.frame } : { bones, ik };
+  return { bones, ik };
+}
+
+/* ---------------------------------------------------------------- the frames */
+/**
+ * Where each bone is in the object (its pivot added up its parents'): { name: [x, y, z] }. Read from the bones as
+ * they are (a parent missing: from the origin; a loop: cut).
+ */
+export function bonePlaces(s) {
+  if (s?.frame === 'object') s = parentFrameOf(s);
+  const bones = Array.isArray(s?.bones) ? s.bones : [];
+  const by = new Map(bones.map((b) => [b.name, b]));
+  const out = {};
+  const at = (b, depth = 0) => {
+    if (out[b.name]) return out[b.name];
+    const p = vec(b.pivot ?? b.at);
+    const P = b.parent && b.parent !== b.name && by.has(b.parent) && depth < 64 ? at(by.get(b.parent), depth + 1) : [0, 0, 0];
+    return (out[b.name] = [P[0] + p[0], P[1] + p[1], P[2] + p[2]]);
+  };
+  for (const b of bones) at(b);
+  return out;
+}
+/**
+ * The skeleton seen in the object's frame: each bone's pivot where it is in the object (bonePlaces). A working view
+ * for what measures in the object (a mesh's points, a skin, a line's ends), not for saving: it says so (`frame:
+ * 'object'`), so a reader handed it (normalizeSkeleton, bonePlaces) still reads it right.
+ */
+export function objectFrameView(s) {
+  const P = bonePlaces(s);
+  return { ...s, bones: (s?.bones ?? []).map((b) => ({ ...b, pivot: P[b.name].slice() })), frame: 'object' };
+}
+/**
+ * A skeleton whose pivots are in the object's frame (an old file's `frame: 'object'`, what objects/rigPrep.js and a
+ * library entry's pivots measure) → the same skeleton in the parent frame (each pivot from its parent's). Its
+ * other fields kept, its `frame` field dropped; its tips and IK targets as they were (they are not from a parent).
+ */
+export function parentFrameOf(s) {
+  const bones = Array.isArray(s?.bones) ? s.bones : [];
+  const by = new Map(bones.map((b) => [b.name, b]));
+  const out = { ...(s ?? {}) };
+  delete out.frame;
+  out.bones = bones.map((b) => {
+    const p = vec(b.pivot ?? b.at);
+    const q = b.parent && b.parent !== b.name && by.has(b.parent) ? vec(by.get(b.parent).pivot ?? by.get(b.parent).at) : [0, 0, 0];
+    return { ...b, pivot: [p[0] - q[0], p[1] - q[1], p[2] - q[2]] };
+  });
+  return out;
 }
 
 /** A bone added (a name made unique; its parent one of the bones or none). */
@@ -136,13 +188,16 @@ export function removeIK(s, id) {
 /* ---------------------------------------------------------------- to and from what the drivers read */
 /** A rig file's joints ({ id: { label, parent, pivot, axis, type, min, max, drive, … } }) as a skeleton. */
 export function skeletonFromJoints(joints = {}) {
-  return normalizeSkeleton({ bones: Object.entries(joints ?? {}).map(([name, J]) => ({ ...J, name })), frame: 'parent' });
+  return normalizeSkeleton({ bones: Object.entries(joints ?? {}).map(([name, J]) => ({ ...J, name })) });
 }
-/** A 📦 library entry's pivots rig ({ kind: 'pivots', body, pivots: [{ name, parent, at, axis, min, max, joint, parts }] }) as a skeleton. */
+/**
+ * A 📦 library entry's pivots rig ({ kind: 'pivots', body, pivots: [{ name, parent, at, axis, min, max, joint, parts }] })
+ * as a skeleton: its pivots' places (`at`, in the object's frame) each made its parent's-frame pivot.
+ */
 export function skeletonFromPivots(rig) {
   if (!rig?.pivots?.length) return normalizeSkeleton({});
   const names = new Set(rig.pivots.map((p) => p.name));
-  return normalizeSkeleton({ bones: rig.pivots.map((p) => ({ ...p, pivot: p.at, parent: names.has(p.parent) ? p.parent : null })) });
+  return normalizeSkeleton(parentFrameOf({ bones: rig.pivots.map((p) => ({ ...p, pivot: p.at, parent: names.has(p.parent) ? p.parent : null })) }));
 }
 /**
  * The skeleton back as joints, over the joints it came from (their own values kept: a motion, a rate, a
