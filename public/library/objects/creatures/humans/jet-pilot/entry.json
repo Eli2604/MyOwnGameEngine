@@ -1,0 +1,2888 @@
+{
+ "id": "creatures/humans/jet-pilot",
+ "name": "Jet pilot",
+ "tags": [
+  "pilot",
+  "jet",
+  "flight suit",
+  "parachute",
+  "ejection seat",
+  "figure"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 90152
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.24
+ },
+ "parts": [
+  {
+   "name": "object / Torso",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Harness",
+   "color": "#23262a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Vest",
+   "color": "#e6c21a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Helmet",
+   "color": "#e8e6de",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Visor",
+   "color": "#302010",
+   "material": "glass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Upper arm L",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Forearm L",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Upper arm R",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Forearm R",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Thigh L",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shin L",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Boot L",
+   "color": "#23262a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Thigh R",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shin R",
+   "color": "#5d6b4a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Boot R",
+   "color": "#23262a",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Seat",
+   "color": "#23262a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Seat pack",
+   "color": "#3a3f1c",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Canopy",
+   "color": "#f07a1e",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 85,
+ "shape": {
+  "min": [
+   -3.0632941722869873,
+   0,
+   -3.032114267349243
+  ],
+  "max": [
+   3.0632941722869873,
+   7.615000247955322,
+   3.032114267349243
+  ],
+  "size": [
+   6.126588344573975,
+   7.615000307559967,
+   6.064228534698486
+  ],
+  "cell": 0.24,
+  "origin": [
+   -3.12,
+   -0.032499876022338725,
+   -3.12
+  ],
+  "n": [
+   26,
+   32,
+   26
+  ],
+  "cells": "3wQACBISAAgSnAYAAhIIAAISDgAMEg8AChISAAUS6AUAAhIMAAISCgAQEgsADhINAAwSEQAGEswFAAESEAABEggAEhIJABASCwAOEg0ADBIRAAYSsQUAARISAAESBgAUEgcAEhIJABASCwAOEg0ACxISAAYSlgUAAhISAAISBAAWEgUAFBIHABISCQAQEgsADhIOAAoSkwUAAhIUAAISAwAWEgQAFhIFABQSBwASEgkAEBIMAAwSEAAIEvoEAAESFgABEgIAGBIDABYSBQAUEgYAFBIHABISCgAOEg4AChL5BAABEhYAARICABgSAgAYEgMAFhIFABQSBwASEgkAEBIMAAwSEQAGEuAEAAESGAAbEgEAGBIDABYSBQAUEgYAExIJABASCwAOEg8ACBLfBAABEhgAGxIBABgSAwAXEgMAFhIFABQSBwASEgoADhIOAAoSYQABEAIHARAWAAEQAgcXAAEQAgYXAAEQAgYXAAIQkwMAARIYABsSAQAYEgIAGBIDABYSBQAUEgcAEhIKAA4SDgAKEhQAAgsYAAILGAACChcAARACAQEQFgABEAIBFwABEAIBFwABEAIBFwABEAIEFwABEQIE+AIAARIYABsSAQAYEgIAGBIDABYSBQAUEgcAEhIKAA4SDgAKEhQAAg4YAAIOGAACDRcAARACAQEQFgABEAIBFwABEAIBFwABEAIBAQMWAAEQAgQXAAERAgT4AgABEhgAGxIBABgSAgAYEgMAFhIFABQSBwASEgoADhIOAAoSYQABEAIJARAWAAEQAgkXAAEQAggXAAEQAggXAAIQkwMAARIYABsSAQAYEgIAGBIDABYSBQAUEgcAEhIKAA4SDgAKEt4EAAESGAAbEgEAGBICABcSBAAWEgUAFBIHABISCgAOEg4AChLeBAABEhgAGxIBABgSAwAWEgUAFBIHABMSCAAQEgsADhIPAAgS4AQAARIWAAESAgAYEgIAGBIDABYSBQAUEgcAEhIJABASDAAMEhEABhLhBAABEhYAARICABgSAwAWEgUAFBIGABQSBwASEgoADhIOAAoS+QQAAhIUAAISAwAWEgQAFhIFABQSBwASEgkAEBIMAAwSEAAIEvsEAAISEgACEgQAFhIFABQSBwASEgkAEBILAA4SDgAKEpUFAAESEgABEgYAFBIHABISCQAQEgsADhIOAAsSEQAGEpgFAAESEAABEggAEhIJABASCwAOEg0ADBIRAAYSswUAAhIMAAISCgAQEgsADhINAAwSEQAGEs8FAAISCAACEg4ADBIPAAoSEwAFEusFAAgSEgAIEr8BAA==",
+  "count": 2849,
+  "hull": [
+   [
+    0,
+    -0.45185,
+    0.89209,
+    0.13381
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.45185,
+    -0.89209,
+    0.13381
+   ],
+   [
+    -0.80957,
+    -0.45597,
+    -0.36972,
+    0.10403
+   ],
+   [
+    -0.80957,
+    -0.45597,
+    0.36972,
+    0.10403
+   ],
+   [
+    -0.25152,
+    -0.4505,
+    0.85661,
+    0.14358
+   ],
+   [
+    0.25212,
+    -0.44625,
+    0.85866,
+    0.17418
+   ],
+   [
+    0.81583,
+    -0.44228,
+    -0.37258,
+    0.20273
+   ],
+   [
+    0.25212,
+    -0.44625,
+    -0.85866,
+    0.17418
+   ],
+   [
+    -0.25152,
+    -0.4505,
+    -0.85661,
+    0.14358
+   ],
+   [
+    -0.13387,
+    0.8799,
+    0.45591,
+    7.09267
+   ],
+   [
+    -0.86166,
+    0.49213,
+    -0.12389,
+    5.43982
+   ],
+   [
+    -0.87866,
+    -0.46043,
+    -0.12633,
+    0.07167
+   ],
+   [
+    -0.88438,
+    -0.46677,
+    0,
+    0.05306
+   ],
+   [
+    -0.87866,
+    -0.46043,
+    0.12633,
+    0.07167
+   ],
+   [
+    -0.24526,
+    0.49213,
+    0.83526,
+    5.43982
+   ],
+   [
+    0,
+    0.49213,
+    0.87052,
+    5.43982
+   ],
+   [
+    0,
+    0.60855,
+    0.79352,
+    5.93497
+   ],
+   [
+    -0.42901,
+    0.60855,
+    0.66755,
+    5.93497
+   ],
+   [
+    -0.05941,
+    0.97751,
+    0.20234,
+    7.51033
+   ],
+   [
+    -0.09765,
+    0.93802,
+    0.33255,
+    7.34125
+   ],
+   [
+    -0.18738,
+    0.93802,
+    0.29157,
+    7.34125
+   ],
+   [
+    -0.25689,
+    0.8799,
+    0.39973,
+    7.09267
+   ],
+   [
+    0,
+    0.8799,
+    0.47515,
+    7.09267
+   ],
+   [
+    0,
+    0.93802,
+    0.34659,
+    7.34125
+   ],
+   [
+    0.37887,
+    0.71338,
+    0.58953,
+    6.38163
+   ],
+   [
+    0.44891,
+    0.80447,
+    0.38898,
+    6.77037
+   ],
+   [
+    0.4848,
+    -0.44261,
+    0.75437,
+    0.20042
+   ],
+   [
+    0.6782,
+    -0.44124,
+    0.58766,
+    0.21023
+   ],
+   [
+    0.47064,
+    0.49213,
+    0.73233,
+    5.43982
+   ],
+   [
+    0.42901,
+    0.60855,
+    0.66755,
+    5.93497
+   ],
+   [
+    0.6782,
+    -0.44124,
+    -0.58766,
+    0.21023
+   ],
+   [
+    0.4848,
+    -0.44261,
+    -0.75437,
+    0.20042
+   ],
+   [
+    0.58794,
+    0.80447,
+    -0.08453,
+    6.77037
+   ],
+   [
+    0.69364,
+    0.71338,
+    -0.09973,
+    6.38163
+   ],
+   [
+    0.63745,
+    0.71338,
+    -0.29111,
+    6.38163
+   ],
+   [
+    0.78544,
+    0.60855,
+    -0.11293,
+    5.93497
+   ],
+   [
+    0.86166,
+    0.49213,
+    -0.12389,
+    5.43982
+   ],
+   [
+    0.89202,
+    -0.452,
+    0,
+    0.16056
+   ],
+   [
+    0.8861,
+    -0.44564,
+    -0.1274,
+    0.17861
+   ],
+   [
+    0.52961,
+    0.71338,
+    0.45891,
+    6.38163
+   ],
+   [
+    0.78544,
+    0.60855,
+    0.11293,
+    5.93497
+   ],
+   [
+    0.24526,
+    0.49213,
+    -0.83526,
+    5.43982
+   ],
+   [
+    0,
+    0.49213,
+    -0.87052,
+    5.43982
+   ],
+   [
+    0,
+    0.60855,
+    -0.79352,
+    5.93497
+   ],
+   [
+    0,
+    0.71338,
+    -0.70078,
+    6.38163
+   ],
+   [
+    0.19743,
+    0.71338,
+    -0.67239,
+    6.38163
+   ],
+   [
+    -0.0535,
+    0.99749,
+    -0.04635,
+    7.5959
+   ],
+   [
+    0,
+    0.97751,
+    -0.21088,
+    7.51033
+   ],
+   [
+    -0.52961,
+    0.71338,
+    0.45891,
+    6.38163
+   ],
+   [
+    -0.37887,
+    0.71338,
+    0.58953,
+    6.38163
+   ],
+   [
+    0,
+    0.71338,
+    0.70078,
+    6.38163
+   ],
+   [
+    -0.16735,
+    0.80447,
+    0.56993,
+    6.77037
+   ],
+   [
+    -0.47064,
+    0.49213,
+    0.73233,
+    5.43982
+   ],
+   [
+    -0.67389,
+    -0.45265,
+    0.58393,
+    0.12802
+   ],
+   [
+    -0.4826,
+    -0.45077,
+    0.75094,
+    0.1416
+   ],
+   [
+    -0.6579,
+    0.49213,
+    0.57007,
+    5.43982
+   ],
+   [
+    -0.5997,
+    0.60855,
+    0.51964,
+    5.93497
+   ],
+   [
+    -0.72181,
+    0.60855,
+    0.32964,
+    5.93497
+   ],
+   [
+    -0.79186,
+    0.49213,
+    0.36163,
+    5.43982
+   ],
+   [
+    -0.22356,
+    0.60855,
+    0.76138,
+    5.93497
+   ],
+   [
+    -0.78544,
+    0.60855,
+    0.11293,
+    5.93497
+   ],
+   [
+    -0.86166,
+    0.49213,
+    0.12389,
+    5.43982
+   ],
+   [
+    -0.69364,
+    0.71338,
+    0.09973,
+    6.38163
+   ],
+   [
+    -0.63745,
+    0.71338,
+    0.29111,
+    6.38163
+   ],
+   [
+    -0.78544,
+    0.60855,
+    -0.11293,
+    5.93497
+   ],
+   [
+    0.19743,
+    0.71338,
+    0.67239,
+    6.38163
+   ],
+   [
+    0.32113,
+    0.80447,
+    0.49969,
+    6.77037
+   ],
+   [
+    0.24526,
+    0.49213,
+    0.83526,
+    5.43982
+   ],
+   [
+    0,
+    0.97751,
+    0.21088,
+    7.51033
+   ],
+   [
+    0.54031,
+    0.80447,
+    -0.24675,
+    6.77037
+   ],
+   [
+    0.58794,
+    0.80447,
+    0.08453,
+    6.77037
+   ],
+   [
+    0.54031,
+    0.80447,
+    0.24675,
+    6.77037
+   ],
+   [
+    0.63745,
+    0.71338,
+    0.29111,
+    6.38163
+   ],
+   [
+    0.69364,
+    0.71338,
+    0.09973,
+    6.38163
+   ],
+   [
+    0.13387,
+    0.8799,
+    0.45591,
+    7.09267
+   ],
+   [
+    0,
+    0.80447,
+    0.59399,
+    6.77037
+   ],
+   [
+    0.22356,
+    0.60855,
+    0.76138,
+    5.93497
+   ],
+   [
+    0.6579,
+    0.49213,
+    -0.57007,
+    5.43982
+   ],
+   [
+    0.72181,
+    0.60855,
+    -0.32964,
+    5.93497
+   ],
+   [
+    0.79186,
+    0.49213,
+    -0.36163,
+    5.43982
+   ],
+   [
+    0.37887,
+    0.71338,
+    -0.58953,
+    6.38163
+   ],
+   [
+    0.81583,
+    -0.44228,
+    0.37258,
+    0.20273
+   ],
+   [
+    0.8861,
+    -0.44564,
+    0.1274,
+    0.17861
+   ],
+   [
+    0.86166,
+    0.49213,
+    0.12389,
+    5.43982
+   ],
+   [
+    0.72181,
+    0.60855,
+    0.32964,
+    5.93497
+   ],
+   [
+    0.5997,
+    0.60855,
+    0.51964,
+    5.93497
+   ],
+   [
+    0.6579,
+    0.49213,
+    0.57007,
+    5.43982
+   ],
+   [
+    0.79186,
+    0.49213,
+    0.36163,
+    5.43982
+   ],
+   [
+    -0.24526,
+    0.49213,
+    -0.83526,
+    5.43982
+   ],
+   [
+    -0.58794,
+    0.80447,
+    -0.08453,
+    6.77037
+   ],
+   [
+    -0.69364,
+    0.71338,
+    -0.09973,
+    6.38163
+   ],
+   [
+    -0.58794,
+    0.80447,
+    0.08453,
+    6.77037
+   ],
+   [
+    -0.47032,
+    0.8799,
+    -0.06762,
+    7.09267
+   ],
+   [
+    -0.63745,
+    0.71338,
+    -0.29111,
+    6.38163
+   ],
+   [
+    -0.79186,
+    0.49213,
+    -0.36163,
+    5.43982
+   ],
+   [
+    -0.72181,
+    0.60855,
+    -0.32964,
+    5.93497
+   ],
+   [
+    -0.47064,
+    0.49213,
+    -0.73233,
+    5.43982
+   ],
+   [
+    -0.42901,
+    0.60855,
+    -0.66755,
+    5.93497
+   ],
+   [
+    -0.22356,
+    0.60855,
+    -0.76138,
+    5.93497
+   ],
+   [
+    -0.6579,
+    0.49213,
+    -0.57007,
+    5.43982
+   ],
+   [
+    -0.4826,
+    -0.45077,
+    -0.75094,
+    0.1416
+   ],
+   [
+    -0.67389,
+    -0.45265,
+    -0.58393,
+    0.12802
+   ],
+   [
+    -0.5997,
+    0.60855,
+    -0.51964,
+    5.93497
+   ],
+   [
+    -0.52961,
+    0.71338,
+    -0.45891,
+    6.38163
+   ],
+   [
+    -0.37887,
+    0.71338,
+    -0.58953,
+    6.38163
+   ],
+   [
+    -0.34307,
+    0.93802,
+    0.04933,
+    7.34125
+   ],
+   [
+    -0.15937,
+    0.97751,
+    -0.1381,
+    7.51033
+   ],
+   [
+    -0.47032,
+    0.8799,
+    0.06762,
+    7.09267
+   ],
+   [
+    -0.54031,
+    0.80447,
+    0.24675,
+    6.77037
+   ],
+   [
+    -0.01994,
+    0.99749,
+    -0.06792,
+    7.5959
+   ],
+   [
+    -0.03827,
+    0.99749,
+    -0.05955,
+    7.5959
+   ],
+   [
+    0.09765,
+    0.93802,
+    -0.33255,
+    7.34125
+   ],
+   [
+    0.05941,
+    0.97751,
+    -0.20234,
+    7.51033
+   ],
+   [
+    0,
+    0.99749,
+    -0.07078,
+    7.5959
+   ],
+   [
+    0.01994,
+    0.99749,
+    -0.06792,
+    7.5959
+   ],
+   [
+    -0.44891,
+    0.80447,
+    0.38898,
+    6.77037
+   ],
+   [
+    -0.32113,
+    0.80447,
+    0.49969,
+    6.77037
+   ],
+   [
+    -0.19743,
+    0.71338,
+    0.67239,
+    6.38163
+   ],
+   [
+    -0.3591,
+    0.8799,
+    0.31116,
+    7.09267
+   ],
+   [
+    0.52961,
+    0.71338,
+    -0.45891,
+    6.38163
+   ],
+   [
+    0.44891,
+    0.80447,
+    -0.38898,
+    6.77037
+   ],
+   [
+    0.3591,
+    0.8799,
+    0.31116,
+    7.09267
+   ],
+   [
+    0.25689,
+    0.8799,
+    0.39973,
+    7.09267
+   ],
+   [
+    0.18738,
+    0.93802,
+    0.29157,
+    7.34125
+   ],
+   [
+    0.09765,
+    0.93802,
+    0.33255,
+    7.34125
+   ],
+   [
+    0.43222,
+    0.8799,
+    0.19739,
+    7.09267
+   ],
+   [
+    0.16735,
+    0.80447,
+    0.56993,
+    6.77037
+   ],
+   [
+    0.47064,
+    0.49213,
+    -0.73233,
+    5.43982
+   ],
+   [
+    0.18738,
+    0.93802,
+    -0.29157,
+    7.34125
+   ],
+   [
+    0.26194,
+    0.93802,
+    -0.22697,
+    7.34125
+   ],
+   [
+    0,
+    0.93802,
+    -0.34659,
+    7.34125
+   ],
+   [
+    -0.26194,
+    0.93802,
+    -0.22697,
+    7.34125
+   ],
+   [
+    -0.19743,
+    0.71338,
+    -0.67239,
+    6.38163
+   ],
+   [
+    -0.32113,
+    0.80447,
+    -0.49969,
+    6.77037
+   ],
+   [
+    -0.16735,
+    0.80447,
+    -0.56993,
+    6.77037
+   ],
+   [
+    0,
+    0.80447,
+    -0.59399,
+    6.77037
+   ],
+   [
+    -0.25689,
+    0.8799,
+    -0.39973,
+    7.09267
+   ],
+   [
+    -0.43222,
+    0.8799,
+    -0.19739,
+    7.09267
+   ],
+   [
+    -0.3591,
+    0.8799,
+    -0.31116,
+    7.09267
+   ],
+   [
+    -0.44891,
+    0.80447,
+    -0.38898,
+    6.77037
+   ],
+   [
+    -0.54031,
+    0.80447,
+    -0.24675,
+    6.77037
+   ],
+   [
+    -0.11401,
+    0.97751,
+    0.1774,
+    7.51033
+   ],
+   [
+    -0.20873,
+    0.97751,
+    0.03001,
+    7.51033
+   ],
+   [
+    -0.07006,
+    0.99749,
+    0.01007,
+    7.5959
+   ],
+   [
+    -0.43222,
+    0.8799,
+    0.19739,
+    7.09267
+   ],
+   [
+    0.05941,
+    0.97751,
+    0.20234,
+    7.51033
+   ],
+   [
+    0,
+    0.99749,
+    0.07078,
+    7.5959
+   ],
+   [
+    0.03827,
+    0.99749,
+    -0.05955,
+    7.5959
+   ],
+   [
+    0.15937,
+    0.97751,
+    -0.1381,
+    7.51033
+   ],
+   [
+    0.11401,
+    0.97751,
+    -0.1774,
+    7.51033
+   ],
+   [
+    0.20873,
+    0.97751,
+    -0.03001,
+    7.51033
+   ],
+   [
+    0.31527,
+    0.93802,
+    0.14398,
+    7.34125
+   ],
+   [
+    0.20873,
+    0.97751,
+    0.03001,
+    7.51033
+   ],
+   [
+    0.34307,
+    0.93802,
+    -0.04933,
+    7.34125
+   ],
+   [
+    0.34307,
+    0.93802,
+    0.04933,
+    7.34125
+   ],
+   [
+    0.47032,
+    0.8799,
+    0.06762,
+    7.09267
+   ],
+   [
+    0.47032,
+    0.8799,
+    -0.06762,
+    7.09267
+   ],
+   [
+    0.5997,
+    0.60855,
+    -0.51964,
+    5.93497
+   ],
+   [
+    0.42901,
+    0.60855,
+    -0.66755,
+    5.93497
+   ],
+   [
+    0.22356,
+    0.60855,
+    -0.76138,
+    5.93497
+   ],
+   [
+    0.43222,
+    0.8799,
+    -0.19739,
+    7.09267
+   ],
+   [
+    0.3591,
+    0.8799,
+    -0.31116,
+    7.09267
+   ],
+   [
+    0.31527,
+    0.93802,
+    -0.14398,
+    7.34125
+   ],
+   [
+    0,
+    0.8799,
+    -0.47515,
+    7.09267
+   ],
+   [
+    -0.11401,
+    0.97751,
+    -0.1774,
+    7.51033
+   ],
+   [
+    -0.05941,
+    0.97751,
+    -0.20234,
+    7.51033
+   ],
+   [
+    -0.13387,
+    0.8799,
+    -0.45591,
+    7.09267
+   ],
+   [
+    -0.20873,
+    0.97751,
+    -0.03001,
+    7.51033
+   ],
+   [
+    -0.19182,
+    0.97751,
+    -0.0876,
+    7.51033
+   ],
+   [
+    -0.31527,
+    0.93802,
+    -0.14398,
+    7.34125
+   ],
+   [
+    -0.34307,
+    0.93802,
+    -0.04933,
+    7.34125
+   ],
+   [
+    -0.19182,
+    0.97751,
+    0.0876,
+    7.51033
+   ],
+   [
+    -0.0535,
+    0.99749,
+    0.04635,
+    7.5959
+   ],
+   [
+    -0.06439,
+    0.99749,
+    0.0294,
+    7.5959
+   ],
+   [
+    -0.01994,
+    0.99749,
+    0.06792,
+    7.5959
+   ],
+   [
+    -0.03827,
+    0.99749,
+    0.05955,
+    7.5959
+   ],
+   [
+    -0.31527,
+    0.93802,
+    0.14398,
+    7.34125
+   ],
+   [
+    0.03827,
+    0.99749,
+    0.05955,
+    7.5959
+   ],
+   [
+    0.01994,
+    0.99749,
+    0.06792,
+    7.5959
+   ],
+   [
+    0.11401,
+    0.97751,
+    0.1774,
+    7.51033
+   ],
+   [
+    0.07006,
+    0.99749,
+    -0.01007,
+    7.5959
+   ],
+   [
+    0.07006,
+    0.99749,
+    0.01007,
+    7.5959
+   ],
+   [
+    0.16735,
+    0.80447,
+    -0.56993,
+    6.77037
+   ],
+   [
+    0.13387,
+    0.8799,
+    -0.45591,
+    7.09267
+   ],
+   [
+    0.25689,
+    0.8799,
+    -0.39973,
+    7.09267
+   ],
+   [
+    0.32113,
+    0.80447,
+    -0.49969,
+    6.77037
+   ],
+   [
+    -0.18738,
+    0.93802,
+    -0.29157,
+    7.34125
+   ],
+   [
+    -0.09765,
+    0.93802,
+    -0.33255,
+    7.34125
+   ],
+   [
+    -0.07006,
+    0.99749,
+    -0.01007,
+    7.5959
+   ],
+   [
+    -0.06439,
+    0.99749,
+    -0.0294,
+    7.5959
+   ],
+   [
+    -0.15937,
+    0.97751,
+    0.1381,
+    7.51033
+   ],
+   [
+    -0.26194,
+    0.93802,
+    0.22697,
+    7.34125
+   ],
+   [
+    0.0535,
+    0.99749,
+    -0.04635,
+    7.5959
+   ],
+   [
+    0.06439,
+    0.99749,
+    -0.0294,
+    7.5959
+   ],
+   [
+    0.19182,
+    0.97751,
+    -0.0876,
+    7.51033
+   ],
+   [
+    0.19182,
+    0.97751,
+    0.0876,
+    7.51033
+   ],
+   [
+    0.06439,
+    0.99749,
+    0.0294,
+    7.5959
+   ],
+   [
+    0.0535,
+    0.99749,
+    0.04635,
+    7.5959
+   ],
+   [
+    0.15937,
+    0.97751,
+    0.1381,
+    7.51033
+   ],
+   [
+    0.26194,
+    0.93802,
+    0.22697,
+    7.34125
+   ]
+  ],
+  "tris": 2178
+ },
+ "category": "Creatures",
+ "design": {
+  "crease": 50
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:20:52.819Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 7.62,
+  "length": 6.13,
+  "width": 6.06,
+  "body": [
+   0,
+   2.893,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "pelvis",
+    "label": "Pelvis",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Torso",
+     "Harness"
+    ]
+   },
+   {
+    "name": "vest",
+    "label": "Vest",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0.02,
+     0.62,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Vest"
+    ]
+   },
+   {
+    "name": "head",
+    "label": "Head",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0,
+     0.74,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Helmet",
+     "Visor"
+    ]
+   },
+   {
+    "name": "shoulderL",
+    "label": "Shoulder L",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0,
+     0.58,
+     -0.22
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Upper arm L"
+    ]
+   },
+   {
+    "name": "elbowL",
+    "label": "Elbow L",
+    "role": "other",
+    "parent": "shoulderL",
+    "at": [
+     0,
+     0.28,
+     -0.22
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Forearm L"
+    ]
+   },
+   {
+    "name": "shoulderR",
+    "label": "Shoulder R",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0,
+     0.58,
+     0.22
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Upper arm R"
+    ]
+   },
+   {
+    "name": "elbowR",
+    "label": "Elbow R",
+    "role": "other",
+    "parent": "shoulderR",
+    "at": [
+     0,
+     0.28,
+     0.22
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Forearm R"
+    ]
+   },
+   {
+    "name": "hipL",
+    "label": "Hip L",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0,
+     0.04,
+     -0.1
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Thigh L"
+    ]
+   },
+   {
+    "name": "kneeL",
+    "label": "Knee L",
+    "role": "other",
+    "parent": "hipL",
+    "at": [
+     0,
+     -0.4,
+     -0.1
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Shin L",
+     "Boot L"
+    ]
+   },
+   {
+    "name": "hipR",
+    "label": "Hip R",
+    "role": "other",
+    "parent": "pelvis",
+    "at": [
+     0,
+     0.04,
+     0.1
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Thigh R"
+    ]
+   },
+   {
+    "name": "kneeR",
+    "label": "Knee R",
+    "role": "other",
+    "parent": "hipR",
+    "at": [
+     0,
+     -0.4,
+     0.1
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Shin R",
+     "Boot R"
+    ]
+   },
+   {
+    "name": "seat",
+    "label": "Seat",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Seat",
+     "Seat pack"
+    ]
+   },
+   {
+    "name": "chute",
+    "label": "Chute",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": []
+   },
+   {
+    "name": "dome",
+    "label": "Dome",
+    "role": "other",
+    "parent": "chute",
+    "at": [
+     0,
+     3.3,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Canopy"
+    ]
+   }
+  ]
+ },
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Torso",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Harness",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Vest",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Helmet",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Visor",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Upper arm L",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Forearm L",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Upper arm R",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Forearm R",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Thigh L",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shin L",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Boot L",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Thigh R",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shin R",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Boot R",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Seat",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Seat pack",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Canopy",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 7.62,
+   "length": 6.13,
+   "width": 6.06,
+   "body": [
+    0,
+    2.893,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "pelvis",
+     "label": "Pelvis",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Torso",
+      "Harness"
+     ]
+    },
+    {
+     "name": "vest",
+     "label": "Vest",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0.02,
+      0.62,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Vest"
+     ]
+    },
+    {
+     "name": "head",
+     "label": "Head",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0,
+      0.74,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Helmet",
+      "Visor"
+     ]
+    },
+    {
+     "name": "shoulderL",
+     "label": "Shoulder L",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0,
+      0.58,
+      -0.22
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Upper arm L"
+     ]
+    },
+    {
+     "name": "elbowL",
+     "label": "Elbow L",
+     "role": "other",
+     "parent": "shoulderL",
+     "at": [
+      0,
+      0.28,
+      -0.22
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Forearm L"
+     ]
+    },
+    {
+     "name": "shoulderR",
+     "label": "Shoulder R",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0,
+      0.58,
+      0.22
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Upper arm R"
+     ]
+    },
+    {
+     "name": "elbowR",
+     "label": "Elbow R",
+     "role": "other",
+     "parent": "shoulderR",
+     "at": [
+      0,
+      0.28,
+      0.22
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Forearm R"
+     ]
+    },
+    {
+     "name": "hipL",
+     "label": "Hip L",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0,
+      0.04,
+      -0.1
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Thigh L"
+     ]
+    },
+    {
+     "name": "kneeL",
+     "label": "Knee L",
+     "role": "other",
+     "parent": "hipL",
+     "at": [
+      0,
+      -0.4,
+      -0.1
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Shin L",
+      "Boot L"
+     ]
+    },
+    {
+     "name": "hipR",
+     "label": "Hip R",
+     "role": "other",
+     "parent": "pelvis",
+     "at": [
+      0,
+      0.04,
+      0.1
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Thigh R"
+     ]
+    },
+    {
+     "name": "kneeR",
+     "label": "Knee R",
+     "role": "other",
+     "parent": "hipR",
+     "at": [
+      0,
+      -0.4,
+      0.1
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Shin R",
+      "Boot R"
+     ]
+    },
+    {
+     "name": "seat",
+     "label": "Seat",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Seat",
+      "Seat pack"
+     ]
+    },
+    {
+     "name": "chute",
+     "label": "Chute",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": []
+    },
+    {
+     "name": "dome",
+     "label": "Dome",
+     "role": "other",
+     "parent": "chute",
+     "at": [
+      0,
+      3.3,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Canopy"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-canopy",
+   "name": "Canopy",
+   "shape": "box",
+   "center": [
+    0,
+    5.738,
+    0
+   ],
+   "size": [
+    6.127,
+    1.925,
+    6.064
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Canopy"
+  },
+  {
+   "id": "zone-seat",
+   "name": "Seat",
+   "shape": "box",
+   "center": [
+    0.015,
+    0.397,
+    0
+   ],
+   "size": [
+    0.57,
+    0.995,
+    0.5
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Seat"
+  },
+  {
+   "id": "zone-torso",
+   "name": "Torso",
+   "shape": "box",
+   "center": [
+    0,
+    0.33,
+    0
+   ],
+   "size": [
+    0.34,
+    0.76,
+    0.323
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Torso"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-torso",
+   "name": "Torso",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-harness",
+   "name": "Harness",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-vest",
+   "name": "Vest",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-helmet",
+   "name": "Helmet",
+   "regions": [
+    3
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-visor",
+   "name": "Visor",
+   "regions": [
+    4
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-upper-arm-l",
+   "name": "Upper arm L",
+   "regions": [
+    5
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-forearm-l",
+   "name": "Forearm L",
+   "regions": [
+    6
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-upper-arm-r",
+   "name": "Upper arm R",
+   "regions": [
+    7
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-forearm-r",
+   "name": "Forearm R",
+   "regions": [
+    8
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-thigh-l",
+   "name": "Thigh L",
+   "regions": [
+    9
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shin-l",
+   "name": "Shin L",
+   "regions": [
+    10
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-boot-l",
+   "name": "Boot L",
+   "regions": [
+    11
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-thigh-r",
+   "name": "Thigh R",
+   "regions": [
+    12
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shin-r",
+   "name": "Shin R",
+   "regions": [
+    13
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-boot-r",
+   "name": "Boot R",
+   "regions": [
+    14
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-seat",
+   "name": "Seat",
+   "regions": [
+    15
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-seat-pack",
+   "name": "Seat pack",
+   "regions": [
+    16
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-canopy",
+   "name": "Canopy",
+   "regions": [
+    17
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -73,6 +73,32 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   file, `creatures/animals/swarms/figure.glb` (a geometry a species, the same to the bit as the triangles render/swarms.js
   made: `scripts/creatureFigures/makeSwarms.mjs --check`), read by the swarm renderer (it waits for it: filesReady).
 
+**Moved to files in WP-L** (2026-12-23; what src/render made, geometry by geometry): one maker for all,
+`scripts/makeRenderFiles.mjs`, its recipes a file a source (`scripts/renderFiles/<source>.mjs`): each object made from
+the old code itself (the source at b624eaa5 fetched from git, its renderer built and its meshes read, piece by
+piece, each piece's look the material it was drawn with), `--check` (and test/renderFiles.test.js) the stored file's
+pieces, triangles and pivots against the old code; each file's crease the one whose normals are nearest three.js's
+(1–3° on average). The renderers read them with `render/fileShapes.js` (a shared geometry a piece, in the file's
+frame; the renderer keeps its own materials; the scene waits for them: main.js `fileShapesSettled`), a posed figure
+with `render/objectFiles.js` objectModel (its pivots). One object for one kind of thing:
+- **The city's street furniture and roof plant** (render/cityProps.js): `props/city/lamp-post`, `litter-bin`,
+  `bench`, `bollard`, `ac-unit`, `vent-stack`, `skylight`, `entrance-canopy`; render/officeDress.js draws the same
+  roof plant. The window frames stay in code (their size is the voxel's).
+- **The routes' props** (render/routeProps.js): the streetlights, benches and bins are now the city's lamp post,
+  bench and litter bin, the traffic lights the city's signal (`props/signs/traffic-signal`, render/cityLife.js
+  `signalShapes`); their own `props/city/bus-shelter`, `train-station`, `fountain`, `statue`, `planter`, `kiosk`,
+  `arch`, `billboard`, `flag`, `roundabout-island` and `props/signs/sign-post`. The bridge decks (their length the
+  route's) and the signs' lettering stay in code. (The look changed where the route's plain shapes became the city's.)
+- **The ossuary's bones** (render/ossuary.js): `props/ossuary-bones` (the skull, four kinds of bone end, a long bone;
+  their vertex colours kept), instanced by the thousand.
+- **The jet pilot** (render/pilotFigure.js): `creatures/humans/jet-pilot`, his parts on the pivots he is posed by,
+  the ejection seat and the parachute's canopy; the risers stay lines.
+- **The frigate crew's tools** (render/frigateCrew.js): `kit/tools/ship-tools` (the heads and ends of the gun
+  crew's and shipwrights' tools, the things held: ball, cartridge, cutlass, pistol, the captain's papers …); the
+  staves stay in code (scaled to the staff).
+- **The helicopter's weapons** (render/heliMesh.js): `vehicles/air/heli-weapons` (the door gun, its ammo box, the
+  stub wing, the rocket pod, the missile, the chin gun) on the armed variants; the airframe is the heli's own file.
+
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
@@ -87,10 +113,14 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
-- **src/render**: 253 files; 164 make three.js geometry (`new THREE.…Geometry(`): routeProps 58 (new: the route
-  network's props), cityProps 49, church 37, enemies 30, frigateCrew 24, props 21, ossuary 17, campPower 16,
-  waterworks 14, pilotFigure 13, doors 13, heliMesh 12, cityLife 12, treeDetail 10, …; many are drawing aids,
-  instancing and effects, which stay.
+- **src/render**: 254 files; 164 still make three.js geometry (`new THREE.…Geometry(`): church 37, enemies 30,
+  props 21, campPower 16, waterworks 14, doors 13, cityLife 12, treeDetail 10, torches 10, markers 10, loose 10,
+  castleCourt 10, …; the converted ones keep a few (routeProps 4, cityProps 7, frigateCrew 5, ossuary 6, heliMesh 5:
+  sized by the voxel, the route or the staff). Left as they are, parametric or drawing aids: props.js (masts, radars and
+  nets sized by their parameters), doors.js (the hardware sized by the door), waterworks (the mill wheel's R and W),
+  campPower's leftovers, church (tied to its voxels: the building-files plan). Candidates next: enemies (the soldier,
+  a posed figure like the jet pilot: the biggest left), cityLife's stop posts and signs, torches, loose (sacks), markers,
+  the rails' sleepers and clips.
 
 ## What sets the shape of the work
 

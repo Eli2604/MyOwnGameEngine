@@ -10,6 +10,7 @@ import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
 import { mat } from './materials.js';
 import { alwaysDrawn, figureCulled } from './culling.js';
+import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -554,36 +555,6 @@ const MAT = {
   tar: mat('soot', { color: 0x0c0b0a, rough: 0.35, wet: 0.3 }),
   paper: mat('paper', { color: 0xf4f0e4, rough: 0.85 }), // (white sheets that read as paper in the evening's warm light)
 };
-/**
- * The captain's papers: a few sheets, the top one written over (its lines of ink drawn once, where
- * there is a canvas: on its upper face), the one under it a little askew.
- */
-function papersGeometry() {
-  const a = new THREE.BoxGeometry(0.21, 0.004, 0.29);
-  const b = new THREE.BoxGeometry(0.21, 0.004, 0.29).rotateY(0.07).translate(0.006, -0.005, -0.004);
-  const c = new THREE.BoxGeometry(0.2, 0.004, 0.285).rotateY(-0.05).translate(-0.004, -0.009, 0.003);
-  const g = new THREE.BufferGeometry();
-  const parts = [a, b, c];
-  const n = parts.reduce((s, p) => s + p.attributes.position.count, 0);
-  for (const k of ['position', 'normal', 'uv']) {
-    const size = a.attributes[k].itemSize, arr = new Float32Array(n * size);
-    let o = 0;
-    for (const p of parts) (arr.set(p.attributes[k].array, o), (o += p.attributes[k].array.length));
-    g.setAttribute(k, new THREE.BufferAttribute(arr, size));
-  }
-  const idx = [];
-  let base = 0;
-  for (const p of parts) {
-    for (const i of p.index.array) idx.push(i + base);
-    base += p.attributes.position.count;
-  }
-  g.setIndex(idx);
-  // (the top sheet's upper face (box group 2, +y) carries the writing; the rest the plain paper)
-  g.addGroup(0, 12, 0);
-  g.addGroup(12, 6, 1);
-  g.addGroup(18, idx.length - 18, 0);
-  return g;
-}
 /** The writing on the top sheet: a heading, lines of a hand, a list of names with sums against them. */
 function writtenMat() {
   if (MAT.written) return MAT.written;
@@ -637,43 +608,66 @@ function glowMat() {
   }
   return MAT.glow;
 }
+/**
+ * The heads, ends and things held are a library file (WP-L): kit/tools/ship-tools, made by scripts/makeRenderFiles.mjs
+ * from the code that made them here (scripts/renderFiles/frigateCrew.mjs), a piece each (render/fileShapes.js: asked
+ * for now, the scene waits for it); the staves stay made here (a rod or a blade scaled to the staff's length).
+ */
+export const CREW_TOOLS = 'kit/tools/ship-tools';
+drawsShapesFrom(CREW_TOOLS);
+const NONE = new THREE.BufferGeometry();
+/** A piece of the tools' file (shared); NONE till it is read. */
+const tool = (name) => fileShape(CREW_TOOLS, name) ?? NONE;
+/** A mesh of a piece, its shape set again once the file is in (made before: NONE). */
+const toolMesh = (name, material) => {
+  const m = new THREE.Mesh(tool(name), material);
+  m.userData.tool = name;
+  return m;
+};
+const fitTool = (m) => {
+  if (m.userData.tool && m.geometry === NONE) m.geometry = tool(m.userData.tool);
+  return m;
+};
+/** The cannon ball's radius in the file (scaled to p.r). */
+const BALL_R = 0.066;
 const unitRod = (r) => new THREE.CylinderGeometry(r, r, 1, 8).translate(0, 0.5, 0);
-/** Each kind of tool: its staff (radius), its head (geometry, material, how far along) and what it is made of. */
+/** Each kind of tool: its staff (radius), its head (a piece of the tools' file, material) and what it is made of. */
 const KIND = {
-  sponge: { r: 0.022, mat: 'wood', head: [new THREE.CylinderGeometry(0.068, 0.068, 0.32, 10).translate(0, 0.16, 0), 'wool'] },
-  rammer: { r: 0.022, mat: 'wood', head: [new THREE.CylinderGeometry(0.066, 0.066, 0.12, 10).translate(0, 0.06, 0), 'wood'] },
+  sponge: { r: 0.022, mat: 'wood', head: ['Sponge head', 'wool'] },
+  rammer: { r: 0.022, mat: 'wood', head: ['Rammer head', 'wood'] },
   linstock: { r: 0.016, mat: 'wood', tip: true },
-  maul: { r: 0.02, mat: 'wood', end: [new THREE.BoxGeometry(0.1, 0.12, 0.22), 'iron'] },
+  maul: { r: 0.02, mat: 'wood', end: ['Maul head', 'iron'] },
   handspike: { r: 0.028, mat: 'wood' },
-  swab: { r: 0.018, mat: 'wood', end: [new THREE.SphereGeometry(0.16, 8, 6).scale(1.4, 0.4, 1.4), 'swab'] },
+  swab: { r: 0.018, mat: 'wood', end: ['Swab head', 'swab'] },
   bar: { r: 0.05, mat: 'wood' },
   pricker: { r: 0.006, mat: 'iron' },
   bow: { r: 0.006, mat: 'wood' },
   fiddle: { r: 0.08, mat: 'wood' },
   line: { r: 0.014, mat: 'rope' },
   // the shipwrights' (src/ship/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
-  adze: { r: 0.018, mat: 'wood', end: [new THREE.BoxGeometry(0.035, 0.05, 0.17).translate(0, 0, 0.06), 'iron'] },
-  mallet: { r: 0.016, mat: 'wood', end: [new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10).rotateX(Math.PI / 2), 'pale'] },
+  adze: { r: 0.018, mat: 'wood', end: ['Adze blade', 'iron'] },
+  mallet: { r: 0.016, mat: 'wood', end: ['Mallet head', 'pale'] },
   iron: { r: 0.008, mat: 'iron' },
-  saw: { geo: new THREE.BoxGeometry(0.004, 1, 0.17).translate(0, 0.5, 0), mat: 'blade', head: [new THREE.BoxGeometry(0.5, 0.05, 0.05), 'wood'], end: [new THREE.BoxGeometry(0.4, 0.05, 0.05), 'wood'] },
-  tarBrush: { r: 0.014, mat: 'wood', end: [new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.5, 1), 'tar'] },
+  saw: { geo: new THREE.BoxGeometry(0.004, 1, 0.17).translate(0, 0.5, 0), mat: 'blade', head: ['Saw top handle', 'wood'], end: ['Saw bottom handle', 'wood'] },
+  tarBrush: { r: 0.014, mat: 'wood', end: ['Tar brush', 'tar'] },
   brake: { r: 0.026, mat: 'wood' },
   plank: { geo: new THREE.BoxGeometry(0.24, 1, 0.045).translate(0, 0.5, 0), mat: 'pale' },
   canvas: { r: 0.11, mat: 'flannel' },
 };
+/** The things at a point or in a hand: a piece of the tools' file, material. */
 const POINT = {
-  ball: [new THREE.SphereGeometry(1, 12, 8), 'iron'],
-  cartridge: [new THREE.CylinderGeometry(0.068, 0.068, 0.32, 10).rotateX(Math.PI / 2), 'flannel'],
-  wad: [new THREE.CylinderGeometry(0.068, 0.068, 0.06, 10).rotateX(Math.PI / 2), 'rope'],
-  horn: [new THREE.ConeGeometry(0.04, 0.25, 8).rotateZ(Math.PI / 2), 'horn'],
-  coil: [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2), 'rope'],
+  ball: ['Ball', 'iron'],
+  cartridge: ['Cartridge', 'flannel'],
+  wad: ['Wad', 'rope'],
+  horn: ['Powder horn', 'horn'],
+  coil: ['Coil', 'rope'],
   // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
-  cutlass: [new THREE.BoxGeometry(0.035, 0.72, 0.008).translate(0, 0.38, 0), 'iron'],
+  cutlass: ['Cutlass', 'iron'],
   // (a boarding pistol: its long barrel forward from the hand, the butt under it)
-  pistol: [new THREE.BoxGeometry(0.03, 0.035, 0.34).translate(0, 0.02, 0.13), 'iron'],
+  pistol: ['Pistol', 'iron'],
   // (the shipyard: a captain's papers, a jack plane)
-  papers: [papersGeometry(), 'paper'],
-  plane: [new THREE.BoxGeometry(0.075, 0.08, 0.36).translate(0, 0.04, 0), 'wood'],
+  papers: ['Papers', 'paper'],
+  plane: ['Plane', 'wood'],
 };
 
 /** The staves that run in a gun's bore (their head there: turned about it, not moved off it). */
@@ -781,18 +775,18 @@ class Props {
       rod.quaternion.setFromUnitVectors(_Y, _d.normalize());
       rod.scale.set(1, Math.max(0.01, L), 1);
       if (K.head) {
-        const h = this.take(p.kind + ':head', () => new THREE.Mesh(K.head[0], MAT[K.head[1]]));
+        const h = fitTool(this.take(p.kind + ':head', () => toolMesh(K.head[0], MAT[K.head[1]])));
         h.position.copy(_a);
         h.quaternion.copy(rod.quaternion);
       }
       if (K.end) {
-        const h = this.take(p.kind + ':end', () => new THREE.Mesh(K.end[0], MAT[K.end[1]]));
+        const h = fitTool(this.take(p.kind + ':end', () => toolMesh(K.end[0], MAT[K.end[1]])));
         h.position.copy(_b);
         h.quaternion.copy(rod.quaternion);
       }
       if (K.tip) {
         // the linstock's match, smouldering: a glowing coal and its glow
-        const c = this.take('match', () => new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), MAT.match));
+        const c = fitTool(this.take('match', () => toolMesh('Match', MAT.match)));
         c.position.copy(_b);
         const s = this.take('glow', () => new THREE.Sprite(glowMat()));
         s.position.copy(_b);
@@ -803,10 +797,12 @@ class Props {
     const Pt = POINT[p.kind];
     if (Pt) {
       const m = this.take(p.kind, () => {
-        const q = new THREE.Mesh(Pt[0], p.kind === 'papers' ? [MAT.paper, writtenMat()] : MAT[Pt[1]]);
-        q.castShadow = true;
+        // (the papers: the sheets, and the top one's written face in its writing)
+        const q = p.kind === 'papers' ? new THREE.Group().add(toolMesh('Papers', MAT.paper), toolMesh('Writing', writtenMat())) : toolMesh(Pt[0], MAT[Pt[1]]);
+        q.traverse((o) => o.isMesh && (o.castShadow = true));
         return q;
       });
+      m.traverse((o) => o.isMesh && fitTool(o));
       // (tilted to his eyes about his facing: a captain's papers)
       if (p.tilt != null) m.rotation.set(-p.tilt, yaw, 0, 'YXZ');
       if (fig && p.hand && p.at && p.kind === 'papers') {
@@ -830,7 +826,7 @@ class Props {
         this.n--;
         return;
       }
-      m.scale.setScalar(p.kind === 'ball' ? p.r ?? 0.066 : 1);
+      m.scale.setScalar(p.kind === 'ball' ? (p.r ?? 0.066) / BALL_R : 1);
       if (p.kind === 'linstock') m.visible = false;
       return;
     }

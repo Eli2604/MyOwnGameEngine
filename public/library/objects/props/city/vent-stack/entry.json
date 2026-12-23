@@ -1,0 +1,299 @@
+{
+ "id": "props/city/vent-stack",
+ "name": "Vent stack",
+ "tags": [
+  "vent",
+  "roof",
+  "city",
+  "pipe",
+  "plant"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 9172
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / Stack",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#c9ccc8",
+     "roughness": 1.8,
+     "metalness": 0.3,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 15,
+ "shape": {
+  "min": [
+   -0.19021129608154297,
+   0,
+   -0.20000000298023224
+  ],
+  "max": [
+   0.19021129608154297,
+   1.125,
+   0.20000000298023224
+  ],
+  "size": [
+   0.38042259216308594,
+   1.1250000051222742,
+   0.4000000059604645
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.2,
+   -0.01749999999999996,
+   -0.22
+  ],
+  "n": [
+   10,
+   29,
+   11
+  ],
+  "cells": "/QEABAEkAAQBBgAEAeoBAAgBIQAGAQQABgEGAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBDgAKAQIABgEXAAgBAgAIAQMABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEFAAEBBgAKAQIABgEFAAQBDgAIAQIACAEDAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBDAAKAQEACAEEAAQBBwACAQUACAECAAgBAwAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQkAAQECAAoBAQAIAQQABAEHAAIBBQAIAQIACAEDAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBDAAKAQEACAEEAAQBBwACAQUACAECAAgBAwAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQQABgEEAAYBBAAGAQUAAQEGAAoBAgAGAQUABAEPAAYBBAAGAQYAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEIAAIBCAACAQgAAgEOAAoBAgAGARkABAEGAAQB6gEACAGcAgAEASEA",
+  "count": 1039,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.47956,
+    0.80537,
+    0.34842,
+    0.90604
+   ],
+   [
+    0.18318,
+    0.80537,
+    0.56376,
+    0.90604
+   ],
+   [
+    0.99926,
+    -0.03859,
+    0,
+    0.15206
+   ],
+   [
+    0.80841,
+    -0.03859,
+    -0.58735,
+    0.15206
+   ],
+   [
+    0.47956,
+    0.80537,
+    -0.34842,
+    0.90604
+   ],
+   [
+    0.59277,
+    0.80537,
+    0,
+    0.90604
+   ],
+   [
+    -0.18318,
+    0.80537,
+    0.56376,
+    0.90604
+   ],
+   [
+    -0.47956,
+    0.80537,
+    0.34842,
+    0.90604
+   ],
+   [
+    0.80841,
+    -0.03859,
+    0.58735,
+    0.15206
+   ],
+   [
+    0.30879,
+    -0.03859,
+    0.95035,
+    0.15206
+   ],
+   [
+    -0.18318,
+    0.80537,
+    -0.56376,
+    0.90604
+   ],
+   [
+    0.18318,
+    0.80537,
+    -0.56376,
+    0.90604
+   ],
+   [
+    0.30879,
+    -0.03859,
+    -0.95035,
+    0.15206
+   ],
+   [
+    -0.80841,
+    -0.03859,
+    -0.58735,
+    0.15206
+   ],
+   [
+    -0.30879,
+    -0.03859,
+    -0.95035,
+    0.15206
+   ],
+   [
+    -0.99926,
+    -0.03859,
+    0,
+    0.15206
+   ],
+   [
+    -0.59277,
+    0.80537,
+    0,
+    0.90604
+   ],
+   [
+    -0.47956,
+    0.80537,
+    -0.34842,
+    0.90604
+   ],
+   [
+    -0.80841,
+    -0.03859,
+    0.58735,
+    0.15206
+   ],
+   [
+    -0.30879,
+    -0.03859,
+    0.95035,
+    0.15206
+   ]
+  ],
+  "tris": 136
+ },
+ "category": "Props",
+ "design": {
+  "crease": 40
+ },
+ "rev": 8,
+ "savedAt": "2026-12-23T08:16:34.048Z",
+ "motion": {
+  "parts": [
+   {
+    "name": "Stack",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-stack",
+   "name": "Stack",
+   "shape": "box",
+   "center": [
+    0,
+    0.558,
+    0
+   ],
+   "size": [
+    0.38,
+    1.125,
+    0.4
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Stack"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stack",
+   "name": "Stack",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -92,7 +92,7 @@ export const generateMethods = {
     const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null });
     const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
     return {
-      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world. A person in the picture is rigged only when the user clicks 📦 Objects › Physics › 🧍 Rig from the photo.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
+      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world. A person in it is rigged only when asked: objectMotion { rig: "person" } (its joints from the photo this session).${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
       object: brief(r.entry),
       ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
       seconds: r.seconds,
@@ -142,8 +142,9 @@ export const generateMethods = {
     const out = { id, summary: '' };
     if (rigging === 'none') out.summary = `${(await M.unrigObject(P.store, id)).name}: its rig taken off.`;
     else if (rigging === 'person') {
-      const r = await M.rigObject(P.store, id, { kind: 'human', forward: a.forward, height: a.height });
-      Object.assign(out, { summary: r.summary, rig: { kind: 'human', forward: r.rig.forward, height: r.rig.height, from: r.rig.from }, share: r.share });
+      // (the Objects' 🧍 Rig as a person: the photo's pose when it was made from one this session, else its 3D model)
+      const r = P.rigPerson ? await P.rigPerson(id, { forward: a.forward, height: a.height }) : await M.rigObject(P.store, id, { kind: 'human', forward: a.forward, height: a.height });
+      Object.assign(out, { summary: r.summary, rig: { kind: 'human', forward: r.rig.forward, height: r.rig.height, from: r.rig.from, joints: r.from ?? 'mesh' }, share: r.share });
     }
     else if (rigging) {
       const r = await M.rigObject(P.store, id, { forward: a.forward, like: a.like, height: a.height });

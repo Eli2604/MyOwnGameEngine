@@ -117,7 +117,10 @@ test('its life: a reef population scaled by its area, from the brush (its layer)
   const pa = coast({ areas: [...coast().areas, newArea({ name: 'Reef', shape: 'ellipse', x: 0, z: 6, width: 30, depth: 16, height: 0, slope: 4, surface: 'keep', character: 'reef' })] });
   const oa = MODELS.terrain.build(pa, { h: H });
   assert.equal(oa.seaLife.length, 1);
-  assert.ok(oa.seaLife[0].schools >= 1);
+  // (its small fish the GPU's swarm: no boid school without a shark to hunt it, WP-J)
+  assert.equal(oa.seaLife[0].schools, 0);
+  assert.ok(oa.seaLife[0].octopi + oa.seaLife[0].crabs >= 1);
+  assert.ok(oa.swarms.some((s) => s.kind === 'fish' && s.count > 0), 'its small fish as a swarm');
   const pl = coast({ areas: [...coast().areas, newArea({ name: 'Reef on land', shape: 'ellipse', x: 0, z: -24, width: 20, depth: 6, height: 0, slope: 2, surface: 'keep', character: 'reef' })] });
   assert.equal(MODELS.terrain.build(pl, { h: H }).seaLife, undefined);
   assert.ok(terrainField(pl, H).reefs.land > 0, 'its land cells counted');
@@ -150,13 +153,14 @@ test('the reef life is laid out only near the eye, and taken away again far off'
   w.eye = [20, 30, 400]; // (far off)
   stepSea(sim, sim.dt);
   const M = w.marine;
-  assert.equal(M.schools.length, 0, 'nothing laid out far from it');
+  const life = () => M.schools.length + M.fish.length + M.octopi.length + M.crabs.length;
+  assert.equal(life(), 0, 'nothing laid out far from it');
   assert.ok(boxDistance(sp.box, 20, 400) > sp.near);
-  // the eye comes over it: laid out (a school at least), the renderer told (M.laid)
+  // the eye comes over it: laid out, the renderer told (M.laid)
   w.eye = [20, 12, 25];
   assert.ok(spawnNear(w, M, [w.eye]));
-  assert.ok(M.schools.length >= 1, `${M.schools.length} schools`);
-  assert.ok(M.schools.every((s) => s.spawn === 0));
+  assert.ok(life() >= 1, `${life()} laid`);
+  assert.ok([...M.fish, ...M.octopi, ...M.crabs].every((s) => s.spawn === 0));
   assert.equal(M.laid, 1);
   // further than 1½ × near: away again
   w.eye = [20, 12, 20 + sp.near * 2 + 40];
@@ -236,19 +240,20 @@ test('a reef laid again in place: its sea-life areas replaced, not doubled, and 
   stepSea(sim, sim.dt);
   const M = w.marine;
   spawnNear(w, M, [w.eye]);
-  assert.ok(M.schools.length >= 1);
+  const life = () => M.schools.length + M.fish.length + M.octopi.length + M.crabs.length;
+  assert.ok(life() >= 1);
   const laid = M.laid;
   // (the ground laid again in a few columns, as models/terrainRebuild.js does after a stroke)
   placeObject(w, rec, 0, { clip: [0, 0, 3, 3] });
   assert.equal(w.seaSpawns.length, 1, 'replaced, not doubled');
   assert.ok(relaySeaSpawns(w, 0));
-  assert.equal(M.schools.length + M.octopi.length + M.crabs.length, 0, 'the old life taken back');
+  assert.equal(life(), 0, 'the old life taken back');
   assert.equal(M.lazy.length, 1);
   assert.equal(M.lazy[0].sp, w.seaSpawns[0]);
   assert.ok(M.laid > laid);
   // the eye still near: laid again
   assert.ok(spawnNear(w, M, [w.eye]));
-  assert.ok(M.schools.length >= 1);
+  assert.ok(life() >= 1);
   // nothing of an owner's: nothing done
   assert.equal(relaySeaSpawns(w, 7), false);
 });

@@ -35,25 +35,6 @@ export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point cl
 export const DESIGN_FILE = 'object.glb';
 /** An object with a modifier stack (FEAT-143, objects/modifiers.js): its mesh before the stack, to edit; DESIGN_FILE holds the result. */
 export const BASE_FILE = 'base.glb';
-/** The cut-out picture a model was made from (FEAT-166): kept with it, for 🦴 Rig from the photo (objects/photoPose.js) to read on a click. */
-export const PHOTO_FILE = 'subject.png';
-/** Has it the picture it was made from? */
-export const hasSubjectPhoto = (E) => !!E?.files?.some((f) => f.name === PHOTO_FILE);
-
-/** The cut-out picture (a PNG's bytes) kept with object id. → its saved entry. */
-export async function keepSubjectPhoto(store, id, data) {
-  const E = await store.get(id);
-  if (!E) throw new Error(`No object ${id} in the library.`);
-  const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  await store.putFiles(id, [{ name: PHOTO_FILE, data: bytes }]);
-  return store.save({ ...E, files: [...(E.files ?? []).filter((f) => f.name !== PHOTO_FILE), { name: PHOTO_FILE, type: 'image/png', size: bytes.length }] });
-}
-/** The cut-out picture kept with object id: its PNG's bytes, or null. */
-export async function subjectPhoto(store, id) {
-  const E = await store.get(id);
-  if (!hasSubjectPhoto(E)) return null;
-  return (await store.files(id)).find((f) => f.name === PHOTO_FILE)?.data ?? null;
-}
 
 // (an imported file sculpted is kept as a designed one (its .glb this module writes) but still listed
 // and labelled where it came from: design.imported, its file's name); an object of the project's library in its
@@ -145,11 +126,6 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
   });
   // (a modifier stack's base (FEAT-143): its mesh before the stack, edited again; after the .glb, so that is what the world reads)
   if (base && (design ?? entry?.design)?.modifiers?.length) files.push({ name: BASE_FILE, data: writeGlb(compactRegions(base), { name: `${entry?.name ?? name} (base)`, crease }) });
-  // (the picture it was made from kept: FEAT-166's Rig from the photo)
-  if (hasSubjectPhoto(entry)) {
-    const f = (await store.files(entry.id)).find((q) => q.name === PHOTO_FILE);
-    if (f) files.push({ name: PHOTO_FILE, mime: 'image/png', data: f.data });
-  }
   // (its simplified mesh levels kept: objects/lod.js)
   if (entry?.lod?.levels?.length) {
     const have = await store.files(entry.id);

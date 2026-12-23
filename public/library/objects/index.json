@@ -511,6 +511,15 @@
    ]
   },
   {
+   "id": "props/city/billboard",
+   "name": "Billboard",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.640Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "nature/trees/birch",
    "name": "Birch",
    "rev": 2,
@@ -531,6 +540,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/bollard",
+   "name": "Bollard",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.986Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -728,6 +746,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/bus-shelter",
+   "name": "Bus shelter",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.367Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -4594,6 +4621,15 @@
    ]
   },
   {
+   "id": "props/city/entrance-canopy",
+   "name": "Entrance canopy",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.112Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/village/range-farmhouse",
    "name": "Farmhouse (the armour range’s)",
    "rev": 3,
@@ -4758,6 +4794,15 @@
    ]
   },
   {
+   "id": "props/city/flag",
+   "name": "Flag pole",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.657Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/mace",
    "name": "Flanged mace",
    "rev": 4,
@@ -4823,6 +4868,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/fountain",
+   "name": "Fountain",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.484Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -4941,6 +4995,15 @@
    "files": [
     "object.glb",
     "lod1.glb"
+   ]
+  },
+  {
+   "id": "props/city/arch",
+   "name": "Gate arch",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.619Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5249,6 +5312,15 @@
    ]
   },
   {
+   "id": "vehicles/air/heli-weapons",
+   "name": "Helicopter weapons",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:32:41.841Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/military/hesco-bastion",
    "name": "HESCO bastion (one cell)",
    "rev": 2,
@@ -5367,6 +5439,15 @@
    ]
   },
   {
+   "id": "creatures/humans/jet-pilot",
+   "name": "Jet pilot",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:20:52.819Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "nature/trees/jungle-giant",
    "name": "Jungle giant",
    "rev": 2,
@@ -5411,6 +5492,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/kiosk",
+   "name": "Kiosk",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.596Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5468,6 +5558,15 @@
    ]
   },
   {
+   "id": "props/city/lamp-post",
+   "name": "Lamp post",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.739Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/animals/monkey-langur",
    "name": "Langur",
    "rev": 2,
@@ -5522,6 +5621,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/litter-bin",
+   "name": "Litter bin",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.915Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5879,6 +5987,15 @@
    ]
   },
   {
+   "id": "props/ossuary-bones",
+   "name": "Ossuary bones",
+   "rev": 10,
+   "savedAt": "2026-12-23T08:28:03.185Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "ships/parts/outboard-motor",
    "name": "Outboard motor",
    "rev": 2,
@@ -6022,6 +6139,15 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
+   ]
+  },
+  {
+   "id": "props/city/planter",
+   "name": "Planter",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.569Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6289,6 +6415,24 @@
    ]
   },
   {
+   "id": "props/city/ac-unit",
+   "name": "Roof air-conditioning unit",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.019Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/city/skylight",
+   "name": "Roof skylight",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.073Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/tools/rope",
    "name": "Rope coil",
    "rev": 4,
@@ -6308,6 +6452,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/roundabout-island",
+   "name": "Roundabout island",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.679Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6564,6 +6717,15 @@
    ]
   },
   {
+   "id": "kit/tools/ship-tools",
+   "name": "Ship’s tools",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:28:03.030Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "ships/parts/ship-wheel",
    "name": "Ship’s wheel",
    "rev": 2,
@@ -6719,6 +6881,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/signs/sign-post",
+   "name": "Sign post",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.443Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6925,6 +7096,15 @@
    ]
   },
   {
+   "id": "props/city/statue",
+   "name": "Statue",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.524Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/village/parts/barrel-stave27x91",
    "name": "Stave27x91 (the village’s barrels)",
    "rev": 2,
@@ -7011,6 +7191,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/bench",
+   "name": "Street bench",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.957Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7443,6 +7632,15 @@
    ]
   },
   {
+   "id": "props/city/train-station",
+   "name": "Train station",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.422Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/range/training-dummy",
    "name": "Training dummy",
    "rev": 2,
@@ -7530,6 +7728,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/vent-stack",
+   "name": "Vent stack",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.048Z",
+   "files": [
+    "object.glb"
    ]
   },
   {

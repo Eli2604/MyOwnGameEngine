@@ -13,12 +13,14 @@ export const repo = (p) => import(pathToFileURL(join(ROOT, p)).href);
  * An old source file at a git revision, imported: written under scripts/creatureFigures/old/<rev>/ with its relative
  * imports pointed at the repo's files now (its helpers as they are today), except `siblings` (other paths from the
  * root, e.g. ['src/render/animals.js']) taken from the same revision too. Bare imports ('three') resolve as usual.
+ * append: source added at the end of `path` (e.g. 'export { KIND };': what it kept to itself, for a maker to read).
  */
-export async function oldModule(rev, path, { siblings = [] } = {}) {
+export async function oldModule(rev, path, { siblings = [], append = '' } = {}) {
   const want = new Set([path, ...siblings]);
   const base = join(ROOT, 'scripts/creatureFigures/old', rev.replace(/[^\w.-]/g, '_'));
+  const named = (p) => (append && p === path ? p.replace(/\.js$/, `.${[...append].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36)}.js`) : p);
   for (const p of want) {
-    const out = join(base, p);
+    const out = join(base, named(p));
     if (existsSync(out)) continue;
     const src = execFileSync('git', ['show', `${rev}:${p}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
     const fixed = src.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g, (all, pre, q, spec) => {
@@ -27,9 +29,9 @@ export async function oldModule(rev, path, { siblings = [] } = {}) {
       return `${pre}${q}${pathToFileURL(join(ROOT, target)).href}${q}`;
     });
     mkdirSync(dirname(out), { recursive: true });
-    writeFileSync(out, fixed);
+    writeFileSync(out, p === path && append ? `${fixed}\n${append}\n` : fixed);
   }
-  return import(pathToFileURL(join(base, path)).href);
+  return import(pathToFileURL(join(base, named(path))).href);
 }
 
 /** mulberry32: a seeded generator (a figure made with Math.random in it the same each time it is made). */

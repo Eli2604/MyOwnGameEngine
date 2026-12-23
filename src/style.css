@@ -1422,6 +1422,31 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 #logicPanel .small { font-size: 11px; }
 #logicPanel .bad { color: #ff7a6b; }
 #logicPanel .good { color: #7fd69a; }
+#logicPanel .warn { color: #e8c05a; }
+#logicPanel .chip { display: inline-block; padding: 0 5px; margin: 1px 0; border-radius: 9px; font-size: 10.5px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15); }
+#logicPanel .chip-trigger { border-color: #e8b03a; }
+#logicPanel .chip-cond { border-color: #5aa7e8; }
+#logicPanel .chip-action { border-color: #7fd69a; }
+#logicPanel .chipArrow { margin: 0 2px; color: var(--muted); }
+#logicPanel .ruleGraph { max-height: 360px; overflow: auto; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; margin: 4px 0; }
+#logicPanel .jsonField.bad { border-color: #ff7a6b; color: #ff7a6b; }
+/* the node graph widget (ui/nodeGraph.js) */
+.nodeGraph .ngPalette { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; position: sticky; left: 0; top: 0; z-index: 2; background: var(--panel); }
+.nodeGraph .ngCanvas { position: relative; min-width: 100%; }
+.nodeGraph .ngWires { position: absolute; left: 0; top: 0; overflow: visible; }
+.nodeGraph .ngWire { fill: none; stroke: rgba(255, 255, 255, 0.5); stroke-width: 2.5; cursor: pointer; pointer-events: stroke; }
+.nodeGraph .ngWire:hover { stroke: #ff7a6b; }
+.nodeGraph .ngNode { position: absolute; box-sizing: border-box; background: rgba(20, 24, 30, 0.95); border: 1px solid rgba(255, 255, 255, 0.25); border-left-width: 3px; border-radius: 6px; padding: 0 6px 5px; }
+.nodeGraph .ngPicked { box-shadow: 0 0 0 2px var(--accent); }
+.nodeGraph .ngHead { display: flex; justify-content: space-between; align-items: center; height: 26px; cursor: grab; font-weight: 600; user-select: none; }
+.nodeGraph .ngDel { padding: 0 4px !important; font-size: 10px; }
+.nodeGraph .ngPort { position: absolute; top: 8px; width: 12px; height: 12px; padding: 0 !important; border-radius: 50% !important; background: #9aa4b0 !important; cursor: crosshair; }
+.nodeGraph .ngIn { left: -7px; }
+.nodeGraph .ngOut { right: -7px; }
+.nodeGraph .ngPicked .ngOut { background: var(--accent) !important; }
+.nodeGraph .ngFields { display: flex; flex-wrap: wrap; gap: 3px; }
+.nodeGraph .ngFields input, .nodeGraph .ngFields select { width: 100%; box-sizing: border-box; font-size: 11px; }
+.nodeGraph .ngFields input[type='number'] { width: 70px; }
 #logicPanel .logicLive { border-top: 1px solid rgba(255, 255, 255, 0.1); margin-top: 8px; padding-top: 4px; }
 
 /* the scene's animation pane (editor/sceneAnimPanel.js): lights and cameras keyed over time */

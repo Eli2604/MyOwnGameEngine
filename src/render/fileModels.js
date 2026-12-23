@@ -212,6 +212,9 @@ export function pieceGeometry(model, pieces = null, { level = 0, at = null, only
   let nv = 0, ni = 0;
   for (const r of regs) (nv += new Set(r.index).size), (ni += r.index.length);
   const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Float32Array(nv * 3), idx = new Uint32Array(ni);
+  // (its uv too where every region's level has them: a texture laid on it, render/fileShapes.js)
+  const hasUv = regs.length > 0 && regs.every((r) => r.L.uv);
+  const uv = hasUv ? new Float32Array(nv * 2) : null;
   const c = new THREE.Color();
   const [ax, ay, az] = at ?? [0, 0, 0];
   let v = 0, i = 0;
@@ -230,6 +233,7 @@ export function pieceGeometry(model, pieces = null, { level = 0, at = null, only
         if (L.nrm) nrm.set(L.nrm.subarray(j * 3, j * 3 + 3), k * 3);
         if (L.col) col.set(L.col.subarray(j * 3, j * 3 + 3), k * 3);
         else col.set([c.r, c.g, c.b], k * 3);
+        if (uv) uv.set(L.uv.subarray(j * 2, j * 2 + 2), k * 2);
       }
       idx[i++] = k;
     }
@@ -238,6 +242,7 @@ export function pieceGeometry(model, pieces = null, { level = 0, at = null, only
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (uv) g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   if (regs.every((r) => r.L.nrm)) g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   else g.computeVertexNormals();
   g.computeBoundingSphere();

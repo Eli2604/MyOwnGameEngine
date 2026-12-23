@@ -5,6 +5,32 @@ import { MAT } from '../sim/materials.js';
 import { mat } from './materials.js';
 import { whenIsOn } from '../models/lightWhen.js';
 import { worldLampCtx } from '../models/pieceLightWorld.js';
+import { fileShape, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
+
+/**
+ * The props' shapes are library files (WP-L: made by scripts/makeRenderFiles.mjs from the code that made them here,
+ * scripts/renderFiles/cityProps.mjs): props/city/lamp-post, litter-bin, bench, bollard, ac-unit, vent-stack, skylight
+ * and entrance-canopy, each piece one shared geometry (render/fileShapes.js); their looks are drawn here. The window
+ * frames and sills stay made here: their size is the voxel's.
+ */
+export const CITY_PROP_FILES = { lamp: 'props/city/lamp-post', bin: 'props/city/litter-bin', bench: 'props/city/bench', bollard: 'props/city/bollard', ac: 'props/city/ac-unit', vent: 'props/city/vent-stack', skylight: 'props/city/skylight', canopy: 'props/city/entrance-canopy' };
+/** [file, piece] of each kind of prop drawn here. */
+drawsShapesFrom(Object.values(CITY_PROP_FILES));
+const SHAPE_OF = {
+  post: ['lamp', 'Post'],
+  lens: ['lamp', 'Lens'],
+  bin: ['bin', 'Bin'],
+  benchWood: ['bench', 'Slats'],
+  benchIron: ['bench', 'Ends'],
+  bollard: ['bollard', 'Bollard'],
+  ac: ['ac', 'Casing'],
+  acFan: ['ac', 'Fan'],
+  vent: ['vent', 'Stack'],
+  skyFrame: ['skylight', 'Frame'],
+  skyGlass: ['skylight', 'Glass'],
+  canopy: ['canopy', 'Slab'],
+  canopyMetal: ['canopy', 'Fascia'],
+};
 
 /**
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
@@ -45,22 +71,22 @@ export class CityProps {
     const pale = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
     const pane = material('glass', { transparent: false, roughness: 0.15, space: 'object' });
     this.parts = {
-      post: { geo: lampPost(), mat: paint },
-      lens: { geo: new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12).translate(-1.05, 5.86, 0), mat: glass },
-      bin: { geo: litterBin(), mat: paint },
-      benchWood: { geo: benchSlats(), mat: wood },
-      benchIron: { geo: benchEnds(), mat: iron },
-      bollard: { geo: bollard(), mat: iron },
-      ac: { geo: acUnit(), mat: pale },
-      acFan: { geo: new THREE.CylinderGeometry(0.3, 0.3, 0.03, 16).translate(0, 0.92, 0), mat: iron },
-      vent: { geo: ventStack(), mat: pale },
-      skyFrame: { geo: skylightFrame(), mat: pale },
-      skyGlass: { geo: skylightGlass(), mat: pane },
-      canopy: { geo: canopySlab(), mat: material('concrete', { color: '#d9d7d2', space: 'object' }) },
+      post: { geo: null, mat: paint },
+      lens: { geo: null, mat: glass },
+      bin: { geo: null, mat: paint },
+      benchWood: { geo: null, mat: wood },
+      benchIron: { geo: null, mat: iron },
+      bollard: { geo: null, mat: iron },
+      ac: { geo: null, mat: pale },
+      acFan: { geo: null, mat: iron },
+      vent: { geo: null, mat: pale },
+      skyFrame: { geo: null, mat: pale },
+      skyGlass: { geo: null, mat: pane },
+      canopy: { geo: null, mat: material('concrete', { color: '#d9d7d2', space: 'object' }) },
       // (its fascia and rods painted a light grey, matt: in the lamp posts' black paint the fascia hid
       // the slab and the canopy drew as a black bar across the front; as brushed steel (metalness 0.6)
       // it mirrored the dusk sky and the street and still drew as a dark navy bar)
-      canopyMetal: { geo: canopyMetal(), mat: material('steel', { color: '#d0d2cf', roughness: 1.8, metalness: 0.05, space: 'object' }) },
+      canopyMetal: { geo: null, mat: material('steel', { color: '#d0d2cf', roughness: 1.8, metalness: 0.05, space: 'object' }) },
       winFrame: { geo: null, mat: material('steel', { color: '#e4e2dc', roughness: 2.2, metalness: 0.05, space: 'object' }) },
       winSill: { geo: null, mat: material('stoneAshlar', { color: '#d8d4cc', scale: 0.5, space: 'object' }) },
     };
@@ -72,7 +98,15 @@ export class CityProps {
     // (the lamp lenses: lit by night, dark by day: models/lightWhen.js)
     this.parts.lens.mat.emissiveIntensity = whenIsOn('night', worldLampCtx(world)) ? 0.9 : 0.05;
     if (this.built === city) return;
+    // (built once its files are in)
+    if (!this.filesReady()) return;
+    for (const [kind, [file, piece]] of Object.entries(SHAPE_OF)) this.parts[kind].geo = fileShape(CITY_PROP_FILES[file], piece);
     this.build(world, city);
+  }
+
+  /** Its props' files read (render/fileShapes.js). */
+  filesReady() {
+    return fileShapesReady(Object.values(CITY_PROP_FILES));
   }
 
   build(world, city) {
@@ -215,73 +249,7 @@ export class CityProps {
   }
 }
 
-// ---- the props' shapes (metres; y up from the pavement; +x towards the road)
-
-function lampPost() {
-  const g = [];
-  // the cast base: a fluted drum, a collar
-  g.push(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 12).translate(0, 0.35, 0));
-  g.push(new THREE.CylinderGeometry(0.13, 0.15, 0.08, 12).translate(0, 0.74, 0));
-  // the pole, tapering
-  g.push(new THREE.CylinderGeometry(0.055, 0.09, 5.2, 10).translate(0, 3.3, 0));
-  // the arm: out and a little up towards the road, in three bends
-  const pts = [new THREE.Vector3(0, 5.6, 0), new THREE.Vector3(-0.35, 5.95, 0), new THREE.Vector3(-0.8, 6.05, 0), new THREE.Vector3(-1.05, 6.0, 0)];
-  g.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.04, 6));
-  g.push(new THREE.CylinderGeometry(0.06, 0.055, 0.2, 10).translate(0, 5.8, 0));
-  // the lantern head: a shallow hood over the glass
-  g.push(new THREE.CylinderGeometry(0.08, 0.24, 0.14, 12).translate(-1.05, 5.95, 0));
-  g.push(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 12).translate(-1.05, 5.88, 0));
-  return merge(g);
-}
-
-function litterBin() {
-  const g = [];
-  g.push(new THREE.CylinderGeometry(0.25, 0.22, 0.82, 14, 1, true).translate(0, 0.45, 0));
-  g.push(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 14).translate(0, 0.05, 0));
-  // the lid, domed, with its slot's lip
-  g.push(new THREE.CylinderGeometry(0.2, 0.27, 0.08, 14).translate(0, 0.9, 0));
-  g.push(new THREE.SphereGeometry(0.2, 14, 5, 0, Math.PI * 2, 0, Math.PI / 3).scale(1, 0.5, 1).translate(0, 0.92, 0));
-  // its post, to the side
-  g.push(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6).translate(0, 0.45, -0.3));
-  return merge(g);
-}
-
-function benchSlats() {
-  const g = [];
-  // the seat: four slats; the back: three, leaning
-  for (let k = 0; k < 4; k++) g.push(new THREE.BoxGeometry(0.085, 0.035, 1.8).translate(-0.18 + k * 0.1, 0.45, 0));
-  for (let k = 0; k < 3; k++) {
-    const b = new THREE.BoxGeometry(0.03, 0.085, 1.8);
-    b.rotateZ(-0.25);
-    b.translate(0.2 + k * 0.025, 0.6 + k * 0.11, 0);
-    g.push(b);
-  }
-  return merge(g);
-}
-
-function benchEnds() {
-  const g = [];
-  for (const z of [-0.75, 0.75]) {
-    g.push(new THREE.BoxGeometry(0.06, 0.45, 0.05).translate(-0.2, 0.22, z));
-    g.push(new THREE.BoxGeometry(0.06, 0.45, 0.05).translate(0.17, 0.22, z));
-    g.push(new THREE.BoxGeometry(0.46, 0.05, 0.05).translate(0, 0.43, z));
-    const back = new THREE.BoxGeometry(0.05, 0.42, 0.05);
-    back.rotateZ(-0.25);
-    back.translate(0.23, 0.66, z);
-    g.push(back);
-    // the armrest
-    g.push(new THREE.BoxGeometry(0.4, 0.04, 0.06).translate(0, 0.66, z));
-  }
-  return merge(g);
-}
-
-function bollard() {
-  const g = [];
-  g.push(new THREE.CylinderGeometry(0.08, 0.1, 0.85, 10).translate(0, 0.425, 0));
-  g.push(new THREE.SphereGeometry(0.085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.85, 0));
-  g.push(new THREE.TorusGeometry(0.09, 0.012, 4, 12).rotateX(Math.PI / 2).translate(0, 0.72, 0));
-  return merge(g);
-}
+// ---- the window frames' shape (metres; the others are files: CITY_PROP_FILES)
 
 function windowFrame(h) {
   // a pane's surround, h a side, in the plane x = 0 (the wall's face), standing out to +x: the
@@ -293,67 +261,6 @@ function windowFrame(h) {
   g.push(new THREE.BoxGeometry(d, t, h).translate(d / 2, t / 2, 0));
   g.push(new THREE.BoxGeometry(d * 0.7, h, 0.04).translate(d * 0.35, h / 2, 0));
   g.push(new THREE.BoxGeometry(d * 0.7, 0.04, h).translate(d * 0.35, h * 0.68, 0));
-  return merge(g);
-}
-
-/** A roof's air-conditioning unit (also render/officeDress.js's). */
-export function acUnit() {
-  const g = [];
-  // the casing on its rails, louvres down its sides, the fan's shroud on top
-  g.push(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.5, 0));
-  for (const z of [-0.3, 0.3]) g.push(new THREE.BoxGeometry(1.5, 0.1, 0.08).translate(0, 0.05, z));
-  for (let k = 0; k < 7; k++) g.push(new THREE.BoxGeometry(0.02, 0.5, 0.92).translate(-0.6 + k * 0.2, 0.5, 0));
-  g.push(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 16, 1, true).translate(0, 0.92, 0));
-  return merge(g);
-}
-
-/** A vent stack with its cowl (also render/officeDress.js's). */
-export function ventStack() {
-  const g = [];
-  g.push(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 10).translate(0, 0.45, 0));
-  g.push(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10).translate(0, 0.02, 0));
-  // the cowl: a cap held over the pipe's mouth
-  g.push(new THREE.ConeGeometry(0.2, 0.14, 10).translate(0, 1.05, 0));
-  for (const a of [0, 2.1, 4.2]) g.push(new THREE.BoxGeometry(0.015, 0.1, 0.015).translate(Math.cos(a) * 0.1, 0.94, Math.sin(a) * 0.1));
-  return merge(g);
-}
-
-function skylightFrame() {
-  const g = [];
-  // an upstand round the opening, the glazing's ridge and hips
-  g.push(new THREE.BoxGeometry(2.4, 0.3, 0.12).translate(0, 0.15, -0.94));
-  g.push(new THREE.BoxGeometry(2.4, 0.3, 0.12).translate(0, 0.15, 0.94));
-  g.push(new THREE.BoxGeometry(0.12, 0.3, 2.0).translate(-1.14, 0.15, 0));
-  g.push(new THREE.BoxGeometry(0.12, 0.3, 2.0).translate(1.14, 0.15, 0));
-  g.push(new THREE.BoxGeometry(2.3, 0.05, 0.05).translate(0, 0.62, 0));
-  return merge(g);
-}
-
-function skylightGlass() {
-  // a ridge of two panes over the opening
-  const g = [];
-  for (const s of [-1, 1]) {
-    const p = new THREE.PlaneGeometry(2.25, 1.02);
-    p.rotateX(-Math.PI / 2 + s * 0.33);
-    p.translate(0, 0.46, s * 0.47);
-    g.push(p);
-  }
-  return merge(g);
-}
-
-/** A canopy's slab: 1.4 m out from the wall (+x), 3 m wide, its underside 2.8 m up. */
-export function canopySlab() {
-  return new THREE.BoxGeometry(1.4, 0.14, 3).translate(0.7, 2.87, 0);
-}
-function canopyMetal() {
-  const g = [new THREE.BoxGeometry(0.05, 0.26, 3.04).translate(1.42, 2.88, 0)];
-  // two tie rods from the wall 1.3 m above the slab down to its front edge
-  for (const z of [-1.2, 1.2]) {
-    const rod = new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(1.35, 1.25), 6);
-    rod.rotateZ(Math.atan2(1.35, 1.25));
-    rod.translate(0.68, 2.94 + 0.62, z);
-    g.push(rod, new THREE.BoxGeometry(0.03, 0.18, 0.12).translate(0.015, 4.2, z));
-  }
   return merge(g);
 }
 

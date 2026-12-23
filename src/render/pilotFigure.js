@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawsFrom, objectModel } from './objectFiles.js';
 
 /**
  * A jet pilot: a soldier in a flight suit, helmet with visor, life vest and harness, with joints
@@ -29,59 +30,51 @@ export const PILOT_POSES = {
   float: { sh: [60, 20], el: 20, hip: 30, knee: 20, body: [0, -55] },
 };
 
+/**
+ * His shapes are a library file (WP-L): creatures/humans/jet-pilot, made by scripts/makeRenderFiles.mjs from the code
+ * that built him here (scripts/renderFiles/pilotFigure.mjs): a piece a part, on the pivots posed here (pelvis,
+ * shoulderL/R, elbowL/R, hipL/R, kneeL/R, head, vest; the seat, the chute and its dome). Drawn in his own materials
+ * (the suit's colour each figure's). main.js reads the file before a scene opens (render/objectFiles.js drawsFrom).
+ */
+export const PILOT_OBJECT = 'creatures/humans/jet-pilot';
+drawsFrom(PILOT_OBJECT);
+
 export class PilotFigure {
   constructor({ suit = 0x5d6b4a, seat = true } = {}) {
     const g = (this.group = new THREE.Group());
-    this.body = new THREE.Group();
-    g.add(this.body);
+    const M = (this.model = objectModel(PILOT_OBJECT));
+    if (!M) throw new Error(`PilotFigure: ${PILOT_OBJECT}'s files are not read yet (render/objectFiles.js loadObjectFiles)`);
+    g.add(M.group);
     const suitM = new THREE.MeshStandardMaterial({ color: suit, roughness: 0.85 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.7 });
     const helmetM = new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.35 });
     const visorM = new THREE.MeshStandardMaterial({ color: 0x302010, metalness: 0.8, roughness: 0.15 });
     const vestM = new THREE.MeshStandardMaterial({ color: 0xe6c21a, roughness: 0.6 });
-    const add = (geo, mat, parent, pos) => {
-      const m = new THREE.Mesh(geo, mat);
-      if (pos) m.position.set(...pos);
-      m.castShadow = true;
-      parent.add(m);
-      return m;
-    };
-    // torso, harness, vest, head
-    add(new THREE.CapsuleGeometry(0.17, 0.42, 4, 10), suitM, this.body, [0, 0.33, 0]);
-    add(new THREE.BoxGeometry(0.26, 0.5, 0.36), dark, this.body, [0.02, 0.34, 0]).scale.set(1, 1, 1.02); // harness / survival vest
-    this.vest = add(new THREE.TorusGeometry(0.17, 0.06, 8, 16).rotateX(Math.PI / 2), vestM, this.body, [0.02, 0.62, 0]);
-    const head = (this.head = new THREE.Group());
-    head.position.set(0, 0.74, 0);
-    this.body.add(head);
-    add(new THREE.SphereGeometry(0.15, 14, 10), helmetM, head, [0, 0.1, 0]);
-    add(new THREE.SphereGeometry(0.13, 12, 8, -Math.PI / 2.6, Math.PI / 1.3, Math.PI / 3, Math.PI / 3), visorM, head, [0.03, 0.08, 0]);
-    // arms and legs: a joint group each, the limb hanging down from it
-    const limb = (parent, pos, upper, lower, r, mat) => {
-      const j = new THREE.Group();
-      j.position.set(...pos);
-      parent.add(j);
-      add(new THREE.CapsuleGeometry(r, upper - 2 * r, 3, 8), mat, j, [0, -upper / 2, 0]);
-      const k = new THREE.Group();
-      k.position.y = -upper;
-      j.add(k);
-      add(new THREE.CapsuleGeometry(r * 0.9, lower - 2 * r, 3, 8), mat, k, [0, -lower / 2, 0]);
-      return { j, k };
-    };
-    this.armL = limb(this.body, [0, 0.58, -0.22], 0.3, 0.3, 0.055, suitM);
-    this.armR = limb(this.body, [0, 0.58, 0.22], 0.3, 0.3, 0.055, suitM);
-    this.legL = limb(this.body, [0, 0.04, -0.1], 0.44, 0.44, 0.07, suitM);
-    this.legR = limb(this.body, [0, 0.04, 0.1], 0.44, 0.44, 0.07, suitM);
-    for (const l of [this.legL, this.legR]) add(new THREE.BoxGeometry(0.24, 0.09, 0.1), dark, l.k, [0.06, -0.47, 0]); // boots
+    const packM = new THREE.MeshStandardMaterial({ color: 0x3a3f1c });
+    const canopyM = new THREE.MeshStandardMaterial({ color: 0xf07a1e, roughness: 0.8, side: THREE.DoubleSide });
+    // (each piece in his own material: the file's geometry, shared, never disposed)
+    const LOOK = { Torso: suitM, Harness: dark, Vest: vestM, Helmet: helmetM, Visor: visorM, Seat: dark, 'Seat pack': packM, Canopy: canopyM, 'Boot L': dark, 'Boot R': dark };
+    for (const p of M.pieces.keys())
+      for (const m of M.meshesOf(p)) {
+        m.material = LOOK[p] ?? suitM;
+        m.castShadow = true;
+        m.receiveShadow = false;
+      }
+    const N = (n) => M.nodes.get(n);
+    // torso, harness, vest, head; arms and legs: a joint each (j), the limb's lower half on its own (k)
+    this.body = N('pelvis');
+    this.vest = N('vest');
+    this.head = N('head');
+    this.armL = { j: N('shoulderL'), k: N('elbowL') };
+    this.armR = { j: N('shoulderR'), k: N('elbowR') };
+    this.legL = { j: N('hipL'), k: N('kneeL') };
+    this.legR = { j: N('hipR'), k: N('kneeR') };
     // the ejection seat
-    this.seat = new THREE.Group();
-    add(new THREE.BoxGeometry(0.5, 0.08, 0.5), dark, this.seat, [0.05, -0.06, 0]);
-    add(new THREE.BoxGeometry(0.1, 0.95, 0.5), dark, this.seat, [-0.22, 0.42, 0]);
-    add(new THREE.BoxGeometry(0.16, 0.25, 0.4), new THREE.MeshStandardMaterial({ color: 0x3a3f1c }), this.seat, [-0.24, 0.98, 0]);
+    this.seat = N('seat');
     this.seat.visible = seat;
-    g.add(this.seat);
     // the parachute: canopy (inflating), risers to the shoulders, toggle lines to the hands
-    this.chute = new THREE.Group();
-    this.dome = add(new THREE.SphereGeometry(3.4, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2.8), new THREE.MeshStandardMaterial({ color: 0xf07a1e, roughness: 0.8, side: THREE.DoubleSide }), this.chute, [0, 3.3, 0]);
+    this.chute = N('chute');
+    this.dome = N('dome');
     this.dome.scale.set(1, 0.55, 1);
     const pts = [];
     for (let k = 0; k < 10; k++) {
@@ -93,7 +86,6 @@ export class PilotFigure {
     this.risers = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2a2a2a }));
     this.chute.add(this.risers);
     this.chute.visible = false;
-    g.add(this.chute);
     this.inflate = 0;
     this.cur = { ...this.flat(PILOT_POSES.seated) };
     this.want = this.cur;
