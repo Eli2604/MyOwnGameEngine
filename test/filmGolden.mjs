@@ -1,7 +1,8 @@
 // PLAN3 HE: the films as the code played them before their hooks became the film script's generic actions
 // (cinema/filmScript.js): each beat of the intro and of the office raid jumped to and played to its end
 // (headless: cinema/filmRuns.js), its marks, and every 5 s the cast, the camera
-// and the ships recorded. test/filmGolden.test.js plays them again and compares with test/fixtures/filmGolden.json,
+// and the ships recorded. The spell hall's (FEAT-244) recorded 2026-12-23 from its film in code (cinema/spellFilm.js,
+// made from the skill tree) before it moved to its scene file: its marks, the cast and the camera every 2 s, its casts. test/filmGolden.test.js plays them again and compares with test/fixtures/filmGolden.json,
 // recorded from the old code (`node test/filmGolden.mjs --write [intro|office] [beat …]` before a move). Ten beats
 // re-recorded 2026-12-23 (WP-219) after two deliberate changes, the films' marks the same apart from the creaks and
 // spills: the frigate's hull lines as offset tables to the millimetre (GW, 1e79b647: the intro's ships a few cm
@@ -13,8 +14,8 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
 const r2 = (v) => Math.round(v * 100) / 100;
 
-/** A sampler of the director I: its marks (kept by I.log) and every 5 s the cast, the camera, the ships. */
-function sampler() {
+/** A sampler of the director I: its marks (kept by I.log) and every `every` s (5; the spell hall's short beats 2) the cast, the camera, the ships. */
+function sampler(every = 5) {
   const samples = [];
   let next = null;
   return {
@@ -22,7 +23,7 @@ function sampler() {
     onStep(I) {
       next ??= I.t;
       if (I.t < next) return;
-      next += 5;
+      next += every;
       const cast = {};
       for (const [id, c] of I.cast) if (c.e?.p) cast[id] = c.e.p.map(r2);
       const f = I.frame(0.2);
@@ -38,20 +39,26 @@ function sampler() {
 
 /** One beat of a film played from its start to its end: { log, samples }. */
 export async function playBeat(film, beat) {
-  const S = sampler();
-  const { beats } = film === 'intro' ? (await import('./introFrame.mjs')).INTRO_SCRIPT : (await import('./officeFrame.mjs')).OFFICE_SCRIPT;
+  const S = sampler(film === 'spellHall' ? 2 : 5);
+  const runs = await import('../src/cinema/filmRuns.js');
+  // (the spell hall: its beats as FILMS lists them, all of them)
+  const beats = film === 'intro' ? (await import('./introFrame.mjs')).INTRO_SCRIPT.beats : film === 'office' ? (await import('./officeFrame.mjs')).OFFICE_SCRIPT.beats : FILMS[film].map((id) => ({ id }));
   const i = beats.findIndex((B) => B.id === beat);
   const until = beats[i + 1]?.id ?? null;
-  const run = film === 'intro' ? (await import('../src/cinema/filmRuns.js')).runIntro : (await import('../src/cinema/filmRuns.js')).runOffice;
+  const run = { intro: runs.runIntro, office: runs.runOffice, spellHall: runs.runSpellHall }[film];
   const t0 = performance.now();
   const R = run({ from: beat, until, onStep: S.onStep, maxT: 2000 });
   const log = R.I.log.map((e) => ({ t: r2(e.t), beat: e.beat, kind: e.kind, who: e.who ?? null, text: e.text ?? null }));
-  return { log, samples: S.samples, ms: Math.round(performance.now() - t0) };
+  const out = { log, samples: S.samples, ms: Math.round(performance.now() - t0) };
+  // (what the magician cast: each spell, its beat, when, whether it was)
+  if (R.I.casts) out.casts = R.I.casts.map((c) => ({ spell: c.spell, beat: c.beat, t: r2(c.t), ok: c.ok, why: c.why }));
+  return out;
 }
 
 export const FILMS = {
   intro: ['dock', 'departure', 'night', 'pirates', 'kraken', 'wreck', 'morning'],
   office: ['motorway', 'arrival', 'heliCall', 'roof', 'upstairs', 'carPark', 'lab'],
+  spellHall: ['intro', ...['gust', 'fireBolt', 'ward', 'telekinesis', 'blink', 'invisibility', 'passThrough', 'telekinesisPerson', 'bookPull', 'forcePush', 'shield', 'windStorm', 'fogCall', 'clearSky', 'rainCall', 'snowCall', 'hailCall', 'timeShift', 'dispel', 'weightless', 'light', 'heavy', 'lift', 'well', 'push', 'slow', 'haste', 'stasis'].map((id) => `spell:${id}`), 'end'],
 };
 export const readGolden = () => (existsSync(FIX) ? JSON.parse(readFileSync(FIX, 'utf8')) : {});
 
@@ -64,7 +71,7 @@ if (process.argv.includes('--write')) {
     for (const beat of FILMS[film]) {
       if (only.length && !only.includes(beat)) continue;
       const r = await playBeat(film, beat);
-      (out[film] ??= {})[beat] = { log: r.log, samples: r.samples };
+      (out[film] ??= {})[beat] = { log: r.log, samples: r.samples, ...(r.casts ? { casts: r.casts } : {}) };
       console.log(`${film} ${beat}: ${r.log.length} marks, ${r.samples.length} samples, ${r.ms} ms`);
       writeFileSync(FIX, JSON.stringify(out) + '\n');
     }
