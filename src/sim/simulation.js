@@ -149,7 +149,7 @@ import { stepGroundCover } from './groundCover.js';
 import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
-import { stepTerminal } from '../harbour/terminal.js';
+import { stepTerminal } from '../city/terminal.js';
 import { stepCityRig } from '../city/cityRig.js';
 import { simRandom } from './rng.js';
 
@@ -631,7 +631,7 @@ export class Simulation {
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
-    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/harbour/terminal.js)
+    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/city/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     lap('cars, occupants');
