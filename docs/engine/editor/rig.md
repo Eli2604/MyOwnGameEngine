@@ -276,6 +276,14 @@ rig/beastClips.js, rig/beastClipPanel.js. A dog or animal on a stand-in (a camel
   them: their spines are set from the trail (render/dragon.js, render/animals.js), so a clip there is *layered* or
   *added*; the dragon's wingbeat plays on its wing bones by its `flapPhase`. On the stage the dragon is drawn as its
   skeleton with its neck, tail and wings as IK chains (rig/dragon.js `dragonChains`).
+- **Feet planted**: over any gait (the built-in move or a clip by keys) a foot-lock IK layer holds each foot where it
+  touched down while the body goes on, the leg's chain reaching it, and lets go as the gait lifts it or the body turns
+  or stops (rig/beastClips.js `footLock`, called by render/animals.js; off for snakes, birds and far creatures). The
+  horse's and the dog's feet slide a few hundredths of their speed instead of over a third.
+- Other creatures are skinned on skeletons too and keyable the same way: the giant spider's legs
+  (render/giantSpider.js), the sea's octopus and the shark down its spine (render/seaLife.js), and the kraken's arms
+  as chains of its rig file (see [Sea creatures › Drawn](../creatures/sea-creatures.md#drawn)); the apes and monkeys
+  take a clip by keys over their solve, layered or added.
 
 ## The workbench: one way for every kind
 
@@ -294,6 +302,15 @@ under Animations; the table's sliders under Hit zones; the weapon, damage on cli
 the parts' damage under Hit it. They return to their pane when another section or kind comes. The acts stay in the
 outliner's Acts list, the same for every kind. A section opened by the stage itself (🌳 Skills…) opens in the workbench
 (`sectionOfAgentPane`; `agentPaneOf` maps the other way).
+
+Every rig of every rig file is a workbench item (rig/rigItems.js): the folder's index (public/examples/rigs/index.json
+`items`, 63 rigs of 46 files) names one item per rig, and test/rigWorkbenchItems.test.js holds every rig file to an
+item. The Rig's Object list and the Open dialog's cards are built from the same list (`rigObjectList`), each rig once:
+the Rig's own kinds and the stand-in picks carry their rig, every other rig (the volcano, the feast, the smithy, the
+cenote, the catapult, the doors, the cranes …) sits in the group of what it is (places & routines, vehicles, weapons,
+doors & gates, machines & props, creatures). Every pick opens one way (`rigPickTarget`): its own kind, a stand-in of
+its kind, its 📦 object rigged, or else a stand-in of its own (its object drawn from its file, or a marker). The
+Tuning section shows the rig file's numbers under one foldable header per group (rig/rigTuning.js `tuningSections`).
 
 ### Animations
 
@@ -340,6 +357,11 @@ and, off by default, **Forces** and **LOD** (see [Rig files › digits and LOD](
 pressed with it). Whatever is on the stage, the view goes out as far as it is big and goes (stage.js `viewFit`): the
 orbit's limit at least 300 m, 40× its size and twice how far it went; the far plane and fog kept beyond it.
 
+A flyer (the dragon, the phoenix, the helicopter) that the environment blows, pushes or tows off is followed by the
+stage's camera, Follow on or not, till it is all but still again (rig/flyerEnv.js `chaseFlyer`); no stage edge holds
+it back. **↺ Reset** or a revive brings it home: its drift is undone (sim/flightEnv.js `bringHome`, `jumpedHome`) and
+the camera glides back with it.
+
 ### Hit it
 
 A weapon or force (fist, knife, rifle bullet, tank shell, fire, water), then a click on the item (the zone nearest the
@@ -378,10 +400,16 @@ too). rig/rigBench.js moves the item's root (in a group of its own, its animatio
 The dragon, the phoenix and the helicopter fly by their own code, so the bench moves them in their own simulations
 (rig/flyerEnv.js, sim/flightEnv.js): their lift from their rig files' wingbeat or rotor clip against the gravity and
 air set here (more gravity than their wings give, or a lower lift share, and they sink; in space no lift and no wind, a
-push kept), the wind and gusts against what their flight holds (a storm blows them to the stage's edge), a push, a hit,
+push kept), the wind and gusts against what their flight holds (a storm blows them off their line, as far as it takes
+them; the camera follows, see [View](#view)), a push, a hit,
 a tow; on the ground their feet's or skids' friction. The readout gives offset, speed, roll, pitch, the wind and, afloat,
 the draft; for flyers how it flies (holds its line, blown, sinks, down; the lift it needs and gives). View › Forces draws
 each wing's or the rotor's lift through the beat, the wind on it and its weight.
+
+Aloft a flyer ignores the environment's buoyancy: its lift is its flight model's, so a buoyancy of 0 does not drop it
+(sim/flightEnv.js `flightAir`). Its mass has one source, the rig file's flight mass (the dragon's scaled by its size,
+the helicopter's with its load), used for hits, weight and wind; the stage's per-kind mass table no longer lists the
+flyers.
 
 ### Tuning and Layout
 

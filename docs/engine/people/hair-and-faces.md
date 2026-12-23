@@ -180,6 +180,12 @@ no morph target and no program per man; the figure sets it (`OperatorFigure.appl
   figure's `faceFX`: brows, beard and hairline stay on his skin), the brows' region by the sculpted line
   (`browMask(x, y, z, X)`) and colour; cached by the face's key (`faceKey`), rebuilt when it changes.
 
+**Tuned for the close-up**, so the sliders do not read as a caricature: the eyes' size slider scales the eye, its
+lids and pit by ±8 % (operator/faceRig.js `EYE_SCALE`; a large or small eye reads from the lids' opening and arcs);
+the nasolabial fold is a soft crease under the cheek's fullness, its painted line a soft shade; the lids' shade on the
+eyeball follows where this pose's lid edges are (lid, squint, the sculpt's arcs) and turns with the gaze; the lips
+are deeper towards the line between them, the upper with a pale roll at its border, the lower's middle wetter.
+
 **Use:** the Rig's sculpt mode, **😀 Face** tab (rig/facePanel.js, beside 🗿 Body): his face framed close when it opens;
 presets; groups (👁 Eyes with iris swatches and any colour, 👄 Mouth, 🦷 Teeth with a toggle per tooth, 〰 Brows, 👃 the
 rest); a preview (🗣 a line said: lips and teeth; the expressions; ⌖ the face); the body's brushes on his head
@@ -287,6 +293,12 @@ His face (operator/faceAnim.js, operator/faceRig.js, the one operator program: o
 
 His skin by the rung (`uSkM.z`: 1 none, 2 baked colours, 3 the fine detail; 0, unset, all of it): pores, a scar's and a
 bruise's relief and goosebumps at the close rung only.
+
+Light on skin (operator/shader.js, every rung and tier, a few instructions a light): where the surface is skin the
+direct diffuse is wrapped round the terminator per channel, red the furthest (the shape of pre-integrated scattering
+without its table), its red lit by the normal before the relief, and the ambient occlusion is warmer on skin. At the
+close rung the pores are small pits (larger on the nose and cheeks, rougher and darker in them) with the skin's
+criss-cross of fine lines, the highlight broader where they are too fine to see.
 - **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
   minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
   age). The slots are four, shared with scars.

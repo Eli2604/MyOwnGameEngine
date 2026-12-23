@@ -76,8 +76,9 @@ The spread is the machine's load between runs. What the frame is made of at medi
   under one group), the windows' instanced frames (~0.7 M triangles), the stations (~80 draws: sign panels each with its
   own texture; an atlas would merge them), the figures (~20 draws each);
 - **matrices** (`updateMatrixWorld` ~3 %), the crews' posing (render/frigateCrew.js, operator/rig.js IK: ~5 % at the
-  dock), `structure()` (every solid's flags looked at each step to find what falls or flows: 2–13 ms though nothing
-  does; a count kept by what sets F_FALLING / F_LIQUID would skip it), the activity scans (sim/activity.js gasRows,
+  dock), `structure()` (every solid's flags looked at to find what falls or flows; it now gathers the movers in its
+  one look at every solid and looks again only when the lists are made again, `world.listStamp`: rescueTeam 2.87 →
+  2.27 ms a step in node, the world the same to the bit after 100 steps), the activity scans (sim/activity.js gasRows,
   solidsAt: 6–8 %), the CPU air's sweep for heat arriving (`exchange`, 4–10 ms when the CPU steps the air).
 
 In the city, switching each post pass off in turn changes nothing; the water's mirror off saves ~10 %, half resolution
@@ -99,8 +100,11 @@ compile-when-drawn: [renderer-core.md](renderer-core.md#shader-compiles-lights-a
 loading screen is held till the surface and the programs are in (main.js `settleScene`). The figures are sculpted in
 workers, each with its own list (operator/rig.js `sculptParts`), the bare body beside the soldier's, and a stand-in of
 three triangles starts the figures' program at once (`operatorStub`): in squadClash the sculpt is in at ~29 s (a lab page
-alone: 6–8 s for all eleven parts), the figures ready ~57 s after they were asked for. The loading screen goes after
-~35 s (intro), ~40 s (greatForest), ~50 s (city) on the loaded machine; the aim is 20–30 s. What is left:
+alone: 6–8 s for all eleven parts), the figures ready ~57 s after they were asked for. In windowEntry the load is
+~24 s cold (was 42.5 s) and ~20 s warm (was 31 s), within the 20–30 s aimed at; the voxels' pattern atlas is kept in
+IndexedDB (`?patternCache=0` to skip it) and the loading screen waits for the figures till 20 s after the load began.
+Heavier scenes were ~35 s (intro), ~40 s (greatForest), ~50 s (city) on the loaded machine before that work and have
+not been measured again. What is left:
 
 - the figures' program (operator/shader.js with operator/garment.js) is ~30–55 s to compile on D3D beside the scene's
   own (a second visit takes it from the browser's cache in seconds); the loading screen's 20 s cap for the figures

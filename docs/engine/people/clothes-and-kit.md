@@ -63,6 +63,16 @@ sim/clothDrape.js, pure JS (node, a worker, the page):
   *gloves*: his gloved hands (the soldier's).
 - Cost: a T-shirt 1.4 k vertices in ~0.3 s, trousers 2 k in ~0.3 s, a coat 3.1 k in ~0.5 s (node); once per design and
   build, shared by every figure of the same.
+- *Off the page's thread*: the drape runs in a worker (sim/clothDrape.worker.js), as does the flesh basis the figures'
+  bodies are baked with (operator/fleshBasis.worker.js), so a group placed in a scene no longer stalls the page while
+  its garments are draped: in windowEntry with a squad placed the longest frames went from 16.4 / 15.8 / 11.8 s to
+  2.7 / 0.9 / 0.8 s, the drape's ~40 s on the main thread to none.
+- *Fitted to the body as drawn* (`fitDrapes`, operator/clothFigure.js `ClothRig.fit`): the drape, made on the average
+  skeleton, is fitted to his sculpted body when the garments are built and again when the build changes (in the Rig's
+  sculpt mode once a stroke rests). Both are taken into the build's rest space, each garment pushed out of the
+  sculpted mesh to its offset (the push spread to the cloth round it, layered over the garments under it), skinned
+  near the skin as the skin under it (a jacket moves with the shirt under it), then back to the bind pose. At rest no
+  garment vertex is inside the body on the obese, heavy, woman, bodybuilder and average builds.
 
 ### On the figure
 
@@ -91,8 +101,13 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   stood off), to the water line; snow lies white on what faces up; mud in the ground's colour drying paler; sweat's dark
   patches spread from the back's middle, the chest's middle and the armpits
   ([weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes)).
-- *Material* (`clothMaterial`): a MeshStandardMaterial with the print drawn in the pattern's own coordinates (it follows
-  the cut), a weave, the material's roughness and sheen; both sides drawn.
+- *Material* (`clothMaterial`): the material library's (render/materials.js `matUnique`, its cloth's kind: leather,
+  canvas or fabric) with its `sheen` option (the fibres' Charlie sheen tinted by the albedo), the print drawn in the
+  pattern's own coordinates (it follows the cut), the material's roughness; both sides drawn. Over it a procedural
+  fabric by cloth (`FABRICS`: plain cotton, denim twill with gold topstitching, wool twill or knit, canvas, nylon
+  ripstop, silk satin, leather grain): the weave's relief as a bump in the pattern's metres, the yarn's streaks, a soft
+  crumple, and a fold and welt along every panel edge with a row of stitches (`seamNearness`), each band-limited to
+  the pixel and off on low/lowest. Every garment is still opaque: no sheer cloth (voile, organza, chiffon).
 
 ### Period garments
 
@@ -151,8 +166,9 @@ live in the wind, saved with the agent, the carrier over the cloth, period garme
 cost per frame).
 
 **Limits:**
-- Seen in the Rig: where an obese chest meets the arm the skin pokes through the shirt in one place; a few small slits at
-  the shoulder seams and armpits; in sculpt mode the gloves are his bare hands.
+- Posed, the deep creases where the body meets itself (the buttock on the thigh, the armpit in a crouch or an aim) can
+  still show the skin through a garment; at rest the fit keeps every garment outside the body. In sculpt mode the
+  gloves are his bare hands.
 - A garment is not ripped by a pull or a snag; a piece cut right off does not fall (it stays within its tether).
 - The period figures without patterns (operator/garment.js: clothes drawn on the skinned body, faces painted) are still
   the soldier's sculpt underneath: a seaman's or gentleman's legs keep a trace of the combat trousers' thigh pockets and
@@ -326,6 +342,15 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
   object with metal armour parts stops by its stuff (`STUFF_STOP`: `m.headStop`, read by sim/wounds.js `headPen`), glasses
   shield his eyes (`m.eyesShielded`); the tables (`HEADGEAR`, `ACCESSORIES`) are the defaults when the object says
   nothing.
+- **The kit's cloth and the hood** are library garments too: the cloak, mantle, surcoat and tabard
+  (kit/garments/cloak, mantle, surcoat, tabard) and the hood (kit/headgear/hood), each its pattern draped on the bind
+  pose and baked by `scripts/bakeWornGear.mjs`, then worn through the garment fit
+  ([Garments of other figures](#garments-of-other-figures)) over his armour in his kit's colour, their loose cloth live
+  close up. Over a breastplate each is its own garment draped over the plate (kit/garments/*-over-plate).
+- **The military helmet and the pack** (kit/headgear/military-helmet, kit/tools/backpack: operator/wornGear.js) are
+  library objects holding his sculpt at the four spacings the figures are sculpted at (object.glb and lod1–3), a region
+  per material of his shader so he draws them with his own shader; what hangs on the pack (the radio's antenna, the rope
+  coil, the bedroll, the manpack) are its pieces.
 
 **Cost** (a count in node of a figure's kit meshes by rung, and Chrome at medium): a soldier with no gear +2 draw calls at
 the close and near rungs (the sunglasses' frame and lens), none farther. A figure in a hat, glasses, a watch, a ring, a
@@ -345,8 +370,8 @@ faces'), up to 214 calls.
 **Tests:** test/wornGear.test.js, test/kitWornObjects.test.js (bounds against test/kitWornGolden.json).
 
 **Limits:**
-- Cloaks, mantles, surcoats, tabards and hoods (pattern cloth), the military helmet (his sculpt), balaclava and masks,
-  three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are drawn by kitGear's code, not objects.
+- The balaclava and masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are drawn by
+  kitGear's code, not objects.
 - The looks' jewellery (`jewelMeshes`) is drawn apart from the worn rings and necklace.
 - A worn object is placed rigid on one bone (a necklace does not drape).
 - The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
@@ -394,6 +419,9 @@ human of the Rig (`kit.gear.garments`).
 - **His weather and traces**: the garments' cloth takes his wet and snow by the regions it covers, and the stains, mud
   and sand of traces (`K.traceMats`: traceFig.js `materialsOf`).
 - **By the ladder**: near, the object's own file; far, its coarsest level (its LOD made when saved: `GARMENT_LEVELS`).
+- **The kit's own garments go the same way**: his cloak, mantle, surcoat, tabard and hood are library garments made on
+  the bind pose, worn through this fit (see [Worn objects](#worn-objects-at-attach-points)); his pack is a library
+  object (kit/tools/backpack) and his military helmet a library object worn as a rigid garment.
 
 **Use:** the Rig (drop it on him: the chooser's 👕 Wear; Agent › Kit › 👕 Garments of other figures; Agent › Kit › 🕶 On
 him, a toggle per item); the assistant: `wearGarment { name, object, remove }` ("give the soldier the pirate's hat"),
@@ -412,8 +440,6 @@ ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `s
 **Limits:**
 - His own clothes are cut by height bands (a garment lower or higher on one side than the other cuts by its range).
 - The headset and the shemagh come off as his head and body drawn bare, not as objects of their own.
-- The pack is his kit's own sculpted pack (its drop, pick-up, the dive's stowage and the antenna hang on it), not a
-  library object.
 - The source figure is read as standing straight.
 
 History: [PLAN3 phase HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer)

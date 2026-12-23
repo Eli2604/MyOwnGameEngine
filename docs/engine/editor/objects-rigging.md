@@ -70,6 +70,16 @@ anything else by its nearest bone segment). Its clips (`MAPPED_WINDS`): still ai
 mass, changed live and kept on the entry's map a moment later. Its bones in 🦴 Bones, its trunk's IK chain dragged in
 🦴 Keys.
 
+Only plants get the wind's motion map as plants: a plant is what its foliage says (`objects/motionMap.js`
+`isPlantEntry`; a trunk or branch alone makes none, so the forge, the beehive, the hand cart, the dung heap and fence
+posts are not), and a plant is listed in the Rig only by its motion map. The Rig's weather also acts on a **rig of
+pivots** (`render/rigShipWeather.js` `shipWeather`): the frigate's sails are her simulation's cloth drawn as the
+world's hanging cloth (the baked canvas hidden meanwhile), her cords sag by their load, her flags stream down the
+apparent wind and her yards trim to it (or follow her brace clip). Rain wets her: the canvas heavier, darker and
+glossier where it falls (by the trace maps; each sail as a whole on a quality without them), her deck, hull, spars and
+cords darker as they wet and drying in the wind (`wetStep`). A pivot rig with nothing the wind moves (the tank) gets
+none (`pivotsWindParts`). In the world, too, the frigate's flags stream down her apparent wind.
+
 ## Kinds of rig on an entry
 
 `objects/rigFit.js` (Physics › How it moves; `RIG_KIND_LABELS`, `describeRig` says what a rig is, `RIG_CLIPS` its
@@ -78,7 +88,14 @@ moves by code, played by `render/riggedObject.js` `poseRigged`):
 - **`quadruped`** — *🐪 Rig as a four-legged animal* (`fitQuadruped`; moves as its animal; see
   [local-3d-generation.md](../local-3d-generation.md)).
 - **`human`** — a person: the Rig's (the operator's, unarmed) clips on its bones (`render/fittedPerson.js`;
-  `objects/humanFit.js`).
+  `objects/humanFit.js`). A person from a picture: an object made by TRELLIS from a photo keeps its cut-out picture,
+  and Physics › **🧍 Rig from the photo** (`objects/panel.js` `rigFromPhoto`) runs MediaPipe's Pose Landmarker on it
+  (`objects/photoPose.js`, fetched from its CDN the first time; never by itself on import). The photo's joints are
+  lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the body's proportions
+  as the fallback), the mesh is skinned by bone segments (`humanWeights`) and the pose kept on the rig as `rig.photo`.
+  The Rig's clips (14 of the operator's, unarmed) then play on it, retargeted bone by bone; the assistant's
+  `objectMotion { rig: "person" }` does the same. *Prepare for the Rig › Human* fits any object, from a kept photo
+  pose if it has one.
 - **`octopus`** — *🐙 Rig as an octopus* (`fitOctopus`, found from the vertices of a mesh lying with its arms spread
   round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each of its 8 arms a
   chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from; the arms are the low
@@ -164,6 +181,8 @@ download).
 
 - Octopus and pivots rigs do not move in the world, only in the Rig.
 - Separate plant assumes one trunk and a crown (cut in six fronds).
+- A person from a picture is not yet an agent in the world (only the Rig plays it); it has no hand or finger bones,
+  and only the built-in clips are retargeted onto it, not the Rig's saved ones.
 
 ## History
 
