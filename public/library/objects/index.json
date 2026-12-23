@@ -5415,6 +5415,42 @@
    ]
   },
   {
+   "id": "generated/hoseJet/69d479b9-h25",
+   "name": "Hose jet (pushes what it hits) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:27.334Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hoseJet/3a892fc4-h25",
+   "name": "Hose jet (pushes what it hits) (elevation -6)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:27.134Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hoseJet/33c96d64-h25",
+   "name": "Hose jet (pushes what it hits) (height 1, elevation -3)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:26.702Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hoseJet/1f8cd511-h25",
+   "name": "Hose jet (pushes what it hits) (height 1.25, elevation 0)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:26.918Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/city/hospital-42x18-5x3_6-1dkwzb",
    "name": "Hospital (42 × 18 m, 5 floors)",
    "rev": 2,
@@ -6924,6 +6960,42 @@
    ]
   },
   {
+   "id": "generated/sluice/908b7286-h25",
+   "name": "Sluice gate and reservoir (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:36.829Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/sluice/964ac803-h25",
+   "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:30.925Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/sluice/4b0b7039-h25",
+   "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:34.242Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/sluice/01085f2b-h25",
+   "name": "Sluice gate and reservoir (refill 400, apron 6, apronWalls 0",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:35.745Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/smithy",
    "name": "Smithy",
    "rev": 8,
@@ -7064,6 +7136,51 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/spout/c095b167-h25",
+   "name": "Spout (a pump or a pipe pouring water) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:25.245Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spout/06d16900-h25",
+   "name": "Spout (a pump or a pipe pouring water) (kind pipe, flow 3)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:24.411Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spout/8f458b33-h25",
+   "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 1.",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:23.766Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spout/f45527ba-h25",
+   "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 2.",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:24.010Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spout/d53139aa-h25",
+   "name": "Spout (a pump or a pipe pouring water) (kind pump, height 0.",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:23.586Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7486,6 +7603,24 @@
    ]
   },
   {
+   "id": "generated/tipFrame/44947607-h25",
+   "name": "Tipping trough on its frame (under a spout) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:39.579Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/tipFrame/f8332c38-h25",
+   "name": "Tipping trough on its frame (under a spout) (axle 1.55, span",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:39.301Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/tools/torch",
    "name": "Torch",
    "rev": 4,
@@ -7708,6 +7843,24 @@
    ]
   },
   {
+   "id": "generated/cryptChapel/adc2612a-h20",
+   "name": "Underground church (crypt chapel) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:07:46.155Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/cryptChapel/10865d57-h20",
+   "name": "Underground church (crypt chapel) (benches 0, passage 3)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:08:05.859Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/road/van",
    "name": "Van (shaped)",
    "rev": 2,
@@ -7914,6 +8067,51 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/waterWheel/72d83ecc-h25",
+   "name": "Water wheel (undershot in a race, or overshot under a flume)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:37.607Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waterWheel/e08319cc-h25",
+   "name": "Water wheel (undershot in a race, or overshot under a flume)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:37.879Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waterWheel/9cb27a28-h25",
+   "name": "Water wheel (undershot in a race, or overshot under a flume)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:38.161Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waterWheel/4dfb8a4c-h25",
+   "name": "Water wheel (undershot in a race, or overshot under a flume)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:38.399Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waterWheel/4a1243e0-h25",
+   "name": "Water wheel (undershot in a race, or overshot under a flume)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:01:38.624Z",
+   "files": [
+    "object.glb"
    ]
   },
   {

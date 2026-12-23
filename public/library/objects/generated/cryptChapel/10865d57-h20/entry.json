@@ -1,0 +1,3218 @@
+{
+ "id": "generated/cryptChapel/10865d57-h20",
+ "name": "Underground church (crypt chapel) (benches 0, passage 3)",
+ "tags": [
+  "generated",
+  "cryptchapel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8169204
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "anchored": true,
+     "variation": 0.06,
+     "mode": "fill"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #3",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #4",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #5",
+   "color": "#ccc2a8",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.8,
+      0.76,
+      0.66
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #6",
+   "color": "#dbd1b8",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.86,
+      0.82,
+      0.72
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric #7",
+   "color": "#edebe0",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.93,
+      0.92,
+      0.88
+     ],
+     "density": 0.2,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / oak #8",
+   "color": "#5c4026",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "oak",
+     "color": [
+      0.36,
+      0.25,
+      0.15
+     ],
+     "density": 0.6,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #9",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #10",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #11",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #12",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #13",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #14",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #15",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #16",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #17",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #18",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #19",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #20",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #21",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #22",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #23",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #24",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #25",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #26",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #27",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #28",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #29",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #30",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #31",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #32",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #33",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #34",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #35",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #36",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #37",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #38",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #39",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #40",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #41",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #42",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #43",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #44",
+   "color": "#ccc2a8",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.8,
+      0.76,
+      0.66
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #45",
+   "color": "#4d331f",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.6,
+     "color": [
+      0.3,
+      0.2,
+      0.12
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #46",
+   "color": "#1f120a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.9,
+     "moisture": 0,
+     "color": [
+      0.12,
+      0.07,
+      0.04
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -4.699999809265137,
+   0,
+   -8.699999809265137
+  ],
+  "max": [
+   4.699999809265137,
+   4.199999809265137,
+   8.699999809265137
+  ],
+  "size": [
+   9.400000095367432,
+   4.199999810755253,
+   17.399999618530273
+  ],
+  "cell": 0.2718749940395355,
+  "origin": [
+   -4.757812395691872,
+   -0.07500004768371582,
+   -8.699999809265137
+  ],
+  "n": [
+   35,
+   16,
+   64
+  ],
+  "cells": "CwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBASwKAhgBASwDBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBLAoCGAEBLAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBLAoCGAEBLAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBASwKAhgBASwDBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBLAoCGAEBLAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBASwKAhgBASwDBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBLAoCGAEBLAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBASwKAhgBASwDBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBASwKAhgBASwDBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBLAoCGAEBLAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEDAAMLAQwBDgEPARABEhgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEsCgIYAQEsAwQBCgELAQwBDgEPARABEhgBAQADBAEKAQsBDAEOAQ8BEAESGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8BEAEEGAEBAAMEAQoBCwEMAQ4BDwEQARIYAQEAAwQBCgELAQwBDgEPARABEhgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4BDwIEGAEBAAMEAQoBCwEMAQ4BDwIEGAEBAAMEAQoBCwEMAQ4BDwEQAQQYAQMAAwsBDAEOAQ8BEAESGAEGAAIOAQ8BEAESGAELABgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQAKAhgBAQADBAEKAQsBDAEOAQ8CBBgBAQADBAEKAQsBDAEOAQ8CBBgBAQADBAEKAQsBDAEOAQ8CBBgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMAQ4DBBgBAQADBAEKAQsBDAEOAQ8CBBgBAQADBAEKAQsBDAEOAQ8CBBgBAwADCwEMAQ4BDwEQARIYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMBAQYAQEAAwQBCgELAQwBDgMEGAEBAAMEAQoBCwEMAQ4BDwIEGAEDAAMLAQwBDgEPARABBBgBBgACDgEPARABEhgBCwAYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEACgIYAQEAAwQBCgELAQwEBBgBAQADBAEKAQsBDAEOAwQYAQEAAwQBCgELAQwBDgMEGAEDAAMLAQwBDgEPAgQYAQYAAg4BDwEQARIYAQsAGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAoCGAEBAAMEAQoBCwEMBAQYAQEAAwQBCgELAQwBDgMEGAEBAAMEAQoBCwEMAQ4DBBgBAwADCwEMAQ4BDwIEGAEGAAIOAQ8BEAESGAELABgBBQABBQUDGAEFAAEFBQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQQYAQYABQQYAQYABQQYAQcABAQYAQgAAwQYAQgAAwQYAQkAAgQYAQsAGAELABgBBQABBQUDGAEFAAEFBQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQQYAQYABQQYAQYABQQYAQcABAQYAQgAAwQYAQgAAwQYAQkAAgQYAQsAGAELABgBBQABBQUDGAEFAAEFBQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQMYAQYABQQYAQYABQQYAQYABQQYAQcABAQYAQgAAwQYAQkAAgQYAQoAAQQYAQsAGAELABgBBQACBQQDGAEFAAIFBAMYAQcABAMYAQcABAMYAQcABAMYAQcABAMYAQcABAMYAQcABAQYAQcABAQYAQcABAQYAQgAAwQYAQkAAgQYAQkAAgQYAQsAGAELABgBCwAYAQUAAgUEAxgBBQACBQQDGAEHAAQDGAEHAAQDGAEHAAQDGAEHAAQDGAEHAAQDGAEHAAQEGAEHAAQEGAEIAAMEGAEJAAIEGAEJAAIEGAEJAAIEGAELABgBCwAYAQsAGAEFAAMFAwMYAQUAAwUDAxgBCAADAxgBCAADAxgBCAADAxgBCAADAxgBCAADAxgBCAADBBgBCAADBBgBCAADBBgBCQACBBgBCQACBBgBCgABBBgBCwAYAQsAGAELABgBBQAEBQIDGAEFAAQFAgMYAQkAAgMYAQkAAgMYAQkAAgMYAQkAAgMYAQkAAgMYAQkAAgQYAQkAAgQYAQkAAgQYAQoAAQQYAQsAGAELABgBCwAYAQsAGAELABgBBQAFBQEDGAEFAAUFAQMYAQoAAQMYAQoAAQMYAQoAAQMYAQoAAQMYAQoAAQMYAQoAAQQYAQoAAQQYAQoAAQQYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQUABgUYAQUABgUYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAELABgBCwAYAQsAGAE=",
+  "count": 31864,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    4.7
+   ],
+   [
+    0,
+    1,
+    0,
+    4.2
+   ],
+   [
+    0.02712,
+    0.99191,
+    0.12399,
+    5.14903
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    4.7
+   ],
+   [
+    0.02872,
+    0.99879,
+    -0.03995,
+    4.45372
+   ],
+   [
+    -0.29763,
+    0.95466,
+    0.00562,
+    4.56217
+   ],
+   [
+    -0.27472,
+    0.96152,
+    0,
+    4.50543
+   ],
+   [
+    -0.00988,
+    -0.31621,
+    -0.94864,
+    7.95373
+   ],
+   [
+    -0.03123,
+    0,
+    -0.99951,
+    8.54895
+   ],
+   [
+    0.00988,
+    0.94864,
+    -0.31621,
+    6.40231
+   ],
+   [
+    -0.9871,
+    -0.15186,
+    0.05062,
+    4.46222
+   ],
+   [
+    -0.01397,
+    0.44717,
+    0.89434,
+    9.32489
+   ],
+   [
+    0,
+    0,
+    1,
+    8.7
+   ],
+   [
+    0.03747,
+    -0.79944,
+    0.59958,
+    4.9128
+   ],
+   [
+    -0.03432,
+    -0.27456,
+    0.96096,
+    8.03429
+   ],
+   [
+    -0.73305,
+    -0.18686,
+    0.654,
+    6.67439
+   ],
+   [
+    -0.98496,
+    -0.17237,
+    0.01231,
+    4.26117
+   ],
+   [
+    -0.98639,
+    -0.1644,
+    0,
+    4.24149
+   ],
+   [
+    -0.98844,
+    -0.15138,
+    -0.0089,
+    4.30637
+   ],
+   [
+    -0.44721,
+    0.89443,
+    0,
+    4.87463
+   ],
+   [
+    -0.70711,
+    0.70711,
+    0,
+    5.3033
+   ],
+   [
+    -0.41681,
+    0.9061,
+    0.07249,
+    5.11584
+   ],
+   [
+    -0.81743,
+    0.57475,
+    -0.03832,
+    5.57001
+   ],
+   [
+    -0.04371,
+    0.79924,
+    -0.59943,
+    8.04668
+   ],
+   [
+    -0.98827,
+    -0.14974,
+    -0.02995,
+    4.43824
+   ],
+   [
+    -0.41906,
+    0,
+    -0.90796,
+    8.43005
+   ],
+   [
+    -0.31623,
+    0.94868,
+    0,
+    4.5853
+   ],
+   [
+    -0.38723,
+    0.73759,
+    -0.55319,
+    8.01571
+   ],
+   [
+    -0.07522,
+    -0.9778,
+    -0.19556,
+    1.55546
+   ],
+   [
+    -0.26243,
+    -0.68232,
+    -0.68232,
+    5.97295
+   ],
+   [
+    -0.02209,
+    -0.70693,
+    -0.70693,
+    5.76373
+   ],
+   [
+    -0.00613,
+    -0.98056,
+    -0.19611,
+    1.44204
+   ],
+   [
+    -0.01601,
+    -0.99264,
+    -0.12008,
+    0.82533
+   ],
+   [
+    -0.98007,
+    -0.01798,
+    0.19781,
+    5.2951
+   ],
+   [
+    -0.76582,
+    -0.05822,
+    0.64042,
+    6.79203
+   ],
+   [
+    -0.37712,
+    -0.89567,
+    0.2357,
+    2.59744
+   ],
+   [
+    -0.56569,
+    -0.70711,
+    0.42426,
+    4.48305
+   ],
+   [
+    -0.45147,
+    -0.8465,
+    0.28217,
+    3.15462
+   ],
+   [
+    -0.16855,
+    -0.98319,
+    0.07023,
+    0.87223
+   ],
+   [
+    -0.16829,
+    -0.98319,
+    0.07086,
+    0.87424
+   ],
+   [
+    -0.9136,
+    0.40306,
+    0.05374,
+    5.46008
+   ],
+   [
+    -0.92803,
+    0.03093,
+    -0.37121,
+    6.70658
+   ],
+   [
+    -0.88302,
+    0.30906,
+    -0.35321,
+    7.10832
+   ],
+   [
+    -0.28938,
+    0.95719,
+    -0.00742,
+    4.56926
+   ],
+   [
+    -0.74287,
+    0.14522,
+    0.6535,
+    7.29684
+   ],
+   [
+    -0.75569,
+    0,
+    0.65493,
+    6.98257
+   ],
+   [
+    -0.04064,
+    0.21675,
+    0.97538,
+    9.0751
+   ],
+   [
+    -0.9245,
+    0.3698,
+    0.09245,
+    5.57474
+   ],
+   [
+    -0.9685,
+    0.17609,
+    0.17609,
+    5.62608
+   ],
+   [
+    -0.4706,
+    0.57145,
+    -0.67229,
+    8.57173
+   ],
+   [
+    -0.48691,
+    0.06492,
+    -0.87103,
+    8.46526
+   ],
+   [
+    -0.52868,
+    0.07049,
+    -0.84589,
+    8.46241
+   ],
+   [
+    -0.76835,
+    0.32929,
+    -0.54882,
+    8.0567
+   ],
+   [
+    -0.57735,
+    0.57735,
+    -0.57735,
+    8.31384
+   ],
+   [
+    -0.50757,
+    0.84989,
+    0.14165,
+    5.60807
+   ],
+   [
+    -0.70225,
+    0.70225,
+    0.11704,
+    5.79354
+   ],
+   [
+    -0.82416,
+    0.54944,
+    0.13736,
+    5.92024
+   ],
+   [
+    -0.90453,
+    0.30151,
+    0.30151,
+    6.39204
+   ],
+   [
+    -0.75746,
+    0.25249,
+    0.60208,
+    7.34542
+   ]
+  ],
+  "tris": 238092
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T10:08:05.859Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.6,
+     0,
+     -0.8
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "heaters": [
+      {
+       "pos": [
+        -3.2800000000000002,
+        1.9000000000000001,
+        -3.4
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        3.2800000000000002,
+        1.9000000000000001,
+        -3.4
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        -3.2800000000000002,
+        1.9000000000000001,
+        -0.40000000000000036
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        3.2800000000000002,
+        1.9000000000000001,
+        -0.40000000000000036
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        -3.2800000000000002,
+        1.9000000000000001,
+        2.5999999999999996
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        3.2800000000000002,
+        1.9000000000000001,
+        2.5999999999999996
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      }
+     ],
+     "props": [
+      {
+       "type": "cryptVault",
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "W": 3.6,
+       "L": 6.5,
+       "spring": 2.6,
+       "rise": 1.3,
+       "apseR": 2.232,
+       "apseSpring": 1.65
+      }
+     ]
+    },
+    "h": 0.2,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #6",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "fabric #7",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "oak #8",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #9",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #10",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #11",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #12",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #13",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #14",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #15",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #16",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #17",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #18",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #19",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #20",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #21",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #22",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #23",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #24",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #25",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #26",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #27",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #28",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #29",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #30",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #31",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #32",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #33",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #34",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #35",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #36",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #37",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #38",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #39",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #40",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #41",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #42",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #43",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #44",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #45",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #46",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-1",
+   "name": "stone #1",
+   "shape": "box",
+   "center": [
+    1.5,
+    2.1,
+    0
+   ],
+   "size": [
+    6.4,
+    4.2,
+    17.4
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-3",
+   "name": "stone #3",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-4",
+   "name": "stone #4",
+   "regions": [
+    3
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-5",
+   "name": "ashlar #5",
+   "regions": [
+    4
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-6",
+   "name": "ashlar #6",
+   "regions": [
+    5
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fabric-7",
+   "name": "fabric #7",
+   "regions": [
+    6
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-8",
+   "name": "oak #8",
+   "regions": [
+    7
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-9",
+   "name": "stone #9",
+   "regions": [
+    8
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-10",
+   "name": "stone #10",
+   "regions": [
+    9
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-11",
+   "name": "stone #11",
+   "regions": [
+    10
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-12",
+   "name": "stone #12",
+   "regions": [
+    11
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-13",
+   "name": "stone #13",
+   "regions": [
+    12
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-14",
+   "name": "stone #14",
+   "regions": [
+    13
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-15",
+   "name": "stone #15",
+   "regions": [
+    14
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-16",
+   "name": "stone #16",
+   "regions": [
+    15
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-17",
+   "name": "stone #17",
+   "regions": [
+    16
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-18",
+   "name": "stone #18",
+   "regions": [
+    17
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-19",
+   "name": "stone #19",
+   "regions": [
+    18
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-20",
+   "name": "stone #20",
+   "regions": [
+    19
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-21",
+   "name": "stone #21",
+   "regions": [
+    20
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-22",
+   "name": "stone #22",
+   "regions": [
+    21
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-23",
+   "name": "stone #23",
+   "regions": [
+    22
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-24",
+   "name": "stone #24",
+   "regions": [
+    23
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-25",
+   "name": "stone #25",
+   "regions": [
+    24
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-26",
+   "name": "stone #26",
+   "regions": [
+    25
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-27",
+   "name": "stone #27",
+   "regions": [
+    26
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-28",
+   "name": "stone #28",
+   "regions": [
+    27
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-29",
+   "name": "stone #29",
+   "regions": [
+    28
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-30",
+   "name": "stone #30",
+   "regions": [
+    29
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-31",
+   "name": "stone #31",
+   "regions": [
+    30
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-32",
+   "name": "stone #32",
+   "regions": [
+    31
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-33",
+   "name": "stone #33",
+   "regions": [
+    32
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-34",
+   "name": "stone #34",
+   "regions": [
+    33
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-35",
+   "name": "stone #35",
+   "regions": [
+    34
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-36",
+   "name": "stone #36",
+   "regions": [
+    35
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-37",
+   "name": "stone #37",
+   "regions": [
+    36
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-38",
+   "name": "stone #38",
+   "regions": [
+    37
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-39",
+   "name": "stone #39",
+   "regions": [
+    38
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-40",
+   "name": "stone #40",
+   "regions": [
+    39
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-41",
+   "name": "stone #41",
+   "regions": [
+    40
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-42",
+   "name": "stone #42",
+   "regions": [
+    41
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-43",
+   "name": "stone #43",
+   "regions": [
+    42
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-44",
+   "name": "ashlar #44",
+   "regions": [
+    43
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-45",
+   "name": "wood #45",
+   "regions": [
+    44
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-46",
+   "name": "wood #46",
+   "regions": [
+    45
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

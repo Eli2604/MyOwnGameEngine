@@ -123,6 +123,14 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     old builder laid only its eight lights there too; to look at.) Its blast walls and roads stay code: kinds of any
     length, a box or two each, used in 14 and 51 places at many sizes (a layout with parameters, the brazier's way,
     would suit them, not a file a size).
+  - **spout, hoseJet, sluice, waterWheel, tipFrame** (models/waterWorks.js; `makeWaterWorksFiles.mjs`, from 3b48ab19):
+    16 files (the water works scene's, test/waterForce.test.js's, a flushing gate with a stream in, the defaults'); the
+    water they pour, push and turn stays code: each one's `pass` makes its spouts, jets, gate, pond and mill from the
+    placement's parameters, which do not shape it (`free`: flows, speeds, times, the latch, the wheel's paddles and
+    load; a pond's stream shapes it only by being there, its flume: `flags`); 0 voxels differ in 16 cases.
+  - **cryptChapel** (`makeCryptChapelFiles.mjs`, from 3b48ab19): 2 files (the fantasy and intro catacombs', which are
+    its defaults, and one without benches); its rock a part laid `fill` (only where the catacombs left the world empty),
+    its nave, vault and apse carves; 0 voxels differ, its torches and vault (render/cryptVault.js) the same.
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -132,7 +140,8 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
 - **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
-  jet left), waterWorks 46, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
+  jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
+  parameters, not a file a set, would suit it), clothWorks 25, shipSection 21, port 21, fairground 21, surveillance 20,
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)

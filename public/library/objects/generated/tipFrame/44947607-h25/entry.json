@@ -1,0 +1,246 @@
+{
+ "id": "generated/tipFrame/44947607-h25",
+ "name": "Tipping trough on its frame (under a spout) (as made)",
+ "tags": [
+  "generated",
+  "tipframe"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 9308
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / wood #1",
+   "color": "#6b4f33",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.42,
+      0.31,
+      0.2
+     ],
+     "variation": 0.08
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.625,
+   0,
+   -0.875
+  ],
+  "max": [
+   0.625,
+   1.75,
+   0.875
+  ],
+  "size": [
+   1.25,
+   1.75,
+   1.75
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.625,
+   0,
+   -0.875
+  ],
+  "n": [
+   25,
+   35,
+   35
+  ],
+  "cells": "lgEBCgAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgEJAJYBAQoABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBCQCWAQEKAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGAQkAlgEBCgAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgEJAJYBAQoABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBCQCWAQEKAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGAZGkAQCWAQEKAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGAQkAlgEBCgAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgEJAJYBAQoABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBCQCWAQEKAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGAQkAlgEBCgAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgETAAYBEwAGARMABgEJAA==",
+  "count": 3564,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.875
+   ],
+   [
+    1,
+    0,
+    0,
+    0.625
+   ],
+   [
+    0.94868,
+    0.31623,
+    0,
+    0.67198
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.625
+   ],
+   [
+    0,
+    1,
+    0,
+    1.75
+   ],
+   [
+    -0.94868,
+    0.31623,
+    0,
+    0.67198
+   ],
+   [
+    0,
+    0,
+    1,
+    0.875
+   ]
+  ],
+  "tris": 168
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T10:01:39.579Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {},
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wood-1",
+   "name": "wood #1",
+   "shape": "box",
+   "center": [
+    0,
+    0.875,
+    0
+   ],
+   "size": [
+    1.25,
+    1.75,
+    1.75
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "wood #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-wood-1",
+   "name": "wood #1",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
