@@ -1,30 +1,36 @@
 /**
- * Every rig of every rig file as a Rig workbench item (WP-F: FEAT-170, FEAT-206). The folder's index
- * (public/examples/rigs/index.json `items`) names an item for each rig, file#rig; the Rig's Object list has them under
- * "Every rig file" (rig/stage.js), so the volcano, the feast, the naval launcher, the catapult, the smithy, the cenote
- * and the climbing gym, which have no object on the stage of their own, open in the workbench as the dragon does: the
- * same sections (rig/rigWorkbench.js RIG_SECTIONS), their tuning under one header per group, their layout, events
- * and hit zones.
+ * Every rig of every rig file as a Rig workbench item (WP-F: FEAT-170, FEAT-206), and the Rig's Object list built from
+ * them: each rig listed once. The folder's index (public/examples/rigs/index.json `items`) names an item for each rig,
+ * file#rig (the first item naming a rig is its own; others are aliases: heli → helicopter). The Rig's own kinds (the
+ * dragon, the helicopter, a car …) and the picks of rig/objects.js (a dog, the tank, the shark …) carry the item of their
+ * rig; every other rig (the volcano, the feast, the smithy, the cenote, the climbing gym, the catapult, the naval
+ * launcher, the doors, the cranes …) is listed in the group of what it is: places, vehicles, weapons, doors … One way
+ * opens them all: rigPickTarget, and the workbench has the same sections for each (rig/rigWorkbench.js RIG_SECTIONS).
  *
  *   rigFileItems()              [{ item, value: 'rig:<item>', file, id, label, object, driver, tuning, groups, layout }]
- *                               in the index's order (a file's rigs in the file's)
- *   rigItemOf(item)             one of them by its item id, or null
+ *                               every rig, in the index's order (a file's rigs in the file's)
+ *   rigItemOf(item)             one of them by its item id (or an alias), or null
  *   itemOfRig(file, id)         the item id that names file#rig (the first), or null
  *   rigFilesWithoutItem()       the files none of whose rigs has an item ([] when every file is in the workbench)
- *   rigItemGroup()              the Object list's group: { group, items: [{ value, label }] }
+ *   rigObjectList({ kinds, creatures })   the Object list: [{ group (null: the Rig's own kinds, at the top), items:
+ *                               [{ value, label, item? }] }], each rig's item once (kinds: rig/objects.js RIG_OBJECTS,
+ *                               creatures: its rigCreatures())
+ *   listedRigItems(list)        [item] of a list (a rig twice: twice here)
+ *   objectHasRigItem(id)        a 📦 object some rig file rigs: listed as that rig, not again as a rigged object
+ *   rigPickTarget(value, o)     what the Rig shows for a pick of the list ('dragon', 'cr:shark', 'rig:volcano', 'obj:<id>')
  *   rigTargetForRigItem(item, { getEntry, forCreature, forEntry })
- *                               what the Rig shows for it: its own kind (the dragon), a stand-in of its kind (the tank, a
- *                               dog, the shark), its 📦 object rigged (the frigate on her pivots), else a stand-in of its
- *                               own ('rigItem': its object as drawn from its file, or a marker when it has none); with
- *                               bench: item, the workbench kept on its rig
+ *                               what the Rig shows for a rig: its own kind (the dragon), the parts rig on the parts' stage,
+ *                               a stand-in of its kind (the tank, a dog, the shark), its 📦 object rigged (the frigate on
+ *                               her pivots), else a stand-in of its own ('rigItem': its object drawn from its file, or a
+ *                               marker when it has none); bench: item, the workbench kept on its rig (not for the Rig's
+ *                               own kinds: their stage finds it)
  *
  * Pure: no three.js, no DOM.
  */
-import { RIG_FILE_NAMES, RIG_FILE_EXT, ITEM_RIG_FILES, rigFile } from './rigFiles.js';
+import { RIG_FILE_NAMES, RIG_FILE_EXT, ITEM_RIG_FILES, rigFile, rigsOfObject } from './rigFiles.js';
 
 /** A pick's prefix in the Rig's Object list ('rig:volcano'). */
 export const RIG_ITEM_PICK = 'rig:';
-export const RIG_ITEM_GROUP = 'Every rig file (its workbench)';
 
 /** The item id naming file#id in the index (the first), or null. */
 export function itemOfRig(file, id) {
@@ -53,43 +59,120 @@ export function rigFileItems() {
   }
   return out;
 }
-export const rigItemOf = (item) => rigFileItems().find((x) => x.item === String(item ?? '')) ?? null;
+/** A rig by its item id, or by an alias of it (heli → the helicopter's), or null. */
+export function rigItemOf(item) {
+  const k = String(item ?? '');
+  const all = rigFileItems();
+  const own = all.find((x) => x.item === k);
+  if (own) return own;
+  const m = ITEM_RIG_FILES[k];
+  return m ? all.find((x) => x.file === m[0] && x.id === m[1]) ?? null : null;
+}
 /** The files none of whose rigs the workbench has an item for. */
 export function rigFilesWithoutItem() {
   const has = new Set(rigFileItems().filter((x) => x.item).map((x) => x.file));
   return RIG_FILE_NAMES.filter((f) => !has.has(f));
 }
-/** The Object list's group of them (rig/stage.js beside rig/objects.js rigCreatures()). */
-export function rigItemGroup() {
-  return { group: RIG_ITEM_GROUP, items: rigFileItems().filter((x) => x.item).map((x) => ({ value: x.value, label: x.label })) };
-}
 
-/** Items the Rig shows as one of its own kinds (rig/objects.js RIG_OBJECTS). */
-const ITEM_KIND = { dragon: 'dragon', phoenix: 'phoenix', helicopter: 'helicopter', heli: 'helicopter', car: 'car', jet: 'jet', boat: 'boat', rowBoat: 'rowBoat', human: 'human' };
-/** Items the Rig shows on a stand-in of their kind (rig/objects.js rigTargetForCreature's picks). */
+/* ---------------------------------------------------------------- the Object list: each rig once */
+/** The Rig's own kinds (rig/objects.js RIG_OBJECTS) that play a rig: its item. */
+const KIND_ITEM = { human: 'human', dragon: 'dragon', phoenix: 'phoenix', helicopter: 'helicopter', car: 'car', jet: 'jet', boat: 'boat', rowBoat: 'rowBoat' };
+const ITEM_KIND = Object.fromEntries(Object.entries(KIND_ITEM).map(([k, i]) => [i, k]));
+/** The picks of rig/objects.js rigCreatures() that are a rig's own entry: its item (the other breeds and species are agents, no rig of their own). */
 const ITEM_PICK = {
-  tank: 'veh:tank', suv: 'veh:suv', motorcycle: 'veh:motorcycle', bicycle: 'veh:motorcycle',
-  dog: 'dog:shepherd', animal: 'sp:horse', horse: 'sp:horse',
+  tank: 'veh:tank', suv: 'veh:suv', motorcycle: 'veh:motorcycle',
+  dog: 'dog:shepherd', horse: 'sp:horse',
   octopus: 'cr:octopus', shark: 'cr:shark', ray: 'cr:ray', dolphin: 'cr:dolphin', whale: 'cr:whale', ape: 'cr:gorilla', monkey: 'cr:macaque', giantSpider: 'cr:giantSpider',
 };
+const PICK_ITEM = Object.fromEntries(Object.entries(ITEM_PICK).map(([i, p]) => [p, i]));
+/** rigCreatures' groups as the list names them (merged with the rigs of the same kind). */
+const GROUP_NAME = { 'Vehicles (stand-in)': 'Vehicles', 'Creatures (to key)': 'Creatures' };
+/** The group of what a rig is, by its file (and, for a file of several kinds, by the rig). */
+const FILE_GROUP = {
+  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
+  parts: 'Vehicle parts & boarding', vehicle: 'Vehicle parts & boarding',
+  boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
+  doors: 'Doors & gates', door: 'Doors & gates',
+  catapult: 'Weapons', 'naval-launcher': 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons',
+  cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props',
+  volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', 'city-building': 'Places & routines',
+  kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',
+  'palm-tree': 'Plants', human: 'People',
+};
+const RIG_GROUP = { 'parts#door': 'Doors & gates', 'parts#doorSliding': 'Doors & gates', 'parts#doorDouble': 'Doors & gates', 'parts#gate': 'Doors & gates' };
+export const OTHER_RIGS = 'Other rigs';
+/** The group a rig is listed in (by what it is). */
+export const rigGroupOf = (R) => RIG_GROUP[`${R.file}#${R.id}`] ?? FILE_GROUP[R.file] ?? OTHER_RIGS;
+/** The groups' order after rigCreatures' own. */
+const GROUP_ORDER = ['People', 'Vehicles', 'Vehicle parts & boarding', 'Ships & boats', 'Doors & gates', 'Weapons', 'Machines & props', 'Places & routines', 'Creatures', 'Plants', OTHER_RIGS];
+
 /**
- * What the Rig shows for a rig item, with bench: its item id (the workbench kept on its rig), or null (no such item).
- * o.forCreature (rig/objects.js rigTargetForCreature), o.forEntry (rigTargetForEntry) and o.getEntry (the 📦 library's)
- * are passed in, so this module stays below them.
+ * The Rig's Object list, each rig once: the Rig's own kinds (group null) and rigCreatures' picks, those that are a rig's
+ * entry with its item; then every rig no entry has, in the group of what it is (merged into a group of that name).
+ */
+export function rigObjectList({ kinds = [], creatures = [] } = {}) {
+  const seen = new Set();
+  const tag = (it, item) => {
+    const R = item ? rigItemOf(item) : null;
+    if (!R || seen.has(R.item)) return it;
+    seen.add(R.item);
+    return { ...it, item: R.item };
+  };
+  const top = { group: null, items: kinds.map((k) => tag({ value: k.kind, label: k.label }, KIND_ITEM[k.kind])) };
+  const groups = [top];
+  const groupOf = (name) => groups.find((g) => g.group === name) ?? (groups.push({ group: name, items: [] }), groups.at(-1));
+  for (const g of creatures) {
+    const G = groupOf(GROUP_NAME[g.group] ?? g.group);
+    for (const it of g.items) G.items.push(tag({ value: it.value, label: it.label }, PICK_ITEM[it.value]));
+  }
+  const rest = rigFileItems().filter((R) => R.item && !seen.has(R.item));
+  for (const name of GROUP_ORDER)
+    for (const R of rest) if (rigGroupOf(R) === name) groupOf(name).items.push(tag({ value: R.value, label: R.label }, R.item));
+  return groups.filter((g) => g.items.length);
+}
+/** The rig items of a list, in its order (a rig listed twice comes twice). */
+export const listedRigItems = (list) => list.flatMap((g) => g.items.filter((i) => i.item).map((i) => i.item));
+/** A 📦 object a rig file rigs (its rig is in the list already: not listed again as a rigged object). */
+export const objectHasRigItem = (id) => rigsOfObject(id).some((x) => itemOfRig(x.file, x.id));
+
+/* ---------------------------------------------------------------- what a pick shows */
+/**
+ * What the Rig shows for a rig item, or null (no such item). o.forCreature (rig/objects.js rigTargetForCreature),
+ * o.forEntry (rigTargetForEntry) and o.getEntry (the 📦 library's) are passed in, so this module stays below them.
  */
 export function rigTargetForRigItem(item, o = {}) {
   const R = rigItemOf(item);
   if (!R) return null;
+  // (the Rig's own kinds: their stage finds their rig; no pin)
+  if (ITEM_KIND[R.item]) return { kind: ITEM_KIND[R.item] };
   let T = null;
-  if (ITEM_KIND[R.item]) T = { kind: ITEM_KIND[R.item] };
+  // (a vehicle's parts, doors and boarding: the parts' stage on that rig)
+  if (R.file === 'parts') T = { kind: 'parts', rig: R.id };
   else if (ITEM_PICK[R.item]) T = o.forCreature?.(ITEM_PICK[R.item]) ?? null;
   if (!T && R.object && o.getEntry && o.forEntry) {
     const E = o.getEntry(R.object);
     T = E ? o.forEntry(E) : null;
   }
   T ??= { kind: 'human', standIn: { kind: 'rigItem', name: R.label.replace(/ · .*$/, ''), rigItem: { item: R.item, file: R.file, id: R.id, object: R.object } } };
-  if (T.standIn) T.standIn = { ...T.standIn, pick: R.value };
+  if (T.standIn) T.standIn = { ...T.standIn, pick: ITEM_PICK[R.item] ?? R.value };
   return { ...T, bench: R.item };
+}
+/**
+ * What the Rig shows for a pick of its Object list (the one way every entry opens): a rig item ('rig:volcano'), an
+ * entry that is a rig's (the dragon's kind, the shark's pick: by its item), a rigged 📦 object ('obj:<id>'), another
+ * pick of rig/objects.js (a breed, a species: o.forCreature), else one of the Rig's own kinds ({ kind }). null: nothing.
+ */
+export function rigPickTarget(value, o = {}) {
+  const v = String(value ?? '');
+  if (!v) return null;
+  if (v.startsWith(RIG_ITEM_PICK)) return rigTargetForRigItem(v.slice(RIG_ITEM_PICK.length), o);
+  if (v.startsWith('obj:')) {
+    const E = o.getEntry?.(v.slice(4));
+    return E ? o.forEntry?.(E) ?? null : null;
+  }
+  const item = KIND_ITEM[v] ?? PICK_ITEM[v];
+  if (item) return rigTargetForRigItem(item, o);
+  return o.forCreature?.(v) ?? { kind: v };
 }
 
 /** A rig item's rows in its stand-in's side panel (rig/standIn.js skillRows). */

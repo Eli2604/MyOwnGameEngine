@@ -409,15 +409,19 @@ export class LibraryFileMenu {
     const { libraryEntries } = await import('../models/modelLibrary.js');
     const card = (icon, name, category, summary, rig) => ({ id: 'rig:' + category + ':' + name, name, title: name, category, summary, rig, thumbnailUrl: svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 48"><rect width="64" height="48" rx="6" fill="#2a2e35"/><text x="32" y="33" font-size="24" text-anchor="middle">${icon}</text></svg>`) });
     const out = [];
-    for (const o of O.RIG_OBJECTS) if (o.kind !== 'human') out.push(card('🦴', o.label, 'Rig objects', O.RIG_BUTTON?.[o.kind] ?? '', { kind: o.kind }));
-    for (const g of O.rigCreatures()) {
-      const icon = /dog/i.test(g.group) ? '🐕' : /vehicle/i.test(g.group) ? '🚙' : '🐾';
-      for (const it of g.items) out.push(card(icon, it.label, g.group, 'Its clips, skills, keys and groom on its own figure', { creature: it.value, label: it.label }));
-    }
-    for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', (O.rigListLabel?.(E) ?? `rigged like a ${E.rig?.like ?? 'horse'}`).replace(/^r/, 'R'), { entry: E.id, label: E.name }));
-    // (WP-F: every rig of every rig file, its workbench: rig/rigItems.js)
+    // (WP-F: the Rig's Object list as it is, each rig once: rig/rigItems.js rigObjectList; a rigged 📦 object a rig file
+    // rigs is that rig's card, not a second one)
     const RI = await import('../rig/rigItems.js');
-    for (const it of RI.rigFileItems().filter((x) => x.item)) out.push(card('🧩', it.label, RI.RIG_ITEM_GROUP, `Its rig file’s workbench: ${it.tuning ? `${it.tuning} tuning values` : 'its sections'}${it.layout ? ', a layout' : ''}`, { item: it.item, label: it.label }));
+    for (const g of RI.rigObjectList({ kinds: O.RIG_OBJECTS, creatures: O.rigCreatures() })) {
+      const icon = !g.group ? '🦴' : /dog/i.test(g.group) ? '🐕' : /vehicle|ship/i.test(g.group) ? '🚙' : /creature|animal/i.test(g.group) ? '🐾' : '🧩';
+      for (const it of g.items) {
+        if (!g.group && it.value === 'human') continue;
+        const R = it.item ? RI.rigItemOf(it.item) : null;
+        const summary = !g.group ? O.RIG_BUTTON?.[it.value] ?? '' : R && it.value.startsWith(RI.RIG_ITEM_PICK) ? `Its rig file’s workbench: ${R.tuning ? `${R.tuning} tuning values` : 'its sections'}${R.layout ? ', a layout' : ''}` : 'Its clips, skills, keys and groom on its own figure';
+        out.push(card(icon, it.label, g.group ?? 'Rig objects', summary, { pick: it.value, label: it.label }));
+      }
+    }
+    for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x) && !RI.objectHasRigItem(x.id)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', (O.rigListLabel?.(E) ?? `rigged like a ${E.rig?.like ?? 'horse'}`).replace(/^r/, 'R'), { pick: `obj:${E.id}`, label: E.name }));
     return out;
   }
   /**
@@ -483,14 +487,14 @@ export class LibraryFileMenu {
   /** One of the Rig's other things opened on it. */
   async openRig(e) {
     const ed = this.ed, O = await import('../rig/objects.js');
-    if (e.rig.kind) {
-      ed.setRigKind?.(e.rig.kind, true);
-      return ed.setMode('rig', { kind: e.rig.kind });
-    }
     const { getEntry } = await import('../models/modelLibrary.js');
-    const target = e.rig.item
-      ? (await import('../rig/rigItems.js')).rigTargetForRigItem(e.rig.item, { getEntry, forEntry: O.rigTargetForEntry, forCreature: O.rigTargetForCreature })
-      : e.rig.creature ? O.rigTargetForCreature(e.rig.creature) : O.rigTargetForEntry(getEntry(e.rig.entry));
+    // (WP-F: every card the one way, as the Rig's Object list: rig/rigItems.js rigPickTarget)
+    const pick = e.rig.pick ?? (e.rig.entry ? `obj:${e.rig.entry}` : e.rig.creature || e.rig.kind || null);
+    const target = (await import('../rig/rigItems.js')).rigPickTarget(pick, { getEntry, forEntry: O.rigTargetForEntry, forCreature: O.rigTargetForCreature });
+    if (target && !target.standIn && !target.bench) {
+      ed.setRigKind?.(target.kind, true);
+      return ed.setMode('rig', { kind: target.kind });
+    }
     await ed.setMode('rig', target);
     ed.topBar?.setSelection?.('rig', e.rig.label);
   }
