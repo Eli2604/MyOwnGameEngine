@@ -6,6 +6,7 @@ import { saveDesign, startMesh, loadDesign, BASE_FILE, DESIGN_FILE } from '../sr
 import { primitive, meshBounds, edgeStats, meshVolume } from '../src/objects/design.js';
 import { MODIFIERS, MODIFIER_KINDS, normalizeModifier, normalizeStack, editStack, evaluateStack, applyModifier, StackCache, meshKey, stackActive, describeModifier, mirrorMod, subdivideMod, solidifyMod, weldMod, displaceMod, smoothMod, arrayMod } from '../src/objects/modifiers.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
+import { stackFraming, framedWithin, stackEditSays } from '../src/objects/modifierPanel.js';
 import { unregisterEntry, libraryEntries } from '../src/models/modelLibrary.js';
 
 const doc = installFakeDom();
@@ -227,4 +228,85 @@ test('the assistant: editMesh op modifier adds to the stack, applies one into th
   r = await objectPlans.editMesh({ op: 'modifier', action: 'apply', index: 1 }, T);
   assert.equal(T.obj.mesh.idx.length, B.idx.length * 2, 'applied: in the mesh');
   assert.deepEqual(T.obj.modifiers, []);
+});
+
+test('the Modifiers step in the Objects undo: an edit, a removal and an apply undone and redone (FEAT-143)', async () => {
+  const S = new ModelStore();
+  const E = await saveDesign(S, startMesh('box'), { name: 'Crate' });
+  const root = doc.createElement('div');
+  doc.body.append(root);
+  const P = mountObjectsPanel(root, { store: S, objectId: E.id });
+  await P.ready;
+  P.section('modifiers');
+  const q = (id) => P.el.props.querySelector(`[data-id="${id}"]`);
+  const kinds = () => P.modifiers.stack().map((m) => m.kind);
+  q('objModKind').value = 'array';
+  q('objModAdd').click();
+  q('objMod-0-count').value = '5';
+  q('objMod-0-count').dispatch('change');
+  q('objModKind').value = 'weld';
+  q('objModAdd').click();
+  assert.deepEqual(kinds(), ['array', 'weld']);
+  // a removal undone: the modifier back, as it was
+  q('objMod-0-remove').click();
+  assert.deepEqual(kinds(), ['weld']);
+  P.undo();
+  assert.deepEqual(kinds(), ['array', 'weld'], 'the removed one is back');
+  assert.equal(P.modifiers.stack()[0].count, 5, 'with its values');
+  P.redo();
+  assert.deepEqual(kinds(), ['weld']);
+  P.undo();
+  // a value's change undone
+  P.undo();
+  assert.deepEqual(kinds(), ['array']);
+  P.undo();
+  assert.equal(P.modifiers.stack()[0].count, 3, 'the count as it was before the change');
+  P.redo();
+  P.redo();
+  assert.deepEqual(kinds(), ['array', 'weld']);
+  assert.equal(P.modifiers.stack()[0].count, 5);
+  // an apply: the mesh and the stack come back together in one step
+  const base = P.doc().mesh.idx.length;
+  await P.modifiers.apply(0);
+  assert.equal(P.doc().mesh.idx.length, base * 5, 'applied into the mesh');
+  assert.deepEqual(kinds(), ['weld']);
+  P.undo();
+  assert.equal(P.doc().mesh.idx.length, base, 'the mesh as it was');
+  assert.deepEqual(kinds(), ['array', 'weld'], 'and the applied modifier back in the stack');
+  P.redo();
+  assert.equal(P.doc().mesh.idx.length, base * 5);
+  assert.deepEqual(kinds(), ['weld']);
+  // a new change after an undo: nothing left to redo (neither the stack nor the mesh)
+  P.undo();
+  q('objMod-1-remove')?.click?.();
+  assert.deepEqual(kinds(), ['array']);
+  P.redo();
+  assert.deepEqual(kinds(), ['array'], 'a new change drops the redo');
+  assert.equal(P.doc().mesh.idx.length, base, 'the apply not redone over it');
+  await P.flush();
+  for (const e of libraryEntries()) unregisterEntry(e.id);
+});
+
+test('the stage frames the stack’s result: a long array stays on screen (FEAT-143)', () => {
+  const B = { min: [-0.5, 0.2, -0.5], max: [0.5, 1.2, 0.5] };
+  const R = { min: [-0.5, 0.2, -0.5], max: [9.5, 1.2, 0.5] };
+  const F = stackFraming(B, R);
+  assert.deepEqual(F.min, [-0.5, 0, -0.5], 'stood on the floor: y from the base’s lowest point');
+  assert.deepEqual(F.max, [9.5, 1, 0.5]);
+  assert.deepEqual(F.center, [4.5, 0.5, 0]);
+  assert.ok(F.framed);
+  const only = stackFraming(B);
+  assert.deepEqual(only.size, [1, 1, 1]);
+  assert.ok(!framedWithin(F, only), 'the array grew out of the view: framed again');
+  assert.ok(framedWithin(only, F), 'a shorter one fits in the view as framed: the orbit kept');
+  assert.ok(!framedWithin(F, null));
+});
+
+test('the stack edits in words, for the undo', () => {
+  const S = normalizeStack([{ kind: 'array' }, { kind: 'mirror' }]);
+  assert.equal(stackEditSays({ action: 'add', modifier: { kind: 'bevel' } }, S), `Added ${MODIFIERS.bevel.label}`);
+  assert.equal(stackEditSays({ action: 'remove', index: 1 }, S), `Took out ${MODIFIERS.mirror.label}`);
+  assert.equal(stackEditSays({ action: 'toggle', index: 0, on: false }, S), `Turned ${MODIFIERS.array.label} off`);
+  assert.equal(stackEditSays({ action: 'set', index: 0, modifier: { count: 4 } }, S), `Changed ${MODIFIERS.array.label}`);
+  assert.equal(stackEditSays({ action: 'clear' }, S), 'Cleared the modifier stack');
 });

@@ -3,6 +3,10 @@
  * on a video's frames: the same runtime and model, from their CDNs at exact versions, the first time only), its 33
  * landmarks kept with the subject's bounds, for objects/humanFit.js to lift onto the mesh TRELLIS made of it.
  *
+ * Run only when asked (📦 Objects › Physics › 🧍 Rig from the photo: objects/panel.js rigFromPhoto), never by itself
+ * on import: the model's cut-out is kept with it (objects/library.js PHOTO_FILE) for that click.
+ *
+ *   await poseOfPicture(pngBytes) → detectPhotoPose's, from the kept cut-out
  *   detectPhotoPose(pixels) → { lm: [33 [x, y, visibility]] (0..1 of the image), box: [u0, v0, u1, v1], aspect } | null
  *   subjectBox(pixels) → [u0, v0, u1, v1]   (its alpha's bounds; pure: node tests it)
  *   normalizePhotoPose(p) → the same made whole, or null   (kept on a person's rig: rig.photo)
@@ -81,4 +85,11 @@ export async function detectPhotoPose(px) {
   const L = r?.landmarks?.[0];
   if (!L || L.length < 33) return null;
   return normalizePhotoPose({ lm: L.map((p) => [p.x, p.y, p.visibility ?? 1]), box: subjectBox(px), aspect: px.w / px.h });
+}
+
+/** The person in a kept cut-out picture (a PNG's bytes, objects/library.js PHOTO_FILE): detectPhotoPose's, or null. In a browser. */
+export async function poseOfPicture(bytes) {
+  const { imagePixels } = await import('./photo.js');
+  const px = await imagePixels(new Blob([bytes], { type: 'image/png' }), 1024);
+  return detectPhotoPose(px);
 }

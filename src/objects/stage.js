@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { mountObjectsPanel } from './panel.js';
+import { stackFraming, framedWithin } from './modifierPanel.js';
 import { toGeometry, meshBounds, cloneMesh } from './design.js';
 import { explodedMesh, piecesOf } from './pieces.js';
 import { hairPiecesOf, objectHairFaces, resolveObjectGroom } from './hairGroom.js';
@@ -208,7 +209,7 @@ export function mountObjects(root, opts = {}) {
   forceMark.visible = false;
   holder.add(forceMark);
 
-  let shown = false, raf = 0, panel = null, fitted = null;
+  let shown = false, raf = 0, panel = null, fitted = null, framedBox = null;
   let lodMesh = null, lodKey = '';
   /** Show a LOD level in the stage (0: the full mesh again). */
   async function previewLod(level) {
@@ -571,10 +572,15 @@ export function mountObjects(root, opts = {}) {
     tools.mesh(what);
     syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
+    // (framed with its modifier stack's result, FEAT-143: a long array stays on screen; a change of the stack
+    // frames again only when its result grows out of the view, so the orbit is kept while values are tuned)
     if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo' && what !== 'modifiers') {
       const B = meshBounds(full);
       holder.position.set(0, -B.min[1], 0);
-      fit(D, B);
+      fit(D, stackFraming(B, mv ? meshBounds(m) : null));
+    } else if ((what === 'modifiers' || what === 'undo') && mv) {
+      const U = stackFraming(meshBounds(full), meshBounds(m));
+      if (!framedWithin(U, framedBox)) fit(D, U);
     }
     syncGroom(D);
     syncHeadFace(D);
@@ -621,15 +627,18 @@ export function mountObjects(root, opts = {}) {
     const key = `${D.entry?.id}:${B.size.map((v) => v.toFixed(2)).join(',')}`;
     if (fitted === key) return;
     fitted = key;
+    // (a box from stackFraming is in the stage's frame already; else it stands on the floor)
+    framedBox = B.framed ? B : null;
+    const cy = B.framed ? B.center[1] : B.size[1] / 2;
     const r = Math.max(0.2, Math.hypot(...B.size) / 2);
-    controls.target.set(B.center[0], B.size[1] / 2, B.center[2]);
-    camera.position.set(B.center[0] + r * 1.7, B.size[1] / 2 + r * 1.1, B.center[2] + r * 2.4);
+    controls.target.set(B.center[0], cy, B.center[2]);
+    camera.position.set(B.center[0] + r * 1.7, cy + r * 1.1, B.center[2] + r * 2.4);
     camera.near = r / 100;
     camera.far = r * 200;
     camera.updateProjectionMatrix();
     // (the studio's key's shadow sized to it: sharp on a cup, whole on a house)
     Object.assign(shade, { half: r * 2.5, near: r * 0.05, far: r * 20, normalBias: r * 0.02 });
-    shade.at.set(B.center[0], B.size[1] / 2, B.center[2]);
+    shade.at.set(B.center[0], cy, B.center[2]);
     controls.update();
   }
 

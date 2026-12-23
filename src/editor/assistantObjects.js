@@ -494,7 +494,8 @@ export async function applyObject(api, T, args) {
   await put(after);
   // (a modifier stack changed: kept in the open object's entry, shown and saved; undone with the mesh)
   const stackNow = target.obj.modifiers ?? null;
-  const putStack = (S) => stackNow && P.modifiers?.set(S);
+  // (with the mesh's step just put in: one step of the Objects' own undo too)
+  const putStack = (S) => stackNow && P.modifiers?.set(S, '', { withMesh: true, what: `Assistant: ${T.name}` });
   putStack(stackNow);
   const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces';
   if (T.name === 'splitObject') {

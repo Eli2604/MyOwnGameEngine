@@ -30,17 +30,19 @@
  *   detailStats(fig)          what he has on now: { rung, digits, joints, bones, whole, muscles, loads }
  *   DETAIL_COST               figures stepped and ms (the tools', the measurements')
  *   humanDetailRig()          the human's rig (his file's)
+ *   warmGripSolve(rig)        the mesh grip's solve run once on a made-up handle (the JIT warmed, the rig's tables made),
+ *                             so the first grip in play is no hitch; scheduled while the page loads (warmGripSoon)
  */
 import * as THREE from 'three';
 import { BONES, BI, REST, rigLayout, MELEE_CLIP } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces } from '../rig/rigDetail.js';
+import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces, digitPoints } from '../rig/rigDetail.js';
 import { compileRigForces, sampleRigForces } from '../sim/rigForces.js';
 import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 
-export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0 };
+export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0, warmMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /** The human's rig of his rig file (this browser's copy or the built-in), its tables prepared. */
@@ -276,6 +278,78 @@ export function handPoseOf(fig, s) {
 }
 
 /* ---------------------------------------------------------------- a grip closed on the held object's mesh */
+let WARMED = null;
+/**
+ * The mesh grip's solve warmed (FEAT-202): both hands of rig (the human's by default) closed on a made-up handle across
+ * their fingers, a few times, so the JIT has compiled gripOnMesh, solveGrip and their loops and the rig's tables are
+ * made before the first real grip (cold, that one took ~230 ms in a loading page; warm, ~4 ms). Its curls are not
+ * kept (nothing in MESH_CURL, DETAIL_COST.grips unchanged). Once a rig. → { ms, digits, touched } (the first call's).
+ */
+export function warmGripSolve(rig = humanDetailRig(), { rounds = 3 } = {}) {
+  if (!rig) return null;
+  if (WARMED?.rig === rig) return WARMED.out;
+  const t0 = performance.now();
+  const N = prepared(rig);
+  let digits = 0, touched = 0;
+  for (const s of ['R', 'L']) {
+    const ids = Object.keys(N.digits).filter((id) => N.digits[id].parent === 'hand' + s);
+    const fingers = ids.filter((id) => N.digits[id].kind !== 'thumb');
+    if (!fingers.length) continue;
+    // (the handle: where the fingers' middle joints come in a fist, halfway to the palm; across the fingers' roots)
+    const c = [0, 0, 0];
+    for (const id of fingers) {
+      const d = N.digits[id];
+      const fist = poseCurl(N, 'fist', id, { raw: true });
+      const P = digitPoints(d, fist.length ? fist : d.max);
+      const m = P[Math.min(1, P.length - 1)], r0 = d.joints[0].at;
+      for (let k = 0; k < 3; k++) c[k] += (m[k] + r0[k]) / 2 / fingers.length;
+    }
+    const a0 = N.digits[fingers[0]].joints[0].at, a1 = N.digits[fingers.at(-1)].joints[0].at;
+    let ax = [a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]];
+    const L = Math.hypot(...ax) || 1;
+    ax = ax.map((v) => v / L);
+    // (two directions across it)
+    const t = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const u = [ax[1] * t[2] - ax[2] * t[1], ax[2] * t[0] - ax[0] * t[2], ax[0] * t[1] - ax[1] * t[0]];
+    const ul = Math.hypot(...u) || 1;
+    for (let k = 0; k < 3; k++) u[k] /= ul;
+    const v = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]];
+    const R = 0.016, pts = [];
+    for (let i = 0; i < 16; i++)
+      for (let j = 0; j < 24; j++) {
+        const along = (i / 15 - 0.5) * 0.12, a = (j / 24) * Math.PI * 2, cs = Math.cos(a) * R, sn = Math.sin(a) * R;
+        for (let k = 0; k < 3; k++) pts.push(c[k] + ax[k] * along + u[k] * cs + v[k] * sn);
+      }
+    const F = new Float32Array(pts);
+    for (let n = 0; n < rounds; n++) {
+      const sol = gripOnMesh(rig, ids, F);
+      if (n === 0) {
+        digits += Object.keys(sol).length;
+        touched += Object.values(sol).filter((x) => x.touch.length).length;
+        gripForces(rig, ids, 0.3, { squeeze: 4, touching: Object.keys(sol).filter((id) => sol[id].touch.length) });
+      }
+    }
+  }
+  const out = { ms: performance.now() - t0, digits, touched };
+  DETAIL_COST.warmMs += out.ms;
+  WARMED = { rig, out };
+  return out;
+}
+/** warmGripSolve when the page is idle (while it loads; in a browser only, once). */
+export function warmGripSoon() {
+  if (typeof window === 'undefined' || WARMED) return;
+  const go = () => {
+    try {
+      warmGripSolve();
+    } catch (e) {
+      console.warn('the grip solve not warmed', e);
+    }
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 5000 });
+  else setTimeout(go, 1500);
+}
+// (the human's grip warmed while the page loads: rig.js imports this module with the figures)
+warmGripSoon();
 const MESH_CURL = new Map(); // 'mesh:<s>:<hash>' → { [digit id]: curl } (the same grip shared by every figure)
 const MESH_PTS = 500; // (the most of its points the fingers are closed on)
 const _hi = new THREE.Matrix4(), _rel = new THREE.Matrix4(), _v = new THREE.Vector3(), _mi = new THREE.Matrix3();
