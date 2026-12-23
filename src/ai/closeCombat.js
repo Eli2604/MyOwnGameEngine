@@ -3,7 +3,7 @@ import { experienceOf } from './experience.js';
 import { MELEE, REACT } from './melee.js';
 import { simRandom } from '../sim/rng.js';
 import { physOf } from '../sim/bodyDesign.js';
-import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, inAir, midMove, evading, pickMartial, artNodes } from './martialArts.js';
+import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, inAir, midMove, evading, pickMartial, artNodes, rigTimed } from './martialArts.js';
 
 /**
  * Close combat beyond the blow (PLAN3 ES): disarms, kicks, takedowns and the ground
@@ -44,13 +44,13 @@ import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, in
  */
 export const CLOSE = {
   // disarms (to: where the weapon goes: 'hand' the taker's, 'floor' at their feet, 'fly' off across it)
-  wristLock: { label: 'Wrist lock (disarm)', kind: 'disarm', limb: 'hand', dur: 1.4, hit: 0.8, reach: [0.25, 1.0], dmg: 3, stun: 1.0, to: 'hand', need: 'held', base: 0.6, node: 'disarms', pull: 1, pair: true },
-  forearmStrike: { label: 'Forearm strike (disarm)', kind: 'disarm', limb: 'hand', dur: 0.6, hit: 0.26, reach: [0.45, 1.15], dmg: 4, stun: 0.4, to: 'floor', need: 'held', base: 0.55, node: 'disarms', zone: 'arms' },
-  kickDisarm: { label: 'Kick disarm', kind: 'disarm', limb: 'foot', dur: 0.8, hit: 0.36, reach: [0.8, 1.45], dmg: 4, stun: 0.4, to: 'fly', need: 'held', base: 0.45, node: 'disarms', zone: 'arms', oneLeg: true },
+  wristLock: { label: 'Wrist lock (disarm)', kind: 'disarm', limb: 'hand', reach: [0.25, 1.0], dmg: 3, stun: 1.0, to: 'hand', need: 'held', base: 0.6, node: 'disarms', pull: 1, pair: true },
+  forearmStrike: { label: 'Forearm strike (disarm)', kind: 'disarm', limb: 'hand', reach: [0.45, 1.15], dmg: 4, stun: 0.4, to: 'floor', need: 'held', base: 0.55, node: 'disarms', zone: 'arms' },
+  kickDisarm: { label: 'Kick disarm', kind: 'disarm', limb: 'foot', reach: [0.8, 1.45], dmg: 4, stun: 0.4, to: 'fly', need: 'held', base: 0.45, node: 'disarms', zone: 'arms', oneLeg: true },
   holsterStrip: { label: 'Strip from the holster', kind: 'disarm', limb: 'hand', dur: 1.0, hit: 0.5, reach: [0.25, 1.05], dmg: 0, stun: 0.3, to: 'hand', need: 'holstered', base: 0.7, node: 'disarms', pair: true },
   // kicks
-  pushKick: { label: 'Push kick (teep)', kind: 'kick', limb: 'foot', dur: 0.7, hit: 0.3, reach: [0.55, 1.45], dmg: 4, stun: 0.5, push: 1.3, zone: 'torso', base: 0.85, node: 'kickTech', oneLeg: true },
-  stomp: { label: 'Stomp (on a man down)', kind: 'kick', limb: 'foot', dur: 0.75, hit: 0.42, reach: [0.2, 1.15], dmg: 14, stun: 1.5, zone: 'torso', base: 0.8, node: 'kickTech', onDown: true, oneLeg: true },
+  pushKick: { label: 'Push kick (teep)', kind: 'kick', limb: 'foot', reach: [0.55, 1.45], dmg: 4, stun: 0.5, push: 1.3, zone: 'torso', base: 0.85, node: 'kickTech', oneLeg: true },
+  stomp: { label: 'Stomp (on a man down)', kind: 'kick', limb: 'foot', reach: [0.2, 1.15], dmg: 14, stun: 1.5, zone: 'torso', base: 0.8, node: 'kickTech', onDown: true, oneLeg: true },
   kickAway: { label: 'Kick the weapon away', kind: 'item', limb: 'foot', dur: 0.6, hit: 0.28, reach: [0, 0.9], node: 'kickTech', oneLeg: true },
   // takedowns (push: they drive him back; land: where he ends, m back along the drive)
   tackle: { label: 'Tackle', kind: 'takedown', dur: 1.2, hit: 0.5, reach: [0.9, 2.6], dmg: 8, stun: 2.6, base: 0.55, node: 'takedowns', rush: true, drive: 2.6, pair: true },
@@ -67,6 +67,8 @@ export const CLOSE = {
   // the martial arts (ai/martialArts.js, PLAN3 FB): tricking, capoeira, kung fu
   ...MARTIAL,
 };
+// (the struck disarms and kicks: their moment and length their clips' in human.rig.json, FEAT-201: ai/martialArts.js rigTimed)
+for (const id of ['wristLock', 'forearmStrike', 'kickDisarm', 'pushKick', 'stomp']) rigTimed(CLOSE[id], id, ['dur', 'hit']);
 /** The man's side of the paired ones (operator/rig.js `<move>_d`) and the reactions the rest give. */
 export const CLOSE_REACT = {
   disarmed: { label: 'Disarmed (the hand shaken)', dur: 0.6 },

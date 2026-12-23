@@ -68,16 +68,28 @@ test('the rig files carry them: the dragon (its chest, its belly, its tail; the 
   const F = compileRigForces(rigOf('human'));
   assert.equal(rigContact(F, 'foot').mass, 8);
   assert.equal(rigContact(F, 'fist').mass, 3);
-  // the strikes' clips say when each lands and how fast: the martial arts' own tables
-  return import('../src/ai/martialArts.js').then(({ MARTIAL }) => {
+  // the strikes' clips say when each lands and how fast: the martial arts read them from the file (no numbers in code)
+  return Promise.all([import('../src/ai/martialArts.js'), import('../src/ai/closeCombat.js')]).then(([{ MARTIAL }, { CLOSE }]) => {
+    const src = readFileSync(new URL('../src/ai/martialArts.js', import.meta.url), 'utf8');
+    let n = 0;
     for (const [id, M] of Object.entries(MARTIAL)) {
-      if (!M.v || !M.limb || !['kick', 'strike', 'sweep'].includes(M.kind)) continue;
+      if (!M.limb || !['kick', 'strike', 'sweep'].includes(M.kind)) continue;
+      n++;
       const T = rigTrack(F, id, { kind: 'strike' });
       assert.ok(T, `${id} has its clip`);
       assert.deepEqual([...T.kt], M.hits ?? [M.hit], `${id}: when it lands`);
       assert.ok([...T.kv].every((v) => v === M.v), `${id}: at ${M.v} m/s`);
+      assert.equal(M.dur, rigOf('human').forces[id].length, `${id}: as long as its clip`);
+      assert.equal(CLOSE[id], M, `${id}: the same move in close combat's table`);
+      assert.doesNotMatch(src.match(new RegExp(`^  ${id}: \\{.*$`, 'm'))[0], /\b(dur|hit|hits|v): /, `${id}: no moment or speed in code`);
       // (a punch lands on the knuckles, FEAT-202: the fingers' own contact; any other hand blow on the fist)
       assert.equal(T.contact, M.limb === 'hand' ? (id === 'chainPunch' ? 'knucklesR' : 'fist') : 'foot');
+    }
+    assert.equal(n, 13, 'the thirteen struck moves of the arts');
+    // (the struck disarms and kicks of close combat: their moment and length too)
+    for (const id of ['wristLock', 'forearmStrike', 'kickDisarm', 'pushKick', 'stomp']) {
+      const c = rigOf('human').forces[id];
+      assert.deepEqual([CLOSE[id].dur, CLOSE[id].hit], [c.length, c.tracks[0].keys[0][0]], id);
     }
   });
 });
