@@ -5,6 +5,7 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
 import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
 // (the ivy's kinds and defaults are the ivy model's own, models/ivyPaint.js: one place for both)
 import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
+import { normalizeTransport } from '../world/transport/routes.js';
 import { normalizePathFields, pathHasLevels, pathFlow, pathSpeeds, pathProfile, profileAt, PATH_KIND_DEFAULTS, LINING_SURFACE, LINING_BANK } from './waterPaths.js';
 
 /**
@@ -64,14 +65,17 @@ export function riverSpeed(r) {
   return Math.min(12, Q / a);
 }
 /** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
- *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel). */
-export const ROUTE_KINDS = ['road', 'railway', 'path', 'river'];
+ *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel); a sea route and an air
+ *  route change no ground (their line only: ferries, ships, flights; world/transport/routes.js). */
+export const ROUTE_KINDS = ['road', 'railway', 'path', 'river', 'sea', 'air'];
 /** Each route kind's defaults: width (m), shoulder (m, blending in), surface, depth (canal, m). */
 export const ROUTE_DEFAULTS = {
   road: { width: 12, shoulder: 2, surface: 'paving', depth: 0.8, lanes: 4 },
   railway: { width: 4, shoulder: 1.5, surface: 'gravel', depth: 0.8, lanes: 2 },
   path: { width: 1.5, shoulder: 1, surface: 'soil', depth: 0.8, lanes: 1 },
   river: { width: 6, shoulder: 1, surface: 'water', depth: 1.2, lanes: 1 },
+  sea: { width: 30, shoulder: 0, surface: 'water', depth: 3, lanes: 2 },
+  air: { width: 60, shoulder: 0, surface: 'grass', depth: 0.8, lanes: 2 },
 };
 /** A route's limits: width (m), shoulder (m), depth of a canal's bed under the water (m), lanes, height (m). */
 export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 6], lanes: [1, 8], height: [-30, 60] };
@@ -85,7 +89,8 @@ const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'roc
  *  the base: a bridge over what crosses under it; below 0: an underground way), station (none |
  *  bus | train), roundabout and crossing (procedurally generated at its waypoint: models/routeNet.js),
  *  streetlight (none | right | middle: lights along it), waypoints (waypoints for AI routing),
- *  showcase (a showcase object's name at its waypoint). */
+ *  showcase (a showcase object's name at its waypoint). Then its transport fields (FEAT-236 SR2 / FEAT-238 RT1,
+ *  world/transport/routes.js normalizeTransport): mode (rail | road | sea | air), vehicles, stops, loop, altitude. */
 export function normalizeRoute(r = {}, k = 0) {
   const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
   const raw = legacy[r.kind] ?? r.kind;
@@ -114,6 +119,7 @@ export function normalizeRoute(r = {}, k = 0) {
     streetlight: ROUTE_LIGHTS.includes(r.streetlight) ? r.streetlight : 'none',
     waypoints: bool(r.waypoints),
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
+    ...normalizeTransport({ ...r, points: pts }, kind),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */
@@ -693,7 +699,12 @@ export function applyRoute(D, s, ground) {
   const R0 = normalizeRoute({ ...s, kind, points: P }, (D.routes ?? []).length);
   const half = Math.max(0.25, R0.width / 2);
   const route = { ...R0, id: String(s.id ?? '').trim() || R0.id };
-  if (kind === 'river') {
+  // (laid again over a kept one with no stops of its own given: its stations kept, normalized to its new line)
+  const was = (D.routes ?? []).find((r) => r.id === route.id || (s.name && r.name === route.name));
+  if (was?.stops?.length && !Array.isArray(s.stops)) route.stops = normalizeRoute({ ...route, stops: was.stops }).stops;
+  if (kind === 'sea' || kind === 'air') {
+    // (a sea or an air route: its line only, no ground changed)
+  } else if (kind === 'river') {
     const base = Number.isFinite(+s.base) ? +s.base : 1;
     const bank = Math.max(0, Math.min(2, route.shoulder));
     const sid = surfaceId(D, 'water');
