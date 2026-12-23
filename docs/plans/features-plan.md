@@ -527,9 +527,12 @@ Note: integrating needs Blender installed by the user (the agents still install 
   *Done (2026-12-23):* rig kind `human` (objects/humanFit.js: `fitHuman`, `liftPhoto`, `humanWeights`, kept by
   `normalizeRig`; its joints are the FEAT-165 handles through `rigBoneList`). The photo's pose
   (objects/photoPose.js: MediaPipe on the still, its landmarks kept on the rig as `rig.photo`). 📦 Objects ›
-  Import › *A full 3D model* keeps the cut-out picture with the model (library.js PHOTO_FILE, subject.png); the
-  person in it is rigged only on a click, Physics › *🧍 Rig from the photo* (panel.js rigFromPhoto: MediaPipe from
-  its CDN then, never by itself on import; WP-H 2026-12-23, test/photoRig.test.js).
+  Import › *A full 3D model* keeps the cut-out picture in memory for that session only (never saved: the user's
+  call, 2026-12-23: reimport, or rig from the 3D model). The person is rigged only when asked, by one path:
+  Physics › *🧍 Rig as a person* (panel.js rigPerson; its label says which it will use) or the assistant's
+  `objectMotion { rig: "person" }`: its joints from the photo's pose (MediaPipe from its CDN then, never by itself
+  on import) when the model was made from one this session and a whole person is found there, else from its 3D
+  model (WP-H, test/photoRig.test.js).
   *Prepare for the Rig › Human* fits one to any object, from its kept photo pose if it has one. The Rig shows it as
   a `rigged` stand-in (render/fittedPerson.js): 14 of the operator's clips (unarmed) play on it, retargeted bone by
   bone (each limb points where his does, keeping its own lengths). The assistant's `objectMotion { rig: "person" }`
@@ -541,7 +544,7 @@ Note: integrating needs Blender installed by the user (the agents still install 
   place of the sculpt, its clips driven by the game); a person's rigged .glb (writeRiggedGlb refuses one for now);
   the Rig's own saved/custom clips on it (only the built-in ones are retargeted); hand and finger bones, a twist on
   the forearm; a test of a person that does not face the camera; the button checked in a browser with a real
-  TRELLIS model (MediaPipe on the kept picture).
+  TRELLIS model (MediaPipe on the cut-out right after the import; the 3D model's fit after a reload).
 - **FEAT-167** · open · P2 · M — **Hair and fur from the shell**. A person's hair and an animal's coat are read
   from the object:
   - its scalp region is the texture's hair colour over the head's top and back, the length is guessed from how
