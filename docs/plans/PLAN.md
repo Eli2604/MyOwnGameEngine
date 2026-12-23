@@ -22,7 +22,7 @@ right.
 | focus area | P0 | P1 | P2 | P3 | open |
 |---|---|---|---|---|---|
 | [What is still made in code (code to files)](#area-files) | 4 | 3 | 1 | · | 8 |
-| [People and crews](#area-people) | 4 | · | 4 | 11 | 19 |
+| [People and crews](#area-people) | 4 | · | 5 | 11 | 20 |
 | [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
 | [Vehicles, ships and aircraft](#area-vehicles) | · | · | 5 | 6 | 11 |
 | [World, terrain, water and weather](#area-world) | 2 | · | 4 | 4 | 10 |
@@ -34,7 +34,7 @@ right.
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | · | 1 | 5 | 6 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 12 | 19 | 71 | 91 | 193 |
+| **all** | 12 | 19 | 72 | 91 | 194 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-198](#feat-198) What a figure wears is the library's objects, one copy · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
 
@@ -125,6 +125,7 @@ Bodies, kit, skills, close combat, crews and editor/groups. How they work now: [
 - <a id="feat-27"></a>**FEAT-27** · P2 · M · (was TODO 46's left) — **The AI using wall moves** ([FB](history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)): the wall run, flip, tic-tac and cat leap are not links of the squads' route grid (a course's runners and you only); a straight wall only; hands and feet posed, not solved onto the wall.
 - <a id="feat-193"></a>**FEAT-193** · P2 · M — **Groups of groups and fleets**: a member can be a group or a vehicle with its crew; orders flow captain → officers → sub-groups; a vessel strategy set in strategy.js from battle.js and tactics.js. Test: two fleets in line, one breaks on morale, the other boards.
 - <a id="feat-194"></a>**FEAT-194** · P2 · M — **A dispatch behaviour**: a job queue, assignment, reservations and locks for machine fleets (the terminal's cranes and carriers; later the shipyard, the railway). Test: the terminal fleet from its file completes a call with today's move count.
+- <a id="feat-240"></a>**FEAT-240** · P2 · M — **The ninja's blowpipe: a silent dart with a sedative or poison tip, from its rig file**: The user, 2026-12-23: "implement a skill for the ninja: blowpipe, and add a rig for it." Done in node (WP-BLOW): a bamboo tube 1.35 m (📦 kit/weapons/blowpipe) and a needle dart with a fluff tail (kit/weapons/blowdart); the rig file blowpipe.rig.json holds its times, the hold at the lips, its range and the puff's loudness (blow.*), and the dart munition with its tip (sedative, poison, paralytic: dose, onset, duration; a new munition field `tip`). The ninja tree's blowpipe node: off his back into both hands, to the lips level on the aim, a breath, the puff (clips blowTake, blowShot by IK hand targets); the dart off the muzzle at v0 (50 m/s), slowed by its drag, nearly silent (32 dB: a guard 15 m off does not hear it); a sedative puts a man to sleep after its onset for its duration (sim/darts.js). The AI uses it against an unaware man at 6–18 m before the shuriken; the player presses K (or the signal blowDart). Code: ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js; test/blowpipe.test.js; combat-and-weapons.md › Blowpipe. Left: the pipe carried from the start (in the ninja's kit preset) and drawn from its library file (it is drawn in code now), the dart drawn in flight (w.darts is not rendered), a cheek puff on the face, the slow (tipSlow) read by walking, the player darted, the low-hold and back-carry poses tuned, a squad-level test; the browser checks. *(From the user, 2026-12-23.)*
 
 **P3**
 

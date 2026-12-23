@@ -941,6 +941,54 @@
    "bytes": 3611
   },
   {
+   "id": "carMirrors",
+   "title": "Wing mirrors: a car park at the end of the day, and rounds through them",
+   "category": "The world",
+   "thumbnail": "carMirrors/thumbnail.svg",
+   "scene": "carMirrors.scene.json",
+   "scenes": [
+    "carMirrors.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond behind them. Every one has its door mirrors…",
+   "showcase": "carMirrors",
+   "bytes": 6107
+  },
+  {
+   "id": "heliTreeFall",
+   "title": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
+   "category": "The world",
+   "thumbnail": "heliTreeFall/thumbnail.svg",
+   "scene": "heliTreeFall.scene.json",
+   "scenes": [
+    "heliTreeFall.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves…",
+   "showcase": "heliTreeFall",
+   "bytes": 1924
+  },
+  {
+   "id": "timeLab",
+   "title": "Time zones: a stasis, a slow bubble, a fast one",
+   "category": "The world",
+   "thumbnail": "timeLab/thumbnail.svg",
+   "scene": "timeLab.scene.json",
+   "scenes": [
+    "timeLab.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Three bubbles of time of their own, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it…",
+   "showcase": "timeLab",
+   "bytes": 5726
+  },
+  {
    "id": "catacombs",
    "title": "Fantasy world – Catacombs under the church",
    "category": "The world",
@@ -1465,6 +1513,54 @@
    "bytes": 7584
   },
   {
+   "id": "diverBubbles",
+   "title": "Bubbles on the water: two scuba divers along a channel under a guard’s eyes",
+   "category": "Weather, ground and water",
+   "thumbnail": "diverBubbles/thumbnail.svg",
+   "scene": "diverBubbles.scene.json",
+   "scenes": [
+    "diverBubbles.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A channel nearly 3 m deep through a meadow on a calm, bright morning. Two blue soldiers in scuba sets (fins, masks, the tanks on their backs) swim along it under water from its west end, past a red…",
+   "showcase": "diverBubbles",
+   "bytes": 4584
+  },
+  {
+   "id": "forestFloor",
+   "title": "The forest floor on a dewy morning: mushrooms, wildflowers, webs (PLAN3 BP)",
+   "category": "Weather, ground and water",
+   "thumbnail": "forestFloor/thumbnail.svg",
+   "scene": "forestFloor.scene.json",
+   "scenes": [
+    "forestFloor.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A wood’s edge at sunrise, the air at its dew point. Under the oaks, pines and birches the floor is litter, and in it mushrooms grow where it is shady and damp: fly agarics and porcini under the…",
+   "showcase": "forestFloor",
+   "bytes": 6013
+  },
+  {
+   "id": "terrainWater",
+   "title": "Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide",
+   "category": "Weather, ground and water",
+   "thumbnail": "terrainWater/thumbnail.svg",
+   "scene": "terrainWater.scene.json",
+   "scenes": [
+    "terrainWater.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60…",
+   "showcase": "terrainWater",
+   "bytes": 4777
+  },
+  {
    "id": "carrier",
    "title": "Carrier, islands and a spaceship",
    "category": "Other examples",
@@ -1481,36 +1577,6 @@
    "bytes": 48667
   },
   {
-   "id": "diverBubbles",
-   "title": "Bubbles on the water: two scuba divers along a channel under a guard’s eyes",
-   "category": "Other examples",
-   "thumbnail": "diverBubbles/thumbnail.svg",
-   "scene": "diverBubbles.scene.json",
-   "scenes": [
-    "diverBubbles.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "A channel nearly 3 m deep through a meadow on a calm, bright morning. Two blue soldiers in scuba sets (fins, masks, the tanks on their backs) swim along it under water from its west end, past a red…",
-   "bytes": 4584
-  },
-  {
-   "id": "carMirrors",
-   "title": "Wing mirrors: a car park at the end of the day, and rounds through them",
-   "category": "Other examples",
-   "thumbnail": "carMirrors/thumbnail.svg",
-   "scene": "carMirrors.scene.json",
-   "scenes": [
-    "carMirrors.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond behind them. Every one has its door mirrors…",
-   "bytes": 6107
-  },
-  {
    "id": "tankDuel",
    "title": "Tanks at war, magicians, fire support (ai/tankCrew.js, ai/magicAI.js, ai/fireSupport.js)",
    "category": "Other examples",
@@ -1524,51 +1590,6 @@
    },
    "summary": "Open ground. A blue tank and a red one, each with a crew of two, the commander up in his hatch: they find each other, lay on with the rod and fire (a short halt for a long shot); hit, the commander…",
    "bytes": 7417
-  },
-  {
-   "id": "heliTreeFall",
-   "title": "Helicopter over a tree: a rocket, a spin, a fall (FEAT-165)",
-   "category": "Other examples",
-   "thumbnail": "heliTreeFall/thumbnail.svg",
-   "scene": "heliTreeFall.scene.json",
-   "scenes": [
-    "heliTreeFall.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "A helicopter hovers over a big oak; its rotor wash blows the leaves and branches about. A rocket takes its tail rotor; the machine spins, a man trips out of the door into the crown, shedding leaves…",
-   "bytes": 1924
-  },
-  {
-   "id": "timeLab",
-   "title": "Time zones: a stasis, a slow bubble, a fast one",
-   "category": "Other examples",
-   "thumbnail": "timeLab/thumbnail.svg",
-   "scene": "timeLab.scene.json",
-   "scenes": [
-    "timeLab.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "Three bubbles of time of their own, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it…",
-   "bytes": 5726
-  },
-  {
-   "id": "forestFloor",
-   "title": "The forest floor on a dewy morning: mushrooms, wildflowers, webs (PLAN3 BP)",
-   "category": "Other examples",
-   "thumbnail": "forestFloor/thumbnail.svg",
-   "scene": "forestFloor.scene.json",
-   "scenes": [
-    "forestFloor.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "A wood’s edge at sunrise, the air at its dew point. Under the oaks, pines and birches the floor is litter, and in it mushrooms grow where it is shady and damp: fly agarics and porcini under the…",
-   "bytes": 6013
   },
   {
    "id": "shakeLand",
@@ -1599,21 +1620,6 @@
    },
    "summary": "A sandy shore, the sea to the south. A helicopter hovers low over the water off the beach: its wash blows a ring of spray and ripples out across the sea, flattens the marram on the dunes when it…",
    "bytes": 2952
-  },
-  {
-   "id": "terrainWater",
-   "title": "Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide",
-   "category": "Other examples",
-   "thumbnail": "terrainWater/thumbnail.svg",
-   "scene": "terrainWater.scene.json",
-   "scenes": [
-    "terrainWater.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60…",
-   "bytes": 4777
   },
   {
    "id": "secureVehicle",

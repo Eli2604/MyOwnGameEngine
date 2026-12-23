@@ -189,3 +189,11 @@ WP-D against screenshots of before; the Rig's flyer camera.
 
 - showcase.html: the updated cards (faces with ?teeth=pirate|vampire, ?tongueSet=snake|dog|chameleon with ?tongueMotion=flick|pant|shot; waterWorks; petYard; wildlife; motocross; winterMorning) and the six new ones (terrainWater, forestFloor, diverBubbles, timeLab, heliTreeFall, carMirrors): every link opens its scene; the new cards have no How-to (no help.html topic yet).
 - Read docs/engine/assistant-architecture.md, walkthrough-architecture.md and docs/positioning.md once for anything wrong.
+
+### The ninja's blowpipe (WP-BLOW, FEAT-240)
+
+- Tests: blowpipe (8), archery, acts, skills, archetypes, agentKit, munitions, ballistics, rigFiles, rigIndex, gearRigs, libraryLayout, objectFiles, assistantMcpLoad, srcLayout, ninja, worldEditor, rigPickups, rigWorkbenchItems, kitFollow.
+- Rig workbench › Weapons › Blowpipe (darts): play blowTake and blowShot: the right hand over the right shoulder, the pipe into both hands, the mouthpiece at the lips, the tube level ahead.
+- A scene with an Actor on Act blowpipe: a dart about every few seconds (nothing draws the dart yet: sim.world.darts and the dart events in the console).
+- A ninja near an unaware guard 8–15 m off: he blows before throwing shuriken; the guard lies down asleep about 4 s after the hit.
+- Press K with the blowpipe rig on the user agent; watch the console for errors from the new imports in operator/rig.js and sim/simulation.js.
