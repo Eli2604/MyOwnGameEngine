@@ -1,20 +1,20 @@
-import { damageOf } from './shipDamage.js';
+import { damageOf } from '../core/shipDamage.js';
 import { DECK_Y } from './frigateLayout.js';
-import { tuned } from '../rig/rigTuning.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * A gun's wad set burning (src/ship/frigateWorld.js, as each gun goes off): now and then
+ * A gun's wad set burning (src/vehicles/water/frigateWorld.js, as each gun goes off): now and then
  * (SHIPFIRE.chance a shot) a burning wad blown back aboard, or its sparks in the loose powder by the
  * gun, starts a fire on her deck by it; fired close aboard another ship (within SHIPFIRE.close m,
  * the way the gun points), a burning wad may lodge in his side (SHIPFIRE.closeChance).
  *
  *  - at her berth her voxels are her decks: the fire simulation's own (sim.ignite at the place, the
  *    planking catching, spreading, put out as any fire is);
- *  - at sea (no voxels aboard, src/ship/frigateWorld.js getUnderWay): a fire of hers (F.fires: its
+ *  - at sea (no voxels aboard, src/vehicles/water/frigateWorld.js getUnderWay): a fire of hers (F.fires: its
  *    place in her frame and its size, m across), growing with the wind over her deck, fought by a
  *    party of her men (the nearest able ones not at a gun, with buckets and wet swabs: each puts out
  *    SHIPFIRE.douse m a second), burning her (her hull's soundness, a little a second as it grows);
- *    left to grow past SHIPFIRE.rig it is in her rigging (a sail burning, src/ship/shipDamage.js torn)
+ *    left to grow past SHIPFIRE.rig it is in her rigging (a sail burning, src/vehicles/core/shipDamage.js torn)
  *    and past SHIPFIRE.magazine with nobody at it, near her magazine, she blows up (F.exploded).
  *    Drawn by render/frigateSail.js (flames and smoke where it is).
  *
@@ -91,7 +91,7 @@ export function stepShipFire(sim, F, dt) {
     f.t += dt;
     // her men to it: a party of the nearest able, not at a gun (their buckets come after a few seconds)
     f.party = f.party.filter((m) => !m.dead && !m.hurt && !m.board && !m.overboard && !m.inBoat);
-    // (its order: the crew's fireParty, src/ship/crew.js CREW_ORDERS, ai/orders.js: how many, its
+    // (its order: the crew's fireParty, src/ai/crews/crew.js CREW_ORDERS, ai/orders.js: how many, its
     // priority over the others and when it may take men off them; a crew without orders: as before)
     const P = F.crew?.orders?.fireParty;
     const want = P?.claim?.n ?? SHIPFIRE.party;
@@ -150,7 +150,7 @@ export function stepShipFire(sim, F, dt) {
       if (best) best.torn = Math.min(0.9, (best.torn ?? 0) + 0.5);
       w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the fire is in her rigging' });
     }
-    // (her magazine: only with powder in it, as hard as the powder in it, ~3 MJ/kg: F.load, src/ship/shipParts.js)
+    // (her magazine: only with powder in it, as hard as the powder in it, ~3 MJ/kg: F.load, src/vehicles/water/shipParts.js)
     const powder = F.load?.powder;
     if (f.size > SHIPFIRE.magazine && f.t > SHIPFIRE.magazineT && !f.party.length && !F.exploded && !(powder != null && powder < SHIPFIRE.powderMin)) {
       F.exploded = { t: w.time ?? 0, at: f.q.slice() };

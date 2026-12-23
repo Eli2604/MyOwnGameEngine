@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { SEA_WAVES, OCEAN_RISE_GLSL } from './ocean.js';
 import { lod } from './lod.js';
-import { NATIONS } from '../ship/nations.js';
+import { NATIONS } from '../ai/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
 import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
-import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
+import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/water/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
 import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
@@ -38,7 +38,7 @@ export function jointValue(J, v) {
 }
 
 /**
- * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
+ * The frigate drawn (models/frigate.js; its layout src/vehicles/water/frigateLayout.js), in the ship's frame
  * (x forward, y up from the waterline, z to port) under one group the props renderer places:
  *
  *  - the hull (render/frigateHull.js) over its voxels, following them as they char and burn
@@ -966,7 +966,7 @@ export class FrigateDrawing {
   }
 
   /**
-   * A mast gone over the side (src/ship/shipDamage.js rigStruck: ship.mastLost): its spars aloft, its yards,
+   * A mast gone over the side (src/vehicles/core/shipDamage.js rigStruck: ship.mastLost): its spars aloft, its yards,
    * its sails and the rigging that went up to it gone; a stump of the lower mast left standing, broken off a
    * few metres over the deck. (Only when one goes: the still parts are merged again without it.)
    */
@@ -974,7 +974,7 @@ export class FrigateDrawing {
     if (!this.L.masts.some((q) => q.id === id) || !!this.lost?.has(id) === lost) return false;
     this.lost ??= new Set();
     if (lost) this.lost.add(id);
-    else this.lost.delete(id); // (stepped again: a shipyard's new mast, src/ship/shipyard.js)
+    else this.lost.delete(id); // (stepped again: a shipyard's new mast, src/world/services/shipyard.js)
     // the still parts merged again: without the lost masts' spars, with their stumps
     this.mergeStill();
     // the yards (and the mizzen's gaff and boom)
@@ -1419,7 +1419,7 @@ export class FrigateDrawing {
       const start = flags.reduce((a, f) => a + f.nu * f.nv, 0);
       flags.push({ anchor, w, h: hgt, nu, nv, colour, start, kind });
     };
-    // (her flag's: src/ship/nations.js; the colour at (u along it from the hoist, v down it))
+    // (her flag's: src/ai/nations.js; the colour at (u along it from the hoist, v down it))
     const N = NATIONS[this.pr.params?.nation ?? 'spain'] ?? NATIONS.spain;
     const flagAt = (fn) => (v, u) => fn(u, v);
     add([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 10, 7, flagAt(N.ensign), 'ensign');
@@ -1537,7 +1537,7 @@ export class FrigateDrawing {
 
   /**
    * Drawn on in another place's world (render/props.js FRIGATE_DRAWN: she was carried there with you
-   * aboard, src/ship/frigateWorld.js carryFrigate): her simulation looked up there again; her hull
+   * aboard, src/vehicles/water/frigateWorld.js carryFrigate): her simulation looked up there again; her hull
    * stays as it is (unbound under way, tied to her voxels again once she is berthed at home).
    */
   rehome(world) {

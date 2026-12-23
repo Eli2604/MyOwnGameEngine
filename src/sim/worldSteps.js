@@ -1,7 +1,7 @@
 /**
  * Steps the simulation runs for what a scene's own modules bring (ENG-134): the engine
  * (sim/simulation.js) knows no ship, no shipyard; their modules register their world steps here when
- * they are loaded (src/ship/worldSteps.js, through the model that puts them in a scene:
+ * they are loaded (src/vehicles/water/register.js, through the model that puts them in a scene:
  * models/frigate.js), and the simulation runs each slot's steps where it stood.
  *
  *   onWorldStep(slot, name, fn)   fn(sim, dt) run in the slot (once a name: registered again, replaced)

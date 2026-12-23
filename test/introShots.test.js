@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { runIntro, makeIntroStage } from '../src/cinema/filmRuns.js';
 import { INTRO_SCRIPT, NIGHT_PASSENGERS, BROW_SHOT, CAST } from './introFrame.mjs';
 import { DOCK_PLACE } from './introFrame.mjs';
-import { innerHalf, railY, DECK_Y } from '../src/ship/frigateLayout.js';
+import { innerHalf, railY, DECK_Y } from '../src/vehicles/water/frigateLayout.js';
 
 /** Jump as the browser's console does (cinema/filmPlayer.js jump): its setup, then `at` s of it played. */
 function jumpTo(I, stage, id, at) {

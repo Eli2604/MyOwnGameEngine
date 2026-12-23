@@ -43,7 +43,7 @@ export function noteBody(walk, w) {
     return;
   }
   const b = bodyAt(w, walk.pos.x, walk.pos.y, walk.pos.z);
-  // (a train's car, or a ship under way: src/ship/frigateWorld.js)
+  // (a train's car, or a ship under way: src/vehicles/water/frigateWorld.js)
   if (!b?.rail && !b?.moving) {
     walk.onBody = null;
     return;

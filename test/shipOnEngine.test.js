@@ -9,11 +9,11 @@ import { stepChunkFire } from '../src/physics/chunkFire.js';
 import { penetrator, PEN_OPEN, PEN_STOP } from '../src/sim/tankGun.js';
 import { resolveImpact, critAngle } from '../src/sim/ballistics.js';
 import { makeHold, stepFlood, holdWater, restOnBed, rot } from '../src/sim/buoyancy.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { hullStruck, stepDamage, damageOf } from '../src/ship/shipDamage.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { hullStruck, stepDamage, damageOf } from '../src/vehicles/core/shipDamage.js';
 import { LINE_KINDS, RIG_HEMP, haulLine, pullLine, maxTension, makeCloth, igniteNet, stepNetFire, netBurnt, WHY } from '../src/sim/lines.js';
-import { stepShipParts, partsState, igniteSail } from '../src/ship/shipParts.js';
-import { tearSail } from '../src/ship/sails.js';
+import { stepShipParts, partsState, igniteSail } from '../src/vehicles/water/shipParts.js';
+import { tearSail } from '../src/vehicles/water/sails.js';
 
 /* ------------------------------------------------------------------ ENG-130 */
 
@@ -299,8 +299,8 @@ function afloat(v = 0, yaw = 0, X = 0, Z = 0) {
 }
 
 test('ENG-134: a ram holes the struck ship: her stem driven into his side at 3 m/s stoves him in under his waterline, her bow only started; they foul', async () => {
-  const { stepCollisions } = await import('../src/ship/tactics.js');
-  const { stemX, halfBreadth } = await import('../src/ship/frigateLayout.js');
+  const { stepCollisions } = await import('../src/ai/commanders/naval.js');
+  const { stemX, halfBreadth } = await import('../src/vehicles/water/frigateLayout.js');
   const B = afloat(0);
   const A = afloat(3, Math.PI / 2);
   // her stem 0.6 m into his starboard side abreast his mainmast
@@ -326,8 +326,8 @@ test('ENG-134: a ram holes the struck ship: her stem driven into his side at 3 m
 });
 
 test('ENG-134: on rock her keel is holed and she is stopped; on sand the bottom only drags at her and opens nothing', async () => {
-  const { stepGrounding } = await import('../src/ship/tactics.js');
-  const { KEEL_Y } = await import('../src/ship/frigateLayout.js');
+  const { stepGrounding } = await import('../src/ai/commanders/naval.js');
+  const { KEEL_Y } = await import('../src/vehicles/water/frigateLayout.js');
   for (const rock of [true, false]) {
     const F = afloat(2.5);
     const keel = F.ship.toWorld([10, KEEL_Y + 0.2, 0])[1];

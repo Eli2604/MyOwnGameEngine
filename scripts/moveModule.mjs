@@ -19,7 +19,8 @@
  *     specifiers to the files that stay; markdown links ](../src/…) in docs;
  *   - every mention of a moved file as `src/<old>` (string literals such as 'src/groups/stage.js', comments, JSON
  *     `driver` fields, HTML) → `src/<new>`; a whole moved folder `src/<old>/` → `src/<new>/`;
- *   - a bare mention `<folder>/<file>.js` (the folder named from src/, as comments and help.html write them),
+ *   - a bare mention `<folder>/<file>.js` (the folder named from src/, as comments, help.html and the rig files'
+ *     `driver` fields write them),
  *     when nothing path-like stands before it → `<new>`.
  * It prints what it can't map: a mention of a folder whose files went to several places (`src/ship/`).
  * The tree is CRLF: the text is changed in place, the line ends are kept. Moves are `git mv` (the history follows).
@@ -117,9 +118,11 @@ for (const abs of scan) {
   const newPath = fileMap.get(oldPath) ?? oldPath;
   const raw = readFileSync(abs, 'utf8');
   let text = raw;
-  const oldDir = posix.dirname(oldPath), newDir = posix.dirname(newPath);
+  // (--rewrite-only: a moved file's own specifiers are already right from where it is now)
+  const oldDir = posix.dirname(REWRITE_ONLY ? nowPath : oldPath), newDir = posix.dirname(newPath);
   const isJson = abs.endsWith('.json');
-  if (isJson && !text.includes('src/')) continue;
+  if (isJson && !text.includes('src/') && !(bareRe && bareRe.test(text))) continue;
+  if (bareRe) bareRe.lastIndex = 0;
   const fixRel = (spec) => {
     const [p, tail = ''] = spec.split(/(?=[?#])/);
     const target = posix.normalize(posix.join(oldDir, p));
@@ -138,7 +141,7 @@ for (const abs of scan) {
     if (abs.endsWith('.md')) text = text.replace(/\]\((\.\.?\/[^)\s]+)\)/g, (m, spec) => { const r = fixRel(spec); if (!r) return m; edits++; return `](${r})`; });
   }
   if (srcRe) text = text.replace(srcRe, (m, o) => { edits++; return fileMap.get('src/' + o); });
-  if (bareRe && !isJson) text = text.replace(bareRe, (m, o) => { edits++; return fileMap.get('src/' + o).slice(4); });
+  if (bareRe) text = text.replace(bareRe, (m, o) => { edits++; return fileMap.get('src/' + o).slice(4); });
   text = text.replace(folderRe, (m, f) => {
     const o = 'src/' + f;
     if (folderMap.has(o)) { edits++; return folderMap.get(o) + '/'; }
@@ -146,6 +149,7 @@ for (const abs of scan) {
     return m;
   });
   if (text !== raw || oldPath !== newPath) out.push([oldPath, newPath, text, text !== raw]);
+  if (oldDir !== newDir) for (const m of text.matchAll(/`\.\.?\/[^`]*\$\{/g)) unmapped.push(`${newPath}: a relative path built in a template, check by hand: ${m[0]}…`);
   if (text !== raw) changedFiles++;
   if (DIFF && text !== raw) {
     const a = raw.split('\n'), b = text.split('\n');
@@ -165,7 +169,7 @@ console.log(`${DRY ? '[dry] ' : ''}${moved.length} file(s) to move, ${changedFil
 for (const [o, n] of moved) console.log(`  mv ${o} → ${n}`);
 for (const [o, n, , ch] of out) if (ch) console.log(`  edit ${n}${o !== n ? ` (was ${o})` : ''}`);
 if (unmapped.length) {
-  console.log(`not rewritten (a folder now split; fix by hand):`);
+  console.log(`not rewritten (a folder now split, or a path built at run time; fix by hand):`);
   for (const u of [...new Set(unmapped)]) console.log(`  ${u}`);
 }
 if (DRY) process.exit(0);

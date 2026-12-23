@@ -94,7 +94,7 @@
   "start": 0.9,
   "trailEvery": 0.12
  },
- "src/ship/guns.js#GUN": {
+ "src/weapons/cannon.js#GUN": {
   "muzzleV": {
    "gun": 480,
    "upper": 450
@@ -131,7 +131,7 @@
    "primed"
   ]
  },
- "src/ship/sails.js#SAIL": {
+ "src/vehicles/water/sails.js#SAIL": {
   "n": 8,
   "canvas": 2,
   "cnMax": {
@@ -159,7 +159,7 @@
   "burnWeak": 0.8,
   "braceMax": 0.61
  },
- "src/ship/hullDynamics.js#HULL_DYN": {
+ "src/physics/floating/hullDynamics.js#HULL_DYN": {
   "dx": 1,
   "dy": 0.5,
   "top": 7.5,
@@ -198,7 +198,7 @@
    "pitch": 0.8
   }
  },
- "src/ship/shipDamage.js#DAMAGE": {
+ "src/vehicles/core/shipDamage.js#DAMAGE": {
   "sinkE": 5000000,
   "hole": 0.014,
   "wash": 0.6,
@@ -209,7 +209,7 @@
   "mastHits": 3,
   "sternX": -20.2
  },
- "src/ship/shipFire.js#SHIPFIRE": {
+ "src/vehicles/water/shipFire.js#SHIPFIRE": {
   "chance": 0.004,
   "close": 45,
   "closeChance": 0.05,
@@ -228,7 +228,7 @@
   "max": 6,
   "maxSize": 9
  },
- "src/ship/battle.js#BATTLE": {
+ "src/ai/commanders/battle.js#BATTLE": {
   "sight": 3000,
   "monster": 1500,
   "lookEvery": 2,
@@ -259,7 +259,7 @@
    "spanker"
   ]
  },
- "src/ship/tactics.js#TACTICS": {
+ "src/ai/commanders/naval.js#TACTICS": {
   "shore": 2000,
   "standOff": 450,
   "ram": {
@@ -287,7 +287,7 @@
    "rope": 1.6
   }
  },
- "src/ship/anchors.js#ANCHOR": {
+ "src/vehicles/water/anchors.js#ANCHOR": {
   "wSub": 60,
   "EA": 25000000,
   "holdOnBottom": 2,
@@ -299,7 +299,7 @@
   "breakOut": 1.6,
   "damp": 800000
  },
- "src/ship/crew.js#CREW": {
+ "src/ai/crews/crew.js#CREW": {
   "size": 50,
   "walk": 1.3,
   "run": 2.6,
@@ -326,13 +326,13 @@
   "hurtFor": 12,
   "near": 0.6
  },
- "src/ship/rigging.js#RIG": {
+ "src/vehicles/water/rigging.js#RIG": {
   "standing": 4000,
   "running": 300,
   "ropeDensity": 1000,
   "maxSag": 0.18
  },
- "src/ship/shipyard.js#YARD": {
+ "src/world/services/shipyard.js#YARD": {
   "walk": 1.3,
   "brow": 0.9,
   "ladder": 0.7,

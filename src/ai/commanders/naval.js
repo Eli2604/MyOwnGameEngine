@@ -1,18 +1,18 @@
-import { ramContact, bedContact } from '../physics/hullContact.js';
-import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from './frigateLayout.js';
-import { pointVelocity } from './hullDynamics.js';
-import { damageOf, hullRammed, DAMAGE } from './shipDamage.js';
-import { swimAbility } from '../ai/swim.js';
-import { MATERIALS } from '../sim/materials.js';
-import { applyMelee, stepKnocked } from '../ai/melee.js';
-import { CLIP, CREW_CLIPS } from './crewClips.js';
-import { headToWind } from './frigatePilot.js';
-import { rowBoatHull } from '../sim/buoyancy.js';
-import { windHeading } from '../sim/wind.js';
-import { tuned } from '../rig/rigTuning.js';
+import { ramContact, bedContact } from '../../physics/hullContact.js';
+import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from '../../vehicles/water/frigateLayout.js';
+import { pointVelocity } from '../../physics/floating/hullDynamics.js';
+import { damageOf, hullRammed, DAMAGE } from '../../vehicles/core/shipDamage.js';
+import { swimAbility } from '../swim.js';
+import { MATERIALS } from '../../sim/materials.js';
+import { applyMelee, stepKnocked } from '../melee.js';
+import { CLIP, CREW_CLIPS } from '../crews/crewClips.js';
+import { headToWind } from './sailingMaster.js';
+import { rowBoatHull } from '../../sim/buoyancy.js';
+import { windHeading } from '../../sim/wind.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * A captain's tactics beyond the gunnery (src/ship/battle.js calls these): what to do when she is
+ * A captain's tactics beyond the gunnery (src/ai/commanders/battle.js calls these): what to do when she is
  * beaten, ramming, grapnels and boarding, abandoning ship. Pure logic, cheap: a few numbers a ship
  * and the men's places.
  *
@@ -22,12 +22,12 @@ import { tuned } from '../rig/rigTuning.js';
  *  - running (`fleeCourse`): for the shore if it is within 2 km (shoal water: her sea bed, F.floor),
  *    else before the wind and away from him; all sail set ("cracking on");
  *  - abandoning (`abandonShip`, `stepAbandon`): her colours struck (nobody fires on her), the men
- *    leave her: her boats (the frigate's launch, src/ship/frigateLayout.js boats) hoisted out and
+ *    leave her: her boats (the frigate's launch, src/vehicles/water/frigateLayout.js boats) hoisted out and
  *    in the water alongside after BOATS.launch s, filled to their room (the hurt first, carried),
  *    rowed for the shore or to the enemy to be taken up; the rest jump and swim (src/ai/swim.js
  *    swimAbility: a seaman in his shirt and breeches; his wind runs out treading water, then he
  *    drowns), for a boat with room, the shore, or the enemy, who takes up those who reach her side
- *    (her prisoners). With nobody at the pumps she founders (src/ship/shipDamage.js sinking);
+ *    (her prisoners). With nobody at the pumps she founders (src/vehicles/core/shipDamage.js sinking);
  *  - ramming (`wantsToRam`, `stepCollisions`): stronger, or him disabled (his rig shot away, no way
  *    on), her bow nearly on him and way on her: she steers for where he will be. Her stem in his hull
  *    is a collision: an impulse between the two (restitution 0.2) at the point of contact, the
@@ -38,7 +38,7 @@ import { tuned } from '../rig/rigTuning.js';
  *    pull to a metre at most 150 kN each: they warp the two together and hold them);
  *  - boarding (`board`, `stepBoarding`): lashed or fouled and touching, her boarders (most of her men
  *    standing, cutlasses and a pistol each) cross onto his deck, a few at a time: each runs to her
- *    rail, and goes over it and across the gap (a jump, src/ship/crewClips.js CLIP.boardVault) or,
+ *    rail, and goes over it and across the gap (a jump, src/ai/crews/crewClips.js CLIP.boardVault) or,
  *    the gap wider than a jump (TACTICS.board.jump), along a grapnel's line hand over hand
  *    (CLIP.boardRope), and drops onto his deck; his men repel them. Each man goes for the nearest of
  *    the other side: a pistol shot first (once, 2.5–9 m, a third hit: CLIP.pistol), then the
@@ -640,7 +640,7 @@ function die(f) {
 
 /**
  * The boarding's men where they fight (their own crew's frame) and their poses: after the crews'
- * steps. A man down lies as his body fell (src/ship/deckRagdoll.js: m.body); the prisoners of a
+ * steps. A man down lies as his body fell (src/vehicles/core/deckRagdoll.js: m.body); the prisoners of a
  * prize taken kneel or sit in rows in her waist, two or three of the prize crew standing over them.
  */
 export function placeFighters(B) {
@@ -659,7 +659,7 @@ export function placeFighters(B) {
     m.p = home === B.def ? f.p.slice() : home.ship.toShip(w);
     const yawW = (m.yaw ?? 0) + turn;
     if (!f.alive || m.dead || m.hurt?.lasting) {
-      // (fallen: as his body lies, src/ship/deckRagdoll.js; till it is made, the wounded pose)
+      // (fallen: as his body lies, src/vehicles/core/deckRagdoll.js; till it is made, the wounded pose)
       m.pose = m.body ? { kind: 'body', clip: 'idle', yaw: yawW, standIn: { down: true } } : { kind: 'down', clip: 'woundedDown', u: 1, yaw: yawW, standIn: { down: true } };
       continue;
     }
@@ -1012,7 +1012,7 @@ function rockAt(F, x, y, z) {
   const w = F.sim?.world;
   if (!w?.mat) return true;
   const i = w.voxelAt(x, y, z);
-  // (off her place's grid: the land round it, src/ship/frigateWorld.js landRock)
+  // (off her place's grid: the land round it, src/vehicles/water/frigateWorld.js landRock)
   if (i < 0 && F.landRock && (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2])) return F.landRock(x, z);
   return i >= 0 && ROCK.has(MATERIALS[w.mat[i]]?.name);
 }
@@ -1041,7 +1041,7 @@ export function whereIs(x) {
 }
 
 /**
- * Flee from a threat (an enemy, a monster: src/ship/battle.js lookout, the kraken's contacts; or a
+ * Flee from a threat (an enemy, a monster: src/ai/commanders/battle.js lookout, the kraken's contacts; or a
  * director's order): any fight broken off, her course away from it (broad off before the wind, or the
  * shore if near), every sail set; over when she is BEYOND m away from it or after `for` s.
  * F.fleeing { from, t, until }.

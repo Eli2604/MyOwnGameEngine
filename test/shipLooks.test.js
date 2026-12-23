@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { nearestPanel } from '../src/ui/frigateOrders.js';
 import { shipFoamOf, frigateWaterline, SHIP_FOAM, waterlineOut } from '../src/render/ocean.js';
 import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
-import { halfBreadth } from '../src/ship/frigateLayout.js';
+import { halfBreadth } from '../src/vehicles/water/frigateLayout.js';
 import { HOLES } from '../src/render/frigateDamage.js';
 import { SubmarineFx, TRACK, torpedoLook } from '../src/render/submarine.js';
 
@@ -126,7 +126,7 @@ test("a torpedo's track is a lane, not a row of spots: the gaps between its trai
 });
 
 test("abandoning ship: her men sit in the launch (rowers on the thwarts' ends facing aft, an oar each, in step), not standing packed", async () => {
-  const { boatPlaces, rowPhase, BOAT_STROKE } = await import('../src/ship/tactics.js');
+  const { boatPlaces, rowPhase, BOAT_STROKE } = await import('../src/ai/commanders/naval.js');
   const { oarPose } = await import('../src/render/frigateSail.js');
   const { rowBoatHull } = await import('../src/sim/buoyancy.js');
   const Bt = { length: 7.4, beam: 2.1, depth: 0.8, room: Math.round(7.4 * 3.4) };
@@ -233,7 +233,7 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
   assert.deepEqual(d.rudderMeshes.map((m) => tris(m.geometry)), [50, 110, 28], 'the rudder: copper, black, the tiller');
   assert.equal(tris(d.lanternGlass.geometry), 200, "the seven lanterns' glass");
   const { buildFrigateHull } = await import('../src/render/frigateHull.js');
-  const { frigateLayout } = await import('../src/ship/frigateLayout.js');
+  const { frigateLayout } = await import('../src/vehicles/water/frigateLayout.js');
   const B = buildFrigateHull(frigateLayout(), 1, P);
   assert.ok(B.list.some((p) => p.name === 'figurehead'), 'the lion on the knee of the head, a part of her hull');
   assert.equal(B.list.filter((p) => p.name.startsWith('launch: ')).length, 6, "the launch's regions, parts of her hull");
@@ -367,7 +367,7 @@ test('the submarine scene not ready before her sim and her drawing are made (her
 test('the frigate’s hull lines from her rig file (FEAT-206 R3: offset tables, frigate.rig.json), as the formulas drew her to the millimetre', async () => {
   const { rigOf } = await import('../src/rig/rigFiles.js');
   const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
-  const F = await import('../src/ship/frigateLayout.js');
+  const F = await import('../src/vehicles/water/frigateLayout.js');
   const R = rigOf('frigate', 'frigate');
   assert.deepEqual(checkLayout(R), []);
   for (const k of ['stemX', 'sternX', 'railY', 'halfBreadth']) assert.ok(layoutOf(R).tables[k], k);

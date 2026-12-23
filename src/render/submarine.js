@@ -6,7 +6,7 @@ import { addUnderwater } from './waterSurface.js';
 import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
-import { NATIONS } from '../ship/nations.js';
+import { NATIONS } from '../ai/nations.js';
 import { SUB, casingY } from '../sub/subLayout.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';

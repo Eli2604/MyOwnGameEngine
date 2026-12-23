@@ -6,7 +6,7 @@
  *   agents    the presets (ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
  *             and the rescue team's people (its scene file, rescueTeam: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
- *             (src/ship/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
+ *             (src/ai/crews/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
  *   (objects: none here since PLAN3 HC. Their files were the 📦 library's entries copied, each pointing at the
  *   library's own .glb; File › Open's Objects lists the library itself, in its folders: editor/libraryFileMenu.js
  *   libraryIndex)
@@ -53,7 +53,7 @@ async function rescueTeam() {
 /** Each kind's examples: [{ id, item, deps, category, title }]. */
 export async function itemExampleList() {
   const team = await rescueTeam();
-  const { SHIP_CREW_GROUPS, SHIP_AGENTS } = await import('../ship/crewGroups.js');
+  const { SHIP_CREW_GROUPS, SHIP_AGENTS } = await import('../ai/crews/crewGroups.js');
   const presets = AGENT_PRESETS.map((a) => normalizeAgent(a));
   const people = [...presets, ...team.agents, ...SHIP_AGENTS.map((a) => normalizeAgent(a))];
   const lib = { agents: people, groups: [], clips: {}, animSets: {}, objects: [] };

@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Crew } from '../src/ship/crew.js';
-import { hullStruck, rigStruck, stepDamage, damageOf, DAMAGE } from '../src/ship/shipDamage.js';
-import { NATIONS, friends } from '../src/ship/nations.js';
-import { BATTLE, layFor, visibility } from '../src/ship/battle.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Crew } from '../src/ai/crews/crew.js';
+import { hullStruck, rigStruck, stepDamage, damageOf, DAMAGE } from '../src/vehicles/core/shipDamage.js';
+import { NATIONS, friends } from '../src/ai/nations.js';
+import { BATTLE, layFor, visibility } from '../src/ai/commanders/battle.js';
 
 /** The seaBattle scene (two frigates at sea under the Spanish and the British flags), the camera far off. */
 function battle(edit) {
@@ -124,7 +124,7 @@ test('beaten, she strikes her colours: the guns fall silent, nobody fires at her
   assert.ok(B.battle);
   // her hull battered past bearing
   damageOf(B).hull = BATTLE.strikeHull - 0.01;
-  // (and her rig shot to pieces: she cannot run, and is not sinking: she strikes, src/ship/tactics.js chooseWhenBeaten)
+  // (and her rig shot to pieces: she cannot run, and is not sinking: she strikes, src/ai/commanders/naval.js chooseWhenBeaten)
   damageOf(B).rig = 0.2;
   for (let k = 0; k < 10; k++) sim.step(sim.dt);
   assert.ok(B.struck, 'struck');

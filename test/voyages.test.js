@@ -219,7 +219,7 @@ test('a frigate on a route: its legs given to her pilot (goTo) one after another
   const SHIP_ROUTES = JSON.parse(JSON.stringify(SCENARIOS.fantasy.shipRoutes));
   const depthAt = (x, z) => -dragonIsleHeight(x, z);
   const svc = { ships: SHIP_ROUTES.map((r) => ({ ...r })), depthAt, origin: [14, 0, 84], box: [14, 84, 67, 101] };
-  // her pilot as src/ship/frigatePilot.js has it: phase, route (marks), mark, goTo
+  // her pilot as src/ai/commanders/sailingMaster.js has it: phase, route (marks), mark, goTo
   const P = { phase: 'sail', route: [[1e4, 0]], mark: 0, goTo(m) { this.route = m.map((q) => q.slice()); this.mark = 0; this.calls = (this.calls ?? 0) + 1; return this; } };
   const pos = [-6800 - 14, 0, 300 - 84];
   const F = { nation: 'britain', voyage: P, ship: { state: { position: pos } } };
@@ -263,7 +263,7 @@ test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tav
 
 test('on stage its boat has voxels of its own (they burn, a blast breaks them); the crew climb out onto the shore and in again with a clip, not a hop; at the tavern a mug and a plate in their hands; their talk a conversation of the dialogue system', { timeout: 600000 }, async () => {
   const { VOYAGE } = await import('../src/voyage/voyages.js');
-  const { chatNear } = await import('../src/ship/yardTalk.js');
+  const { chatNear } = await import('../src/story/yardTalk.js');
   const { F_BURNING } = await import('../src/sim/world.js');
   const sim = sound();
   const w = sim.world;

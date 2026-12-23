@@ -76,7 +76,7 @@ export const FORMATIONS = {
   // the historic ones (ai/formations.js DRILLS: their drill, their shields, pikes and bows)
   ...Object.fromEntries(Object.entries(DRILLS).map(([k, D]) => [k, { label: D.label, spacing: D.spacing, drill: true }])),
 };
-/** The vessels a crew works (behaviour.vessel: src/ship/crewGroups.js places its men aboard at her stations). */
+/** The vessels a crew works (behaviour.vessel: src/ai/crews/crewGroups.js places its men aboard at her stations). */
 export const VESSELS = { frigate: 'A frigate (her stations: the guns, the braces and lines, the capstan, the yards)', submarine: 'A submarine (her men’s stations below)' };
 /** The drill's orders (ai/formations.js ORDERS: a cohort's, a troop of horse's). */
 export { ORDERS };
@@ -494,7 +494,7 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
 export function groupVehicles(g, lib = []) {
   const G = normalizeGroup(g);
   const side = SIDES[G.side].side;
-  // (a ship's crew: the vessel itself, at sea, its crew this group at her stations: src/ship/crewGroups.js)
+  // (a ship's crew: the vessel itself, at sea, its crew this group at her stations: src/ai/crews/crewGroups.js)
   if (G.behaviour.vessel === 'frigate') return [{ type: 'frigate', params: { hull: false, sails: 'furled', crewGroup: withAgentDefs(G, lib) }, x: 0, z: 0 }];
   if (G.behaviour.vessel === 'submarine') return [{ type: 'submarine', params: {}, x: 0, z: 0 }];
   const vs = memberList(G, lib).filter((m) => m.as === 'vehicle').map((m) => ({ type: m.agent.vehicle.type, params: VEHICLE_TYPES[m.agent.vehicle.type]?.paint ? { bodyColor: m.agent.vehicle.paint } : {} }));

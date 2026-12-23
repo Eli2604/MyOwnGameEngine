@@ -1,16 +1,16 @@
 import { frigateLayout } from './frigateLayout.js';
 import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR } from './sails.js';
-import { CLOTH_TIERS } from '../sim/lines.js';
-import { makeHullModel, makeHullBody, stepHull, shipToWorld, worldToShip, pointVelocity, mulv, mulvT } from './hullDynamics.js';
+import { CLOTH_TIERS } from '../../sim/lines.js';
+import { makeHullModel, makeHullBody, stepHull, shipToWorld, worldToShip, pointVelocity, mulv, mulvT } from '../../physics/floating/hullDynamics.js';
 import { makeAnchor, stepAnchor, makeCapstan, turnCapstan } from './anchors.js';
-import * as gunsMod from './guns.js';
+import * as gunsMod from '../../weapons/cannon.js';
 import { attachLines, rigTensions } from './rigging.js';
-import { rot, waveHeight } from '../sim/buoyancy.js';
+import { rot, waveHeight } from '../../sim/buoyancy.js';
 
 /**
- * The frigate as a ship: her hull afloat (src/ship/hullDynamics.js), her sails in the wind
- * (src/ship/sails.js), her rigging's loads (src/ship/rigging.js), her anchors and capstan
- * (src/ship/anchors.js), her guns (src/ship/guns.js). One object, stepped with the sea and the
+ * The frigate as a ship: her hull afloat (src/physics/floating/hullDynamics.js), her sails in the wind
+ * (src/vehicles/water/sails.js), her rigging's loads (src/vehicles/water/rigging.js), her anchors and capstan
+ * (src/vehicles/water/anchors.js), her guns (src/weapons/cannon.js). One object, stepped with the sea and the
  * wind it is in; the crew drive it through its controls, each moving at the rate they haul.
  *
  *   const ship = new Frigate({ x, z, heading, level, sails: 'set' | 'furled' });
@@ -26,7 +26,7 @@ import { rot, waveHeight } from '../sim/buoyancy.js';
  * cloth ('sim' | 'sway' | 'still': her sails' cloth told, not by distance; near: true 'sim',
  * false 'still'), clothBudget ({ points }: the cloth points the fleet may still step: the world
  * shares them out, the nearest ship first), rain (0..1: it wets her canvas); hooks
- * (the world: src/ship/frigateWorld.js): { hit(p0, p1), strike(ball, hit), splash(e), sediment(e) }.
+ * (the world: src/vehicles/water/frigateWorld.js): { hit(p0, p1), strike(ball, hit), splash(e), sediment(e) }.
  *
  * Controls (rates: the crew's hauling; angles in radians):
  *   brace(yardId, angle, rate)       a yard braced round its mast (+ swings the port yardarm
@@ -81,7 +81,7 @@ export class Frigate {
     this.level = level;
     this.hold = hold;
     this.tow = null; // { at: ship-frame point, F: world force (N) }: her boats towing, a warp
-    this.loads = []; // [{ at: ship-frame point, F: world force (N) }]: the water she has taken in (src/ship/shipDamage.js)
+    this.loads = []; // [{ at: ship-frame point, F: world force (N) }]: the water she has taken in (src/vehicles/core/shipDamage.js)
     this.near = true;
     this.cost = { sails: 0, hull: 0, rest: 0, total: 0 };
     this.state = {};
@@ -374,9 +374,9 @@ export class Frigate {
         else budget.points -= NN;
       }
       stepSail(s, this.rig, dt, wind, g, this.t, sl, CT.sub);
-      // (shot through: a torn sail draws less, src/ship/shipDamage.js)
-      // (and piece by piece, src/ship/shipParts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
-      // (and as its net is torn, src/ship/sails.js s.rent: what no longer hangs between its head and its clews, PLAN3 GD)
+      // (shot through: a torn sail draws less, src/vehicles/core/shipDamage.js)
+      // (and piece by piece, src/vehicles/water/shipParts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
+      // (and as its net is torn, src/vehicles/water/sails.js s.rent: what no longer hangs between its head and its clews, PLAN3 GD)
       if (s.torn > 0 || s.rent > 0 || s.keep < 1) {
         const keep = Math.max(0, 1 - Math.max(s.torn ?? 0, s.rent ?? 0)) * (s.keep ?? 1);
         for (let k = 0; k < 3; k++) (s.F[k] *= keep), (s.M[k] *= keep);
@@ -413,9 +413,9 @@ export class Frigate {
       // a tow (her boats, a warp): a force at a point of her
       if (this.tow) addAt(body, this.H, this.tow.at, this.tow.F, F, T);
       for (const ld of this.loads) addAt(body, this.H, ld.at, ld.F, F, T);
-      // (ropes and a fouled stem to another ship: src/ship/tactics.js stepLinks)
+      // (ropes and a fouled stem to another ship: src/ai/commanders/naval.js stepLinks)
       for (const ld of this.extra ?? []) addAt(body, this.H, ld.at, ld.F, F, T);
-      // (her gear and load over what she was built for, wreckage alongside on its rigging: src/ship/shipParts.js)
+      // (her gear and load over what she was built for, wreckage alongside on its rigging: src/vehicles/water/shipParts.js)
       for (const ld of this.partLoads ?? []) addAt(body, this.H, ld.at, ld.F, F, T);
       const pw = [Wd.x, Wd.y, 0];
       const va = this.apparent(pw);
@@ -562,7 +562,7 @@ export class Frigate {
       // (as quick as her helmsman is: ai/crewSkills.js shipPosts, 1 unrated)
       this.rudder.rate = 0.2 * (this.helmK ?? 1);
     }
-    // (her rudder shot through or its head sprung: it goes over only so far, none if it is gone: src/ship/shipParts.js)
+    // (her rudder shot through or its head sprung: it goes over only so far, none if it is gone: src/vehicles/water/shipParts.js)
     const rk = this.rudderK ?? 1;
     const t = rk < 1 ? Math.max(-this.rudder.max * rk, Math.min(this.rudder.max * rk, this.rudder.target)) : this.rudder.target;
     this.rudder.angle = toward(this.rudder.angle, t, this.rudder.rate);

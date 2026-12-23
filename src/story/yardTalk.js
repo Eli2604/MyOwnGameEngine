@@ -1,5 +1,5 @@
 /**
- * The captain's talk with the master shipwright on the screen (src/ship/shipyard.js beginTalk: its
+ * The captain's talk with the master shipwright on the screen (src/world/services/shipyard.js beginTalk: its
  * lines, paced by the yard, YARD.line s each): when you stand by them in the walk-through (within
  * `reach` m of either), each line goes into the dialogue box (story/dialogueBox.js) as it is said,
  * the speaker named (and a voyage's crew talking ashore, chatNear, the same way); you may stand by and hear it out, or walk on (1 or Esc: the box closes and

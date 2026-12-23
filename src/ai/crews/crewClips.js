@@ -1,5 +1,5 @@
 /**
- * The frigate's crew's clips (src/ship/crew.js plays them; render/frigateCrew.js installs them as
+ * The frigate's crew's clips (src/ai/crews/crew.js plays them; render/frigateCrew.js installs them as
  * custom clips, ai/customAnims.js's format, in the group 'Ship', so the Rig's animation editor
  * shows them beside the rest). Plain data, no three.js: the crew's logic reads their lengths and
  * their events in node.
@@ -13,13 +13,13 @@
  * the bar, the rungs, the staff, the vent: render/frigateCrew.js lays it over the clip as the IK
  * pose), so they hold what they work whatever the ship's roll and the yard's brace.
  *
- * The boarding's (src/ship/tactics.js): over the rails (a foot on her rail, the jump across the gap,
+ * The boarding's (src/ai/commanders/naval.js): over the rails (a foot on her rail, the jump across the gap,
  * landed crouching on his deck) or along a grapnel's line hand over hand; the cutlass (a cut, a
  * thrust, a parry, on guard) and the pistol's one shot; the prisoners kneeling or sitting on the
  * victor's deck, hands behind them, a guard over them with his cutlass.
  *
  * `acts`: the moments (phase u of the clip) the logic does what the clip shows: the gun's drill
- * step (src/ship/guns.js: sponge, loadCartridge, loadWad, loadShot, ram, prime, fire), the pawls
+ * step (src/weapons/cannon.js: sponge, loadCartridge, loadWad, loadShot, ram, prime, fire), the pawls
  * knocked out, the stopper knocked off (the anchor let go), a gasket cast off. They are the clip's
  * events (type 'sound' in the editor's table: the click, the thud).
  */
@@ -46,7 +46,7 @@ export const CLIP = {
   rail: 'c_shipRail',
   fiddle: 'c_shipFiddle',
   stand: 'c_shipStand',
-  // boarding (src/ship/tactics.js)
+  // boarding (src/ai/commanders/naval.js)
   boardVault: 'c_shipBoardVault',
   boardRope: 'c_shipBoardRope',
   cut: 'c_shipCut',
@@ -184,7 +184,7 @@ export const CREW_CLIPS = {
 };
 
 /**
- * What the acts drive (PLAN3 GO, FEAT-192: ai/machineOps.js bindings on her machine, src/ship/shipMachine.js):
+ * What the acts drive (PLAN3 GO, FEAT-192: ai/machineOps.js bindings on her machine, src/vehicles/water/shipMachine.js):
  * the gun's drill step by step (the clip its man plays, the act at which it is done, the control it
  * works), the capstan's (the maul's strike knocks the pawls out; a bar shipped). Data: a crane's axes,
  * a turret's traverse are bound the same way (a pivot set or moved by an act).

@@ -1,6 +1,6 @@
 /**
- * The frigate's sails in the wind (its layout: src/ship/frigateLayout.js; the ship that carries
- * them: src/ship/frigateSim.js). Everything here is in the ship's frame (x forward, y up from the
+ * The frigate's sails in the wind (its layout: src/vehicles/water/frigateLayout.js; the ship that carries
+ * them: src/vehicles/water/frigateSim.js). Everything here is in the ship's frame (x forward, y up from the
  * waterline, z to port), metres, newtons.
  *
  * Each sail is a sheet of canvas held at its edges:
@@ -16,7 +16,7 @@
  *
  * The force on the ship is the sailing model's: the sail as one flat panel at its corners
  * (flatSail), the same whether its cloth is simulated or not, × what is left of it (torn, its lines
- * gone: src/ship/frigateSim.js).
+ * gone: src/vehicles/water/frigateSim.js).
  *
  * Its cloth is a net of the one line simulation (sim/lines.js makeCloth, PLAN3 FG: no solver of
  * its own), an 8 × 8 grid of points in the ship's frame: its edges pinned where they are held,
@@ -41,11 +41,11 @@
  * first ~15° (a cambered sail's lift) and levels off at ~1.3 (a flat plate square to the wind: a
  * square sail running free), and a little skin friction along V. Summed over the panels it is the
  * sail's force and moment, and its centre of effort; its share at the edges loads the rigging
- * (src/ship/rigging.js).
+ * (src/vehicles/water/rigging.js).
  */
 
-import { makeCloth, setPin, stepNet, part, cellWhole, clothHit, roundThroughLines, sweepCut, seamCloth, clothHeld, CLOTHS } from '../sim/lines.js';
-import { tuned } from '../rig/rigTuning.js';
+import { makeCloth, setPin, stepNet, part, cellWhole, clothHit, roundThroughLines, sweepCut, seamCloth, clothHeld, CLOTHS } from '../../sim/lines.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 export const RHO_AIR = 1.2;
 
@@ -75,7 +75,7 @@ export function normalCoef(alpha, kind = 'square') {
  * forward and its starboard arm aft: braced up for the wind on the port side; the lee braces
  * hauled aft), every sail's set (0 furled
  * .. 1 set), hoist (its yard, or its head up its stay), sheet (how far eased, m). Each moves to its
- * target at its rate (the crew hauling: src/ship/frigateSim.js brace, hoist, sheet, loose, furl).
+ * target at its rate (the crew hauling: src/vehicles/water/frigateSim.js brace, hoist, sheet, loose, furl).
  */
 export function makeRig(L, { set = 1 } = {}) {
   const yards = {};
@@ -337,7 +337,7 @@ function holdNet(s, net, A) {
     P.at[2] = A.pin[o + 2];
   }
   net.tether.fill(Infinity);
-  // (a sheet or a tack parted: the clew flies, the sail flogs: src/ship/shipParts.js)
+  // (a sheet or a tack parted: the clew flies, the sail flogs: src/vehicles/water/shipParts.js)
   if (!s.flogging)
     for (const R of A.ropes) {
       net.tether[R.i] = R.r;
@@ -527,13 +527,13 @@ function tornOf(s, net) {
 
 /**
  * The net as torn as the sail is (s.torn: shot through, split in a breeze, flogged to rags,
- * burning: src/ship/shipDamage.js, shipParts.js): its seams opened from the foot up, then across,
+ * burning: src/vehicles/core/shipDamage.js, shipParts.js): its seams opened from the foot up, then across,
  * until that share of its threads is gone (burning: burnt away). A sail mended: its net made again.
  */
 function tearTo(s, net) {
   const want = Math.round(Math.min(0.9, s.torn ?? 0) * net.tearOrder.length * SAIL.rags);
   tornOf(s, net);
-  // (mended, src/ship/shipDamage.js repair: less torn than its net: → true, a new net)
+  // (mended, src/vehicles/core/shipDamage.js repair: less torn than its net: → true, a new net)
   if ((net.gone ?? 0) >= want) return (net.gone ?? 0) > want + 3 && (s.torn ?? 0) < 0.89;
   const why = (s.burn ?? 0) > 0 ? 'fire' : 'load';
   let gone = net.gone ?? 0;

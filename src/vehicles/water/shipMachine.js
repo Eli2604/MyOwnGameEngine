@@ -3,7 +3,7 @@
  * name (each gun's drill, the port lids and the run in and out, the braces, the anchor let go, the
  * capstan's weigh) and her pivots by name (each gun's lid, its run, its elevation; the capstan's
  * pawls, its bars shipped, its turn; each yard's brace). The crew's clips' acts are bound to them
- * (src/ship/crewClips.js GUN_DRILL_ACTS, CAPSTAN_ACTS): a sponge's act sponges, a maul's strike
+ * (src/ai/crews/crewClips.js GUN_DRILL_ACTS, CAPSTAN_ACTS): a sponge's act sponges, a maul's strike
  * knocks the pawls out.
  *
  *   shipMachine(ship)   made once, kept on her (not saved: ship._machine)

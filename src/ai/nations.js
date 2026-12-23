@@ -1,5 +1,5 @@
 /**
- * The flags ships sail under (src/ship/battle.js: ships of the same flag are friends, of different
+ * The flags ships sail under (src/ai/commanders/battle.js: ships of the same flag are friends, of different
  * flags they fight when they meet). Each: its name, the ensign (at the gaff's peak) and the
  * masthead's colours (a long pennant), as colour functions of the cloth's place on them: u along
  * it from the hoist (the mast or staff) to the fly, v down it from the top (0..1). The flags of the

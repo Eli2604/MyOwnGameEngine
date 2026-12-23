@@ -1,7 +1,7 @@
 /**
  * The open sea (a place with no land in it: ?scenario=seaBattle): a sand bottom across the place
  * and the world's sea at `level` over it (off the place's grid the sea is deep everywhere:
- * src/ship/frigateWorld.js floorAt).
+ * src/vehicles/water/frigateWorld.js floorAt).
  */
 export default {
   label: 'Open sea (a sand bottom, the sea over it)',

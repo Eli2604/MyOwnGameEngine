@@ -2,7 +2,7 @@ import { stepProjectile, sphereCd } from '../sim/projectiles.js';
 import { resolveImpact } from '../sim/ballistics.js';
 import { tuned } from '../rig/rigTuning.js';
 /**
- * The frigate's guns (src/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
+ * The frigate's guns (src/vehicles/water/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
  * by its breeching and run in and out by its tackles.
  *

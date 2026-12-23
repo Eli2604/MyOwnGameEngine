@@ -9,7 +9,7 @@
  * A body's boxes are in its own frame (turned by yaw about y, as three.js turns: x' = c x + s z,
  * z' = −s x + c z; then moved to origin). A moving body (a train's car) is moved by setting its
  * origin and yaw; a door box is left out while its `open[door]` is true. A body that heels and
- * pitches as well (a ship under way: src/ship/frigateWorld.js) gives its whole rotation, `R` (3×3,
+ * pitches as well (a ship under way: src/vehicles/water/frigateWorld.js) gives its whole rotation, `R` (3×3,
  * row-major, its frame to the world's), used in place of yaw (yaw is still kept, for turning what
  * rides on it): its decks slope as hers do, and its floor under (x, z) is where the world's
  * vertical through (x, z) meets a box's top.

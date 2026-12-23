@@ -318,7 +318,7 @@ function say(w, G, e, text, chat = null) {
   chat.p = e.p.slice();
   chat.t = w.time ?? 0;
 }
-/** A talk between people here (story/dialogue.js), kept on w.voyageChats for the dialogue box (src/ship/yardTalk.js chatNear). */
+/** A talk between people here (story/dialogue.js), kept on w.voyageChats for the dialogue box (src/story/yardTalk.js chatNear). */
 function openTalk(w, title, p) {
   const id = `gym-${(w.chatSeq = (w.chatSeq ?? 0) + 1)}`;
   const conv = newConversation(title, '*', { id, text: '…' });

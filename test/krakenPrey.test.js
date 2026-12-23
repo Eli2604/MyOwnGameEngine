@@ -5,10 +5,10 @@ import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { KRAKEN, spawnKraken, stepKrakens } from '../src/sim/kraken.js';
 import { swellAt } from '../src/sim/swells.js';
-import { damageOf } from '../src/ship/shipDamage.js';
-import { snatchedOf } from '../src/ship/deckRagdoll.js';
+import { damageOf } from '../src/vehicles/core/shipDamage.js';
+import { snatchedOf } from '../src/vehicles/core/deckRagdoll.js';
 import { KrakenRenderer } from '../src/render/kraken.js';
-import { floorAt } from '../src/ship/frigateWorld.js';
+import { floorAt } from '../src/vehicles/water/frigateWorld.js';
 
 /** The kraken scene (a frigate at sea, a kraken deep under her), the camera far off. */
 function scene(edit) {

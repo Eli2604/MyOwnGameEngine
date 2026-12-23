@@ -3,7 +3,7 @@
  * for her simulation (src/sub/subDynamics.js: her hull's cells, her tanks), her decks to walk
  * (subDeckBoxes: a walk body, sim/walkBodies.js) and her drawing (render/submarine.js).
  *
- * Frame (as the frigate's, src/ship/frigateLayout.js): x forward (the bow +), y up, z to port;
+ * Frame (as the frigate's, src/vehicles/water/frigateLayout.js): x forward (the bow +), y up, z to port;
  * the origin amidships on her waterline surfaced (her main ballast tanks blown).
  *
  *  - The outer hull: a long body, each section a super-ellipse about the axis (AXIS, 2 m under the

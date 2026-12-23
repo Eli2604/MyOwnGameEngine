@@ -9,7 +9,7 @@ import { sculptStatus } from './operator/rig.js';
 import { Walkthrough } from './walk/walk.js';
 import { attachRail } from './rail/trains.js';
 import { attachVoyages, sceneVoyages, resetSceneVoyages } from './voyage/voyages.js';
-import { carryFrigate, shipPlaceAt } from './ship/frigateWorld.js';
+import { carryFrigate, shipPlaceAt } from './vehicles/water/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -69,7 +69,7 @@ import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
 import { LogicRunner } from './logic/logicRunner.js';
 import { DialogueBox } from './story/dialogueBox.js';
-import { YardTalkUI } from './ship/yardTalk.js';
+import { YardTalkUI } from './story/yardTalk.js';
 import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
 import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
@@ -105,7 +105,7 @@ import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
-// (and the frigate crew's: src/ship/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
+// (and the frigate crew's: src/ai/crews/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
 installCrewClips();
 // the simulation's random stream seeded (sim/rng.js): a saved game keeps where it is, and plays on as it would have
 seedSim((Math.random() * 2 ** 32) >>> 0); // (the simulation's own stream: render and audio keep the browser's Math.random, sim/rng.js)
@@ -380,7 +380,7 @@ function followTrain() {
 
 /**
  * Aboard the frigate under way (walk/trainRide.js: you stand on her deck body): when she sails out
- * of the place you are in into another place in the open (src/ship/frigateWorld.js shipPlaceAt),
+ * of the place you are in into another place in the open (src/vehicles/water/frigateWorld.js shipPlaceAt),
  * the world changes place with her as with a train (followTrain): she is carried across
  * (carryFrigate: the same ship, crew and deck body, in the new place's frame; you where you were
  * on her deck); the places she is coming up to built in the background first.
@@ -2069,7 +2069,7 @@ input.install();
 walk.menu = gameMenu;
 // conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
 const dialogueBox = new DialogueBox({ walk, input });
-// the shipyard's captain and master talking (src/ship/yardTalk.js): their lines in it while you stand by
+// the shipyard's captain and master talking (src/story/yardTalk.js): their lines in it while you stand by
 const yardTalk = new YardTalkUI({ box: dialogueBox, speak: (p) => talkTo(p, 6) });
 function talkTo(p, reach = undefined) {
   if (dialogueBox.isOpen) return false;

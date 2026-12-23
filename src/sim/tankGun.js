@@ -278,7 +278,7 @@ function strike(sim, ctx, g, hit, d) {
   else if (hit.kind === 'man') hurtMan(ctx, hit.man, hit.zone, g.kind === 'he' ? 'fragment' : 'mg', p, d, 150);
   else if (hit.kind === 'player') (w.playerHits ??= []).push({ zone: hit.zone, time: w.time ?? 0, from: g.shot.from.slice(), weapon: 'fragment' });
   else if (i >= 0 && carOwner(w, w.owner[i])) armourHit(ctx, g, w.cars.find((c) => c.owner === w.owner[i]), p, d);
-  // a frigate's hull under way (src/ship/frigateWorld.js shipRound): the rod through her, the shell bursting at her side
+  // a frigate's hull under way (src/vehicles/water/frigateWorld.js shipRound): the rod through her, the shell bursting at her side
   if (hit.kind === 'ship') {
     const r = sim.shipRound ? sim.shipRound(g, hit, d) : { through: false };
     impactRec(w, { p, n: [-d[0], -d[1], -d[2]], kind: g.kind === 'he' ? 'he' : 'apfsds', mat: MAT.oak ?? 0, id: g.id });

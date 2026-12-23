@@ -12,7 +12,7 @@ installFakeDom();
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 if (!globalThis.localStorage) globalThis.localStorage = mem();
 
-const { Frigate, FLAG_AT } = await import('../src/ship/frigateSim.js');
+const { Frigate, FLAG_AT } = await import('../src/vehicles/water/frigateSim.js');
 const MM = await import('../src/objects/motionMap.js');
 const { rigTargetForEntry, rigListLabel } = await import('../src/rig/objects.js');
 const SW = await import('../src/render/rigShipWeather.js');
@@ -134,7 +134,7 @@ test('the Rig’s rain on the frigate: her canvas wet and heavier, her deck and 
   assert.equal(L.active, true, 'on in the rain, no wind');
   assert.ok(L.wet > 0.6, `wet: ${L.wet.toFixed(2)}`);
   const sails = Object.values(L.ship.sails);
-  assert.ok(sails.every((s) => s.wet > 0.15), 'her canvas soaked (heavier: ship/sails.js wetNow)');
+  assert.ok(sails.every((s) => s.wet > 0.15), 'her canvas soaked (heavier: vehicles/water/sails.js wetNow)');
   assert.ok(sails.some((s) => s.net && s.net.wetNow > 0.15), 'her nets heavier');
   // (her deck darker and glossier on a material of its own: the library's untouched)
   assert.notEqual(deck.material, mats.get('Decks'));

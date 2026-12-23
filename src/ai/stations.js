@@ -8,7 +8,7 @@
  * Where they come from (stationsOf, first found):
  *   obj.stationList()        a list the object makes itself
  *   obj.stations             a list or { id: { at, facing|face } } (a sub's layout's stations)
- *   a provider               registerStations(test, list): the frigate's (src/ship/shipStations.js:
+ *   a provider               registerStations(test, list): the frigate's (src/vehicles/water/shipStations.js:
  *                            her guns' crews, braces and lines, capstan bars, yards, helm, anchors),
  *                            the sub's (src/sub/subCrew.js: each man's home below)
  *   obj.pivots               { name: { at, facing? } }: a rig's pivots, each a station 'pivot.<name>'

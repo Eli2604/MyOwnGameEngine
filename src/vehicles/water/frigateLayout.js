@@ -48,8 +48,8 @@
  * clew, tack }. "L" is the port side (+z), "R" the starboard side.
  */
 
-import { rigFile, builtinRigFile } from '../rig/rigFiles.js';
-import { offsetTable, layoutOf, layoutPoints } from '../rig/rigLayout.js';
+import { rigFile, builtinRigFile } from '../../rig/rigFiles.js';
+import { offsetTable, layoutOf, layoutPoints } from '../../rig/rigLayout.js';
 
 const PI = Math.PI;
 const r3 = (v) => Math.round(v * 1000) / 1000;

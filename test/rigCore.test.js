@@ -73,7 +73,7 @@ test('FEAT-176: the frigate’s wheel, capstan, rudder, yards, boom, gaff and gu
   assert.equal(jointValue(J.wheel, -0), -0, 'a joint of no scale or limits: the value as it is (her drawing the same)');
   assert.equal(jointValue(J.gaff, 0.5), 0.4, 'the gaff 0.8 of the boom');
   assert.equal(jointValue(J.rudder, 1), (35 * Math.PI) / 180, 'the rudder within her 35°');
-  const { frigateLayout } = await import('../src/ship/frigateLayout.js');
+  const { frigateLayout } = await import('../src/vehicles/water/frigateLayout.js');
   const L = frigateLayout();
   assert.deepEqual(J.wheel.pivot, L.wheel.centre);
   assert.deepEqual(J.capstan.pivot, L.capstan.at);

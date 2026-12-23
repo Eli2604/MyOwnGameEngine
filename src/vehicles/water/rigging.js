@@ -1,10 +1,10 @@
 import { onYard, clothNode, SAIL } from './sails.js';
-import { sagOfTension, sagOfSlack, sagPoints } from '../sim/lines.js';
-import { tuned } from '../rig/rigTuning.js';
+import { sagOfTension, sagOfSlack, sagPoints } from '../../sim/lines.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * The frigate's rigging under load (src/ship/frigateLayout.js rigging; the sails' forces:
- * src/ship/sails.js), in the ship's frame.
+ * The frigate's rigging under load (src/vehicles/water/frigateLayout.js rigging; the sails' forces:
+ * src/vehicles/water/sails.js), in the ship's frame.
  *
  * Tension (N) in every line from the sails' forces, statically:
  *  - running rigging: a square sail's sheets take the pull at its clews (~30 % of its force each),

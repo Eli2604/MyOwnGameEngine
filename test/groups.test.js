@@ -331,7 +331,7 @@ test('the layout rule in the Groups: at 1280×720 and 1920×1080, in every secti
 });
 
 test("a ship's crew as a group (PLAN3 GO): its stations as its formation, its vessel and its orders kept through the library (saved, loaded, exported, imported)", async () => {
-  const { SHIP_CREW_GROUPS } = await import('../src/ship/crewGroups.js');
+  const { SHIP_CREW_GROUPS } = await import('../src/ai/crews/crewGroups.js');
   const store = memory();
   const lib = SHIP_CREW_GROUPS.map((g) => normalizeGroup(g));
   saveGroups(lib, store);

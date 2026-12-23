@@ -160,7 +160,7 @@ export function blast(sim, p, E, o = {}) {
     sim.phoenixAI?.blast?.(p, b.R);
     sim.heliAI?.blast?.(p, b.R);
     if (w.floats?.length) boatBlast(sim, p, b.R * 1.5); // (fragments hole the boats: sim/boats.js)
-    if (w.frigates?.length) sim.shipBlast?.(p, b.R, E, name); // (a frigate under way: src/ship/frigateWorld.js shipBlast)
+    if (w.frigates?.length) sim.shipBlast?.(p, b.R, E, name); // (a frigate under way: src/vehicles/water/frigateWorld.js shipBlast)
     sim.rigid?.explosion?.(p, E, b.R * 1.5); // rigid bodies (physics/simPhysics.js): debris, loose things, ragdolls
   } else {
     w.events?.push({ type: 'explosion', pos: p.slice(), time: w.time ?? 0, energy: E, radius: R, name });

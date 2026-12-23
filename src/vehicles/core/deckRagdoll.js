@@ -1,14 +1,14 @@
-import { REST, FRAME_RAG, makeFrameWorld, standingRagdoll, frameBones, settleFrameBody, stepFrameWorld, snatchMan, releaseMan, stepSnatched, snatchedOf } from '../sim/bodyRagdoll.js';
-import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout.js';
-import { fling, flungHit, holdBody, restoreBody, FLUNG, frameFalls } from '../sim/flung.js';
-import { PART_MASS } from '../sim/injury.js';
+import { REST, FRAME_RAG, makeFrameWorld, standingRagdoll, frameBones, settleFrameBody, stepFrameWorld, snatchMan, releaseMan, stepSnatched, snatchedOf } from '../../sim/bodyRagdoll.js';
+import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from '../water/frigateLayout.js';
+import { fling, flungHit, holdBody, restoreBody, FLUNG, frameFalls } from '../../sim/flung.js';
+import { PART_MASS } from '../../sim/injury.js';
 
 /**
  * Men who go down aboard a ship fall as ragdolls (physics/ragdoll.js, the operator rig's body as
  * sim/bodyRagdoll.js throws a crash victim's: BODY_SPEC), not into the wounded pose:
  *
  *  - on her decks (struck by splinters or the ball, cut down or shot in a boarding, thrown down by
- *    a ram or the kraken's blows: src/ship/shipDamage.js, tactics.js, sim/kraken.js), each in a
+ *    a ram or the kraken's blows: src/vehicles/core/shipDamage.js, tactics.js, sim/kraken.js), each in a
  *    physics world of hers, in her own frame: her decks (the gun deck, the upper deck, the
  *    quarterdeck and forecastle, the gangways) and her bulwarks as boxes, gravity turned into her
  *    frame as she rolls and heels (a body slides to her low side). He falls from where he stood,
@@ -21,7 +21,7 @@ import { PART_MASS } from '../sim/injury.js';
  *    physics, the same data), a body's fall costing a few ms a step while it lasts.
  *  - snatched by the kraken (sim/kraken.js): a body in the world's frame, his chest held to the
  *    arm's tip (a ball joint to a kinematic point moved with it), his limbs swinging; let go, he
- *    falls into the sea (overboard, src/ship/tactics.js's swimmers, or drowned).
+ *    falls into the sea (overboard, src/ai/commanders/naval.js's swimmers, or drowned).
  *
  * What the rest see (plain data on the man): m.body = { bones: { bone: { p, q } } (in body.on's
  * frame: a frigate's, or the world's when on is null), on, still, t, frame: 'ship' | 'world' }.

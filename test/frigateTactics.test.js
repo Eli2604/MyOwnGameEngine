@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { damageOf, damageState, repair, rigStruck, hullStruck } from '../src/ship/shipDamage.js';
-import { chooseWhenBeaten, ableMen, intercept } from '../src/ship/tactics.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { damageOf, damageState, repair, rigStruck, hullStruck } from '../src/vehicles/core/shipDamage.js';
+import { chooseWhenBeaten, ableMen, intercept } from '../src/ai/commanders/naval.js';
 import { captainSays } from '../src/ui/frigateOrders.js';
 
 /** The seaBattle scene (a Spanish frigate A and a British B), the camera far off, the two placed. */
@@ -127,7 +127,7 @@ test('boarding: alongside, grapnels over, her boarders cross; the melee on his d
   assert.ok(B.crew.men.some((m) => m.prisoner), 'her men prisoners');
   const fallen = boarding.fighters.filter((f) => !f.alive).length;
   assert.ok(fallen > 3, `${fallen} men down in the melee`);
-  // (the cutlass, not the fists: src/ship/crewClips.js; the boarders came over by a jump or along a line)
+  // (the cutlass, not the fists: src/ai/crews/crewClips.js; the boarders came over by a jump or along a line)
   assert.ok(boarding.fighters.some((f) => f.m.anim && /c_ship(Cut|Thrust|Parry)/.test(f.m.anim)), 'the cutlass');
   assert.ok(!boarding.fighters.some((f) => f.m.anim && /^(jab|cross|hook|uppercut|frontKick|roundKick|lowKick|hipThrow|shoulderThrow|footSweep|clinch|block|slip)$/.test(f.m.anim)), 'no boxing or judo');
   assert.ok(ableMen(A).length < before);
@@ -172,7 +172,7 @@ test('ordered to board, she crowds on sail and closes; engaged, he is down to fi
 });
 
 test('running from a threat she keeps off the rocks: an islet ahead, her course turned clear of it; dead before the wind on her side rather than wearing', async () => {
-  const { steerClear, fleeFrom } = await import('../src/ship/tactics.js');
+  const { steerClear, fleeFrom } = await import('../src/ai/commanders/naval.js');
   const body = { X: 0, Z: 0, yaw: 0 };
   // (an islet 150 m ahead along +x, 80 m across; deep water elsewhere)
   const F = { level: 0, ship: { body, level: 0, toWorld: () => [body.X, 0, body.Z] }, floor: (x, z) => (x > 120 && x < 220 && Math.abs(z) < 40 ? 4 : -30) };
@@ -233,7 +233,7 @@ test('repair: per-part state (hull holes, water, sails, masts, lines) and repair
 });
 
 test('pirates: hostile to every flag, their colours black; a pirate captain closes to board', async () => {
-  const { NATIONS, friends, piratical } = await import('../src/ship/nations.js');
+  const { NATIONS, friends, piratical } = await import('../src/ai/nations.js');
   assert.deepEqual(NATIONS.pirates.ensign(0.05, 0.05), [0.04, 0.04, 0.04]);
   const { sim, A, B } = battle(({ A, B, place }) => {
     B.nation = 'pirates';

@@ -10,7 +10,7 @@ import * as FRIGATE from '../src/render/frigate.js';
 import { setHoles, setTorn } from '../src/render/frigateDamage.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { damageState } from '../src/ship/shipDamage.js';
+import { damageState } from '../src/vehicles/core/shipDamage.js';
 import { seeded } from './krakenForcesGolden.mjs';
 
 const tris = (o) => {

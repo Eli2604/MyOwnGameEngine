@@ -5,7 +5,7 @@
  *
  *   {
  *     id        its name ('makeSail', 'brace', 'weigh', 'beatToQuarters', 'fireParty', 'carpenter')
- *     order     what does it (the crew's order of that name: src/ship/crew.js runs its steps;
+ *     order     what does it (the crew's order of that name: src/ai/crews/crew.js runs its steps;
  *               default its id)
  *     label     what it is, in words
  *     priority  0..100: a higher one may take men off a lower one (preempt); a task of no order

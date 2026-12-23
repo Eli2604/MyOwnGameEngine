@@ -1,26 +1,26 @@
-import { frigateLayout, DECK_Y, BREAKS, innerHalf, railY } from './frigateLayout.js';
-import { onYard, braceFor } from './sails.js';
-import { ventOf, muzzleOf, GUN } from './guns.js';
+import { frigateLayout, DECK_Y, BREAKS, innerHalf, railY } from '../../vehicles/water/frigateLayout.js';
+import { onYard, braceFor } from '../../vehicles/water/sails.js';
+import { ventOf, muzzleOf, GUN } from '../../weapons/cannon.js';
 import { CLIP, CREW_CLIPS, actsBetween, GUN_DRILL_ACTS, CAPSTAN_ACTS } from './crewClips.js';
-import { gunPosts, postSkill, crewTimeK } from '../ai/crewSkills.js';
-import { operate, actHandlers } from '../ai/machineOps.js';
-import { shipMachine } from './shipMachine.js';
-import { mulberry32 } from '../sim/rng.js';
-import { idCounter } from '../sim/ids.js';
-import { stationAt, memberWorld } from '../ai/stations.js';
-import { mergeOrders, pickMembers, driveRate, whenHolds } from '../ai/orders.js';
-import { tuned } from '../rig/rigTuning.js';
-import './shipStations.js';
+import { gunPosts, postSkill, crewTimeK } from '../crewSkills.js';
+import { operate, actHandlers } from '../machineOps.js';
+import { shipMachine } from '../../vehicles/water/shipMachine.js';
+import { mulberry32 } from '../../sim/rng.js';
+import { idCounter } from '../../sim/ids.js';
+import { stationAt, memberWorld } from '../stations.js';
+import { mergeOrders, pickMembers, driveRate, whenHolds } from '../orders.js';
+import { tuned } from '../../rig/rigTuning.js';
+import '../../vehicles/water/shipStations.js';
 
 /**
- * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
+ * The frigate's crew (src/vehicles/water/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
  * seamen aboard, each a little state machine walking a plan of steps over precomputed paths, and
  * the orders that set them to work: the sails set and furled, the yards braced, the anchor let go
  * and weighed at the capstan, the guns cleared for action and fired. They drive the ship through
  * its controls only as fast as they work: a sail's set follows the gang hauling its sheets and
  * halyard (nothing moves while nobody hauls), the capstan turns as hard as the men at its bars
  * push against the cable's tension, a gun is sponged, loaded, rammed, primed and run out by its
- * crew's hands at the moments their clips do it (src/ship/crewClips.js acts), and goes off only
+ * crew's hands at the moments their clips do it (src/ai/crews/crewClips.js acts), and goes off only
  * when its captain holds the linstock's match to the vent.
  *
  *   const crew = new Crew(ship, { size: 50, seed: 1, pace: 1 });
@@ -54,7 +54,7 @@ export const CREW = tuned('frigate#frigate', {}, { group: 'crew' });
  * Her orders as data (PLAN3 GO, FEAT-191: ai/orders.js): whom each takes (claim: the roles it
  * wants first, how many, where), what it drives, how much it matters (priority: the fire party takes
  * men off the sheets after 3 s, off the guns after 10), the steps its task goes through. The task
- * classes below are its doers; a group's orders (behaviour.orders: src/ship/crewGroups.js) are laid
+ * classes below are its doers; a group's orders (behaviour.orders: src/ai/crews/crewGroups.js) are laid
  * over these field by field (crew.orders), and those with a `when` are given by themselves
  * (crew.standing: a carpenter's party when she leaks; a gun's crew to quarters at the start).
  */
@@ -73,7 +73,7 @@ export const CREW_ORDERS = mergeOrders({}, [
   { id: 'carpenter', label: "The carpenter's party: to the leak with plugs and mauls", priority: 70, when: 'leaks', claim: { role: ['carpenter', 'seaman'], n: 3, min: 1, near: 'leak' }, do: ['start', 'plug'], drives: { control: 'repair', by: 'man', ratePerMan: 1 } },
   { id: 'demo', label: "The scene's routine", priority: 0, do: ['running'] },
 ]);
-/** Orders run elsewhere (their task made there, by crew.post): the fire party (src/ship/shipFire.js). */
+/** Orders run elsewhere (their task made there, by crew.post): the fire party (src/vehicles/water/shipFire.js). */
 const POSTED = new Set(['fireParty']);
 
 // ------------------------------------------------------------------ vectors (plain arrays)
@@ -479,7 +479,7 @@ export class Crew {
       pose: standPose(),
     };
     m.firstSpot = spot;
-    // (a pirate crew: their own rough clothes, src/ship/crew.js pirateLook)
+    // (a pirate crew: their own rough clothes, src/ai/crews/crew.js pirateLook)
     if (this.pirate) {
       Object.assign(m.look, pirateLook(R));
       if (m.look.boots) m.look.barefoot = false;
@@ -600,7 +600,7 @@ export class Crew {
     this.say(`${m.name} called off ${T.kind}${T.what != null ? ` ${T.what}` : ''}${by ? ` to ${by.kind}` : ''}`);
   }
 
-  /** A task made elsewhere for one of her orders (the fire party, src/ship/shipFire.js): { kind, order, priority, men, t, done }. */
+  /** A task made elsewhere for one of her orders (the fire party, src/vehicles/water/shipFire.js): { kind, order, priority, men, t, done }. */
   post(kind, extra = {}) {
     const order = this.orders[kind] ?? null;
     return { id: kind, kind, order, priority: order?.priority ?? 50, men: [], t: 0, done: false, ...extra };
@@ -854,7 +854,7 @@ function runMan(crew, m, dt) {
   if (m.hurt) {
     m.hurt.t += dt;
     m.pose = { kind: 'down', clip: 'woundedDown', u: Math.min(1, m.hurt.t / 2), standIn: { down: true } };
-    // (badly hurt or killed, src/ship/shipDamage.js: he stays down)
+    // (badly hurt or killed, src/vehicles/core/shipDamage.js: he stays down)
     if (m.hurt.lasting) return;
     if (m.hurt.t < CREW.hurtFor) return;
     m.hurt = null;
@@ -1849,7 +1849,7 @@ class WeighTask extends Task {
 
 /**
  * The carpenter's party (its order: CREW_ORDERS.carpenter, given by itself in a group's crew when
- * she leaks): its men to the deck over the hole (the lowest first, as src/ship/shipParts.js plugs
+ * she leaks): its men to the deck over the hole (the lowest first, as src/vehicles/water/shipParts.js plugs
  * them), plugging it with mauls; what they drive (repair: the men at it) kept on the ship
  * (ship.repairHands) for her repairs to read. Done when that hole is plugged (the next, a new order).
  */
@@ -2334,12 +2334,12 @@ class GunCrew {
   /** The quoin: level with the sea (her heel taken out), a touch up. */
   elevation() {
     const heel = this.ship.state.heel ?? 0;
-    // (laid for the range the captain gives, src/ship/battle.js; else level with the sea)
+    // (laid for the range the captain gives, src/ai/commanders/battle.js; else level with the sea)
     return (this.crew.laying ?? 0.015) + heel * this.s;
   }
   /**
    * A drill step's acts (crewClips.js GUN_DRILL_ACTS: the act of the clip its man plays works its
-   * control on her machine, src/ship/shipMachine.js, ai/machineOps.js), then extra(m, st, result);
+   * control on her machine, src/vehicles/water/shipMachine.js, ai/machineOps.js), then extra(m, st, result);
    * args(m, st): the control's arguments beyond the gun.
    */
   acts(step, extra = null, args = null) {
@@ -2541,7 +2541,7 @@ class DemoTask extends Task {
   }
   update() {
     const crew = this.crew;
-    // (someone else has her: the sailing master, src/ship/frigatePilot.js)
+    // (someone else has her: the sailing master, src/ai/commanders/sailingMaster.js)
     if (this.o.paused?.()) {
       // (what the routine had them at dropped: the master gives his own orders; once he is done, round again)
       if (!this.paused) {

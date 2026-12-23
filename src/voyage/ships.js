@@ -1,11 +1,11 @@
 import { makeRoute, planRoute, legOf, legCount } from './route.js';
-import { frigateLayout } from '../ship/frigateLayout.js';
+import { frigateLayout } from '../vehicles/water/frigateLayout.js';
 
 /**
- * Ships on a route (PLAN3 BK): a frigate (src/ship/: her sailing master, frigatePilot.js Pilot)
+ * Ships on a route (PLAN3 BK): a frigate (her sailing master: src/ai/commanders/sailingMaster.js Pilot)
  * given the legs of a voyage's route (src/voyage/route.js) one after another through her pilot's
  * `goTo(marks)`, the world's frame turned into the frame of the place she is in. No crew goes
- * ashore: the stops are the marks of her cruise (kind 'anchor'). A fight (src/ship/battle.js) takes
+ * ashore: the stops are the marks of her cruise (kind 'anchor'). A fight (src/ai/commanders/battle.js) takes
  * her off her course and gives it back to her (its own goTo with what was left of the leg); when
  * she has run a leg out, the next.
  *

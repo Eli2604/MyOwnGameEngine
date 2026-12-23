@@ -616,7 +616,7 @@ export function lieWater(scr, c, vin, G, R, V, list) {
 /* ------------------------------------------------------------------ flooding a hull that floats by its own dynamics */
 
 /**
- * A hull's hold for flooding (ENG-131): the frigate's six-degree hull (src/ship/hullDynamics.js),
+ * A hull's hold for flooding (ENG-131): the frigate's six-degree hull (src/physics/floating/hullDynamics.js),
  * the submarine's (src/sub/subDynamics.js) float by their own cells; their holes, the water
  * aboard, its pumps and where it lies are the engine's, as a boat's are here (stepBody's inflow,
  * waterAboard):

@@ -741,7 +741,7 @@ function say(w, e, text, chat = null) {
  * A talk ashore (the skipper and the keeper at the bar, the crew round the fire or at their table)
  * as a conversation of the story's dialogue system (story/dialogue.js: a chain of lines, each
  * going on to the next, its speaker on each), its lines as they are said; on w.voyageChats (the
- * last few) for the dialogue box when you stand by (src/ship/yardTalk.js chatNear).
+ * last few) for the dialogue box when you stand by (src/story/yardTalk.js chatNear).
  */
 export function openChat(w, title, withWhom, p) {
   const id = `chat-${(w.chatSeq = (w.chatSeq ?? 0) + 1)}`;

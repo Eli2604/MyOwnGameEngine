@@ -1,6 +1,6 @@
 /**
- * A sailing master's orders for the frigate (src/ship/frigateSim.js), step by step. Given her
- * crew (src/ship/crew.js), his orders go through it (crewHands: crew.order setSail / furl /
+ * A sailing master's orders for the frigate (src/vehicles/water/frigateSim.js), step by step. Given her
+ * crew (src/ai/crews/crew.js), his orders go through it (crewHands: crew.order setSail / furl /
  * brace / letGo / weigh): the men act them out and the sails, yards and capstan move only while
  * they haul and heave. Without one (shipHands) they are done through the ship's own controls at
  * fixed hauling rates. The helm (the helmsman) and the boats' tow are his own either way.
@@ -29,7 +29,7 @@
  * With the crew, casting takes longer: the boats hold her head off the wind while the topmen loose
  * the sails and the gangs sheet them home; she is let go to sail once her topsails are set.
  */
-import { braceFor } from './sails.js';
+import { braceFor } from '../../vehicles/water/sails.js';
 
 const CLOSE = (70 * Math.PI) / 180;
 const TOW = 30000; // N: her boats towing her head round
@@ -72,7 +72,7 @@ export function shipHands(ship) {
 }
 
 /**
- * His orders through the crew (src/ship/crew.js crew.order): each a task the men act out. A sail
+ * His orders through the crew (src/ai/crews/crew.js crew.order): each a task the men act out. A sail
  * ordered one way while it is being worked the other is countermanded first (its task belayed, or
  * taken out of a program's queue); a trim is ordered only when the yards are well off the wind's
  * brace and no bracing is under way; an order already in hand is not given twice.
@@ -141,7 +141,7 @@ export class Pilot {
     this.t = 0;
     this.tPhase = 0;
     const a = ship.anchors[anchor];
-    // (phase: 'sail' for a ship already under sail at sea: src/ship/battle.js, a cruise)
+    // (phase: 'sail' for a ship already under sail at sea: src/ai/commanders/battle.js, a cruise)
     this.phase = phase ?? (a.state === 'stowed' ? (letGo ? 'letGo' : 'makeSail') : 'riding');
     this.log = [];
   }
@@ -361,7 +361,7 @@ export class Pilot {
       W.t += dt;
       if (offWind > W.best + 0.05) (W.best = offWind), (W.at = W.t);
       // (the longest she has hung without paying off: under ~20 s in a beam sea now that her hull's
-      // pitching is damped on the level, src/ship/hullDynamics.js; her boats no longer tow her round)
+      // pitching is damped on the level, src/physics/floating/hullDynamics.js; her boats no longer tow her round)
       W.hang = Math.max(W.hang ?? 0, W.t - W.at);
       if (Math.abs(wrap(s.body.yaw - down)) < 0.4) {
         this.wearing = 0;

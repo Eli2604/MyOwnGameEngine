@@ -101,7 +101,7 @@ export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34],
 export const FRIGATE_AT = [39, 94];
 export const FRIGATE = { origin: [14, SEA_Y - 5.75, 70], size: [53, 15, 31], h: 0.25 };
 /**
- * The docks and the shipyard (models/docks.js, src/ship/shipyard.js): a stone quay built out over
+ * The docks and the shipyard (models/docks.js, src/world/services/shipyard.js): a stone quay built out over
  * the shoal north of the frigate's berth, its south face (z1) the berth's wall, her starboard side
  * 2.4 m off it (the brow from the quay up to her entry port); behind the quay's apron the yard: a
  * slip with a hull on the stocks (launched west, into the deep), a sawpit (`pit`: sunk in the
@@ -360,7 +360,7 @@ export const fantasyLand = {
       { material: 'beachSand', color: [0.78, 0.7, 0.5], anchored: true },
       { material: 'hillRock', color: [0.37, 0.35, 0.32], anchored: true },
       { material: 'quarrySand', color: [0.52, 0.46, 0.35], anchored: true },
-      // (a quay's top and its fill: not rock to a ship's keel, src/ship/tactics.js: a quay she touches does not wreck her)
+      // (a quay's top and its fill: not rock to a ship's keel, src/ai/commanders/naval.js: a quay she touches does not wreck her)
       { material: 'quarrySand', color: [0.5, 0.48, 0.44], anchored: true },
     ];
     const put = (key, spec, c, lo, hi) => {

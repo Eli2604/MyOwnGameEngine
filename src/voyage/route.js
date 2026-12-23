@@ -28,7 +28,7 @@
  * { from, to, pts: [[x, z], ...], s: [cumulative length], length }.
  *
  * Steering (anything that sails: a rowing boat's helmsman, sim/voyages.js; the frigate's pilot,
- * src/ship/frigatePilot.js, later):
+ * src/ai/commanders/sailingMaster.js, later):
  *
  *   nextWaypoint(route, cur, [x, z])   the mark to steer for now: { p, radius, last, stop, leg }
  *                                      (cur { leg, i }: advanced as each mark is reached)
@@ -329,7 +329,7 @@ export function nextWaypoint(route, cur, p, { radius = 4 } = {}) {
   return { p: leg.pts[cur.i].slice(), radius: last ? 1.2 : radius, last, stop, leg };
 }
 
-/** A leg as a sailing master's orders (src/ship/frigatePilot.js Pilot: its marks, where to anchor). */
+/** A leg as a sailing master's orders (src/ai/commanders/sailingMaster.js Pilot: its marks, where to anchor). */
 export function pilotLeg(route, k) {
   const leg = legOf(route, k);
   const stop = route.stops[(leg.from + 1) % route.stops.length];

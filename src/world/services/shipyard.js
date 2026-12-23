@@ -1,17 +1,17 @@
-import { damageState, repair, damageOf } from './shipDamage.js';
-import { crewNav } from './crew.js';
-import { CLIP } from './crewClips.js';
-import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from './frigateLayout.js';
-import { docksLayout } from '../models/docks.js';
-import { newConversation, addLine } from '../story/dialogue.js';
-import { missingVoxels, refillHoles, holeSpots, toQuay } from './frigateWorld.js';
-import { mulberry32 } from '../sim/rng.js';
-import { tuned } from '../rig/rigTuning.js';
+import { damageState, repair, damageOf } from '../../vehicles/core/shipDamage.js';
+import { crewNav } from '../../ai/crews/crew.js';
+import { CLIP } from '../../ai/crews/crewClips.js';
+import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from '../../vehicles/water/frigateLayout.js';
+import { docksLayout } from '../../models/docks.js';
+import { newConversation, addLine } from '../../story/dialogue.js';
+import { missingVoxels, refillHoles, holeSpots, toQuay } from '../../vehicles/water/frigateWorld.js';
+import { mulberry32 } from '../../sim/rng.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
  * render/shipyardDrawing.js): the master shipwright and his men, at work on the hull on the
- * stocks until a ship comes in damaged (src/ship/shipDamage.js damageState). Then:
+ * stocks until a ship comes in damaged (src/vehicles/core/shipDamage.js damageState). Then:
  *
  *  1. her captain goes ashore (down the brow from her entry port; a ship lying off, in the yard's
  *     launch), walks up the yard to the master shipwright and tells him what she needs (a short
@@ -432,7 +432,7 @@ export class Shipyard {
     const a = this.toWorld([B.x, 0, B.z + YARD.anchorage]);
     return { x: b[0], z: b[2], yaw: this.heading + (B.yaw ?? 0), anchorage: [a[0], a[2]] };
   }
-  /** An order: bring a ship in to the quay by herself (src/ship/frigateWorld.js toQuay: sailed to the anchorage, anchored, warped in). */
+  /** An order: bring a ship in to the quay by herself (src/vehicles/water/frigateWorld.js toQuay: sailed to the anchorage, anchored, warped in). */
   bringIn(x) {
     const F = this.shipOf(x);
     return F ? toQuay(this.sim, F, this) : { ok: false, reason: 'no such ship' };
@@ -448,7 +448,7 @@ export class Shipyard {
     const lost = Object.keys(S.masts).filter((id) => S.masts[id].lost);
     const fish = Object.keys(S.masts).filter((id) => !S.masts[id].lost && S.masts[id].hits > 0);
     const torn = Object.entries(S.sails).reduce((a, [id, v]) => (F.ship.sails[id]?.lost ? a : Math.max(a, v)), 0);
-    // (voxels: her timbers shot away, the holes in her planking as built: src/ship/frigateWorld.js refillHoles)
+    // (voxels: her timbers shot away, the holes in her planking as built: src/vehicles/water/frigateWorld.js refillHoles)
     const N = { holes: S.holes, water: S.water > 0.5 ? S.water : 0, masts: lost, fish, sails: torn > 0.004 ? torn : 0, lines: S.lines, hull: S.hull < 0.999 ? 1 - S.hull : 0, sunk: S.sunk, voxels: F.pattern ? missingVoxels(F) : 0 };
     return N.holes || N.voxels || N.water || lost.length || fish.length || N.sails || N.lines || N.hull ? N : null;
   }
@@ -621,7 +621,7 @@ export class Shipyard {
       const access = this.access(F);
       // (a ship first seen at the quay: her captain at the foot of the brow, his papers in his hand; hurt, he is still aboard)
       if (access === 'brow' && !this.captains.has(F)) this.captainOf(F, this.damaged(F) || F.battle ? 'aboard' : 'quay');
-      // (alongside: before she makes sail she is warped off the quay to the anchorage, and home by it: src/ship/frigateWorld.js)
+      // (alongside: before she makes sail she is warped off the quay to the anchorage, and home by it: src/vehicles/water/frigateWorld.js)
       if (access === 'brow' && !F.anchorage && F.mode === 'berth') {
         const a = this.toWorld([this.Lo.berth.x, 0, this.Lo.berth.z + YARD.anchorage]);
         F.anchorage = { x: a[0], z: a[2] };

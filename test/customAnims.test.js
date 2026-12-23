@@ -228,7 +228,7 @@ test('placed in a discipline that is there, and in a new one; learnt: played; no
 });
 
 test('the skill tree crowded: six new disciplines, all the Ship clips (32) in one of them; nothing on anything, the frame grows', async () => {
-  const { customClipDefs } = await import('../src/ship/crewClips.js');
+  const { customClipDefs } = await import('../src/ai/crews/crewClips.js');
   const { assertTreeClear } = await import('./treeCheck.js');
   const clips = {};
   customClipDefs().forEach((d, i, D) => (clips[d.id] = { ...d, skill: { discipline: 'd_seamanship', node: d.id, label: d.label, tier: 1 + (i % 4), requires: i % 4 ? [D[i - 1].id] : [] } }));

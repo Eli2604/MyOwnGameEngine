@@ -1,5 +1,5 @@
-import { friends, nationOf, NATIONS } from '../ship/nations.js';
-import { visibility } from '../ship/battle.js';
+import { friends, nationOf, NATIONS } from '../ai/nations.js';
+import { visibility } from '../ai/commanders/battle.js';
 import { vesselState, TORPEDO } from './torpedo.js';
 import { SUB_SIM } from './subSim.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -12,14 +12,14 @@ import { tuned } from '../rig/rigTuning.js';
  * diesels 140; dived 112 + 20·log₁₀(1 + speed): slow is quiet), a torpedo running (160); less the
  * spreading loss (20·log₁₀ r) and her own noise (her speed; on her diesels the sound room is deaf).
  * Through the periscope at periscope depth, or from the bridge surfaced, what is on the sea is seen
- * as far as the weather lets (src/ship/battle.js visibility). A contact: { o, kind, bearing (deg,
+ * as far as the weather lets (src/ai/commanders/battle.js visibility). A contact: { o, kind, bearing (deg,
  * as the frigate's cruise), range (as well as it is known: from the sound alone ±20 %), depth (a
  * submarine's, ±5 m), nation, hostile, seen, heard, torpedo }.
  *
  * The captain (S.ai, every second; none while the player has the helm):
  *  - a torpedo heard closing within 1 500 m: evade (hard over across its track, ahead full, deep;
  *    surfaced: a crash dive), for 40 s;
- *  - an enemy (another flag: src/ship/nations.js; a boat or a frigate, another submarine): the
+ *  - an enemy (another flag: src/ai/nations.js; a boat or a frigate, another submarine): the
  *    nearest. A ship: to periscope depth, an intercept course while it is far (over 1 400 m), then a
  *    spread of two from the bow tubes (or the stern tube when it is astern), their gyros set for
  *    the intercept (its course and speed from the plot), their depth for its draught; watched for 50

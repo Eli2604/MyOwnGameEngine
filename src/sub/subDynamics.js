@@ -1,5 +1,5 @@
 import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
-import { mulv, mulvT } from '../ship/hullDynamics.js';
+import { mulv, mulvT } from '../physics/floating/hullDynamics.js';
 import { SUB, outerHalf, outerTop, outerBottom, hullFull } from './subLayout.js';
 import { tuned } from '../rig/rigTuning.js';
 
@@ -7,7 +7,7 @@ import { tuned } from '../rig/rigTuning.js';
  * The submarine's hull as a rigid body in six degrees of freedom, in the sea and under it
  * (src/sub/subLayout.js her shape; src/sub/subSim.js her tanks, controls and orders on it).
  *
- * Archimedes as the frigate's hull (src/ship/hullDynamics.js) and the boats' (sim/buoyancy.js)
+ * Archimedes as the frigate's hull (src/physics/floating/hullDynamics.js) and the boats' (sim/buoyancy.js)
  * have it: her watertight envelope (the outer hull: pressure hull and main ballast tanks; the
  * conning tower's own cylinder) cut into cells a metre long and half a metre high, four across
  * (~3 300), each pushing up ρ·g·(its volume under the sea there) at its place, the sea's height

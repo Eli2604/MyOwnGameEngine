@@ -1,22 +1,22 @@
-import { normalizeGroup, memberList } from '../ai/groups.js';
-import { normalizeAgent } from '../ai/agents.js';
-import { closeTree, NODES } from '../ai/skills.js';
-import { slotStations, stationAt } from '../ai/stations.js';
-import { mergeOrders } from '../ai/orders.js';
+import { normalizeGroup, memberList } from '../groups.js';
+import { normalizeAgent } from '../agents.js';
+import { closeTree, NODES } from '../skills.js';
+import { slotStations, stationAt } from '../stations.js';
+import { mergeOrders } from '../orders.js';
 import { Crew, CREW_ORDERS } from './crew.js';
 
 /**
  * Ships' crews as groups (PLAN3 GO, FEAT-190…192): a crew is a group of the 👥 Groups (ai/groups.js)
  * of kind 'crew' with a vessel (behaviour.vessel), its members at her stations (formation 'stations',
- * its slots `station:<id>`: ai/stations.js, src/ship/shipStations.js) and its orders as data
- * (behaviour.orders: ai/orders.js, laid over src/ship/crew.js CREW_ORDERS; those with a `when` given
+ * its slots `station:<id>`: ai/stations.js, src/vehicles/water/shipStations.js) and its orders as data
+ * (behaviour.orders: ai/orders.js, laid over src/ai/crews/crew.js CREW_ORDERS; those with a `when` given
  * by themselves). The group files public/examples/groups/frigate-crew.group.json and
  * gun-crew.group.json are written from these (scripts/scenes.mjs export: editor/libraryExamples.js).
  *
  *   SHIP_CREW_GROUPS            the frigate's crew (fifty: gunners, topmen, able seamen, the helmsmen,
  *                               the carpenters, the boys) and one gun's crew (a gun captain, three
  *                               hands, a powder boy: to quarters at their gun from the start)
- *   crewFromGroup(ship, def, o) her crew (src/ship/crew.js Crew) from a group: each member a man of
+ *   crewFromGroup(ship, def, o) her crew (src/ai/crews/crew.js Crew) from a group: each member a man of
  *                               it (his name, role, level and skill tree), at his station; its orders
  *                               over hers. o: { lib (the agents, for members not carried), seed, pace }
  */
@@ -37,7 +37,7 @@ const member = (name, count) => ({ agent: name, count, agentDef: agent(name) });
 const gun = (side, n, role) => `station:gun.gun.${side}.${n}.${role}`;
 const each = (list, f) => list.flatMap(f);
 
-/** The orders a ship's crew carries (its doers src/ship/crew.js's tasks): CREW_ORDERS' as data, the group's to change. */
+/** The orders a ship's crew carries (its doers src/ai/crews/crew.js's tasks): CREW_ORDERS' as data, the group's to change. */
 const ORDERS = (ids) => ids.map((id) => ({ ...CREW_ORDERS[id] }));
 
 export const SHIP_CREW_GROUPS = [

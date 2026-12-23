@@ -1,6 +1,6 @@
 /**
  * Hulls meeting hulls and the bed (ENG-134): the laws of a ship's ram and of her keel on the bottom,
- * the engine's for any hull that floats by its own dynamics (src/ship/tactics.js puts the frigates'
+ * the engine's for any hull that floats by its own dynamics (src/ai/commanders/naval.js puts the frigates'
  * through them: her stem in his side, her keel on a reef or a sand bar).
  *
  *  - ramContact: two hulls meeting along the normal u (into the struck one) at the closing speed v

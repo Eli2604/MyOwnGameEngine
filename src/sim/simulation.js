@@ -621,10 +621,10 @@ export class Simulation {
     if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
     if (w.bubbles?.n) stepBubbles(w, dt); // the air let go under water rising, bursting at the surface (sim/waterBody.js)
     if (w.bubblePlumes?.length || w.bubblePatches?.length) stepBubblePatches(w, dt, this.weather); // a breath's plume boiling up as a patch of foam rings (sim/waterBody.js, PLAN3 EO)
-    runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js, registered: sim/worldSteps.js)
+    runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/vehicles/water/frigateWorld.js, registered: sim/worldSteps.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
-    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js, registered: sim/worldSteps.js)
+    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/services/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)

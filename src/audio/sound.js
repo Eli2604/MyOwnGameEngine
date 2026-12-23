@@ -1997,7 +1997,7 @@ export class SoundScape {
 
   /**
    * Aboard and by a frigate (PLAN3 BN): while her men heave at the capstan with the fiddler on its
-   * head (src/ship/crew.js), the chanty sung to his fiddle, a note at a time at the capstan, at the
+   * head (src/ai/crews/crew.js), the chanty sung to his fiddle, a note at a time at the capstan, at the
    * heave's tempo (faster as the capstan turns faster); a kraken gripping a ship groans now and then.
    */
   updateSea(w, t) {

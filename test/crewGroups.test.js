@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { deckOf } from '../src/ship/crew.js';
-import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ship/crewGroups.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { deckOf } from '../src/ai/crews/crew.js';
+import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
 import { stationAt } from '../src/ai/stations.js';
 import { readItemFile, applyImport, toItemFile, itemFileText, depsOf } from '../src/editor/libraryFiles.js';
 import { normalizeGroup, groupObject, exportGroups, importGroups } from '../src/ai/groups.js';

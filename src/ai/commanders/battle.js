@@ -1,18 +1,18 @@
-import { friends, nationOf, NATIONS } from './nations.js';
-import { damageOf, rigStruck, stepDamage, DAMAGE } from './shipDamage.js';
-import { flightRange } from './guns.js';
-import { Pilot, headToWind } from './frigatePilot.js';
-import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './tactics.js';
-import { piratical } from './nations.js';
-import { getUnderWay } from './frigateWorld.js';
-import { simRandom } from '../sim/rng.js';
-import { tuned } from '../rig/rigTuning.js';
+import { friends, nationOf, NATIONS } from '../nations.js';
+import { damageOf, rigStruck, stepDamage, DAMAGE } from '../../vehicles/core/shipDamage.js';
+import { flightRange } from '../../weapons/cannon.js';
+import { Pilot, headToWind } from './sailingMaster.js';
+import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './naval.js';
+import { piratical } from '../nations.js';
+import { getUnderWay } from '../../vehicles/water/frigateWorld.js';
+import { simRandom } from '../../sim/rng.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * Ships of different flags that meet fight (src/ship/frigateWorld.js steps it for every frigate).
+ * Ships of different flags that meet fight (src/vehicles/water/frigateWorld.js steps it for every frigate).
  *
  * The lookout (every 2 s, a man at the masthead): another ship within sight (BATTLE.sight, less in
- * fog and rain: `visibility`), not sunk. Of her own flag (src/ship/nations.js): a friend, noted.
+ * fog and rain: `visibility`), not sunk. Of her own flag (src/ai/nations.js): a friend, noted.
  * Of another: they go to quarters: the crew beats to quarters on the side the enemy is on
  * (`BATTLE.guns` guns manned, the rest of the men left for the sails), the guns cast loose, run out;
  * her sailing master (a Pilot: her voyage's, the demonstration's, or a new one) leaves his voyage
@@ -27,7 +27,7 @@ import { tuned } from '../rig/rigTuning.js';
  *  - the guns: laid for the range (`crew.laying`: the elevation whose first graze is the range,
  *    guns.js flightRange), fired when they bear (each ready gun whose bore points within BATTLE.bear
  *    of the enemy, within BATTLE.open: all of them together a broadside, by divisions as they bear);
- *    the drill reloads them (src/ship/crew.js);
+ *    the drill reloads them (src/ai/crews/crew.js);
  *  - what he aims at (`aimFor`): his hull, "between wind and water", or his rig (a dismasting shot:
  *    the guns laid BATTLE.rigAim m higher at the range): the rig when he runs (to stop him), when
  *    she is a pirate's (a prize is worth more whole) or French (their way: to disable, then
@@ -48,7 +48,7 @@ import { tuned } from '../rig/rigTuning.js';
  *    comes down (F.struck; drawn: render/frigate.js), the guns secured, the sails let go; nobody
  *    fires at a ship that has struck. The other's fight is won: his guns secured, his voyage resumed.
  *
- *   stepBattle(sim, F, dt)   (src/ship/frigateWorld.js stepFrigates, after her ship's step)
+ *   stepBattle(sim, F, dt)   (src/vehicles/water/frigateWorld.js stepFrigates, after her ship's step)
  *   F.battle  { enemy, state: 'closing' | 'engaged' | 'flight' | 'won' | 'struck', side, t, broadsides, log }
  */
 // its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'battle.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
@@ -213,7 +213,7 @@ export function stepBattle(sim, F, dt) {
   if (F.rescue) rescue(sim, F, dt);
 }
 
-/** Running from a threat (src/ship/tactics.js flee): away from it, until far enough or long enough. */
+/** Running from a threat (src/ai/commanders/naval.js flee): away from it, until far enough or long enough. */
 function fleeing(sim, F, dt) {
   const R = F.fleeing;
   R.t += dt;
@@ -294,7 +294,7 @@ function rescue(sim, F, dt) {
     const d = Math.hypot(m.overboard.p[0] - p[0], m.overboard.p[2] - p[2]);
     if (d < bd) (bd = d), (best = m.overboard.p);
   }
-  // (and her boats: alongside them, the men taken up: src/ship/tactics.js stepAbandon)
+  // (and her boats: alongside them, the men taken up: src/ai/commanders/naval.js stepAbandon)
   for (const Bt of A?.boats ?? []) {
     if (!Bt.afloat || Bt.taken || !Bt.men.length) continue;
     const d = Math.hypot(Bt.p[0] - p[0], Bt.p[2] - p[2]);
@@ -317,7 +317,7 @@ function rescue(sim, F, dt) {
   }
 }
 
-/** Her shot through other ships' rigs this step (a ball's way since the last step: src/ship/shipDamage.js rigStruck). */
+/** Her shot through other ships' rigs this step (a ball's way since the last step: src/vehicles/core/shipDamage.js rigStruck). */
 export function shotThroughRigs(sim, F) {
   const w = sim.world;
   for (const b of F.ship.balls) {
@@ -400,9 +400,9 @@ function captain(sim, F, dt) {
     B.escT = (B.escT ?? 0) + dt;
     if (B.escT > BATTLE.escape) return endBattle(sim, F, B.state === 'flight' ? 'she gets away' : 'the enemy gets away');
   } else B.escT = 0;
-  // (boarded, or boarding: the fight is on the decks, src/ship/tactics.js)
+  // (boarded, or boarding: the fight is on the decks, src/ai/commanders/naval.js)
   if ((sim.world.boardings ?? []).some((b) => b.att === F || b.def === F)) return;
-  // beaten: run, abandon her or strike (a weighted choice: src/ship/tactics.js chooseWhenBeaten); broken: run
+  // beaten: run, abandon her or strike (a weighted choice: src/ai/commanders/naval.js chooseWhenBeaten); broken: run
   const D = damageOf(F);
   const able = ableShare(F);
   const beaten = D.sunk || able < 1 - BATTLE.strikeMen || D.hull < BATTLE.strikeHull || D.water > BATTLE.strikeWater;
@@ -434,7 +434,7 @@ function captain(sim, F, dt) {
     // (cracking on: every sail she can carry)
     B.pilot.hands.set(['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'foreTopgallant', 'mainTopgallant', 'jib', 'foreTopmastStaysail', 'spanker']);
   }
-  // fouled or lashed to him: grapnels, then boarders if she has the men (src/ship/tactics.js)
+  // fouled or lashed to him: grapnels, then boarders if she has the men (src/ai/commanders/naval.js)
   if (F.lashedTo === G) {
     B.state = 'grappled';
     const gap = Math.min(...linksOf(sim.world, F).map((L) => (L.kind === 'fouled' ? 0 : (L.len ?? 99) - L.rest)));
@@ -447,7 +447,7 @@ function captain(sim, F, dt) {
     }
     return;
   }
-  // (the lines just cut: a minute before she can throw them again, src/ship/tactics.js cut)
+  // (the lines just cut: a minute before she can throw them again, src/ai/commanders/naval.js cut)
   const cleared = (F.clearOf?.G === G && F.clearOf.until > (sim.world.time ?? 0)) || (G.clearOf?.G === F && G.clearOf.until > (sim.world.time ?? 0));
   if (d < TACTICS.grapnel && !G.lashedTo && B.state === 'board' && !cleared) {
     lash(sim, F, G);
@@ -506,7 +506,7 @@ function captain(sim, F, dt) {
     const wind = headToWind(sim.weather?.windDir ?? 0); // her heading head to wind
     const up = [Math.cos(wind), -Math.sin(wind)]; // (the way up wind, x and z)
     if (B.state === 'flight') {
-      // away from him: for the shore near, else broad off before the wind (src/ship/tactics.js fleeCourse)
+      // away from him: for the shore near, else broad off before the wind (src/ai/commanders/naval.js fleeCourse)
       P.steerFor(fleeCourse(sim, F, G));
     } else if (B.state === 'ram' || (B.state !== 'board' && (B.ramCheck = (B.ramCheck ?? 0) - 0.5) <= 0 && wantsToRam(F, G, d))) {
       // ramming: for where he will be, all sail (given up after a while or out of reach)

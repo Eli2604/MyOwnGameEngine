@@ -37,7 +37,7 @@ test('her place in the Fantasy world: the frigate prop gets her ship, held to he
 });
 
 test('under way: her voxels taken up (their state kept), her decks a walk body that sails with her and carries a walker; warped back to her berth, her voxels put back as they were', async () => {
-  const { getUnderWay, warpToBerth } = await import('../src/ship/frigateWorld.js');
+  const { getUnderWay, warpToBerth } = await import('../src/vehicles/water/frigateWorld.js');
   const { bodyAt, bodyFloorAt, toBody, fromBody } = await import('../src/sim/walkBodies.js');
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
   const w = sim.world;
@@ -53,7 +53,7 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   const before = own();
   assert.ok(before[0] > 10000, `${before[0]} voxels of her`);
   // a cask's worth of heat in her, and a charred timber: kept through the voyage (the heat cooling in
-  // her as she goes, src/ship/frigateWorld.js stepStashFire: so a voxel inside her timbers, well above
+  // her as she goes, src/vehicles/water/frigateWorld.js stepStashFire: so a voxel inside her timbers, well above
   // her waterline; one under it is quenched by the sea, as her lowest voxel would be)
   const wl = s.toWorld([0, 0, 0])[1];
   const hers = (i) => i >= 0 && i < w.N && w.mat[i] && w.owner[i] === F.owner;

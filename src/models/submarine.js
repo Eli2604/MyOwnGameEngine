@@ -1,4 +1,4 @@
-import { NATION_IDS } from '../ship/nations.js';
+import { NATION_IDS } from '../ai/nations.js';
 
 /**
  * The submarine (src/sub/subSim.js: a WW2-style ocean-going diesel-electric boat, 68 m; her shape

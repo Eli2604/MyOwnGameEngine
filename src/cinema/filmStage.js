@@ -30,7 +30,7 @@ export function makeFilmStage(scene, { place = null } = {}) {
       if (!sims[k] && build) {
         sims[k] = createSimulation(scene.zones ? zoneScene(scene, k) : scene);
         sims[k].world.eye = [-5000, 0, -5000];
-        // (one step: its frigates and its shipyard made, src/ship/frigateWorld.js, src/ship/shipyard.js)
+        // (one step: its frigates and its shipyard made, src/vehicles/water/frigateWorld.js, src/world/services/shipyard.js)
         sims[k].step(sims[k].dt);
       }
       return sims[k] ?? null;

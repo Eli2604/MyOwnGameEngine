@@ -6,7 +6,7 @@
  *       order 'engage' | 'board' | 'flee' | 'wreck' (its captain, at the target: a vessel, or a point [x, z])
  *             'broadside' (every gun of its side facing the target, one after another: gap s)
  *             'standDown' (every fight of hers over, her guns' crews stood down)
- *       crew  a drill for her crew ('setAll', 'trim', 'secure': ship/crew.js)
+ *       crew  a drill for her crew ('setAll', 'trim', 'secure': ai/crews/crew.js)
  *       place { aboard: '<vessel>', at: [x, y, z] (that one's frame), heading: 'same' | deg (a course), speed: 'same' | m/s }
  *             or { at: [x, z], course: deg, speed }: the vessel put there, upright, held by nothing
  *       sail  [[x, z], …]: her sailing master steering for those marks under plain sail (set: false: as she is)
@@ -36,16 +36,16 @@
  * A vessel by name: the director's own (I.ours(), I.pirates()), else a frigate of the running world by
  * its nation, its name or its film tag.
  */
-import { makeHullBody } from '../ship/hullDynamics.js';
-import { Pilot } from '../ship/frigatePilot.js';
-import { cut, endBoarding } from '../ship/tactics.js';
-import { damageOf, rigStruck, repair } from '../ship/shipDamage.js';
+import { makeHullBody } from '../physics/floating/hullDynamics.js';
+import { Pilot } from '../ai/commanders/sailingMaster.js';
+import { cut, endBoarding } from '../ai/commanders/naval.js';
+import { damageOf, rigStruck, repair } from '../vehicles/core/shipDamage.js';
 import { spawnKraken } from '../sim/kraken.js';
-import { elevate } from '../ship/guns.js';
-import { layFor, sideOf } from '../ship/battle.js';
+import { elevate } from '../weapons/cannon.js';
+import { layFor, sideOf } from '../ai/commanders/battle.js';
 import { registerFilmActions, spotPoint } from './filmScript.js';
-import { berthAtOnce, getUnderWay } from '../ship/frigateWorld.js';
-import { SHIP_SPOTS } from '../ship/shipyard.js';
+import { berthAtOnce, getUnderWay } from '../vehicles/water/frigateWorld.js';
+import { SHIP_SPOTS } from '../world/services/shipyard.js';
 
 const DEG = Math.PI / 180;
 
@@ -95,7 +95,7 @@ export function batter(sim, F, { hull = 0.42, water = 140, mast = 'mizzen', mast
   for (const q of Object.values(F.ship.sails)) if (!q.lost) q.torn = Math.max(q.torn ?? 0, 0.35);
   return D;
 }
-/** Her masts over the side (src/ship/shipDamage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
+/** Her masts over the side (src/vehicles/core/shipDamage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
 export function dismast(sim, F, masts) {
   for (const id of masts) {
     const x = { fore: 15.5, main: 1, mizzen: -14 }[id];
@@ -346,7 +346,7 @@ export function yardPoint(Sp, s) {
   }
   return c.slice();
 }
-/** { act: 'yard', … }: the yard's captain of the film's ship (src/ship/shipyard.js). */
+/** { act: 'yard', … }: the yard's captain of the film's ship (src/world/services/shipyard.js). */
 export function yardAction(I, a) {
   const Y = yardOf(I), F = I.ours?.();
   if (a.captain === 'reset') {

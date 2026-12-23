@@ -275,7 +275,7 @@ export const DISCIPLINES = {
       rescueCommand: { label: 'Leading a rescue team: the search split, the way out kept, the radio', tier: 3, acts: ['leadRescue'], requires: ['searchRubble', 'radio'] },
     },
   },
-  // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/ship/shipParts.js)
+  // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/vehicles/water/shipParts.js)
   archery: {
     label: 'Archery',
     icon: '🏹',

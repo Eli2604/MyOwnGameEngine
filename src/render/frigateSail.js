@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { Puffs } from './flights.js';
-import { resampleSail, spread } from '../ship/sails.js';
-import { linePointsNow, sagLine } from '../ship/rigging.js';
-import { runOf } from '../ship/guns.js';
-import { cablePoints } from '../ship/anchors.js';
+import { resampleSail, spread } from '../vehicles/water/sails.js';
+import { linePointsNow, sagLine } from '../vehicles/water/rigging.js';
+import { runOf } from '../weapons/cannon.js';
+import { cablePoints } from '../vehicles/water/anchors.js';
 import { sagOfSlack, sagPoints } from '../sim/lines.js';
-import { worldToShip } from '../ship/hullDynamics.js';
+import { worldToShip } from '../physics/floating/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
-import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
+import { boatPlaces, rowPhase, BOAT_STROKE } from '../ai/commanders/naval.js';
 import { driveWreckage, dangling } from './shipWreckage.js';
 import { RigPointLight } from './lightRig.js';
 import { mat } from './materials.js';
@@ -18,10 +18,10 @@ import { cullDynamic } from './culling.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
- * (src/ship/frigateWorld.js: world.frigates), each frame:
+ * (src/vehicles/water/frigateWorld.js: world.frigates), each frame:
  *  - her pose: the whole drawing where her hull is (heave, roll, pitch, swinging);
  *  - the yards braced and hoisted, the gaff and boom swung, each sail's surface: where it has a
- *    net (src/ship/sails.js: simulated near, swaying farther off) the shared hanging-cloth drawing
+ *    net (src/vehicles/water/sails.js: simulated near, swaying farther off) the shared hanging-cloth drawing
  *    draws it (render/hangingCloth.js ClothSheets, under her rig: its cut and torn cells, frayed
  *    edges, shot holes, the sails' look), its place in the one far mesh folded away; far off, no
  *    net, the one mesh of all her sails as their filled shape (a draw call); furled, rolled up on
@@ -59,7 +59,7 @@ export function driveFrigate(d, dt) {
       d.hull.bind();
     }
   }
-  // her colours: hauled down when she strikes (src/ship/battle.js)
+  // her colours: hauled down when she strikes (src/ai/commanders/battle.js)
   {
     const want = F.struck ? 0 : 1;
     const h = d.flagHoist ?? 1;
@@ -213,7 +213,7 @@ const CAM = new THREE.Vector3();
 const CAM_W = new THREE.Vector3();
 /**
  * Her sails' nets drawn (render/hangingCloth.js ClothSheets under her rig, the ship's frame): each
- * sail that has one (src/ship/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
+ * sail that has one (src/vehicles/water/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
  * mesh folded away meanwhile; a sail whose net has gone (furled, far off, shot away) back in the
  * far mesh. Culled by their own bounds (each sheet's sphere is its net's box).
  */
@@ -423,7 +423,7 @@ function fx(d, ship, F, dt, S) {
       }
     }
   }
-  // a fire aboard her at sea (src/ship/shipFire.js): flames over it and its smoke going off with the wind
+  // a fire aboard her at sea (src/vehicles/water/shipFire.js): flames over it and its smoke going off with the wind
   for (const f of F.fires ?? []) {
     f._fx = (f._fx ?? 0) - dt;
     if (f._fx > 0) continue;
@@ -444,7 +444,7 @@ function fx(d, ship, F, dt, S) {
     X.balls.setMatrixAt(X.balls.count++, new THREE.Matrix4().makeTranslation(b.p[0], b.p[1], b.p[2]));
   }
   X.balls.instanceMatrix.needsUpdate = true;
-  // her boats in the water, abandoning her (src/ship/tactics.js): a bowl of a hull each
+  // her boats in the water, abandoning her (src/ai/commanders/naval.js): a bowl of a hull each
   const AB = F.abandoned;
   let nb = 0;
   let launchShown = false;
@@ -474,7 +474,7 @@ function fx(d, ship, F, dt, S) {
  * The oars of a boat's rowers (its frame: x forward, z to port), each pivoting in its rowlock on the
  * gunwale by its rower's thwart: pulling, the blade swept from forward (the catch) aft through the
  * water (the drive) and back feathered over it (the recovery), in step with the rowers'
- * boatRow (src/ship/tactics.js rowPhase); lying to, the oars out level. A man down: no oar there.
+ * boatRow (src/ai/commanders/naval.js rowPhase); lying to, the oars out level. A man down: no oar there.
  */
 export function oarPose(u, rowing) {
   if (!rowing) return { sweep: 0, dip: -0.06 };

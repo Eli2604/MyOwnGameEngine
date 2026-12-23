@@ -1,13 +1,13 @@
-import { blow, outcome } from '../sim/injury.js';
-import { railY, KEEL_Y, DECK_Y } from './frigateLayout.js';
-import { makeHold, holdWater, stepFlood, restOnBed } from '../sim/buoyancy.js';
-import { shotThroughLines, dropMast } from './shipParts.js';
-import { shotThroughSails, tearSail } from './sails.js';
-import { tuned } from '../rig/rigTuning.js';
+import { blow, outcome } from '../../sim/injury.js';
+import { railY, KEEL_Y, DECK_Y } from '../water/frigateLayout.js';
+import { makeHold, holdWater, stepFlood, restOnBed } from '../../sim/buoyancy.js';
+import { shotThroughLines, dropMast } from '../water/shipParts.js';
+import { shotThroughSails, tearSail } from '../water/sails.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * What round shot does to a ship (src/ship/battle.js; the shot: src/ship/guns.js, its strike on a
- * hull: src/ship/frigateWorld.js strikeUnderWay or the voxels at her berth). Kept cheap: a few
+ * What round shot does to a ship (src/ai/commanders/battle.js; the shot: src/weapons/cannon.js, its strike on a
+ * hull: src/vehicles/water/frigateWorld.js strikeUnderWay or the voxels at her berth). Kept cheap: a few
  * numbers a ship and her crew's injuries, no extra simulation.
  *
  *  - the hull: each strike takes from her soundness (`hull`, 1 → 0: what the shot's energy broke
@@ -17,7 +17,7 @@ import { tuned } from '../rig/rigTuning.js';
  *    side's deeper); the chain pumps take out what the men at them can (~0.03 m³/s); the water's
  *    weight a load low in her hold towards the holes (ship.loads): she settles and lists;
  *  - the rig: shot through it tears the sail nearest its way (`s.torn`: it draws that much less,
- *    src/ship/frigateSim.js), parts lines; three strikes on a mast and it goes over the side with
+ *    src/vehicles/water/frigateSim.js), parts lines; three strikes on a mast and it goes over the side with
  *    its yards and sails (`s.lost`: they cannot be set);
  *  - her men: the splinters a strike drives off her side, in a fan inboard (within ~3 m of it, on
  *    its deck), and the ball itself through those in its way: each a blow (sim/injury.js `blow`, a
@@ -111,7 +111,7 @@ export function repair(x, part, amount = 1) {
         if (s.mastLost) s.mastLost[id] = false;
         D.masts[id] = 0;
         for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false), (q.burnt = false), (q.burn = 0), (q.net = null), (q.cloth = null), (q.rent = 0), (q.blownOut = false);
-        // (its fall and its wreckage done with, its lines rove anew: src/ship/shipParts.js)
+        // (its fall and its wreckage done with, its lines rove anew: src/vehicles/water/shipParts.js)
         if (s.mastFall) delete s.mastFall[id];
         if (x.wreckage) x.wreckage = x.wreckage.filter((W) => W.mast !== id);
         for (const lid of Object.keys(s.parted ?? {})) if (lid.startsWith(id) || s._parts?.lines[lid]?.mast === id) delete s.parted[lid];
@@ -147,7 +147,7 @@ function plug(D, k) {
 }
 
 /**
- * A blow on her hull from another ship (a ram: src/ship/tactics.js): E J at q (her frame); under or
+ * A blow on her hull from another ship (a ram: src/ai/commanders/naval.js): E J at q (her frame); under or
  * near her waterline a breach (area A m²: a stem stove into her side opens far more than a ball).
  */
 export function hullRammed(sim, F, q, E, A = 0.25) {
@@ -185,7 +185,7 @@ export function hullStruck(sim, F, q, dirShip, E, o = {}) {
   if (q[1] < DAMAGE.wash) D.leaks.push({ q: q.slice(), A });
   const kind = o.kind ?? (A > 0.1 ? 'crush' : 'shot');
   mark(D, q, dirShip, kind, kind === 'shot' ? 0.15 + 0.05 * rnd(F) : Math.max(0.6, Math.min(1.6, Math.sqrt(A) * 2.4)));
-  // (under her counter, low at her stern: her rudder struck, it goes over only so far: src/ship/shipParts.js)
+  // (under her counter, low at her stern: her rudder struck, it goes over only so far: src/vehicles/water/shipParts.js)
   if (q[0] < DAMAGE.sternX && q[1] < 3 && Math.abs(q[2]) < 3) {
     D.rudder = Math.max(0, (D.rudder ?? 1) - 0.25 - E / 2e6);
     if (F.ship) F.ship.rudderK = D.rudder;
@@ -229,7 +229,7 @@ function splinters(sim, F, q, d) {
     const o = outcome(m);
     if (o.state === 'unhurt') continue;
     const was = !!m.hurt?.lasting || m.dead;
-    // (his body thrown the way it came: src/ship/deckRagdoll.js, her frame, m/s)
+    // (his body thrown the way it came: src/vehicles/core/deckRagdoll.js, her frame, m/s)
     const k = Math.min(4.5, 0.18 * v);
     m.hurt = { t: 0, by: v > 20 ? 'round shot' : 'splinters', lasting: o.state !== 'minor', push: [d[0] * k, 0.5 + 0.1 * k, d[2] * k] };
     if (o.state === 'dead') m.dead = true;
@@ -251,17 +251,17 @@ export function rigStruck(sim, F, a, b) {
   if (y < railY(x) + 0.5 || y > 42 || x < -24 || x > 26 || Math.abs(z) > 9) return null;
   D.rigHits++;
   D.lines += 1 + Math.floor(rnd(F) * 3);
-  // (the lines it passed close to, parted one by one: src/ship/shipParts.js)
+  // (the lines it passed close to, parted one by one: src/vehicles/water/shipParts.js)
   shotThroughLines(sim, F, a, b);
   // a mast in its way
   let hit = null;
   for (const [id, mx] of Object.entries(MASTS)) if (Math.abs(x - mx) < 0.5 && Math.abs(z) < 0.5) hit = id;
   if (hit && !s.mastLost?.[hit]) {
     D.masts[hit]++;
-    // over the side: her yards and sails on it, falling to leeward, its wreckage alongside (src/ship/shipParts.js)
+    // over the side: her yards and sails on it, falling to leeward, its wreckage alongside (src/vehicles/water/shipParts.js)
     if (D.masts[hit] >= DAMAGE.mastHits) dropMast(sim, F, hit, 'shot through');
   }
-  // (through the cloth where it is cloth, near the camera: a hole in each sail's net it passes, its threads weakened there: src/ship/sails.js)
+  // (through the cloth where it is cloth, near the camera: a hole in each sail's net it passes, its threads weakened there: src/vehicles/water/sails.js)
   shotThroughSails(s.sails, a, b, 0.08);
   // the sail nearest its way: on the mast it passes, at the height it passes
   let best = null, bd = 6;
