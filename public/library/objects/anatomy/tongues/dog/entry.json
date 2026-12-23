@@ -49,7 +49,7 @@
     "wet": 0.8,
     "motions": {
       "pant": {
-        "period": 0.3927,
+        "period": 0.39269908169872414,
         "out": 0.7,
         "down": 0.45,
         "depth": 0.25,
