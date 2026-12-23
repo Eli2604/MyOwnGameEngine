@@ -49,7 +49,7 @@ test('the preview world: what the renderers read of a sim World (events, an empt
 
 test('every preset previews: drawn frame after frame, played, with a threat, without throwing', () => {
   const ids = ['preset-fireteam', 'preset-sniper', 'preset-guards', 'preset-jeep', 'preset-starlings', 'preset-deer', 'preset-sheep', 'preset-wolves', 'preset-sardines', 'preset-apes', 'preset-cohort', 'preset-pikes', 'preset-horsearchers'];
-  assert.deepEqual(ids.slice().sort(), GROUP_PRESETS.map((g) => g.id).sort(), 'all the presets');
+  assert.deepEqual(ids.slice().sort(), GROUP_PRESETS.filter((g) => g.kind !== 'objects').map((g) => g.id).sort(), 'all the presets of agents (a group of objects, the palm grove, has no members to preview)');
   const { scene, R } = renderers();
   const cam = new THREE.Vector3(18, 16, 26);
   for (const id of ids) {
