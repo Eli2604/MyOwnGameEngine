@@ -238,7 +238,7 @@ test('a resident\'s seat and bed: the nearest usable one of the bodies', () => {
 });
 
 test('a city resident at rest sits on the nearest seat of the bodies, sleeps on the bed; a seat knocked over, he stands', async () => {
-  const { onFurniture } = await import('../src/city/life.js');
+  const { onFurniture } = await import('../src/world/life/life.js');
   const sim = house();
   const w = sim.world;
   const arm = w.furniture.find((P) => P.kind === 'armchair');

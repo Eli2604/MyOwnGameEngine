@@ -166,7 +166,7 @@ function tiltAfloat(g, e, f, dt) {
 /** A man in a car's seat (not a bike's: its own branch) whose clip is a car clip (sim/cars.js placeAboard, sim/occupants.js): drawn in it. */
 /**
  * A man at rest on a seat or in bed (sim/acts.js sit: e.seated; a city resident at rest:
- * city/life.js onFurniture, e.furnSpot; the clips sitChair, deskSit, sleep) as the figures that are
+ * world/life/life.js onFurniture, e.furnSpot; the clips sitChair, deskSit, sleep) as the figures that are
  * not the sculpted one draw him: 'sit' (hips on the seat: his root 0.47 m under it, thighs forward,
  * shins down, the rifle lowered), 'lie' (on his back along where he faces), or null.
  */

@@ -3,7 +3,7 @@
  * and the tests share them). One function, `floorPlan(b)`, lays out every floor of a building
  * from its size, its kind and its storeys: the stair core, the corridor, the units (flats,
  * offices, shops, wards, classrooms) and their rooms, and the doors between them. The layout
- * (src/city/layout.js) counts its units, beds and desks from it; the building
+ * (src/world/gen/city/layout.js) counts its units, beds and desks from it; the building
  * (models/cityBuilding.js) builds its walls, stairs, doors and furniture from it; so what the
  * city's people are told is in a building is what is in it.
  *
@@ -30,7 +30,7 @@
  * found by ai/enemies.js paths (a step up of at most 0.45 m in 0.4 m).
  */
 
-import RULES from '../data/cityRules.json' with { type: 'json' };
+import RULES from '../../../data/cityRules.json' with { type: 'json' };
 
 // (the sizes: src/data/cityRules.json's plan)
 const S = RULES.plan;

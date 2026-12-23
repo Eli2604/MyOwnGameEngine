@@ -1,8 +1,8 @@
-import RULES from '../data/cityRules.json' with { type: 'json' };
-import { search } from '../sim/navSearch.js';
+import RULES from '../../../data/cityRules.json' with { type: 'json' };
+import { search } from '../../../sim/navSearch.js';
 /**
  * The city's streets as its people and its traffic use them (no three.js, no DOM): built once
- * from the layout (src/city/layout.js cityLayout) in the world's frame (the layout's frame moved
+ * from the layout (src/world/gen/city/layout.js cityLayout) in the world's frame (the layout's frame moved
  * by the city place's `origin`).
  *
  *  - Roads: each edge of the road graph a two-way road (`lanes` in all, half each way, the width

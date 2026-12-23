@@ -197,7 +197,7 @@ export function doAction(a, w, h) {
   if (!a) return;
   if (a.message) h.say?.(a.message);
   if (a.load || a.place) h.load?.(a.load ?? null, a.place ?? null);
-  // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
+  // (a riot breaks out in the city: src/world/life/riot.js startRiot, once the city is there: main.js)
   if (a.riot) h.riot?.(a.riot);
   // (the castle's drawbridge raised or let down: sim/castleCourt.js)
   if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');

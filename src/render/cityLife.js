@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { buildCarMesh, CAR_OBJECT } from '../rig/vehicleMeshes.js';
 import { objectFileReady, wantObjectFile } from './objectFiles.js';
-import { lightOf } from '../city/streets.js';
-import { posNow } from '../city/life.js';
+import { lightOf } from '../world/gen/city/streets.js';
+import { posNow } from '../world/life/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
-import { SHUTTER, shutterDown } from '../city/riot.js';
+import { SHUTTER, shutterDown } from '../world/life/riot.js';
 import { carFamily, carFamilies, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
@@ -44,7 +44,7 @@ export function signalShapes() {
 export const signalShapesNow = () => SIGNAL;
 
 /**
- * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
+ * A city's life drawn (src/world/life/life.js, world.city): cheaply, as instances.
  *
  *  - Its residents out of doors who are not people of the world (those far off: the near ones
  *    are world.enemies records, drawn by render/enemies.js as civilians): the instanced low-poly
@@ -52,14 +52,14 @@ export const signalShapesNow = () => SIGNAL;
  *    legs and arms swinging in its vertex shader), a child smaller.
  *  - Its cars (and buses, fire engines, police cars): shaped bodies (render/carBodies.js: a sedan,
  *    a van, a bus; lofted, wheel arches, the glasshouse, wheels, lamps, plates), instanced per
- *    family (paint in their colours with a clear coat, glass, the rest: three draws a family); those under the world's dynamics near the player (src/city/traffic.js syncPhysics)
+ *    family (paint in their colours with a clear coat, glass, the rest: three draws a family); those under the world's dynamics near the player (src/world/life/traffic.js syncPhysics)
  *    as the car's own mesh (rig/vehicleMeshes.js), its wheels turning and steering.
  *  - The traffic lights: a lamp at each road's stop line into a junction with lights, red, amber
  *    or green as they are; the emergency services' lights flashing.
- *  - The police (src/city/police.js): its cars white with a blue band along each side and a light
+ *  - The police (src/world/life/police.js): its cars white with a blue band along each side and a light
  *    bar on the roof (dark on patrol; flashing blue on a call, red and blue with the siren on);
  *    the riot police's vans dark blue. The officers on foot, a riot's crowd, a shopkeeper
- *    (src/city/crowd.js agents) far off as the residents are (the near ones are people of the
+ *    (src/world/life/crowd.js agents) far off as the residents are (the near ones are people of the
  *    world), each in his outfit's colours: the officer's hi-vis vest and cap, the riot police in
  *    navy with helmet and shield, a rioter's hood up; lying when down. A car set on fire: burnt black.
  *  - Its focus of detail: the camera (when nobody walks: the near ones are near the camera).
@@ -116,7 +116,7 @@ export class CityLifeRenderer {
         this.stopSigns.geometry = fileShape(BUS_STOP_FILE, 'Sign') ?? this.stopSigns.geometry;
       });
     this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), mat('organic', { color: 0x8a6a55, rough: 0.8 }), 512);
-    // the shops' roller shutters (src/city/riot.js city.shutters): the slatted curtain, its box over the front
+    // the shops' roller shutters (src/world/life/riot.js city.shutters): the slatted curtain, its box over the front
     this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), mat('steel', { map: slatTexture(), color: 0xb8bcc0, metal: 0.6, rough: 0.45, dirt: 0.25 }), 128);
     this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('steel', { color: 0x8a8e92, metal: 0.6, rough: 0.4, maps: false, dirt: 0.2 }), 128);
     this.poles = new THREE.InstancedMesh(new THREE.BufferGeometry(), mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, wear: 0.2, dirt: 0.2 }), 512);
@@ -186,7 +186,7 @@ export class CityLifeRenderer {
       const moving = WALKS[r.anim] && !r.waiting;
       P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id) });
     }
-    // the city's other people far off (officers on foot, a riot's crowd: src/city/crowd.js)
+    // the city's other people far off (officers on foot, a riot's crowd: src/world/life/crowd.js)
     for (const a of city.agents ?? []) {
       if (a.near || a.inCar || a.gone || P.n >= this.maxPeople) continue;
       const down = a.dead || a.downed || a.anim === 'downed';

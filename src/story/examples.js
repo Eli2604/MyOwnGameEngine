@@ -49,11 +49,11 @@ export function gateStory() {
 
 /**
  * Riots in the streets: the Port city world's city (?scenario=city), a riot breaking out on the
- * avenue near you (the story's first choice starts it: its action `riot`, src/city/riot.js
+ * avenue near you (the story's first choice starts it: its action `riot`, src/world/life/riot.js
  * startRiot). Three people to talk to while it goes on (conversations open anytime in the city):
  * a rioter (join them), an officer of the riot police (help them), the shopkeeper at his door
  * (stand by his shop); or slip away along the highway. Each leads on to its own moments and
- * endings, on the riot's events (src/city/riot.js: riotStarted, policeLine, arrest, shopLooted,
+ * endings, on the riot's events (src/world/life/riot.js: riotStarted, policeLine, arrest, shopLooted,
  * riotDispersed). The flags the replies set (joinedRiot, helpedPolice, guardShop) the riot hears.
  */
 export function riotStory() {

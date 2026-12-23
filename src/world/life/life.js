@@ -1,24 +1,24 @@
-import { LIVE as QUALITY } from '../render/quality.js';
-import { rng } from './layout.js';
-import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
-import { routeNetFromCityLayout, cityLayoutRoutes } from '../models/routeNet.js';
-import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
+import { LIVE as QUALITY } from '../../render/quality.js';
+import { rng } from '../gen/city/layout.js';
+import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
+import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
+import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
-import { yearSeconds, hourOfDay, timeOf } from '../sim/clock.js';
-import { toggleDoor } from '../sim/doors.js';
-import { F_BURNING } from '../sim/world.js';
-import { furnitureSpot } from '../sim/furniture.js';
+import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
+import { toggleDoor } from '../../sim/doors.js';
+import { F_BURNING } from '../../sim/world.js';
+import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
-import { railService } from '../world/services/trains.js';
-import { railTrip } from '../world/services/riders.js';
-import { cursor, eventsOf } from '../sim/events.js';
+import { railService } from '../services/trains.js';
+import { railTrip } from '../services/riders.js';
+import { cursor, eventsOf } from '../../sim/events.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
- * its residents, their days by the world's clock, and its traffic (src/city/traffic.js), on the
- * city's layout (src/city/layout.js) placed in the world at `origin`.
+ * its residents, their days by the world's clock, and its traffic (src/world/life/traffic.js), on the
+ * city's layout (src/world/gen/city/layout.js) placed in the world at `origin`.
  *
  *   const city = cityLife(sim, layout, { residents: 400, cars: 120, seed: 1, origin: [x, y, z] })
  *   stepCity(sim, dt)      (sim/simulation.js, each step, while world.city is there)
@@ -36,7 +36,7 @@ import { cursor, eventsOf } from '../sim/events.js';
  *   - children: school from 08:30 to 15:15 on weekdays; the retired and those without a job: a
  *     walk in the park, the shops, a café, a nap; the weekend: up late, the shops, the park.
  * They go from place to place on their ways: inside, from their spot through the rooms' doors
- * and down the stairs (src/city/indoor.js) to the building's door, along the pavements, over
+ * and down the stairs (src/world/gen/city/indoor.js) to the building's door, along the pavements, over
  * the crossings (on a lit one when it is theirs to cross; a zebra when no car is close), in at
  * the other door and up to where they are going. They sit at desks, tables and sofas (sitChair,
  * deskSit), lie in bed (sleep), stand at a counter or a stove.
@@ -46,11 +46,11 @@ import { cursor, eventsOf } from '../sim/events.js';
  * building and along the pavements to a safe distance (a flee field: from every pavement point,
  * the way to safety), wait there a while and only go back once it is over; the first to see it
  * calls the fire brigade or the police (world.events: { type: 'call', service }), who come
- * (src/city/traffic.js dispatch; the police: the nearest free patrol car, src/city/police.js).
- * A riot (src/city/riot.js): those out of doors near it go indoors (home, if it is near, else
+ * (src/world/life/traffic.js dispatch; the police: the nearest free patrol car, src/world/life/police.js).
+ * A riot (src/world/life/riot.js): those out of doors near it go indoors (home, if it is near, else
  * the nearest shop), those right by it run.
  *
- * The police and crime (src/city/police.js): patrol cars round the districts, a few of the
+ * The police and crime (src/world/life/police.js): patrol cars round the districts, a few of the
  * residents who commit a felony now and then (a burglary, a car stolen, a robbery, an assault),
  * the calls and the officers' work. A resident the police have hold of (`r.ctl`: chased down,
  * arrested, in the cells) is off his plan: his place (`r.cur.place`) is theirs to set, until they
@@ -73,7 +73,7 @@ import { cursor, eventsOf } from '../sim/events.js';
 
 export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
 /**
- * The buses (src/city/traffic.js addBus): a resident takes one when it gets him there sooner than
+ * The buses (src/world/life/traffic.js addBus): a resident takes one when it gets him there sooner than
  * his feet would, his liking for it counted (the old and the children like it more; in the rain
  * everyone): from the stop nearest his door (within `reach` m) to the one nearest where he goes,
  * the bus's real time to his stop counted as his wait. At most `seats` aboard; given up after
@@ -132,7 +132,7 @@ const LIVE = new Map();
 
 /**
  * The city stepped by another simulation: its own place again (view null), or the inside of
- * one of its buildings (a place of its own: src/city/cityPlace.js interiorPlaces, zone
+ * one of its buildings (a place of its own: src/world/gen/city/cityPlace.js interiorPlaces, zone
  * `city-<building id>`, a band of floors from `lo`). Its people and traffic go on by their
  * plans; the near ones are those in that building on those floors (their records in the
  * interior's frame: the building unturned, its middle at (W/2 + 2, D/2 + 1.5), floor lo on the
@@ -945,7 +945,7 @@ function stepResident(city, r, t, dtc) {
     r.log.push('dead');
     return;
   }
-  if (r.ctl) return; // (the police have him: src/city/police.js moves him)
+  if (r.ctl) return; // (the police have him: src/world/life/police.js moves him)
   if (!r.trip) {
     if (t < r.cur.to) return;
     // set off for what is next (not back into the danger while it lasts)
@@ -1181,7 +1181,7 @@ export function alarm(city, kind, p, o = {}) {
 /** A resident calls the fire brigade or the police (world.events) and they come. */
 function call(city, r, service, I) {
   const w = city.sim?.world;
-  // (the police: their dispatch, src/city/police.js: the nearest free patrol car)
+  // (the police: their dispatch, src/world/life/police.js: the nearest free patrol car)
   if (service === 'police' && city.police) {
     const crime = I.kind === 'riot' ? 'riot' : I.why === 'gunfire' ? 'shooting' : I.kind;
     I.policeCrime = policeCall(city, { crime, at: I.p, by: r, suspect: I.suspect ?? null, why: I.why });
@@ -1497,7 +1497,7 @@ function updateRecs(city, sim, t) {
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
     if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
-    // a car thief at the wheel of the stolen car (src/city/police.js): he drives it, seated in it
+    // a car thief at the wheel of the stolen car (src/world/life/police.js): he drives it, seated in it
     const sc = r.ctl === 'driving' ? r.drivingCar : null;
     if (sc?.phys) {
       setDriver(sc, e);
@@ -1643,7 +1643,7 @@ export function advanceCity(city, sim, dt, dtc) {
   trafficExhaust(city, sim, dtc);
   P.traffic += now() - tp;
   tp = now();
-  // the police (patrols, crimes, calls, officers on foot) and the riots (src/city/police.js, riot.js)
+  // the police (patrols, crimes, calls, officers on foot) and the riots (src/world/life/police.js, riot.js)
   stepPolice(city, sim, dtc, dt);
   stepRiots(city, sim, dtc, dt);
   // (the people on foot round each other and the cars standing still: crowd.js avoidCrowd)

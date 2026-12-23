@@ -1,7 +1,7 @@
-import chair from '../models/chair.js';
+import chair from '../../../models/chair.js';
 import { deskGrid, bedRow, inner, GENERATOR_RUNS } from './plan.js';
-import { placed } from '../models/furniturePieces.js';
-import { simRandom } from '../sim/rng.js';
+import { placed } from '../../../models/furniturePieces.js';
+import { simRandom } from '../../../sim/rng.js';
 import { rng } from './layout.js';
 
 /**
@@ -364,7 +364,7 @@ function tableSet(R, cx, cz, w, d, n, col, kind = 'wooden') {
 const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
 
 /**
- * The furniture of one room. room: a floor plan's room (src/city/plan.js: rect, kind, outer, beds,
+ * The furniture of one room. room: a floor plan's room (src/world/gen/city/plan.js: rect, kind, outer, beds,
  * desks); f: its floor's height; doors: the doors in its walls (plan doors); rng: a random source
  * (its unit's: one style a flat).
  */
@@ -520,7 +520,7 @@ export function furnishFrom(placed, { f = 0, bodies = false } = {}) {
 /**
  * The furniture of a building's rooms as data (scripts/makeCity.mjs writes it into a scene's building: its
  * `furniture` param): { rooms: { <room id>: placements }, ignite?: [room id, x, y, z] (y from its floor) }. P: its plan
- * (src/city/plan.js, its file's), seed: the building's (one style a unit), floors: [lo, hi) of them.
+ * (src/world/gen/city/plan.js, its file's), seed: the building's (one style a unit), floors: [lo, hi) of them.
  */
 export function furnishData(P, seed, [lo, hi] = [0, P.floors]) {
   const rooms = {};

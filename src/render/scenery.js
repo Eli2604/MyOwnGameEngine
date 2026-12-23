@@ -286,7 +286,7 @@ export class PlaceScenery {
   }
 
   /**
-   * A neighbour city's residents out of doors and its traffic (src/city/life.js, world.city: a city that runs, near or
+   * A neighbour city's residents out of doors and its traffic (src/world/life/life.js, world.city: a city that runs, near or
    * walked out of), drawn as the city you are in draws them far off (render/cityLife.js, a renderer of its own in the
    * place's group), within the tier's people and traffic (render/quality.js areas), placed five times a second; at its
    * coarse level too (its full surface is the last to come in); PLAN3 GF. Called in the place's own frame (local).

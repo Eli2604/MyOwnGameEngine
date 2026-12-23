@@ -19,7 +19,7 @@ import { SPECIES } from '../models/animal.js';
  *    mass) staggers the one taking it (BODIES.stagger) or knocks him over (BODIES.knock: the melee
  *    knock-down's clip, ai/melee.js applyMelee), with the thud of it (an impact event: flesh or
  *    armour on flesh, by what each wears: audio/physics.js material pairs).
- *  - the steering (avoidOthers: the velocity obstacles of src/city/crowd.js, shared): a body on his
+ *  - the steering (avoidOthers: the velocity obstacles of src/world/life/crowd.js, shared): a body on his
  *    way bends off the soonest and closest of those near him, all to the same side head on, and
  *    slows behind one standing in his way; the bodies near a point from the last step's grid
  *    (bodiesNear: ai/squad.js and ai/enemies.js move by it).
@@ -200,10 +200,10 @@ function hidden(o, k, make) {
   return o[k];
 }
 
-/* ------------------------------------------------------------------ steering (shared with src/city/crowd.js) */
+/* ------------------------------------------------------------------ steering (shared with src/world/life/crowd.js) */
 
 /**
- * The others near a body on his way (velocity obstacles: src/city/crowd.js's, shared): for each one
+ * The others near a body on his way (velocity obstacles: src/world/life/crowd.js's, shared): for each one
  * near (`others`: fn(cb) calling cb(b) for each, b: { p, v? }), the time to the closest approach from
  * both velocities, and how close: the sooner and the closer, the harder he steers off (head on: all
  * to the same side, so that two who meet pass); slower while one stands close in his way. His way

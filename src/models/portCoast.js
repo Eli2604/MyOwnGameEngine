@@ -24,7 +24,7 @@ import COAST from '../../public/examples/scenes/portCity/coast.json' with { type
  *    interchange half way: a crossroad on a bridge over it (its embankments steep, scenery), the
  *    slip roads leaving and joining the carriageways and meeting it where it is down at the
  *    land's level again;
- *  - the city: a place for the city (src/city/cityPlace.js builds what is in it), its ground at
+ *  - the city: a place for the city (src/world/gen/city/cityPlace.js builds what is in it), its ground at
  *    the land's level, its waterfront in the south.
  *
  * One surface function for all of it (portSurface: the ground's height above the sea and what it

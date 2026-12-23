@@ -1,26 +1,26 @@
-import { rng } from './layout.js';
-import { buildingIn, entranceFor } from './indoor.js';
-import { pedNear, freeSlot } from './streets.js';
+import { rng } from '../gen/city/layout.js';
+import { buildingIn, entranceFor } from '../gen/city/indoor.js';
+import { pedNear, freeSlot } from '../gen/city/streets.js';
 import { carOnRoad, patrolLoop, sendCar, lanePointNear, removeCar, driveCar } from './traffic.js';
-import { hourOfDay as hourOf } from '../sim/clock.js';
+import { hourOfDay as hourOf } from '../../sim/clock.js';
 import { posNow, clockText, sendResident, runFrom, releaseResident, holdResident, homeSpotOf, shopNear } from './life.js';
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
-import { resolveMelee, applyMelee } from '../ai/melee.js';
-import { toggleDoor } from '../sim/doors.js';
-import { startPursuit, stepPursuits } from './pursuit.js';
-import { cursor } from '../sim/events.js';
+import { resolveMelee, applyMelee } from '../../ai/melee.js';
+import { toggleDoor } from '../../sim/doors.js';
+import { startPursuit, stepPursuits } from '../../ai/commanders/pursuit.js';
+import { cursor } from '../../sim/events.js';
 
 /**
  * The city's police and its crime (no three.js): patrols, felonies, the calls, the officers' work.
  *
- *   initPolice(city)                (src/city/life.js cityLife: with its station, unless opts.police false)
+ *   initPolice(city)                (src/world/life/life.js cityLife: with its station, unless opts.police false)
  *   stepPolice(city, sim, dtc, dt)  (each city step; dtc clock seconds)
  *   policeCall(city, { crime, at, by, suspect })    a call: the nearest free patrol car goes
  *   commitCrime(city, r, kind)      a felony by resident r now ('burglary' | 'carTheft' | 'robbery' | 'assault')
  *
  * Patrols: police cars (white, a blue band, a light bar on the roof: render/cityLife.js) out of the
  * police station, two officers in each, round a loop of the roads of their beat (one of six
- * sectors of the city round its middle: a few junctions of it, src/city/traffic.js patrolLoop),
+ * sectors of the city round its middle: a few junctions of it, src/world/life/traffic.js patrolLoop),
  * part of the traffic (on their lanes far off; the world's car dynamics near the player). More of
  * them at night (POLICE.patrols); at each shift change (06:00, 14:00, 22:00) they come back to the
  * station and go out again with a new crew ('shiftChange').
@@ -50,7 +50,7 @@ import { cursor } from '../sim/events.js';
  * they write their report ('report') and go back on patrol. The player as the suspect: chased
  * while in sight; caught, he is under arrest ('arrest', suspect 'player').
  *
- * The officers on foot are agents of src/city/crowd.js (people of the world near the player, in
+ * The officers on foot are agents of src/world/life/crowd.js (people of the world near the player, in
  * the police's uniform); in their car they ride in it.
  */
 export const POLICE = {
@@ -280,7 +280,7 @@ function freeUnit(city, at) {
 /** Unit u sent to crime C now (a test, a story): to its scene, or after the stolen car. */
 export const dispatchTo = (city, u, C) => dispatchUnit(city, u, C);
 function dispatchUnit(city, u, C) {
-  // (a car theft whose thief is still at the wheel: after the car itself, src/city/pursuit.js)
+  // (a car theft whose thief is still at the wheel: after the car itself, src/ai/commanders/pursuit.js)
   if (C.kind === 'carTheft' && C.drivingCar?.thief && C.drivingCar.state !== 'parked') return startPursuit(city, u, C, hooks(city));
   const c = u.car;
   u.state = 'toCall';
@@ -355,7 +355,7 @@ function stepUnit(city, sim, u, dt) {
     pl.p[0] = u.car.x;
     pl.p[2] = u.car.z;
   }
-  if (u.kind === 'riot') return; // (the riot police: src/city/riot.js)
+  if (u.kind === 'riot') return; // (the riot police: src/world/life/riot.js)
   if (u.state === 'patrol') {
     // the shift's end, or not wanted out: in to the station
     if (u.shift !== shiftOf(t)) {
@@ -895,7 +895,7 @@ export function reportPlayer(city, kind, p, delay = 20) {
 /**
  * A car thief at the wheel of the car he took: where it is, its heading, in its driver's seat;
  * a person of the world near you while it is under the world's dynamics (the car's own drawing,
- * he seated in it: src/city/traffic.js makes him its driver), out of sight in it further off (its
+ * he seated in it: src/world/life/traffic.js makes him its driver), out of sight in it further off (its
  * instanced box).
  */
 function thiefAtWheel(city, r) {
@@ -957,7 +957,7 @@ export function stepPolice(city, sim, dtc, dt) {
   // the units (in chunks of at most a second of the clock: a chase is quick)
   const n = Math.max(1, Math.ceil(dtc / 1));
   for (let k = 0; k < n; k++) for (const u of P.units.slice()) stepUnit(city, sim, u, dtc / n);
-  // a stolen car chased on the road (src/city/pursuit.js)
+  // a stolen car chased on the road (src/ai/commanders/pursuit.js)
   stepPursuits(city, sim, dtc, hooks(city));
   // the victims let go (a quarter of an hour), the cells emptied in time
   if (P.victims?.length) {
@@ -977,7 +977,7 @@ export function stepPolice(city, sim, dtc, dt) {
   }
 }
 
-/** What src/city/pursuit.js needs of the police's own (the units, the scene, the thief out of the car). */
+/** What src/ai/commanders/pursuit.js needs of the police's own (the units, the scene, the thief out of the car). */
 // (kept off the city: a saved game leaves out what is not pure, sim/snapshot.js)
 const HOOKS = new WeakMap();
 function hooks(city) {

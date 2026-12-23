@@ -34,7 +34,7 @@ const SHAPE_OF = {
 
 /**
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
- * was a stack of 1 m voxels. From the streets (src/city/streets.js, world.city.S), instanced:
+ * was a stack of 1 m voxels. From the streets (src/world/gen/city/streets.js, world.city.S), instanced:
  *
  *  - lamp posts along one side of every road every ~30 m (where models/cityStreets.js put its
  *    voxel ones on a fine grid; on the coarse one it leaves them to this): a cast base, a tapered

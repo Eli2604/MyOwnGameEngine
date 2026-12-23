@@ -1,16 +1,16 @@
-import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
-import { mulberry32 } from '../sim/rng.js';
-import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
-import { tuningOf } from '../rig/rigTuning.js';
-import { compileRigForces, rigTrack, answerMotor, G } from '../sim/rigForces.js';
-import { alongPath } from './streets.js';
+import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../../models/port.js';
+import { mulberry32 } from '../../sim/rng.js';
+import { rigOf, builtinRigFile } from '../../rig/rigFiles.js';
+import { tuningOf } from '../../rig/rigTuning.js';
+import { compileRigForces, rigTrack, answerMotor, G } from '../../sim/rigForces.js';
+import { alongPath } from '../gen/city/streets.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, the Port city's file;
  * no three.js). Its place and its operation are its def's (the scene's file: the place's `terminal`: its ground, ship,
  * cranes, blocks, lanes, gaps, merges, its vessels and their calls); its machines' are their rig files'
  * (cranes.rig.json); this module is only the behaviour (WP-O: moved from src/harbour/, the one-file folder, next to the
- * city's traffic; a route's point and heading read along it as the traffic's are, city/streets.js alongPath). After a straddle-carrier terminal like Antwerp's: the ship-to-shore gantry cranes
+ * city's traffic; a route's point and heading read along it as the traffic's are, world/gen/city/streets.js alongPath). After a straddle-carrier terminal like Antwerp's: the ship-to-shore gantry cranes
  * on the quay take the boxes out of the ship at its berth and set them down on the apron under
  * their portals; the straddle carriers pick them up there and drive them into the yard's rows,
  * where they set them down on a stack; for the export, the other way round.

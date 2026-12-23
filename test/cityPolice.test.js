@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife, stepCity, setCityTime, weekday, describe, posNow } from '../src/city/life.js';
+import { cityLife, stepCity, setCityTime, weekday, describe, posNow } from '../src/world/life/life.js';
 import { hourOfDay as hourOf } from '../src/sim/clock.js';
-import { cityLayout } from '../src/city/layout.js';
-import { commitCrime, policeReport, POLICE } from '../src/city/police.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
+import { commitCrime, policeReport, POLICE } from '../src/world/life/police.js';
 import { stepCars } from '../src/sim/cars.js';
 
 /**
- * The city's police (src/city/police.js): a burglary called in and answered, the patrols going
+ * The city's police (src/world/life/police.js): a burglary called in and answered, the patrols going
  * round their beats (more at night, the shift change at the station), the player's shots reported
  * and answered. The Port city's city (the Port city's file: cityLayout seed 7, 300 × 300 m) with 300
  * residents and 90 cars; a world of records only (no voxels).

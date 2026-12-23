@@ -1,13 +1,13 @@
-import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
-import { newCar, boardCar, leaveCar } from '../sim/cars.js';
-import { driveTo } from '../ai/carDriver.js';
-import { routePathEdges } from '../models/routeNet.js';
-import { surfaceGrip } from '../sim/groundContact.js';
-import { windHeading } from '../sim/wind.js';
+import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from '../gen/city/streets.js';
+import { newCar, boardCar, leaveCar } from '../../sim/cars.js';
+import { driveTo } from '../../ai/carDriver.js';
+import { routePathEdges } from '../../models/routeNet.js';
+import { surfaceGrip } from '../../sim/groundContact.js';
+import { windHeading } from '../../sim/wind.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
- * src/city/streets.js, keeping right, at each road's speed.
+ * src/world/gen/city/streets.js, keeping right, at each road's speed.
  *
  *  - A car on the move is on a lane (edge, dir, lane) at s along it, or turning into the next one
  *    (s < 0: on the turn's curve through the junction). Its speed by the intelligent driver
@@ -26,7 +26,7 @@ import { windHeading } from '../sim/wind.js';
  *  - The emergency services: a fire engine or a police car from its station to where it is
  *    called (lights flashing: through red lights, a little faster), a quarter of an hour there,
  *    back to the station.
- *  - Patrols (src/city/police.js): a police car round a loop of the roads (patrolLoop: from where
+ *  - Patrols (src/world/life/police.js): a police car round a loop of the roads (patrolLoop: from where
  *    it is through a few junctions of its district and back), on until it is called; then with
  *    lights and siren to the scene (`siren`: the cars ahead of it on its lane slow, pull over to
  *    the kerb and wait for it to pass; it goes by them), and round its loop again after.
@@ -244,7 +244,7 @@ function mustStop(city, c, t, toLine) {
   const S = city.S;
   const n = laneEnd(S, c.e, c.dir);
   const N = S.nodes[n];
-  // (a stolen car fleeing the police runs the lights too: src/city/pursuit.js)
+  // (a stolen car fleeing the police runs the lights too: src/ai/commanders/pursuit.js)
   if (c.emergency || c.flee) return false;
   if (crossBusy(city, n, c.e)) return true;
   if (N.ctrl === 'signal') {
@@ -289,7 +289,7 @@ function wantAcc(city, c, t) {
   while (kq >= 0 && L[kq].aside > 0.5 && (c.siren || c.flee || L[kq].state === 'scene')) kq--;
   if (kq >= 0) {
     const q = L[kq];
-    // (a patrol car after a stolen car keeps close behind it: a gap of 1 m + 0.35 s, src/city/pursuit.js)
+    // (a patrol car after a stolen car keeps close behind it: a gap of 1 m + 0.35 s, src/ai/commanders/pursuit.js)
     const gap = q.s - c.s - (q.len + c.len) / 2;
     a = Math.min(a, idmAcc(c.v, v0, c.pursuing === q ? gap + c.v * (K.T - 0.35) + (K.s0 - 1) : gap, c.v - q.v));
   } else if (!last && E.laneLen - c.s < 70) {
@@ -298,7 +298,7 @@ function wantAcc(city, c, t) {
     const q = L2?.at(-1);
     if (q && q !== c) a = Math.min(a, idmAcc(c.v, v0, E.laneLen - c.s + turnInto(city, c, c.ri + 1).len + q.s - (q.len + c.len) / 2, c.v - q.v));
   }
-  // a police car across the road ahead (a roadblock: every lane of its side, src/city/pursuit.js)
+  // a police car across the road ahead (a roadblock: every lane of its side, src/ai/commanders/pursuit.js)
   if (city.blocks?.length) for (const q of city.blocks) if (q !== c && q.e === c.e && q.dir === c.dir && q.s > c.s) a = Math.min(a, idmAcc(c.v, v0, q.s - c.s - (q.len + c.len) / 2 - 0.5, c.v));
   // the stop line (not once it is over it)
   if (!last && c.s >= 0 && front < E.laneLen - 0.2) {
@@ -505,7 +505,7 @@ function arrived(city, c, t) {
     c.man = { path: c.dest.slot.path, s: 0 };
     c.log.push('parking');
   } else if (c.patrol) {
-    // (a patrol car at its call: there until src/city/police.js sends it on)
+    // (a patrol car at its call: there until src/world/life/police.js sends it on)
     c.state = 'scene';
     c.v = 0;
     c.aside = 1; // (at the kerb)
@@ -914,7 +914,7 @@ function followPhysics(city, c) {
   const D = P.drive;
   D.speed = Math.max(0, Math.min(S.edges[c.e].speed * (c.emergency || c.flee ? 1.3 : 1.1), c.v + a * 0.8));
   if (a < -3 && c.v < 2) D.speed = 0;
-  // (stopped where it is: a patrol car at its scene, a stolen car boxed in or spun out: src/city/pursuit.js)
+  // (stopped where it is: a patrol car at its scene, a stolen car boxed in or spun out: src/ai/commanders/pursuit.js)
   if (c.state === 'scene' || c.state === 'stop') D.speed = 0;
   if (Math.abs(c.s - (c.physPathS ?? -1e9)) > 12 || c.ri !== c.physPathRi || D.done) {
     const pts = aheadPoints(city, c, 70);

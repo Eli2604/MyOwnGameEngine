@@ -10,7 +10,7 @@ import { stepRiders, riderRecords } from './riders.js';
  * The trains running (PLAN: the Port city world's railway; no three.js): the units of the
  * timetable (src/world/services/timetable.js) on their routes (src/world/routes/railRoute.js), the signals and their
  * blocks, the level crossing, the doors, the people aboard. One service for the whole world of
- * places (like a city kept going: src/city/life.js), stepped by whichever of the line's places
+ * places (like a city kept going: src/world/life/life.js), stepped by whichever of the line's places
  * is the one running (only the place you are in is simulated: main.js activateZone).
  *
  *   railService()                     the service (made once; resetRail() for the tests)

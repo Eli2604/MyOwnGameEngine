@@ -6,11 +6,11 @@ import { STATION } from '../gen/railPlan.js';
 import { footbridgeBoxes } from '../../models/rail.js';
 import { depAt, slotAt, trainNo, DAY, routeOf, unitOn } from './timetable.js';
 import { fromBody } from '../../sim/walkBodies.js';
-import { CIVIL_KIT } from '../../city/life.js';
+import { CIVIL_KIT } from '../life/life.js';
 
 /**
  * The people who take the trains (no three.js): travellers (each departure's few, more in the
- * rush hours) and the cities' commuters (src/city/life.js: a resident whose job is in the other
+ * rush hours) and the cities' commuters (src/world/life/life.js: a resident whose job is in the other
  * city goes by train: railTrip). Each one, by the clock:
  *
  *   toPlatform  in at the station's entrance, through the hall (in the Port city over the
@@ -107,7 +107,7 @@ function riders(svc) {
 }
 
 /**
- * A trip by train (a commuter's: src/city/life.js) from city `from` to `to`, starting now at its
+ * A trip by train (a commuter's: src/world/life/life.js) from city `from` to `to`, starting now at its
  * station's entrance: { who: { name, looks, cloth }, onArrive(t) } -> the rider (rider.done: the
  * time he came out of the other station's entrance).
  */

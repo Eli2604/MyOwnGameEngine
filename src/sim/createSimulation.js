@@ -12,11 +12,11 @@ import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
 import { initFurniture } from './furniture.js';
-import { cityLife, cityInterior } from '../city/life.js';
+import { cityLife, cityInterior } from '../world/life/life.js';
 import { attachRail, LINE_PLACES } from '../world/services/trains.js';
 import { attachVoyages, sceneVoyages } from '../world/services/voyages.js';
-import { attachTerminal } from '../city/terminal.js';
-import { attachCityRig } from '../city/cityRig.js';
+import { attachTerminal } from '../world/services/terminal.js';
+import { attachCityRig } from '../world/gen/city/cityRig.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -101,7 +101,7 @@ export function createSimulation(scene, prebuilt = null) {
   for (const ht of world.heaters) {
     if (ht.start !== undefined) sim.markers.push({ p: ht.pos, label: `${ht.label ?? 'source'} (after ${ht.start} s)`, kind: 'pending', heater: ht });
   }
-  // a city's life (src/city/life.js): its residents and traffic on its layout (the scene's or its place's `city`:
+  // a city's life (src/world/life/life.js): its residents and traffic on its layout (the scene's or its place's `city`:
   // { layout, residents, cars, seed, origin? }; no origin: the layout's frame is the world's, on its ground
   // (its streets' level). A place of a world keeps it going while one is away (persist); inside one of
   // its buildings (a place of its own, zone 'city-<id>'), the people in there are the world's
@@ -128,10 +128,10 @@ export function createSimulation(scene, prebuilt = null) {
   // running in every outdoor place of it (the place's own: zone.rail; else any of the Port city's group)
   const railPlace = zone?.rail ?? (zone?.group === 'port' && zone.origin && !zone.interior ? scene.zone ?? scene.startZone : null);
   if (railPlace) attachRail(sim, railPlace, zone.origin ?? [0, 0, 0]);
-  // a container terminal at work (src/city/terminal.js): the harbour's cranes and straddle carriers
+  // a container terminal at work (src/world/services/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
   if (term) attachTerminal(sim, term);
-  // (a city's buildings on their rig: their doors on hinges, src/city/cityRig.js; none where there are none)
+  // (a city's buildings on their rig: their doors on hinges, src/world/gen/city/cityRig.js; none where there are none)
   attachCityRig(sim);
   // boats on voyages round a world of places (src/world/services/voyages.js): its service in the place that
   // runs (main.js attaches it again to each place as it is made the one that runs)

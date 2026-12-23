@@ -1,10 +1,10 @@
-import { search } from '../sim/navSearch.js';
+import { search } from '../../../sim/navSearch.js';
 import { floorPlan, deskGrid, bedRow, inner, CORE_W, LANDING } from './plan.js';
 import { local } from './layout.js';
 
 /**
  * Inside the city's buildings, as its people walk them (no three.js): each building's floor plan
- * (src/city/plan.js floorPlan, the plan its model is built from: models/cityBuilding.js) as a
+ * (src/world/gen/city/plan.js floorPlan, the plan its model is built from: models/cityBuilding.js) as a
  * graph of its rooms joined by their doors, and its stairs (a dog-leg a storey in its core: up
  * the first flight to the half landing at the back, round, up the second), in the world's frame.
  *
@@ -85,7 +85,7 @@ export function buildingIn(city, bi) {
 
 /**
  * A building of the layout with its frame: its middle (x, z), width along its front, depth and
- * rotation (as src/city/layout.js gives them); a building given only by the contract's footprint
+ * rotation (as src/world/gen/city/layout.js gives them); a building given only by the contract's footprint
  * and entrances gets them from those (its front: the side of its footprint's box its first
  * entrance is on).
  */
@@ -188,7 +188,7 @@ export function unitRooms(B, unitId) {
   return (u?.rooms ?? []).map((id) => B.rooms.get(id)).filter(Boolean);
 }
 
-/** The plan's unit for a layout's unit id: the same id (src/city/layout.js), else the same one by its floor, kind and order. */
+/** The plan's unit for a layout's unit id: the same id (src/world/gen/city/layout.js), else the same one by its floor, kind and order. */
 function planUnit(B, unitId) {
   const P = B.plan.units;
   const u = P.find((q) => q.id === unitId);

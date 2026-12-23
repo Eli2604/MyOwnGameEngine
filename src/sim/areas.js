@@ -121,7 +121,7 @@ export function shiftPoint(p, d) {
  * state as numbers) in the next area's frame. Its voxels stay behind in the area it left as they
  * are cleared there (`clear(i)` for each of its cells: the caller's world.clearVoxel); in the next
  * area it is drawn by its shaped body (render/cars.js: `carried`) and has no voxels of its own (as
- * the city's cars under the world's dynamics: city/traffic.js makePhysics). Returns the car.
+ * the city's cars under the world's dynamics: world/life/traffic.js makePhysics). Returns the car.
  * o.voxels (PLAN3 GF): its voxels go with it, as they are (burnt, holed, hot, its fuel): read from the
  * area it leaves, held aboard (c.aboard) while it straddles the border, put into the next area's grid
  * once all of it is over it (landCarried, sim/cars.js stepCars), then a body of its own there again.

@@ -1,8 +1,8 @@
 /**
  * One navigation (PLAN3 EE; audit §8): one search, one world grid with agent profiles, one way to
  * follow a path. Every piece that finds a way — a guard (ai/enemies.js), a squad (ai/squad.js), a
- * car at the wheel (ai/carDriver.js), the street people and the traffic (city/streets.js,
- * city/indoor.js), the monkeys in their trees (sim/monkeys.js), the climbing gym's people
+ * car at the wheel (ai/carDriver.js), the street people and the traffic (world/gen/city/streets.js,
+ * world/gen/city/indoor.js), the monkeys in their trees (sim/monkeys.js), the climbing gym's people
  * (sim/climbGym.js), a climber reading a face (ai/climbPlan.js), a ship's crew aloft (ai/crews/crew.js),
  * the film script's walks (by the guards' path), the dogs, horses and the groups — searches with
  * `search` here, on its own graph or on the world's grid.

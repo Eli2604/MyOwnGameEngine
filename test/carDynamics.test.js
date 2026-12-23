@@ -6,7 +6,7 @@ import { startEngine, pedals, splitShare } from '../src/sim/carPhysics.js';
 import { surfaceProps, surfaceGrip, onTyres } from '../src/sim/groundContact.js';
 import { roadIceAt } from '../src/sim/roadIce.js';
 import { driveTo } from '../src/ai/carDriver.js';
-import { roadCondition } from '../src/city/traffic.js';
+import { roadCondition } from '../src/world/life/traffic.js';
 import { MAT } from '../src/sim/materials.js';
 
 /**
@@ -14,7 +14,7 @@ import { MAT } from '../src/sim/materials.js';
  * ice making it slippery, uphill is tougher, the weather's impact on steering: high side winds"):
  * sim/groundContact.js (the surfaces, tyres), sim/roadIce.js (frost, black ice, glaze),
  * sim/carPhysics.js (split μ, the air on the body), sim/carWind.js, ai/carDriver.js roadSense,
- * city/traffic.js roadCondition.
+ * world/life/traffic.js roadCondition.
  */
 
 const DT = 1 / 30;
@@ -347,7 +347,7 @@ test('the AI slows for ice and snow (it sees them), not for black ice until it s
 test('the city traffic in snow and ice: slower, longer gaps, gentler (roadCondition)', () => {
   const mk = (weather) => {
     const sim = createSimulation({ world: { size: [30, 4, 30], h: 0.25, ground: 'concrete' }, weather: { windSpeed: 0, sunshine: 0.3, ...weather }, objects: [], noFire: true });
-    // a street of the city's graph (src/city/streets.js): one edge along x at z 15, a lane each way
+    // a street of the city's graph (src/world/gen/city/streets.js): one edge along x at z 15, a lane each way
     sim.step(0.25);
     const S = { y: 0.25, nodes: [{ x: 0, z: 15 }, { x: 30, z: 15 }], edges: [{ a: 0, b: 1, ux: 1, uz: 0, trimA: 2, trimB: 2, perDir: 1, laneW: 3.5, laneLen: 26 }] };
     return roadCondition({ sim, S }, 0);

@@ -1,7 +1,7 @@
-import { PhysicsWorld } from '../physics/world.js';
-import { Box } from '../physics/shapes.js';
-import { HingeJoint } from '../physics/joints.js';
-import { rigOf } from '../rig/rigFiles.js';
+import { PhysicsWorld } from '../../../physics/world.js';
+import { Box } from '../../../physics/shapes.js';
+import { HingeJoint } from '../../../physics/joints.js';
+import { rigOf } from '../../../rig/rigFiles.js';
 
 /**
  * A city's buildings on their rig (public/examples/rigs/city-building.rig.json): their outside is their

@@ -1,5 +1,5 @@
-import { layoutOf, layoutOpts } from '../models/cityStreets.js';
-import { PLACE } from '../models/composite.js';
+import { layoutOf, layoutOpts } from '../../../models/cityStreets.js';
+import { PLACE } from '../../../models/composite.js';
 import { rng } from './layout.js';
 
 /**
@@ -8,7 +8,7 @@ import { rng } from './layout.js';
  *
  *   cityPlace({ seed, size: [w, d], origin, entry, h }) -> { objects, layout, world, interiors }
  *
- * The generator's (an editor and script tool: src/city/cityMake.js, scripts/makeCity.mjs scene):
+ * The generator's (an editor and script tool: src/world/gen/city/cityMake.js, scripts/makeCity.mjs scene):
  * what it makes is written into the scene's file (the Port city's), which the page reads as it
  * opens; the page runs none of it (FEAT-205 (e) 8, PLAN3 HI).
  *
@@ -17,7 +17,7 @@ import { rng } from './layout.js';
  *    the park), trees along the avenues and in the park, and its buildings
  *    (models/cityBuilding.js) as shells: their outsides as they are, windows where their rooms
  *    have them, entrance doors; hollow floors inside.
- *  - layout: src/city/layout.js's (the roads, blocks, buildings, units, car parks, the entry).
+ *  - layout: src/world/gen/city/layout.js's (the roads, blocks, buildings, units, car parks, the entry).
  *  - world: the world it wants (its size, its height for its tallest building, a coarse grid).
  *  - interiors: [{ building, keys }] each building's inside as places of their own.
  *
@@ -38,7 +38,7 @@ const LABEL = { apartments: 'Apartments', offices: 'Offices', shop: 'Shop', hous
 
 export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h = 1, interiors = true, keyPrefix = 'city-', boxBeyond = Infinity, from = null, entry = null, rail = null, centre = null } = {}) {
   const [w, d] = size;
-  // (a city on the railway: its station's strip along the north edge, src/city/layout.js `rail`)
+  // (a city on the railway: its station's strip along the north edge, src/world/gen/city/layout.js `rail`)
   const streets = { seed, width: w, depth: d, ...(rail ? { rail: rail.from, station: rail.name ?? '' } : {}), ...(centre ? { centreX: centre[0], centreZ: centre[1] } : {}) };
   const layout = layoutOf(seed, w, d, layoutOpts(streets));
   // (the highway comes in at the west edge, halfway down: the layout's main avenue starts there)

@@ -4,7 +4,7 @@ import { stepMotion, drive, EMU } from '../../vehicles/rail/dynamics.js';
 /**
  * The railway's timetable (no three.js): a clock-face service both ways between the Port city
  * and Eastgate, by the world's clock (seconds since the year's first midnight, as the city's
- * life counts them: src/city/life.js).
+ * life counts them: src/world/life/life.js).
  *
  *  - departures from both termini at the same minutes: every 15 minutes from 06:00 to 22:00,
  *    every 30 in the early morning (05:00–06:00) and the late evening (22:00–01:00), none from

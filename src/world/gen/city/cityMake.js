@@ -1,11 +1,11 @@
 import { cityPlace } from './cityPlace.js';
 import { furnishData } from './furnish.js';
-import { streetsData } from '../models/cityStreets.js';
-import { cityBuildingFileId } from '../models/cityBuildingDesign.js';
-import { buildingRig } from '../models/buildingFile.js';
-import { floorBand } from '../models/cityBuilding.js';
-import { GYM_SIZE } from '../models/climbGym.js';
-import { liftPlaces } from '../models/composite.js';
+import { streetsData } from '../../../models/cityStreets.js';
+import { cityBuildingFileId } from '../../../models/cityBuildingDesign.js';
+import { buildingRig } from '../../../models/buildingFile.js';
+import { floorBand } from '../../../models/cityBuilding.js';
+import { GYM_SIZE } from '../../../models/climbGym.js';
+import { liftPlaces } from '../../../models/composite.js';
 
 /**
  * The city generator as a tool (FEAT-205 (e) 8, PLAN3 HI): what a scene's city place holds, made again from its seed
@@ -14,16 +14,16 @@ import { liftPlaces } from '../models/composite.js';
  *
  *   cityOfZone(zd, key) → { zone, interiors, layout }: the city place zd (the scene's zone `key`, with a `city` and its
  *                       cityStreets) made
- *                       again: its layout (src/city/layout.js), its streets (their `layout`: models/cityStreets.js
+ *                       again: its layout (src/world/gen/city/layout.js), its streets (their `layout`: models/cityStreets.js
  *                       streetsData), its trees, its buildings (each its file's id, `file`), their insides as places of
- *                       their own (each building's furniture where it stands, `furniture`: src/city/furnish.js
+ *                       their own (each building's furniture where it stands, `furniture`: src/world/gen/city/furnish.js
  *                       furnishData), the rest of the zone's objects (its land, the climbing gym, the signposts, the
  *                       railway) kept where they were; interiors: the insides lifted as the scene's file keeps them
  *                       ({ key: place }, each with `within` and `box`)
  *
  * The zone's city: its seed, size, station and centre its streets' params; its insides' keys its buildings' doors'
  * (`city-`, `eastgate-`); what stands on a car park (the climbing gym: models/climbGym.js GYM_SIZE) its bays left out
- * and a block its people go round (`extraBlocks`: src/city/crowd.js), as the Port city's builder did.
+ * and a block its people go round (`extraBlocks`: src/world/life/crowd.js), as the Port city's builder did.
  */
 const GENERATED = new Set(['cityStreets', 'tree', 'cityBuilding']);
 
@@ -51,7 +51,7 @@ export function cityOfZone(zd, key) {
     for (const lot of L.parking ?? []) if (lot.spaces) lot.spaces = lot.spaces.filter((s) => s.p[0] < r[0] || s.p[0] > r[2] || s.p[1] < r[1] || s.p[1] > r[3]);
     (L.extraBlocks ??= []).push([r[0] + 1.5, r[1] + 1.5, r[2] - 1.5, r[3] - 1.5]);
   }
-  // each building its file; its plan read from there by its people (src/city/indoor.js)
+  // each building its file; its plan read from there by its people (src/world/gen/city/indoor.js)
   for (const b of L.buildings) b.file = cityBuildingFileId({ kind: b.kind, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, mixed: b.mixed, seed: b.seed % 999999 || 1 });
   const objects = built.objects;
   for (const o of objects) {

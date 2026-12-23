@@ -1,12 +1,12 @@
-import { LIVE } from '../render/quality.js';
+import { LIVE } from '../../render/quality.js';
 import { CIVIL_KIT } from './life.js';
-import { footOf, pedRoute } from './streets.js';
-import { avoidOthers, resolveBodies } from '../sim/bodies.js';
-import { idCounter } from '../sim/ids.js';
+import { footOf, pedRoute } from '../gen/city/streets.js';
+import { avoidOthers, resolveBodies } from '../../sim/bodies.js';
+import { idCounter } from '../../sim/ids.js';
 
 /**
  * The city's people who are not its residents (no home, no day's plan): the police officers out
- * of their cars (src/city/police.js), a riot's crowd and the riot police (src/city/riot.js), a
+ * of their cars (src/world/life/police.js), a riot's crowd and the riot police (src/world/life/riot.js), a
  * shopkeeper at his door. Each an agent:
  *
  *   { id, role, name, unit, p: [x, y, z], yaw, anim, goal: [x, z] | null, speed, cloth, outfit,
@@ -14,11 +14,11 @@ import { idCounter } from '../sim/ids.js';
  *
  * They go to their goals on the streets' level at their speed, by the city's clock: straight when
  * nothing is in the way, else round it: a building (its footprint, a little wider) between them
- * and the goal sends them along the pavements (src/city/streets.js pedRoute, over the crossings),
+ * and the goal sends them along the pavements (src/world/gen/city/streets.js pedRoute, over the crossings),
  * the corners cut where the way is clear (`pathFor`: a grid of the city's footprints, a metre a
  * cell, checked along the line; planned again when the goal moves more than 2 m). The nearest to the player (within
  * CROWD.nearR, at most CROWD.maxNear) are also people of the world (world.enemies records, as
- * the near residents are: src/city/life.js lod), drawn by render/enemies.js in their outfits,
+ * the near residents are: src/world/life/life.js lod), drawn by render/enemies.js in their outfits,
  * hurt and knocked down like anyone, and talked to (story/dialogue.js: their name and unit);
  * the rest are drawn as instances (render/cityLife.js). Cheap: a few multiplications each a step.
  */

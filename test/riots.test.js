@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife, stepCity, setCityTime, weekday, posNow } from '../src/city/life.js';
-import { cityLayout } from '../src/city/layout.js';
-import { startRiot, riotReport, RIOT, SHUTTER, shutterDown } from '../src/city/riot.js';
+import { cityLife, stepCity, setCityTime, weekday, posNow } from '../src/world/life/life.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
+import { startRiot, riotReport, RIOT, SHUTTER, shutterDown } from '../src/world/life/riot.js';
 import { riotStory } from '../src/story/examples.js';
 import { StoryRunner } from '../src/story/runner.js';
 import { nodeOf } from '../src/story/story.js';
 import { stepCars } from '../src/sim/cars.js';
 
 /**
- * Riots (src/city/riot.js) in the Port city's city (cityLayout seed 7, 300 × 300 m): a crowd
+ * Riots (src/world/life/riot.js) in the Port city's city (cityLayout seed 7, 300 × 300 m): a crowd
  * gathers on the avenue, the riot police form a line, gas it and make arrests, and it breaks up;
  * the story "Riots in the streets" (src/story/examples.js) played on it; the cost of a step.
  */
@@ -210,7 +210,7 @@ test('the shops near a riot let their shutters down; one forced up when it is sm
 });
 
 test('riot gear for you: a shield and a helmet from a riot van; the rioters throw at you; the shield takes what comes from the front, the helmet a stone to the head', { timeout: 300000 }, async () => {
-  const { riotKitNear, riotGearHit } = await import('../src/city/riot.js');
+  const { riotKitNear, riotGearHit } = await import('../src/world/life/riot.js');
   const { sim, city } = town({ player: [150, 0, 150] });
   const riot = startRiot(sim, { at: [150, 0, 150], size: 60 });
   // the vans there: the kit at the back of one

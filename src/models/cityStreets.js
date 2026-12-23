@@ -1,8 +1,8 @@
-import { cityLayout, ROADS } from '../city/layout.js';
+import { cityLayout, ROADS } from '../world/gen/city/layout.js';
 
 /**
- * The streets of a city (src/city/cityPlace.js lays one in its place): from its layout
- * (src/city/layout.js, by its seed and size) the city's level: one layer of voxels over the whole
+ * The streets of a city (src/world/gen/city/cityPlace.js lays one in its place): from its layout
+ * (src/world/gen/city/layout.js, by its seed and size) the city's level: one layer of voxels over the whole
  * place on the world's ground (objects cannot change the ground layer itself), lawn in the blocks,
  * and in it, at that one level (a car never meets a step: kerbs are a surface, not a step), the
  * road surfaces of its avenues and streets, their pavements, the lane markings and the zebra
@@ -15,11 +15,11 @@ import { cityLayout, ROADS } from '../city/layout.js';
  *
  * Its layout is its scene's (`layout`: what of the city's layout it draws, streetsData; scripts/makeCity.mjs writes it
  * with the city): nothing is generated as the scene opens. One placed in the editor with none is laid out from its seed
- * (the generator, src/city/layout.js).
+ * (the generator, src/world/gen/city/layout.js).
  */
 const memo = new Map();
 export function layoutOf(seed, w, d, o = {}) {
-  // (o: a city on the railway, its station: { rail: { from, name }, centre: [x, z] }: src/city/layout.js)
+  // (o: a city on the railway, its station: { rail: { from, name }, centre: [x, z] }: src/world/gen/city/layout.js)
   const k = `${seed}:${w}:${d}:${o.rail ? `${o.rail.from}/${o.rail.name ?? ''}` : ''}:${o.centre ?? ''}`;
   if (!memo.has(k)) {
     if (memo.size > 8) memo.clear();

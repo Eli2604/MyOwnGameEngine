@@ -1,11 +1,11 @@
 /**
  * The route network (models/routeNet.js): the routes of a terrain (models/terrainLayer.js) and
- * of a city's roads (city/layout.js) turned into one graph of waypoints and edges, used by:
+ * of a city's roads (world/gen/city/layout.js) turned into one graph of waypoints and edges, used by:
  *
  *  - the AI's drivers (ai/carDriver.js: planRouteNet) to route along the waypoints;
  *  - the Terrain editor's Route and Railway tools (their waypoint features: lanes, height,
  *    station, roundabout, crossing, streetlight, waypoints, showcase object);
- *  - the city (city/life.js: routeNetFromCityLayout; city/traffic.js routes over it);
+ *  - the city (world/life/life.js: routeNetFromCityLayout; world/life/traffic.js routes over it);
  *  - the HUD's mini map (ui/routeMinimap.js: minimapModel draws it).
  *
  * Pure (no three.js, no DOM).
@@ -318,7 +318,7 @@ export function planRouteNet(net, from, to, o = {}) {
 }
 
 /**
- * A city layout's roads (city/layout.js: nodes and edges) as a route network, for routing and
+ * A city layout's roads (world/gen/city/layout.js: nodes and edges) as a route network, for routing and
  * the mini map. o: { origin: [x, y, z] (the place's origin added to the layout's coordinates) }.
  */
 export function routeNetFromCityLayout(layout, o = {}) {

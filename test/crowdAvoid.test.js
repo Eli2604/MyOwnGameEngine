@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife } from '../src/city/life.js';
-import { cityLayout } from '../src/city/layout.js';
-import { addCar } from '../src/city/traffic.js';
-import { addAgent, moveAgent, avoidCrowd, AVOID } from '../src/city/crowd.js';
+import { cityLife } from '../src/world/life/life.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
+import { addCar } from '../src/world/life/traffic.js';
+import { addAgent, moveAgent, avoidCrowd, AVOID } from '../src/world/life/crowd.js';
 
 /**
  * The city's people on foot round each other and round the cars standing still (PLAN3 AJ,
- * src/city/crowd.js: steering in moveAgent, the overlaps undone in avoidCrowd).
+ * src/world/life/crowd.js: steering in moveAgent, the overlaps undone in avoidCrowd).
  */
 const sim = { world: { enemies: [], cars: [], events: [], noises: [], doors: [], time: 0 }, weather: { time: 11, day: 100, year: 2026, clock: 'fixed' }, ai: null };
 const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: 0, cars: 0, seed: 7, buses: false });

@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The city's buildings (the Port city's file): a building's outside is its 📦 object file's mesh, its shell collides through the voxel grid, and each of its doors is a leaf on a hinge that the physics engine drives (physics/joints.js HingeJoint; src/city/cityRig.js). The object named is the example the rig is written against; every city building is played by this rig (the driver reads it by name: rigOf('city-building', 'cityBuilding')).",
+  "note": "The city's buildings (the Port city's file): a building's outside is its 📦 object file's mesh, its shell collides through the voxel grid, and each of its doors is a leaf on a hinge that the physics engine drives (physics/joints.js HingeJoint; src/world/gen/city/cityRig.js). The object named is the example the rig is written against; every city building is played by this rig (the driver reads it by name: rigOf('city-building', 'cityBuilding')).",
   "defaults": {
     "open": -1.62,
     "speed": 2.4,
@@ -14,7 +14,7 @@
       "id": "cityBuilding",
       "label": "City building (its doors on their hinges)",
       "object": "buildings/city-house",
-      "driver": "city/cityRig.js",
+      "driver": "world/gen/city/cityRig.js",
       "physics": {
         "shell": "voxels",
         "door": { "mass": 32, "material": "wood", "damping": 0.6, "side": -1 }

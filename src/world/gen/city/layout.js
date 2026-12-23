@@ -1,7 +1,7 @@
 import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR, GENERATOR_RUNS } from './plan.js';
-import { STATION, stationPlan } from '../world/gen/railPlan.js';
-import { mulberry32 } from '../sim/rng.js';
-import RULES from '../data/cityRules.json' with { type: 'json' };
+import { STATION, stationPlan } from '../railPlan.js';
+import { mulberry32 } from '../../../sim/rng.js';
+import RULES from '../../../data/cityRules.json' with { type: 'json' };
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -38,7 +38,7 @@ import RULES from '../data/cityRules.json' with { type: 'json' };
  * among them a school, a hospital, a police and a fire station, car parks and a park.
  *
  * A building's units (flats, offices, shops, wards, classrooms) are counted from its floor plan
- * (src/city/plan.js), the plan its model is built from (models/cityBuilding.js).
+ * (src/world/gen/city/plan.js), the plan its model is built from (models/cityBuilding.js).
  *
  * Its rules are data: src/data/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
  * the kinds by district, the buildings' widths, depths and storeys). It is the generator: scripts/makeCity.mjs runs

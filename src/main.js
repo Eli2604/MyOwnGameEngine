@@ -77,8 +77,8 @@ import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
 import { AIR_BACKEND_MODES } from './sim/solverBackend.js';
 import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
-import { interiorsNear } from './city/cityPlace.js';
-import { startRiot } from './city/riot.js';
+import { interiorsNear } from './world/gen/city/cityPlace.js';
+import { startRiot } from './world/life/riot.js';
 import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { anatReady } from './operator/clothFigure.js';
@@ -111,7 +111,7 @@ installCrewClips();
 seedSim((Math.random() * 2 ** 32) >>> 0); // (the simulation's own stream: render and audio keep the browser's Math.random, sim/rng.js)
 // the loading screen (ui/loading.js): over the page from the start (index.html) till the first scene is built and its materials baked
 const loading = new LoadingScreen();
-/** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
+/** A riot to start once the city is loaded (src/world/life/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
 const shipCam = { on: false }; // ("follow the battle": src/render/followShips.js)
 
@@ -765,7 +765,7 @@ function updateProxies(now = false, light = false) {
   }
   view.proxies.update(list);
   if (light) return;
-  // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/city/cityPlace.js)
+  // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/world/gen/city/cityPlace.js)
   for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) wantPlace(name, 1000 - d);
 }
 
@@ -2373,7 +2373,7 @@ if (qs.get('blast') && !(Number(qs.get('advance')) > 0)) {
   if ([bx, by, bz].every(Number.isFinite)) setTimeout(() => import('./sim/explosions.js').then(({ explode }) => explode(sim, [bx, by, bz], Number.isFinite(be) ? be : 6e5)), 1000);
 }
 // ...&erupt=1: the volcano erupts straight away (without waiting for the dragon to pass)
-// ...&riot=60: a riot of that many breaks out in the city (src/city/riot.js), near you (or the camera)
+// ...&riot=60: a riot of that many breaks out in the city (src/world/life/riot.js), near you (or the camera)
 if (Number(qs.get('riot')) > 0) pendingRiot = { size: Number(qs.get('riot')) };
 if (qs.get('erupt')) import('./sim/volcano.js').then(({ erupt }) => sim.world.volcanoes.forEach((v) => erupt(sim, v)));
 if (qs.get('shot')) {

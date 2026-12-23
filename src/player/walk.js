@@ -53,7 +53,7 @@ import { waterStirAt } from '../sim/stirrers.js';
 import { startPlunge, stepPlunge, breathOut } from '../sim/waterBody.js';
 import { burble } from '../audio/burble.js';
 import { shoot, WEAPONS, wound } from '../sim/wounds.js';
-import { riotKitNear, riotGearHit } from '../city/riot.js';
+import { riotKitNear, riotGearHit } from '../world/life/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/parkour.js';
 import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
@@ -584,7 +584,7 @@ export class Walkthrough {
       this.yaw = Math.atan2(-seat.facing[0], -seat.facing[2]);
       return this.say('You take your pack off and sit down (E: get up)', 3);
     }
-    // riot gear (a shield, a helmet) from a riot police van, or the police station's door (src/city/riot.js); E again there: back
+    // riot gear (a shield, a helmet) from a riot police van, or the police station's door (src/world/life/riot.js); E again there: back
     const kit = riotKitNear(sim, [this.pos.x, this.pos.y, this.pos.z]);
     if (kit) {
       this.riotGear = this.riotGear ? null : { shield: true, helmet: true };
@@ -1693,7 +1693,7 @@ export class Walkthrough {
   }
 
   /**
-   * Your riot gear in view (src/city/riot.js riotKitNear): the shield's clear polycarbonate on your
+   * Your riot gear in view (src/world/life/riot.js riotKitNear): the shield's clear polycarbonate on your
    * left arm, low before you (its POLICE band), knocked back when something hits it; the helmet's
    * rim at the top of your view and its visor's faint tint. From behind your shoulder (H): the
    * figure in the riot police's outfit (operator/rig.js riotPolice: helmet, visor, armour, shield).
@@ -1995,7 +1995,7 @@ export class Walkthrough {
   takeHits(w, flying = false) {
     for (const hit of w.playerHits?.splice(0) ?? []) {
       if (this.downed) continue;
-      // riot gear (src/city/riot.js riotGearHit): the shield before you takes what comes from the front, the helmet a blow to the head
+      // riot gear (src/world/life/riot.js riotGearHit): the shield before you takes what comes from the front, the helmet a blow to the head
       const G = riotGearHit(this.riotGear, hit, { p: [this.pos.x, this.pos.y, this.pos.z], dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)] });
       if (G.on === 'shield') {
         this.shieldHitT = 0.25;
@@ -3599,7 +3599,7 @@ export class Walkthrough {
       submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles, bubbleSrc: this,
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)
       swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying,
-      // (your riot gear, where you face: the rioters see whose side you are on: src/city/riot.js)
+      // (your riot gear, where you face: the rioters see whose side you are on: src/world/life/riot.js)
       riotGear: this.riotGear ?? null, dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)],
       // (how you face and go, what is in your hands: a curtain ahead of you at a walk is drawn aside by your hand, sim/clothCut.js)
       faceYaw: Math.atan2(-Math.sin(this.yaw), -Math.cos(this.yaw)), ccHeld: this.ccHeld ?? null,
@@ -3753,7 +3753,7 @@ export class Walkthrough {
       fireVersion: sim.fireAudio?.version,
       wind: { speed: sim.weather?.windSpeed ?? 0 },
       rain: sim.weather?.rain ?? 0,
-      // the alarms sounding (sim/alarms.js), and the sirens of the city's police cars and fire engines on a call (src/city/police.js)
+      // the alarms sounding (sim/alarms.js), and the sirens of the city's police cars and fire engines on a call (src/world/life/police.js)
       alarms: [...(w.alarms ?? []).filter((A) => A.active), ...(w.city && !w.city.view ? w.city.cars.filter((c) => c.siren || (c.emergency && c.state === 'drive' && c.kind === 'fire')).map((c) => ({ p: [c.x, w.city.S.y + 1.5, c.z], active: true, sound: 'siren' })) : [])],
       // the trees round you rustling, the leaves skittering (sim/foliage.js; a few times a second)
       rustle: (this.rustleT = (this.rustleT ?? 0) + 1) % 10 === 0 || !this.rustleV ? (this.rustleV = rustleOf(w, head, sim.weather)) : this.rustleV,

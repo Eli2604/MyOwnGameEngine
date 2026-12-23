@@ -83,7 +83,7 @@ import { stepGeothermal } from './geothermal.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
-import { stepCity } from '../city/life.js';
+import { stepCity } from '../world/life/life.js';
 import { stepRail } from '../world/services/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
@@ -149,8 +149,8 @@ import { stepGroundCover } from './groundCover.js';
 import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
-import { stepTerminal } from '../city/terminal.js';
-import { stepCityRig } from '../city/cityRig.js';
+import { stepTerminal } from '../world/services/terminal.js';
+import { stepCityRig } from '../world/gen/city/cityRig.js';
 import { simRandom } from './rng.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -631,9 +631,9 @@ export class Simulation {
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/services/trains.js)
-    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/city/terminal.js)
-    if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/city/cityRig.js)
-    if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
+    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/services/terminal.js)
+    if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
+    if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)

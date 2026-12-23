@@ -1,14 +1,14 @@
-import { rng } from './layout.js';
-import { buildingIn, entranceFor } from './indoor.js';
-import { nearestEdge } from './streets.js';
+import { rng } from '../gen/city/layout.js';
+import { buildingIn, entranceFor } from '../gen/city/indoor.js';
+import { nearestEdge } from '../gen/city/streets.js';
 import { sendCar, lanePointNear } from './traffic.js';
 import { alarm, posNow, clockText } from './life.js';
 import { policeCall, launchUnit, toStation } from './police.js';
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, agentPos, cityFrame } from './crowd.js';
-import { throwCanister } from '../sim/gas.js';
-import { impact } from '../sim/impact.js';
-import { MAT } from '../sim/materials.js';
-import { cursor } from '../sim/events.js';
+import { throwCanister } from '../../sim/gas.js';
+import { impact } from '../../sim/impact.js';
+import { MAT } from '../../sim/materials.js';
+import { cursor } from '../../sim/events.js';
 
 /**
  * Riots (no three.js): a crowd that gathers on an avenue, marches and chants, smashes, burns and
@@ -17,11 +17,11 @@ import { cursor } from '../sim/events.js';
  *
  *   startRiot(sim, { at, size })   at: a point (the city's frame; none: by the player, else the
  *                                  city's middle), size: how many in the crowd. Returns the riot.
- *   stepRiots(city, sim, dtc, dt)  (src/city/life.js advanceCity, each step)
+ *   stepRiots(city, sim, dtc, dt)  (src/world/life/life.js advanceCity, each step)
  *
  * The crowd is a group, cheap at any size: its centre on the avenue's line (an axis along it, its
  * straight run through the junctions), each rioter a slot in the crowd round it (along, across:
- * in the road and on its pavements) that he walks to; the nearest to the player (src/city/crowd.js)
+ * in the road and on its pavements) that he walks to; the nearest to the player (src/world/life/crowd.js)
  * are people of the world (their own outfit: a hood, a scarf over the face), the rest instances
  * (render/cityLife.js). Its phases:
  *  - gathering: they come in along the avenue from both ways to the crowd ('riotStarted' at once);

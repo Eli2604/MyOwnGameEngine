@@ -44,9 +44,10 @@ const RULES = {
   // the engine reads content (public/) through files/ only: no engine module imports a scene, rig or library file
   'only files/ imports public/': (f, to) =>
     !within(f, ['files']) && to.startsWith('public/'),
-  // the vehicles, the world's services and routes, the player: engine code, no scene builder's exports (models/)
-  'vehicles/, world/, player/, weapons/ import nothing from models/': (f, to) =>
-    within(f, ['vehicles', 'world', 'player', 'weapons']) && within(to, ['models']),
+  // the vehicles, the world's services, routes and life, the player: engine code, no scene builder's exports (models/);
+  // the world's generators (world/gen/) build scene models: theirs to use
+  'vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/': (f, to) =>
+    within(f, ['vehicles', 'world', 'player', 'weapons']) && !within(f, ['world/gen']) && within(to, ['models']),
 };
 
 // The violations known on 2026-12-23 and the place folders not yet moved: test/fixtures/srcLayout.exceptions.json.
