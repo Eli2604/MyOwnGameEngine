@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, newArea } from '../src/models/terrain.js';
+import { terrainField, newArea, areaSwarms } from '../src/models/terrain.js';
+import { packThreats, threatPush, ThreatMemory, swarmThreatSources, SWARM_THREATS, THREAT_FADE, THREAT_GRACE } from '../src/sim/swarmThreats.js';
 import { layerFor, encodeLayer, decodeLayer, applyStroke, layerEmpty } from '../src/models/terrainLayer.js';
 import { swarmLayout, swarmChunks, stepSwarmChunks, swarmShare, swarmsToWorld, normalizeSwarm, SWARM_SPECIES, SWARM_KEEP, SWARM_CAP } from '../src/models/swarmPaint.js';
 import { groundSampler, waterSampler, TOOLS } from '../src/editor/terrainMode.js';
@@ -198,6 +199,10 @@ test('the renderer: one draw a species, filled only when a chunk comes or goes; 
   assert.match(sh.vertexShader, /#define SW_FISH/);
   assert.match(sh.vertexShader, /vec3 transformed = swPos;/);
   assert.ok(sh.uniforms.uTime && sh.uniforms.uEye);
+  // (and scattered from the threats: their uniform array, shared by every species, WP-J)
+  assert.match(sh.vertexShader, new RegExp(`uniform vec4 uThreat\\[${SWARM_THREATS}\\]`));
+  assert.match(sh.vertexShader, /swC \+= swPush;/);
+  assert.equal(sh.uniforms.uThreat.value, R.threats);
   // standing still: no refill; a small move: none either
   const refills = R.stats.refills;
   R.update(w, 0.2, [0, 10, -10], null);
@@ -244,4 +249,71 @@ test('WP-E: the swarm shapes are their figure file (creatures/animals/swarms), r
   const P = R.pool('moth');
   assert.equal(P.geo.getAttribute('position').array, F.geometries.moth.attributes.position.array);
   R.dispose();
+});
+
+/* ---- WP-J (FEAT-207): the swarms scatter from threats (one input for every species), and areas' Wildlife ---- */
+
+test('the threats\' uniform: the nearest the eye packed first, zeros after; a threat fades after it is gone', () => {
+  const eye = [0, 0, 0];
+  const list = Array.from({ length: 12 }, (_, k) => ({ p: [k * 10, 0, 0], r: 2 }));
+  const P = packThreats(list, eye);
+  assert.equal(P.length, SWARM_THREATS * 4);
+  assert.deepEqual([...P.subarray(0, 4)], [0, 0, 0, 2]);
+  assert.deepEqual([...P.subarray(4, 8)], [10, 0, 0, 2]);
+  assert.equal(P[(SWARM_THREATS - 1) * 4], (SWARM_THREATS - 1) * 10, 'the eighth nearest last');
+  const Q = packThreats([{ p: [5, 0, 0], r: 1 }, { p: [1, 0, 0], r: 0 }, { p: [NaN, 0, 0], r: 3 }], eye);
+  assert.deepEqual([...Q.subarray(0, 8)], [5, 0, 0, 1, 0, 0, 0, 0], 'no reach or no place: left out');
+  // the memory: full while seen, then fading to nothing over THREAT_FADE
+  const T = new ThreatMemory();
+  T.update([{ key: 'a', p: [3, 0, 0], r: 4 }], 0, eye);
+  assert.equal(T.update([], THREAT_GRACE, eye)[3], 4, 'full just after');
+  const half = T.update([], THREAT_GRACE + THREAT_FADE / 2, eye)[3];
+  assert.ok(Math.abs(half - 2) < 1e-6, `half way: ${half}`);
+  assert.equal(T.update([], THREAT_GRACE + THREAT_FADE + 0.01, eye)[3], 0, 'gone');
+  assert.equal(T.list.size, 0);
+});
+
+test('the push (the shader\'s, in JS): out of a threat\'s sphere, none past its reach, fish mostly sideways', () => {
+  const P = packThreats([{ p: [0, 0, 0], r: 4 }], [0, 0, 0]);
+  const near = threatPush(P, [1, 0, 0]);
+  assert.ok(near[0] > 0.5 && Math.abs(near[2]) < 1e-9, `away: ${near}`);
+  assert.deepEqual(threatPush(P, [5, 0, 0]), [0, 0, 0]);
+  const up = threatPush(P, [0, 1, 1]);
+  const upI = threatPush(P, [0, 1, 1], false);
+  assert.ok(up[1] < upI[1] * 0.5, 'a fish pushed up less than an insect');
+  // (the shader carries the same: its uniform array and the push)
+  const R = new SwarmRenderer(new THREE.Group());
+  assert.equal(R.threats.length, SWARM_THREATS * 4);
+  R.update({ swarms: [] }, 0, [0, 0, 0], null, P);
+  R.dispose();
+});
+
+test('the threats\' sources: you, the people on foot, the eye, a splash; insects and fish alike', () => {
+  const p = coast();
+  const sim = createSimulation({ world: { size: [60, 14, 60], h: 0.5, ground: 'none' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'terrain', params: p, x: 30, z: 30 }] });
+  const w = sim.world;
+  w.time = 5;
+  (w.noises ??= []).push({ p: [30, 7, 40], dB: 100, time: 4.5, kind: 'splash' }, { p: [10, 7, 10], dB: 50, time: 4.9, kind: 'step' });
+  const S = swarmThreatSources(sim, [30, 9, 30]);
+  assert.ok(S.some((s) => s.kind === 'eye' && s.r > 0));
+  const sp = S.find((s) => s.kind === 'noise');
+  assert.ok(sp && sp.r >= 6, 'a loud splash');
+  assert.equal(S.filter((s) => s.kind === 'noise').length, 1, 'a quiet step is not one');
+  const P = new ThreatMemory().update(S, 5, [30, 9, 30]);
+  assert.ok(P[3] > 0 && P[7] > 0);
+});
+
+test('an area\'s Wildlife names its swarms: fish where there is water, insects anywhere; other names left', () => {
+  const p = coast({ areas: [...coast().areas, newArea({ name: 'Bay', shape: 'rectangle', x: 0, z: 6, width: 30, depth: 12, height: 0, slope: 2, surface: 'keep', wildlife: 'sardine, chromis, butterflies, deer', wildlifeDensity: 300 })] });
+  const R = areaSwarms(p);
+  assert.equal(R.length, 2);
+  const fish = R.find((r) => r.kind === 'fish');
+  assert.deepEqual(Object.keys(fish.mix).sort(), ['chromis', 'sardine']);
+  assert.deepEqual(Object.keys(R.find((r) => r.kind === 'insects').mix), ['butterfly']);
+  assert.equal(areaSwarms(coast()).length, 0, 'no Wildlife: none');
+  const out = MODELS.terrain.build(p, { h: H });
+  const L = out.swarms.find((s) => s.id === fish.id);
+  assert.ok(L?.count > 0, 'laid out');
+  const [g, wt] = samplers(p);
+  for (const A of Object.values(L.species)) for (let o = 0; o < A.length; o += 12) assert.ok(wt(A[o], A[o + 2]) > g(A[o], A[o + 2]), 'in the water');
 });
