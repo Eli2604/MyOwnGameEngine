@@ -84,6 +84,29 @@ export function makeOperatorMaterial() {
   m.userData.uCover2 = U.cov2;
   // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
   m.userData.standIn = makeOperatorLite(U);
+  m.userData.U = U;
+  return m;
+}
+
+/**
+ * A sibling of a figure's material for his ICT head (operator/ictHead.js, AAA-1 A5): the same program (the same patch and
+ * key: nothing more to compile) and his uniforms (his skin, hair, clothes, gaze, life, hit flash), but its own pose at rest
+ * (uFA, uFB, uFT, uFR all 0: the ICT shapes move that face, not the sculpt's fields), its own teeth close-up off (uTE, uTP
+ * 0: his ICT teeth are drawn as the painted strip's, by its slots) and its own copy of his face's sliders (uFX: the ones
+ * the identity carries zeroed by ictHead.js).
+ */
+export function makeOperatorHeadMaterial(base) {
+  const B = base.userData.U;
+  const U = { ...B };
+  for (const k of ['uFA', 'uFB', 'uFT', 'uFR']) U[k] = { value: [0, 0, 0, 0] };
+  for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
+  U.uFX = { value: new Float32Array(FX_N * 4) };
+  // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
+  const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
+  m.customProgramCacheKey = () => 'operator-v21';
+  Object.assign(m.userData, base.userData, { U, uFX: U.uFX, head: true });
+  m.userData.standIn = makeOperatorLite(U);
   return m;
 }
 

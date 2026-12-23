@@ -23,7 +23,9 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
-  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
+    &head=ict   the ICT-FaceKit head of real proportions at the close rung (AAA-1 A5, operator/ictHead.js; bald unless hair= is
+              given); none: the sculpted head. faceLab.head('ict' | null) switches it live
+  window.faceLab: { ready, fig, figs, head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), tongueSet(id), tongueMotion(name, loop), quality(name), cost() }
   (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
 -->
@@ -74,7 +76,7 @@ for (let i = 0; i < n; i++) {
   if (who !== 'soldier') {
     stripKit(fig, A);
     fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? (qs.get('head') === 'ict' ? 'none' : 'short'), hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
   }
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
@@ -82,6 +84,9 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
+/** The head on every face: 'ict' the ICT-FaceKit head at the close rung, null the sculpted head (AAA-1 A5). */
+lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
+if (qs.get('head')) await lab.head(qs.get('head'));
 const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);
@@ -190,7 +195,7 @@ function tick() {
   frame();
   renderer.render(scene, camera);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

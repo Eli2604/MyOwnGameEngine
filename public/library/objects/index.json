@@ -7954,6 +7954,17 @@
    ]
   },
   {
+   "id": "anatomy/heads/ict-face",
+   "name": "Head: ICT-FaceKit (real proportions; 55 expression shapes, 32 identity modes)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": [
+    "head.json",
+    "head.bin",
+    "LICENSE.txt"
+   ]
+  },
+  {
    "id": "anatomy/teeth/ape",
    "name": "Teeth: ape (a great ape's or a monkey's; its canines by its figure)",
    "rev": 0,
