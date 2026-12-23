@@ -16,7 +16,7 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   const T = new TopBar();
   doc.body.append(T.el);
   assert.equal(T.mods.objects.name.textContent, '📦 Objects:');
-  assert.deepEqual(T.top.querySelectorAll('.module').map((m) => m.dataset.module), ['scene', 'rig', 'groups', 'objects', 'story']);
+  assert.deepEqual(T.top.querySelectorAll('.module').map((m) => m.dataset.module), ['scene', 'rig', 'groups', 'objects', 'vehicles', 'story']); // (🚗 Vehicles: the HUD editor, 2026-12-22)
   const S = new ModelStore();
   const E = await saveDesign(S, startMesh('box'), { name: 'Block' });
   const box = doc.createElement('div');

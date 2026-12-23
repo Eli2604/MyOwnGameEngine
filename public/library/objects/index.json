@@ -4923,6 +4923,13 @@
    ]
   },
   {
+   "id": "ships/parts/frigate-cabin-light",
+   "name": "Frigate cabin light",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "buildings/furnished-house",
    "name": "Furnished house",
    "rev": 15,

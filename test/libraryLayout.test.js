@@ -31,7 +31,9 @@ test('the library in folders: each object at its path, its entry’s id that pat
   const tops = new Set(Object.keys(L.folders).map((f) => f.split('/')[0]));
   for (const id of F) {
     const parts = id.split('/');
-    assert.ok(parts.length >= 2 && parts.length <= 3, `${id}: a folder, two deep at most`);
+    // (two deep at most; the pieces a folder's objects are laid from one deeper, in its parts/: buildings/city/parts,
+    // props/village/parts, buildings/parts/village, the makers' (PLAN3 HI, HN))
+    assert.ok(parts.length >= 2 && (parts.length <= 3 || (parts.length === 4 && parts.slice(1, 3).includes('parts'))), `${id}: a folder, two deep at most (its pieces in a parts/)`);
     assert.ok(tops.has(parts[0]), `${id}: under a folder of the layout`);
     assert.ok(L.folders[parts.slice(0, -1).join('/')], `${id}: its folder named in the layout`);
     assert.ok(!/^(example|scan)-/.test(parts.at(-1)), `${id}: a plain name`);
@@ -53,7 +55,9 @@ test('the library in folders: each object at its path, its entry’s id that pat
     assert.ok(!existsSync(new URL(`${old}/`, OBJ)) && !existsSync(new URL(`${id}/`, OBJ)), `${old} → ${id}`);
     assert.ok(L.folders[id.split('/').slice(0, -1).join('/')], `${old} → ${id}: a folder the layout names`);
   }
-  const plain = Object.values(L.objects).filter((id) => !id.includes('#')); // (a look: named by its flat and its HC id)
+  // (a look: named by its flat and its HC id; a duplicate folded into another object (GW: machines/harbour/dock-sheers
+  // into buildings/docks/sheers) names it by its own path id as well as the flat one)
+  const plain = Object.entries(L.objects).filter(([old, id]) => !id.includes('#') && !old.includes('/')).map(([, id]) => id);
   assert.equal(new Set(plain).size, plain.length);
   assert.ok(!existsSync(new URL('public/examples/objects/', ROOT)), 'the copies of the library in public/examples/objects/ are gone');
 });

@@ -1,4 +1,4 @@
-import { lanePos, laneEnd, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
+import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
 import { newCar, boardCar, leaveCar } from '../sim/cars.js';
 import { driveTo } from '../ai/carDriver.js';
 import { routePathEdges } from '../models/routeNet.js';

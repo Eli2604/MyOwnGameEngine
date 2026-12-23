@@ -56,7 +56,8 @@ a look's files) or variants (a dog's breed, the cat's species cat/tiger/leopard/
 
 The project's library is `public/library/objects/<category>/[<subcategory>/]<name>/` (`entry.json`, its main
 `.glb`, its levels), each object's id its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`,
-`creatures/animals/dog-shepherd`), two deep at most. The categories: vehicles (road, military, air, rail,
+`creatures/animals/dog-shepherd`), two deep at most (the pieces a folder's objects are laid from one deeper, in a
+`parts/`: `buildings/city/parts`, `props/village/parts`). The categories: vehicles (road, military, air, rail,
 two-wheel, siege), ships (ships, boats, parts), creatures (animals, birds, sea, insects, fantasy, humans),
 buildings (and parts: doors, gates, walls), furniture, props (lights, signs, containers, village, city, range,
 pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit (weapons, shields, armour,

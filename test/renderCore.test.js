@@ -303,10 +303,10 @@ test('the light rig is sized by the quality tier: made once, as many as the tier
   }
 });
 
-test('no dynamic light is a three.js light outside the rig (render/, walk/, intro/): each is a stand-in the rig lights', async () => {
+test('no dynamic light is a three.js light outside the rig (render/, walk/, cinema/: the films’ director, where src/intro went in HE): each is a stand-in the rig lights', async () => {
   const { readdirSync } = await import('node:fs');
   const bad = [];
-  for (const dir of ['render', 'walk', 'intro']) {
+  for (const dir of ['render', 'walk', 'cinema']) {
     for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url))) {
       if (!f.endsWith('.js') || f === 'lightRig.js') continue;
       const code = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8');

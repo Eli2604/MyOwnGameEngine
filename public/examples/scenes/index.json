@@ -513,7 +513,7 @@
    },
    "summary": "A farm meadow on a hot summer afternoon (sim/insects.js; PLAN3 FC). Bees fly out of three straw skeps on a bench to the flower meadow in front of them, feed on a flower for a few seconds, go from…",
    "showcase": "beeMeadow",
-   "bytes": 5244
+   "bytes": 5196
   },
   {
    "id": "aviary",
@@ -529,7 +529,7 @@
    },
    "summary": "A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its…",
    "showcase": "aviary",
-   "bytes": 7025
+   "bytes": 6993
   },
   {
    "id": "oldWood",
@@ -577,7 +577,7 @@
    },
    "summary": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their…",
    "showcase": "petYard",
-   "bytes": 4684
+   "bytes": 4668
   },
   {
    "id": "reef",
@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 242140
+   "bytes": 241938
   },
   {
    "id": "portCity",
@@ -887,7 +887,7 @@
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she…",
    "showcase": "intro",
-   "bytes": 263348
+   "bytes": 263146
   },
   {
    "id": "officeMovie",

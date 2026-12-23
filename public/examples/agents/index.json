@@ -4,7 +4,6 @@
  "kind": "agent",
  "categories": [
   "Humans",
-  "Dogs",
   "Animals",
   "Vehicles",
   "The rescue team"
@@ -157,7 +156,7 @@
   {
    "id": "rex",
    "title": "Rex",
-   "category": "Dogs",
+   "category": "Animals",
    "thumbnail": "agents/rex.svg",
    "file": "agents/rex.agent.json",
    "summary": "dog",

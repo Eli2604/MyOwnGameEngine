@@ -35,7 +35,8 @@ test('route features: normalizeRoute clamps and keeps lanes, height, station, ro
   assert.equal(r.waypoints, true);
   assert.equal(r.showcase, 'Bus stop');
   const d = normalizeRoute({ kind: 'rail' }, 1);
-  assert.equal(d.lanes, ROUTE_DEFAULTS.rail.lanes);
+  assert.equal(d.kind, 'railway', 'an old kind read as its name now');
+  assert.equal(d.lanes, ROUTE_DEFAULTS.railway.lanes);
   assert.equal(d.height, 0);
   assert.equal(d.station, 'none');
   assert.equal(d.roundabout, false);
@@ -83,9 +84,10 @@ test('route features save and load in a terrain layer: the layer text round-trip
   // a bridge (positive height) is drawn as its own deck above the ground, so the ground under it keeps its level
   const level = terrainAt(p, H, 0, 0).y - terrainAt(p0, H, 0, 0).y;
   assert.ok(Math.abs(level) < 1.5, `ground level ${level.toFixed(2)} m`);
-  // underground: a negative height lowers it
-  const low = stroke(P(), { ...s, height: -3, station: 'none', roundabout: false, crossing: false, name: 'Tunnel' });
-  const dug = terrainAt(low.p, H, 0, 0).y - terrainAt(p0, H, 0, 0).y;
+  // underground: a negative height lowers it (on a ground 5 m deep: the world's floor stops a dig at 0)
+  const p5 = P({ base: 5 });
+  const low = stroke(p5, { ...s, base: p5.base, height: -3, station: 'none', roundabout: false, crossing: false, name: 'Tunnel' });
+  const dug = terrainAt(low.p, H, 0, 0).y - terrainAt(p5, H, 0, 0).y;
   assert.ok(dug < -1.5, `dug ${dug.toFixed(2)} m`);
 });
 
@@ -116,7 +118,7 @@ test('waypoints at a junction snap into one node; different heights pass over an
   assert.equal(flat.nodes.length, 3, 'the shared corner is one node');
   const j = flat.nodes.find((n) => n.x === 40 && n.z === 0);
   assert.equal(j.degree, 2);
-  assert.deepEqual(j.routes, [0, 1]);
+  assert.deepEqual(j.routes, ['route-a', 'route-b'], 'by their ids');
   // a bridge over a road: no shared node, the edges cross, the upper one is named
   const cross = routeNet([
     route({ name: 'Low', points: [[-40, 0], [40, 0]], height: 0 }),
@@ -125,7 +127,7 @@ test('waypoints at a junction snap into one node; different heights pass over an
   assert.equal(cross.nodes.length, 4, 'not joined at the crossing');
   assert.equal(cross.passes.length, 1);
   const p = cross.passes[0];
-  const high = cross.edges.find((e) => e.route === 1), low = cross.edges.find((e) => e.route === 0);
+  const high = cross.edges.find((e) => e.route === 'route-high'), low = cross.edges.find((e) => e.route === 'route-low');
   assert.equal(p.upper, high.id);
   assert.equal(p.lower, low.id);
   assert.ok(Math.abs(p.x) < 0.01 && Math.abs(p.z) < 0.01);
@@ -137,8 +139,8 @@ test('waypoints at a junction snap into one node; different heights pass over an
     route({ name: 'Tunnel', points: [[0, -40], [0, 40]], height: -4 }),
   ]);
   assert.equal(tunnel.passes.length, 1);
-  assert.equal(tunnel.edges.find((e) => e.route === 1).underground, true);
-  assert.equal(tunnel.edges[tunnel.passes[0].upper].route, 0);
+  assert.equal(tunnel.edges.find((e) => e.route === 'route-tunnel').underground, true);
+  assert.equal(tunnel.edges[tunnel.passes[0].upper].route, 'route-road');
   // the same height: a junction, not a pass
   const same = routeNet([
     route({ name: 'A', points: [[-40, 0], [40, 0]], height: 5 }),
@@ -227,7 +229,7 @@ test('showcase: an object at the route’s first waypoint, with a kind by its na
   assert.equal(net.showcase[0].type, 'Fountain');
   assert.equal(net.showcase[0].x, 10);
   assert.equal(net.showcase[0].z, 20);
-  assert.equal(net.showcase[0].route, 0);
+  assert.equal(net.showcase[0].route, 'route-main');
   assert.ok(net.nodes.find((n) => n.x === 10 && n.z === 20).showcase.includes('Fountain'));
   const model = minimapModel(net, { width: 200, height: 200 });
   const mark = model.markers.find((m) => m.type === 'showcase');
@@ -376,7 +378,7 @@ test('city routing: the layout’s roads become the route network (lanes, avenue
   // the same roads as terrain-format routes
   const routes = cityLayoutRoutes(L, { origin });
   assert.equal(routes.length, 4);
-  assert.ok(routes.every((r) => r.kind === 'highway' && r.points.length === 2 && r.width > 0));
+  assert.ok(routes.every((r) => r.kind === 'road' && r.points.length === 2 && r.width > 0));
   assert.equal(routes[0].lanes, 4);
   assert.deepEqual(routes[0].points, [[110, 150], [200, 150]]);
   // the mini map of the city network: its lines and its station mark

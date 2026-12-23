@@ -39,6 +39,7 @@ import { ClothSheets } from './hangingCloth.js';
 import { SurfaceTraceFx } from './surfaceTraceFx.js';
 import { copyPatches } from './shaderPatch.js';
 import { LIVE } from './quality.js';
+import { resolveObjectId } from '../objects/libraryIds.js';
 
 /** How rain darkens what it wets (× its colour at wet 1) and smooths it (× its roughness): wood, paint, tarred cords; canvas. */
 export const WET_LOOK = { dark: 0.3, rough: 0.55, cords: 0.4, canvas: 0.28 };
@@ -84,11 +85,11 @@ export const SHIP_YARD_PIVOTS = { foreYards: 'foreYard', mainYards: 'mainYard', 
 /** Below this (m/s) and with no rain, the baked sails stand: the layer is off. */
 export const SHIP_WIND_MIN = 0.5;
 
-const FRIGATE_IDS = new Set(['ships/ships/frigate', 'example-frigate']);
-/** Is this the library's frigate (her id, or a rig file driven by her layout naming it)? */
+const FRIGATE_ID = 'ships/ships/frigate';
+/** Is this the library's frigate (her id, an old id of hers through the layout, or a rig file driven by her layout naming it)? */
 export function isFrigateEntry(E, rigs = null) {
   if (!E) return false;
-  if (FRIGATE_IDS.has(E.id)) return true;
+  if (resolveObjectId(E.id) === FRIGATE_ID) return true;
   try {
     return !!rigs?.rigsOfObject?.(E.id)?.some((r) => r.rig?.driver === 'ship/frigateLayout.js');
   } catch {
