@@ -17,7 +17,8 @@ import { rigOf } from './rigFiles.js';
  *     move(dp),      moved by the environment's drift: its own code flies on from there
  *     off() }        its own physics has it (dead and falling, ashes, a wreck): the environment leaves it be
  *
- * Its world behaviour is not touched: only the Rig's stage calls these.
+ * The Rig's stage calls these (rig/rigBench.js stepFlight), and the world for its own flyers (sim/flyerLift.js,
+ * FEAT-201: the same adapters on a world's dragon, phoenix or helicopter, the world's ground under it).
  */
 const frac = (x) => x - Math.floor(x);
 
