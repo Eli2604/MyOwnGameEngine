@@ -173,3 +173,8 @@ WP-D against screenshots of before; the Rig's flyer camera.
 
 - Tests: `groundMarksOne` (7), `groundContact`, `groundDust`, `mud`, `contact`, `snowDrift`, `carWinter`, `detail`, `dustLayer`, `edgeSnow`, `trails`, `armourRange`, `dragon`, `animalLife`, `motorcycle`.
 - Seen here: winterMorning loads clean (no band along the cars), motocross loads (158 s). Still to see: in winterMorning the driver walking round the car leaves boot prints a stride apart, sitting on the packed snow (not floating, not sunk, not dark smudges); a driving car packs snow only under its wheels; motocross: no line of lumps behind the bikes, ruts and tread kept; armourRange's tracks; a dog's and a horse's prints in mud and snow.
+
+### The one-off scripts retired (WP-SCRIPTS)
+
+- Tests: `renderFiles` (10 of 11: "the railway's sleepers and clips" fails since the src/rail move: it loads the old render/rail.js from git b624eaa5, which imports `../rail/line.js`; point it at the new path or drop that case), `waterStructures`, `primFiles`, `brazierFile`, `campFiles`, `cityBuildingFile`, `cityBuildings`, `cityFromFile`, `docksFiles`, `hallway`, `frigate`.
+- `node tools/authoring/primFiles.mjs catacombs --check` (0 % difference expected); `docs/engine/scripts.md` lists every script.
