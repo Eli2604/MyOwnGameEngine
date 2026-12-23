@@ -25,6 +25,7 @@
  * conversations the Story library's (an undo entry of their own).
  */
 import { EVENTS, NODE_KINDS, MOVIES } from '../story/story.js';
+import { playsFilm } from '../cinema/filmKinds.js';
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
@@ -322,7 +323,7 @@ export const scriptMethods = {
       const bi = a.from?.beat !== undefined ? beatI(X.script, a.from.beat) : 0;
       // (the scene a film of places: the intro's player, from that beat)
       const F = globalThis.fire;
-      if (a.kind === 'sceneFilm' && F?.playIntro && (C.scene.intro || C.scene.officeMovie || C.scene.spellHall)) {
+      if (a.kind === 'sceneFilm' && F?.playIntro && playsFilm(C.scene)) {
         if (!F.intro) await F.playIntro();
         F.intro?.jump?.(X.script.beats[bi].id, 0);
         RUN = { kind: a.kind, id: X.id, via: 'intro', started: Date.now() };
