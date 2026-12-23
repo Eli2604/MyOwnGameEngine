@@ -4,26 +4,16 @@
  "tags": [
   "garment",
   "sandals",
-  "footwear"
+  "footwear",
+  "worn:body"
  ],
- "notes": "Sandals as an object of pieces: a wooden Sole and a Strap for each foot; quiet and light (FOOTWEAR sandals).",
  "source": "designed",
  "created": 1767225600000,
  "files": [
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 16032
-  },
-  {
-   "name": "lod1.glb",
-   "type": "model/gltf-binary",
-   "size": 8844
-  },
-  {
-   "name": "lod2.glb",
-   "type": "model/gltf-binary",
-   "size": 4832
+   "size": 5724
   }
  ],
  "main": "object.glb",
@@ -36,7 +26,7 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
@@ -44,12 +34,21 @@
  },
  "parts": [
   {
-   "name": "object / Sole",
-   "color": "#8a6a44",
-   "material": "wood",
+   "name": "object / Straps L @footL (small)",
+   "color": "#ffffff",
+   "material": "fabric",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a1a10",
+    "draw": {
+     "color": "#2a1a10",
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -62,118 +61,113 @@
    }
   },
   {
-   "name": "object / Strap",
-   "color": "#6b4a2b",
+   "name": "object / Straps R @footR (small)",
+   "color": "#ffffff",
    "material": "fabric",
    "tags": [
-    "physics:spring"
+    "physics:rigid"
    ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a1a10",
+    "draw": {
+     "color": "#2a1a10",
+     "rough": 0.5
+    }
+   },
    "phys": {
     "role": "body",
-    "body": "spring",
+    "body": "rigid",
     "wind": "none",
-    "stiffness": 0.5,
+    "stiffness": 1,
     "hit": "weak",
-    "bounce": 0.6,
-    "friction": 0.2,
-    "damping": 0.2,
-    "breakForce": 250
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    }
   }
  ],
  "kg": 0.5,
  "shape": {
   "min": [
-   -0.16500000655651093,
-   0,
-   -0.13499999046325684
+   -0.17499999701976776,
+   0.04399999976158142,
+   0.032999999821186066
   ],
   "max": [
-   0.16500000655651093,
-   0.05249999836087227,
-   0.13499999046325684
+   0.17499999701976776,
+   0.0560000017285347,
+   0.11699999868869781
   ],
   "size": [
-   0.33000001311302185,
-   0.05249999836087227,
-   0.26999999582767487
+   0.3499999940395355,
+   0.012000001966953278,
+   0.08399999886751175
   ],
   "cell": 0.01,
   "origin": [
-   -0.17,
-   -0.0037500008195638646,
-   -0.135
+   -0.17500000000000002,
+   0.04000000074505806,
+   0.029999999254941942
   ],
   "n": [
-   34,
-   6,
-   27
+   35,
+   2,
+   9
   ],
-  "cells": "DAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMASIADAIKABgCCgAMAgwBCgAYAQoAGAEKAAwBIgAMAgoAGAIKAAwCDAEKABgBCgAYAQoADAEiAAwCCgAYAgoADAIMAQoAGAEKABgBCgAMASIADAIKABgCCgAMAgwBCgAYAQoAGAEKAAwBIgAMAgoAGAIKAAwCDAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgAMAQoAGAEKABgBCgAMAWYADAEKABgBCgAYAQoADAFmAAwBCgAYAQoAGAEKAAwBZgA=",
-  "count": 2184,
+  "cells": "CgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoB3gIACgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoB",
+  "count": 160,
   "hull": [
    [
     0,
-    0,
-    1,
-    0.135
-   ],
-   [
-    0,
     -1,
     0,
-    0
+    -0.044
    ],
    [
     1,
     0,
     0,
-    0.165
-   ],
-   [
-    -1,
-    0,
-    0,
-    0.165
+    0.175
    ],
    [
     0,
     0,
     -1,
-    0.135
-   ],
-   [
-    0,
-    0.98319,
-    -0.18259,
-    0.04431
-   ],
-   [
-    0,
-    0.86093,
-    0.50873,
-    0.0859
+    -0.033
    ],
    [
     0,
     1,
     0,
-    0.0525
+    0.056
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.175
+   ],
+   [
+    0,
+    0,
+    1,
+    0.117
    ]
   ],
-  "tris": 432
+  "tris": 48
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear"
  },
- "rev": 2,
+ "rev": 3,
  "motion": {
   "model": "rigid",
   "parts": [
    {
-    "name": "Sole",
+    "name": "Straps L @footL (small)",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -186,64 +180,35 @@
     }
    },
    {
-    "name": "Strap",
+    "name": "Straps R @footR (small)",
     "phys": {
      "role": "body",
-     "body": "spring",
+     "body": "rigid",
      "wind": "none",
-     "stiffness": 0.5,
+     "stiffness": 1,
      "hit": "weak",
-     "bounce": 0.6,
-     "friction": 0.2,
-     "damping": 0.2,
-     "breakForce": 250
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
     }
    }
   ]
  },
- "hitZones": [],
- "lod": {
-  "thresholds": [
-   80,
-   20
-  ],
-  "levels": [
-   {
-    "file": "lod1.glb",
-    "triangles": 172,
-    "vertices": 94,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.4
-    },
-    "from": 0,
-    "locked": false,
-    "drop": 0,
-    "materials": 0
-   },
-   {
-    "file": "lod2.glb",
-    "triangles": 52,
-    "vertices": 34,
-    "method": "decimate",
-    "params": {
-     "ratio": 0.3
-    },
-    "from": 1,
-    "locked": false,
-    "drop": 0.03,
-    "materials": 3
-   }
-  ]
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
  },
+ "hitZones": [],
  "pieces": [
   {
-   "id": "piece-0",
-   "name": "Sole",
+   "id": "piece-straps-l-footl-small-",
+   "name": "Straps L @footL (small)",
    "regions": [
     0
    ],
-   "material": "wood",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -257,25 +222,25 @@
    "tags": []
   },
   {
-   "id": "piece-1",
-   "name": "Strap",
+   "id": "piece-straps-r-footr-small-",
+   "name": "Straps R @footR (small)",
    "regions": [
     1
    ],
    "material": "fabric",
    "phys": {
     "role": "body",
-    "body": "spring",
+    "body": "rigid",
     "wind": "none",
-    "stiffness": 0.5,
+    "stiffness": 1,
     "hit": "weak",
-    "bounce": 0.6,
-    "friction": 0.2,
-    "damping": 0.2,
-    "breakForce": 250
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
    },
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.126Z"
+ "notes": "Sandals (FOOTWEAR sandals: quiet and light): two leather straps over each foot (Straps L @footL, Straps R @footR; small: drawn close up only).",
+ "savedAt": "2026-12-23T18:03:02.394Z"
 }

@@ -1,0 +1,398 @@
+{
+ "id": "kit/weapons/banner",
+ "name": "Spear banner",
+ "tags": [
+  "gear",
+  "banner",
+  "cloth",
+  "flag"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4432
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 3164
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2556
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Banner",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#b3161b",
+    "draw": {
+     "color": "#b3161b",
+     "side": 2
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bar",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#8a6a44",
+    "draw": {
+     "color": "#8a6a44",
+     "rough": 0.8
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.3,
+ "shape": {
+  "min": [
+   8.344650304081824e-9,
+   1.1200000047683716,
+   -0.03887612372636795
+  ],
+  "max": [
+   0.5799999833106995,
+   1.4839999675750732,
+   0.014393010176718235
+  ],
+  "size": [
+   0.5799999749660492,
+   0.36399996280670166,
+   0.053269133903086185
+  ],
+  "cell": 0.02,
+  "origin": [
+   -4.172325096529761e-9,
+   1.1119999861717225,
+   -0.04224155677482486
+  ],
+  "n": [
+   29,
+   19,
+   3
+  ],
+  "cells": "FgAHARYABgEXAAYBFwAFARgABAEZAAMBGgADARoAAwEaAAMBGgADARoABAEZAAQBGQAFARgABQEYAAUBGAAGARcABgEXAAcBFgAHARIABQEYAAUBGAAFARgABQEYAAUBGAAFARgABQEYAAUBGAAFARgABQEYAAUBGAAFARgABQEYAAUBGAAFARgABQEYAAUBGAAFAQYAEgIFAQYCEwEKABMBCgATAQoAEwEKABMBCgATAQoAEwEKABMBCgATAQoAEwEKABMBCgATAQoAEwEKABMBCgATAQoAEwEKABMBCgATAQoAEwEKAg==",
+  "count": 582,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    -1.12
+   ],
+   [
+    -0.06961,
+    -0.01398,
+    0.99748,
+    -0.01671
+   ],
+   [
+    -0.04692,
+    0,
+    0.9989,
+    0.004
+   ],
+   [
+    0.02896,
+    0,
+    0.99958,
+    0.02079
+   ],
+   [
+    0.02947,
+    -0.00051,
+    0.99957,
+    0.02034
+   ],
+   [
+    0.91864,
+    0,
+    -0.3951,
+    0.53439
+   ],
+   [
+    1,
+    0,
+    0,
+    0.58
+   ],
+   [
+    0.85437,
+    0.36746,
+    -0.36746,
+    1.04085
+   ],
+   [
+    0.02048,
+    0.70696,
+    0.70695,
+    1.06101
+   ],
+   [
+    0.15948,
+    -0.10566,
+    0.98153,
+    -0.05995
+   ],
+   [
+    0.18925,
+    -0.1239,
+    0.97408,
+    -0.06971
+   ],
+   [
+    0.99856,
+    -0.03793,
+    -0.03793,
+    0.52318
+   ],
+   [
+    0.99777,
+    -0.04719,
+    0.0472,
+    0.50905
+   ],
+   [
+    0,
+    0.99475,
+    -0.10235,
+    1.47621
+   ],
+   [
+    -0.04361,
+    0.70644,
+    -0.70643,
+    1.04836
+   ],
+   [
+    -1,
+    0,
+    0,
+    0
+   ],
+   [
+    -0.0332,
+    0.70672,
+    0.70671,
+    1.04877
+   ],
+   [
+    0,
+    0.96349,
+    0.26776,
+    1.42981
+   ],
+   [
+    -0.07043,
+    -0.04695,
+    -0.99641,
+    -0.05364
+   ],
+   [
+    -0.08398,
+    -0.01457,
+    -0.99636,
+    -0.01758
+   ],
+   [
+    -0.06156,
+    0.04104,
+    -0.99726,
+    0.06473
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.03888
+   ],
+   [
+    -0.99823,
+    -0.04206,
+    -0.04206,
+    -0.06208
+   ],
+   [
+    -0.99823,
+    -0.04206,
+    0.04206,
+    -0.06208
+   ]
+  ],
+  "tris": 48
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 4,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Banner",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bar",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 19,
+    "vertices": 22,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 6,
+    "vertices": 10,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-banner",
+   "name": "Banner",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bar",
+   "name": "Bar",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "A swallow-tailed banner on its bar, hung below a spear’s head (the spear with a banner, HAND_WEAPONS bannerSpear): in the spear’s grip frame (the fist at the origin, the head up +y). Its cloth (Banner) in the colour the kit chooses (gear.banner), stiff with a little wave; its Bar of ash.",
+ "savedAt": "2026-12-23T18:03:02.440Z"
+}
