@@ -12,6 +12,7 @@ import { signalShapes, CityLifeRenderer, BUS_STOP_FILE } from '../src/render/cit
 import { PilotFigure } from '../src/render/pilotFigure.js';
 import { buildHeliMesh } from '../src/render/heliMesh.js';
 import { EnemyRenderer } from '../src/render/enemies.js';
+import { LooseRenderer, LOOSE_PIECE_FILES } from '../src/render/loose.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -149,4 +150,27 @@ test('the city’s bus stops from their file where the code put them (post and s
     const b = box([new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), at(new THREE.BoxGeometry(0.5, 0.5, 0.04), yaw + Math.PI / 2, 2.45)]);
     for (const q of ['min', 'max']) assert.ok(a[q].distanceTo(b[q]) < 0.02, `${yaw}: ${q} ${a[q].toArray()} vs ${b[q].toArray()}`);
   }
+});
+
+test('the loose gas cylinder and training dummy are the library’s (no second of each): their pieces, at the thing’s size', () => {
+  const R = new LooseRenderer(new THREE.Group());
+  const at = (o) => ({ rot: [0, 0, 0], ...o });
+  const cyl = at({ kind: 'cylinder', p: [0, 0.32, 0], r: 0.16, half: 0.32 });
+  const dummy = at({ kind: 'dummy', p: [3, 0.9, 0], r: 0.3, half: 0.9 });
+  R.update({ loose: [cyl, dummy] });
+  const box = (o) => new THREE.Box3().setFromObject(R.items.get(o));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.03, `${a} ≈ ${b}`);
+  assert.equal(R.items.get(cyl).children.length, 2, 'its shell and fittings');
+  assert.equal(R.items.get(cyl).children[0].geometry, fileShapes(LOOSE_PIECE_FILES.cylinder.id).get('Shell'));
+  near(box(cyl).min.y, 0);
+  near(box(cyl).max.y, 0.64);
+  near(box(cyl).max.x, 0.16);
+  assert.equal(R.items.get(dummy).children.length, 3, 'its post, body and arms');
+  near(box(dummy).min.y, 0);
+  near(box(dummy).max.y, 1.8);
+  cyl.burst = true;
+  R.update({ loose: [cyl, dummy] });
+  assert.equal(R.items.get(cyl).userData.valve.visible, false, 'burst: its fittings gone');
+  R.update({ loose: [] });
+  assert.ok(fileShapes(LOOSE_PIECE_FILES.cylinder.id).get('Shell').attributes.position.count > 0, 'shared, not disposed');
 });

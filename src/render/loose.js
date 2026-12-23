@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
+import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The drum and the crate are their files (FEAT-200, PLAN3 GZ): the library's props/containers/loose-drum and
@@ -8,6 +9,16 @@ import { fileModel, cachedPieceGeometry } from './fileModels.js';
  * half its half-height: those the file was made at, FILE). One geometry each, shared.
  */
 export const LOOSE_FILES = { drum: { id: 'props/containers/loose-drum', r: 0.29, half: 0.44 }, crate: { id: 'props/containers/loose-crate', r: 0.45, half: 0.45 } };
+/**
+ * The gas cylinder and the training dummy are the library's too (WP-L: one object for one kind of thing), drawn a
+ * piece at a time in their own materials (pieces: piece → this.m's), at the thing's size as the drum is (r, half: the
+ * file's; its base at -half).
+ */
+export const LOOSE_PIECE_FILES = {
+  cylinder: { id: 'props/containers/gas-cylinder', r: 0.15, half: 0.24, pieces: { Shell: 'cylinder', Fittings: 'valve' } },
+  dummy: { id: 'props/range/training-dummy', r: 0.3, half: 0.875, pieces: { Post: 'post', Body: 'sack', Arms: 'straw' } },
+};
+drawsShapesFrom(Object.values(LOOSE_PIECE_FILES).map((F) => F.id));
 const _shared = {};
 /** A loose thing's shape from its file, its middle at 0 (null until the file is in). */
 function looseGeometry(kind) {
@@ -64,10 +75,19 @@ export class LooseRenderer {
       m.scale.set(o.r / F.r, o.half / F.half, o.r / F.r);
       m.userData.shared = true;
       looseGeometry(o.kind).then((geo) => (m.geometry = geo));
-    } else if (o.kind === 'cylinder') {
-      add(new THREE.CylinderGeometry(o.r, o.r, o.half * 1.6, 16), this.m.cylinder, 0, -o.half * 0.2);
-      add(new THREE.SphereGeometry(o.r, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.m.cylinder, 0, o.half * 0.6);
-      g.userData.valve = add(new THREE.CylinderGeometry(0.03, 0.04, 0.12, 8), this.m.valve, 0, o.half * 0.6 + o.r + 0.04);
+    } else if (!o.box && o.kind !== 'pot') {
+      // (its file's pieces, the size of this one; drawn once the file is in: main.js reads it before a scene opens; the
+      // training dummy anything else)
+      const F = LOOSE_PIECE_FILES[o.kind] ?? LOOSE_PIECE_FILES.dummy;
+      const r = o.r ?? F.r, half = o.half ?? F.half;
+      const ms = Object.entries(F.pieces).map(([piece, look]) => {
+        const m = add(fileShape(F.id, piece) ?? new THREE.BufferGeometry(), this.m[look], 0, -half);
+        m.scale.set(r / F.r, half / F.half, r / F.r);
+        m.userData.shared = true;
+        if (!m.geometry.attributes.position) loadFileShapes(F.id).then(() => (m.geometry = fileShape(F.id, piece) ?? m.geometry));
+        return m;
+      });
+      if (o.kind === 'cylinder') g.userData.valve = ms[1];
     } else if (o.box) {
       // (segmented so a dent can press it in)
       const L = LOOK[o.look] ?? LOOK.wood;
@@ -78,12 +98,6 @@ export class LooseRenderer {
       // a flower pot: wider at the rim, a lip
       const pts = [[0.001, -o.half], [o.r * 0.72, -o.half], [o.r * 0.92, o.half * 0.8], [o.r, o.half * 0.82], [o.r, o.half], [o.r * 0.9, o.half], [o.r * 0.82, -o.half * 0.8]].map(([x, y]) => new THREE.Vector2(x, y));
       g.userData.dentable = add(new THREE.LatheGeometry(pts, 20), mat(...(LOOK[o.look] ?? LOOK.ceramic)));
-    } else {
-      // the training dummy: a sack body on a post, a head, arms out stiff
-      add(new THREE.CylinderGeometry(0.2, 0.17, 0.75, 12), this.m.sack, 0, 0.2);
-      add(new THREE.SphereGeometry(0.14, 12, 10), this.m.sack, 0, 0.72);
-      add(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), this.m.straw, 0, 0.28, 0, 0, Math.PI / 2);
-      add(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8), this.m.post, 0, -0.45);
     }
     this.group.add(g);
     return g;
