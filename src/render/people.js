@@ -51,7 +51,7 @@ export const DETAIL_HYST = 0.12;
 export function peopleTier(L = LIVE) {
   const full = L.figFull ?? 4;
   const FL = L.figureLadder ?? {};
-  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1, jiggle: FL.jiggle ?? 1 };
+  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1, jiggle: FL.jiggle ?? 1, eyes: FL.eyes ?? 1 };
 }
 
 /** Frames between a person's posings at d m (the tier's animRates by figDetail, figFar, 2 figFar). */
@@ -232,9 +232,10 @@ export const RUNG_NAMES = ['close', 'near', 'figure', 'crowd'];
  */
 export function rungAllows(rung, T = peopleTier(), L = LIVE) {
   const hair = L.hair ?? 1, cloth = L.cloth ?? 1;
-  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, jiggle: !!(T.jiggle ?? 1), hair, cloth, silhouette: true };
-  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, jiggle: false, hair: Math.min(1, hair), cloth: 0, silhouette: true };
-  return { face: 0, skin: 0, jewel: false, jiggle: false, hair: 0, cloth: 0, silhouette: true };
+  // (eyes: the close eye, FEAT-233: 2 the lash cards, tear line, caruncle and occlusion shell, the tier's figureLadder.eyes; 1 the wedge lashes; 0 none drawn)
+  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, jiggle: !!(T.jiggle ?? 1), hair, cloth, eyes: T.eyes ?? 1, silhouette: true };
+  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, jiggle: false, hair: Math.min(1, hair), cloth: 0, eyes: 0, silhouette: true };
+  return { face: 0, skin: 0, jewel: false, jiggle: false, hair: 0, cloth: 0, eyes: 0, silhouette: true };
 }
 
 /** The rung of a figure: his people level (0 DETAIL, 1 FIGURE, 2 CROWD) and whether he has the close rung. */
