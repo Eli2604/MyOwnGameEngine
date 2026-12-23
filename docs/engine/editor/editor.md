@@ -116,7 +116,7 @@ with *Rig the phoenix*.
 ### The terrain object and its areas
 
 **Terrain** (*+ Add › Nature › Terrain*) is the ground of the world shaped by areas (the model:
-[world and places](../world-and-places.md#terrain); the brush tools: [Terrain tools](terrain-tools.md)). It is laid
+[world and places](../world/terrain-and-vegetation.md#terrain); the brush tools: [Terrain tools](terrain-tools.md)). It is laid
 over the whole world, first in the scene, and what stood on the world's ground now sits on it (y *auto*).
 
 Selected, its properties list its **areas** in stack order (later ones lie over earlier ones):

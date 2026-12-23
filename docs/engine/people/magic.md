@@ -4,7 +4,7 @@ Spells drive the world's physics, not hit points. Each is an act of the Magic br
 ([skills-and-gear.md](skills-and-gear.md#skill-tree)), costs focus and has a cooldown; men of the world, the AI
 magician and you cast them. What they do to bodies (fire, thrown men) is in
 [weather-and-harm.md](weather-and-harm.md); the gravity and time zones themselves in
-[physics-and-sound.md](../physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs).
+[physics-and-sound.md](../physics/gravity-and-time-zones.md#gravity-and-time-zones).
 
 ## Spells, focus and telekinesis
 
@@ -47,7 +47,7 @@ ai/weatherMagic.js; nodes under Gust, Ward and Clear sky. Each drives the real w
 | Clear the sky | 40 / 30 s | clear sky |
 | Call the rain | 45 / 30 s | a 90 mm/h downpour: it puts a fire out |
 | Call the snow | 50 / 40 s | below freezing, falling |
-| Call the hail | 55 / 40 s | the weather's real hail ([sim/hail.js](../weather-sky-water.md#hail-simhailjs-plan3-bq)): 30 mm/h of 30 mm stones, a storm sky, cold rain and gusts |
+| Call the hail | 55 / 40 s | the weather's real hail ([sim/hail.js](../weather/snow-ice-and-hail.md#hail)): 30 mm/h of 30 mm stones, a storm sky, cold rain and gusts |
 | Turn the day | 60 / 60 s | the clock on to dawn, noon, dusk or night (round the night if it has to) |
 
 Global by default; `local`: a weather zone 60 m across (`LOCAL_R`) round the caster or at the aimed point

@@ -167,7 +167,7 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
 
 ## What an agent carries and wears
 
-Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor-and-tools.md#agents-and-squads-the-rig)),
+Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),
 kept where his kit and looks already go, drawn by the one figure and acting through the existing systems: **no parallel
 system** ([engine audit](../engine-audit.md)).
 
@@ -290,7 +290,7 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
   ears, neck, chest, back, belt, hips, wristL/R, handL/R, fingerL/R, thighL/R, footL/R, each `{ label, bone, at [m],
   rot [°] }`, the bone one of operator/rig.js `BONES` or `headFrame` (the sculpted head's frame: x his left, y up, z
   forward, scaled with his head: a woman's, a child's). Edited in the Rig's Skeleton & IK
-  ([editor](../editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176)).
+  ([editor](../editor/rig-files.md)).
 - **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`):
   - head: `hat` → kit/headgear/hat, `cap` → kit/headgear/cap, `nasal` → kit/headgear/nasal-helm, `greatHelm` →
     kit/headgear/great-helm (at `head`);

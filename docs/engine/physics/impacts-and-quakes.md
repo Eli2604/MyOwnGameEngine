@@ -154,7 +154,7 @@ grows.
 - **Aftershocks**: Båth's law (the largest ~1.2 under the main shock), Gutenberg–Richter below it, up
   to six, timed as Omori's 1/t over the next 15–240 s.
 - **Under the sea** (epicentre over the sea, or `undersea`): an M 6.5 or more raises a tsunami
-  (sim/tsunami.js: [weather-sky-water.md](../weather-sky-water.md#tsunamis-tornadoes-and-dust-devils-meteor-showers-and-comets-plan3-cz)),
+  (sim/tsunami.js: [weather-sky-water.md](../weather/nature-forces.md#natures-forces)),
   height 1.5·10^(0.5(M−7)) m.
 
 ### A meteor strike
@@ -177,7 +177,7 @@ How much a strike may throw at the page in one step is capped: see
 [the meteor strike's load](destruction.md#the-meteor-strikes-load).
 
 A shower `{ meteorShower: { duration, rate, strikes } }` and a comet `{ comet: { az, alt, tail } }` are
-in [weather-sky-water.md](../weather-sky-water.md#the-night-sky-eclipses-stars-planets-meteors-the-aurora).
+in [weather-sky-water.md](../weather/sky-and-clouds.md#the-night-sky-eclipses-stars-planets-meteors-the-aurora).
 
 ### Cost and tests
 

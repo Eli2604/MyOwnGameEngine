@@ -60,7 +60,7 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../..
 
 - **Rounds**: each shot takes one from the magazine and throws its spent case out of the port: a
   thing in the world ([sim/brass.js](../../../src/sim/brass.js)) that falls, bounces, rolls, ticks as
-  it lands and lies there (see [physics-and-sound.md › Cases and magazines](../physics-and-sound.md#cases-and-magazines-as-things-simbrassjs)).
+  it lands and lies there (see [physics-and-sound.md › Cases and magazines](../physics/ballistics-and-blasts.md#cases-and-magazines-as-things-simbrassjs)).
 - **Spare magazines** are counted one by one with their rounds. A **tactical reload** (yours, R with
   rounds left) puts the part-used magazine back in the pouch; a dry one drops the empty magazine,
   which lies where it fell; one with rounds in it is picked up with E.
@@ -225,7 +225,7 @@ one boards the other: each man goes for the nearest of the other side (`pickMele
 `defendAgainst` for the block or the slip, `stepKnocked` for the man down), a cutlass's cut 3.5 × a
 blow's damage, a pistol fired once at a few paces before it. Seamen abandoning a ship swim with
 `swimAbility` (src/ai/swim.js): see
-[Vehicles: tactics](../vehicles.md#tactics-running-abandoning-ship-ramming-boarding-srcshiptacticsjs).
+[Vehicles: tactics](../vehicles/sea-battle.md#tactics).
 
 **Files:** `src/ai/melee.js`, `src/ai/weapons.js` (unarmed), `src/ship/tactics.js`.
 

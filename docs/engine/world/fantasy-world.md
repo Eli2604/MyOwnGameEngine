@@ -30,7 +30,7 @@ under it, dark where the waves wash); on it a dressed pedestal with a ledge roun
 landward side a quarter metre over the still sea and steps up from it. The giant is sandstone, weathered grey-green
 and stained at its hem: it takes heat and soot, cracks and spalls, and pieces broken off it fall (only its lowest layer
 is held). The rock and the pedestal stand in the sea: the waves break on them
-([weather-sky-water.md](../weather-sky-water.md#waves-breaking-on-what-stands-in-the-sea-and-their-spray)).
+([weather-sky-water.md](../weather/waves-and-spray.md#waves-breaking-on-what-stands-in-the-sea)).
 
 The way out: a **waystone** on the beach (`waystone`, in models/seaColossus.js with `causeway`: a carved standing stone with a fire on it; where you come
 ashore in the place, facing the giant), and from it the **causeway**, blocks of stone along the
@@ -58,7 +58,7 @@ Phase: [PLAN3 AS](../../plans/history/plan3-m-az.md#phase-as--the-sea-colossus-a
 
 The frigate lies **alongside a stone quay** (models/docks.js, models/docksDesign.js, render/docks.js;
 `?scenario=frigate`), and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
-([vehicles: the shipyard](../vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+([vehicles: the shipyard](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
 **The ground** is the land's (models/fantasyIsland.js `DOCKS`, in the height function `docksGround`): a level flat
 51 × 15 m at 1.25 m over the sea (a whole voxel of the place's 0.25 m), built out over the shoal north of her berth with
@@ -115,7 +115,7 @@ machine): ~24 ms. Nearly all of the place sleeps (98 % of its blocks); what a st
 every solid and every air cell to find what is awake (sim/activity.js: ~12 ms of it) and the air's, structure's and
 water's own passes: memory traffic, by the count of solids and cells. The bench puts a camera in the place, as the app
 has (without one, a frigate cruising far off had her sails stepped as cloth). The yard's people cost 0.05–0.15 ms a
-step ([vehicles](../vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+step ([vehicles](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
 **Getting under way from the quay** (src/ship/frigateWorld.js): a ship alongside has an `F.anchorage` (the yard gives
 it: 70 m off the berth, room to swing). The sailing master's turn round the bay first warps her off the quay sideways to

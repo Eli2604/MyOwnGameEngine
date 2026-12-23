@@ -268,7 +268,7 @@ south bank its own strip of land down to the sea: `models/fantasyIsland.js`); on
 
 A group can man a vehicle: its members stand at **stations** in the object's own frame, are set to work by **orders**
 that are data, and work it through its **machine** (its pivots and controls by name) by their clips' acts. The ship's
-crew is the first ([vehicles.md](../vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs));
+crew is the first ([vehicles.md](../vehicles/ship-crew-and-voyages.md#the-frigates-crew));
 the submarine's men have home stations too.
 
 - **Stations** (ai/stations.js): a provider names an object's stations in its frame (`registerStations(test, list)`,

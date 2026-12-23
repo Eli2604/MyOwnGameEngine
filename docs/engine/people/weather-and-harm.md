@@ -160,14 +160,14 @@ History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-s
   the AI's climb (`stepClimb`) takes it whole, your view `VIEW_SHARE` of it. `m.recoilPush` (m/s of his
   shoulder, eased off in ~0.1 s) and `m.recoilImpulse` are kept on the man. A mounted gun's gunner
   (ai/mountedGuns.js) takes 30 % of each round in his grips: `m.recoilLean` (rad), eased off in 0.25 s.
-- **Fragments** (sim/fragments.js; [physics-and-sound.md](../physics-and-sound.md#fragments-simfragmentsjs)):
+- **Fragments** (sim/fragments.js; [physics-and-sound.md](../physics/destruction.md#fragments-simfragmentsjs)):
   a grenade's, shell's or rocket's pieces wound him where they go in, by the anatomy (sim/wounds.js `wound`,
   kind `fragment`: `e.woundList` has the segment and the vessels and organs on its path); a piece's damage is
   its energy over a rifle round's; a wall between him and the burst stops them. The blast's impulse and the
   pieces' momentum over his mass stagger him (Δv 0.6 m/s) or knock him down (1.5: a grenade within ~1 m).
   Lying down he presents a fifth of his standing area.
 - **Falling masonry** (sim/collapse.js;
-  [physics-and-sound.md](../physics-and-sound.md#walls-that-fall-under-their-own-weight-simcollapsejs)):
+  [physics-and-sound.md](../physics/destruction.md#walls-that-fall-under-their-own-weight-simcollapsejs)):
   a piece of wall coming down on him hurts him by its energy where it lands by his zones (the head 1.6×) and
   knocks him down by its momentum (`e.crushWounds`, event `crushed`). Rubble lying in his room buries him
   (`e.buried`, `e.pinned`, `e.down`): he cannot move, its weight hurts him slowly. A friend of his side within

@@ -65,7 +65,7 @@ world.explosion(center, { energy: 2e5, radius: 4 });
   moving body touching it, a joint or an impulse wakes it.
 - **Water**: the `buoyancy` force generator drags a body by its velocity relative to the water's current and
   puts the form drag on its wet part; containers that fill, weigh and tip, jets that push, sluice gates:
-  [Water with weight and force](../weather-sky-water.md#water-with-weight-and-force-simwaterforcejs-plan3-fl).
+  [Water with weight and force](../weather/water-force.md).
 
 **Budgets**: in the tests 200 scattered bodies settle and sleep at a few ms per fixed step while awake
 (about 7 ms mean on a busy laptop) and well under a millisecond asleep; a dense pile is one island and

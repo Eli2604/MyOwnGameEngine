@@ -46,7 +46,7 @@ Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `walk/boar
 
 - **One clip for a person and a part together** (`rig/rigParts.js`, `sim/boarding.js startRun` /
   `stepRun`): a vehicle kind's getting-in and getting-out clips, the same the Rig shows and edits
-  ([editor-and-tools.md](../editor-and-tools.md#vehicle-parts-doors-and-getting-in-and-out--parts-rigpartsrigjs-rigrigpartsjs)):
+  ([editor-and-tools.md](../editor/vehicle-parts.md)):
   the door's (hatch's, step's) openness keyed over time, the person's place on a line from his stand outside
   the seat's door to the seat (in, up for a climb, his turn), his figure's clips, and sound cues (the latch,
   the creak, his steps, the slam, a tank's engine). The seat logic stays the vehicle's: the run calls its
@@ -75,7 +75,7 @@ crashes (cracked, burst into shards you can pick up, snapped off to hang on the 
 their glass is one of the reflecting surfaces drawn by distance (`sim/carMirrors.js`). Driving: **V** the
 driver's seat, **Z / X / C** a glance at the left, right and inside mirror, **I J K L** adjust it, **M**
 folds them; **F** strikes one on foot. See
-[performance-and-rendering.md](../performance-and-rendering.md#reflections-by-distance-and-the-cars-mirrors-plan3-eq).
+[performance-and-rendering.md](../rendering/reflections-and-mirrors.md).
 
 ## A crash, and what it does to the car
 

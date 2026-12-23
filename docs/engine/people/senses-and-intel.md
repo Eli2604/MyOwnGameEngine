@@ -27,7 +27,7 @@ and the command (radios, headset cameras, the intel board). What the teams do wi
   where the looker looks, by its size, how long it shows, the light, the surface and his alertness. A guard watching the
   water (ai/enemies.js `watchWater`) goes to the bank, follows the trail and fires into it; a breathing diver is located
   by `perceive` only once his patch is noticed. See
-  [weather-sky-water.md](../weather-sky-water.md#breath-bubbles-that-give-a-diver-away-plan3-eo).
+  [weather-sky-water.md](../weather/water-engine.md#breath-bubbles-that-give-a-diver-away).
 - **Hearing**: sounds are events `{ pos, loudness_dB, kind, source }` in `world.noises` (`emitSound(world, ...)`, also
   used by the impact and sound modules). A sound carries to the threshold of hearing, spreading and absorbed on the way
   (`rangeFromDb`: a rifle shot ~3 km, a walk on stone ~20 m); each wall between takes 12 dB off (`wallLoss`; a low wall

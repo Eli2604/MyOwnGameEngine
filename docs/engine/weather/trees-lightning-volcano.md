@@ -84,7 +84,7 @@ frost. Dead fuels take up water towards what the damp air holds (they are harder
 ## The weather on people and animals
 
 sim/bodyWeather.js, render/bodyWeatherFx.js; described in
-[People and AI: the weather on the body](../people-and-ai.md#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs).
+[People and AI: the weather on the body](../people/weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
 
 - The rain wets each man region by region, from above and the wind's side, as open as the sky is over him
   along the drops' slant (a roof keeps it off, a tree's leaves some, the wind drives it in under the eaves).

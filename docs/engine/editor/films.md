@@ -308,7 +308,7 @@ beat's ambience (beds crossfaded at the cuts, one-shots), the world's guns, the 
 a voice's babble under each line.
 
 **Cost** (node, 0.2 s steps, the camera far off so no cloth; ms a step, all in): the docks 30–34 (with the
-British cruiser the place alone is ~44–51: [the docks](../world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)),
+British cruiser the place alone is ~44–51: [the docks](../world/fantasy-world.md#the-docks-and-the-shipyard)),
 departure 24, night 5–8, pirates 8–9, kraken 7–11, wreck 5–10, morning 5–11. Wreck Point's own step is 29 ms
 with its heat and air running (100 × 20 × 84 m at 0.5 m, ground a 1.5 m shell), ~4 ms held. The whole film
 (about 5½ minutes) runs in ~25 s in node. In the browser a ship's cloth sails near the camera add ~10 ms;
@@ -347,7 +347,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - a squad, a guard post, a camp patrol: its **patrol** path (pause, look, stance, pace per waypoint;
   **hold till** an hour by the sky's clock, −1 for none; a **halt**: the others in a ring round the leader,
   facing out: `ai/patrol.js`, *River patrols* in
-  [people-and-ai.md](../people-and-ai.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) and area;
+  [people-and-ai.md](../people/squad-tactics.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) and area;
 - a **dragon**: its round (at each stop: rest, climb, sniff, fly and land, fight) and the area it roams
   (it circles that and lands inside it);
 - a **vehicle** (car, jeep, the SUV, the tank, the rocket truck): its **route**, the speed to each waypoint,

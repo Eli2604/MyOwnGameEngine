@@ -141,7 +141,7 @@ An empty library starts with the examples of `story/examples.js` (also files in
   with the story's gold, asked for another way in (the postern) or fought.
 - **Riots in the streets** (`riotStory`): a riot in the city, joined, helped against, a shop stood by, or
   slipped away from (*The city's police and riots* in
-  [people-and-ai.md](../people-and-ai.md#the-citys-police-and-riots)).
+  [people-and-ai.md](../people/city-and-crowds.md#the-citys-police-and-riots)).
 - **Castaway on Wreck Point** (`wreckStory`, `castaway-on-wreck-point.story.json`): a story of the Fantasy
   world that begins with the intro. Start → the movie *A passage on a frigate* (the intro, skippable) →
   *The beach at Wreck Point* (the intro's scene, place `wreck`: the movie already leaves you there) →

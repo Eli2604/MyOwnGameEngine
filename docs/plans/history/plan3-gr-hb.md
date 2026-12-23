@@ -282,7 +282,7 @@ written into the file.
 
 Branch `rigForces`: where an animation pushes on something, its rig file says so and the physics handles it, instead
 of each creature or machine coding its push by hand. [Features plan](../features-plan.md): FEAT-201 in progress (P0).
-The API: [physics-and-sound.md](../../engine/physics-and-sound.md#forces-from-a-rigs-animation-simrigforcesjs-plan3-gv-feat-201).
+The API: [physics-and-sound.md](../../engine/physics/rig-forces.md#forces-from-a-rigs-animation).
 
 - **The format** (a rig of a `fireSim.rigEvents` v1 file): `contacts` (on a bone, a hit zone or a joint, `u` along a
   chain, an offset; a shape: box, sphere, disc, capsule, patch; its area, else its shape's face; the mass behind a
@@ -492,7 +492,7 @@ the other props: small heads aimed by the sim, next.
 
 Branch `rigRagdoll`: a ragdoll is the rig file's, for any rigged thing, instead of a spec built in code per kind.
 [Features plan](../features-plan.md): FEAT-203 in progress (P0). The API:
-[physics-and-sound.md](../../engine/physics-and-sound.md#ragdolls-physicsragdolljs-operatorragdolljs).
+[physics-and-sound.md](../../engine/physics/rigid-bodies.md#ragdolls-physicsragdolljs-operatorragdolljs).
 
 - **The format**: a rig's `ragdoll` section: per part on one bone its body (capsule `a`, `b`, `radius`; a box plate
   `half`, `center`; a ball), the bone's `rest`, its mass share, its `parent` and the joint to it (ball: `at`, `axis`,
@@ -539,7 +539,7 @@ no camera); the joints' axes and rest points are edited as numbers, not dragged 
 ## Phase GX — The vehicles and aircraft from their files (`filesVehicles`)
 
 Branch `filesVehicles`; the vehicles' and aircraft's domain of FEAT-200 (the files are the source: no models built in
-code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../../engine/vehicles.md#drawn-from-their-files-plan3-gx-feat-200).
+code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../../engine/vehicles/vehicle-physics.md#drawn-from-their-files).
 
 - **A library object drawn from its files** (render/objectFiles.js): read once (main.js reads every file the
   world's renderers draw from, `drawsFrom`, before a scene opens), each region of the glb its own compact geometry
@@ -701,8 +701,8 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
 
 Branch `rigDetail`: the human's hands, feet and muscles up close, and nothing of them farther off; all of it the rig
 file's, so a rig with other digits gets the same. [Features plan](../features-plan.md): FEAT-202 (P0). The API:
-[people-and-ai.md](../../engine/people-and-ai.md#digits-muscles-that-work-and-the-lod-per-joint-operatorfiguredetailjs-rigrigdetailjs-plan3-ha-feat-202),
-the Rig: [editor-and-tools.md](../../engine/editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176).
+[people-and-ai.md](../../engine/people/body.md#digits-working-muscles-and-the-lod-per-joint),
+the Rig: [editor-and-tools.md](../../engine/editor/rig-files.md).
 
 - **The format** (rig/rigDetail.js, pure): a rig's `digits` (joints on a parent bone, an axis, limits, a thumb's or a
   toe's), `chains` (the digits posed together, `whole`: the rung down to which the pose is baked whole), `poses` (a curl

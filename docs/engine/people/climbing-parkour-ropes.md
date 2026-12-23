@@ -5,7 +5,7 @@ planned route), the parkour moves over obstacles and along walls, ropes and cabl
 fast-roping, the zipline, the team's rope drill), and the climbing gym's people. The skill tree's
 Parkour and Rock climbing nodes are in [skills-and-gear.md](skills-and-gear.md); the weapon rules
 that rule moves out are in [combat-and-weapons.md](combat-and-weapons.md#how-each-weapon-is-held);
-the gym's building is [world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr).
+the gym's building is [world-and-places.md › The climbing gym](../world/port-city.md#the-climbing-gym).
 
 ## Rock climbing
 
@@ -397,7 +397,7 @@ team does round the man on the rope. A man it has (`m.ropeTask`: `watch`, `wait`
 
 ## The climbing gym's people: members, belayers, the bar
 
-The climbing gym in the Port city ([world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr))
+The climbing gym in the Port city ([world-and-places.md › The climbing gym](../world/port-city.md#the-climbing-gym))
 has a life of its own, pure logic in [sim/climbGym.js](../../../src/sim/climbGym.js), stepped with
 the world (sim/simulation.js). Its people are people of the world (`w.enemies`: civilians, nobody's
 enemy, their AI held off with `actTask 'gym'`), drawn as anyone is (render/enemies.js: the figures'

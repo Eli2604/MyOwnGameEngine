@@ -4,7 +4,7 @@ Walking through a scene in first person as a firefighter: the controls and tools
 hurts you, moving through undergrowth, grass, water and mud, climbing an overhang, the guards that hunt
 you, blowing dust and cutting cloth, and hyper-focus. The animals and monsters are in
 [creatures/](creatures/land-animals.md); the people's climbing, combat and senses in
-[people/](people/climbing-parkour-ropes.md); sea life in [Weather, sky and water](weather-sky-water.md#sea-life).
+[people/](people/climbing-parkour-ropes.md); sea life in [Weather, sky and water](weather/sea-life.md#sea-life).
 
 ## Firefighter walk-through
 

@@ -3,7 +3,7 @@
 The living city (its residents, traffic, buses, police, crime and riots), voyages' crews ashore, the
 period clothes of seamen and villagers, and the low-poly stand-ins drawn while the full figures load
 or beyond their distance. The figures themselves: [Humans and archetypes](humans-and-archetypes.md),
-[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles.md#boats-on-voyages).
+[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage).
 
 ## The city's life: residents and traffic
 
@@ -28,7 +28,7 @@ while `world.city` is there.
     `sleep` (in bed), `idle` (counter, stove, ward), `carDrive`.
   - Spots come from the room's rectangle (`indoor.js` `spotIn`). At rest a resident moves onto the
     nearest free seat or bed body within ~3 m (`life.js` `onFurniture`, `world.seats`, `world.beds`;
-    see [Furniture as bodies](../physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k)),
+    see [Furniture as bodies](../physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs)),
     sitting on it or lying along it; with none, he stands about.
 - **Traffic** (`src/city/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
   the intelligent driver model (to the road's speed; braking for the car ahead with a gap of
@@ -71,7 +71,7 @@ while `world.city` is there.
     move on their lanes.
   - Far cars, people and lights are instances (`render/cityLife.js`); far people are the instanced
     low-poly human in their clothes, walking in its vertex shader (`render/crowdFigures.js`; see
-    [Performance and rendering](../performance-and-rendering.md#many-people-full-figures-within-a-budget-the-far-crowd-instanced)).
+    [Performance and rendering](../rendering/people-drawn.md#full-figures-within-a-budget-the-far-crowd-instanced)).
 - **Inside a building** (the Port city, `src/portCity.js`: building shells in the city's place, each
   interior a place of its own, `city-<id>`): the city's place runs its life (kept going while you are
   elsewhere: `persist`). Go in by a door and the same city goes on, the people in that building (that
@@ -249,7 +249,7 @@ not the world's whole step:
 Police and riot are ~0.2 ms of it. The 4 cars under world dynamics near the player (`sim/cars.js`) add
 ~10–12 ms on that machine. The whole step of the city scene (`?scenario=city`: heat, air, world people,
 cars and the city's step) is 67–78 ms in node, almost all the world's own
-([Performance and rendering: known limits](../performance-and-rendering.md#step-and-frame-times)).
+([Performance and rendering: known limits](../rendering/costs-and-limits.md#step-and-frame-times)).
 
 **Files:** `src/city/police.js` (patrols, crime, calls, arrests), `src/city/pursuit.js` (car chase),
 `src/city/riot.js` (riots, shutters, riot gear), `src/city/crowd.js` (agents on foot: paths, avoidance),
@@ -259,7 +259,7 @@ History: [PLAN3 phase AJ](../../plans/history/plan3-m-az.md#phase-aj--the-citys-
 
 ## Voyages: crews ashore
 
-A voyage's crew (`src/voyage/ashore.js`; boat and route in [Vehicles](../vehicles.md#boats-on-voyages))
+A voyage's crew (`src/voyage/ashore.js`; boat and route in [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage))
 are people of the place they are in: `world.enemies` records, civilians (side `neutral`), each with
 his own looks and clothes, drawn as full figures close up. The guard AI leaves them
 (`actTask: 'voyage'`); they walk the voxels by the guards' paths (`ai/enemies.js` `path`, `move`:
@@ -342,7 +342,7 @@ History: [PLAN3 phase BK](../../plans/history/plan3-ba-bz.md#phase-bk--voyages-b
 People who are not soldiers are drawn on **the bare body** (`render/bareFigure.js`; `operator/rig.js`
 `loadSailorAssets`: the sculpt without the soldier's ear defenders, glasses and neck scarf, with his
 own ears and eyes; the frigate crew's body, see
-[Vehicles: the frigate's crew](../vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)).
+[Vehicles: the frigate's crew](../vehicles/ship-crew-and-voyages.md#the-frigates-crew)).
 `stripKit` hides the rest of the soldier's kit (armour, the knife sheath on the thigh, the flash-bang
 on the belt, the headset microphone). A voyage's people are `world.enemies` records with
 `body: 'bare'` (drawn by `render/enemies.js`; until its assets load they are the far crowd's low-poly

@@ -7,7 +7,7 @@
 
 (Branch `climbTech`; TODO "Next" item 10, the user's request of 2026-12-03: *the Crag's climbing movement is still
 not natural*.) The technique studied from climbing coaching sources and written down as the rules the climbers
-follow, with the sources, in [docs/engine/people-and-ai.md "Climbing technique"](../../engine/people-and-ai.md#climbing-technique-the-rules-the-climbers-follow-aiclimbtechjs-aiclimbplanjs);
+follow, with the sources, in [docs/engine/people-and-ai.md "Climbing technique"](../../engine/people/climbing-parkour-ropes.md#climbing-technique);
 then built into them.
 
 **The rules** ([ai/climbTech.js](../../../src/ai/climbTech.js)): a hand's grip by the hold, which way it faces from
@@ -84,7 +84,7 @@ in the scene (breakHold is there for a story or a test). The hands' grips seen o
 ## Phase DO — Films scripted in the editor: the film pane, the script as data
 
 (Branch `filmScript`; docs/TODO.md Next, item 9, the user's request of 2026-12-03: films scripted in the
-editor, with a navigation pane.) In docs/engine/editor-and-tools.md, [Films scripted in the editor](../../engine/editor-and-tools.md#films-scripted-in-the-editor-the-film-pane-and-the-script-track-plan3-do).
+editor, with a navigation pane.) In docs/engine/editor-and-tools.md, [Films scripted in the editor](../../engine/editor/films.md#films-scripted-as-data-the-script-track-and-the-film-pane).
 
 - **The script as data** (src/cinema/filmScript.js): a script track of beats (a length, fades, weather,
   a look, a setup, an early end) whose cues come at a time, after a mark, on an event of the world (the
@@ -139,7 +139,7 @@ does not rewind under Edit world's playhead.
 of the hit anatomy ([sim/anatomy.js](../../../src/sim/anatomy.js)) checked against ANSUR II (the men's public data,
 the means computed, scaled to the average man's 1.80 m) and the anatomy texts and references (Gray's, Kenhub,
 Radiopaedia, published vessel diameters, bone bending tests, TCCC on junctional bleeding); the reference table
-with its sources in [docs/engine/people-and-ai.md "Checked against real anatomy"](../../engine/people-and-ai.md#checked-against-real-anatomy-the-reference-plan3-dq).
+with its sources in [docs/engine/people-and-ai.md "Checked against real anatomy"](../../engine/people/anatomy.md#the-anatomy-reference).
 
 **Wrong, fixed:** the brachial artery ran on the outside of the upper arm (now medial, in the bicipital groove,
 to the front of the elbow); the abdomen had no vessels (the abdominal aorta to its bifurcation at L4, the
@@ -208,8 +208,8 @@ references documented beside them, not used by a blunt force model; the views' o
 
 (Branch `climbGym`; TODO "Next" item 14, the user's request of 2026-12-03: *a climbing gym in the city … it
 replaces the Crag showcase as a scene of its own*.) The details: [docs/engine/world-and-places.md "The climbing
-gym"](../../engine/world-and-places.md#the-climbing-gym-the-port-city-plan3-dr) and [docs/engine/people-and-ai.md
-"The climbing gym's people"](../../engine/people-and-ai.md#the-climbing-gyms-people-members-belayers-the-bar-simclimbgymjs-plan3-dr).
+gym"](../../engine/world/port-city.md#the-climbing-gym) and [docs/engine/people-and-ai.md
+"The climbing gym's people"](../../engine/people/climbing-parkour-ropes.md#the-climbing-gyms-people-members-belayers-the-bar).
 
 **The gym** ([models/climbGym.js](../../../src/models/climbGym.js)): a building on the Port city's main avenue (the
 car park's south end; its bays under it left out, its footprint a block for the people on foot), 44 × 30 × 14 m,
@@ -349,7 +349,7 @@ way in the next: ruts as round decals per 10 cm cell (cars, the SUV, bikes and t
 tracks two strips like a bike's), footprints only in mud (a sprite), the arena's men leaving streaked
 "trail" decals, dust as up to 600 point sprites, a dry wheel's roost the same points as mud spray. The
 audit and the two modules: [docs/engine/performance-and-rendering.md "One engine: the ground's marks and
-the dust off it"](../../engine/performance-and-rendering.md#one-engine-the-grounds-marks-and-the-dust-off-it-plan3-dt).
+the dust off it"](../../engine/rendering/ground-marks-and-dust.md).
 
 **Done:**
 - **One field of marks** (sim/groundMarks.js): 5 cm cells in 3.2 m tiles where something marked the
@@ -448,7 +448,7 @@ effort and depth. A plunge seen in the browser only in node tests (no scene has 
 tank or a bike (their own models) never met; what a vehicle broke depended on who rammed it (a car's
 three spheres by a clamped "force", the tank's spheres across its bow, its own crushed car's voxels
 too); damage between cars took no account of their masses. The audit, the shared path and the fixes:
-[docs/engine/vehicles.md "One vehicle physics path"](../../engine/vehicles.md#one-vehicle-physics-path-plan3-dv).
+[docs/engine/vehicles.md "One vehicle physics path"](../../engine/vehicles/vehicle-physics.md#one-vehicle-physics-path).
 
 **Done:**
 - **One collision**: every pair across the two paths through the own models' box test and impulse
@@ -515,7 +515,7 @@ building yet; the exhaust's plume at a few frames a second is still a trail of s
 
 (Branch `spellHall`; docs/TODO.md Next, item 24, the user's request of 2026-12-03: a spell hall, a magician
 casting every spell of the skill tree, to inspect each one's look and behaviour.) In docs/engine/people-and-ai.md,
-[Magic and telekinesis](../../engine/people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs) (the spell hall).
+[Magic and telekinesis](../../engine/people/magic.md#spells-focus-and-telekinesis) (the spell hall).
 
 - **The scene** `spellHall` (src/spellHall/spellHallScene.js): a courtyard under an open autumn sky, 36 × 26 m at
   0.25 m voxels: walls of stone, brick, wood and steel along its north side, a small stone house with its plank
@@ -587,8 +587,8 @@ nothing held it when the page was hidden or the showcase paused it. And in the a
 shouted a fire team's drill ("Moving!", "Covering!") and called on the radio ("Alpha, no response"):
 `periodMan` read their outfit, which the archetypes do not set on the man; the walk-through gave you a
 firefighter's breathing set there; the swords made a stock steel-on-flesh knock, no swing, no clash.
-The audit, the shared step and the owner: [docs/engine/people-and-ai.md "Solid bodies"](../../engine/people-and-ai.md#solid-bodies-one-step-for-every-body-simbodiesjs-plan3-dx)
-and [docs/engine/physics-and-sound.md "The scene's sound"](../../engine/physics-and-sound.md#the-scenes-sound-one-owner-its-ambience-from-what-is-in-it-the-blades-plan3-dx).
+The audit, the shared step and the owner: [docs/engine/people-and-ai.md "Solid bodies"](../../engine/people/combat-and-weapons.md#solid-bodies)
+and [docs/engine/physics-and-sound.md "The scene's sound"](../../engine/sound/scene-and-voices.md#the-scenes-sound).
 
 **Done:**
 - **One body step** (sim/bodies.js `stepBodies`, after the AI, the squads, the dogs and the animals

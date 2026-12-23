@@ -83,7 +83,7 @@ pools, the gym's and the camp's lamps, the frigate's lantern, the muzzle flashes
 dragon's and phoenix's fire, the spells, the flares, the intro's shot light, the vehicles' flashes and glows in rig/);
 a test fails on a `new THREE.PointLight`/`SpotLight` (test/editorStages.test.js covers the editor). The editor's one
 stage (render/stage.js) has a rig of its own, moved from scene to scene (`hook: false`, `retarget(scene, camera)`;
-[editor-and-tools.md](../editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)).
+[editor-and-tools.md](../editor/editor-internals.md#the-editors-one-stage-srcrenderstagejs)).
 
 ## Shader patches chained (render/shaderPatch.js)
 

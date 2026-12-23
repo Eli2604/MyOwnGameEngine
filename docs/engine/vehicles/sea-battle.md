@@ -288,8 +288,8 @@ captains, shot through the rigs, ~0.7–0.8 ms each ship's own step); in battle 
 minutes of world time) runs in ~25 s in node. The battle's own work (lookout, captain, rig checks, damage)
 is under 0.1 ms a step. A boarding of 88 men 10.8 ms a step, the melee itself 0.65 ms (each man's nearest
 foe among ~45); a ship abandoned and foundering with her boats and ~20 swimmers 9.6 ms; a wreck is no
-longer stepped. The drawing of damage and the fallen: see [the kraken](../walk-through-and-creatures.md#the-kraken)
-and [step and frame times](../performance-and-rendering.md#step-and-frame-times).
+longer stepped. The drawing of damage and the fallen: see [the kraken](../creatures/sea-creatures.md#the-kraken)
+and [step and frame times](../rendering/costs-and-limits.md#step-and-frame-times).
 
 Tests: test/frigateBattle.test.js, test/frigateTactics.test.js, test/frigateSeaDamage.test.js (marks, a
 sail shot away, holes, torn sails and tatters drawn, the launch off her booms), test/frigateBoarding.test.js

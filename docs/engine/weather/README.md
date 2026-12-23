@@ -3,7 +3,7 @@
 How the engine does the sky, the weather, the seasons and every kind of water. One subject per file; each
 says what the subsystem does, how to use it, its files and its limits. The history of how each was built is in
 [PLAN3](../../plans/PLAN3.md), linked from each file. The weather panel itself is in
-[the editor and tools](../editor-and-tools.md#using-it).
+[the editor and tools](../editor/play.md#the-play-panel).
 
 | File | What is in it |
 |---|---|

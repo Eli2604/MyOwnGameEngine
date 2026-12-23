@@ -80,7 +80,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
   marks (`sim/groundMarks.js`) and the one dust volume (`sim/groundDust.js`); no vehicle needs code of its
   own. A tread other than its kind's is `spec.tread` (`'grouser'`, `'knobby'`, `'bicycle'`,
   `'allTerrain'`, `'road'`). See
-  [performance-and-rendering.md](../performance-and-rendering.md#one-engine-the-grounds-marks-and-the-dust-off-it-plan3-dt).
+  [performance-and-rendering.md](../rendering/ground-marks-and-dust.md).
 - **Tyre kinds** (`params.tyres`): all-season, summer (worse on snow and ice and in the cold), winter
   (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road; an AI keeps under
   50 km/h). `params.mass` and `params.cargo` load vans and trucks. (Pressure and holes: [Tyres](#tyres).)

@@ -58,7 +58,7 @@ A 6 m open launch (two aboard) lies out a 14 m/s sea beam on with 300 l in it, o
 90 s; flooded to ~15 cm under its gunwale it swamps and goes over; in a breaking 20 m/s gale beam on the
 breakers roll it over, never in the first seconds (~10–65 s), and head to the sea it rides it out
 (test/boatStability.test.js). The waves' blows and the green water are sim/hullSpray.js's:
-[On what floats](../weather-sky-water.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
+[On what floats](../weather/waves-and-spray.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
 
 ### Her people in a seaway (sim/boatSeaway.js)
 
@@ -202,7 +202,7 @@ rigid world: [Vehicle physics](../vehicles/vehicle-physics.md#what-meets-what-in
 ## The sea by its floor and the moon (sim/seaState.js)
 
 What floats on the sea feels the waves as the depth under it has them, and the tide's level
-([weather-sky-water.md](../weather-sky-water.md#the-sea-by-its-floor-the-wind-and-the-moon)).
+([weather-sky-water.md](../weather/sea-and-shore.md#the-sea-by-its-floor-the-wind-and-the-moon)).
 
 - *Shoaling and breaking*: a boat's waves (without a view: the weather's spectrum) are the open sea's times
   `shoalFactor(depth, Hs, Tp)`: Ks = √(c_g0/c_g) by the depth under its keel (a little lower at middle

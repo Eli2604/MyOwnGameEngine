@@ -3,8 +3,8 @@
 How the engine draws many people: render/people.js decides for every renderer that draws people what level each person
 is drawn at and what features (face, hair, cloth, skin) he gets; full figures are built within a budget and pooled; far
 people are one instanced human. What it means for the people themselves:
-[people: drawn](../people-and-ai.md#drawn-one-way-of-drawing-people-renderpeoplejs-plan3-ed) and
-[people: one ladder for a human](../people-and-ai.md#one-ladder-for-a-human-faces-that-live-skin-goosebumps-renderpeoplejs-plan3-et).
+[people: drawn](../people/hair-and-faces.md#one-way-of-drawing-people) and
+[people: one ladder for a human](../people/hair-and-faces.md#one-ladder-for-a-human).
 PLAN3 [ED](../../plans/history/plan3-ea-en.md#phase-ed--one-way-of-drawing-people),
 [ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands); the audit's
 [§9](../engine-audit.md#9-people-drawn-p2-m).

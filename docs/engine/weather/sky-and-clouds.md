@@ -3,7 +3,7 @@
 The sky by the scene's date, time and place: the sun and the moon, eclipses, the stars, the planets,
 meteors and the aurora, the cloud layer that grows and dies with the weather, and the light of the night.
 Snow, ice and hail are in [snow, ice and hail](snow-ice-and-hail.md); the weather panel itself in
-[the editor and tools](../editor-and-tools.md#using-it).
+[the editor and tools](../editor/play.md#the-play-panel).
 
 History: [PLAN3 BW](../../plans/history/plan3-ba-bz.md#phase-bw--clouds-with-shading),
 [DE](../../plans/history/plan3-da-dn.md#phase-de--clouds-by-the-weather-the-wind-on-the-map-bamboo),

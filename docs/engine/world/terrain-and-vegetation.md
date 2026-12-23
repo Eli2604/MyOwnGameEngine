@@ -2,7 +2,7 @@
 
 The ground of a place (`terrain`: areas, surfaces, characters, a ground taken over from a scene), what grows on it
 (ground cover and webs) and the trees seen close (bark, moss, fungi, ivy, ants). The Terrain mode's brushes and tools
-that edit all of this are in [editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above); the
+that edit all of this are in [editor-and-tools.md](../editor/terrain-tools.md); the
 tree models and kinds are in [models](models.md#models-and-their-parameters).
 
 ## Terrain
@@ -62,7 +62,7 @@ with the scene like any parameter:
   - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by `boulderSpread` (a heavy
     tail of big ones), scattered when the scene is built (voxelizer.js `expandVegetation`).
   - `reef`: a reef under water only (its bed, crest, slope, coral, sea grass, kelp and its sea life;
-    [editor-and-tools.md](../editor-and-tools.md#a-reef-painted-under-water-plan3-hg)).
+    [editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)).
   - Also in models/terrainCharacter.js `CHARACTERS`: `dune` (rows shaped by the wind: a blow-out, paths, marram
     grass), `snow` and `avalanche` (a snow-covered area with an avalanche potential), `lava` / `lavaStream` (a stream
     of molten lava). Their options are in the Terrain panel and the model's params.
@@ -90,7 +90,7 @@ Phases: [PLAN3 CW](../../plans/history/plan3-ca-cz.md#phase-cw--the-terrain-edit
 ### A taken-over ground
 
 The Terrain mode's *Take over this ground* (models/groundTakeover.js;
-[editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above)) turns the ground a scene built in code
+[editor-and-tools.md](../editor/terrain-tools.md)) turns the ground a scene built in code
 laid into a terrain with a `params.heightmap` (models/terrainHeightmap.js):
 
 ```jsonc

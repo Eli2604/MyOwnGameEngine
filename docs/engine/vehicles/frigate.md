@@ -21,7 +21,7 @@ She lies at the docks of the Fantasy world (`?scenario=frigate`; place `frigate`
 the docks)*): head to the east in the deep bay south-west of the village (8.7–17 m of water under her),
 sheltered by the village's coast to the north and the great forest's to the south-east, her starboard
 side to the stone quay, a brow from the quay up to her entry port (the road from the village square comes
-down to it; [the docks](../world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
+down to it; [the docks](../world/fantasy-world.md#the-docks-and-the-shipyard),
 [the shipyard](ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)). A boat at the village's
 landing stage (*Boat: out to the frigate at anchor*, E) rows you out to her entry port on the starboard
 side; E there takes you back down into the boat and ashore. Alongside the quay her boats are aboard (the

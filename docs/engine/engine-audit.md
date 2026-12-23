@@ -255,7 +255,7 @@ by their own rules, ~12 blast entry points (explode, battleBlast, fragBlast, car
 boat by different laws.
 
 **Now** ([PLAN3 EF](../plans/history/plan3-ea-en.md#phase-ef--one-blast-one-ray-one-projectile);
-[physics-and-sound.md](physics-and-sound.md#one-blast-simblastjs-simblastlawjs)).
+[physics-and-sound.md](physics/ballistics-and-blasts.md#one-blast-simblastjs-simblastlawjs)).
 One law, sim/blastLaw.js `blastAt(W, r)` (Kingery–Bulmash surface burst in Swisdak's fits: side-on overpressure and
 impulse, dynamic pressure, wind, reflection, a body's load; a free-air burst), read by shake's `overpressure`, vessels'
 `blastOverpressure`, fragments' `blastImpulse` and bodyHarm's sever; the walls round a charge (`blastReflect`) and
@@ -273,7 +273,7 @@ physics/voxelCollider.js), ray hits per kind (sim/ordnance.js `firstHit`), and ~
 ship's round shot, catapult, two thrown models, artillery, launchers, bullet flight).
 
 **Now** ([PLAN3 EF](../plans/history/plan3-ea-en.md#phase-ef--one-blast-one-ray-one-projectile);
-[physics-and-sound.md](physics-and-sound.md#one-ray-walker-simraycastjs)).
+[physics-and-sound.md](physics/ballistics-and-blasts.md#one-ray-walker-simraycastjs)).
 sim/raycast.js `walkCells`, the one walk, under ai/sight.js `traceVoxels`, sim/wounds.js `raySolid` and `layerAlong`
 (exact lengths), audio/acoustics.js `castRay` and `occlusion` (exact lengths), physics/voxelCollider.js `rayGrid`;
 `rayVoxels` with its options (what stops it, the face, the layers, the thickness, where it comes out).
@@ -293,7 +293,7 @@ ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/
 **Now** ([PLAN3 EG](../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
 [EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
 [FG](../plans/history/plan3-fa-fn.md#phase-fg--the-sails-on-the-one-line-solver);
-[physics-and-sound.md](physics-and-sound.md#one-line-simulation-ropes-cables-chains-and-cloth-plan3-eg)).
+[physics-and-sound.md](physics/lines-cloth-and-soft-bodies.md#one-line-simulation-ropes-cables-chains-and-cloth)).
 sim/lines.js (not sim/rope.js: ai/rope.js is the men on the ropes), one XPBD solver in small steps for every line
 (`makeLine`: fibre ropes, steel wire, chains, cords and wire by `LINE_KINDS`; tension, breaking, cutting by `CUTS`,
 heat, anchors, ground, voxels, bodies, wind) and for cloth (`makeCloth` on a grid, `CLOTHS`; `makeMeshCloth` for
@@ -372,7 +372,7 @@ height over land or sea, gusts by time and place), `weatherWind`, `windHeading`,
 `noiseTo` layers) three times, with caps 3/4/3 on top of sound.js's `MAX_VOICES = 28`.
 
 **Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
-[physics-and-sound.md](physics-and-sound.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs-plan3-eh)).
+[physics-and-sound.md](sound/scene-and-voices.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs)).
 audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across the kinds, each kind's own max kept),
 `engineVoice`/`setEngine` with `ENGINES` (the car's four, the outboard), one `firingHz`; the three files are kinds
 (`CAR_VOICE`, `BOAT_VOICE`, `HELI_VOICE`).
@@ -384,7 +384,7 @@ voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physic
 aboard), all drawn with physics/ragdoll.js.
 
 **Now** ([PLAN3 EK](../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung);
-[physics-and-sound.md](physics-and-sound.md#a-body-flung-simflungjs-plan3-ek)).
+[physics-and-sound.md](physics/destruction.md#a-body-flung-simflungjs)).
 sim/flung.js `fling(sim, m, o)` and `stepFlung`: one record (`m.thrown`); the point body (ai/thrown.js, with his
 orientation) far from the camera, the jointed ragdoll (sim/bodyRagdoll.js `jointsAt`) within 30 m of it and always in a
 car's cabin or on a ship's deck (ship/deckRagdoll.js in her frame); one hand-off each way (the camera, deep water, at
@@ -453,7 +453,7 @@ crashes (sim/suvParts.js, crashDeform, crashGlass); tanks (sim/tankCrush.js); pe
 sim/closeCombat.js, sim/flung.js); ground marks (sim/groundMarks.js); decals (sim/wounds.js).
 
 **Now** ([PLAN3 FD](../plans/history/plan3-fa-fn.md#phase-fd--one-collision-rule-what-breaks-and-what-is-marked-by-force-and-material);
-[physics-and-sound.md](physics-and-sound.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs-plan3-fd)).
+[physics-and-sound.md](physics/destruction.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs)).
 sim/contact.js, the one rule for things: the pair's friction and bounce (the physics reads it), the energy shared by
 compliance, each material's way of breaking (`BREAK`), the marks on the other (imprints through the ground's marks, the
 rest as decals); the rigid world's impacts go through it (`contactOutcome`), and a fragment's voxel blow (`voxelBlow`).

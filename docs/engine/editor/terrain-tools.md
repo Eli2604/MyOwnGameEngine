@@ -4,7 +4,7 @@
 plant it, polylines that lay roads, rivers, routes and railways, its areas, a topographic map, the wind
 on the map and the scene's weather. It is one of the editor's modes beside Play, Edit world, the Rig and
 Story; see the [editor and tools index](../editor-and-tools.md). How the terrain object itself is built
-(areas, characters, surfaces) is in [*Terrain* in world-and-places.md](../world-and-places.md#terrain).
+(areas, characters, surfaces) is in [*Terrain* in world-and-places.md](../world/terrain-and-vegetation.md#terrain).
 
 ## Opening it and the camera
 

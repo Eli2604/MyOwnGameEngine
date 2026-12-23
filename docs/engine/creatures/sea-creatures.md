@@ -2,7 +2,7 @@
 
 The big animals of the open sea: pods of bottlenose dolphins and humpback whales, part of the sea
 life, and the kraken, a gigantic octopus that takes ships. The water they swim in, the fish and
-the sharks: [Sea life](../weather-sky-water.md#sea-life); the ships they meet:
+the sharks: [Sea life](../weather/sea-life.md#sea-life); the ships they meet:
 [vehicles.md](../vehicles.md). Other creatures: [the dragon and the phoenix](dragon-and-phoenix.md),
 [land animals](land-animals.md), [animal life](animal-life.md).
 

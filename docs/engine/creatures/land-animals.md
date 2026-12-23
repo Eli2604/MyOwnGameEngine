@@ -4,7 +4,7 @@ The animals of the world on land: working dogs, cats and small game, mice, snake
 the fox, elephants and eagles, mounted knights, predators, the forests' giant spider, monkeys and songbirds, and the
 apes. Their days, seasons, moods, insects and feathers are in [animal-life.md](animal-life.md); the dragon and the
 phoenix in [dragon-and-phoenix.md](dragon-and-phoenix.md); dolphins, whales and the kraken in
-[sea-creatures.md](sea-creatures.md); fish and sharks in [Sea life](../weather-sky-water.md#sea-life).
+[sea-creatures.md](sea-creatures.md); fish and sharks in [Sea life](../weather/sea-life.md#sea-life).
 
 ## Bodies, rigs and files
 
@@ -257,7 +257,7 @@ route is not turned with its object.
 
 ## Predators, and what scares them off
 
-A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather-sky-water.md#sea-life)) goes for
+A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather/sea-life.md#sea-life)) goes for
 agents (soldiers, guards, civilians: hurt through the same damage path as a round) and for you, **unless something
 scares it off** (sim/fear.js). What frightens it is weighed against its **courage** (its species', bolder the hungrier,
 less the more it is hurt: `courageOf`):
@@ -287,7 +287,7 @@ Every animal flees **fire** (a flame source, a burning area, a torch carried) an
 as it flees a man, each its own way (a squirrel up a tree, a rabbit zigzagging to cover, a mouse into its nest, a snake
 into cover, a house cat bolting, a flock lifting off), and a **shot or a blast** scatters them; they stay away while it
 lasts and come out again when it is quiet (`envNow`, five times a second). Fish scatter too
-([Sea life](../weather-sky-water.md#sea-life)).
+([Sea life](../weather/sea-life.md#sea-life)).
 
 **Files:** `sim/animals.js`, `sim/fear.js`; tests: test/predators.test.js (a tiger attacks a standing man; turns from a
 torch and comes again from another side once it is out; from a gunshot; from a burning area; a soldier shoots it; small

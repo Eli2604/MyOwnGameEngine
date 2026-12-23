@@ -394,7 +394,7 @@ Into the scene where Edit world's view looks.
   tagged as a garment (`objects/garmentTag.js`: its kind by its name or place: a hat headwear, a jacket a top, boots
   footwear; the panel's 👕 Garment row changes the kind and the fit), with its levels. Dropped on a man in the Rig the
   chooser says **👕 Wear**, and he wears it fitted to his body ([people-and-ai.md, *Garments of other
-  figures*](../people-and-ai.md#garments-of-other-figures-a-piece-worn-by-another-feat-204-plan3-hd)).
+  figures*](../people/clothes-and-kit.md#garments-of-other-figures)).
 - **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox', state:
   'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (`story/story.js` `objectState`, fed by
   `story/runner.js`: the placed objects of that name, their voxels, those alight; destroyed when under half are left;

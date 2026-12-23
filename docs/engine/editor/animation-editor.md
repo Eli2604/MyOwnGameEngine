@@ -97,7 +97,7 @@ to `onClipEvent(ev, figure)`, a release to `onRelease` (as a grenade's); while a
 The same format carries clips made in code: the frigate's crew's (src/ship/crewClips.js `customClipDefs`: haul,
 belay, climb, lay out, the capstan, the gun drill… with root and IK keys and their acts as sound events) are
 installed by render/frigateCrew.js in the group **Ship**, so both editors show and adjust them
-([Vehicles: the frigate's crew](../vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)).
+([Vehicles: the frigate's crew](../vehicles/ship-crew-and-voyages.md#the-frigates-crew)).
 
 **What the AI does with a custom clip on its own**:
 

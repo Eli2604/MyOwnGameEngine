@@ -102,7 +102,7 @@ walk, `?scenario=windowEntry`, `?scenario=dunes` and seaSpray load with no page 
 ## Phase FQ — The feathers modelled as the fur is: barbs, shells, light through the vane
 
 (Branch `featherFur`; docs/TODO.md item 32's "To reach AAA", the user's words "to get it to AAA the feathers need to
-be somewhat like the fur modelled". The API: [walk-through-and-creatures.md "Feathers"](../../engine/walk-through-and-creatures.md#feathers-plan3-fk).)
+be somewhat like the fur modelled". The API: [walk-through-and-creatures.md "Feathers"](../../engine/creatures/animal-life.md#feathers).)
 
 FK's feather cards were flat, hard-edged painted shapes: no light through them, no shadows, the head bare, the
 coverts round discs, the raptor's arm the panel's blocky cells. FQ makes each card a feather the way the fur is
@@ -684,7 +684,7 @@ for folding of groups and hierarchical elements (scenes, objects, world, ..)"; "
 connect, delete, .. in top, have it as menu on the drawing board and the elements on the board, and also by pressing
 eg delete button on keyboard"; and, added during the phase: "check on the groups pane, that one is very slow and
 movement in the area is different from the others. And the adding of new members should be by drag & drop".)
-How each works: [editor-and-tools.md](../../engine/editor-and-tools.md#panes-hidden-and-reinstated-plan3-fy).
+How each works: [editor-and-tools.md](../../engine/editor/editor.md#panes-hidden-and-reinstated).
 
 - **Panes hidden and reinstated, everywhere** (ui/panes.js, one module for all): every pane has a ✕ that folds it
   to a slim tab at its edge (the tab brings it back) — Edit world's outliner and properties, the Terrain's panel,

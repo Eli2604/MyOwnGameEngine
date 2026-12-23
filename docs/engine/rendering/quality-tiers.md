@@ -52,7 +52,7 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   (70 / 50 / 32 / 16 / 0), `close` m within which the nearest `trees` trees carry their growths (30 / 22 / 14 / 8 / 0 m;
   28 / 16 / 8 / 4 / 0 trees), `ivy` and `litter` the most leaves a tree, `ants` a trail and `antNear` m they are drawn
   within, `shadows` whether the growths cast. The lowest tier has none of it.
-  [world-and-places.md "Trees close up"](../world-and-places.md#trees-close-up-plan3-fj).
+  [world-and-places.md "Trees close up"](../world/terrain-and-vegetation.md#trees-close-up).
 - **`preset.insects`** (sim/insects.js `INSECT_TIERS`, `w.insectTier` set by the view each frame; render/insects.js
   `setTier`; PLAN3 [FC](../../plans/history/plan3-fa-fn.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead)):
   `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a

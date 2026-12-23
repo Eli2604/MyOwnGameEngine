@@ -62,7 +62,7 @@ Values between keys are eased (smoothstep).
 ## In the world
 
 - **Getting in and out**: the AI and you board vehicles by these clips (sim/boarding.js; each man of a squad at the
-  clip's time, an edited clip's length taken): [vehicles.md](../vehicles.md#getting-in-and-out-by-the-rigged-clips-plan3-da).
+  clip's time, an edited clip's length taken): [vehicles.md](../vehicles/people-in-vehicles.md#getting-in-and-out-by-the-rigged-clips).
   Their cues fire as the figures' do.
 - **Doors and gates** (render/doors.js, render/gates.js): a door opens and shuts by its rig's open and close clip
   (rig/rigParts.js `doorSwing`: from where it is, eased, its creak cued where it stands); a hinged leaf is swung, a

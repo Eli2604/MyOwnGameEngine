@@ -10,7 +10,7 @@ models/gravityZone.js, models/timeZone.js, ai/zoneMagic.js.
 ## Zones
 
 Two kinds of zone, placed in Edit world (models/gravityZone.js, models/timeZone.js) or made for a while by a
-spell (ai/zoneMagic.js: see [People and AI](../people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs)).
+spell (ai/zoneMagic.js: see [People and AI](../people/magic.md#spells-focus-and-telekinesis)).
 
 - Each is a box or a sphere with a soft edge (`edge` m: a smoothstep of the weight from 0 outside to 1
   inside, times the spell's `fade`), so whatever crosses an edge changes smoothly.

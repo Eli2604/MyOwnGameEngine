@@ -60,7 +60,7 @@ angle and its speed with a simple physical model, not a dice roll.
 - **Hail** (`hailstone`, `hailStrike`): ice as the projectile at its terminal velocity by size (9 m/s a
   pea, ~28 a golf ball, 40 for 10 cm), blunt: under a stuff's threshold it bounces; over it glass
   breaks, tiles crack, metal dents, thin wood splits, leaves are shredded; masonry never. See
-  [Hail](../weather-sky-water.md#hail-simhailjs-plan3-bq).
+  [Hail](../weather/snow-ice-and-hail.md#hail).
 - **The soldiers know**: a ricochet's crack past a man is a round at him whoever fired it (his `shotAt`
   with `ricochet`: ai/evade.js takes cover). Before he fires, `ricochetRisk` (the face his round would
   meet, the chance it glances, its likely way off) holds his fire when it would go past one of his own

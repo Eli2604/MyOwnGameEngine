@@ -178,4 +178,4 @@ bullet or a rocket: the zone under the cursor flashes and bleeds. See
 `src/rig/phoenix.js`, `src/rig/vehicles.js`, `src/operator/rig.js` (`ZONES`), `rig.html` (redirect),
 `scripts/build-rig-artifact.mjs`
 
-More on the Rig's panels: [editor: Agents and squads (the Rig)](../editor-and-tools.md#agents-and-squads-the-rig).
+More on the Rig's panels: [editor: Agents and squads (the Rig)](../editor/rig.md).

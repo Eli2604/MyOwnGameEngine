@@ -221,7 +221,7 @@ A design **is** a body (sim/body.js: the skeleton's factors, `posture`, `asym`; 
 `sculpt`), kept with the agent (`body`), so squads, groups, scene files and Play carry it, and a file without the
 newer fields loads unchanged. sim/bodyDesign.js is the one place that reads and writes those layers by a designer's
 handles and says what follows from them; the Rig's Body section is its panel
-([editor: Agents and squads (the Rig)](../editor-and-tools.md#agents-and-squads-the-rig)).
+([editor: Agents and squads (the Rig)](../editor/rig.md)).
 - **Handles**: `MUSCLE_GROUPS` (neck, shoulders, chest, back, arms, forearms, abs, glutes, thighs, calves: each one or
   two of the twelve `MUSCLES`), `groupOf(B, g)` / `setGroup(B, g, { v, d })`; `buildOf` / `setBuild(B, v)` (every group
   by the same amount, their differences kept); `setBodyFat`, `setFatRegion` (belly, hips, buttocks, thighs, chest,

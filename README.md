@@ -53,7 +53,7 @@ git submodule update --init             # once: vendor/drones, which test/camp.t
 ```
 
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
-they are listed in [performance: known limits](docs/engine/performance-and-rendering.md#known-limits).
+they are listed in [performance: known limits](docs/engine/rendering/costs-and-limits.md#known-limits).
 
 The next round of agent work, decided and ready to run (one worktree per package): [docs/plans/next-agents.md](docs/plans/next-agents.md).
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).

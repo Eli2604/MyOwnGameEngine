@@ -6,7 +6,7 @@
 ## Phase FA — The dragon breaks walls: a charge, a tail sweep, its fire
 
 (Branch `dragonWalls`; docs/TODO.md "Next" item 28, the user's words "dragon body/tail/fire breath knock walls".
-The API: [walk-through-and-creatures.md "It breaks walls"](../../engine/walk-through-and-creatures.md#it-breaks-walls-plan3-fa).)
+The API: [walk-through-and-creatures.md "It breaks walls"](../../engine/creatures/dragon-and-phoenix.md#it-breaks-walls).)
 
 On what was there (the dragon stamped and landed with sim/crush.js `crush`, a radius and a toughness of its
 own; a wall in its way it climbed or flew over; its fire lit what burns): the dragon breaks walls by the shared
@@ -90,7 +90,7 @@ vaults are not voxels, the load check would bring their flat ceilings down); the
 
 ## Phase FB — Martial arts in the skill tree; the parkour wall moves
 
-(Branch `moves`; docs/TODO.md "Next" items 34 and 46. The API: [people-and-ai.md "The martial arts"](../../engine/people-and-ai.md#the-martial-arts-tricking-capoeira-kung-fu-aimartialartsjs-plan3-fb) and ["Parkour wall moves"](../../engine/people-and-ai.md#parkour-wall-moves-wall-run-wall-flip-tic-tac-cat-leap-aiwallmovesjs-plan3-fb).)
+(Branch `moves`; docs/TODO.md "Next" items 34 and 46. The API: [people-and-ai.md "The martial arts"](../../engine/people/combat-and-weapons.md#the-martial-arts-tricking-capoeira-kung-fu) and ["Parkour wall moves"](../../engine/people/climbing-parkour-ropes.md#parkour-wall-moves-wall-run-wall-flip-tic-tac-cat-leap).)
 
 On what was there, and through it (no second system: the engine audit): the one close-combat table of PLAN3 ES
 (ai/closeCombat.js `CLOSE`, its odds, counters and landing, sim/closeCombat.js `landClose`, sim/flung.js, the anatomy),
@@ -162,7 +162,7 @@ half turn is the path's, the clip's turn its own; a wall is wet by the rain, its
 ## Phase FC — Insects: bees from the hive to the flowers, flies round the herds, the dung and the dead
 
 (Branch `insects`; docs/TODO.md "Next" item 27, the user's words "bees/flies". The API:
-[walk-through-and-creatures.md "Bees and flies"](../../engine/walk-through-and-creatures.md#bees-and-flies-plan3-fc).)
+[walk-through-and-creatures.md "Bees and flies"](../../engine/creatures/animal-life.md#bees-and-flies).)
 
 There were no insects (the flowers, the herds and the dead were there: render/flowers.js, the wildflowers of
 sim/groundCover.js, sim/herds.js, the dead animals and men). One simulation module, sim/insects.js, one
@@ -239,7 +239,7 @@ life): seen best close to.
 ## Phase FD — One collision rule: what breaks and what is marked, by force and material
 
 (Branch `collisions`; docs/TODO.md "Next" item 47. The API and the map of what decided what before:
-[physics-and-sound.md "One collision rule"](../../engine/physics-and-sound.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs-plan3-fd);
+[physics-and-sound.md "One collision rule"](../../engine/physics/destruction.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs);
 the engine audit's #25.)
 
 On what was there, and through it (no second system): the material library's mechanics (sim/materials.js
@@ -291,7 +291,7 @@ the lab's things (a car over the crate, a tank over the pot) is the tank's and t
 
 ## Phase FF — Soft bodies: balloons, a ball, jelly, a water bed, sandbags, fat that jiggles
 
-(Branch `softBodies`; docs/TODO.md "Next" item 30. The API: [physics-and-sound.md "Soft bodies"](../../engine/physics-and-sound.md#soft-bodies-closed-skins-in-the-line-solver-simsoftbodiesjs-plan3-ff).)
+(Branch `softBodies`; docs/TODO.md "Next" item 30. The API: [physics-and-sound.md "Soft bodies"](../../engine/physics/lines-cloth-and-soft-bodies.md#soft-bodies-closed-skins-in-the-line-solver-simsoftbodiesjs).)
 
 In the one line simulation (sim/lines.js, PLAN3 EG/EX: no second solver): a soft body is a net of type `soft`, a
 closed triangle skin of points with its stretch and bend constraints, stepped by `stepNet` with two constraints of
@@ -353,7 +353,7 @@ there) not yet played.
 
 (Branch `animalLife`; docs/TODO.md "Next" items 35 (dogs' and cats' ears and expressions, with the tails and
 raised hair by level of detail) and 40 (the animals' daily and yearly life). The API:
-[walk-through-and-creatures.md "The animals' days, years and moods"](../../engine/walk-through-and-creatures.md#the-animals-days-years-and-moods-plan3-fe).)
+[walk-through-and-creatures.md "The animals' days, years and moods"](../../engine/creatures/animal-life.md#the-animals-days-years-and-moods).)
 
 Before this the animals had no clock: a deer grazed at midnight as at noon, a dog's tail wagged the same
 whether it was barking or cowering, and its ears never moved. Everything new is in one module,
@@ -494,8 +494,8 @@ the flags; the other boats' sails (boatKinds) are not nets.
 
 (Branch `bodyDesign`; the user, 2026-12-10: "fat and muscle (and being able in editor to design the skeleton, fat,
 muscle, cloths, .. of human)"; the part FF left: `jiggle` on the figures. The API:
-[people-and-ai.md "Body design"](../../engine/people-and-ai.md#body-design-a-human-from-the-skeleton-out-simbodydesignjs-plan3-fh),
-[editor-and-tools.md "Body"](../../engine/editor-and-tools.md#agents-and-squads-the-rig).)
+[people-and-ai.md "Body design"](../../engine/people/body.md#body-design),
+[editor-and-tools.md "Body"](../../engine/editor/rig.md).)
 
 **What existed** (PLAN3 CL, CM and after; nothing of it made again): the skeleton's eighteen factors and six presets
 (sim/body.js; the Rig's Body section, rig/bodyPanel.js), muscle by twelve groups, fat by five regions and the skin
@@ -607,8 +607,8 @@ swimming speed and the cold do not yet read his fat (the plunge does).
 ## Phase FJ — Trees in detail close up: each kind's bark, moss, fungi, ivy, ants
 
 (Branch `treeDetail`; docs/TODO.md "Next" item 33, the user's words "tree LOD close up (bark, mushrooms, ivy,
-ants)". The API: [world-and-places.md "Trees close up"](../../engine/world-and-places.md#trees-close-up-plan3-fj);
-the ants: [walk-through-and-creatures.md "Bees and flies"](../../engine/walk-through-and-creatures.md#bees-and-flies-plan3-fc).)
+ants)". The API: [world-and-places.md "Trees close up"](../../engine/world/terrain-and-vegetation.md#trees-close-up);
+the ants: [walk-through-and-creatures.md "Bees and flies"](../../engine/creatures/animal-life.md#bees-and-flies).)
 
 A tree was the same at every distance: one of five bark families (oak, willow, pine, cherry, bamboo) from the
 material library, moss up its foot, its leaf cards. Walking up to a trunk showed no more than standing back did,
@@ -713,7 +713,7 @@ dry over the days; no birds' holes, galls or bark beetles' galleries.
 
 ## Phase FI — Culling, second pass: bounds for what a shader moves, the world's batches hidden, the far crowd by camera
 
-(Branch `culling2`; docs/TODO.md "Next" item 38's "Left" after [EY](plan3-eo-ez.md#phase-ey--culling-the-frustum-per-pass-empty-pools-what-the-world-hides). The API: [performance-and-rendering.md "Culling"](../../engine/performance-and-rendering.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey).)
+(Branch `culling2`; docs/TODO.md "Next" item 38's "Left" after [EY](plan3-eo-ez.md#phase-ey--culling-the-frustum-per-pass-empty-pools-what-the-world-hides). The API: [performance-and-rendering.md "Culling"](../../engine/rendering/draw-calls-and-culling.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey).)
 
 On what EY left (141 lines in src/ still switching three's frustum test off, `frustumCulled = false`: the meshes a
 shader moves, the pools EY's script did not know, the editors' overlays; the occlusion hiding figures and vehicles
@@ -863,7 +863,7 @@ occlusion is cost only (within its budget): `occludeChunks: 0` saves the batches
 ## Phase FK — Feathers on the birds: cards close up, wet, fluffed, ruffled
 
 (Branch `feathers`; docs/TODO.md "Next" item 32, the user's words "feathers on birds with LOD". The API:
-[walk-through-and-creatures.md "Feathers"](../../engine/walk-through-and-creatures.md#feathers-plan3-fk).)
+[walk-through-and-creatures.md "Feathers"](../../engine/creatures/animal-life.md#feathers).)
 
 A bird was a painted panel at every distance: its body an egg of scallops, each wing two panels (an arm and a
 hand) with the flight feathers drawn on them, the tail a fan, all in one shader (render/animals.js
@@ -949,7 +949,7 @@ verdict in the report).
 ## Phase FM — The MCP assistant: Ollama and MCP clients in the editor
 
 (Branch `mcpAssistant`; docs/TODO.md "Next" item 37, the user's words "MCP to hook Ollama to the engine". The
-API and the setup: [editor-and-tools.md "The AI assistant"](../../engine/editor-and-tools.md#the-ai-assistant--assistant-ollama-and-mcp-plan3-fm).)
+API and the setup: [editor-and-tools.md "The AI assistant"](../../engine/editor/assistant.md).)
 
 A model asked about what is marked in the editor ("rig this", "make a clip of him climbing", "paint this wall as
 old brick", "place a forest here") acts through the editor's own commands, every change previewed and applied as
@@ -1015,7 +1015,7 @@ is not served (stdio only); Ollama not tried live (not installed here: the loop 
 
 (Branch `waterForce`; docs/TODO.md "Next" item 31, the user's words "Water: voxel? > weight, force? (water flow
 mechanics, filling of bucket)". The map and the API: [weather-sky-water.md "Water with weight and
-force"](../../engine/weather-sky-water.md#water-with-weight-and-force-simwaterforcejs-plan3-fl).)
+force"](../../engine/weather/water-force.md).)
 
 **What there was (the map).** The voxel water (sim/water.js, sim/simulation.js `structure`) is a cellular
 automaton: a water voxel has a fill (`fuel`) and moves a cell down or sideways by chance, with no velocity, so it
@@ -1068,7 +1068,7 @@ drops (12 a kg): coarse at the edges of the stream.
 ## Phase FN — Annotations: notes in the world, for the user and the assistant
 
 (Branch `annotations`; docs/TODO.md "Next" item 43. The design: [assistant-architecture.md](../../engine/assistant-architecture.md#spatial-annotations-plan3-fn-built-in-the-engine);
-the API: [editor-and-tools.md "Annotations"](../../engine/editor-and-tools.md#annotations--note-plan3-fn).)
+the API: [editor-and-tools.md "Annotations"](../../engine/editor/annotations.md).)
 
 Notes placed in the world and the editor — pinned to an object, a place on the ground, a part of a rig, a moment
 of a clip or the film — with a short text and, if wanted, a sketch, kept with the scene; the assistant (FM) reads

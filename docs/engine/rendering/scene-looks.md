@@ -5,7 +5,7 @@ city's streets, the carrier's steel, the tank field's tree lines. None of it is 
 unless said: the surface's layers are one shader. PLAN3 phases:
 [AV](../../plans/history/plan3-m-az.md#phase-av--the-aaa-look-on-the-other-scenes),
 [DJ](../../plans/history/plan3-da-dn.md#phase-dj--scene-looks-fixed-after-the-round-5-check). Trees close up (bark, moss, ivy, ants):
-[world-and-places.md "Trees close up"](../world-and-places.md#trees-close-up-plan3-fj).
+[world-and-places.md "Trees close up"](../world/terrain-and-vegetation.md#trees-close-up).
 
 ## The forest (any world with trees)
 

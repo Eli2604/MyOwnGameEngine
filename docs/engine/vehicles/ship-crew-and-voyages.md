@@ -52,7 +52,7 @@ paths and poses, so they ride with her as she heaves, rolls and sails. The drawi
 
 ### As a group: stations, orders as data, her machine
 
-(See [People and AI: crews at stations](../people-and-ai.md#crews-at-stations-on-a-moving-object-orders-as-data-working-a-machine-plan3-go).)
+(See [People and AI: crews at stations](../people/squad-tactics.md#crews-at-stations-on-a-moving-object).)
 Her stations in her frame (src/ship/shipStations.js `frigateStations`): `gun.<gun>.<role>` (captain,
 sponger, loader, tackle, boy), `brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yard>.<k>` (aloft),
 `capstan.<bar>.<0|1>`, `helm.<k>`, `pump.<k>`, `anchor.<id>.<task>`; a man with a station stands by at it
@@ -145,7 +145,7 @@ breeches, kerchief, cap linear as setOutfit's materials have them), a striped sh
 stripe, each shirt a shade washed or not.
 
 The same bare body clothes the other seamen and villagers of the age (boatmen, voyages' crews, taverns'
-keepers and locals, shipwrights): [People and AI: their clothes](../people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age).
+keepers and locals, shipwrights): [People and AI: their clothes](../people/city-and-crowds.md#seamens-and-villagers-clothes).
 
 Logic cost: ~0.02–0.05 ms a step for 50–60 men at work in node (test bound 0.5 ms), worst step under 1 ms.
 
@@ -170,7 +170,7 @@ from it. A boat drawn before the files are in gets them as they come; the scene 
 ## Boats on voyages (src/voyage/)
 
 Boats go from harbour to harbour with a crew: the crew goes ashore at each stop and makes camp or goes to
-the tavern ([People and AI: voyages](../people-and-ai.md#voyages-crews-ashore)), then they come back, board
+the tavern ([People and AI: voyages](../people/city-and-crowds.md#voyages-crews-ashore)), then they come back, board
 and sail on.
 
 **A route** (src/voyage/route.js) is a round of stops, each: its place (in a world of places), its kind
@@ -241,7 +241,7 @@ its beach) and sends four men to camp on the point (its berth is the Heron's: if
 
 ### Talking to a crew (src/voyage/crewTalk.js)
 
-Your replies change what the voyage does ([People and AI](../people-and-ai.md#voyages-crews-ashore)). The
+Your replies change what the voyage does ([People and AI](../people/city-and-crowds.md#voyages-crews-ashore)). The
 skipper's *sail now* sets the stay's end to now (ashore: the muster; at the 'aboard' or 'moored' phase:
 away), *stay a while* puts it off (a minute ashore, half a minute aboard); a passage booked (`V.passenger`
 { to, from, until, boarded }) holds the boat at 'aboard' (voyages.js `holdForPassenger`) till you sit in
@@ -263,7 +263,7 @@ told to sail, the crew at the tavern leave long before their 300 s stay is out).
 
 ## The shipyard: a damaged ship mended
 
-(src/ship/shipyard.js) At the docks where the frigate lies ([the docks](../world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world):
+(src/ship/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):
 models/docks.js, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
 the stocks: one dresses a timber with the adze, two caulk and drive treenails at her planking (mallet and
 iron), a pair saw a log over the sawpit (top sawyer on the log, pitman under it), one planes at the

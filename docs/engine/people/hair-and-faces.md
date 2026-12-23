@@ -201,7 +201,7 @@ History: [PLAN3 phase DB](../../plans/history/plan3-da-dn.md#phase-db--sculpted-
 
 Every renderer that draws a person asks one module (render/people.js) the same three things, so a robe, a seaman's bare
 feet or a civilian's coat look the same whoever draws him, and one budget holds when a crew and a riot meet (API and
-costs: [performance: one way of drawing people](../performance-and-rendering.md#one-way-of-drawing-people-plan3-ed)).
+costs: [performance: one way of drawing people](../rendering/people-drawn.md#one-way-of-drawing-people-renderpeoplejs)).
 
 - **Which level** (`people.ask(owner, who, d, { crowd, state })`): 0 his full sculpt (within the tier's `figDetail` and
   among its `figFull` nearest of everyone's people), 1 the full figure on its low meshes (within `figFar`: `PEOPLE_FAR`;
@@ -240,7 +240,7 @@ History: [PLAN3 phase ED](../../plans/history/plan3-ea-en.md#phase-ed--one-way-o
 
 The further a person is from the camera, the less of him is drawn and simulated, **rung by rung, every feature by the
 same rung** (render/people.js `RUNG`, `ladderOf`; API and costs:
-[performance: the ladder](../performance-and-rendering.md#one-ladder-for-a-human-plan3-et)).
+[performance: the ladder](../rendering/people-drawn.md#one-ladder-for-a-human-plan3-et)).
 
 | rung | who | his face | his skin | his hair | his clothes, his mantle | jewellery, small kit |
 |---|---|---|---|---|---|---|

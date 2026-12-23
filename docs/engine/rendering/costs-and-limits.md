@@ -41,7 +41,7 @@ is not done), the rain (~5 ms), the solid passes (~7 ms), the snow (~2 ms). The 
 Other scenes in node:
 
 - **The city** (`?scenario=city`): 63–89 ms a step at dt 0.05, almost all of it the world's own step, not the city's
-  life, police or riot (under 1 ms: [people-and-ai.md](../people-and-ai.md#the-citys-police-and-riots)). At 30 frames a
+  life, police or riot (under 1 ms: [people-and-ai.md](../people/city-and-crowds.md#the-citys-police-and-riots)). At 30 frames a
   second (`bench.js city 40 90 0.0333`) 24–26 ms a frame (the heat at 10 Hz while quiet); the intro 22 ms.
 - **Motocross** (`?scenario=motocross`): 64–119 ms a step, the slowest 0.35 s (the whole-world refresh is spread over
   the steps).
