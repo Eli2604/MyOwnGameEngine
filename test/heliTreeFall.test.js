@@ -155,7 +155,7 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   let pilotSawOpen = false;
   const ground = chuteGround(sim);
   const L0 = (litterOf(w).shed ?? 0);
-  let snapped = 0, shedLeaves = 0, landed = false, atTop = 0, snappedAfterTrip = false;
+  let snapped = 0, shedLeaves = 0, landed = false, atTop = 0, snappedAfterTrip = false, falling = 0, lookedFalling = 0;
   const tTrip = w.time;
   let crashedAt = -1;
   for (let k = 0; k < 6000; k++) {
@@ -170,6 +170,13 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
     // the falling man through the tree
     snapped = Math.max(snapped, (w.events ?? []).filter((e) => e.type === 'branchSnap').length);
     if ((w.events ?? []).some((e) => e.type === 'branchSnap' && e.time >= tTrip)) snappedAfterTrip = true;
+    // (its broken wood falling, looked at for a few steps after the snap: it is down and still long before the loop ends)
+    if (snappedAfterTrip && lookedFalling < 10) {
+      lookedFalling++;
+      let n = 0;
+      for (let i = 0; i < w.mat.length; i++) if (w.owner[i] === t.owner && w.mat[i] && (w.flags[i] & F_FALLING)) n++;
+      falling = Math.max(falling, n);
+    }
     shedLeaves = Math.max(shedLeaves, (litterOf(w).shed ?? 0) - L0);
     if (agent.thrown) atTop = Math.max(atTop, -agent.thrown.v[1]);
     if (agent.thrown && !landed && agent.p[1] < 0.8) landed = true;
@@ -182,8 +189,6 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   assert.ok(landed, `he came to the ground (now at ${agent.p[1].toFixed(1)} m)`);
   assert.ok(shedLeaves > 0, `leaves shaken loose (${shedLeaves})`);
   assert.ok(snappedAfterTrip && snapped >= 1, `a branch snapped on his way down (${snapped})`);
-  let falling = 0;
-  for (let i = 0; i < w.mat.length; i++) if (w.owner[i] === t.owner && w.mat[i] && (w.flags[i] & F_FALLING)) falling++;
   assert.ok(falling > 0, `its broken wood lets go (${falling} voxels)`);
   // the crash, its damage by the physics: rolled over, its blades shed flying
   assert.ok(heli.crashed, 'the helicopter came down (crashed: any failure at touchdown is a crash)');
