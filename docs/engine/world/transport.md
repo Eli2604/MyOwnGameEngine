@@ -128,15 +128,78 @@ next vehicle going their way while it has room and leave it at theirs.
 - **The city's bus** (`world/life/traffic.js`): `world/transport/cityBus.js timetableBus(c, { every, t0 })` gives a bus
   departures from each of its stops; at a stop it keeps to them by `keepToTime` (with none, its 20 s as before).
 
-## Airports and flights (WP-RT5, on this model)
+## Airports and flights (WP-RT5)
 
-The records above take airports and flights with no change: an **airport** is a stop of kind `airport` on an `air`
-route (placed at its ends; its `platforms` its gates; its runways, taxiways and stands an optional `layout` of the stop
-that WP-RT5 adds); an **air route** is a drawn polyline of kind `air` with its cruising `altitude`; a **flight** is a
-line of mode `air` (vehicle `plane` or `helicopter`) between airports with its schedules. The service runs it as any
-other line; WP-RT5 gives its vehicle the phases of a flight (pushback, taxi, line up, take-off, climb, cruise, descent,
-approach, landing, taxi in to a free gate) inside the legs' times, and the runway's occupancy (one aircraft at a time,
-holds and go-arounds) as a hold (`holdVehicle`).
+Airports and flights are this model with nothing changed in its records: an **airport** is a stop of kind `airport`
+on an `air` route (put on it with 🚏 Station, normally at its ends; its `platforms` its gates); an **air route** is a
+polyline of kind `air` drawn with ⛙ Route (Kind: air) and its **cruising height** (`altitude`, m; the Route panel
+has it for an air route); a **flight** is a line of mode `air` (vehicle `plane` or `helicopter`) through two airports
+with its schedules, run by the same service (on time, recovering when late, passengers boarding and leaving at the
+gates). Code (no three.js, no DOM) in `src/world/transport/air/`; the rules in `src/files/rules/airports.json`.
+
+**The layout** (`air/layout.js`): a stop of kind airport may carry a `layout` (saved with its stop):
+
+```js
+layout: { length, width,          // the runway (m)
+          offset, taxiway, pushback,   // its centre line, the parallel taxiway and the apron's taxilane this far to
+                                       // the right of the airport's place (m)
+          gateSpacing, exits,     // the gates along the apron (their number: the stop's platforms), the runway's exits
+          heading,                // the runway's direction (rad, atan2(dz, dx) as the routes'; null: its route's there)
+          elev,                   // the field's height (m)
+          custom }                // or a layout of its own in the airport's frame (u along its heading, v to its left):
+                                  // { runways, taxi: { nodes, edges }, gates: [{ id, at, node }], ends, exits }
+```
+
+Without one it is laid out by the rules file's defaults. `airportLayout(stop, route)` gives it in the route's frame: its
+runways (each with its two ends' holding points and its exits along it), its taxi graph, its gates (where each stands,
+nose in, and where its pushback ends), its apron and its terminal.
+
+**The aircraft** (`air/aircraft.js aircraftOf(kind)`): a flight line's vehicle kind is a library aircraft whose numbers
+are its rig file's tuning (the rules file names them): `plane` → `jet.rig.json`'s `flight.*` (pushback, taxi, rotate,
+takeoffAccel, climbRate, climbSpeed, cruise, descentRate, approach, landingDecel), `helicopter` → `heli.rig.json`'s
+`heli.*` (cruise, climb, sink, vAccel, decel, hoverAlt), flown `vtol`: straight up from its gate to its hover height,
+straight down onto the other, no runway, no taxiing.
+
+**The phases of a flight** (`air/flightPhases.js`): pushback (the tug, nose away from its way), taxi out along the
+shortest way of the taxi graph (Dijkstra, `air/taxiPath.js`) to the holding point of the runway end that points
+toward its way, (holding short), line up, the take-off roll (from 0 at takeoffAccel to its rotate speed: v²/2a), the
+climb-out (2 km straight on, then toward the route's points; up at climbRate for climbSpeed along), cruise at the
+route's height, descent from the top of descent to the **approach fix** (`fixDistance` out on the line of the runway
+end the flight comes in toward, `fixHeight` over the field), (holding at the fix), the approach to the threshold, (a
+go-around: climb-out over the runway, a circuit to the right back to the fix, another approach), the landing roll
+(braking at landingDecel to taxiing speed, harder on a short runway), taxi in by the next exit to a free gate, nose in.
+The climb, cruise and descent are one horizontal way with a profile laid over it (`air/profile.js`): a route too short
+for its height flies a lower top. A plan is a list of legs, contiguous in time and place; `poseAt(plan, t)` gives the
+place, heading, pitch, speed, phase and whether it is on the ground.
+
+**One aircraft on a runway at a time** (`air/runwayScheduler.js`): each take-off and landing books the runway for its
+line-up and roll (a landing: from short final to its exit), kept `separation` s from the others. A take-off is booked
+when it pushes back and held short at the holding point till its time (booked again if it comes late); a landing is
+asked for at the top of descent: a short wait is flown as a slower descent, a longer one as a **holding** circle at the
+fix (`air/holding.js`), and one that would wait more than `maxHold` s **goes around** and is booked `goAround` s later
+(as often as it must).
+
+**On the service** (`air/flights.js`): the service gives a leg between two airports its scheduled run from a planned
+flight (gate to gate, with its recovery); a new aircraft stands at a free gate; at its time it pushes back
+(`startFlight`), and each step (`stepFlight`) it flies its plan, the next stage planned as it gets to it (the take-off
+at the holding point, the landing at the top of descent, the gate when it is off the runway: none free, it waits on
+the taxiway); in at its gate it is the service's again (`arrive`: its passengers off, the next ones on). Held
+(`holdVehicle`), its plan goes on later by as long. `serviceVehicles` gives a flight also `y`, `pitch`, `flight` (its
+phase), `ground` and `gate`; `svc.log` has `takeoff`, `holdShort`, `holding`, `goAround` and `landed`; `svc.air` its
+airports, the runways' bookings and the gates.
+
+**Drawn** (`render/airports.js`): each airport on the ground (its runway with threshold bars and centre line, its
+taxiways, apron, stands and terminal), each air route a dashed line at its height, each flight its library aircraft
+(the rules file's object for its kind, its coarsest level) turned and pitched; farther than 3 km an arrow icon of a
+constant size pointing its way (the far LOD of the routes' traffic). `render/transit.js` leaves the flights to it.
+
+**In the editor**: 🚏 Station with the kind Airport has an **Airport layout** folder (runway length, gate spacing,
+runway heading, field height) for the next one, and a placed airport's **Its layout** folder; a flight is made in
+Lines and timetables with the vehicle Plane or Helicopter.
+
+**The example**: `airfield` (public/examples/scenes/airfield): Westfield, a small airfield in the scene (a 1000 m runway,
+four gates), Eastholm 24 km down the coast airway at 1500 m; WE 101 and WE 201 (jets, every 30 minutes from 08:00 and
+08:10, there and back) and WE 7 (a helicopter, hourly from 08:05) share Westfield's runway.
 
 ## Tests
 
@@ -144,7 +207,11 @@ holds and go-arounds) as a hold (`holdVehicle`).
 snapped and kept through save, load and laying the route again, the Station tool, a line through a route's stations);
 `test/transportService.test.js` (schedules and day kinds, the railway's timetable as a schedule, a bus every 10 minutes
 in its slots, a late bus recovering, a train and a ferry by the same code, passengers, the scene's lines saved and
-loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable).
+loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable);
+`test/airports.test.js` (the local model's helpers, an airport's layout, a flight A → B through all its phases, a
+helicopter, the runway's bookings, a timetabled flight on time to a free gate with its passengers, two flights on one
+runway kept apart, a late landing going around or holding, an airport and an air line saved and loaded, the airfield
+example run).
 
 ## Limits
 
@@ -154,3 +221,11 @@ loaded, a voyage on a timetable, a scene's lines run by its simulation, the city
 - The vehicles are drawn as plain bodies of their kind's size (render/transit.js); the library's bus, tram, train and
   ferry in their place, departure boards at the stations and the routing panel are RT4's.
 - The assistant has no tool for stations and lines yet (RT4; SR3 for sea routes).
+- Airports (WP-RT5): one runway in a layout laid out by parameters (a layout of its own may have more); both ends of
+  it used, the end chosen by the flight's way (no wind). The aircraft on the taxiways do not see each other (only the
+  runway and the gates are taken one at a time). A runway shorter than an aircraft's take-off roll is not refused: it
+  lifts off past its end. The plane kind flies the fighter jet's numbers and object (the library has no airliner). A
+  layout as a 📦 library object (placed, its runways and stands its pieces) is not done: a layout is the stop's
+  parameters or its `custom` graph. The airports are drawn flat at their place's ground height; the terminal is a
+  box. The aircraft are not seen by the simulation (no collisions, no wake, no sound); a flight held by `holdVehicle`
+  in the air stops there.
