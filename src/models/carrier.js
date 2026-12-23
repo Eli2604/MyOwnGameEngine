@@ -16,6 +16,7 @@
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';
 import { layoutHolds as holds } from '../rig/rigLayout.js';
+import { primModel } from './primFile.js';
 
 /** The flight deck's file (scripts/makeCarrierFile.mjs). */
 export const CARRIER_DECK_FILE = 'ships/ships/carrier-deck';
@@ -120,8 +121,30 @@ function sprinklerRow(x0, x1, x, step) {
   return out;
 }
 
-export const carrierBelow = {
+// (its shape is files now: FEAT-200, WP-E; what its builder made at a464b647 for the scenes' parameters and its defaults,
+// generated/carrierBelow/<hash>: scripts/makeCarrierBelowFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+export const carrierBelow = primModel('carrierBelow', {
   label: 'Carrier below deck (passageways, gas line, sprinklers, server room)',
+  // (its fire, its gas line's burst and its systems do not shape it: one file for all their values, made at their
+  // defaults; the placement's put back here, where the builder put them)
+  free: ['rackFireAfter', 'gasPipeBurst', 'gasPipeBurstAfter', 'gasPipeBurstAt', 'gasPipePower', 'sprinklers', 'inertSystem'],
+  // (where its ladders lead shapes it only by whether they lead anywhere: their portals' `to` the placement's)
+  flags: ['upTo', 'downTo'],
+  pass(out, p) {
+    out.portals = (out.portals ?? []).map((q) => ({ ...q, to: q.label === 'Ladder: flight deck' ? p.upTo : p.downTo }));
+    const L = p.length, hx = L / 2, H = p.height;
+    const gasBurstX = -hx + 2.4 + p.gasPipeBurstAt * (L - 3.4);
+    const rack = out.heaters.find((q) => q.event === 'rackFire');
+    if (rack) Object.assign(rack, { start: p.rackFireAfter, until: p.rackFireAfter + 120 });
+    const pipe = out.heaters.find((q) => q.event === 'pipeBurst');
+    out.heaters = out.heaters.filter((q) => q !== pipe);
+    if (pipe && p.gasPipe && p.gasPipeBurst === 'after delay') out.heaters.push({ ...pipe, pos: [gasBurstX, pipe.pos[1], pipe.pos[2]], power: p.gasPipePower, start: p.gasPipeBurstAfter });
+    for (const q of out.prims) if (q.gasPipe) q.gasPipe = { ...q.gasPipe, power: p.gasPipePower };
+    const sy = out.sprinklers?.[0]?.p ?? [0, H - 0.3, -0.5];
+    out.sprinklers = p.sprinklers ? sprinklerRow(-hx + 1, hx - 1, gasBurstX + 0.4, 3).map((x) => ({ p: [x, sy[1], sy[2]] })) : [];
+    if (!p.inertSystem) out.inertSystems = [];
+    return out;
+  },
   params: {
     length: { value: 30, min: 16, max: 50, step: 1, label: 'Length (m)' },
     width: { value: 15, min: 10, max: 24, step: 0.5, label: 'Width (m)' },
@@ -138,147 +161,7 @@ export const carrierBelow = {
     upTo: { value: 'deck', label: "Place the ladder up leads to ('..': the place this one is in)" },
     waterline: { value: 4.5, min: 0, max: 8, step: 0.1, label: 'Sea level above this deck (m, 0: above the sea)' },
   },
-  build(p, { h, rng }) {
-    const thin = thinOf(h);
-    const L = p.length;
-    const B = p.width;
-    const H = p.height;
-    const hx = L / 2;
-    const hz = B / 2;
-    const cw = 0.8; // half corridor width
-    const t = Math.max(1.5 * h, 0.25); // bulkheads: thick enough that carving on both sides always leaves a voxel
-    const bulk = { material: 'steel', finish: 'paintedSteel', density: thin(0.008), color: [0.82, 0.83, 0.8] };
-    const prims = [
-      // floor, overhead, outer bulkheads
-      { shape: 'box', min: [-hx, 0, -hz], max: [hx, h, hz], material: 'steel', finish: 'nonSkid', density: thin(0.015), anchored: true, color: [0.35, 0.37, 0.38], hull: p.waterline > 0 },
-      { shape: 'box', min: [-hx, H, -hz], max: [hx, H + h, hz], material: 'steel', finish: 'paintedSteel', density: thin(0.015), anchored: true, color: [0.6, 0.6, 0.58] },
-      { shape: 'box', min: [-hx, h, -hz], max: [hx, H, hz], ...bulk, hull: p.waterline > 0 },
-      // the main corridor and a cross corridor
-      { shape: 'box', min: [-hx + 1, h * 1.01, -cw], max: [hx - 1, H - 0.01, cw], mode: 'carve' },
-      { shape: 'box', min: [-cw, h * 1.01, -hz + 1], max: [cw, H - 0.01, hz - 1], mode: 'carve' },
-      // the spaces beyond (tanks, voids) are closed and empty: keeps the steel volume small
-      { shape: 'box', min: [hx - 1 + t, h * 1.01, -hz + t], max: [hx - t, H - 0.01, hz - t], mode: 'carve' },
-      { shape: 'box', min: [-hx + t, h * 1.01, -hz + t], max: [-hx + 1 - t, H - 0.01, hz - t], mode: 'carve' },
-      { shape: 'box', min: [-hx + 1, h * 1.01, hz - 1 + t], max: [hx - 1, H - 0.01, hz - t], mode: 'carve' },
-      { shape: 'box', min: [-hx + 1, h * 1.01, -hz + t], max: [hx - 1, H - 0.01, -hz + 1 - t], mode: 'carve' },
-    ];
-    // cable runs along the corridor overhead
-    prims.push({ shape: 'box', min: [-hx + 1, H - 0.25, -cw + 0.1], max: [hx - 1, H - 0.15, -cw + 0.45], material: 'cable', density: 0.4 });
-    // the sea-water main (fire fighting, cooling) along the other side of the overhead
-    prims.push({ shape: 'cylinder', a: [-hx + 1, H - 0.3, cw - 0.2], b: [hx - 1, H - 0.3, cw - 0.2], r: Math.max(0.04, h * 0.6), material: 'steel', finish: 'paintedSteel', color: [0.2, 0.45, 0.25], density: thin(0.004), anchored: true, waterPipe: { rate: 20, label: 'sea-water main' } });
-    // the gas line (galley gas) under the deckhead of the main passageway, between the cable tray
-    // and the sea-water main: it bursts on its timer (or only when a fire heats a joint or a blast
-    // hits it, sim/explosions.js), and the burning jet plays across the passageway onto the cables
-    // and the bulkhead opposite (the old office hallway's gas pipe burst, models/hallway.js)
-    // (from forward of the ladder's hatch at the aft end: the line comes down through the deck there)
-    const gasY = H - 0.15;
-    const gasZ = 0.2;
-    const gasJet = { height: 2 * cw * 0.9, dir: [0.3, -0.75, -0.6] }; // (across and down: it stays in the passageway)
-    if (p.gasPipe) prims.push({ shape: 'cylinder', a: [-hx + 2.4, gasY, gasZ], b: [hx - 1, gasY, gasZ], r: Math.max(0.03, h * 0.6), material: 'steel', finish: 'paintedSteel', color: [0.85, 0.7, 0.1], density: thin(0.003), anchored: true, gasPipe: { power: p.gasPipePower, jetHeight: gasJet.height, dir: gasJet.dir } });
-    const gasBurstX = -hx + 2.4 + p.gasPipeBurstAt * (L - 3.4);
-    const doors = [];
-    const room = (x0, x1, z0, z1, name, fill) => {
-      prims.push({ shape: 'box', min: [x0 + t, h * 1.01, z0 + t], max: [x1 - t, H - 0.01, z1 - t], mode: 'carve' });
-      // door from the corridor
-      const zc = z0 > 0 ? z0 + t / 2 : z1 - t / 2;
-      const xd = (x0 + x1) / 2;
-      prims.push({ shape: 'box', min: [xd - 0.45, h * 1.01, zc - t], max: [xd + 0.45, 2.0, zc + t], mode: 'carve' });
-      doors.push({ xd, zc, name });
-      fill?.(x0 + t, x1 - t, z0 + t, z1 - t);
-    };
-    // port side (z < 0): mess, berthing; starboard (z > 0): store room, server room
-    room(-hx + 1, -cw - 0.2, -hz + 1, -cw, 'mess', (a0, a1, b0, b1) => {
-      for (let x = a0 + 1.2; x < a1 - 1; x += 2.4)
-        prims.push(
-          { shape: 'box', min: [x - 0.9, 0.72, (b0 + b1) / 2 - 0.4], max: [x + 0.9, 0.76, (b0 + b1) / 2 + 0.4], material: 'plastic', density: 0.4, color: [0.7, 0.68, 0.6] },
-          { shape: 'box', min: [x - 0.8, h, (b0 + b1) / 2 - 0.9], max: [x + 0.8, 0.45, (b0 + b1) / 2 - 0.55], material: 'foam', color: [0.3, 0.32, 0.4] },
-          { shape: 'box', min: [x - 0.8, h, (b0 + b1) / 2 + 0.55], max: [x + 0.8, 0.45, (b0 + b1) / 2 + 0.9], material: 'foam', color: [0.3, 0.32, 0.4] },
-        );
-    });
-    room(cw + 0.2, hx - 1, -hz + 1, -cw, 'berthing', (a0, a1, b0) => {
-      for (let x = a0 + 0.2; x < a1 - 2; x += 2.3)
-        for (const y of [h + 0.35, 1.3])
-          prims.push(
-            { shape: 'box', min: [x, y, b0 + 0.05], max: [x + 2, y + 0.06, b0 + 0.85], material: 'steel', density: thin(0.003) },
-            { shape: 'box', min: [x + 0.05, y + 0.06, b0 + 0.1], max: [x + 1.95, y + 0.22, b0 + 0.8], material: 'foam', color: [0.35, 0.4, 0.5] },
-          );
-    });
-    room(-hx + 1, -cw - 0.2, cw, hz - 1, 'store', (a0, a1, b0, b1) => {
-      for (let x = a0 + 0.3; x < a1 - 0.6; x += 0.7)
-        for (let k = 0; k < 2 + Math.floor(rng() * 2); k++)
-          prims.push({ shape: 'box', min: [x, h + k * 0.5, b1 - 0.6], max: [x + 0.6, h + (k + 1) * 0.5 - 0.02, b1 - 0.05], material: 'paper', density: 0.25, color: [0.65, 0.5, 0.32], variation: 0.15 });
-    });
-    // the server room: raised floor with cables underneath, racks, suspended ceiling
-    const sx0 = cw + 0.2;
-    const sx1 = hx - 1;
-    const sz0 = cw;
-    const sz1 = hz - 1;
-    let rackFire = null;
-    room(sx0, sx1, sz0, sz1, 'server room', (a0, a1, b0, b1) => {
-      const rf = Math.max(0.4, 3 * h); // raised floor height
-      prims.push(
-        { shape: 'box', min: [a0, h, b0], max: [a1, rf - h, b1], material: 'cable', density: 0.15, mode: 'fill', fill: 0.6 },
-        { shape: 'box', min: [a0, rf - h, b0], max: [a1, rf, b1], material: 'steel', density: thin(0.006), color: [0.75, 0.76, 0.78] },
-      );
-      for (let x = a0 + 1, k = 0; x < a1 - 0.8; x += 2.2, k++) {
-        // an electrical fault in the second row, at mid height inside the rack
-        if (k === 1 || !rackFire) rackFire = [x + 0.85, rf + 0.6, (b0 + b1) / 2]; // against the side of the rack
-        // a row of racks: servers (plastic, boards, cables) behind perforated
-        // front and back doors (open to the air), steel tops and end panels
-        prims.push(
-          { shape: 'box', min: [x, rf, b0 + 1], max: [x + 0.7, rf + 1.9, b1 - 1], material: 'plastic', density: 0.15, color: [0.15, 0.16, 0.18], variation: 0.1 },
-          { shape: 'box', min: [x, rf + 1.85, b0 + 1], max: [x + 0.7, rf + 2.0, b1 - 1], material: 'steel', density: thin(0.002), color: [0.12, 0.12, 0.14] },
-          { shape: 'box', min: [x, rf, b0 + 1], max: [x + 0.7, rf + 2.0, b0 + 1.05], material: 'steel', density: thin(0.002), color: [0.12, 0.12, 0.14] },
-          { shape: 'box', min: [x, rf, b1 - 1.05], max: [x + 0.7, rf + 2.0, b1 - 1], material: 'steel', density: thin(0.002), color: [0.12, 0.12, 0.14] },
-          { shape: 'box', min: [x + 0.2, rf + 1.9, b0 + 1.1], max: [x + 0.5, rf + 2.05, b1 - 1.1], material: 'cable', density: 0.4 },
-        );
-      }
-      // suspended ceiling (tiles in a grid) under the overhead
-      const ceil = H - 0.35;
-      for (let x = a0; x < a1 - 0.3; x += 0.6)
-        for (let z = b0; z < b1 - 0.3; z += 0.6)
-          prims.push({ shape: 'box', min: [x, ceil, z], max: [Math.min(a1, x + 0.6), ceil + h * 0.9, Math.min(b1, z + 0.6)], material: 'ceilingTile', density: thin(0.015), group: true });
-      for (let x = a0; x <= a1; x += 1.2) prims.push({ shape: 'box', min: [x - 0.01, ceil, b0], max: [x + 0.01, H, b1], material: 'steelProfile', density: thin(0.0015) });
-    });
-    // doors: steel, with the server room door a locked glass door
-    for (const d of doors) {
-      if (d.name === 'server room') {
-        prims.push(
-          { shape: 'box', min: [d.xd - 0.45, h * 1.01, d.zc - h / 2], max: [d.xd + 0.45, 2.0, d.zc + h / 2], material: 'aluminium', density: thin(0.004), color: [0.75, 0.76, 0.78], door: d.name, doorLocked: true },
-          { shape: 'box', min: [d.xd - 0.3, 0.6, d.zc - h / 2], max: [d.xd + 0.3, 1.85, d.zc + h / 2], material: 'glass', density: thin(0.01), door: d.name, doorLocked: true },
-        );
-      } else {
-        prims.push({ shape: 'box', min: [d.xd - 0.45, h * 1.01, d.zc - h / 2], max: [d.xd + 0.45, 2.0, d.zc + h / 2], material: 'steel', density: thin(0.008), color: [0.7, 0.72, 0.7], door: d.name });
-      }
-    }
-    // ladder up to the flight deck at the aft end of the corridor
-    const lx = -hx + 1.6;
-    prims.push({ shape: 'box', min: [lx - 0.4, H - 0.01, -0.5], max: [lx + 0.4, H + h + 0.01, 0.5], mode: 'carve' });
-    return {
-      prims,
-      heaters: [
-        { pos: rackFire, power: 15000, radius: 0.2, height: 0.6, igniteRadius: 0.5, start: p.rackFireAfter, label: 'server rack', event: 'rackFire', until: p.rackFireAfter + 120 },
-        // the gas line bursting in the main passageway (by default after the rack fire has burnt out, 25-145 s)
-        ...(p.gasPipe && p.gasPipeBurst === 'after delay'
-          ? [{ pos: [gasBurstX, gasY, gasZ - 0.08], power: p.gasPipePower, radius: 0.2, ...gasJet, start: p.gasPipeBurstAfter, label: 'gas pipe', event: 'pipeBurst', jet: true, smokeYield: 0.004 }]
-          : []),
-      ],
-      // glass-bulb sprinklers under the deckhead of the main passageway, every ~3 m (68 °C bulbs), their
-      // heads hung below the cable tray and the pipes (in the hot layer, not in the deckhead's cells)
-      // (laid out from the burst position, on the side the jet plays on: the head over it is in the
-      // plume, as a real head over a fire; the coarse air below deck spreads little along the deckhead)
-      sprinklers: p.sprinklers ? sprinklerRow(-hx + 1, hx - 1, gasBurstX + 0.4, 3).map((x) => ({ p: [x, H - 0.3, -0.5] })) : [],
-      spawn: { p: [lx + 1.2, h, 0], yaw: 0 },
-      portals: [
-        ...(p.upTo ? [{ p: [lx, h, 0], r: 0.9, to: p.upTo, label: 'Ladder: flight deck' }] : []),
-        // down to the lower decks, below the waterline (shipSection)
-        ...(p.downTo ? [{ p: [hx - 1.4, h, 0], r: 0.9, to: p.downTo, label: 'Ladder: down to the lower decks', arrive: { p: [hx - 2.6, h, 0], yaw: Math.PI } }] : []),
-      ],
-      sea: p.waterline > 0 ? { level: p.waterline, box: [-hx, -hz, hx, hz], ship: { keel: -8, deck: H + 6, displacement: 1.0e8, waterplane: 20000, beam: 77, length: 333, kg: 15 } } : undefined,
-      inertSystems: p.inertSystem ? [{ p: [(sx0 + sx1) / 2, H - 0.6, (sz0 + sz1) / 2], trigger: 57, label: 'server room inert-gas system' }] : [],
-    };
-  },
-};
+});
 /**
  * The aircraft carrier as one object: its hull and flight deck (carrierDeck's build and params),
  * and in it, as objects of their own (models/composite.js), the jets on its catapults and in its

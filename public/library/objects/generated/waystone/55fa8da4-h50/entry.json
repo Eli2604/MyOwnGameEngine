@@ -1,0 +1,355 @@
+{
+ "id": "generated/waystone/55fa8da4-h50",
+ "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+ "tags": [
+  "generated",
+  "waystone"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5940
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#999485",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#6b665c",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "variation": 0.12,
+     "anchored": true,
+     "mode": "replace"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.75,
+   0,
+   -0.25
+  ],
+  "max": [
+   0.75,
+   2.5,
+   0.25
+  ],
+  "size": [
+   1.5,
+   2.5,
+   0.5
+  ],
+  "cell": 0.08,
+  "origin": [
+   -0.76,
+   -0.030000000000000027,
+   -0.28
+  ],
+  "n": [
+   19,
+   32,
+   7
+  ],
+  "cells": "hQEBBgAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQYAhQEBBgAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAAHAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBBgCFAQEGAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAcBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEGAIUBAQYABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwABwEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQYAhQEBBgAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAAHAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBBgCFAQEGAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAcBDAABAQUAAQEMAAEBBQABAQwAAQEFAAEBDAABAQUAAQEMAAEBBQABAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEGAIUBAQYABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEMAAcBDAAHAQwABwEGAA==",
+  "count": 1881,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.75
+   ],
+   [
+    0.97014,
+    0.24254,
+    0,
+    0.84887
+   ],
+   [
+    0,
+    0,
+    1,
+    0.25
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.25
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    2.5
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.75
+   ],
+   [
+    -0.97014,
+    0.24254,
+    0,
+    0.84887
+   ]
+  ],
+  "tris": 84
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T08:50:24.239Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "heaters": [
+      {
+       "pos": [
+        0,
+        2.75,
+        0
+       ],
+       "power": 1800,
+       "radius": 0.12,
+       "height": 0.45,
+       "light": true,
+       "label": "torch"
+      }
+     ],
+     "portals": [
+      {
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "r": 1.5,
+       "to": "there",
+       "label": "Waystone",
+       "kind": "road",
+       "arrive": {
+        "p": [
+         1.6,
+         0,
+         0
+        ],
+        "yaw": 0
+       }
+      }
+     ],
+     "spawn": {
+      "p": [
+       1.8,
+       0.5,
+       0.6
+      ],
+      "yaw": 3.141592653589793
+     }
+    },
+    "h": 0.5,
+    "made": {
+     "rev": "9c705e08",
+     "owner": 3
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-1",
+   "name": "stone #1",
+   "shape": "box",
+   "center": [
+    0,
+    1.25,
+    0
+   ],
+   "size": [
+    1.5,
+    2.5,
+    0.5
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

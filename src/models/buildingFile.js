@@ -63,6 +63,7 @@ import { layoutParts, layoutPoints, readParts, layoutHolds } from '../rig/rigLay
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 import { placed as placedPiece } from './furniturePieces.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
+import { PRIM_FILES } from './generatedFiles.js';
 
 /** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
@@ -73,9 +74,9 @@ export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'bui
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The drone camp's bastion and tents (models/droneCamp.js lays them; scripts/makeCampFiles.mjs made them: WP-E). */
-export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew'];
+export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...PRIM_FILES];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -269,8 +270,12 @@ export function buildingPrims(id, h, ctx = {}) {
   const { mesh, parts: P0 } = F.asm.get(key);
   const parts = [], finishes = [], carves = [];
   const doors = new Map((Array.isArray(F.entry.layout) ? [] : layoutPoints(F.entry, 'door', ctx)).filter((D) => D.door).map((D) => [String(D.door).toLowerCase(), D]));
+  // (a part that is a run of a code model's prims (gen.kind 'prim': models/primFile.js, scripts/primFiles.mjs): its prim's
+  // own fields as they were, laid in its turn and on its own (a carve after the shell it cuts, a fill only where empty))
+  const runs = [];
   P0.forEach((P) => {
     const tags = P.tags ?? [];
+    if (P.gen?.kind === 'prim') return void runs.push({ ...P.gen.props, regions: P.regions });
     if (tags.includes('drawn')) return;
     // (a part shown under its condition on the ctx: a prop's second barrel from a count of 2, PLAN3 HN)
     if (P.when != null && !layoutHolds(P.when, ctx)) return;
@@ -311,6 +316,17 @@ export function buildingPrims(id, h, ctx = {}) {
     else (fin ? finishes : parts).push(fin ? { ...q, finish: fin } : q);
   });
   const { prims: P1 } = meshParts(mesh, parts, h);
+  for (const q of runs) {
+    // (each run its own grid: its voxels not shared out among the others, as a prim's were not)
+    const air = q.mode === 'carve';
+    for (const r of meshParts(mesh, [air ? { ...q, material: 'wood' } : q], h).prims) {
+      if (!air) P1.push(r);
+      else {
+        const { densityAt: _d, material: _m, ...rest } = r;
+        P1.push({ ...rest, mode: 'carve' });
+      }
+    }
+  }
   // (a part of many doors' leaves (`doors`: a city building's, each the library's leaf): a door of the world each, its
   // voxels those in its `door` point's `leaf` box; its name and whether it stands open the point's)
   const leaves = [...doors.values()].filter((D) => D.leaf);

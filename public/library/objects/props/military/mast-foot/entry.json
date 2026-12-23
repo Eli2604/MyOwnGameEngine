@@ -1,0 +1,596 @@
+{
+ "id": "props/military/mast-foot",
+ "name": "Radio mast foot",
+ "tags": [
+  "military",
+  "camp",
+  "prop",
+  "mast",
+  "radio",
+  "concrete"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13916
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Foot",
+   "color": "#a8a8a3",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:concrete"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.9,
+    0.9,
+    0.88
+   ]
+  },
+  {
+   "name": "object / Base plate",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "name": "object / Foot (voxels)",
+   "color": "#a8a8a3",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Mast (voxels)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900,
+ "shape": {
+  "min": [
+   -0.4000000059604645,
+   0,
+   -0.4000000059604645
+  ],
+  "max": [
+   0.4000000059604645,
+   9,
+   0.4000000059604645
+  ],
+  "size": [
+   0.800000011920929,
+   9,
+   0.800000011920929
+  ],
+  "cell": 0.25,
+  "origin": [
+   -0.5,
+   0,
+   -0.5
+  ],
+  "n": [
+   4,
+   36,
+   4
+  ],
+  "cells": "DAGEAQAGAQEABQEBAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQBAAUBAQAGAQEAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAIAAgQCAAIEAgACBAEADAGEAQA=",
+  "count": 178,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    0.4
+   ],
+   [
+    1,
+    0,
+    0,
+    0.4
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    9
+   ],
+   [
+    0.99957,
+    0.0294,
+    0,
+    0.41453
+   ],
+   [
+    0,
+    0,
+    1,
+    0.4
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.4
+   ],
+   [
+    0,
+    0.0294,
+    -0.99957,
+    0.41453
+   ],
+   [
+    -0.99957,
+    0.0294,
+    0,
+    0.41453
+   ],
+   [
+    0,
+    0.0294,
+    0.99957,
+    0.41453
+   ],
+   [
+    -0.29004,
+    0.0411,
+    -0.95613,
+    0.51902
+   ],
+   [
+    -0.09796,
+    0.03386,
+    -0.99461,
+    0.45396
+   ],
+   [
+    -0.4709,
+    0.04607,
+    -0.88098,
+    0.56379
+   ],
+   [
+    -0.63364,
+    0.04861,
+    -0.7721,
+    0.5866
+   ],
+   [
+    -0.88098,
+    0.04607,
+    -0.4709,
+    0.56379
+   ],
+   [
+    -0.7721,
+    0.04861,
+    -0.63364,
+    0.5866
+   ],
+   [
+    -0.95613,
+    0.0411,
+    -0.29004,
+    0.51902
+   ],
+   [
+    -0.99461,
+    0.03386,
+    -0.09796,
+    0.45396
+   ],
+   [
+    0.95613,
+    0.0411,
+    -0.29004,
+    0.51902
+   ],
+   [
+    0.99461,
+    0.03386,
+    -0.09796,
+    0.45396
+   ],
+   [
+    0.88098,
+    0.04607,
+    -0.4709,
+    0.56379
+   ],
+   [
+    0.7721,
+    0.04861,
+    -0.63364,
+    0.5866
+   ],
+   [
+    0.4709,
+    0.04607,
+    -0.88098,
+    0.56379
+   ],
+   [
+    0.63364,
+    0.04861,
+    -0.7721,
+    0.5866
+   ],
+   [
+    0.29004,
+    0.0411,
+    -0.95613,
+    0.51902
+   ],
+   [
+    0.09796,
+    0.03386,
+    -0.99461,
+    0.45396
+   ],
+   [
+    -0.88098,
+    0.04607,
+    0.4709,
+    0.56379
+   ],
+   [
+    -0.7721,
+    0.04861,
+    0.63364,
+    0.5866
+   ],
+   [
+    -0.99461,
+    0.03386,
+    0.09796,
+    0.45396
+   ],
+   [
+    -0.95613,
+    0.0411,
+    0.29004,
+    0.51902
+   ],
+   [
+    0.4709,
+    0.04607,
+    0.88098,
+    0.56379
+   ],
+   [
+    0.63364,
+    0.04861,
+    0.7721,
+    0.5866
+   ],
+   [
+    0.29004,
+    0.0411,
+    0.95613,
+    0.51902
+   ],
+   [
+    0.09796,
+    0.03386,
+    0.99461,
+    0.45396
+   ],
+   [
+    0.95613,
+    0.0411,
+    0.29004,
+    0.51902
+   ],
+   [
+    0.99461,
+    0.03386,
+    0.09796,
+    0.45396
+   ],
+   [
+    0.88098,
+    0.04607,
+    0.4709,
+    0.56379
+   ],
+   [
+    0.7721,
+    0.04861,
+    0.63364,
+    0.5866
+   ],
+   [
+    -0.29004,
+    0.0411,
+    0.95613,
+    0.51902
+   ],
+   [
+    -0.09796,
+    0.03386,
+    0.99461,
+    0.45396
+   ],
+   [
+    -0.4709,
+    0.04607,
+    0.88098,
+    0.56379
+   ],
+   [
+    -0.63364,
+    0.04861,
+    0.7721,
+    0.5866
+   ]
+  ],
+  "tris": 292
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:04:46.306Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Foot",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Base plate",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Foot (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Mast (voxels)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-mast-voxels-",
+   "name": "Mast (voxels)",
+   "shape": "box",
+   "center": [
+    0,
+    4.75,
+    0
+   ],
+   "size": [
+    0.3,
+    8.5,
+    0.3
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Mast (voxels)"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-foot",
+   "name": "Foot",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-base-plate",
+   "name": "Base plate",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-foot-voxels-",
+   "name": "Foot (voxels)",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-mast-voxels-",
+   "name": "Mast (voxels)",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

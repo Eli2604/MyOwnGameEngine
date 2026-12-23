@@ -1,0 +1,86 @@
+/**
+ * A code model's place or thing read from its file (FEAT-200, WP-E, code-to-files): what its old builder made
+ * (scripts/primFiles.mjs ran it from git at the scenes' parameters) kept as a library object, its voxels each prim's run
+ * of the old order (a part each: its fields in the part's `gen`, laid in turn by models/buildingFile.js buildingPrims),
+ * the rest of what it built (its props, heaters, doors, lights, points: plain data) in its layout's point `built`, in
+ * its maker's frame (its point `origin`).
+ *
+ *   primFileId(model, params)      the file of a model's parameters (its parameters that shape it, hashed)
+ *   primFileBuild(id, h)           → what the builder returned: { prims (the file's), ...built } (null: not read)
+ *   primModel(model, def)          a model whose build reads its file for its parameters (def: label, params, shapeKeys)
+ */
+import { buildingPrims, buildingRig } from './buildingFile.js';
+import { layoutPoint } from '../rig/rigLayout.js';
+import { PRIM_FILES } from './generatedFiles.js';
+
+/** A short hash of a string (FNV-1a, 32 bits, hex). */
+function hash(s) {
+  let x = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return x.toString(16).padStart(8, '0');
+}
+
+/** The parameters that shape it (all but those named `free`: what the old builder only passed on), in a stable order. */
+export function shapeParams(params, def = {}) {
+  const free = new Set(def.free ?? []), flags = new Set(def.flags ?? []);
+  const out = {};
+  // (a `flags` parameter shapes it only by being set or not: a zone a ladder leads to, its hatch cut or not)
+  for (const k of Object.keys(def.params ?? params).sort()) if (!free.has(k) && params[k] !== undefined) out[k] = flags.has(k) ? !!params[k] : params[k];
+  return out;
+}
+
+/**
+ * Its file's id for these parameters (resolved: the model's defaults filled in) at the voxel size h it was made for
+ * (its thin parts, its round ones as voxels: made at the size of the world it stands in): <hash>-h<cm>.
+ */
+export function primFileId(model, params, def = {}, h = 0.1) {
+  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}-h${Math.round(h * 1000) / 10}`;
+}
+
+/** The file for these parameters at h, else the one of them made at the nearest voxel size (null: none). */
+export function primFileNear(model, params, def, h) {
+  const id = primFileId(model, params, def, h);
+  if (PRIM_FILES.includes(id)) return id;
+  const stem = id.slice(0, id.lastIndexOf('-h') + 2);
+  let best = null, d = Infinity;
+  for (const f of PRIM_FILES) if (f.startsWith(stem)) {
+    const dd = Math.abs(Math.log(parseFloat(f.slice(stem.length)) / (h * 100)));
+    if (dd < d) (d = dd), (best = f);
+  }
+  return best;
+}
+
+/** What the old builder returned, from the file: its prims (voxels of its parts, in order) and what else it built. */
+export function primFileBuild(id, h) {
+  const E = buildingRig(id);
+  if (!E) return null;
+  const built = layoutPoint(E, 'built')?.built ?? {};
+  return { ...structuredClone(built), prims: buildingPrims(id, h) ?? [] };
+}
+
+/**
+ * A model read from its files: `def` its label, params (the editor's), `free` (parameters it does not shape by:
+ * passed on as they are, `pass(built, p)` putting them back where the builder did) and its files' ids by parameters.
+ */
+export function primModel(model, def) {
+  return {
+    label: def.label,
+    params: def.params,
+    fromFile: true,
+    // (the parameters it is not shaped by: one file for all their values; scripts/primFiles.mjs reads them here)
+    free: def.free ?? [],
+    flags: def.flags ?? [],
+    // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
+    bake: def.bake ?? {},
+    build(p, { h }) {
+      // (made at another voxel size: the nearest's, its shapes voxelized again at this one)
+      const id = primFileNear(model, p, def, h);
+      const out = id && primFileBuild(id, h);
+      if (!out) {
+        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h)}: scripts/make…Files.mjs makes one)`);
+        return { prims: [] };
+      }
+      return def.pass ? def.pass(out, p, { h }) : out;
+    },
+  };
+}

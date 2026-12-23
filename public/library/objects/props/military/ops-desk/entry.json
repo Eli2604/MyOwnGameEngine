@@ -1,0 +1,594 @@
+{
+ "id": "props/military/ops-desk",
+ "name": "Drone operations desk",
+ "tags": [
+  "military",
+  "camp",
+  "prop",
+  "desk",
+  "electronics"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 18396
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.11
+ },
+ "parts": [
+  {
+   "name": "object / Top",
+   "color": "#8c6138",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:wood"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.62,
+    0.56,
+    0.5
+   ]
+  },
+  {
+   "name": "object / Frame",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.45,
+    0.46,
+    0.47
+   ]
+  },
+  {
+   "name": "object / Rack",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:plastic"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.22,
+    0.23,
+    0.25
+   ]
+  },
+  {
+   "name": "object / Rack units",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:aluminium"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.55,
+    0.56,
+    0.58
+   ]
+  },
+  {
+   "name": "object / Top (voxels)",
+   "color": "#615445",
+   "material": "wood",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Frame (voxels)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rack (voxels)",
+   "color": "#26292b",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored",
+    "density:0.12"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 90,
+ "shape": {
+  "min": [
+   -0.6499999761581421,
+   0,
+   -1.7000000476837158
+  ],
+  "max": [
+   0.6499999761581421,
+   1.399999976158142,
+   1.7000000476837158
+  ],
+  "size": [
+   1.2999999523162842,
+   1.3999999701976775,
+   3.4000000953674316
+  ],
+  "cell": 0.11,
+  "origin": [
+   -0.66,
+   -0.015000011920928924,
+   -1.705
+  ],
+  "n": [
+   12,
+   13,
+   31
+  ],
+  "cells": "BQAHAgUABwIFAAECBQYBAgUAAQIFBgECBQABAgUGAQIFAAECBQYBAgQACAEEAAgBQQAHAgUABwIFAAECBQABAgUAAQIFAAECBQABAgUAAQIFAAECBQABAgQACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBiAEACAEEAAgBQQAHAgUABwIFAAECBQYBAgUAAQIFBgECBQABAgUGAQIFAAECBQYBAgQACAEEAAgBQQAHAgUABwIFAAECBQABAgUAAQIFAAECBQABAgUAAQIFAAECBQABAgQACAEEAAgBkAQABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUABwMFAAcDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUABwMFAAcDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUABwMFAAcDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUAAQMFAAEDBQABAwUABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQAHAwUABwMFAAcDBQA=",
+  "count": 806,
+  "hull": [
+   [
+    0.7186,
+    0.69542,
+    0,
+    1.00952
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.85749,
+    0,
+    0.5145,
+    0.91752
+   ],
+   [
+    0,
+    0,
+    1,
+    1.7
+   ],
+   [
+    0.88522,
+    -0.11475,
+    0.4508,
+    0.81063
+   ],
+   [
+    0.99746,
+    -0.07125,
+    0,
+    0.59848
+   ],
+   [
+    1,
+    0,
+    0,
+    0.65
+   ],
+   [
+    0,
+    0.97635,
+    -0.21619,
+    1.12908
+   ],
+   [
+    0,
+    1,
+    0,
+    1.4
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.65
+   ],
+   [
+    0,
+    -0.11355,
+    -0.99353,
+    1.60952
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.7
+   ],
+   [
+    -0.98443,
+    0,
+    -0.17579,
+    0.44651
+   ],
+   [
+    -0.97598,
+    -0.09227,
+    -0.19735,
+    0.4173
+   ]
+  ],
+  "tris": 240
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:04:45.415Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0.25,
+     0,
+     -0.5
+    ]
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Top",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rack",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rack units",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Top (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame (voxels)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rack (voxels)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0.25,
+    0.35,
+    -0.5
+   ],
+   "size": [
+    0.7,
+    0.7,
+    2.24
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Frame"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-top",
+   "name": "Top",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rack",
+   "name": "Rack",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rack-units",
+   "name": "Rack units",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-top-voxels-",
+   "name": "Top (voxels)",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-frame-voxels-",
+   "name": "Frame (voxels)",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rack-voxels-",
+   "name": "Rack (voxels)",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -64,7 +64,17 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   render/villageDrawing.js (kind `camp`: one instanced draw a piece's part, 16 draws and ~32k triangles for the camp, each
   copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/camp/stage.js) draws the
   same files, instanced. The crews' tents now stand inside the ring (they crossed the bastions before); the power panel
-  and two floodlights moved clear of them.
+  and two floodlights moved clear of them. Open check (the user, 2026-12-23: "to be verified later"): the tents' sizes
+  (6 × 5 and 5 × 3.6 m, walls 1.9 m) and the crew tents' new places.
+- **The drone camp's small pieces** (the user's "yes", 2026-12-23): `props/military/ops-desk` (the desk's top, its steel
+  end frames, the electronics rack), `launch-pad` (the slab, a painted H), `mast-foot` (the concrete foot, the mast's
+  steel tube to 9 m as voxels: its lattice stays machines/comms/radio-mast), `jammer-case`, `power-panel`, `lamp-pole`
+  (its pole no longer drawn by render/campPower.js: the file's) and `sandbag-wall` (three courses of bags). Each its
+  maker's origin as the layout point `origin`, laid by models/droneCamp.js `campSpots` where the prims stood; the camp
+  lays no prims of its own now. `scripts/makeCampFiles.mjs --check` compares their voxels' volume against the old prims'
+  (commit b624eaa5) at 0.1 m: wood and sand 0 %, plastic 9 %, concrete 17 % (the pads' 12 cm over the ground on a 10 cm
+  grid); the thin steel reported (the code's `thin(0.004)` changed with the voxel size, the files' 4 mm plates and tubes
+  do not). The camp is 30 draws (16 before).
 - **The Rig's motor launch**: `ships/boats/motor-launch` (made by `scripts/makeMotorLaunchFile.mjs` from the old
   buildBoatMesh, `--check` the same triangles, pieces and pivots), named by its rig file (boats.rig.json `motorBoat`:
   `object`, `paint`, `glass`); rig/vehicleMeshes.js buildBoatMesh draws it from the file (its hull's paint the boat's
@@ -98,18 +108,58 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   staves stay in code (scaled to the staff).
 - **The helicopter's weapons** (render/heliMesh.js): `vehicles/air/heli-weapons` (the door gun, its ammo box, the
   stub wing, the rocket pod, the missile, the chin gun) on the armed variants; the airframe is the heli's own file.
+- **The code models that laid prims, one way for all** (the coordinator's go of 2026-12-23: "convert the src/models
+  files that still lay prims into library files, biggest first"): scripts/primFiles.mjs runs a model's old builder
+  (from git, at the commit before its move) for each set of parameters the example scenes place it with and for its
+  defaults, at the voxel size of the world it stands in and with the rng the scene builder gives it; its prims become a
+  file's parts in the order they are laid (the fields kept whole in the part's `gen`: material, colour, mode (a carve
+  after the shell it cuts), anchored, hidden, door, density…; models/buildingFile.js lays each part in turn, each
+  voxelized on its own), a part's shape the voxel cells its prims filled at that size (a box the middles it took in,
+  any other shape its test at the voxels the voxelizer visits). A run of prims that only set (no fill, replace, carve
+  or chance) is laid as the voxelizer left it, the last prim on a cell its owner, a part a kind of prim, none
+  overlapping (a helipad's 684 cells three parts); a prim that is a thing of the world (a door, a pickup, a pipe, a
+  vessel) a part of its own; any other joins the latest part of its kind nothing laid since overlaps. What else it
+  built (props, heaters, doors, portals, spawn points) is the file's layout point `built`. The file is
+  `generated/<model>/<hash of the parameters that shape it>`, listed in src/models/generatedFiles.js; the model keeps
+  its label and parameters and reads the file (models/primFile.js `primModel`: a parameter that does not shape it is
+  `free`, put back by its `pass`). Each model's `scripts/make<Model>Files.mjs --check` builds the scene with the old
+  builder and with the file: voxel by voxel (material, density, flags) and what else it built. Another set of
+  parameters (the editor's) wants its file made by the script. Moved so far:
+  - **catacombs** (`makeCatacombsFiles.mjs`, from fc89c188; `exitTo` free, made with a way out): 1 file, 259 prims in 196 runs; 0 of
+    68 355 voxels differ, its phoenix, heaters, plaques, barrels, portals and spawn the same.
+  - **carrierBelow** (models/carrier.js; `makeCarrierBelowFiles.mjs`, from a464b647): 2 files (the scenes' ladders, the
+    defaults'), 327 prims in 67 runs; its rack fire's and gas line's times, the burst's place and power, the sprinklers
+    and the inert-gas system `free` (its `pass` puts them in: the sim's numbers, as the brazier keeps its fire's); 0
+    voxels differ, the world's doors, gas pipe and hull the same, in five cases (test/carrier.test.js's rack fire at 1 s
+    among them).
+  - **hallway** (`makeHallwayFiles.mjs`, from 96ffe937): 5 files (the camp headquarters' corridor, which is also its
+    defaults, and the tests' four: lengths 6, 7, 8, a plain ceiling); its burst's trigger, time and power, the way out,
+    the extinguisher's agent and the sprinklers `free`; 0 voxels differ in eight cases.
+  - **spaceship** (`makeSpaceshipFiles.mjs`, from 7190ba42): 2 files (the carrier's, the tests' 24 m ship); her cable
+    fire, loose cargo and doors' sealing `free`; at another voxel size than 0.2 m her voxels shown and not drawn from
+    vehicles/air/spaceship, as before (its pass); 0 voxels differ in four cases.
+  - **seaColossus, causeway, waystone** (models/seaColossus.js; `makeSeaColossusFiles.mjs`, from 9c705e08): the giant's
+    round limbs and the rock's custom shapes as their voxels at 0.5 m (the voxels the voxelizer visits: a voxel past a
+    custom shape's bounds each way); its torch, the waystone's fire, where it takes you and where you come ashore
+    `free`; 0 voxels differ in eight cases.
+  - **hqBuilding, barracks, helipad, guardPost** (models/militaryBase.js; `makeMilitaryBaseFiles.mjs`, from f015e5af):
+    the headquarters' door's place, the guard post's unit, radio, remote and lockdown `free`; 0 voxels differ. (The
+    helipad's concrete cells lie under the model's floor, in the ground layer, which the voxelizer gives no model: its
+    old builder laid only its eight lights there too; to look at.) Its blast walls and roads stay code: kinds of any
+    length, a box or two each, used in 14 and 51 places at many sizes (a layout with parameters, the brazier's way,
+    would suit them, not a file a size).
+
+  A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
+  its shapes voxelized again at its own (exact only at the size made for: the --check's).
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
-- **The drone camp's small prims**: the desk and its racks, the launch pads, the mast's foot, the jammers' cases, the power
-  panel, the lamp poles and the sandbags are still prims in models/droneCamp.js (the desk, jammer and mast are files for
-  their drawing already: render/campPower.js); the sandbags could be a file of their own next.
-- **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most: catacombs 50,
-  carrier 49, waterWorks 46, hallway 46, spaceship 42 (drawn from its file over these voxels), seaColossus 39,
-  militaryBase 38, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
+- **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
+  the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
+  jet left), waterWorks 46, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
-  over them), motorcycle 14, furniture 14, island 13, castle 12, droneCamp 11 (the small prims above), dustyAltar 11,
+  over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).

@@ -1,0 +1,376 @@
+{
+ "id": "props/military/jammer-case",
+ "name": "Jammer case",
+ "tags": [
+  "military",
+  "camp",
+  "prop",
+  "jammer",
+  "electronics"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5692
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Case",
+   "color": "#333338",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:plastic"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.55,
+    0.62,
+    0.5
+   ]
+  },
+  {
+   "name": "object / Latches",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  {
+   "name": "object / Case (voxels)",
+   "color": "#4d5445",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored",
+    "density:0.3"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 35,
+ "shape": {
+  "min": [
+   -0.3499999940395355,
+   0,
+   -0.25999999046325684
+  ],
+  "max": [
+   0.3499999940395355,
+   0.5724999904632568,
+   0.25999999046325684
+  ],
+  "size": [
+   0.699999988079071,
+   0.5724999964237214,
+   0.5200000107288361
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.35000000000000003,
+   -0.003750004768371562,
+   -0.26
+  ],
+  "n": [
+   35,
+   29,
+   26
+  ],
+  "cells": "1AcBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBCwANAgsAJAEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQAkAQsADQILACQBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAJAELAA0CCwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwAkASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhAAIBIQACASEAAgEhACQBIwDUBwHABQAFAhEABQIIAAUCEQAFAggABQIRAAUCCAAFAhEABQIIAAUCEQAFArMBAA==",
+  "count": 4855,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.35
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.26
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.35
+   ],
+   [
+    0.21693,
+    0,
+    0.97619,
+    0.31021
+   ],
+   [
+    0,
+    0.21693,
+    0.97619,
+    0.3536
+   ],
+   [
+    0.09736,
+    0.99525,
+    0,
+    0.58146
+   ],
+   [
+    0,
+    0.99554,
+    -0.09431,
+    0.57207
+   ],
+   [
+    0,
+    -0.05256,
+    0.99862,
+    0.23967
+   ],
+   [
+    0,
+    0.99554,
+    0.09431,
+    0.57018
+   ],
+   [
+    0,
+    1,
+    0,
+    0.5725
+   ],
+   [
+    -0.09736,
+    0.99525,
+    0,
+    0.58146
+   ],
+   [
+    -0.21693,
+    0,
+    0.97619,
+    0.31021
+   ],
+   [
+    0,
+    0,
+    1,
+    0.26
+   ]
+  ],
+  "tris": 60
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:04:45.864Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     -0.01
+    ]
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Case",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Latches",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Case (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-case",
+   "name": "Case",
+   "shape": "box",
+   "center": [
+    0,
+    0.275,
+    -0.01
+   ],
+   "size": [
+    0.7,
+    0.55,
+    0.5
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Case"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-case",
+   "name": "Case",
+   "regions": [
+    0
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-latches",
+   "name": "Latches",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-case-voxels-",
+   "name": "Case (voxels)",
+   "regions": [
+    2
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

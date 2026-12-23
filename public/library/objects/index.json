@@ -422,6 +422,15 @@
    ]
   },
   {
+   "id": "generated/barracks/ab52a335-h50",
+   "name": "Barracks hut (length 11, width 6)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.415Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/village/barrel",
    "name": "Barrels",
    "rev": 5,
@@ -749,6 +758,51 @@
    ]
   },
   {
+   "id": "generated/hallway/dffa5000-h10",
+   "name": "Building hallway (gas pipe burst) (length 12, roomDepth 3, e",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:01.869Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/c4c46ff9-h10",
+   "name": "Building hallway (gas pipe burst) (length 6, exitTo out, spr",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:53.589Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/a025515e-h10",
+   "name": "Building hallway (gas pipe burst) (length 7, exitTo out, spr",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:34.135Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/7b9bb7e3-h10",
+   "name": "Building hallway (gas pipe burst) (length 7, pipeIn wall, ce",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:43.218Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/26ccb19b-h10",
+   "name": "Building hallway (gas pipe burst) (length 8, exitTo out, spr",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:46:06.284Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/city/bus-shelter",
    "name": "Bus shelter",
    "rev": 6,
@@ -868,6 +922,24 @@
    ]
   },
   {
+   "id": "generated/carrierBelow/1d3ae097-h20",
+   "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:42:30.585Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/carrierBelow/ba8e6a6e-h20",
+   "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:43:29.595Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,
@@ -913,6 +985,15 @@
    ]
   },
   {
+   "id": "generated/catacombs/ec54bede-h20",
+   "name": "Catacombs (exitTo up)",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:41:03.516Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/siege/catapult",
    "name": "Catapult",
    "rev": 2,
@@ -954,6 +1035,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/causeway/12e85627-h50",
+   "name": "Causeway (stone blocks out through the sea, awash) (as made)",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:23.030Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/causeway/30003fbe-h50",
+   "name": "Causeway (stone blocks out through the sea, awash) (length 8",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:18.293Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -4564,6 +4663,24 @@
    ]
   },
   {
+   "id": "props/military/launch-pad",
+   "name": "Drone launch pad",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.651Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/military/ops-desk",
+   "name": "Drone operations desk",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.415Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "machines/comms/operator-desk",
    "name": "Drone operator desk",
    "rev": 2,
@@ -4836,6 +4953,15 @@
    ]
   },
   {
+   "id": "props/military/lamp-pole",
+   "name": "Floodlight pole",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.489Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "furniture/floor-lamp",
    "name": "Floor lamp",
    "rev": 2,
@@ -5009,6 +5135,15 @@
    "name": "Gate arch",
    "rev": 6,
    "savedAt": "2026-12-23T08:16:34.619Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/guardPost/f4065f5b-h50",
+   "name": "Gate guard post (sentry booth, barrier arm) (roadWidth 6, si",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.911Z",
    "files": [
     "object.glb"
    ]
@@ -5251,6 +5386,15 @@
    ]
   },
   {
+   "id": "generated/hqBuilding/3bd316e5-h50",
+   "name": "Headquarters building (its corridor a place inside) (width 1",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:50.981Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/pickups/health-crate",
    "name": "Health crate",
    "rev": 2,
@@ -5323,6 +5467,15 @@
    "name": "Helicopter weapons",
    "rev": 2,
    "savedAt": "2026-12-23T08:32:41.841Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/helipad/5fee8a8d-h50",
+   "name": "Helipad (its ring, the H, lights round the ring) (size 13)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.657Z",
    "files": [
     "object.glb"
    ]
@@ -5431,6 +5584,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/jammer-case",
+   "name": "Jammer case",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.864Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6220,6 +6382,15 @@
    ]
   },
   {
+   "id": "props/military/power-panel",
+   "name": "Power panel",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.140Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/air/drone",
    "name": "Quadcopter drone",
    "rev": 2,
@@ -6273,6 +6444,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/mast-foot",
+   "name": "Radio mast foot",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.306Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6570,6 +6750,15 @@
    ]
   },
   {
+   "id": "props/military/sandbag-wall",
+   "name": "Sandbags (a block of three courses)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.629Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/scabbard",
    "name": "Scabbard",
    "rev": 2,
@@ -6622,6 +6811,24 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
+   ]
+  },
+  {
+   "id": "generated/seaColossus/5c298c83-h50",
+   "name": "Sea colossus (a stone giant on a rock in the sea) (lit true)",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:08.764Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/seaColossus/9d9cbf23-h50",
+   "name": "Sea colossus (a stone giant on a rock in the sea) (sea 8.75,",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:49:54.903Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6984,6 +7191,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/spaceship/a6d44ce5-h20",
+   "name": "Spaceship (vacuum outside) (fireAfter 40, cargo true)",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:47:58.817Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spaceship/9765ac5c-h20",
+   "name": "Spaceship (vacuum outside) (length 24, fireAfter 40, cargo t",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:48:44.220Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7942,6 +8167,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/waystone/55fa8da4-h50",
+   "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:24.239Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waystone/55fa8da4-h25",
+   "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:24.758Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
