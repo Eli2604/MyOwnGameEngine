@@ -1421,7 +1421,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Physics & environment'), el('span', { class: 'wbSmall' }, 'where it is'), envSel));
         for (const f of ENV_FIELDS) {
           B.append(el('label', { class: 'wbRow' }, el('span', { style: 'width:90px' }, f), el('input', { type: 'number', step: f === 'gravity' ? 0.1 : 0.01, value: E[f], onchange: (e) => this.setEnvironment({ [f]: +e.target.value }) }),
-            el('span', { class: 'wbSmall' }, { gravity: 'm/s²', buoyancy: '0..1 on the sea: the water’s density (1 sea water: Archimedes floats it by its size and mass); in the air: its lift × its weight', wind: '× the wind speed', drag: 'air/water drag' }[f])));
+            el('span', { class: 'wbSmall' }, { gravity: 'm/s²', buoyancy: '0..1 on the sea: the water’s density (1 sea water: Archimedes floats it by its size and mass); in the air: what holds up a thing without wings, × its weight (a flyer’s lift is its wings’ or rotor’s: this does not drop it)', wind: '× the wind speed', drag: 'air/water drag' }[f])));
         }
         const wSel = el('select', { onchange: (e) => this.setEnvironment({ weather: e.target.value }) }, ...['clear', 'breeze', 'windy', 'rain', 'storm', 'snow'].map((k) => el('option', { value: k, selected: k === E.weather }, k)));
         B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'weather'), wSel,

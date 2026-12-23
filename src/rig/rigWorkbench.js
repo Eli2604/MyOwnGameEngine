@@ -183,7 +183,7 @@ export function sampleIK(keys, t) {
 export const ENVIRONMENTS = {
   land: { label: 'On land', gravity: 9.81, buoyancy: 0, wind: 1, weather: 'clear', drag: 0.02 },
   sea: { label: 'On the sea', gravity: 9.81, buoyancy: 1, wind: 1, weather: 'breeze', drag: 0.08 },
-  air: { label: 'In the air', gravity: 9.81, buoyancy: 1, wind: 1, weather: 'windy', drag: 0.25 }, // (buoyancy in the air: its lift, × its weight: its wings or rotor hold it)
+  air: { label: 'In the air', gravity: 9.81, buoyancy: 1, wind: 1, weather: 'windy', drag: 0.25 }, // (buoyancy in the air: what holds up a thing without wings, × its weight; a flyer's lift is its flight model's, sim/flightEnv.js flightAir)
   space: { label: 'In space', gravity: 0, buoyancy: 0, wind: 0, weather: 'clear', drag: 0 },
   custom: { label: 'Custom', gravity: 9.81, buoyancy: 0, wind: 0.5, weather: 'clear', drag: 0.05 },
 };

@@ -109,7 +109,7 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
-import { dragonFlyer, phoenixFlyer, heliFlyer } from './flyerEnv.js';
+import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
 import { rigFileOfItem } from './rigFiles.js';
@@ -4204,7 +4204,8 @@ export function mountRig(root, opts = {}) {
   // the simulation's: sim/zoneTables.js puts them into its tables, saved with the item's rig definition)
   // eslint-disable-next-line no-var
   var bench = null, benchKey = null;
-  const KIND_MASS = { human: 80, dog: 30, animal: 300, dragon: 900, phoenix: 7, car: 1200, jet: 12000, boat: 650, rowBoat: 180, helicopter: 6000, tank: 62000, suv: 2000, van: 2500 };
+  // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
+  const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
   /** The human's detail tables edited in Skeleton & IK (FEAT-202): every figure on the stage plays them (his rig file's, laid over). */
   function useDetail(def) {
@@ -4232,7 +4233,14 @@ export function mountRig(root, opts = {}) {
   function benchTarget() {
     const item = benchItem();
     const man = kind === 'human' || kind === 'squad';
-    const T = { item, kind, mass: KIND_MASS[item] ?? getEntry(item)?.kg ?? 300, isExtra: (id) => !defaultZones(item).some((z) => z.id === id) };
+    const T = {
+      item, kind, isExtra: (id) => !defaultZones(item).some((z) => z.id === id),
+      // (one source of mass, WP-B: a flyer's is its rig file's flight mass at its size, the dragon's 3000 kg × k³, the
+      // helicopter's its own load's; the hits, the weight and the wind all read this)
+      get mass() {
+        return this.flyer?.spec?.()?.mass ?? KIND_MASS[item] ?? getEntry(item)?.kg ?? 300;
+      },
+    };
     if (man && standInFor) {
       const S = () => standIn;
       return Object.assign(T, {
@@ -4289,7 +4297,7 @@ export function mountRig(root, opts = {}) {
       const st = dragonRig.stage;
       return Object.assign(T, {
         // (FEAT-179: in the bench's physics and environment by its own simulation: rig/flyerEnv.js)
-        root: () => dragonRig.group, flyer: dragonFlyer(st), flesh: true, frameScale: 4 * (st.dragon?.k ?? 1), home: st.center, leash: 40,
+        root: () => dragonRig.group, flyer: dragonFlyer(st), flesh: true, frameScale: 4 * (st.dragon?.k ?? 1),
         // (FEAT-203: its ragdoll from the pose it is in: its spine, its head, its wings' fold, at its size)
         ragdollK: () => st.dragon?.k ?? 1,
         frame: () => dragonRig.group,
@@ -4328,7 +4336,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'phoenix' && phoenixRig) {
       const st = phoenixRig.stage;
       return Object.assign(T, {
-        root: () => phoenixRig.group, flyer: phoenixFlyer(st), flesh: true, bodyZone: 'body', home: st.center, leash: 20,
+        root: () => phoenixRig.group, flyer: phoenixFlyer(st), flesh: true, bodyZone: 'body',
         ownZones: (on) => (phoenixRig.showZones = on),
         zoneAt: (k) => {
           const Z = phoenixZones(st.bird).find((z) => z.k === k);
@@ -4347,7 +4355,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'helicopter' && heliRig) {
       const st = heliRig.stage;
       return Object.assign(T, {
-        root: () => heliRig.group, flyer: heliFlyer(st), bodyZone: 'cabin', frameScale: 5, home: [0, 0, 0], leash: 120,
+        root: () => heliRig.group, flyer: heliFlyer(st), bodyZone: 'cabin', frameScale: 5,
         ownZones: (on) => (heliRig.showZones = on),
         hit: (k, force) => {
           st.hitZone(k, WEAPON_OF[force] === 'arrow' ? 'bullet' : WEAPON_OF[force] ?? 'bullet');
@@ -4469,9 +4477,10 @@ export function mountRig(root, opts = {}) {
   /**
    * FEAT-178 (a): the view out as far as the item is big and goes (the orbit's limit, the far plane and the fog by its
    * size, how far it went and how far the camera is), and View › Follow for every kind (the dragon, the phoenix and
-   * the helicopter by their own Follow).
+   * the helicopter by their own Follow). A flyer the environment blows, pushes or tows off is followed too, Follow on
+   * or not (no stage edge holds it back: rig/flyerEnv.js chaseFlyer), till it is all but still again.
    */
-  const VF = { follow: false, snap: false, key: null, home: null, travel: 0, t: 0, c: new THREE.Vector3(), s: new THREE.Vector3(), off: new THREE.Vector3(), box: new THREE.Box3() };
+  const VF = { follow: false, chase: false, snap: false, key: null, home: null, travel: 0, t: 0, c: new THREE.Vector3(), s: new THREE.Vector3(), off: new THREE.Vector3(), box: new THREE.Box3() };
   const OWN_FOLLOW = { dragon: 'tgDFollow', phoenix: 'tgPFollow', helicopter: 'tgHFollow' };
   function setFollow(on) {
     VF.follow = !!on;
@@ -4479,7 +4488,7 @@ export function mountRig(root, opts = {}) {
     const b = OWN_FOLLOW[kind] && $(OWN_FOLLOW[kind]);
     if (b && (b.getAttribute('aria-pressed') === 'true') !== VF.follow) b.click();
   }
-  globalThis.__rigViewFit = () => ({ follow: VF.follow, travel: VF.travel, max: controls.maxDistance, far: camera.far, fog: scene.fog ? [scene.fog.near, scene.fog.far] : null });
+  globalThis.__rigViewFit = () => ({ follow: VF.follow, chase: VF.chase, travel: VF.travel, max: controls.maxDistance, far: camera.far, fog: scene.fog ? [scene.fog.near, scene.fog.far] : null });
   function viewFit(dt) {
     const root = bench?.T?.root?.();
     if (!root) return;
@@ -4488,8 +4497,12 @@ export function mountRig(root, opts = {}) {
       if (VF.follow) setFollow(true);
     }
     const own = !!OWN_FOLLOW[kind];
+    // (a flyer blown off: the camera with it, unless a Follow already has it)
+    const fly = bench?.T?.flyer ? bench.body?.fly : null;
+    const ownOn = own && !!{ dragon: dragonRig, phoenix: phoenixRig, helicopter: heliRig }[kind]?.follow;
+    const chase = (VF.chase = !!fly && !ownOn && !VF.follow && chaseFlyer(VF.chase, fly.out, fly.v));
     VF.t -= dt;
-    if (VF.t > 0 && !(VF.follow && !own)) return;
+    if (VF.t > 0 && !(VF.follow && !own) && !chase) return;
     VF.t = 0.25;
     const b = VF.box.setFromObject(root);
     if (b.isEmpty()) return;
@@ -4499,11 +4512,13 @@ export function mountRig(root, opts = {}) {
     if (d?.chest) c.set(d.chest[0], d.chest[1], d.chest[2]).add(dragonRig.group.position);
     const h = kind === 'helicopter' ? heliRig?.stage?.h : null;
     if (h?.p) c.set(h.p[0], h.p[1], h.p[2]);
+    const ph = kind === 'phoenix' ? phoenixRig?.stage?.bird : null;
+    if (ph?.pos) c.set(ph.pos[0], ph.pos[1], ph.pos[2]).add(phoenixRig.group.position);
     VF.home ??= c.clone();
     VF.travel = Math.max(VF.travel, c.distanceTo(VF.home));
     const need = Math.max(300, r * 40, VF.travel * 2 + r * 20);
     if (controls.maxDistance < need) controls.maxDistance = need;
-    if (VF.follow && !own) {
+    if ((VF.follow && !own) || chase) {
       VF.off.copy(camera.position).sub(controls.target);
       controls.target.lerp(c, VF.snap ? 1 : Math.min(1, dt * 4));
       VF.snap = false;
