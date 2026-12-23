@@ -414,6 +414,8 @@ export function stepTransit(sim, dt) {
   const clock = W?.clock === 'running' ? yearSeconds(W) : null;
   // (the clock set back, or on more than a day: the service begun again from it)
   if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + DAY)) T.svc = null;
+  // (the routing panel's preview of a time of day, world/transport/routing.js: Play begins its own)
+  if (T.svc?.preview) T.svc = null;
   if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600 });
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)
   const by = clock != null ? Math.max(0, Math.min(600, clock - T.svc.t)) : dt;

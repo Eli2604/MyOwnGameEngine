@@ -2283,7 +2283,7 @@ export class View {
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
     this.routeProps.update(this.world);
-    this.transit.update();
+    this.transit.update(this.world); // (its world handed over: it was never given one, so nothing was drawn)
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);

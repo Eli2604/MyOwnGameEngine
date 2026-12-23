@@ -207,6 +207,7 @@ test('pickToolGroups: every group, by phrasings that must pick it and near misse
     objectParts: { yes: ['split the crate into pieces', 'give the crate physics, 20 kg', 'put rust on the barrel’s edges', 'add a texture to the lid'], no: ['split the team in two', 'park a rusty car by the gate', 'make the lid thicker'] },
     movie: { yes: ['record a video of the movie', 'add a camera shot of the harbour', 'play the movie'], no: ['the soldier was shot in the leg', 'place a security camera on the wall'] },
     logic: { yes: ['add a game rule: when the gate opens, say hello', 'write a javascript game script that counts the kills', 'fix the logic of the scene'], no: ['measure the wall with a ruler', 'a new cue in the script'] },
+    transport: { yes: ['make a bus line through the three stations every 10 minutes', 'lay a railway from the port to the town', 'what are the next departures at Market Square?', 'a ferry between the two islands', 'show the timetable of the tram'], no: ['train the soldier to shoot', 'train him in archery', 'the soldier takes his battle station', 'draw a line on the wall', 'make a new climbing clip'] },
     scripts: { yes: ['a new cue in the script', 'add a step to the story', 'the conversation’s reply to Mara', 'when the event fires, start the beat'], no: ['build a two-story house', 'move him two steps forward', 'pull the trigger', 'add steps up to the porch'] },
   };
   const fails = [];
@@ -228,7 +229,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
   const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, terrain: 2950 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces) */,
-    lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */ };
+    lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1100, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1000 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
@@ -240,5 +241,8 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (39600: + placeDunes, the Dunes brush, after HJ's 38500; the ceiling kept a little over it)
   // (40400: + the worldbuild group: floor plan and world map tools)
   // (43400: + the logic group, FEAT-152: the scene's rules and game scripts)
-  assert.ok(mcpToolTokens(TOOLS) < 43800, `all ${mcpToolTokens(TOOLS)}`);
+  // (44800: + the transport group, FEAT-238 RT4 / FEAT-236 SR3, 930: four tools (lay a route of any kind with its
+  // stations, make a line with its timetable, list the network, a station's departures) where the total stood at 43795,
+  // 5 under the old ceiling: a new group raises it, as worldbuild and logic did; each of its tools trimmed to what it needs)
+  assert.ok(mcpToolTokens(TOOLS) < 44800,`all ${mcpToolTokens(TOOLS)}`);
 });
