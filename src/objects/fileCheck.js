@@ -7,6 +7,9 @@
  *   - its main file is a .glb with a mesh (objects/glb.js' form: render/fileModels.js reads it), or another model file
  *     (an entry of data only, `main` null and no files, has none);
  *   - its pieces name regions the mesh has; its rig's pivots move pieces (or parts) it has;
+ *   - a four-legged one's rig (objects/rigFit.js) in its mesh's frame: its skeleton where a fit to its mesh puts it, not
+ *     moved off it (FEAT-215: the beasts' rigs were in their figures' frame, their object.glb centred, so placed as an
+ *     animal its legs swung ahead of the mesh's and half the deer stayed behind: two deer drawn over each other);
  *   - its levels of detail (FEAT-199): each level's file there and a mesh, its thresholds as many as its levels;
  *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
  *     its frame a matrix, its weight the rig file's (body.mass);
@@ -31,6 +34,7 @@
 import { readGlbMesh } from '../render/fileModels.js';
 import { FIGURE_FILE, checkFigure, readFigure } from './figureFile.js';
 import { materialMismatch } from './partMaterials.js';
+import { fitQuadruped, normalizeRig, RIG_BONES } from './rigFit.js';
 
 export function checkPartMaterials(E) {
   const bad = [];
@@ -89,6 +93,11 @@ export async function checkObjectFiles(read, id, index = null) {
   // (a pivot moves pieces, or parts: its regions by name, "object / Wheels" or "Wheels")
   const names = new Set([...(E.pieces ?? []).map((p) => p.name), ...(E.parts ?? []).map((p) => String(p.name).replace(/^object \/ /, '')), ...(mesh?.regions ?? []).map((r) => r.name)]);
   for (const pv of E.rig?.pivots ?? []) for (const n of pv.parts ?? []) if (names.size && !names.has(n) && !names.has(String(n).replace(/\s+\d+$/, ''))) bad.push(`${id}: its rig's ${pv.name} moves ${n}, not one of its pieces or parts`);
+  // (a four-legged one's skeleton on its mesh: render/fittedBeast.js skins the mesh to it by where each point is)
+  if (mesh?.pos?.length && E.rig?.kind === 'quadruped') {
+    const off = rigOffMesh(E.rig, mesh.pos);
+    if (off) bad.push(`${id}: its rig is off its mesh by [${off.map((v) => v.toFixed(3)).join(', ')}] m (its skeleton in another frame: placed as an animal its mesh tears)`);
+  }
   const levels = E.lod?.levels ?? [];
   for (const [k, l] of levels.entries()) {
     const b = l.file ? await read(id, l.file) : null;
@@ -121,6 +130,21 @@ export async function checkObjectFiles(read, id, index = null) {
   bad.push(...(await checkObjectLooks(read, E)));
   if (index && !index.items?.some((x) => x.id === id)) bad.push(`${id}: not in the index`);
   return bad;
+}
+
+/**
+ * A four-legged rig's skeleton against its mesh (FEAT-215): how far, on average over its bones, it lies from where
+ * objects/rigFit.js fitQuadruped puts it on the mesh (pos: the entry's frame, as its main file has it). A fit's own
+ * spread is a fraction of a per cent of the length; a skeleton in another frame is off all together, by its shift.
+ * → the shift [x, y, z] (m) when it is over 2 % of its length, else null.
+ */
+export function rigOffMesh(rig, pos) {
+  const R = normalizeRig(rig);
+  if (R?.kind !== 'quadruped' || !(pos?.length >= 24)) return null;
+  const f = fitQuadruped(pos, { forward: R.forward, like: R.like });
+  const m = [0, 0, 0];
+  for (const b of RIG_BONES) for (let c = 0; c < 3; c++) m[c] += (R.bones[b][c] - f.bones[b][c]) / RIG_BONES.length;
+  return Math.hypot(...m) > 0.02 * Math.max(0.05, R.length ?? f.length) ? m : null;
 }
 
 /** The prims a sculpt is made of (render/sculpt.js), as a figure keeps them (FEAT-200, PLAN3 GY): known, on its bones, finite. */

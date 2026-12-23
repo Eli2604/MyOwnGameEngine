@@ -4513,8 +4513,8 @@
   {
    "id": "creatures/animals/cattle",
    "name": "Cow",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.555Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -4816,8 +4816,8 @@
   {
    "id": "creatures/animals/elephant",
    "name": "Elephant",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.772Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -5652,8 +5652,8 @@
   {
    "id": "creatures/animals/horse",
    "name": "Horse",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.440Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6683,8 +6683,8 @@
   {
    "id": "creatures/animals/deer",
    "name": "Red deer",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.514Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -6695,8 +6695,8 @@
   {
    "id": "creatures/animals/fox",
    "name": "Red fox",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.734Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -7085,8 +7085,8 @@
   {
    "id": "creatures/animals/sheep",
    "name": "Sheep",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.605Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
@@ -8615,8 +8615,8 @@
   {
    "id": "creatures/animals/boar",
    "name": "Wild boar",
-   "rev": 2,
-   "savedAt": "2026-12-17T08:14:39.674Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T15:00:00.000Z",
    "files": [
     "object.glb",
     "figure.glb",
