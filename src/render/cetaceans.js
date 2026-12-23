@@ -165,12 +165,16 @@ const NEAR_DOLPHINS = 3, NEAR_AT = 45;
  * skin's shader reads: aS (along it, 0 the nose .. 1 the tail), aUp (round it: −1 its belly .. 1 its back; a fin its
  * top side's or its underside's), aPart (0 the body, 1 a fin, 2 a pale fin).
  */
-const LOOK = {}, LOOK_P = {}, LOOK_FAILED = {};
+const LOOK = {}, LOOK_P = {}, LOOK_FAILED = {}, LOOK_STAGE = {};
 /** A kind's look ('dolphin' | 'whale'), loaded (a promise; once). */
 export function cetaceanLook(kind) {
   return (LOOK_P[kind] ??= loadLook(kind).then(
-    (m) => (LOOK[kind] = m),
+    (m) => {
+      delete LOOK_STAGE[kind];
+      return (LOOK[kind] = m);
+    },
     (e) => {
+      delete LOOK_STAGE[kind];
       console.warn(`cetaceans: the ${kind}'s file`, e);
       LOOK_P[kind] = null;
       LOOK_FAILED[kind] = Date.now();
@@ -186,12 +190,21 @@ export function cetaceanLookNow(kind) {
   return LOOK[kind] ?? null;
 }
 const lookIn = (kind) => !!cetaceanLookNow(kind) || !!LOOK_FAILED[kind];
+/** The looks still loading: [{ kind, stage: 'rigFiles' | 'fileModels' | 'model' | 'build', s: seconds out }] (main.js filesPending). */
+export function cetaceanLooksPending(now = Date.now()) {
+  return Object.entries(LOOK_STAGE).map(([kind, { stage, at }]) => ({ kind, stage, s: Math.round((now - at) / 100) / 10 }));
+}
+const lookStage = (kind, stage) => (LOOK_STAGE[kind] = { stage, at: LOOK_STAGE[kind]?.at ?? Date.now() });
 
 async function loadLook(kind) {
+  lookStage(kind, 'rigFiles');
   const { rigOf } = await import('../rig/rigFiles.js');
+  lookStage(kind, 'fileModels');
   const { fileModel } = await import('./fileModels.js');
   const R = rigOf('cetaceans', kind);
+  lookStage(kind, 'model');
   const M = await fileModel(R.object);
+  lookStage(kind, 'build');
   const inv = new THREE.Matrix4().fromArray(R.frame).invert();
   const fins = Object.keys(R.fins ?? {}).filter((n) => !(R.parts.pale ?? []).includes(n));
   const bodyNames = [...R.parts.body, ...fins];

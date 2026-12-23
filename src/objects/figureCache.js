@@ -9,6 +9,7 @@ import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from './figureFile
  *   partFigure(id)            → the figure read, or null while it is coming (asked for here)
  *   partFigureSettled(id)     → read, or given up on for now
  *   partFiguresReady(ids)     → Promise (every one read, or given up on)
+ *   figuresPending()          → [{ id, s }] the figures asked for and not yet in (not a retry), s: seconds out
  */
 
 const FIGURES = new Map(); // id → its figure read | a Promise of it | Error (asked again after RETRY_MS)
@@ -43,11 +44,20 @@ export function partFigure(id) {
     // (asked again after it failed: still given up on while the retry is out, or a scene said ready with it would say
     // its files are not in every RETRY_MS, PLAN3 leftover: the reef's and the harbour's files:false)
     if (retry) RETRYING.add(p);
+    ASKED.set(p, Date.now());
     FIGURES.set(id, p);
   }
   return null;
 }
 const RETRYING = new WeakSet();
+const ASKED = new WeakMap(); // a figure's request → when it was asked
+
+/** The figures a scene waits on: asked for, not yet in (nor given up on). → [{ id, s: seconds out }] (main.js filesPending). */
+export function figuresPending(now = Date.now()) {
+  const out = [];
+  for (const [id, f] of FIGURES) if (f instanceof Promise && !RETRYING.has(f)) out.push({ id, s: Math.round((now - (ASKED.get(f) ?? now)) / 100) / 10 });
+  return out;
+}
 
 /** Is it read, or given up on for now (a scene does not wait on a file that failed, nor on its retry)? */
 export const partFigureSettled = (id) => {
