@@ -30,9 +30,9 @@
  * (routeStops: derived, not written into it).
  *
  * Airports (WP-RT5, built on this): an airport is a stop of kind 'airport' on an 'air' route (its platforms its
- * gates), placed at the route's ends; its runways, taxiways and stands will be an optional `layout` of the stop, and a
- * flight a line of mode 'air' (world/transport/schedule.js) whose service vehicle (world/transport/service.js) has
- * phases of its own (pushback, taxi, take-off, cruise, approach, landing). Neither changes the fields above.
+ * gates), placed at the route's ends; its runways, taxiways and stands are an optional `layout` of the stop
+ * (air/layout.js: by parameters, or its own), and a flight a line of mode 'air' (world/transport/schedule.js) whose
+ * service vehicle (world/transport/service.js) flies the phases of a flight (air/flights.js, air/flightPhases.js).
  *
  *   MODE_OF_KIND, TRANSPORT_MODES, VEHICLE_KINDS, STOP_KINDS
  *   normalizeTransport(r, kind)    the transport fields of a record (models/terrainLayer.js normalizeRoute spreads them)
@@ -47,6 +47,8 @@
  *   stationsOf(routes)             Map id → { stop, route }: every station of a scene's routes (lines name them)
  *   stopId(name, taken)            an id for a new stop
  */
+
+import { normalizeAirportLayout } from './air/layout.js';
 
 /** The transport kinds, and each terrain kind's. */
 export const TRANSPORT_MODES = ['rail', 'road', 'sea', 'air'];
@@ -115,6 +117,8 @@ export function normalizeStop(q = {}, k = 0, route = null) {
     lat: r3(clampN(num(q.lat, 0), -200, 200)),
     platforms: Math.round(clampN(num(q.platforms, def.platforms), 1, 64)),
     dwell: r3(clampN(num(q.dwell, def.dwell), 0, 6 * 3600)),
+    // (an airport's runways, taxiways and gates: by its parameters or a layout of its own, WP-RT5: air/layout.js)
+    ...(kind === 'airport' && q.layout && typeof q.layout === 'object' ? { layout: normalizeAirportLayout(q.layout) } : {}),
   };
 }
 
