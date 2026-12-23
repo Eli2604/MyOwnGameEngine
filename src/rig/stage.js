@@ -105,6 +105,7 @@ import { diveSummary } from '../ai/dive.js';
 import squadModel from '../models/squad.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
+import { rigItemGroup, rigTargetForRigItem, RIG_ITEM_PICK } from './rigItems.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
@@ -1927,7 +1928,7 @@ export function mountRig(root, opts = {}) {
       standInZones.dispose();
       standInZones = null;
     }
-    if (on && !standInZones && standIn?.figure && standIn.kind !== 'vehicle' && standIn.kind !== 'creature') {
+    if (on && !standInZones && standIn?.figure && standIn.kind !== 'vehicle' && standIn.kind !== 'creature' && standIn.kind !== 'rigItem') {
       standInZones = creatureHitZones(standIn.figure, standIn.tall);
       standInZones.F = standIn.figure;
       scene.add(standInZones.group);
@@ -1941,7 +1942,7 @@ export function mountRig(root, opts = {}) {
     host.replaceChildren();
     if (!standInAgent) return;
     // (a creature of a renderer of its own or a vehicle: its hit zones are in the Rig workbench's Hit zones section)
-    if (standInAgent.kind === 'vehicle' || standInAgent.kind === 'creature') {
+    if (standInAgent.kind === 'vehicle' || standInAgent.kind === 'creature' || standInAgent.kind === 'rigItem') {
       host.append(mk('div', 'lab', 'Its hit zones'), mk('p', 'hint', 'Its hit zones are the workbench’s: open 🧩 Rig workbench, then Hit zones.'));
       return;
     }
@@ -2121,11 +2122,11 @@ export function mountRig(root, opts = {}) {
     sk.replaceChildren();
     if (!Ag) return;
     // (a rigged object or a creature of its own is no library agent: its Agent and Looks panes say what it is)
-    if (Ag.kind === 'rigged' || Ag.kind === 'creature') {
+    if (Ag.kind === 'rigged' || Ag.kind === 'creature' || Ag.kind === 'rigItem') {
       const ap = $('agentPanel'), lp = $('looksPanel');
       for (const [host, title, text] of [
-        [ap, 'Agent', Ag.kind === 'rigged' ? `An object of the 📦 Objects library (${Ag.entry ?? 'its entry'}), shown on its own rigged figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.` : `A creature of its renderer (${Ag.creature?.type ?? 'creature'}), shown on its own figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.`],
-        [lp, 'Looks', Ag.kind === 'rigged' ? 'Its look is its 📦 Objects model and materials; edit them in 📦 Objects.' : 'Its look is its renderer’s; edit its clips and hit zones in the Rig sections.'],
+        [ap, 'Agent', Ag.kind === 'rigItem' ? `A rig of ${Ag.rigItem?.file ?? 'its'}.rig.json (${Ag.rigItem?.id ?? ''}), played in the world by its driver. It is no library agent: its tuning, layout, events and hit zones are in the Rig sections.` : Ag.kind === 'rigged' ? `An object of the 📦 Objects library (${Ag.entry ?? 'its entry'}), shown on its own rigged figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.` : `A creature of its renderer (${Ag.creature?.type ?? 'creature'}), shown on its own figure. It is no library agent: its bones, clips and hit zones are in the Rig sections.`],
+        [lp, 'Looks', Ag.kind === 'rigItem' ? (Ag.rigItem?.object ? `Its look is its 📦 object’s (${Ag.rigItem.object}); edit it in 📦 Objects.` : 'It has no object of its own: a marker stands for it.') : Ag.kind === 'rigged' ? 'Its look is its 📦 Objects model and materials; edit them in 📦 Objects.' : 'Its look is its renderer’s; edit its clips and hit zones in the Rig sections.'],
       ]) {
         if (!host) continue;
         host.replaceChildren(mk('div', 'lab', title), mk('p', 'hint', text));
@@ -2191,7 +2192,7 @@ export function mountRig(root, opts = {}) {
     buildSiTr(Ag);
     // (its kind's own: a dog's sliders are the agent panel's, above; an animal's instincts, a vehicle's seats)
     if (Ag.kind !== 'dog') {
-      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : Ag.kind === 'rigged' ? 'Its rig (📦 Objects)' : Ag.kind === 'creature' ? 'Its moves' : 'Its instincts (its species’)'));
+      sk.append(mk('div', 'lab', Ag.kind === 'vehicle' ? 'Its crew' : Ag.kind === 'rigged' ? 'Its rig (📦 Objects)' : Ag.kind === 'rigItem' ? 'Its rig file' : Ag.kind === 'creature' ? 'Its moves' : 'Its instincts (its species’)'));
       const grid = mk('div', 'siSkills', '');
       for (const r of skillRows(Ag)) {
         const a = mk('span', '', r.label), b = mk('span', '', r.value);
@@ -4092,6 +4093,14 @@ export function mountRig(root, opts = {}) {
     for (const it of g.items) og.appendChild(Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
     objSel.appendChild(og);
   }
+  // (WP-F: every rig of every rig file, its workbench: the volcano, the feast, the smithy … beside the dragon: rig/rigItems.js)
+  {
+    const G = rigItemGroup();
+    const og = document.createElement('optgroup');
+    og.label = G.group;
+    for (const it of G.items) og.appendChild(Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
+    objSel.appendChild(og);
+  }
   // the rigged objects of the 📦 Objects library (a camel made from a photo): on a stand-in (rig/standIn.js), listed as they come in
   const rigGroup = document.createElement('optgroup');
   rigGroup.label = 'Rigged objects (📦 Objects)';
@@ -4111,10 +4120,13 @@ export function mountRig(root, opts = {}) {
       const T = rigTargetForEntry(getEntry(v.slice(4)));
       return T ? selectWhat(T) : setKind('human');
     }
+    if (v.startsWith(RIG_ITEM_PICK)) return selectWhat(rigItemTarget(v.slice(RIG_ITEM_PICK.length)) ?? { kind: 'human' });
     const C = rigTargetForCreature(v);
     if (C) return selectWhat(C);
     setKind(v);
   };
+  /** A rig of a rig file as what the Rig shows (WP-F: rig/rigItems.js), its workbench kept on its rig. */
+  const rigItemTarget = (item) => rigTargetForRigItem(item, { getEntry, forEntry: rigTargetForEntry, forCreature: rigTargetForCreature });
   const STATS = {
     dragon: 'The simulation’s dragon · ai/dragon.js',
     phoenix: 'The simulation’s phoenix · ai/phoenix.js · render/phoenix.js',
@@ -4215,6 +4227,8 @@ export function mountRig(root, opts = {}) {
   /** The rig item on the stage: its zones' and its rig definition's id. */
   // (?wbItem=<item>: the workbench kept on that item until another kind is picked)
   var wbPin = qs.get('wb') ? qs.get('wbItem') : null;
+  // (the URL's pin is kept when another thing is selected by the editor; a rig item's is let go: WP-F)
+  var wbUrlPin = wbPin;
   function benchItem() {
     if (wbPin) return wbPin;
     const man = kind === 'human' || kind === 'squad';
@@ -4683,13 +4697,17 @@ export function mountRig(root, opts = {}) {
    * scene object's parameters: its paint, size, rockets).
    */
   function selectWhat(what = {}) {
+    // (WP-F: a rig of a rig file, what.bench its item: the workbench kept on its rig whatever stands for it)
+    if (what.bench) wbPin = what.bench;
+    else if (wbPin && wbPin !== wbUrlPin) wbPin = null;
     setKind(rigKind(what), what);
+    if (what.bench) objSel.value = RIG_ITEM_PICK + what.bench;
     if (kind !== 'human') return;
     // (a dog, an animal, a vehicle of the world: its agent of the library if one is like it, else it as it is: rig/standIn.js)
     if (what.standIn) {
       const S = what.standIn;
       // (a creature of a renderer of its own, to key: no agent of the library, its stand-in only: rig/creatureStandIns.js)
-      if (S.kind === 'creature') {
+      if (S.kind === 'creature' || S.kind === 'rigItem') {
         showSections(S.kind);
         if (S.pick) objSel.value = S.pick;
         return void syncStandIn(S);

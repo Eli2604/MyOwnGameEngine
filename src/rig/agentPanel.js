@@ -512,6 +512,8 @@ export function mountAgentPanel(el, o) {
 export function sectionsFor(kind) {
   // (one order for every non-human kind: Agent, Looks, Skills, Gear & loadout, Clips, Hit zones; a human adds Body)
   if (kind === 'dog' || kind === 'animal' || kind === 'vehicle' || kind === 'rigged' || kind === 'creature') return ['agent', 'looks', 'skills', 'gear', 'anim', 'hit'];
+  // (a rig of a rig file with no figure of its own, WP-F: what it is, its clips and its hit zones; the rest is its workbench's)
+  if (kind === 'rigItem') return ['agent', 'anim', 'hit'];
   return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 
