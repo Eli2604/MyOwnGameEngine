@@ -172,7 +172,8 @@ item and into a group.
   old code's: test/kitWornObjects.test.js); weapons, tools and pouches were files already; (g) WP-D (2026-12-23): the
   cloak, mantle, surcoat, tabard and hood library garments (their patterns' drapes on the bind pose, baked by
   scripts/bakeWornGear.mjs) worn through FEAT-204's garment fit over his armour in his kit's colour, their loose cloth
-  live close up (test/kitWornGarments.test.js: within 1 mm of the code's drape); the military helmet and the pack
+  live close up (test/kitWornGarments.test.js: within 1 mm of the code's drape; over a breastplate each its own
+  garment draped over the plate, kit/garments/*-over-plate; over softer layers within 2.5 cm); the military helmet and the pack
   library objects holding his sculpt at its four spacings, drawn by his own shader (operator/wornGear.js;
   test/wornGearFiles.test.js: the sculpt's triangles at each spacing). Left: the balaclava and
   masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
