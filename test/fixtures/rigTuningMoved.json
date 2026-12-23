@@ -88,7 +88,7 @@
   "arm": 30,
   "turn": 0.12,
   "climb": 1.2,
-  "homeCone": 0.61,
+  "homeCone": 0.6108652381980153,
   "homeRange": 450,
   "E": 1171520000,
   "start": 0.9,

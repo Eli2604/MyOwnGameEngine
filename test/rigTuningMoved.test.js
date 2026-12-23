@@ -62,9 +62,12 @@ test('the torpedo as data (R5): the submarine rig\'s munition, what the run read
   assert.equal(m.kind, 'torpedo');
   assert.equal(m.seeker.type, 'acoustic');
   const { TORPEDO, torpedoOfMunition } = await import('../src/sub/torpedo.js');
-  assert.deepEqual(torpedoOfMunition(m), { length: 7.2, radius: 0.27, speed: 20, range: 4500, homeRange: 450, E: 280 * 4.184e6 });
-  for (const k of ['length', 'radius', 'speed', 'range', 'homeRange', 'E']) assert.equal(TORPEDO[k], torpedoOfMunition(m)[k], k);
+  assert.deepEqual(torpedoOfMunition(m), { length: 7.2, radius: 0.27, speed: 20, range: 4500, homeRange: 450, homeCone: (70 * Math.PI) / 360, E: 280 * 4.184e6 });
+  for (const k of ['length', 'radius', 'speed', 'range', 'homeRange', 'homeCone', 'E']) assert.equal(TORPEDO[k], torpedoOfMunition(m)[k], k);
   assert.equal(tuningTable('submarine#submarine')['torpedo.speed'], undefined, 'its speed is its munition\'s, not twice');
+  // (WP-A: its seeker's cone is its munition's fov, 70° ahead: ±35°, not a tuned homeCone beside it)
+  assert.equal(tuningTable('submarine#submarine')['torpedo.homeCone'], undefined, 'its seeker\'s cone is its munition\'s fov, not twice');
+  assert.ok(Math.abs(TORPEDO.homeCone - 0.6109) < 1e-3, 'half of 70°');
 });
 
 test('the volcano\'s wake is its rig file\'s routine (WP-4): a near event on a dragon on the move, its trigger the placed one\'s', async () => {

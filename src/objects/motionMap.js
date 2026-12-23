@@ -66,10 +66,16 @@ export function normalizeMotionPart(part = {}) {
   return { name, ...(phys ? { phys } : {}) };
 }
 
+/**
+ * A plant's own parts: its foliage. A trunk or a branch alone makes no plant: a fence post's bark, a forge's stump, a
+ * hand cart's straw or a thatched roof are mapped so by their names (objects/partPhysics.js roleOfName).
+ */
+export const FOLIAGE_ROLES = ['leaves', 'fruit', 'flowers'];
+
 /** The motion a part's role implies (a plant's leaves, a vehicle's glass…), or null. */
 function modelOfRoles(roles) {
   if (!roles.length) return null;
-  if (roles.some((r) => ['leaves', 'trunk', 'branch', 'fruit', 'flowers'].includes(r))) return 'plant';
+  if (roles.some((r) => FOLIAGE_ROLES.includes(r))) return 'plant';
   if (roles.some((r) => ['body', 'glass', 'door', 'engine', 'fuel tank', 'wheel', 'wall', 'roof', 'window', 'column'].includes(r))) return 'rigid';
   return null;
 }
@@ -94,7 +100,10 @@ export function normalizeMotion(source = {}) {
   const kindModel = KINDS_BY_MODEL[normalizeKind(source.kind)];
   const rigModel = rig ? RIG_MODELS[rig.kind] ?? 'creature' : null;
   const e = m?.model;
-  const model = MOTION_MODELS[e] ? e : rigModel ?? kindModel ?? modelOfRoles(roles) ?? (wind ? 'plant' : null);
+  // (a 'plant' set on a thing that is none: not a plant's kind, no plant's wind, parts mapped and none of them its
+  // foliage — the forge, the beehive, the hand cart, the dung heap, a fence post — is what its parts say instead)
+  const noPlant = e === 'plant' && kindModel !== 'plant' && !wind && mapped.length > 0 && !roles.some((r) => FOLIAGE_ROLES.includes(r));
+  const model = MOTION_MODELS[e] && !noPlant ? e : rigModel ?? kindModel ?? modelOfRoles(roles) ?? (wind ? 'plant' : null);
   const want = parts.length ? mapped : [];
   const vertices = normalizeVertexGroups(m?.vertices);
   const weights = normalizePaintedWeights(m?.weights);
@@ -970,12 +979,25 @@ export function autoMotion(entry, { weights = null, rig = null, ref = null } = {
  * from its shape (mappedSkeleton) — and sways each bone by its part's forces (stepSway) in the Rig's weather.
  */
 
-/** Is it a mapped object the Rig lists (FEAT-169)? Not a fitted rig's (those are listed as they were), not a building. */
+/** Is it a plant (its kind, a plant's wind, its foliage mapped, or its motion map's model), not a building? */
+export function isPlantEntry(E) {
+  if (!E || normalizeKind(E.kind) === 'building') return false;
+  if (normalizeKind(E.kind) === 'plant' || normalizeWind(E.wind ?? E.motion?.wind)) return true;
+  const M = normalizeMotion(E);
+  return M?.model === 'plant' || !!M?.parts?.some((p) => FOLIAGE_ROLES.includes(p.phys?.role));
+}
+
+/**
+ * Is it a mapped object the Rig lists (FEAT-169)? Not a fitted rig's (those are listed as they were), not a building.
+ * A plant always is: it is shown only by its motion map, never as "rigged by its own skeleton" (its rig file's
+ * skeleton is the one its map sways).
+ */
 export function mappedInRig(E, { rigFile = false } = {}) {
   const M = normalizeMotion(E);
   if (!M) return false;
-  if (M.rig) return false;
   if (normalizeKind(E?.kind) === 'building') return false;
+  if (isPlantEntry(E)) return true;
+  if (M.rig) return false;
   if (M.rigFile || rigFile) return true;
   return ['plant', 'soft', 'cloth', 'humanoid'].includes(M.model);
 }

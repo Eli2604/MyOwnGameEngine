@@ -36,18 +36,29 @@ export class SurfaceTraceFx {
     this.stats = { maps: 0, texels: 0, uploads: 0, ms: 0 };
   }
 
-  /** Each frame after the sheets are drawn. sheets: a ClothSheets; o: { dt, cam (Vector3), world, weather }. */
+  /**
+   * Each frame after the sheets are drawn. sheets: a ClothSheets; o: { dt, cam (Vector3), world, weather }. Where there
+   * is no world and no camera (the Rig's stage, render/rigShipWeather.js): o.all (every sheet, the largest first, no
+   * camera needed), o.env (the weather on them as sampleEnv gives it: { rain (mm/h), snow, wind [x, z], T, RH, sun,
+   * open }), o.max (how many maps at most: 16 at most).
+   */
   update(sheets, o = {}) {
     const t0 = performance.now();
     if (o.weather) LAST.weather = o.weather;
     const S = this.stats;
     S.texels = 0;
     const N = LIVE.traceN ? (LIVE.traceN >= 128 ? 64 : 48) : 0;
-    const near = (LIVE.traceNear ?? 5) * 2, max = Math.max(0, Math.min(8, (LIVE.traceMax ?? 3) + 1));
+    const near = (LIVE.traceNear ?? 5) * 2, max = Math.max(0, Math.min(o.max != null ? 16 : 8, o.max ?? (LIVE.traceMax ?? 3) + 1));
     const cand = [];
-    if (N && o.cam && sheets?.cloths) {
+    if (N && (o.cam || o.all) && sheets?.cloths) {
       for (const [net, C] of sheets.cloths) {
-        if (net.look?.kind === 'beads' || net.look?.kind === 'strips' || !C.mesh?.geometry?.boundingSphere) continue;
+        if (net.look?.kind === 'beads' || net.look?.kind === 'strips' || !C.mesh?.geometry) continue;
+        // (all of them: the largest sheets first)
+        if (o.all) {
+          cand.push([-(net.cols - 1) * (net.dx ?? 0) * (net.rows - 1) * (net.dy ?? 0), net, C]);
+          continue;
+        }
+        if (!C.mesh.geometry.boundingSphere) continue;
         const bs = C.mesh.geometry.boundingSphere;
         _c.copy(bs.center).applyMatrix4(C.mesh.matrixWorld);
         const d = _c.distanceTo(o.cam) - bs.radius;
@@ -96,7 +107,8 @@ export class SurfaceTraceFx {
       relink(L, H.C.mesh.matrixWorld.elements);
       setSurfaceUv(H.T, netUvK(net, H.C.look));
     }
-    if ((H.envT += dt) > 0.5 && o.world) {
+    if (o.env) H.env = o.env;
+    else if ((H.envT += dt) > 0.5 && o.world) {
       H.envT = 0;
       const bs = H.C.mesh.geometry.boundingSphere;
       _c.copy(bs.center).applyMatrix4(H.C.mesh.matrixWorld);

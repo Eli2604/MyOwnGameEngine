@@ -69,10 +69,10 @@
     "physics:rigid"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -1388,7 +1388,7 @@
  "rev": 2,
  "kind": "thing",
  "motion": {
-  "model": "plant",
+  "model": "rigid",
   "parts": [
    {
     "name": "Logs",
@@ -1406,10 +1406,10 @@
    {
     "name": "Kindling",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -1539,10 +1539,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,

@@ -21,7 +21,14 @@
  *   isFrigateEntry(E) · layoutOffset(rig) → [dx, dy, dz] (her layout's frame into the figure's)
  *   localWind(weather, root) → { speed, dir (rad, in the root's frame), dirDeg, gust, rain }
  *   pivotsWindParts(E) → the parts of a rig of pivots the wind acts on ([] for the tank)
- *   shipWeather(F, E, weather, o) → layer { ship, group, sheets, active, update(anim, t, dt), dispose() } | null
+ *   shipWeather(F, E, weather, o) → layer { ship, group, sheets, active, wet, update(anim, t, dt), dispose() } | null
+ *   wetStep(wet, rain (mm/h), wind (m/s), dt) → how wet her deck, spars and cords are now (0..1)
+ *
+ * The rain on her (FEAT-169, WP-A): her canvas wets in her simulation (env.rain: heavier, ship/sails.js s.wet → the
+ * net's wetNow) and takes the rain where it falls on it (FEAT-197's trace maps, render/surfaceTraceFx.js: wet darker
+ * and glossier texel by texel, runs down the cloth as it hangs, heavier where wet; on a quality with no trace maps, each
+ * sail darkened by its wet as a whole); her deck, hull, spars and cords darker and glossier as the rain wets them
+ * (wetStep), drying again in the wind when it stops (the layer stays on till she is dry).
  */
 import * as THREE from 'three';
 import { Frigate } from '../ship/frigateSim.js';
@@ -29,6 +36,46 @@ import { linePointsNow, sagLine } from '../ship/rigging.js';
 import { frigateLayout } from '../ship/frigateLayout.js';
 import { normalizePhys } from '../objects/partPhysics.js';
 import { ClothSheets } from './hangingCloth.js';
+import { SurfaceTraceFx } from './surfaceTraceFx.js';
+import { copyPatches } from './shaderPatch.js';
+import { LIVE } from './quality.js';
+
+/** How rain darkens what it wets (× its colour at wet 1) and smooths it (× its roughness): wood, paint, tarred cords; canvas. */
+export const WET_LOOK = { dark: 0.3, rough: 0.55, cords: 0.4, canvas: 0.28 };
+
+/**
+ * Rain (mm/h) on her deck, spars and cords: how wet they are now (0..1). Wet through in about a minute of a downpour
+ * (10 mm/h and over; slower in a drizzle), dry again in a quarter of an hour in still air, faster in a wind.
+ */
+export function wetStep(wet, rain, wind, dt) {
+  const r = Math.max(0, +rain || 0);
+  const rate = r > 0 ? ((3 * Math.min(1, r / 10)) / 60) * (1 - wet) : -(1 + Math.max(0, +wind || 0) / 8) / 900;
+  return Math.min(1, Math.max(0, wet + rate * Math.max(0, dt)));
+}
+
+/** A mesh's material made its own (the library's are shared) and wet by k (0..1): darker by dark, smoother by rough. */
+function wetMesh(m, k, dark, rough) {
+  if (!m) return;
+  if (!m.userData.dryMats) {
+    if (k <= 0.005) return;
+    const own = m.material;
+    m.userData.dryMats = own;
+    m.material = Array.isArray(own) ? own.map((x) => copyPatches(x, x.clone())) : copyPatches(own, own.clone());
+  }
+  const dry = [m.userData.dryMats].flat(), now = [m.material].flat();
+  now.forEach((x, i) => {
+    if (x.color && dry[i].color) x.color.copy(dry[i].color).multiplyScalar(1 - dark * k);
+    if (x.roughness != null && dry[i].roughness != null) x.roughness = dry[i].roughness * (1 - (1 - rough) * k);
+  });
+}
+/** Its own material back (the wet clones disposed). */
+function dryMesh(m) {
+  const own = m?.userData?.dryMats;
+  if (!own) return;
+  for (const x of [m.material].flat()) x.dispose?.();
+  m.material = own;
+  m.userData.dryMats = null;
+}
 
 /** The library frigate's parts that her simulation draws instead while the wind blows (objects/shipObject.js regions). */
 export const SHIP_CLOTH_PARTS = ['Fore sails', 'Main sails', 'Mizzen sails', 'Staysails and jibs', 'Spanker', 'Ensign', 'Pennant'];
@@ -168,15 +215,20 @@ export async function shipWeather(F, E, weather, o = {}) {
     t: 0,
     wind: null,
     steps: 0,
+    wet: 0,
+    traces: null,
     /** Each frame after the figure's pose: her simulation stepped dt s in the Rig's weather, drawn. */
     update(anim, t, dt = 0) {
       const W = localWind(weather?.() ?? null, F.root);
       L.wind = W;
-      const on = W.speed > SHIP_WIND_MIN || W.rain > 0;
+      // (the rain wets her deck, spars and cords; they dry in the wind: the layer on till she is dry)
+      L.wet = wetStep(L.wet, W.rain, W.speed, dt);
+      const on = W.speed > SHIP_WIND_MIN || W.rain > 0 || L.wet > 0.01;
       if (on !== L.active) {
         L.active = on;
         group.visible = on;
         hideParts(F, SHIP_CLOTH_PARTS, on);
+        if (!on) L.dry();
       }
       if (!on) return;
       // her yards: braced as the clip swings them, else trimmed to the wind once a second
@@ -184,7 +236,8 @@ export async function shipWeather(F, E, weather, o = {}) {
       else if ((L.trimT -= dt) <= 0) (L.trimT = 1), ship.trim(0.4);
       // her simulation (at most a tenth of a second a frame, in steps of 1/30 s)
       L.acc += Math.min(0.1, Math.max(0, dt));
-      const env = { wind: { speed: W.speed, dir: W.dirDeg }, near: true, rain: W.rain };
+      // (rain in mm/h, her canvas's 0..1 as the world's: src/ship/frigateWorld.js)
+      const env = { wind: { speed: W.speed, dir: W.dirDeg }, near: true, rain: Math.min(1, Math.max(0, W.rain) / 10) };
       while (L.acc >= 1 / 30) {
         L.acc -= 1 / 30;
         ship.step(1 / 30, env);
@@ -208,6 +261,7 @@ export async function shipWeather(F, E, weather, o = {}) {
       sheets.end();
       // (the Rig draws no dynamic bounds, render/culling.js refreshAllBounds is the world view's: never culled here)
       for (const C of sheets.cloths.values()) for (const m of [C.mesh, C.fray, C.holes, C.beads]) if (m) m.frustumCulled = false;
+      L.rain(dt);
       // her cords, ten times a second
       if ((L.linesT += dt) >= 0.1) {
         L.linesT = 0;
@@ -231,12 +285,46 @@ export async function shipWeather(F, E, weather, o = {}) {
       }
       // her flags down the apparent wind at the gaff's peak (in her frame)
       if (flags) {
-        const aw = ship.apparent([-21.6, 21, 0]);
-        flags.flagWind = [aw[0], 0, aw[2]];
+        flags.flagWind = ship.flagWind(flags.flagWind ?? [0, 0, 0]);
         flags.wave(L.t);
       }
     },
+    /**
+     * The rain on her now: her sails' trace maps (FEAT-197: where it falls on each, runs, heavier where wet), or with no
+     * trace maps at this quality each sail darkened by its wet as a whole; her deck, hull, spars and cords by L.wet.
+     */
+    rain(dt) {
+      const Wr = weather?.() ?? {};
+      const R = Math.max(0, +Wr.rain || 0), U = Math.max(0, +Wr.speed || 0), a = Wr.dir ?? 0;
+      if (LIVE.traceN) {
+        if (R > 0 || L.traces) {
+          L.traces ??= new SurfaceTraceFx();
+          const env = { rain: R, snow: 0, wind: [Math.cos(a) * U, Math.sin(a) * U], T: 12, RH: R > 0 ? 0.92 : 0.65, sun: R > 0 ? 0 : 200, open: 1 };
+          // (one ship on the stage: every sail of hers its map, up to 16)
+          L.traces.update(sheets, { dt, all: true, env, max: 16 });
+        }
+      } else {
+        L.traces?.clear();
+        L.traces = null;
+        for (const s of Object.values(ship.sails)) {
+          const C = s.net ? sheets.cloths.get(s.net) : null;
+          if (C?.mesh) wetMesh(C.mesh, Math.min(1, (s.wet ?? 0) * 2), WET_LOOK.canvas, 0.8);
+        }
+      }
+      const cloth = new Set(SHIP_CLOTH_PARTS);
+      for (const m of F.merged ?? []) if (!cloth.has([m.userData?.dryMats ?? m.material].flat()[0]?.name)) wetMesh(m, L.wet, WET_LOOK.dark, WET_LOOK.rough);
+      lineMesh.material.color.setHex(0x3a2e22).multiplyScalar(1 - WET_LOOK.cords * L.wet);
+    },
+    /** Everything of hers as it was dry (the layer off, or gone). */
+    dry() {
+      L.traces?.clear();
+      L.traces = null;
+      for (const C of sheets.cloths?.values?.() ?? []) dryMesh(C.mesh);
+      for (const m of F.merged ?? []) dryMesh(m);
+      lineMesh.material.color.setHex(0x3a2e22);
+    },
     dispose() {
+      L.dry();
       sheets.clear();
       lgeo.dispose();
       flags?.flagMesh?.geometry?.dispose?.();

@@ -816,10 +816,10 @@
     "moisture:0.06"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -35684,10 +35684,10 @@
    {
     "name": "Mattress (straw)",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -36649,10 +36649,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
