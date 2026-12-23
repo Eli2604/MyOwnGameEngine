@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchShader } from './shaderPatch.js';
 import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../models/swarmPaint.js';
 
 /**
@@ -143,10 +144,10 @@ function swarmMaterial(sp) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
   const uniforms = { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSp: { value: new THREE.Vector4(S.flap, S.amp, S.bob ?? 0, fish ? 1 : 0) }, uReach: { value: 1 } };
   m.userData.uniforms = uniforms;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'swarm', (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = (fish ? '#define SW_FISH\n' : '') + sh.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`).replace('#include <beginnormal_vertex>', POSE).replace('#include <begin_vertex>', 'vec3 transformed = swPos;');
-  };
+  });
   m.customProgramCacheKey = () => `swarm-${fish ? 'fish' : 'insect'}`;
   return m;
 }
