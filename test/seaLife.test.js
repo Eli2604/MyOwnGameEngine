@@ -189,3 +189,30 @@ test('the cost: the reef’s sea life a step, with you and the camera on it', ()
   const fish = w.marine.schools.reduce((a, q) => a + q.n, 0);
   assert.ok(ms < budget(1.0), `${ms.toFixed(3)} ms (budget ${budget(1.0).toFixed(2)}, ×${budgetScale().toFixed(2)} the idle machine's) a step for ${fish} fish in ${w.marine.schools.length} schools, ${w.marine.sharks.length} shark, ${w.marine.octopi.length} octopuses`);
 });
+
+test('a near-only area’s life: its files asked for and waited on from the start, each read once (FEAT-223: the reef and the harbour said ready, then files: false when the eye came near)', async () => {
+  const THREE = await import('three');
+  const { seaFilesWanted } = await import('../src/models/seaLife.js');
+  const { SeaLifeRenderer, SEA_CREATURES_FIGURE } = await import('../src/render/seaLife.js');
+  const { CetaceanRenderer, cetaceanLook } = await import('../src/render/cetaceans.js');
+  const { FISH_FIGURE } = await import('../src/render/fishLook.js');
+  const { partFigureSettled } = await import('../src/objects/figureCache.js');
+  const { figureFile } = await import('../src/objects/figureFile.js');
+  const { fileModel } = await import('../src/render/fileModels.js');
+  // a painted reef far from the eye: nothing laid out yet (sim/seaLife.js spawnNear), its areas known
+  const w = { seaSpawns: [{ kind: 'reef', box: [0, 0, 40, 40], near: 30, schools: 2, crabs: 3, dolphins: 2 }] };
+  assert.deepEqual(seaFilesWanted(w), { fish: true, creatures: true, dolphins: true, whales: false });
+  const sea = new SeaLifeRenderer(new THREE.Group()), cet = new CetaceanRenderer(new THREE.Group());
+  assert.equal(sea.filesReady(w), true, 'node reads the figures at once');
+  assert.ok(partFigureSettled(FISH_FIGURE) && partFigureSettled(SEA_CREATURES_FIGURE), 'asked for before the life is laid');
+  assert.equal(cet.filesReady(w), false, 'the dolphin’s look asked for and waited on, none laid yet');
+  // asked again and again (every frame, each status): one read
+  assert.equal(cetaceanLook('dolphin'), cetaceanLook('dolphin'), 'one load of the look');
+  await cetaceanLook('dolphin');
+  assert.equal(cet.filesReady(w), true, 'in');
+  assert.equal(fileModel('creatures/sea/dolphin'), fileModel('creatures/sea/dolphin'), 'one read of its model');
+  assert.equal(figureFile(FISH_FIGURE), figureFile(FISH_FIGURE), 'one read of the fish figure');
+  // a world without sea areas waits on none of them
+  assert.equal(cet.filesReady({}), true);
+  assert.equal(sea.filesReady({}), true);
+});
