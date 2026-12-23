@@ -449,12 +449,12 @@ the world lays over them (aim, IK to a ledge).
 
 ## History
 
-- [Phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig): sculpting in the Rig.
-- [Phase CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera): weapon attachments.
-- [Phase EV](../../plans/PLAN3.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit): the kit.
-- [Phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle): the body design.
-- [Phase GP](../../plans/PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics-rigdamage): the workbench's hit zones, Hit it, View, physics (FEAT-170, 172, 173, 174, 178, 179).
-- [Phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces): Splat.
-- [Phase HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer): garments of other figures.
-- [Phase HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): creature clips layered or added (FEAT-208).
+- [Phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig): sculpting in the Rig.
+- [Phase CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera): weapon attachments.
+- [Phase EV](../../plans/history/plan3-eo-ez.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit): the kit.
+- [Phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle): the body design.
+- [Phase GP](../../plans/history/plan3-ga-gq.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics-rigdamage): the workbench's hit zones, Hit it, View, physics (FEAT-170, 172, 173, 174, 178, 179).
+- [Phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces): Splat.
+- [Phase HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer): garments of other figures.
+- [Phase HM](../../plans/history/plan3-hg-ho.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): creature clips layered or added (FEAT-208).
 - The rig files themselves: see [Rig files › History](rig-files.md#history).

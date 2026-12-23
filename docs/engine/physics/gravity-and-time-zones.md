@@ -124,4 +124,4 @@ rate or pull up per step.
 
 ## History
 
-[PLAN3 CO](../../plans/PLAN3.md#phase-co--gravity-and-time-zones-and-their-spells)
+[PLAN3 CO](../../plans/history/plan3-ca-cz.md#phase-co--gravity-and-time-zones-and-their-spells)

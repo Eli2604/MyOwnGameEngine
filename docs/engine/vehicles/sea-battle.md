@@ -323,7 +323,7 @@ test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the sprin
 
 ## History
 
-[PLAN3 BI](../../plans/PLAN3.md#phase-bi--the-sea-battle),
-[DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece),
-[GN](../../plans/PLAN3.md#phase-gn--the-ship-on-the-engine-shipengine),
-[HB](../../plans/PLAN3.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)
+[PLAN3 BI](../../plans/history/plan3-ba-bz.md#phase-bi--the-sea-battle),
+[DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece),
+[GN](../../plans/history/plan3-ga-gq.md#phase-gn--the-ship-on-the-engine-shipengine),
+[HB](../../plans/history/plan3-gr-hb.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)

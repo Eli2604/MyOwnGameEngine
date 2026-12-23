@@ -369,8 +369,8 @@ marks into the world and their budget; the lab's first act in the simulation).
 
 ## History
 
-[PLAN3 DC](../../plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush),
-[PLAN3 CZ](../../plans/PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets),
-[PLAN3 DM](../../plans/PLAN3.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage),
-[PLAN3 EK](../../plans/PLAN3.md#phase-ek--one-model-for-a-body-flung),
-[PLAN3 FD](../../plans/PLAN3.md#phase-fd--one-collision-rule-what-breaks-and-what-is-marked-by-force-and-material).
+[PLAN3 DC](../../plans/history/plan3-da-dn.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush),
+[PLAN3 CZ](../../plans/history/plan3-ca-cz.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets),
+[PLAN3 DM](../../plans/history/plan3-da-dn.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage),
+[PLAN3 EK](../../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung),
+[PLAN3 FD](../../plans/history/plan3-fa-fn.md#phase-fd--one-collision-rule-what-breaks-and-what-is-marked-by-force-and-material).

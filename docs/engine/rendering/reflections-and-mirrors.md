@@ -2,7 +2,7 @@
 
 One system for every reflecting surface (render/reflections.js `Reflections`, `view.reflections`), its numbers one
 section of the one quality table (render/quality.js `TIER_SECTIONS.reflect`); and the cars' mirrors that use it. PLAN3
-[EQ](../../plans/PLAN3.md#phase-eq--the-cars-mirrors-and-reflections-by-distance). The water's own planar mirror is
+[EQ](../../plans/history/plan3-eo-ez.md#phase-eq--the-cars-mirrors-and-reflections-by-distance). The water's own planar mirror is
 render/waterMirror.js ([quality-tiers.md](quality-tiers.md#what-medium-and-below-leave-out)).
 
 ## Reflections by distance

@@ -7,7 +7,7 @@ the sea to the south), all neighbours (group `port`), walked and driven across a
 [areas side by side](places-and-zones.md#areas-side-by-side). The city's people and traffic are in
 [people-and-ai.md](../people-and-ai.md#the-citys-life-residents-and-traffic); the trains that run in
 [vehicles.md](../vehicles.md#the-railway-trains-between-the-port-city-and-eastgate).
-Phase: [PLAN3 AH](../../plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city).
+Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city).
 
 | Place | Origin | Size | Voxels |
 |---|---|---|---|
@@ -96,7 +96,7 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
 ## The city: its layout, its buildings, their insides
 
 A city is a place of its own. Its contents are **generated into the scene's file** (PLAN3
-[HI](../../plans/PLAN3.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
+[HI](../../plans/history/plan3-hc-hi.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
 scene reads them and nothing is generated as it opens. The generator is a tool: src/city/cityMake.js
 `cityOfZone(zd, key)` (run by scripts/makeCity.mjs; rules in src/data/cityRules.json) makes a city place again from its
 streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/city/cityPlace.js) and
@@ -175,7 +175,7 @@ front glazed, its name over the door (**BLOC & ROPE**). [models/climbGym.js](../
 model in two parts: `outside` in the city (a metre's voxels: the box, its cladding, the lit glass front, the sign; its
 door a portal into the gym) and `inside`, the gym's own place (`climbGym`, a child place of the building: `interior`,
 `indoor`, a 0.3 m grid, 48 × 16 × 38 m with the street before its front; built ahead when the camera is within 40 m).
-Phase: [PLAN3 DR](../../plans/PLAN3.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar).
+Phase: [PLAN3 DR](../../plans/history/plan3-do-dz.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar).
 
 Where everything is comes from `gymLayout()` (the model, its drawing, its life and the tests share it):
 
@@ -248,7 +248,7 @@ A double-track electric line runs east along the coast from the Port city's stat
 further on (the places `railway` and `city2`; the plan: src/rail/plan.js; the line as tracks: src/rail/line.js; the
 models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
-Phase: [PLAN3 BD](../../plans/PLAN3.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
+Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
 
 - **The stations** lie in a strip along each city's north edge, kept clear of roads by its layout
   (`cityLayout({ …, rail: { from: 'e' | 'w', name } })`: its north street moves to z 52, the station's front; the

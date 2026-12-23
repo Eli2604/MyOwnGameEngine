@@ -94,7 +94,7 @@ weather, one uniform lookup more per garment point. Memory: 80 floats a figure, 
 `src/render/bodyWeatherFx.js` (scene driver), `src/render/bodyDrips.js` (drops), `src/render/breath.js`,
 `src/rig/weatherPanel.js` (Rig tab). Tests: `test/bodyWeatherFig.test.js`.
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
 
 ## Traces up close
 
@@ -149,7 +149,7 @@ uniform array (18 vec4) a figure; far: nothing.
 **Files:** `src/sim/traceMap.js` (model, chart, tiers), `src/operator/traceFig.js` (on the figure),
 `src/render/traceFx.js` (who gets one). Tests: `test/traceMap.test.js`, `test/wineInFace.test.js`.
 
-History: [PLAN3 phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
+History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 
 ## Recoil, fragments and falling masonry
 
@@ -177,7 +177,7 @@ History: [PLAN3 phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand
 **Files:** `src/ai/recoil.js`, `src/sim/reaction.js`, `src/ai/mountedGuns.js`, `src/sim/fragments.js`,
 `src/sim/collapse.js`, `src/sim/wounds.js`.
 
-History: [PLAN3 phase DC](../../plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)
+History: [PLAN3 phase DC](../../plans/history/plan3-da-dn.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)
 
 ## What can happen to a body
 
@@ -279,4 +279,4 @@ parts, cuts), `src/sim/senses.js` (flash, bang, dust), `src/walk/walk.js` (your 
   flux where he stands.
 - The AI does not shield its eyes from a flash or put goggles on in a storm.
 
-History: [PLAN3 phase DF](../../plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)
+History: [PLAN3 phase DF](../../plans/history/plan3-da-dn.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)

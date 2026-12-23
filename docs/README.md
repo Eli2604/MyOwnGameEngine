@@ -16,6 +16,13 @@ files and its limits. Its index lists every page and the project layout. Start w
 [simulation core](engine/sim-core.md) (what every part shares) and the subsystem you are working on. History (which
 phase built what, what was tried) is in the plans' history and in git, linked from there rather than repeated.
 
+The subsystems, a folder each: [the editor](engine/editor/editor.md), [people](engine/people/README.md),
+[creatures](engine/creatures/README.md) and [the walk-through](engine/walk-through.md), [vehicles](engine/vehicles.md),
+[physics and sound](engine/physics-and-sound.md), [rendering](engine/rendering/README.md),
+[weather, sky and water](engine/weather/README.md), [the world](engine/world/README.md), plus
+[fire and air](engine/fire-and-air.md) and [the simulation core](engine/sim-core.md). What the rewrite of 2026-12-23
+dropped as out of date is listed in [the history](plans/history/README.md#what-the-rewrite-dropped).
+
 ## The plans: what is next, and what was done
 
 [docs/plans/](plans/README.md) indexes the active plans: [the features plan](plans/features-plan.md) (`FEAT-n`, the main

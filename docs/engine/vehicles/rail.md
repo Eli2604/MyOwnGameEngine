@@ -172,4 +172,4 @@ crossovers), `src/rail/route.js`, `src/rail/dynamics.js`, `src/rail/trains.js` (
 
 ## History
 
-[PLAN3 BD](../../plans/PLAN3.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate)
+[PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate)

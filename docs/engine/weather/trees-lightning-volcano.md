@@ -4,7 +4,7 @@ Trees and grass in the wind and in blasts, wet leaves and rain on glass, lightni
 lava in water, breath, dew and frost, the weather on people and animals, and candles close up. The water on
 the land (the waterfall, the river and the mill) is in [water on the land](land-water.md).
 
-History: [PLAN3 DM](../../plans/PLAN3.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage).
+History: [PLAN3 DM](../../plans/history/plan3-da-dn.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage).
 
 ## Wet leaves and grass; rain on the glass
 

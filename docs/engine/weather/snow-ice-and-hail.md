@@ -3,10 +3,10 @@
 The seasons, snow falling, lying, melting and blowing, ice on the water, a cup of tea cooling in the cold,
 and hail. The sky and the clock that drive them are in [the sky](sky-and-clouds.md).
 
-History: [PLAN3 BQ](../../plans/PLAN3.md#phase-bq--hail),
-[DK](../../plans/PLAN3.md#phase-dk--skyvalley-a-steady-image-under-a-moving-camera-snow-lying-over-the-land-and-the-trees),
-[DM](../../plans/PLAN3.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage),
-[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
+History: [PLAN3 BQ](../../plans/history/plan3-ba-bz.md#phase-bq--hail),
+[DK](../../plans/history/plan3-da-dn.md#phase-dk--skyvalley-a-steady-image-under-a-moving-camera-snow-lying-over-the-land-and-the-trees),
+[DM](../../plans/history/plan3-da-dn.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage),
+[FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
 
 ## Seasons and snow
 

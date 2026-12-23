@@ -118,9 +118,9 @@ model library's put the same.
 
 ## History
 
-- [Phase EH — the smaller merges](../../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps):
+- [Phase EH — the smaller merges](../../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps):
   the DOM helpers and storage ([audit #23](../engine-audit.md#23-editor-panel-helpers-p3-s),
   [#24](../engine-audit.md#24-browser-storage-p4-s)).
-- [Phase EJ — one editor stage](../../plans/PLAN3.md#phase-ej--one-editor-stage) ([audit
+- [Phase EJ — one editor stage](../../plans/history/plan3-ea-en.md#phase-ej--one-editor-stage) ([audit
   §11](../engine-audit.md#11-editor-stages-p2-l)).
-- [Phase HL — the editor's views draw the textured looks](../../plans/PLAN3.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks).
+- [Phase HL — the editor's views draw the textured looks](../../plans/history/plan3-hg-ho.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks).

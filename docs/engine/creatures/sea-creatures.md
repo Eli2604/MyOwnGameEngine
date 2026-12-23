@@ -117,7 +117,7 @@ ballistic arc, its pitch along its velocity, in head first; a breach on its side
 rings, foam and sound at the exit and the re-entry, scaled by the speed and the size; bow-riding;
 fleeing a gunshot; curious about a swimmer; the whale's blows, its fluke-up dive, its breach, its
 pec and tail slaps, clear of a boat; the cost).
-History: [PLAN3 phase AT](../../plans/PLAN3.md#phase-at--sea-life-dolphins-and-a-whale)
+History: [PLAN3 phase AT](../../plans/history/plan3-m-az.md#phase-at--sea-life-dolphins-and-a-whale)
 
 ## The kraken
 
@@ -370,6 +370,6 @@ swell ridden, a boat pulled for real, the ink).
 - After a jump to its beat it is a flat, unlit red-brown stand-in for a few seconds while its skin's
   programs compile: compile them ahead (the beat before, or the place's prebuild).
 
-History: [PLAN3 phase BJ](../../plans/PLAN3.md#phase-bj--the-kraken),
-[PLAN3 phase GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships),
-[PLAN3 phase BN](../../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds)
+History: [PLAN3 phase BJ](../../plans/history/plan3-ba-bz.md#phase-bj--the-kraken),
+[PLAN3 phase GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships),
+[PLAN3 phase BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds)

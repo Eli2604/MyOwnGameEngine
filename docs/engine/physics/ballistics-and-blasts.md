@@ -238,7 +238,7 @@ caller's to give (only the rifle's curve does).
 
 ## History
 
-[PLAN3 BN](../../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),
-[PLAN3 BQ](../../plans/PLAN3.md#phase-bq--hail),
-[PLAN3 CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
-[PLAN3 EF](../../plans/PLAN3.md#phase-ef--one-blast-one-ray-one-projectile).
+[PLAN3 BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),
+[PLAN3 BQ](../../plans/history/plan3-ba-bz.md#phase-bq--hail),
+[PLAN3 CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
+[PLAN3 EF](../../plans/history/plan3-ea-en.md#phase-ef--one-blast-one-ray-one-projectile).

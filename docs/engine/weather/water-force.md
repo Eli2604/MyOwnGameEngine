@@ -6,7 +6,7 @@ furniture's bodies). Nothing here is a water of its own. Files: `src/sim/waterFo
 `src/render/waterForce.js`, `src/models/waterWorks.js`, `src/sim/river.js`, `src/render/waterworks.js`.
 Showcase: `?scenario=waterWorks` (**Water works**). Tests: test/waterForce.test.js.
 
-History: [PLAN3 FL](../../plans/PLAN3.md#phase-fl--water-with-weight-and-force-flow-that-pushes-containers-that-fill-wheels-a-sluice-a-hose).
+History: [PLAN3 FL](../../plans/history/plan3-fa-fn.md#phase-fl--water-with-weight-and-force-flow-that-pushes-containers-that-fill-wheels-a-sluice-a-hose).
 
 ## The map: where the water moves, and where it pushes
 

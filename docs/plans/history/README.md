@@ -12,6 +12,16 @@ what was tried. How the engine works **now** is in [the engine docs](../../engin
 - [The TODO list](../../TODO.md): the old to-do list, split on 2026-12-11 (Plan 3, phase FX) into the features, AAA and engine plans; kept as the index it became.
 - Plan 3, phases M–HO: split into the files below.
 
+## What the rewrite dropped
+
+The documentation rewrite of 2026-12-23 (WP-K) split the large engine pages into a folder per subsystem and left out
+what was history or no longer true. Each list names what was dropped and why; the old text is in git.
+
+- [Dropped from the editor docs](dropped-editor.md): `editor-and-tools.md` into `docs/engine/editor/`.
+- [Dropped in the people and creatures rewrite](dropped-people.md): `people-and-ai.md` and `walk-through-and-creatures.md` into `people/`, `creatures/` and `walk-through.md`.
+- [Dropped in the vehicles and physics-and-sound rewrite](dropped-vehicles-physics.md): `vehicles.md` and `physics-and-sound.md` into `vehicles/`, `physics/` and `sound/`.
+- [Dropped in the rendering, weather and world rewrite](dropped-render-world.md): `performance-and-rendering.md`, `weather-sky-water.md` and `world-and-places.md` into `rendering/`, `weather/` and `world/`; `engine-audit.md` and `open-source-tools.md` condensed.
+
 ## Plan 3, by file
 
 | File | Phases | Size |

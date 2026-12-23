@@ -319,9 +319,9 @@ On the Rig's second row, after the section buttons:
 
 ## History
 
-- [Phase V](../../plans/PLAN3.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays): the animations as overlays beside the figure.
-- [Phase AQ](../../plans/PLAN3.md#phase-aq--the-rigs-overlays-agent-kinds-and-sword-clips): the sword clips.
-- [Phase BG](../../plans/PLAN3.md#phase-bg--the-rigs-animation-editor): the animation editor (adjustments).
-- [Phase BH](../../plans/PLAN3.md#phase-bh--custom-animations-in-the-skill-tree): new animations, in the skill tree.
-- [Phase CL](../../plans/PLAN3.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/data/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
-- [Phase DA](../../plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.
+- [Phase V](../../plans/history/plan3-m-az.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays): the animations as overlays beside the figure.
+- [Phase AQ](../../plans/history/plan3-m-az.md#phase-aq--the-rigs-overlays-agent-kinds-and-sword-clips): the sword clips.
+- [Phase BG](../../plans/history/plan3-ba-bz.md#phase-bg--the-rigs-animation-editor): the animation editor (adjustments).
+- [Phase BH](../../plans/history/plan3-ba-bz.md#phase-bh--custom-animations-in-the-skill-tree): new animations, in the skill tree.
+- [Phase CL](../../plans/history/plan3-ca-cz.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/data/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
+- [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.

@@ -174,8 +174,8 @@ turning the day) cast at once.
 
 **Files:** `src/ai/magic.js`, `src/render/spellAreas.js`, `src/render/zoneFx.js`, `src/walk/walk.js`.
 
-History: [PLAN3 phase DF](../../plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled),
-[PLAN3 phase DY](../../plans/PLAN3.md#phase-dy--the-spell-halls-findings)
+History: [PLAN3 phase DF](../../plans/history/plan3-da-dn.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled),
+[PLAN3 phase DY](../../plans/history/plan3-do-dz.md#phase-dy--the-spell-halls-findings)
 
 ## The pass-through spell
 
@@ -254,7 +254,7 @@ slab an area (~2,000 vertices on medium), its update a few µs a frame.
 **Files:** `src/sim/passThrough.js` (`PASS`, planning, the world, passing, end), `src/render/passThrough.js`,
 `src/ai/magicAI.js`, `src/spellHall/spellRules.js`, `src/spellHall/spellFilm.js`.
 
-History: [PLAN3 phase ER](../../plans/PLAN3.md#phase-er--the-pass-through-spell-a-wall-made-fluid)
+History: [PLAN3 phase ER](../../plans/history/plan3-eo-ez.md#phase-er--the-pass-through-spell-a-wall-made-fluid)
 
 ## The spell hall
 
@@ -276,7 +276,7 @@ itself, cast at the brutes by the default rule until spellRules.js gives it a ta
 it on your side.
 **Files:** `src/spellHall/` (hallReset.js, spellRules.js, spellFilm.js), `src/cinema/filmScript.js`.
 
-History: [PLAN3 phase DW](../../plans/PLAN3.md#phase-dw--the-spell-hall)
+History: [PLAN3 phase DW](../../plans/history/plan3-do-dz.md#phase-dw--the-spell-hall)
 
 ## Limits
 

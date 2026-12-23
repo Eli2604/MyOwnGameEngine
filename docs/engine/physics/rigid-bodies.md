@@ -353,7 +353,7 @@ non-ragdoll way.
 ## History
 
 [PLAN2 K](../../plans/PLAN2.md#phase-k--the-house-furnished) ·
-[PLAN3 AC](../../plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics) ·
-[PLAN3 DV](../../plans/PLAN3.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
-[PLAN3 DY](../../plans/PLAN3.md#phase-dy--the-spell-halls-findings) ·
-[PLAN3 HB](../../plans/PLAN3.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)
+[PLAN3 AC](../../plans/history/plan3-m-az.md#phase-ac--throws-with-ragdoll-physics) ·
+[PLAN3 DV](../../plans/history/plan3-do-dz.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
+[PLAN3 DY](../../plans/history/plan3-do-dz.md#phase-dy--the-spell-halls-findings) ·
+[PLAN3 HB](../../plans/history/plan3-gr-hb.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)

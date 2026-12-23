@@ -107,8 +107,8 @@ one draw.
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog
 groomed on a stand-in).
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
-[PLAN3 phase GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects)
 
 ## Faces that move
 
@@ -137,7 +137,7 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 
 **Files:** `src/operator/faceRig.js` (the rig in the vertex shader), `src/operator/faceAnim.js` (blinks, gaze, speech,
 expressions, LOD), `src/render/apeFace.js`.
-History: [PLAN3 phase BV](../../plans/PLAN3.md#phase-bv--faces-that-move)
+History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-that-move)
 
 ## Face sculpt
 
@@ -195,7 +195,7 @@ sliders are 0); a saved face is tens of bytes (`{"eyeSize":0.5,"iris":"#6a5a8c"}
 teeth hidden shut and seen open, a sculpted and the woman's face, animation on a sculpted face, the brows' mask, saving
 with the agent), test/sculptPanel.test.js *the 😀 Face tab* (live and saved, the iris, a tooth out, presets, brushes,
 speech, a woman's build giving her head).
-History: [PLAN3 phase DB](../../plans/PLAN3.md#phase-db--sculpted-faces-eyes-mouth-teeth-brows-the-womans-head)
+History: [PLAN3 phase DB](../../plans/history/plan3-da-dn.md#phase-db--sculpted-faces-eyes-mouth-teeth-brows-the-womans-head)
 
 ## One way of drawing people
 
@@ -234,7 +234,7 @@ until it is in (main.js `figuresStatus`: `people.anat`).
 `figFull`, `figFar`, `animRates` in render/quality.js.
 **Files:** `src/render/people.js` (levels, posing rate, dress), `src/render/crowdFigures.js` (crowd figure looks),
 `src/ai/archetypes.js` (`SCULPTS`, `dressedAs`).
-History: [PLAN3 phase ED](../../plans/PLAN3.md#phase-ed--one-way-of-drawing-people)
+History: [PLAN3 phase ED](../../plans/history/plan3-ea-en.md#phase-ed--one-way-of-drawing-people)
 
 ## One ladder for a human
 
@@ -311,5 +311,5 @@ bruise's relief and goosebumps at the close rung only.
 **Files:** `src/render/people.js` (`RUNG`, the ladder), `src/operator/faceAnim.js` (expressions, life, gaze, voice),
 `src/operator/garment.js` (skin, tears, goosebumps in the fragment shader), `src/sim/bodyWeather.js` (`heat`,
 `chillOf`), `src/operator/rig.js` (`jewelMeshes`), `src/models/portrait.js` (the sitter).
-History: [PLAN3 phase ET](../../plans/PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
-[PLAN3 phase EN](../../plans/PLAN3.md#phase-en--a-voice-of-his-or-her-own)
+History: [PLAN3 phase ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
+[PLAN3 phase EN](../../plans/history/plan3-ea-en.md#phase-en--a-voice-of-his-or-her-own)

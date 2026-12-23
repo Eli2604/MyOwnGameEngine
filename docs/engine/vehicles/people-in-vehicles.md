@@ -172,8 +172,8 @@ folds them; **F** strikes one on foot. See
 
 ## History
 
-[PLAN3 W](../../plans/PLAN3.md#phase-w--the-people-in-a-vehicle-getting-in-and-a-crash),
-[AI](../../plans/PLAN3.md#phase-ai--crashes-and-the-seated-driver),
-[AO](../../plans/PLAN3.md#phase-ao--crash-damage-and-the-body),
-[DA](../../plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack),
-[EQ](../../plans/PLAN3.md#phase-eq--the-cars-mirrors-and-reflections-by-distance)
+[PLAN3 W](../../plans/history/plan3-m-az.md#phase-w--the-people-in-a-vehicle-getting-in-and-a-crash),
+[AI](../../plans/history/plan3-m-az.md#phase-ai--crashes-and-the-seated-driver),
+[AO](../../plans/history/plan3-m-az.md#phase-ao--crash-damage-and-the-body),
+[DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack),
+[EQ](../../plans/history/plan3-eo-ez.md#phase-eq--the-cars-mirrors-and-reflections-by-distance)

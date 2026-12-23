@@ -408,7 +408,7 @@ step (`w.lineStats` softMs). Tests: test/softBodies.test.js.
 
 ## History
 
-[PLAN3 EG](../../plans/PLAN3.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
-[PLAN3 EX](../../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
-[PLAN3 GD](../../plans/PLAN3.md#phase-gd--a-tear-that-widens-sailtears),
-[PLAN3 FF](../../plans/PLAN3.md#phase-ff--soft-bodies-balloons-a-ball-jelly-a-water-bed-sandbags-fat-that-jiggles).
+[PLAN3 EG](../../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
+[PLAN3 EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
+[PLAN3 GD](../../plans/history/plan3-ga-gq.md#phase-gd--a-tear-that-widens-sailtears),
+[PLAN3 FF](../../plans/history/plan3-fa-fn.md#phase-ff--soft-bodies-balloons-a-ball-jelly-a-water-bed-sandbags-fat-that-jiggles).

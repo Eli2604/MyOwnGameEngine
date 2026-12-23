@@ -185,7 +185,7 @@ skill*.
 **Files:** `src/ai/crewSkills.js`, `src/ai/tankCrew.js`, `src/sim/tankDynamics.js`, `src/ai/vehicles.js`,
 `src/ship/shipParts.js`, `src/ship/crew.js`, `src/ai/agents.js`.
 
-History: [PLAN3 phase DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)
+History: [PLAN3 phase DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)
 
 ## Training
 
@@ -210,8 +210,8 @@ master? } }` starts it (for you, or an agent by name), the runner steps it each 
 (*Then train*: trainForm / trainOfForm).
 **Files:** `src/ai/training.js`, `src/story/runner.js`.
 
-History: [PLAN3 phase DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece),
-[PLAN3 phase DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)
+History: [PLAN3 phase DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece),
+[PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)
 
 ## Securing a vehicle
 
@@ -231,4 +231,4 @@ it first:
 not falling back under it (a retreat guards the vehicle as they get in on its own); *always*; *never*.
 **Files:** `src/ai/squadVehicle.js`.
 
-History: [PLAN3 phase DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)
+History: [PLAN3 phase DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)

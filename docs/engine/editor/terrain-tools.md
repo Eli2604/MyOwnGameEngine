@@ -271,11 +271,11 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 
 ## History
 
-- [PLAN3 N](../../plans/PLAN3.md#phase-n--vegetation-in-the-terrain-editor): vegetation in the terrain editor.
-- [PLAN3 AG](../../plans/PLAN3.md#phase-ag--the-terrain-mode): the Terrain mode.
-- [PLAN3 CN](../../plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code): taking over grounds built in code.
-- [PLAN3 CW](../../plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds): the map, weather, character areas, forests, grounds.
-- [PLAN3 DE](../../plans/PLAN3.md#phase-de--clouds-by-the-weather-the-wind-on-the-map-bamboo): the wind on the map, bamboo.
-- [PLAN3 DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh): a raised column added to, not lifted.
-- [PLAN3 HG](../../plans/PLAN3.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint): the reef brush.
-- [PLAN3 HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): the swarm brush.
+- [PLAN3 N](../../plans/history/plan3-m-az.md#phase-n--vegetation-in-the-terrain-editor): vegetation in the terrain editor.
+- [PLAN3 AG](../../plans/history/plan3-m-az.md#phase-ag--the-terrain-mode): the Terrain mode.
+- [PLAN3 CN](../../plans/history/plan3-ca-cz.md#phase-cn--the-terrain-mode-on-scenes-built-in-code): taking over grounds built in code.
+- [PLAN3 CW](../../plans/history/plan3-ca-cz.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds): the map, weather, character areas, forests, grounds.
+- [PLAN3 DE](../../plans/history/plan3-da-dn.md#phase-de--clouds-by-the-weather-the-wind-on-the-map-bamboo): the wind on the map, bamboo.
+- [PLAN3 DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh): a raised column added to, not lifted.
+- [PLAN3 HG](../../plans/history/plan3-hg-ho.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint): the reef brush.
+- [PLAN3 HM](../../plans/history/plan3-hg-ho.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): the swarm brush.

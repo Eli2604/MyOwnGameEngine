@@ -3,8 +3,8 @@
 The plants and animals of the sea, laid out on the real bed and drawn under the water's look. The dolphins and
 whales are in [the creatures](../walk-through-and-creatures.md#dolphins-and-whales).
 
-History: [PLAN3 BY](../../plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish),
-[GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures) (the creatures as files).
+History: [PLAN3 BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-animals-apes-schools-of-fish),
+[GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures) (the creatures as files).
 
 ## Sea life
 

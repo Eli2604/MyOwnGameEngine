@@ -306,8 +306,8 @@ bars, most first, averaged over about a second, with the steps a frame. Off, eac
 
 ## History
 
-- [Phase BU — the game layer](../../plans/PLAN3.md#phase-bu--the-game-layer): the game menu, saved games, loading
+- [Phase BU — the game layer](../../plans/history/plan3-ba-bz.md#phase-bu--the-game-layer): the game menu, saved games, loading
   screen, gamepad, localisation, subtitles, the profiler.
-- [Phase DN — showcase pitches and a Help section](../../plans/PLAN3.md#phase-dn--showcase-pitches-and-a-help-section):
+- [Phase DN — showcase pitches and a Help section](../../plans/history/plan3-da-dn.md#phase-dn--showcase-pitches-and-a-help-section):
   the help, F1 / F2.
 - The showcase in one page and leaving the page: 2026-12-01 (see PLAN3 for that date).

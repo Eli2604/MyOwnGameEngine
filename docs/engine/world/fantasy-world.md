@@ -52,7 +52,7 @@ swim); the guards' path finding walks it (it wades water up to 0.6 m) and climbs
 The place's frame puts the sea's level half a voxel up (9.25 m over its floor), so that the causeway's top and the
 landing are whole voxels; its objects' frame starts a voxel up from the place's floor, as every place's does (their
 `sea` is 8.75 m). Its camera (`view.target`) frames the giant from the north-east, low over the sea.
-Phase: [PLAN3 AS](../../plans/PLAN3.md#phase-as--the-sea-colossus-and-waves-breaking-with-spray).
+Phase: [PLAN3 AS](../../plans/history/plan3-m-az.md#phase-as--the-sea-colossus-and-waves-breaking-with-spray).
 
 ## The docks and the shipyard
 
@@ -126,7 +126,7 @@ warped home she is towed to the anchorage, her head brought to her berth's headi
 **What comes and goes**: the brow's voxels are taken up when she leaves the quay and put back when she lies there
 again; the hull on the stocks gets on over time (planked, launched down the ways, afloat, towed off; a new keel laid and
 framed: its voxels and its drawing with it); an order brings a ship in to the quay by herself (`yard.bringIn`).
-Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard).
+Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/history/plan3-ba-bz.md#phase-bl--the-docks-and-the-shipyard).
 
 ## The castle: its court and its approach
 
@@ -175,7 +175,7 @@ models/tree.js, models/treeKinds.js, render/trees.js, sim/foliage.js:
 
 Tests: test/castleCourt.test.js (the pond's level and budget, the weir, the spring; the bridge by hand, story, director
 and guards, burnt; the oak's form, the cherry held in bloom; the castle in the Fantasy world; no NaN).
-Phase: [PLAN3 BR](../../plans/PLAN3.md#phase-br--the-castles-court-and-its-approach).
+Phase: [PLAN3 BR](../../plans/history/plan3-ba-bz.md#phase-br--the-castles-court-and-its-approach).
 
 ## The great hall and the king's feast
 
@@ -213,7 +213,7 @@ the fireplace end (4.5, 3.2, 6.6 â†’ 13, 1.6, 6.6), the jester (9.6, 1.9, 8.9 â†
 
 Tests: test/feast.test.js (the hall in the castle; the feast at dusk; a story starts and stops it; the torches carry
 real fire; the breath lights a tapestry within reach; flinches; no NaN).
-Phase: [PLAN3 BT](../../plans/PLAN3.md#phase-bt--the-kings-feast-and-the-jesters-fire-show).
+Phase: [PLAN3 BT](../../plans/history/plan3-ba-bz.md#phase-bt--the-kings-feast-and-the-jesters-fire-show).
 
 ## Limits
 

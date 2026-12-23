@@ -137,7 +137,7 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
 - **Deploy**: Play › *Deploy: the camp island, behind the ridge*, the *Deploy here* entry in Edit world's places list,
   or `?deploy=camp` (or `?scenario=campIsland&walk=1`) puts you down walking on the landing ground, out of sight of the
   camp and its patrol (test/campIsland.test.js traces every line of sight). The jet can fly there too.
-- **From their files** ([PLAN3 GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)):
+- **From their files** ([PLAN3 GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)):
   the turbine's tower, nacelle and rotor are the pieces of public/library/objects/machines/energy/wind-turbine on its
   entry's pivots (yaw, rotor), at the drawing's level of detail (lod1, lod2), scaled to the hub height; its foundation
   is voxels. The radio mast is machines/comms/radio-mast's Mast piece, its red region the blinking beacon.

@@ -419,11 +419,11 @@ With an object selected that moves by a drawn track, its folder in the propertie
 
 ## History
 
-- Drawn tracks and the route film: [PLAN3 phase T](../../plans/PLAN3.md#phase-t--drawn-tracks-patrols-for-creatures-routes-for-vehicles-a-tracking-film); river patrols [AK](../../plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest).
-- The intro movie: [BM](../../plans/PLAN3.md#phase-bm--the-intro-movie); its sound [BN](../../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds).
-- The office raid: [CG](../../plans/PLAN3.md#phase-cg--the-office-raid-the-second-demo-film); its look and the film light [CR](../../plans/PLAN3.md#phase-cr--the-office-films-look-and-the-film-light); security cameras [CC](../../plans/PLAN3.md#phase-cc--security-cameras-and-their-power).
-- Following what is in the air: [CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera).
-- Scripts as data, the film pane and the script lane: [DO](../../plans/PLAN3.md#phase-do--films-scripted-in-the-editor-the-film-pane-the-script-as-data).
-- Film looks, drawn styles and lens effects: [EL](../../plans/PLAN3.md#phase-el--film-looks-drawn-styles-and-lens-effects).
-- The films as files with generic actions, one director and one film path: [HE](../../plans/PLAN3.md#phase-he--scenes-from-their-files-scenessource) (FEAT-205; the spell hall's hooks went 2026-12-22); the spell hall [DW](../../plans/PLAN3.md#phase-dw--the-spell-hall).
-- The fixed-clock recorder: [FR](../../plans/PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser).
+- Drawn tracks and the route film: [PLAN3 phase T](../../plans/history/plan3-m-az.md#phase-t--drawn-tracks-patrols-for-creatures-routes-for-vehicles-a-tracking-film); river patrols [AK](../../plans/history/plan3-m-az.md#phase-ak--river-patrols-in-the-great-forest).
+- The intro movie: [BM](../../plans/history/plan3-ba-bz.md#phase-bm--the-intro-movie); its sound [BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds).
+- The office raid: [CG](../../plans/history/plan3-ca-cz.md#phase-cg--the-office-raid-the-second-demo-film); its look and the film light [CR](../../plans/history/plan3-ca-cz.md#phase-cr--the-office-films-look-and-the-film-light); security cameras [CC](../../plans/history/plan3-ca-cz.md#phase-cc--security-cameras-and-their-power).
+- Following what is in the air: [CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera).
+- Scripts as data, the film pane and the script lane: [DO](../../plans/history/plan3-do-dz.md#phase-do--films-scripted-in-the-editor-the-film-pane-the-script-as-data).
+- Film looks, drawn styles and lens effects: [EL](../../plans/history/plan3-ea-en.md#phase-el--film-looks-drawn-styles-and-lens-effects).
+- The films as files with generic actions, one director and one film path: [HE](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource) (FEAT-205; the spell hall's hooks went 2026-12-22); the spell hall [DW](../../plans/history/plan3-do-dz.md#phase-dw--the-spell-hall).
+- The fixed-clock recorder: [FR](../../plans/history/plan3-fo-fz.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser).

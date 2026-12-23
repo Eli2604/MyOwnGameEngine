@@ -223,7 +223,7 @@ chosen as a move of its own (they arise from the holds); the squad's lanes are f
 (climbLanes) and his route read on his first holds; the player's own climb (walk/rockClimb.js) keeps
 its keys and does not use the plan; the rest's shake is not below/above the heart in turn (the
 G-Tox).
-History: [PLAN3 phase DP](../../plans/PLAN3.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
+History: [PLAN3 phase DP](../../plans/history/plan3-do-dz.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
 
 ### Sources
 
@@ -312,7 +312,7 @@ Events: `wallMove` `{ kind, ok (null: started or declined), odds, mu, why }`.
 `wet`, `dare`, `lane`, `laneSide`); the scene `?scenario=wallCourse`.
 **Files:** `src/ai/wallMoves.js`, `src/sim/wallMoves.js`, `src/sim/flung.js`.
 **Tests:** test/moves.test.js.
-History: [PLAN3 phase FB](../../plans/PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
+History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
 
 ## Ropes and cables: rappelling, fast-roping, the zipline
 
@@ -486,4 +486,4 @@ dust a few hundred points.
 it.
 **Files:** `src/sim/climbGym.js`, `src/render/climbGym.js`, `src/ai/climbPlan.js`, `src/ai/climbAI.js`,
 `src/ai/topRope.js`, `src/ai/archetypes.js` (dressedAs), `src/operator/rig.js` (ACT_CLIPS).
-History: [PLAN3 phase DR](../../plans/PLAN3.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar)
+History: [PLAN3 phase DR](../../plans/history/plan3-do-dz.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar)

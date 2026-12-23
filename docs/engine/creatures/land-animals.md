@@ -45,8 +45,8 @@ whole, all in the index; `checkSculptPrims` for sculpt figures).
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
-History: [PLAN3 phase GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures),
-[PLAN3 phase HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs)
+History: [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures),
+[PLAN3 phase HM](../../plans/history/plan3-hg-ho.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs)
 
 ## Working dogs
 
@@ -77,7 +77,7 @@ it up beyond: across a stream, on the far bank. The airborne cone swings with th
 
 **Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`.
 **Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
-History: [PLAN3 phase BZ](../../plans/PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)
+History: [PLAN3 phase BZ](../../plans/history/plan3-ba-bz.md#phase-bz--the-dogs-scent-what-fades-it)
 
 ## Cats, squirrels and rabbits
 
@@ -199,7 +199,7 @@ the great forest's broadleaf woods and on its alpine meadow, a sounder of boar b
 `ai/riding.js`, `walk/horseRide.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
-History: [PLAN3 phase Z](../../plans/PLAN3.md#phase-z--birds-and-other-animals)
+History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)
 
 ## Elephants and eagles
 
@@ -402,7 +402,7 @@ hung in the web is devoured with no way out but someone shooting or burning it o
 sounds are simple syntheses. The spider's look, its legs' poses, the web's silk shading, the monkeys' skinned bodies and
 poses and the songbirds' coats are checked only in node (finite buffers, draw counts), not yet by eye in a browser:
 tune them on first sight.
-History: [PLAN3 phase BO](../../plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)
+History: [PLAN3 phase BO](../../plans/history/plan3-ba-bz.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)
 
 ## Water-shy animals, apes, sculpted monkeys
 
@@ -439,5 +439,5 @@ school and its bait ball: `hunt=1`).
 **Files:** `sim/waterShy.js`, `sim/apes.js`, `render/sculpt.js`, `render/apeAnatomy.js`, `render/apePose.js`,
 `render/apes.js`, `render/monkeyAnatomy.js`, `render/monkeyPose.js`, `render/monkeys.js`,
 `render/creatureSculpt.worker.js`, `scripts/creatureFigures/`.
-History: [PLAN3 phase BY](../../plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish),
-[PLAN3 phase GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures)
+History: [PLAN3 phase BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-animals-apes-schools-of-fish),
+[PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures)

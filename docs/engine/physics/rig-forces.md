@@ -160,8 +160,8 @@ file).
 
 ## History
 
-[PLAN3 GV](../../plans/PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces) ·
-[PLAN3 GP](../../plans/PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics-rigdamage) ·
-[PLAN3 GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) ·
-[PLAN3 GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles) ·
-[PLAN3 GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)
+[PLAN3 GV](../../plans/history/plan3-gr-hb.md#phase-gv--forces-from-a-rigs-animation-rigforces) ·
+[PLAN3 GP](../../plans/history/plan3-ga-gq.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics-rigdamage) ·
+[PLAN3 GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) ·
+[PLAN3 GX](../../plans/history/plan3-gr-hb.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles) ·
+[PLAN3 GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)

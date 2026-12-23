@@ -146,12 +146,12 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 
 ## History
 
-- [Phase V](../../plans/PLAN3.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays): squads as groups.
-- [Phase CS](../../plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents): the Groups module.
-- [Phase DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): crews and groups by their skills.
-- [Phase EM](../../plans/PLAN3.md#phase-em--historic-battle-formations): the historic formations and their drill.
-- [Phase FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does): groups as library files.
-- [Phase FY](../../plans/PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes): the stage's speed, the camera, members by drag and drop.
-- [Phase GA](../../plans/PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2): members moved on the stage, the first pick.
-- [Phase GO](../../plans/PLAN3.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups): crews as groups at stations.
-- [Phase GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): groups of rigged objects (FEAT-181).
+- [Phase V](../../plans/history/plan3-m-az.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays): squads as groups.
+- [Phase CS](../../plans/history/plan3-ca-cz.md#phase-cs--groups-a-module-for-groups-of-agents): the Groups module.
+- [Phase DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): crews and groups by their skills.
+- [Phase EM](../../plans/history/plan3-ea-en.md#phase-em--historic-battle-formations): the historic formations and their drill.
+- [Phase FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does): groups as library files.
+- [Phase FY](../../plans/history/plan3-fo-fz.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes): the stage's speed, the camera, members by drag and drop.
+- [Phase GA](../../plans/history/plan3-ga-gq.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2): members moved on the stage, the first pick.
+- [Phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups): crews as groups at stations.
+- [Phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects): groups of rigged objects (FEAT-181).

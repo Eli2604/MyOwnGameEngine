@@ -421,10 +421,10 @@ no tyre made, a look per car). In the dynamics: a tyre's factors read per wheel 
 
 ## History
 
-[PLAN3 AE](../../plans/PLAN3.md#phase-ae--motorcycles-and-driving-as-a-skill),
-[CE](../../plans/PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies),
-[CH](../../plans/PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car),
-[CQ](../../plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
-[DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh),
-[DT](../../plans/PLAN3.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene),
-[EU](../../plans/PLAN3.md#phase-eu--tyres-squashed-holed-flat-on-the-rim)
+[PLAN3 AE](../../plans/history/plan3-m-az.md#phase-ae--motorcycles-and-driving-as-a-skill),
+[CE](../../plans/history/plan3-ca-cz.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies),
+[CH](../../plans/history/plan3-ca-cz.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car),
+[CQ](../../plans/history/plan3-ca-cz.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
+[DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh),
+[DT](../../plans/history/plan3-do-dz.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene),
+[EU](../../plans/history/plan3-eo-ez.md#phase-eu--tyres-squashed-holed-flat-on-the-rim)

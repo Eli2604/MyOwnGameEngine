@@ -1,6 +1,6 @@
 # The simulation core: events, random numbers, ids
 
-Three things every part of the engine shares, each done one way ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids);
+Three things every part of the engine shares, each done one way ([PLAN3 DZ](../plans/history/plan3-do-dz.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids);
 the [engine audit](engine-audit.md)'s #2, #4 and hazards 6, 7 and 9).
 
 ## The world's events (src/sim/events.js)

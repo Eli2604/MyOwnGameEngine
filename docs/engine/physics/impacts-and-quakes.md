@@ -200,5 +200,5 @@ in [weather-sky-water.md](../weather-sky-water.md#the-night-sky-eclipses-stars-p
 
 ## History
 
-[PLAN3 CY](../../plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
-[PLAN3 CZ](../../plans/PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).
+[PLAN3 CY](../../plans/history/plan3-ca-cz.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
+[PLAN3 CZ](../../plans/history/plan3-ca-cz.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).

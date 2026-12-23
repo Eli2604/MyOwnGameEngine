@@ -165,6 +165,6 @@ brick wall, the rocket truck's ripple, the naval launcher).
 
 ## History
 
-[PLAN3 AP](../../plans/PLAN3.md#phase-ap--the-armour-range),
-[DC](../../plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush),
-[HH](../../plans/PLAN3.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning)
+[PLAN3 AP](../../plans/history/plan3-m-az.md#phase-ap--the-armour-range),
+[DC](../../plans/history/plan3-da-dn.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush),
+[HH](../../plans/history/plan3-hc-hi.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning)

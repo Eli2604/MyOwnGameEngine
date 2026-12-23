@@ -139,8 +139,8 @@ loss, thermals and a camera's infrared all of it. In the dark everyone hears 1.2
 (models/surveillance.js).
 **Files:** `src/ai/reflect.js` (reflections), `src/ai/glass.js` (glass), `src/sim/lights.js` (light at a point),
 `src/sim/surveil.js` (`waryOfMirrors`), `src/render/surveil.js` (drawing).
-History: [PLAN3 phase CB](../../plans/PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light),
-[PLAN3 phase DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)
+History: [PLAN3 phase CB](../../plans/history/plan3-ca-cz.md#phase-cb--senses-mirrors-glass-and-the-light),
+[PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)
 
 ## Security cameras and their power
 
@@ -167,8 +167,8 @@ cabinet, a server room and a guard at a monitor wall.
 
 **Files:** `src/models/surveillance.js` (cameras, cabinets, mirrors), `src/sim/surveil.js` (power, feeds, cables),
 `src/ai/darken.js` (a squad blinding them), `src/render/surveil.js` (drawing).
-History: [PLAN3 phase CC](../../plans/PLAN3.md#phase-cc--security-cameras-and-their-power),
-[PLAN3 phase DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)
+History: [PLAN3 phase CC](../../plans/history/plan3-ca-cz.md#phase-cc--security-cameras-and-their-power),
+[PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)
 
 ## A stone as a diversion
 

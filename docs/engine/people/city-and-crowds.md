@@ -94,7 +94,7 @@ machine).
 `src/city/indoor.js` (rooms, doors, spots), `src/city/streets.js` (pavements), `src/city/traffic.js`
 (lanes, lights, buses), `render/cityLife.js` (instances), `render/crowdFigures.js` (far people).
 
-History: [PLAN3 phase AH](../../plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
+History: [PLAN3 phase AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 
 ## The city's police and riots
 
@@ -255,7 +255,7 @@ cars and the city's step) is 67–78 ms in node, almost all the world's own
 `src/city/riot.js` (riots, shutters, riot gear), `src/city/crowd.js` (agents on foot: paths, avoidance),
 `src/city/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
 
-History: [PLAN3 phase AJ](../../plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
+History: [PLAN3 phase AJ](../../plans/history/plan3-m-az.md#phase-aj--the-citys-police-crime-and-riots)
 
 ## Voyages: crews ashore
 
@@ -335,7 +335,7 @@ table) and the pit's fire set burning or out as the camp has it (`placeAshore`).
 (conversations with crews), `src/ship/yardTalk.js` (`chatNear`), `story/dialogue.js`,
 `sim/boatCrew.js`, `operator/rig.js` (clips).
 
-History: [PLAN3 phase BK](../../plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
+History: [PLAN3 phase BK](../../plans/history/plan3-ba-bz.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
 
 ## Seamen's and villagers' clothes
 
@@ -382,7 +382,7 @@ not the walk-through's). Any agent can be given a period garment (`ai/agents.js`
 - The clothed figure costs ~25% more GPU time per covered pixel (figure lab, five figures filling the
   frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 
-History: [PLAN3 phase BV](../../plans/PLAN3.md#phase-bv--faces-that-move) (faces)
+History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-that-move) (faces)
 
 ## Stand-ins while the figures load
 
@@ -444,5 +444,5 @@ stand-ins), `render/frigateCrew.js` (crews' loading, props), `src/main.js` (`fig
 - A still taken at a fixed time on the loaded workstation shows the stand-ins; wait on
   `window.fire.figures().ready`.
 
-History: [PLAN3 phase AN](../../plans/PLAN3.md#phase-an--crowd-figures-and-shader-compiles),
-[PLAN3 phase EK](../../plans/PLAN3.md#phase-ek--one-model-for-a-body-flung)
+History: [PLAN3 phase AN](../../plans/history/plan3-m-az.md#phase-an--crowd-figures-and-shader-compiles),
+[PLAN3 phase EK](../../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung)

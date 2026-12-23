@@ -397,8 +397,8 @@ Tests: test/shipyard.test.js.
 
 ## History
 
-[PLAN3 BB](../../plans/PLAN3.md#phase-bb--the-frigates-crew),
-[BK](../../plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore),
-[BL](../../plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard),
-[GO](../../plans/PLAN3.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups),
-[GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)
+[PLAN3 BB](../../plans/history/plan3-ba-bz.md#phase-bb--the-frigates-crew),
+[BK](../../plans/history/plan3-ba-bz.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore),
+[BL](../../plans/history/plan3-ba-bz.md#phase-bl--the-docks-and-the-shipyard),
+[GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups),
+[GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)

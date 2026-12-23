@@ -97,9 +97,9 @@ Its numbers (body plan, wings, snatch, blows, walls) are the tuning of
 **Files:** `src/models/dragon.js` (lair, route, options), `src/ai/dragon.js` (how it moves and
 hunts, `WING`), `src/render/dragon.js` (its look, `poseBody`, `filesReady`),
 `public/library/objects/creatures/fantasy/dragon/figure.glb`, `public/examples/rigs/dragon.rig.json`.
-History: [PLAN3 phase GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures),
-[PLAN3 phase HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs),
-[PLAN3 phase HH](../../plans/PLAN3.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning)
+History: [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures),
+[PLAN3 phase HM](../../plans/history/plan3-hg-ho.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs),
+[PLAN3 phase HH](../../plans/history/plan3-hc-hi.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning)
 
 ## Its route
 
@@ -207,7 +207,7 @@ check, `COLLAPSE.char`), `src/sim/impact.js`, `src/sim/flung.js`, `src/render/qu
 hunting, it does not back off first); the tail's stroke is level (no downward blow on a roof); its
 body does not shove the rubble it walks over; a timber wall is burnt, not rammed, whatever its
 thickness; the stone's cracks are not drawn on the wall's face.
-History: [PLAN3 phase FA](../../plans/PLAN3.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire)
+History: [PLAN3 phase FA](../../plans/history/plan3-fa-fn.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire)
 
 ## The phoenix
 

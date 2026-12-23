@@ -1,8 +1,8 @@
 # Quality tiers: every feature by the hardware
 
 render/quality.js, render/qualityApply.js. PLAN3
-[CF](../../plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit),
-[EA (one quality table)](../../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table).
+[CF](../../plans/history/plan3-ca-cz.md#phase-cf--quality-scales-with-the-hardware-the-audit),
+[EA (one quality table)](../../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table).
 
 ## The tiers
 
@@ -43,18 +43,18 @@ drives them all; the modules' old names are kept as views of them (`APE_TIERS = 
 FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_CAP, MAG_CAP, FX_TIERS). Some sections:
 
 - **`preset.debris`** (sim/crush.js `DEBRIS_TIERS`, `setDebrisTier`; PLAN3
-  [FA](../../plans/PLAN3.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire)): what a ram breaks out (a
+  [FA](../../plans/history/plan3-fa-fn.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire)): what a ram breaks out (a
   car, a tank, the dragon): `chunks` rigid lumps at once (120, 90, 60, 36, 20; past it the rest of a blow falls as
   flying voxels) and `perRam` voxels a blow breaks (320, 240, 160, 100, 60; the rest of its energy cracks what is left).
 - **`preset.treeDetail`** (sim/treeDetail.js `TREE_DETAIL_TIERS`, render/barkLook.js `setBarkTier`,
-  render/treeDetail.js `setTier`; PLAN3 [FJ](../../plans/PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)):
+  render/treeDetail.js `setTier`; PLAN3 [FJ](../../plans/history/plan3-fa-fn.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)):
   a tree's ladder by distance: `bark` m within which its kind's bark, moss, lichen and wet are in the material
   (70 / 50 / 32 / 16 / 0), `close` m within which the nearest `trees` trees carry their growths (30 / 22 / 14 / 8 / 0 m;
   28 / 16 / 8 / 4 / 0 trees), `ivy` and `litter` the most leaves a tree, `ants` a trail and `antNear` m they are drawn
   within, `shadows` whether the growths cast. The lowest tier has none of it.
   [world-and-places.md "Trees close up"](../world-and-places.md#trees-close-up-plan3-fj).
 - **`preset.insects`** (sim/insects.js `INSECT_TIERS`, `w.insectTier` set by the view each frame; render/insects.js
-  `setTier`; PLAN3 [FC](../../plans/PLAN3.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead)):
+  `setTier`; PLAN3 [FC](../../plans/history/plan3-fa-fn.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead)):
   `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a
   speck (45 … 10), `far` m a faint shimmer of every `shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m
   from the eye within which a colony or a host has any out (120 … 30), `hz` their steps a second (30 … 10).

@@ -66,7 +66,7 @@ Each bone's length and width, kept with the agent (ai/agents.js `body`) and carr
 meeting different structures in a tall and a short man, feet on the ground and hands on the grips across clips, the
 bind, the x-ray on the figure, save and load through the library into a squad and Play, the climber's reach).
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
 
 ## Muscle, fat and skin
 
@@ -118,8 +118,8 @@ anatomy nor mass).
 **Files:** `src/sim/bodyLayers.js` (`MUSCLES`, `LAYER_PRESETS`, `surfaceWeights`, `surfaceBasis`, `surfaceValues`,
 `surfaceOffset`, `layersStats`), `src/sim/anatomy.js` (`withTissue`, `tissueAt`, `tissueOf`)
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
-[PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
 ## The bare body and the clothes over it
 
@@ -213,7 +213,7 @@ weather masks, the sculpt mode's live copy; *the bare body*: one closed skin mes
 sculpted chest the shirt follows; *the builds*: the presets' silhouettes, the pectorals' shelf, the abs' blocks),
 test/sculptPanel.test.js (the bare body, the kit hidden, the views, the cursor).
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
 
 ## Body design
 
@@ -254,7 +254,7 @@ trainers); the showcase `bodyParade` sets seven designs and some random builds s
 **Limits:** clothes by patterns do not move with the jiggle; the crowd rung has no build; no posture in the anatomy or
 the ragdoll.
 
-History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
 ## Fat and muscle that jiggle
 
@@ -305,7 +305,7 @@ frame in node; 10–60 µs in the browser, 0.03–0.06 ms a frame for the figure
 
 **Limits:** clothes by patterns do not swing with it (what they cover swings a quarter as far instead).
 
-History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
 
 ## Digits, working muscles and the LOD per joint
 
@@ -386,7 +386,7 @@ windowEntry at the game's view has none close: 0 ms. Draw calls and triangles ar
 
 **Tests:** test/rigDetail.test.js
 
-History: [PLAN3 phase HA](../../plans/PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
+History: [PLAN3 phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
 
 ## What a design does in the simulation
 
@@ -408,4 +408,4 @@ A body without layers, posture or asymmetry reads everywhere as the average man'
 **Files:** `src/sim/bodyDesign.js` (`bodyPhysics`, `physOf`, `physicsText`), `src/ai/closeCombat.js`,
 `src/ai/loadout.js`, `src/sim/waterBody.js`, `src/audio/voice.js`
 
-History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+History: [PLAN3 phase FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)

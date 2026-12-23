@@ -91,5 +91,5 @@ Values between keys are eased (smoothstep).
 
 ## History
 
-- [Phase DA](../../plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack.
-- [Phase GR](../../plans/PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the parts' rigs moved into a rig file.
+- [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack.
+- [Phase GR](../../plans/history/plan3-gr-hb.md#phase-gr--the-rigs-as-files-rigfiles): the parts' rigs moved into a rig file.

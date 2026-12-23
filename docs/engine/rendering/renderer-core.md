@@ -3,7 +3,7 @@
 The pieces every renderer of the view shares: how renderers are made, switched to a new world and freed
 (render/rendererSet.js); the fixed pool of dynamic lights (render/lightRig.js); shader patches that chain
 (render/shaderPatch.js); and the rules that keep shader compiles out of play (render/asyncCompile.js, warm-ups).
-PLAN3 [EA](../../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
+PLAN3 [EA](../../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
 the audit's §1, §3 and §10 ([engine-audit.md](../engine-audit.md)). The one quality table is in
 [quality-tiers.md](quality-tiers.md#one-quality-table); three.js r187 specifics in
 [lighting-and-frame.md](lighting-and-frame.md#the-renderer-threejs-r187-on-webgl2).

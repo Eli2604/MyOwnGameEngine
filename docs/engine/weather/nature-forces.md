@@ -4,8 +4,8 @@ The shake field on the water and the plants (rotor wash, a jet's pass, blasts in
 started from the Story: tsunamis, tornadoes and dust devils, meteor showers and comets. Earthquakes and meteor
 strikes are in [physics and sound](../physics-and-sound.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs-plan3-cz).
 
-History: [PLAN3 CY](../../plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
-[CZ](../../plans/PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).
+History: [PLAN3 CY](../../plans/history/plan3-ca-cz.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
+[CZ](../../plans/history/plan3-ca-cz.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).
 
 ## Shaken water and blown leaves
 

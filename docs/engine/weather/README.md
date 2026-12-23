@@ -25,4 +25,4 @@ Each file ends with its own limits:
 [water on the land](land-water.md#limits), [the sea and the shore](sea-and-shore.md#limits),
 [nature's forces](nature-forces.md#limits), [the water engine](water-engine.md#limits),
 [water with force](water-force.md#limits). The cenote's are in
-[PLAN3 EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
+[PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".

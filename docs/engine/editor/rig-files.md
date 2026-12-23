@@ -359,13 +359,13 @@ sub/torpedo.js). The other weapons, vehicles and ships still keep their own tabl
 
 ## History
 
-- [Phase GR](../../plans/PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the rigs as files (FEAT-171, 175, 176).
-- [Phase GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): attach points (FEAT-198).
-- [Phase GV](../../plans/PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces): contacts and forces (FEAT-201).
-- [Phase GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) and
-  [Phase GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles): ships, creatures
+- [Phase GR](../../plans/history/plan3-gr-hb.md#phase-gr--the-rigs-as-files-rigfiles): the rigs as files (FEAT-171, 175, 176).
+- [Phase GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): attach points (FEAT-198).
+- [Phase GV](../../plans/history/plan3-gr-hb.md#phase-gv--forces-from-a-rigs-animation-rigforces): contacts and forces (FEAT-201).
+- [Phase GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) and
+  [Phase GX](../../plans/history/plan3-gr-hb.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles): ships, creatures
   and vehicles from their files (FEAT-200); cores (FEAT-203).
-- [Phase HA](../../plans/PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail): digits, muscles, LOD per joint (FEAT-202).
-- [Phase HH](../../plans/PLAN3.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning): tuning
+- [Phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail): digits, muscles, LOD per joint (FEAT-202).
+- [Phase HH](../../plans/history/plan3-hc-hi.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning): tuning
   (R1), the index (R2), layout (R3), routines (R4), munitions (R5), and the work packages that moved the kinds' tables
   into their files.

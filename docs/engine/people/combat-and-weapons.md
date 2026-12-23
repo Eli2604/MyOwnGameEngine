@@ -141,8 +141,8 @@ launcher; the ghillie suit is not drawn on the figure and its camo is not tied t
 him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your
 rounds past 100 m are bent by drop and wind (the AI's long shots are hitscans: he is taken to dial
 the range).
-History: [PLAN3 phase CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
-[PLAN3 phase FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase)
+History: [PLAN3 phase CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
+[PLAN3 phase FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase)
 
 ## Solid bodies
 
@@ -192,7 +192,7 @@ through another. One step for every body (`sim/bodies.js`):
 it); heavy furniture does not block people (light pieces are pushed: sim/furniture.js
 `pushByPeople`), and their routes do not know it; a shove does not throw a man as a ragdoll; the
 animals push each other only by their herds' rules; cloth is not pushed aside by bodies.
-History: [PLAN3 phase DX](../../plans/PLAN3.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)
+History: [PLAN3 phase DX](../../plans/history/plan3-do-dz.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)
 
 ## Hand-to-hand: boxing and judo
 
@@ -346,7 +346,7 @@ holster).
 the kicks, the takedowns, the pin and the turn-over, the counters, the AI's choice by situation, the
 tree and the clips, the player's keys, the flung body, the dropped knife sliding and kicked, a
 soldier's handFight going for the knife, the showcase's pairs using every kind).
-History: [PLAN3 phase ES](../../plans/PLAN3.md#phase-es--close-combat-beyond-the-blow-disarms-kicks-takedowns-counters)
+History: [PLAN3 phase ES](../../plans/history/plan3-eo-ez.md#phase-es--close-combat-beyond-the-blow-disarms-kicks-takedowns-counters)
 
 ## The martial arts: tricking, capoeira, kung fu
 
@@ -389,4 +389,4 @@ square on his feet), `air` ([from, to] s off the floor), `spin`, `low` (hands on
 **Files:** `src/ai/martialArts.js`, `src/ai/closeCombat.js`, `src/sim/closeCombat.js`,
 `src/operator/rig.js` (MARTIAL_CLIPS), `src/models/fightPair.js`.
 **Tests:** test/moves.test.js.
-History: [PLAN3 phase FB](../../plans/PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
+History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)

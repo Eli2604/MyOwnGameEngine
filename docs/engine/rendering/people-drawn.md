@@ -5,8 +5,8 @@ is drawn at and what features (face, hair, cloth, skin) he gets; full figures ar
 people are one instanced human. What it means for the people themselves:
 [people: drawn](../people-and-ai.md#drawn-one-way-of-drawing-people-renderpeoplejs-plan3-ed) and
 [people: one ladder for a human](../people-and-ai.md#one-ladder-for-a-human-faces-that-live-skin-goosebumps-renderpeoplejs-plan3-et).
-PLAN3 [ED](../../plans/PLAN3.md#phase-ed--one-way-of-drawing-people),
-[ET](../../plans/PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands); the audit's
+PLAN3 [ED](../../plans/history/plan3-ea-en.md#phase-ed--one-way-of-drawing-people),
+[ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands); the audit's
 [§9](../engine-audit.md#9-people-drawn-p2-m).
 
 ## One way of drawing people (render/people.js)
@@ -111,7 +111,7 @@ free lanes.
 - **The crowd**: the colours and the silhouette.
 - **Your first-person hands and rifle** at the top rung (`figureLadder.vmFull`, high and ultra): sculpted at the 'full'
   spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
-- **Fat and muscle swinging** (PLAN3 [FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle);
+- **Fat and muscle swinging** (PLAN3 [FH](../../plans/history/plan3-fa-fn.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle);
   `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's: eight springs a figure (operator/rig.js
   `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one uniform of the one operator program; the
   other rungs keep his build's silhouette.

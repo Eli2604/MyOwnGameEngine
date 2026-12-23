@@ -295,6 +295,6 @@ its data to them ([engine plan](../../plans/engine-plan.md) ENG-130 … ENG-134)
 
 ## History
 
-[PLAN3 BF](../../plans/PLAN3.md#phase-bf--open-boats-afloat-stability-the-water-aboard-buoyancy-tanks) ·
-[PLAN3 CX](../../plans/PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides) ·
-[PLAN3 GN](../../plans/PLAN3.md#phase-gn--the-ship-on-the-engine-shipengine)
+[PLAN3 BF](../../plans/history/plan3-ba-bz.md#phase-bf--open-boats-afloat-stability-the-water-aboard-buoyancy-tanks) ·
+[PLAN3 CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides) ·
+[PLAN3 GN](../../plans/history/plan3-ga-gq.md#phase-gn--the-ship-on-the-engine-shipengine)

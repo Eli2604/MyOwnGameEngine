@@ -274,11 +274,11 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 
 ## History
 
-- [PLAN3 FM](../../plans/PLAN3.md#phase-fm--the-mcp-assistant-ollama-and-mcp-clients-in-the-editor): the assistant, Ollama and MCP.
-- [PLAN3 FN](../../plans/PLAN3.md#phase-fn--annotations-notes-in-the-world-for-the-user-and-the-assistant): annotations.
-- [PLAN3 FR](../../plans/PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser): the studio tools, the MCP test drive.
-- [PLAN3 FT](../../plans/PLAN3.md#phase-ft--the-missing-mcp-tools-and-every-scripts-steps-and-events-through-mcp): the authoring and script tools.
-- [PLAN3 FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does): library files.
-- [PLAN3 GE](../../plans/PLAN3.md#phase-ge--material-layers-and-the-objects-assistant-tools-objectlayers): the 📦 Objects' tools.
-- [PLAN3 GG](../../plans/PLAN3.md#phase-gg--the-assistants-tools-in-continue-loaded-on-demand-and-trimmed-continuetools): tools loaded on demand, Continue.
-- [PLAN3 GH](../../plans/PLAN3.md#phase-gh--the-tool-groups-trimmed-measured-in-a-models-tokens-picked-better-toolstrim): the groups trimmed and measured.
+- [PLAN3 FM](../../plans/history/plan3-fa-fn.md#phase-fm--the-mcp-assistant-ollama-and-mcp-clients-in-the-editor): the assistant, Ollama and MCP.
+- [PLAN3 FN](../../plans/history/plan3-fa-fn.md#phase-fn--annotations-notes-in-the-world-for-the-user-and-the-assistant): annotations.
+- [PLAN3 FR](../../plans/history/plan3-fo-fz.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser): the studio tools, the MCP test drive.
+- [PLAN3 FT](../../plans/history/plan3-fo-fz.md#phase-ft--the-missing-mcp-tools-and-every-scripts-steps-and-events-through-mcp): the authoring and script tools.
+- [PLAN3 FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does): library files.
+- [PLAN3 GE](../../plans/history/plan3-ga-gq.md#phase-ge--material-layers-and-the-objects-assistant-tools-objectlayers): the 📦 Objects' tools.
+- [PLAN3 GG](../../plans/history/plan3-ga-gq.md#phase-gg--the-assistants-tools-in-continue-loaded-on-demand-and-trimmed-continuetools): tools loaded on demand, Continue.
+- [PLAN3 GH](../../plans/history/plan3-ga-gq.md#phase-gh--the-tool-groups-trimmed-measured-in-a-models-tokens-picked-better-toolstrim): the groups trimmed and measured.
