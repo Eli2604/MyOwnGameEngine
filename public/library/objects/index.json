@@ -901,6 +901,33 @@
    ]
   },
   {
+   "id": "generated/castle/6366e2f1-h35",
+   "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:15:15.358Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/castle/5c91e01e-h30",
+   "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:15:20.631Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/castle/cd4c5d92-h35",
+   "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:15:25.608Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,

@@ -140,6 +140,12 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **guardedOffice** (models/surveillance.js; `makeGuardedOfficeFiles.mjs`, from 7ee04adf): 3 files (the surveillance
     post's, which is its defaults, at 0.25 and 0.2 m; brick); 0 voxels differ, its doors the same. The cameras, cabinets,
     racks, monitors and mirrors stay code: a box or two each, shaped by their many parameters.
+  - **castle** (`makeCastleFiles.mjs`, from 482bb6a5): 3 files (the dragon siege's, the fantasy castle's, the
+    defaults'); its portcullis and gates' state `free` (its pass sets its doors open or shut). The defaults: 0 voxels
+    differ; the scenes': 16 to 73 voxels (0.1 to 3 % of the hoarding's and the stables' roof boards) where a custom
+    shape's edge falls exactly on a voxel's middle: the voxelizer's rounding there (a world voxel's middle less the
+    snapped origin) differs with where it is placed, the old builder's too (the dragon siege's castle in a 44 m world:
+    0 differ).
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -152,7 +158,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
   parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
-  over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
+  over them), motorcycle 14, furniture 14, island 13, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
