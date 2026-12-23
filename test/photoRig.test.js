@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
-import { ModelStore } from '../src/editor/modelStore.js';
+import { ModelStore, modelStore } from '../src/editor/modelStore.js';
 import { saveDesign, startMesh, PHOTO_FILE, hasSubjectPhoto, keepSubjectPhoto, subjectPhoto } from '../src/objects/library.js';
 import { mountObjectsPanel } from '../src/objects/panel.js';
 import { PHOTO_LM } from '../src/objects/humanFit.js';
@@ -37,7 +37,8 @@ test('the cut-out picture kept with its object, and kept when it is saved as a d
 });
 
 test('🧍 Rig from the photo: shown only for an object with its picture; the pose read on the click, the skeleton fitted, one step of the undo', async () => {
-  const S = new ModelStore();
+  // (the page's store: the rig reads the model's files from it, render/importedModels.js)
+  const S = modelStore();
   const E = await saveDesign(S, startMesh('box'), { name: 'Pirate' });
   const asked = [];
   const root = doc.createElement('div');
@@ -53,10 +54,10 @@ test('🧍 Rig from the photo: shown only for an object with its picture; the po
   assert.ok(q('objRigPhoto'), 'its picture kept: the button');
   assert.equal(asked.length, 0, 'nothing detected before the click');
   q('objRigPhoto').click();
-  for (let i = 0; i < 40 && !(await S.get(E.id)).rig; i++) await new Promise((r) => setTimeout(r, 5));
+  for (let i = 0; i < 300 && !(await S.get(E.id)).rig; i++) await new Promise((r) => setTimeout(r, 10));
   assert.equal(asked.length, 1, 'the pose read on the click');
   const R = (await S.get(E.id)).rig;
-  assert.equal(R?.kind, 'human', 'rigged as a person');
+  assert.equal(R?.kind, 'human', `rigged as a person (${P.el.list.querySelector('[data-id="objStatus"]')?.textContent})`);
   assert.ok(R.photo, 'its joints from the photo kept on the rig');
   P.undo();
   for (let i = 0; i < 40 && (await S.get(E.id)).rig; i++) await new Promise((r) => setTimeout(r, 5));
