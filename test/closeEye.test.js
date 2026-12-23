@@ -4,7 +4,7 @@ import { FC, FID, EYE_PART, lidPartOf, lidPartPoint, lidPoint, lidEdges, deformH
 import { SC } from '../src/operator/sculpt.js';
 import { GARMENT_FRAG } from '../src/operator/garment.js';
 import { FX_N, FACE_FIELDS, faceUniforms } from '../src/sim/faceSculpt.js';
-import { QUALITY_LEVELS, QUALITY_PRESETS, LIVE } from '../src/render/quality.js';
+import { QUALITY_LEVELS, QUALITY_PRESETS, LIVE, applyLive } from '../src/render/quality.js';
 import { RUNG, rungAllows, peopleTier } from '../src/render/people.js';
 
 // PLAN FEAT-233 T4+T5: the close eye: lash cards, the tear line, the caruncle and the eye-occlusion shell, at the close rung
@@ -216,5 +216,42 @@ test('the close eye by tier and rung: the close rung on high and ultra only; the
     assert.ok(ch < 100);
   } finally {
     LIVE.figureLadder = was;
+  }
+});
+
+test("the close eye in the game's path: the view's tier (applyQualityKnobs) and its camera (setFaceView); a figure near the camera on high gets G[3] 2, further off or on medium not", async () => {
+  const { loadSailorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  const { faceView, setFaceView } = await import('../src/operator/faceAnim.js');
+  const { applyQualityKnobs } = await import('../src/render/qualityApply.js');
+  const { presetOf, levelOf } = await import('../src/render/quality.js');
+  const doc = globalThis.document;
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+  let S;
+  try {
+    S = await loadSailorAssets({ lod: 'low', sync: true });
+  } finally {
+    globalThis.document = doc;
+  }
+  const was = { ...LIVE };
+  try {
+    const fig = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+    fig.group.updateMatrixWorld(true);
+    const at = (tier, dist) => {
+      const P = presetOf(levelOf(tier));
+      applyQualityKnobs(P); // (render/view.js setQuality)
+      for (let i = 0; i < 4; i++) {
+        setFaceView(0, 1.6, dist, P, 50); // (render/view.js, each frame: the camera dist m in front of his face)
+        fig.update(1 / 60);
+      }
+      return { lv: fig.faceLevel, rung: fig.rung, g3: fig.mat.userData.garment.uFG.value[3] };
+    };
+    assert.deepEqual(at('high', 1.2), { lv: 2, rung: RUNG.CLOSE, g3: 2 }, 'high, 1.2 m: the close eye');
+    assert.deepEqual(at('ultra', 3), { lv: 2, rung: RUNG.CLOSE, g3: 2 }, 'ultra, 3 m');
+    assert.deepEqual(at('medium', 1.2), { lv: 2, rung: RUNG.CLOSE, g3: 1 }, 'medium: the wedges');
+    assert.equal(at('high', 8).g3, 0, 'high, past faceNear (5.5 m): blinks only, no lashes');
+  } finally {
+    faceView.on = false;
+    applyLive(was);
   }
 });

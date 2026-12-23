@@ -15,7 +15,13 @@
 <!--
   The face lab: one figure's face close up (operator/faceRig.js, faceAnim.js), without a scene.
     faces.html?who=sailor|soldier&hair=beard&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1&clay=2
-  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ... }), cost() }
+    &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
+              them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
+    &eyes=2|1   the close eye forced on (2) or off (1) whatever the tier
+    &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
+  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
+    press, rollU, rollL }), teeth(id), quality(name), cost() }
+  (a pose held: the speech's and the expression's lip press and roll let go unless given, so an open jaw opens the lips)
 -->
 <div id="bar"></div>
 <div id="info"></div>
@@ -26,6 +32,7 @@ import { stripKit } from './src/render/bareFigure.js';
 import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage } from './src/render/stage.js';
+import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -42,6 +49,14 @@ scene.background = new THREE.Color(0x24272b);
 const camera = new THREE.PerspectiveCamera(num('fov', 24), innerWidth / innerHeight, 0.05, 50);
 const info = document.getElementById('info');
 const lab = (window.faceLab = { ready: false, figs: [], times: { t0: performance.now() } });
+// the tier's numbers for people (as the game's view: render/qualityApply.js applyLive), and the close eye forced (FEAT-233)
+lab.quality = (q) => {
+  const k = levelOf(q);
+  if (k != null) applyLive(presetOf(k));
+  if (qs.has('eyes')) LIVE.figureLadder = { ...LIVE.figureLadder, eyes: num('eyes', 1) };
+  return LIVE.figureLadder;
+};
+lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
@@ -91,8 +106,23 @@ const applyManual = () => {
     F.G[0] = o.gx ?? F.G[0];
     F.G[1] = o.gy ?? F.G[1];
     F.G[2] = o.squint ?? F.G[2];
+    // (FEAT-233 T3: the tongue up and out, the lips' funnel; the press and the rolls let go unless given: a held jaw opens
+    // the lips, not a speech's or expression's press holding them shut)
+    F.T[0] = o.tUp ?? F.T[0];
+    F.T[1] = o.tOut ?? F.T[1];
+    F.T[2] = o.funnel ?? F.T[2];
+    F.T[3] = o.press ?? 0;
+    F.R[0] = o.rollU ?? 0;
+    F.R[1] = o.rollL ?? 0;
   }
 };
+/** A teeth set on every face (anatomy/teeth/<id>, models/teethSet.js; null: his own), his other looks kept. */
+lab.teeth = (id) =>
+  lab.figs.forEach((f) => {
+    const t = id ? (String(id).includes('/') ? id : 'anatomy/teeth/' + id) : undefined;
+    f.looks = { ...(f.looks ?? {}), face: { ...(f.looks?.face ?? {}), teeth: t } };
+    f.applyFace();
+  });
 /** The cost: ms a frame over `frames` with the faces animated, and with them still (gl.finish each frame). */
 lab.cost = async (frames = 60) => {
   const gl = renderer.getContext();
@@ -115,6 +145,11 @@ lab.cost = async (frames = 60) => {
 if (qs.get('expr')) lab.set(qs.get('expr'));
 if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
 if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
+if (qs.get('teeth')) lab.teeth(qs.get('teeth'));
+if (qs.has('jaw') || qs.has('tongue')) {
+  const [tUp, tOut] = (qs.get('tongue') ?? '0,0').split(',').map(Number);
+  lab.pose({ jaw: num('jaw', 0.6), tUp, tOut });
+}
 const bar = document.getElementById('bar');
 for (const e of Object.keys(EXPRESSIONS)) {
   const b = document.createElement('button');
@@ -139,7 +174,7 @@ function tick() {
   frame();
   renderer.render(scene, camera);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

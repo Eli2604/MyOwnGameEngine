@@ -113,7 +113,10 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
 ## Faces that move
 
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` shows a sailor and a
-soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
+soldier close up (`hair=beard`, `clay=1|2`, `cy=`; `quality=ultra|high|...` the tier's numbers for people as the game's
+view sets them, none given: medium's; `eyes=2|1` the close eye forced; `jaw=0.8`, `teeth=pirate`, `tongue=up,out` the mouth
+held open with a teeth set; `faceLab.pose({ jaw, tUp, tOut, press, ... })` lets the lips' press and rolls go unless given,
+so a held jaw opens the lips; `faceLab.teeth(id)`).
 
 - **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
   gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
