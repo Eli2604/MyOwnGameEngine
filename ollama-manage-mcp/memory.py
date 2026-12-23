@@ -30,7 +30,7 @@ def enabled() -> bool:
 
 
 def fallbacks() -> list[str]:
-    return _env_list("OLLAMA_FALLBACK_MODELS", "qwen2.5-coder:3b,qwen2.5-coder:1.5b")
+    return _env_list("OLLAMA_FALLBACK_MODELS", "qwen2.5-coder:7b,qwen2.5-coder:3b,qwen2.5-coder:1.5b")
 
 
 def factor() -> float:

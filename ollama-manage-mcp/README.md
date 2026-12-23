@@ -230,7 +230,7 @@ Other optional environment variables:
 - `OLLAMA_MEMORY_GUARD` — default on; `0` turns it off. Before a task runs, a model that is
   not loaded and whose size × `OLLAMA_MEM_FACTOR` (default `1.15`) + `OLLAMA_MEM_RESERVE_GB`
   (default `1.0`) does not fit in free RAM is swapped for the first fitting model of
-  `OLLAMA_FALLBACK_MODELS` (default `qwen2.5-coder:3b,qwen2.5-coder:1.5b`); if none fits, the
+  `OLLAMA_FALLBACK_MODELS` (default `qwen2.5-coder:7b,qwen2.5-coder:3b,qwen2.5-coder:1.5b`); if none fits, the
   smallest installed one. The chunk's notes say so, and `status` shows the model used.
   `memory` reports free RAM and the loaded models; `unload` frees a model's memory.
 
