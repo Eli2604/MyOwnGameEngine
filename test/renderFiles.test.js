@@ -13,6 +13,7 @@ import { PilotFigure } from '../src/render/pilotFigure.js';
 import { buildHeliMesh } from '../src/render/heliMesh.js';
 import { EnemyRenderer } from '../src/render/enemies.js';
 import { LooseRenderer, LOOSE_PIECE_FILES } from '../src/render/loose.js';
+import { MarkerRenderer, BOLT_FILE } from '../src/render/markers.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -173,4 +174,18 @@ test('the loose gas cylinder and training dummy are the library’s (no second o
   assert.equal(R.items.get(cyl).userData.valve.visible, false, 'burst: its fittings gone');
   R.update({ loose: [] });
   assert.ok(fileShapes(LOOSE_PIECE_FILES.cylinder.id).get('Shell').attributes.position.count > 0, 'shared, not disposed');
+});
+
+test('a rocket in flight is the helicopter’s missile, a catapult’s bolt the siege engine’s (along their flight)', () => {
+  const scene = new THREE.Scene();
+  const R = new MarkerRenderer(scene);
+  R.update(0, { h: 0.1, projectiles: [{ type: 'rocket', p: [0, 5, 0], v: [0, 0, 30], age: 9 }, { type: 'arrow', bolt: true, p: [4, 2, 0], v: [10, 0, 0] }] });
+  assert.equal(R.rockets.count, 1);
+  assert.ok(R.bolts.every((b) => b.count === 1), 'shaft, head and tow');
+  assert.equal(R.bolts[0].geometry, fileShapes(BOLT_FILE).get('Shaft'));
+  const box = (m) => (m.computeBoundingBox(), m.boundingBox);
+  const rb = box(R.rockets);
+  assert.ok(rb.max.z - rb.min.z > 1.4 && rb.max.x - rb.min.x < 0.4, 'the missile along its flight');
+  const bb = box(R.bolts[1]);
+  assert.ok(bb.max.x > 4.1 && bb.max.x < 4.5, `the bolt's head at the front: ${bb.max.x}`);
 });

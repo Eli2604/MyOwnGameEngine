@@ -2,6 +2,18 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { groundAt } from '../ai/dragon.js';
 import { mat } from './materials.js';
+import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
+import { HELI_WEAPONS } from './heliMesh.js';
+
+/**
+ * What flies that is a library object already (WP-L: one object for one kind of thing): a rocket is the helicopter's
+ * missile (vehicles/air/heli-weapons Missile, along +z here), a catapult's bolt the siege engine's
+ * (vehicles/siege/catapult-bolt: its shaft, iron head and tow). Arrows and spears (a thin box at their length),
+ * grenades (sized by the voxel), the tripwires' charges and wires (stretched to the doorway) stay stand-ins in code.
+ */
+export const BOLT_FILE = 'vehicles/siege/catapult-bolt';
+const BOLT_PIECES = [['Shaft', () => mat('wood', { color: 0x6b4a2b, rough: 0.8, maps: false })], ['Head', () => mat('iron', { color: 0x2a2826, rough: 0.5, metal: 0.8 })], ['Tow', () => mat('canvas', { color: 0x8a6e44, rough: 0.9 })]];
+drawsShapesFrom(HELI_WEAPONS, BOLT_FILE);
 
 /**
  * Markers for fire starts and pending sources (a pipe that will burst):
@@ -27,12 +39,25 @@ export class MarkerRenderer {
     this.arrows.count = 0;
     cullDynamic(this.arrows);
     scene.add(this.arrows);
-    const rg = new THREE.CylinderGeometry(0.07, 0.07, 1.4, 10);
-    rg.rotateX(Math.PI / 2);
-    this.rockets = new THREE.InstancedMesh(rg, mat('paint', { color: 0xd8d8d0, rough: 0.4, metal: 0.3, wear: 0.2 }), 32);
+    // (the file's missile turned along +z: its own copy, made once the file is in)
+    const missile = () => fileShape(HELI_WEAPONS, 'Missile')?.clone().rotateX(Math.PI / 2) ?? null;
+    this.rockets = new THREE.InstancedMesh(missile() ?? new THREE.BufferGeometry(), mat('paint', { color: 0xd8d8d0, rough: 0.4, metal: 0.3, wear: 0.2 }), 32);
     this.rockets.count = 0;
     cullDynamic(this.rockets);
     scene.add(this.rockets);
+    // a catapult's bolts: the file's pieces (shared), one instanced mesh each
+    this.bolts = BOLT_PIECES.map(([piece, look]) => {
+      const m = new THREE.InstancedMesh(fileShape(BOLT_FILE, piece) ?? new THREE.BufferGeometry(), look(), 16);
+      m.count = 0;
+      cullDynamic(m);
+      scene.add(m);
+      return m;
+    });
+    if (!this.rockets.geometry.attributes.position || !this.bolts[0].geometry.attributes.position)
+      loadFileShapes(HELI_WEAPONS, BOLT_FILE).then(() => {
+        if (!this.rockets.geometry.attributes.position) this.rockets.geometry = missile() ?? this.rockets.geometry;
+        BOLT_PIECES.forEach(([piece], k) => (this.bolts[k].geometry = fileShape(BOLT_FILE, piece) ?? this.bolts[k].geometry));
+      });
     // tripwires: the charge (a small olive block) and the wire (a hair-thin box, stretched along it)
     this.charges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.14, 0.06), mat('plasticMatte', { color: 0x4a5236, rough: 0.7 }), 16);
     this.charges.count = 0;
@@ -181,6 +206,7 @@ export class MarkerRenderer {
     let ng = 0;
     let na = 0;
     let nr = 0;
+    let nb = 0;
     for (const g of list) {
       const type = g.type ?? 'grenade';
       if (type === 'grenade' && ng < 32) {
@@ -192,7 +218,14 @@ export class MarkerRenderer {
       const d = g.resting ? g.dir ?? [0, 0, 1] : g.v;
       this.dv.set(d[0], d[1], d[2]).normalize();
       this.q.setFromUnitVectors(this.fwd, this.dv);
-      if (type === 'arrow' && na < 64) {
+      if (type === 'arrow' && g.bolt && nb < 16) {
+        // a catapult's bolt: the file's, its head a little in what it hit
+        this.pv.set(g.p[0] - this.dv.x * 0.6, g.p[1] - this.dv.y * 0.6, g.p[2] - this.dv.z * 0.6);
+        this.m.compose(this.pv, this.q, this.sv);
+        for (const b of this.bolts) b.setMatrixAt(nb, this.m);
+        nb++;
+        if (g.burnLeft > 0 && this.flames) for (let k = 0; k < 4; k++) this.flames.spawn(g.p[0], g.p[1], g.p[2], 0, 0.6, 0, 0.45, 0.25, 0, 0.7);
+      } else if (type === 'arrow' && na < 64) {
         // a stuck arrow sits half in what it hit
         // (a catapult's bolt, a spear: longer, thicker; a bolt's burning head a bigger flame)
         const big = g.bolt ? 2.4 : g.spear ? 1.9 : 1;
@@ -232,5 +265,6 @@ export class MarkerRenderer {
     this.grenades.instanceMatrix.needsUpdate = true;
     this.arrows.instanceMatrix.needsUpdate = true;
     this.rockets.instanceMatrix.needsUpdate = true;
+    for (const b of this.bolts) (b.count = nb), (b.instanceMatrix.needsUpdate = true);
   }
 }
