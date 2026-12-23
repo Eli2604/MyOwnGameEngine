@@ -76,7 +76,8 @@ test('the rig files carry them: the dragon (its chest, its belly, its tail; the 
       assert.ok(T, `${id} has its clip`);
       assert.deepEqual([...T.kt], M.hits ?? [M.hit], `${id}: when it lands`);
       assert.ok([...T.kv].every((v) => v === M.v), `${id}: at ${M.v} m/s`);
-      assert.equal(T.contact, M.limb === 'hand' ? 'fist' : 'foot');
+      // (a punch lands on the knuckles, FEAT-202: the fingers' own contact; any other hand blow on the fist)
+      assert.equal(T.contact, M.limb === 'hand' ? (id === 'chainPunch' ? 'knucklesR' : 'fist') : 'foot');
     }
   });
 });

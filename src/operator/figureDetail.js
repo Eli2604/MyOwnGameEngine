@@ -19,6 +19,12 @@
  *    (his jiggle's lumps stiffen: jiggleStep reads fig.musTense), the veins rise (uVn: skinShader.js) and, working hard,
  *    his face strains (faceAnim.js 'strain' over his own).
  *
+ *  - **A grip on the mesh**: what a hand holds (the knife, a carried object) closes its fingers on its own mesh (rig/
+ *    rigDetail.js gripOnMesh: each bone stops where its flesh meets it), solved once when it is put in the hand and again
+ *    only when it moves there; the pose 'mesh:<s>:<hash>' (the near rung's bake too). Nothing of it in reach: its radius.
+ *  - **The fingers' contacts** (FEAT-201): a contact with `digits` acts on their joints (the chain punch's knuckles); each
+ *    digit's grip force on what the hand holds (kind 'grip', internal) in forcesNow, the forearm working with them.
+ *
  *   detailStep(fig, dt)       each frame (operator/rig.js update)
  *   forcesNow(fig)            the forces on him now: [{ kind, label, bone, at, dir (world), F (N), area (m²), pressure (Pa) }]
  *   detailStats(fig)          what he has on now: { rung, digits, joints, bones, whole, muscles, loads }
@@ -28,13 +34,13 @@
 import * as THREE from 'three';
 import { BONES, BI, REST, rigLayout, MELEE_CLIP } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
-import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList } from '../rig/rigDetail.js';
+import { prepared, poseCurl, lodOn, jointTorque, muscleLoad, MUSCLE_SLOTS, VEIN_SLOTS, digitJointList, gripOnMesh, gripForces } from '../rig/rigDetail.js';
 import { compileRigForces, sampleRigForces } from '../sim/rigForces.js';
 import { bodyStats } from '../sim/body.js';
 import { RUNG } from '../render/people.js';
 import { LIVE } from '../render/quality.js';
 
-export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0 };
+export const DETAIL_COST = { figures: 0, ms: 0, attach: 0, bakes: 0, bakeMs: 0, skins: 0, skinMs: 0, grips: 0, gripMs: 0 };
 const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /** The human's rig of his rig file (this browser's copy or the built-in), its tables prepared. */
@@ -236,27 +242,114 @@ const GRIP_R = { knife: 0.012, carry: 0.02 };
 function onGrip(fig, s) {
   const rifle = fig.parts?.rifle, W = fig.bones.weapon, h = fig.bones['hand' + s];
   if (!rifle || rifle.parent !== W || rifle.visible === false || fig.weapon === 'fists' || fig.loadout === 'unarmed') return false;
+  // (the knife in his right hand: that hand is on it, not on the rifle)
+  if (s === 'R' && fig.parts?.knife?.parent === h && fig.parts.knife.visible !== false) return false;
   _a.copy(REST['hand' + s]).sub(REST.weapon).applyMatrix4(W.matrixWorld);
   h.getWorldPosition(_b);
   const k = Math.hypot(fig.group.matrixWorld.elements[0], fig.group.matrixWorld.elements[1], fig.group.matrixWorld.elements[2]) || 1;
   return _a.distanceTo(_b) < 0.05 * k;
 }
-/** The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip). */
+/** What a hand holds now (the knife in his right hand, a carried object in one or both): its object, else null. */
+export function heldObject(fig, s) {
+  const k = fig.parts?.knife;
+  if (s === 'R' && k?.parent === fig.bones?.handR && k.visible !== false) return k;
+  for (const h of fig.carried ?? []) {
+    const g = h.userData?.carry?.grip;
+    if (h.parent && (g === 'two' || (s === 'R' && (g === 'shoulder' || g === 'one')))) return h;
+  }
+  return null;
+}
+/** The pose of a hand now: its name and the grip's radius ('grip:bind': the sculpted rifle grip; 'mesh:…': closed on the held object's mesh). */
 export function handPoseOf(fig, s) {
   const own = fig.handPose?.[s];
   if (own) return own;
   if (fig.ikHand?.[s]) return fig.ikHand[s];
   if (onGrip(fig, s)) return 'grip:bind';
-  if (s === 'R' && fig.parts?.knife?.parent === fig.bones.handR) return `grip:${GRIP_R.knife}`;
-  for (const h of fig.carried ?? []) {
-    const g = h.userData?.carry?.grip;
-    if (g === 'two' || (s === 'R' && (g === 'shoulder' || g === 'one'))) return `grip:${h.userData.carry.radius ?? GRIP_R.carry}`;
+  const held = heldObject(fig, s);
+  if (held) {
+    const m = fig.dd ? meshGripPose(fig, fig.dd, s, held) : null;
+    if (m) return m;
+    return held === fig.parts?.knife ? `grip:${GRIP_R.knife}` : `grip:${held.userData.carry?.radius ?? GRIP_R.carry}`;
   }
   if (fig.weapon === 'fists' || MELEE_CLIP[fig.shown]) return 'fist';
   return 'relaxed';
 }
+
+/* ---------------------------------------------------------------- a grip closed on the held object's mesh */
+const MESH_CURL = new Map(); // 'mesh:<s>:<hash>' → { [digit id]: curl } (the same grip shared by every figure)
+const MESH_PTS = 500; // (the most of its points the fingers are closed on)
+const _hi = new THREE.Matrix4(), _rel = new THREE.Matrix4(), _v = new THREE.Vector3(), _mi = new THREE.Matrix3();
+/** The held object's points near the hand, in the rig's bind frame (the hand bone's frame, his body's map undone). */
+function heldPoints(fig, S, s, obj) {
+  const host = 'hand' + s, hand = fig.bones[host];
+  obj.updateWorldMatrix(true, true);
+  _hi.copy(hand.matrixWorld).invert();
+  const Lo = fig.body ? rigLayout(fig.body) : null;
+  const M = Lo?.M[host] ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  _mi.set(M[0], M[1], M[2], M[3], M[4], M[5], M[6], M[7], M[8]).invert();
+  const R0 = REST[host];
+  // (the palm: the middle of its digits' roots; what is further than a hand's span from it is not held)
+  const roots = S.hands[s].map((id) => S.N.digits[id].joints[0].at);
+  const c = roots.reduce((a, p) => [a[0] + p[0] / roots.length, a[1] + p[1] / roots.length, a[2] + p[2] / roots.length], [0, 0, 0]);
+  const meshes = [];
+  obj.traverse((o) => o.isMesh && o.visible !== false && o.geometry?.attributes?.position && meshes.push(o));
+  const total = meshes.reduce((a, m) => a + m.geometry.attributes.position.count, 0);
+  const stride = Math.max(1, Math.floor(total / 6000));
+  const out = [];
+  for (const m of meshes) {
+    const P = m.geometry.attributes.position;
+    for (let i = 0; i < P.count; i += stride) {
+      _v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld).applyMatrix4(_hi).applyMatrix3(_mi);
+      const x = _v.x + R0.x, y = _v.y + R0.y, z = _v.z + R0.z;
+      if (Math.hypot(x - c[0], y - c[1], z - c[2]) < 0.13) out.push(x, y, z);
+    }
+  }
+  if (out.length / 3 <= MESH_PTS) return new Float32Array(out);
+  const k = Math.ceil(out.length / 3 / MESH_PTS), few = [];
+  for (let i = 0; i < out.length / 3; i += k) few.push(out[i * 3], out[i * 3 + 1], out[i * 3 + 2]);
+  return new Float32Array(few);
+}
+/**
+ * A hand's fingers closed on what it holds, solved on its mesh (rig/rigDetail.js gripOnMesh) when it is first held there
+ * and again only when it moves in the hand (a centimetre, a few degrees). → 'mesh:<s>:<hash>' (its curls in MESH_CURL),
+ * or null (nothing of it within the hand's reach: the grip by its radius instead).
+ */
+function meshGripPose(fig, S, s, obj) {
+  if (obj.userData?.carry?.solve === false || obj.userData?.gripSolve === false) return null;
+  const hand = fig.bones['hand' + s];
+  _rel.copy(hand.matrixWorld).invert().multiply(obj.matrixWorld);
+  const G = (S.meshGrip ??= {});
+  const was = G[s];
+  if (was && was.obj === obj && was.body === fig.body && was.rel.every((x, i) => Math.abs(x - _rel.elements[i]) < 0.01)) return was.pose;
+  const t0 = performance.now();
+  const pts = heldPoints(fig, S, s, obj);
+  let pose = null, touch = null;
+  if (pts.length >= 9) {
+    const sol = gripOnMesh(S.R, S.hands[s], pts);
+    const curls = {};
+    let h = 0;
+    for (const [id, r] of Object.entries(sol)) {
+      curls[id] = r.curl;
+      for (const x of r.curl) h = (Math.imul(h, 31) + Math.round(x * 50)) | 0;
+    }
+    pose = `mesh:${s}:${(h >>> 0).toString(36)}`;
+    if (MESH_CURL.size > 256) MESH_CURL.clear();
+    MESH_CURL.set(pose, curls);
+    touch = Object.fromEntries(Object.entries(sol).map(([id, r]) => [id, r.touch]));
+  }
+  G[s] = { obj, body: fig.body, rel: _rel.elements.slice(), pose, touch };
+  DETAIL_COST.grips++;
+  DETAIL_COST.gripMs += performance.now() - t0;
+  return pose;
+}
+
 const CURL = new WeakMap(); // rig → Map(key → curl)
 function targetCurl(S, pose, id) {
+  if (pose.startsWith('mesh:')) {
+    const c = MESH_CURL.get(pose)?.[id];
+    if (c) return c;
+    pose = 'grip';
+  }
   let M = CURL.get(S.R);
   if (!M) CURL.set(S.R, (M = new Map()));
   const key = `${pose}|${id}`;
@@ -458,6 +551,71 @@ function comOf(fig, n) {
   const o = END[n] ?? [0, 0, 0];
   return b.localToWorld(new THREE.Vector3(o[0], o[1], o[2]));
 }
+const KNIFE_KG = 0.25;
+/** A digit joint's place in the world: its bone when his digits are bones now, else where it would be on its hand. */
+function jointWorld(fig, S, d, k) {
+  const j = d.joints[Math.max(0, Math.min(d.joints.length - 1, k))];
+  if (S?.attached && S.bones?.[j.name]) return { bone: j.name, at: wp(S.bones[j.name]) };
+  return { bone: d.parent, at: bindToWorld(fig, d.parent, j.at) };
+}
+/** A point of the rig's bind frame on a bone (his body's map on it) in the world. */
+export function bindToWorld(fig, host, p) {
+  const Lo = fig.body ? rigLayout(fig.body) : null;
+  const M = Lo?.M[host] ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], R = REST[host];
+  const o = [p[0] - R.x, p[1] - R.y, p[2] - R.z];
+  return fig.bones[host].localToWorld(new THREE.Vector3(M[0] * o[0] + M[1] * o[1] + M[2] * o[2], M[3] * o[0] + M[4] * o[1] + M[5] * o[2], M[6] * o[0] + M[7] * o[1] + M[8] * o[2]));
+}
+/**
+ * Where a contact of his rig file acts now: on its digits' joints when it has `digits` (the knuckles: u 0 their roots, 1
+ * their tips; on the bones when his fingers are bones, else where they are on his hand), else at its offset on its bone.
+ */
+function contactWorld(fig, c) {
+  const b = fig.bones[c.bone];
+  const R = fig.detailRig ?? humanDetailRig();
+  const N = R ? prepared(R) : null;
+  const ds = (c.digits ?? []).map((id) => N?.digits[id]).filter(Boolean);
+  if (ds.length) {
+    const at = new THREE.Vector3();
+    let bone = c.bone;
+    for (const d of ds) {
+      const w = jointWorld(fig, fig.dd, d, Math.round((c.u ?? 0) * (d.joints.length - 1)));
+      at.addScaledVector(w.at, 1 / ds.length);
+      bone = w.bone;
+    }
+    return { bone: ds.length === 1 ? bone : c.bone, at };
+  }
+  return { bone: c.bone, at: c.at ? b.localToWorld(new THREE.Vector3(c.at[0], c.at[1], c.at[2])) : wp(b) };
+}
+/**
+ * Each digit's grip on what a hand holds (kg; hook: hanging from it, the fingers take the weight): the force it presses
+ * with (rig/rigDetail.js gripForces, the friction of his rig file's grip contact), where it touches (the mesh grip's
+ * contacts, else its middle joint) and into what (the point it rests on, else the palm). Only up close, his digits bones.
+ * Internal: they hold the thing, they do not push him.
+ */
+function digitGrip(fig, s, kg, hook, out) {
+  const S = fig.dd;
+  if (!S?.attached || !S.on?.hands[s]?.length) return;
+  const R = S.R, N = S.N;
+  const gc = Object.values(R.contacts ?? {}).find((c) => c.limb === 'grip' && c.bone === 'hand' + s);
+  const pose = String(S.poses[s] ?? '');
+  const mg = pose.startsWith('mesh:') ? S.meshGrip?.[s] : null;
+  const touching = mg?.touch ? Object.keys(mg.touch).filter((id) => mg.touch[id].length) : null;
+  const ids = S.on.hands[s];
+  const Fs = gripForces(R, ids, kg, { mu: gc?.mu ?? 0.6, hook: hook || /^crimp/.test(pose), squeeze: 4, touching: touching?.length ? touching : null });
+  const area = gc?.size ? Math.PI * gc.size[0] * gc.size[0] : 1.5e-4;
+  const palm = new THREE.Vector3();
+  for (const id of ids) palm.addScaledVector(jointWorld(fig, S, N.digits[id], 0).at, 1 / ids.length);
+  for (const [id, F] of Object.entries(Fs)) {
+    if (!(F > 0)) continue;
+    const d = N.digits[id], t = mg?.touch?.[id]?.at(-1);
+    const w = jointWorld(fig, S, d, t ? t.seg : 1);
+    const at = t ? bindToWorld(fig, d.parent, t.on) : w.at;
+    const into = t ? bindToWorld(fig, d.parent, t.at) : palm;
+    const dir = into.clone().sub(at);
+    if (dir.lengthSq() < 1e-10) dir.set(0, -1, 0);
+    out.push({ kind: 'grip', internal: true, label: `${d.label}: grip`, bone: w.bone, digit: id, at: t ? at : w.at, dir: dir.normalize(), F, area, pressure: F / area });
+  }
+}
 /**
  * The forces on him now (world): his clip's force tracks (FEAT-201: the human's rig file, sim/rigForces.js), the ground's
  * answer under each foot that bears him (his weight shared; on his toes the ball's small patch: its pressure up), what
@@ -483,7 +641,8 @@ export function forcesNow(fig) {
       const s = C.samples[i], c = s.contact;
       const b = c?.bone ? fig.bones[c.bone] : null;
       if (!b || !(s.F > 0)) continue;
-      out.push({ kind: s.kind, label: `${c.id} ${s.kind}`, bone: c.bone, at: wp(b), dir: new THREE.Vector3(s.dir[0], s.dir[1], s.dir[2]).applyQuaternion(q).normalize(), F: s.F, area: c.area, pressure: s.pressure });
+      const on = contactWorld(fig, c);
+      out.push({ kind: s.kind, label: `${c.id} ${s.kind}`, bone: on.bone, at: on.at, dir: new THREE.Vector3(s.dir[0], s.dir[1], s.dir[2]).applyQuaternion(q).normalize(), F: s.F, area: c.area, pressure: s.pressure });
     }
   }
   // the ground under his feet
@@ -506,6 +665,7 @@ export function forcesNow(fig) {
   for (const s of ['L', 'R']) {
     let m = 0;
     if (onGrip(fig, s)) m += 1.75;
+    if (s === 'R' && heldObject(fig, s) === fig.parts?.knife) m += KNIFE_KG;
     for (const h of fig.carried ?? []) {
       const gr = h.userData?.carry?.grip, kg = h.userData?.carry?.kg ?? 10;
       if (gr === 'two') m += kg / 2;
@@ -516,6 +676,7 @@ export function forcesNow(fig) {
     if (m > 0) {
       const F = m * 9.81, up = hanging && fig.ikHand?.[s];
       out.push({ kind: up ? 'hold' : 'load', label: up ? `${s === 'L' ? 'left' : 'right'} hand holds him` : `in the ${s === 'L' ? 'left' : 'right'} hand`, bone: 'hand' + s, at: wp(fig.bones['hand' + s]), dir: new THREE.Vector3(0, up ? 1 : -1, 0), F, area: 0.008, pressure: F / 0.008 });
+      digitGrip(fig, s, m, !!up, out);
     }
   }
   for (const L of fig.loads ?? []) {
@@ -536,7 +697,7 @@ function massOf(fig) {
 }
 // (the bones a muscle's chain reaches past its joint: the forces on them count)
 const BELOW = { foreArmR: ['foreArmR', 'handR'], foreArmL: ['foreArmL', 'handL'], handR: ['handR'], handL: ['handL'], shinR: ['shinR', 'footR'], shinL: ['shinL', 'footL'], footR: ['footR'], footL: ['footL'], head: ['head'] };
-const SQUEEZE = { fist: 0.35, crimp: 0.55, grip: 0.15, pinch: 0.2 };
+const SQUEEZE = { fist: 0.35, crimp: 0.55, grip: 0.15, mesh: 0.15, pinch: 0.2 };
 function muscleStep(fig, S, ids, dt) {
   const U = fig.mat?.userData?.uMus?.value, V = fig.mat?.userData?.uVn?.value;
   if (!U) return;
@@ -572,12 +733,15 @@ function muscleStep(fig, S, ids, dt) {
     const j = wp(jb);
     const below = BELOW[m.joint] ?? m.chain;
     const parts = (m.chain.length ? m.chain : below).filter((n) => SEG[n]).map((n) => ({ m: SEG[n] * S.mass, at: comOf(fig, n).toArray() }));
-    const fs = F.filter((f) => below.includes(f.bone)).map((f) => ({ at: f.at.toArray(), F: [f.dir.x * f.F, f.dir.y * f.F, f.dir.z * f.F] }));
+    const fs = F.filter((f) => !f.internal && below.includes(f.bone)).map((f) => ({ at: f.at.toArray(), F: [f.dir.x * f.F, f.dir.y * f.F, f.dir.z * f.F] }));
     let tq = jointTorque(j.toArray(), parts, 9.81, fs) / k;
     // (a hand closed hard on something: the forearm's flexors at work whatever the lever)
     if (/^hand/.test(m.joint)) {
       const pose = String(S.poses[m.joint.slice(-1)] ?? '').split(':')[0];
-      tq += (SQUEEZE[pose] ?? 0) * m.maxTorque;
+      // (the fingers' grip on what it holds: their flexors' tendons pull past the wrist, ~2 cm a finger's lever)
+      const s = m.joint.slice(-1);
+      const grip = F.reduce((a, f) => a + (f.kind === 'grip' && f.internal && S.hands[s]?.includes(f.digit) && S.N.digits[f.digit].kind === 'finger' ? f.F : 0), 0);
+      tq += Math.max((SQUEEZE[pose] ?? 0) * m.maxTorque, grip * 0.02);
     }
     const want = Math.max(muscleLoad({ maxTorque: m.maxTorque * strength }, tq), (fig.tense ?? 0) * 0.5);
     const cur = (S.mus[id] = (S.mus[id] ?? 0) + (want - (S.mus[id] ?? 0)) * sm);

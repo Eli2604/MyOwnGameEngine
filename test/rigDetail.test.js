@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   LOD_RUNGS, rungIndex, lodOn, effectiveLod, normalizeDetail, detailItems, setDetailLod, detailAt, digitFrame, poseCurl, gripCurl, fitCurl, jointTorque, muscleLoad,
-  rungAtDistance, digitJointList, HAND_POSES, MUSCLE_SLOTS, rigDetailMethods, rigDetailPlans,
+  rungAtDistance, digitJointList, HAND_POSES, MUSCLE_SLOTS, rigDetailMethods, rigDetailPlans, digitPoints, solveGrip, gripOnMesh, gripForces,
 } from '../src/rig/rigDetail.js';
 import { builtinRigFile, readRigFile, RIG_EDIT_KEYS } from '../src/rig/rigFiles.js';
 import { operatorClips, OperatorFigure, weaponKit, solve, pose0, BONES, BI } from '../src/operator/rig.js';
-import { detailStats, forcesNow, DETAIL_COST } from '../src/operator/figureDetail.js';
+import { detailStats, forcesNow, DETAIL_COST, handPoseOf, bindToWorld } from '../src/operator/figureDetail.js';
 import { RUNG, people } from '../src/render/people.js';
 import { faceView } from '../src/operator/faceAnim.js';
 
@@ -328,6 +328,143 @@ test('the quality setting can only lower it: no digit joints, no muscles at the 
     assert.equal(S.muscles, 0);
   } finally {
     LIVE.figureLadder = was;
+    setRung(null);
+  }
+});
+
+/* ---------------- FEAT-202's rest: a grip solved on the held thing's mesh, the fingers' own contacts ---------------- */
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+/** Points on a cylinder (its centre c, along ax, radius r, half its length h): flat x y z. */
+function cylinder(c, ax, r, h = 0.08) {
+  const L = Math.hypot(...ax), a = ax.map((x) => x / L);
+  let u = [a[1], -a[0], 0];
+  const ul = Math.hypot(...u);
+  u = u.map((x) => x / ul);
+  const v = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]];
+  const P = [];
+  for (let s = -h; s <= h + 1e-9; s += 0.006) for (let q = 0; q < Math.PI * 2; q += 0.2) for (let i = 0; i < 3; i++) P.push(c[i] + a[i] * s + r * (Math.cos(q) * u[i] + Math.sin(q) * v[i]));
+  return new Float32Array(P);
+}
+/** The right hand's handle: across the fingers' roots, in the loop of a 16 mm grip (pushed out from the palm as it grows). */
+function rightHandle(r) {
+  const D = normalizeDetail(HUMAN);
+  const ax = sub3(D.digits.indexR.joints[0].at, D.digits.littleR.joints[0].at);
+  const g = digitPoints(D.digits.middleR, poseCurl(HUMAN, 'grip', 'middleR', { radius: 0.016 }));
+  const c = [0, 1, 2].map((i) => (g[0][i] + g[1][i] + g[2][i] + g[3][i]) / 4);
+  const out = sub3(c, g[0]).map((x) => x / Math.hypot(...sub3(c, g[0])));
+  return { c: c.map((x, i) => x + out[i] * (r - 0.016)), ax };
+}
+/** The least clearance of a digit's bones (less their flesh) from the points: below 0 it is inside. */
+function clearance(d, curl, pts) {
+  const P = digitPoints(d, curl);
+  let least = Infinity;
+  for (let s = 0; s < d.joints.length; s++) {
+    const a = P[s], b = P[s + 1], ab = sub3(b, a), L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+    for (let i = 0; i < pts.length; i += 3) {
+      const p = [pts[i], pts[i + 1], pts[i + 2]], ap = sub3(p, a);
+      const u = Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / L2));
+      least = Math.min(least, Math.hypot(ap[0] - ab[0] * u, ap[1] - ab[1] * u, ap[2] - ab[2] * u) - d.joints[s].r);
+    }
+  }
+  return least;
+}
+
+test('a grip solved on the held thing\'s mesh: each finger closes until its flesh meets it, the rest wrap on; a thicker handle, less closed', () => {
+  const D = normalizeDetail(HUMAN);
+  const ids = ['thumbR', 'indexR', 'middleR', 'ringR', 'littleR'];
+  // (a digit's points where a curl puts them: the bind as modelled, a joint's turn moving all past it)
+  const m = D.digits.middleR;
+  assert.deepEqual(digitPoints(m, m.bind).map((p) => p.map((x) => +x.toFixed(6))), [...m.joints.map((j) => j.at), m.tip]);
+  const open = digitPoints(m, [0, 0, 0]), lens = (P) => P.slice(1).map((p, i) => Math.hypot(...sub3(p, P[i])));
+  lens(open).forEach((L, k) => assert.ok(Math.abs(L - lens(digitPoints(m, m.bind))[k]) < 1e-9, 'its bones keep their lengths'));
+  const total = (G) => Object.values(G).reduce((a, g) => a + g.curl.reduce((x, y) => x + y, 0), 0);
+  const res = {};
+  for (const r of [0.014, 0.024]) {
+    const { c, ax } = rightHandle(r);
+    const pts = cylinder(c, ax, r);
+    const G = gripOnMesh(HUMAN, ids, pts);
+    res[r] = G;
+    for (const id of ids.slice(1)) {
+      const g = G[id], fist = poseCurl(HUMAN, 'fist', id);
+      assert.ok(g.touch.length >= 1, `${id} on the ${r * 1000} mm handle`);
+      assert.ok(clearance(D.digits[id], g.curl, pts) > -0.0005, `${id} not into it (${clearance(D.digits[id], g.curl, pts).toFixed(4)})`);
+      assert.ok(g.curl.reduce((a, x) => a + x, 0) < fist.reduce((a, x) => a + x, 0) - 0.1, `${id} less closed than a fist`);
+      for (const t of g.touch) assert.ok(t.seg >= 0 && t.seg < 3 && t.at.length === 3 && t.on.length === 3);
+    }
+  }
+  assert.ok(total(res[0.024]) < total(res[0.014]) - 0.3, `the thicker handle less closed (${total(res[0.024]).toFixed(2)} vs ${total(res[0.014]).toFixed(2)})`);
+  // nothing in reach: the hand closes all the way (a fist); points far off are not looked at
+  const far = gripOnMesh(HUMAN, ['indexR'], cylinder([3, 3, 3], [1, 0, 0], 0.02));
+  assert.deepEqual(far.indexR.curl, poseCurl(HUMAN, 'fist', 'indexR'));
+  assert.equal(far.indexR.touch.length, 0);
+  // any rig's digits: a three-jointed claw closes on a bar under it
+  const claw = { label: 'claw', parent: 'paw', kind: 'finger', joints: [{ at: [0, 0, 0], r: 0.01 }, { at: [0, 0, 0.05], r: 0.01 }, { at: [0, 0, 0.1], r: 0.008 }], tip: [0, 0, 0.14], axis: [1, 0, 0], bind: [0, 0, 0], min: [0, 0, 0], max: [1.6, 1.6, 1.6] };
+  const N = normalizeDetail({ digits: { claw } });
+  const bar = cylinder([0, -0.045, 0.08], [1, 0, 0], 0.025, 0.05);
+  const S = solveGrip(N.digits.claw, bar, { open: [0, 0, 0], close: [1.6, 1.6, 1.6] });
+  assert.ok(S.touch.length && clearance(N.digits.claw, S.curl, bar) > -0.0005 && S.curl.some((x) => x > 0.2), `the claw on the bar: ${S.curl.map((x) => x.toFixed(2))}`);
+});
+
+test('a grip\'s force a digit: the load over the friction, the thumb against the fingers; hanging from a crimp the fingers take it all', () => {
+  const ids = ['thumbR', 'indexR', 'middleR', 'ringR', 'littleR'];
+  const F = gripForces(HUMAN, ids, 10, { mu: 0.5 });
+  const fingers = F.indexR + F.middleR + F.ringR + F.littleR;
+  assert.ok(Math.abs(fingers - (10 * 9.81) / 0.5 / 2) < 1e-6, 'the fingers half of m g / μ');
+  assert.ok(Math.abs(F.thumbR - fingers) < 1e-6, 'the thumb against them all');
+  assert.ok(F.middleR > F.indexR && F.indexR > F.ringR && F.ringR > F.littleR, 'the middle finger most, the little least');
+  const H = gripForces(HUMAN, ids, 70, { hook: true });
+  assert.ok(Math.abs(H.indexR + H.middleR + H.ringR + H.littleR - 70 * 9.81) < 1e-6 && H.thumbR === 0, 'hanging: his weight on the fingers');
+  const T = gripForces(HUMAN, ids, 0.25, { squeeze: 4, touching: ['thumbR', 'indexR', 'middleR'] });
+  assert.deepEqual(Object.keys(T).sort(), ['indexR', 'middleR', 'thumbR'], 'only the digits that touch');
+  assert.ok(T.indexR >= 4 && T.middleR >= 4, 'a light knife still held firmly');
+  // the rig file's grip contact: its friction
+  assert.equal(HUMAN.contacts.gripR.mu, 0.6);
+});
+
+test('close: a held knife is gripped on its mesh; each finger\'s grip force on it, the forearm working; the punch lands on the knuckles', () => {
+  setRung(RUNG.CLOSE);
+  try {
+    const f = figure('idle', 'unarmed');
+    run(f, 3);
+    f.setCloseCombatWeapon('knife');
+    f.group.updateMatrixWorld(true);
+    // (the knife's handle where his right hand closes)
+    const { c, ax } = rightHandle(0.014);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 16, 8), new THREE.MeshBasicMaterial());
+    f.parts.knife.clear();
+    f.parts.knife.add(handle);
+    const W = bindToWorld(f, 'handR', c), W2 = bindToWorld(f, 'handR', c.map((x, i) => x + ax[i]));
+    handle.position.copy(f.parts.knife.worldToLocal(W.clone()));
+    const up = f.parts.knife.worldToLocal(W2.clone()).sub(handle.position);
+    handle.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), up.normalize());
+    const g0 = DETAIL_COST.grips;
+    run(f, 20);
+    const pose = handPoseOf(f, 'R');
+    assert.match(pose, /^mesh:R:/, `closed on the knife's mesh (${pose})`);
+    assert.match(f.dd.poses.R, /^mesh:R:/);
+    run(f, 10);
+    assert.equal(DETAIL_COST.grips, g0 + 1, 'solved once while it stays in the hand');
+    const sum = (id) => f.dd.cur[id].reduce((a, x) => a + x, 0);
+    const fist = poseCurl(HUMAN, 'fist', 'middleR').reduce((a, x) => a + x, 0);
+    assert.ok(sum('middleR') < fist - 0.1 && sum('middleR') > 0.5, `round the handle, not a fist (${sum('middleR').toFixed(2)})`);
+    const F = forcesNow(f);
+    const grips = F.filter((x) => x.kind === 'grip');
+    assert.ok(grips.length >= 3 && grips.every((x) => x.internal && x.F >= 4 && x.digit), `each finger's grip (${grips.length})`);
+    assert.ok(grips.some((x) => x.digit === 'thumbR' || x.digit === 'indexR'));
+    assert.ok(F.some((x) => x.kind === 'load' && /right/.test(x.label)), 'the knife\'s weight in the hand');
+    assert.ok(f.musLoad.forearmR > 0.05, `the forearm grips (${f.musLoad.forearmR?.toFixed(2)})`);
+    // the chain punch lands on his knuckles: on the index's and middle finger's root joints
+    f.setCloseCombatWeapon(null);
+    f.play('chainPunch', { fade: 0 });
+    run(f, 2);
+    f.current.time = 0.21;
+    const P = forcesNow(f).find((x) => x.kind === 'strike');
+    assert.ok(P, 'the punch\'s strike now');
+    assert.match(P.label, /knucklesR/);
+    const kn = f.dd.bones.indexR1.getWorldPosition(new THREE.Vector3()).add(f.dd.bones.middleR1.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+    assert.ok(P.at.distanceTo(kn) < 1e-6, 'at the knuckles');
+    assert.ok(P.at.distanceTo(f.bones.handR.getWorldPosition(new THREE.Vector3())) > 0.03, 'not the wrist');
+  } finally {
     setRung(null);
   }
 });

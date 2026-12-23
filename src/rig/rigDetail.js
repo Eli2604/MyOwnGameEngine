@@ -36,6 +36,11 @@
  *   poseCurl(rig, pose, digitId, o)  a pose's bends for a digit (rad a joint: its own, its role's, its kind's, '*')
  *   gripCurl(radius, lens)           the bends that close a digit round a handle of radius r
  *   blendCurl(a, b, t, out)          one pose to another
+ *   digitPoints(d, curl)             a digit's joints and tip where a curl puts them (the bind frame)
+ *   solveGrip(d, points, o)          a digit closed on a mesh's points until its flesh meets them, the rest wrapping on
+ *   gripOnMesh(rig, ids, points, o)  a hand's digits closed on what it holds (from `open` toward `fist`)
+ *   gripForces(rig, ids, kg, o)      the force each digit holds with (the load over the friction, the thumb against the
+ *                                    fingers; hook: hanging from them)
  *   jointTorque(joint, parts, g, F)  the torque (N·m) a joint holds: the weight beyond it on its lever, a force at a point
  *   muscleLoad(muscle, torque)       0..1 of its most
  *   rungAtDistance(d, T)             the rung a figure is at d m (people.js peopleTier's reaches)
@@ -253,6 +258,149 @@ export function digitLens(d) {
 export function blendCurl(a, b, t, out = []) {
   for (let k = 0; k < b.length; k++) out[k] = (a[k] ?? b[k]) + (b[k] - (a[k] ?? b[k])) * t;
   out.length = b.length;
+  return out;
+}
+
+/* ---------------------------------------------------------------- a grip solved on the held object's mesh */
+
+/** p turned by th about the line through c along the unit axis a (Rodrigues), into out. */
+function turnAbout(p, c, a, th, out) {
+  const x = p[0] - c[0], y = p[1] - c[1], z = p[2] - c[2];
+  const co = Math.cos(th), si = Math.sin(th), d = (a[0] * x + a[1] * y + a[2] * z) * (1 - co);
+  out[0] = c[0] + x * co + (a[1] * z - a[2] * y) * si + a[0] * d;
+  out[1] = c[1] + y * co + (a[2] * x - a[0] * z) * si + a[1] * d;
+  out[2] = c[2] + z * co + (a[0] * y - a[1] * x) * si + a[2] * d;
+  return out;
+}
+/**
+ * A digit's joints and tip where a curl puts them, in the rig's bind frame (each joint turned about the digit's axis by
+ * its bend from the bind, root first: as operator/figureDetail.js turns its bones). d: a normalized digit. → [[x, y, z] × (n + 1)].
+ */
+export function digitPoints(d, curl, out = null) {
+  const P = out ?? [...d.joints.map((j) => j.at.slice()), d.tip.slice()];
+  if (out) {
+    d.joints.forEach((j, k) => ((P[k][0] = j.at[0]), (P[k][1] = j.at[1]), (P[k][2] = j.at[2])));
+    (P[d.joints.length][0] = d.tip[0]), (P[d.joints.length][1] = d.tip[1]), (P[d.joints.length][2] = d.tip[2]);
+  }
+  const a = unit(d.axis);
+  for (let k = 0; k < d.joints.length; k++) {
+    const th = (curl[k] ?? d.bind[k]) - d.bind[k];
+    if (Math.abs(th) < 1e-9) continue;
+    for (let i = k + 1; i < P.length; i++) turnAbout(P[i], P[k], a, th, P[i]);
+  }
+  return P;
+}
+/** The nearest of the points (flat x y z …) to the segment a b: { d (m), i (its index) }. */
+function nearestOnSeg(pts, idx, a, b) {
+  const abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2];
+  const L2 = abx * abx + aby * aby + abz * abz || 1e-12;
+  let best = Infinity, bi = -1;
+  for (const i of idx) {
+    const px = pts[i * 3] - a[0], py = pts[i * 3 + 1] - a[1], pz = pts[i * 3 + 2] - a[2];
+    const t = Math.max(0, Math.min(1, (px * abx + py * aby + pz * abz) / L2));
+    const dx = px - abx * t, dy = py - aby * t, dz = pz - abz * t;
+    const q = dx * dx + dy * dy + dz * dz;
+    if (q < best) (best = q), (bi = i);
+  }
+  return { d: Math.sqrt(best), i: bi };
+}
+/**
+ * A digit closed on what the hand holds: from `open` toward `close` (curls, rad a joint), all its joints together, each
+ * bone stopping where its flesh (its joint's r, + pad) meets one of the points (the held object's mesh, in the rig's bind
+ * frame: flat x y z …); the joints past a stopped bone keep closing (they wrap on). Nothing met: it closes all the way.
+ * → { curl, touch: [{ seg (the bone: its joint's index), at: [x, y, z] (the point it rests on), on: [x, y, z] (where on the
+ * bone) }], steps }.
+ */
+export function solveGrip(d, points, o = {}) {
+  const n = d.joints.length;
+  const open = fitCurl(o.open ?? d.min, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+  const close = fitCurl(o.close ?? d.max, n).map((v, k) => Math.max(d.min[k], Math.min(d.max[k], v)));
+  const pad = o.pad ?? 0.002, steps = Math.max(4, o.steps ?? 28);
+  const pts = points ?? [];
+  // (only the points within the digit's reach)
+  const lens = digitLens(d), reach = lens.reduce((s, x) => s + x, 0) + Math.max(...d.joints.map((j) => j.r)) + pad + 0.005;
+  const root = d.joints[0].at, idx = [];
+  for (let i = 0, m = pts.length / 3; i < m; i++) if (Math.hypot(pts[i * 3] - root[0], pts[i * 3 + 1] - root[1], pts[i * 3 + 2] - root[2]) < reach) idx.push(i);
+  const curl = open.slice(), touch = [];
+  if (!idx.length) return { curl: close.slice(), touch, steps: 0 };
+  const P = digitPoints(d, curl);
+  const radius = (k) => d.joints[k].r + pad;
+  /** The first bone from k on that meets a point: { seg, d, i } or null. */
+  const hit = (from) => {
+    digitPoints(d, curl, P);
+    for (let s = from; s < n; s++) {
+      const h = nearestOnSeg(pts, idx, P[s], P[s + 1]);
+      if (h.d < radius(s)) return { seg: s, ...h };
+    }
+    return null;
+  };
+  let frozen = 0, t = 0, used = 0;
+  // (bones in it as it is opened: they stay where they are)
+  for (let h = hit(0); h && frozen < n; h = hit(frozen)) (touch.push({ seg: h.seg, i: h.i })), (frozen = h.seg + 1);
+  while (frozen < n && t < 1) {
+    const t1 = Math.min(1, t + 1 / steps);
+    const was = curl.slice();
+    for (let k = frozen; k < n; k++) curl[k] = open[k] + (close[k] - open[k]) * t1;
+    used++;
+    const h = hit(frozen);
+    if (h) {
+      // (the bones up to the one that met it stay where they were; the rest go on from there)
+      for (let k = frozen; k <= h.seg; k++) curl[k] = was[k];
+      touch.push({ seg: h.seg, i: h.i });
+      frozen = h.seg + 1;
+      continue;
+    }
+    t = t1;
+  }
+  digitPoints(d, curl, P);
+  return {
+    curl, steps: used,
+    touch: touch.map(({ seg, i }) => {
+      const at = [pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2]];
+      const a = P[seg], b = P[seg + 1];
+      const ab = sub(b, a), L2 = dot(ab, ab) || 1e-12, u = Math.max(0, Math.min(1, dot(sub(at, a), ab) / L2));
+      return { seg, at, on: [a[0] + ab[0] * u, a[1] + ab[1] * u, a[2] + ab[2] * u] };
+    }),
+  };
+}
+/**
+ * The digits of a hand closed on a mesh (points: flat x y z … in the rig's bind frame), each from the rig's `open` pose to
+ * its `fist` (o.open, o.close: other poses). → { [digit id]: { curl, touch } }.
+ */
+export function gripOnMesh(rig, ids, points, o = {}) {
+  const D = rig?.__norm ?? normalizeDetail(rig);
+  const out = {};
+  for (const id of ids) {
+    const d = D.digits[id];
+    if (!d) continue;
+    const open = poseCurl(D, o.open ?? 'open', id, { raw: true }), close = poseCurl(D, o.close ?? 'fist', id, { raw: true });
+    out[id] = solveGrip(d, points, { ...o, open: open.length ? open : d.min, close: close.length ? close : d.max });
+  }
+  return out;
+}
+
+/** How a grip's force is shared among the fingers (the thumb opposes them all). */
+const GRIP_SHARE = { index: 0.3, middle: 0.32, ring: 0.22, little: 0.16 };
+/**
+ * The force (N) each digit of a grip presses with to hold kg: friction μ on both sides of the handle (Σ N = m g / μ,
+ * the thumb as much as the fingers together), at least o.squeeze a digit (a held knife is held firmly); o.hook (a
+ * climber's crimp, a bag's handle on the fingers): the fingers take the weight itself, the thumb nothing. Only the digits
+ * that touch (o.touching: ids) when given. → { [digit id]: N }.
+ */
+export function gripForces(rig, ids, kg, o = {}) {
+  const D = rig?.__norm ?? normalizeDetail(rig);
+  const g = o.g ?? 9.81, mu = Math.max(0.05, o.mu ?? 0.6), squeeze = o.squeeze ?? 0;
+  const on = ids.filter((id) => D.digits[id] && (!o.touching || o.touching.includes(id)));
+  const thumbs = on.filter((id) => D.digits[id].kind === 'thumb'), fingers = on.filter((id) => D.digits[id].kind === 'finger');
+  const W = Math.max(0, kg) * g;
+  const total = o.hook ? W : W / mu;
+  const fingerSum = o.hook || !thumbs.length ? total : total / 2;
+  const sh = fingers.map((id) => GRIP_SHARE[D.digits[id].role] ?? 1 / Math.max(1, fingers.length));
+  const shSum = sh.reduce((a, x) => a + x, 0) || 1;
+  const out = {};
+  fingers.forEach((id, k) => (out[id] = Math.max(squeeze, (fingerSum * sh[k]) / shSum)));
+  const fsum = fingers.reduce((a, id) => a + out[id], 0);
+  for (const id of thumbs) out[id] = o.hook ? 0 : Math.max(squeeze, fsum / thumbs.length);
   return out;
 }
 

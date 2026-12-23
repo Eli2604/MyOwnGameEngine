@@ -10233,12 +10233,27 @@ the Rig: [editor-and-tools.md](../engine/editor-and-tools.md#rig-files-every-ite
 - Tests: test/rigDetail.test.js (10), rigFiles, rigWorkbench, bodyDesign, bodyDesignRig, rigForces, faceAnim,
   assistant, qualityTiers, qualityGovernor, peopleDrawn green.
 
-**Left**: the soldier's feet are in boots (the toes bend inside them: bare feet show it on a barefoot look); the
-muscles' bulge shows on bare arms, legs and neck only (under sleeves the cloth hides it); the fingers' contacts for
-FEAT-201 (a punch's knuckles, a grip's force) are still the hand's one contact; IK for the fingers on an arbitrary
-handle is by the pose's grip radius, not a solve against the object's mesh; the crowd rung of the Rig's figure is its
-figure rung (the crowd is drawn by its own owner); other rigs (the creatures', machines') get the tables when their
-domains add them.
+- **A grip on the held thing's mesh** (rig/rigDetail.js `digitPoints`, `solveGrip`, `gripOnMesh`; figureDetail.js
+  `heldObject`, `meshGripPose`): the knife in his hand and a carried object close his fingers on their own mesh: its
+  points near the palm in the bind frame, each digit from `open` toward `fist`, a bone stopping where its flesh meets
+  it and the joints past it wrapping on. Once when it is put in the hand, again only when it moves there; the pose
+  `mesh:<s>:<hash>` shared, baked at near. The real knife: 3.7 ms once in Edge headless (a cold page's first ~230 ms:
+  the JIT and the page loading), 9 ms in node; the knife now wins his right hand over the rifle's grip.
+- **The fingers' contacts** (FEAT-201): a contact with `digits` and `u` acts on their joints; human.rig.json's
+  `knucklesR`/`L` (the chain punch's strike track lands on them, 5.7 cm ahead of the wrist; sim/closeCombat.js
+  `moveContact` takes a move's own contact) and `gripR`/`L` (μ 0.6, a pad's disc). `gripForces`: the load over the
+  friction, the thumb against the fingers, hanging from a crimp the fingers take it all; forcesNow lists each digit's
+  grip (internal) where it touches, into the mesh; the forearm works with them (the knife: 4 N a finger, 16 N the thumb).
+- Checked in Edge headless (the Rig, ?rigDebug): the knife held on its mesh at close (32 digit joints, 54 bones), grip
+  forces in View › Forces' list, the chain punch's three strikes on the knuckles; no page errors. Tests:
+  test/rigDetail.test.js (13: + the mesh grip on a handle and a claw, the grip forces, the knife and the knuckles on a
+  figure), rigForces (the chain punch's contact).
+
+**Left**: the soldier's feet are in boots (the toes bend inside them: bare feet show it on a barefoot look, the
+shaman's); the muscles' bulge shows on bare arms, legs and neck only (under sleeves the cloth hides it); the mesh grip
+closes the fingers on what is held where the hand holds it (it does not move the hand or the object to a better hold);
+the crowd rung of the Rig's figure is its figure rung (the crowd is drawn by its own owner); other rigs (the creatures',
+machines') get the tables when their domains add them (FEAT-208's creatures).
 
 ## Phase GW — The ships and the sea from their files (`filesShips`)
 

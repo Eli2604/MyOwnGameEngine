@@ -3049,7 +3049,25 @@ the veins of the arms, the neck and the hands up with the strain); `fig.musTense
 the neck's and the arms' strain over 0.6 gives the face `vocalExpr = { expr: 'strain' }`. `forcesNow(fig)` lists what
 acts on him now (his clip's FEAT-201 tracks, the ground under each foot or the ball of it, what each hand carries or
 holds him by, `fig.loads`) for the Rig's View › Forces; `detailStats(fig)` what he has on; `DETAIL_COST` adds up the
-figures stepped and the ms, the skins and bakes made. Tests: test/rigDetail.test.js.
+figures stepped and the ms, the skins and bakes made, the mesh grips solved. Tests: test/rigDetail.test.js.
+
+**A grip on the held thing's mesh**: what a hand holds (the knife in his right hand, a carried object in one or both;
+`heldObject(fig, s)`) closes its fingers on its own mesh, not on a radius: `gripOnMesh(rig, ids, points)` takes the
+object's vertices within a hand's span of the palm, in the rig's bind frame (the hand bone's, his body's map undone), and
+closes each digit from its `open` pose toward its `fist` (`solveGrip`: all its joints together; a bone stops where its
+flesh, the joint's `r`, meets a point, the joints past it keep closing and wrap on; nothing met: a fist). Solved once
+when it is put in the hand (the real knife: 2–4 ms in the browser, ~9 ms the first time) and again only when it moves in
+the hand (a centimetre, a few degrees); its pose `mesh:<s>:<hash>` is shared by every figure with the same grip, and the
+near rung bakes it as any pose. A carried object with `solve: false` keeps its radius.
+
+**The fingers' contacts** (FEAT-201): a contact of the rig file with `digits` and `u` acts on those digits' joints (0
+their roots, 1 their tips), on the bones up close and where they are on the hand farther off: the human's `knucklesR`,
+`knucklesL` (index and middle knuckles, a 45 × 22 mm patch, 3 kg behind it) land the chain punch (its strike track's
+contact; sim/closeCombat.js `moveContact` takes the move's own contact for the blow). `gripR`, `gripL` give a grip's
+friction (μ 0.6) and a pad's area: `gripForces(rig, ids, kg, { mu, hook, squeeze, touching })` is the force each digit
+holds with (Σ N = m g / μ, the thumb against the fingers together, the middle finger most; hanging from a crimp the
+fingers take his weight, the thumb none), and `forcesNow` lists each digit's `grip` force (internal: it holds the thing,
+it does not push him) where it touches, into what it rests on; the forearm's load counts them (a 2 cm lever a finger).
 
 **Cost** (PLAN3 HA): in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in Chrome (headless,
 this laptop) 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones

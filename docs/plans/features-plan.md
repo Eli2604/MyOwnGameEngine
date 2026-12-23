@@ -235,7 +235,7 @@ item and into a group.
   (e) the hand-coded cases moved onto rig files: the kraken's grip, the cranes' and carriers' lifts, the dragon's
   walls, the strikes and kicks, a vehicle's push. Tests: each case gives the same result as its code did.
 
-- **FEAT-202** · in progress ([HA](PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail), `rigDetail`: the format, the human's digits, poses, toes and working muscles by the LOD, the Rig's View › Forces and LOD and the lods in Skeleton & IK, the assistant's tools, measured; the fingers' own contacts for FEAT-201, a grip solved on any handle's mesh and the other domains' rigs left) · P0 · L — **The human's rig by the LOD: fingers, toes, face and muscle up close**. Today the
+- **FEAT-202** · in progress ([HA](PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail), `rigDetail`: the format, the human's digits, poses, toes and working muscles by the LOD, the Rig's View › Forces and LOD and the lods in Skeleton & IK, the assistant's tools, measured; the fingers' own contacts for FEAT-201 (the knuckles a punch lands on, each digit's grip force) and a grip solved on the held thing's mesh; the other domains' rigs left to their domains) · P0 · L — **The human's rig by the LOD: fingers, toes, face and muscle up close**. Today the
   ladder (render/people.js RUNG: close, near, figure, crowd) already steps the face (expressions, eyes, mouth at the
   close rung; blinks near; painted beyond), the skin's detail, the fat and muscle swinging (operator/rig.js
   jiggleStep, PLAN3 FH, close only), the hair and the cloth. But the skeleton is the same at every rung and has no
