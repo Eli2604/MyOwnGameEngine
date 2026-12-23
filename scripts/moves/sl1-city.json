@@ -1,0 +1,65 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/city/layout.js",
+      "to": "src/world/gen/city/layout.js"
+    },
+    {
+      "from": "src/city/plan.js",
+      "to": "src/world/gen/city/plan.js"
+    },
+    {
+      "from": "src/city/streets.js",
+      "to": "src/world/gen/city/streets.js"
+    },
+    {
+      "from": "src/city/indoor.js",
+      "to": "src/world/gen/city/indoor.js"
+    },
+    {
+      "from": "src/city/cityPlace.js",
+      "to": "src/world/gen/city/cityPlace.js"
+    },
+    {
+      "from": "src/city/cityMake.js",
+      "to": "src/world/gen/city/cityMake.js"
+    },
+    {
+      "from": "src/city/furnish.js",
+      "to": "src/world/gen/city/furnish.js"
+    },
+    {
+      "from": "src/city/cityRig.js",
+      "to": "src/world/gen/city/cityRig.js"
+    },
+    {
+      "from": "src/city/life.js",
+      "to": "src/world/life/life.js"
+    },
+    {
+      "from": "src/city/crowd.js",
+      "to": "src/world/life/crowd.js"
+    },
+    {
+      "from": "src/city/traffic.js",
+      "to": "src/world/life/traffic.js"
+    },
+    {
+      "from": "src/city/police.js",
+      "to": "src/world/life/police.js"
+    },
+    {
+      "from": "src/city/riot.js",
+      "to": "src/world/life/riot.js"
+    },
+    {
+      "from": "src/city/pursuit.js",
+      "to": "src/ai/commanders/pursuit.js"
+    },
+    {
+      "from": "src/city/terminal.js",
+      "to": "src/world/services/terminal.js"
+    }
+  ]
+}

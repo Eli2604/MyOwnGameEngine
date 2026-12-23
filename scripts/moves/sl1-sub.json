@@ -1,0 +1,33 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/sub/subCaptain.js",
+      "to": "src/ai/commanders/subCaptain.js"
+    },
+    {
+      "from": "src/sub/subCrew.js",
+      "to": "src/ai/crews/subCrew.js"
+    },
+    {
+      "from": "src/sub/subDynamics.js",
+      "to": "src/physics/floating/subDynamics.js"
+    },
+    {
+      "from": "src/sub/subLayout.js",
+      "to": "src/vehicles/water/subLayout.js"
+    },
+    {
+      "from": "src/sub/subSim.js",
+      "to": "src/vehicles/water/subSim.js"
+    },
+    {
+      "from": "src/sub/subWorld.js",
+      "to": "src/vehicles/water/subWorld.js"
+    },
+    {
+      "from": "src/sub/torpedo.js",
+      "to": "src/weapons/torpedo.js"
+    }
+  ]
+}

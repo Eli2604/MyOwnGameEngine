@@ -1,0 +1,105 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/ship/anchors.js",
+      "to": "src/vehicles/water/anchors.js"
+    },
+    {
+      "from": "src/ship/battle.js",
+      "to": "src/ai/commanders/battle.js"
+    },
+    {
+      "from": "src/ship/crew.js",
+      "to": "src/ai/crews/crew.js"
+    },
+    {
+      "from": "src/ship/crewClips.js",
+      "to": "src/ai/crews/crewClips.js"
+    },
+    {
+      "from": "src/ship/crewGroups.js",
+      "to": "src/ai/crews/crewGroups.js"
+    },
+    {
+      "from": "src/ship/deckRagdoll.js",
+      "to": "src/vehicles/core/deckRagdoll.js"
+    },
+    {
+      "from": "src/ship/frigateDecks.js",
+      "to": "src/vehicles/water/frigateDecks.js"
+    },
+    {
+      "from": "src/ship/frigateLayout.js",
+      "to": "src/vehicles/water/frigateLayout.js"
+    },
+    {
+      "from": "src/ship/frigatePilot.js",
+      "to": "src/ai/commanders/sailingMaster.js"
+    },
+    {
+      "from": "src/ship/frigateSim.js",
+      "to": "src/vehicles/water/frigateSim.js"
+    },
+    {
+      "from": "src/ship/frigateWorld.js",
+      "to": "src/vehicles/water/frigateWorld.js"
+    },
+    {
+      "from": "src/ship/guns.js",
+      "to": "src/weapons/cannon.js"
+    },
+    {
+      "from": "src/ship/hullDynamics.js",
+      "to": "src/physics/floating/hullDynamics.js"
+    },
+    {
+      "from": "src/ship/nations.js",
+      "to": "src/ai/nations.js"
+    },
+    {
+      "from": "src/ship/rigging.js",
+      "to": "src/vehicles/water/rigging.js"
+    },
+    {
+      "from": "src/ship/sails.js",
+      "to": "src/vehicles/water/sails.js"
+    },
+    {
+      "from": "src/ship/shipDamage.js",
+      "to": "src/vehicles/core/shipDamage.js"
+    },
+    {
+      "from": "src/ship/shipFire.js",
+      "to": "src/vehicles/water/shipFire.js"
+    },
+    {
+      "from": "src/ship/shipMachine.js",
+      "to": "src/vehicles/water/shipMachine.js"
+    },
+    {
+      "from": "src/ship/shipParts.js",
+      "to": "src/vehicles/water/shipParts.js"
+    },
+    {
+      "from": "src/ship/shipStations.js",
+      "to": "src/vehicles/water/shipStations.js"
+    },
+    {
+      "from": "src/ship/shipyard.js",
+      "to": "src/world/services/shipyard.js"
+    },
+    {
+      "from": "src/ship/tactics.js",
+      "to": "src/ai/commanders/naval.js"
+    },
+    {
+      "from": "src/ship/worldSteps.js",
+      "to": "src/vehicles/water/register.js"
+    },
+    {
+      "from": "src/ship/yardTalk.js",
+      "to": "src/story/yardTalk.js"
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/walk/walk.js",
+      "to": "src/player/walk.js"
+    },
+    {
+      "from": "src/walk/carDrive.js",
+      "to": "src/player/carDrive.js"
+    },
+    {
+      "from": "src/walk/bikeRide.js",
+      "to": "src/player/bikeRide.js"
+    },
+    {
+      "from": "src/walk/boatRow.js",
+      "to": "src/player/boatRow.js"
+    },
+    {
+      "from": "src/walk/heliFlight.js",
+      "to": "src/player/heliFlight.js"
+    },
+    {
+      "from": "src/walk/horseRide.js",
+      "to": "src/player/horseRide.js"
+    },
+    {
+      "from": "src/walk/subHelm.js",
+      "to": "src/player/subHelm.js"
+    },
+    {
+      "from": "src/walk/trainRide.js",
+      "to": "src/player/trainRide.js"
+    },
+    {
+      "from": "src/walk/rideHud.js",
+      "to": "src/player/rideHud.js"
+    },
+    {
+      "from": "src/walk/flight.js",
+      "to": "src/player/flight.js"
+    },
+    {
+      "from": "src/walk/boardClip.js",
+      "to": "src/vehicles/core/boardClip.js"
+    },
+    {
+      "from": "src/walk/rigOperate.js",
+      "to": "src/player/rigOperate.js"
+    },
+    {
+      "from": "src/walk/rockClimb.js",
+      "to": "src/player/climb.js"
+    },
+    {
+      "from": "src/walk/arms.js",
+      "to": "src/player/arms.js"
+    },
+    {
+      "from": "src/walk/scopeView.js",
+      "to": "src/player/view/scopeView.js"
+    },
+    {
+      "from": "src/walk/viewMode.js",
+      "to": "src/player/view/viewMode.js"
+    },
+    {
+      "from": "src/walk/viewModel.js",
+      "to": "src/player/view/viewModel.js"
+    }
+  ]
+}
