@@ -131,6 +131,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **cryptChapel** (`makeCryptChapelFiles.mjs`, from 3b48ab19): 2 files (the fantasy and intro catacombs', which are
     its defaults, and one without benches); its rock a part laid `fill` (only where the catacombs left the world empty),
     its nave, vault and apse carves; 0 voxels differ, its torches and vault (render/cryptVault.js) the same.
+  - **shipSection** (`makeShipSectionFiles.mjs`, from 39ad647f): 3 files (the carrier's lower deck's, which is its
+    defaults, the tests' 12 m section, an unfurnished one); its fuel line's burst (time, power, blast), sprinklers, loose
+    stores and ladder up `free` (its pass; the fuel line's power on its gas pipes); 0 voxels differ in five cases.
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -141,7 +144,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
 - **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
-  parameters, not a file a set, would suit it), clothWorks 25, shipSection 21, port 21, fairground 21, surveillance 20,
+  parameters, not a file a set, would suit it), clothWorks 25, port 21, fairground 21, surveillance 20,
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)

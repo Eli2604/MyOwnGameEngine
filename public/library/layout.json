@@ -51,6 +51,7 @@
   "generated/waterWheel": "Water wheel",
   "generated/tipFrame": "Tipping trough frame",
   "generated/cryptChapel": "Crypt chapel",
+  "generated/shipSection": "Ship section",
   "machines": "Machines",
   "machines/harbour": "Harbour",
   "machines/energy": "Energy",

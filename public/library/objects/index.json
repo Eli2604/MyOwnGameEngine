@@ -6760,6 +6760,33 @@
    ]
   },
   {
+   "id": "generated/shipSection/a3a534a2-h20",
+   "name": "Ship section (decks and corridors) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:10:10.661Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/shipSection/31adc88b-h20",
+   "name": "Ship section (decks and corridors) (furnished false)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:10:28.510Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/shipSection/f7574cc5-h20",
+   "name": "Ship section (decks and corridors) (length 12, beam 6)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:10:14.996Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "machines/harbour/sts-crane",
    "name": "Ship-to-shore gantry crane",
    "rev": 14,
