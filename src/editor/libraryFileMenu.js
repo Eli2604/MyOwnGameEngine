@@ -415,6 +415,9 @@ export class LibraryFileMenu {
       for (const it of g.items) out.push(card(icon, it.label, g.group, 'Its clips, skills, keys and groom on its own figure', { creature: it.value, label: it.label }));
     }
     for (const E of libraryEntries().filter((x) => O.rigTargetForEntry(x)).sort((a, b) => a.name.localeCompare(b.name))) out.push(card('📦', E.name, 'Rigged objects (📦 Objects)', (O.rigListLabel?.(E) ?? `rigged like a ${E.rig?.like ?? 'horse'}`).replace(/^r/, 'R'), { entry: E.id, label: E.name }));
+    // (WP-F: every rig of every rig file, its workbench: rig/rigItems.js)
+    const RI = await import('../rig/rigItems.js');
+    for (const it of RI.rigFileItems().filter((x) => x.item)) out.push(card('🧩', it.label, RI.RIG_ITEM_GROUP, `Its rig file’s workbench: ${it.tuning ? `${it.tuning} tuning values` : 'its sections'}${it.layout ? ', a layout' : ''}`, { item: it.item, label: it.label }));
     return out;
   }
   /**
@@ -485,7 +488,9 @@ export class LibraryFileMenu {
       return ed.setMode('rig', { kind: e.rig.kind });
     }
     const { getEntry } = await import('../models/modelLibrary.js');
-    const target = e.rig.creature ? O.rigTargetForCreature(e.rig.creature) : O.rigTargetForEntry(getEntry(e.rig.entry));
+    const target = e.rig.item
+      ? (await import('../rig/rigItems.js')).rigTargetForRigItem(e.rig.item, { getEntry, forEntry: O.rigTargetForEntry, forCreature: O.rigTargetForCreature })
+      : e.rig.creature ? O.rigTargetForCreature(e.rig.creature) : O.rigTargetForEntry(getEntry(e.rig.entry));
     await ed.setMode('rig', target);
     ed.topBar?.setSelection?.('rig', e.rig.label);
   }

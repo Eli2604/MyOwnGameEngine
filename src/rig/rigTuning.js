@@ -18,7 +18,8 @@
  * captain, torpedo) keeps them in its one rig's tuning as '<group>.<key>' ("gun.gasV", "sail.canvas"); a driver reads
  * its own with { group: 'gun' } (the keys without the group's name). Without a group a table reads the keys that have
  * no group (no dot).
- *   tuningTable(rig)          its entries normalized ({ key: entry }); tuningRows: the editor's rows
+ *   tuningTable(rig)          its entries normalized ({ key: entry }); tuningRows: the editor's rows;
+ *                             tuningSections: those rows under one header per group (the workbench's Tuning)
  *   setTuningValue(table, key, value)   a new table with that value (clamped; an unknown key refused)
  *   checkTuning(table)        what is wrong with a file's section ([] when nothing)
  *
@@ -124,6 +125,23 @@ export function tuningRows(table) {
     const E = normalizeTuningEntry(e);
     return { key, ...E, number: typeof E.value === 'number' };
   });
+}
+/** A group's header: 'gun' → 'Gun', 'fireControl' → 'Fire control', '' → the kind's own. */
+export const tuningGroupLabel = (g) =>
+  g ? String(g).replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : 'Its own';
+/**
+ * The editor's rows under one header per group (WP-F): [{ group, label, rows: [row + { name }] }], the groups in the
+ * table's order (tuningGroups), each row's name its key without the group's ('rudder.turnRate' → 'turnRate' under
+ * Rudder). A table of no groups is one section of group '' (shown without a header).
+ */
+export function tuningSections(table) {
+  const of = (k) => (k.indexOf('.') > 0 ? k.slice(0, k.indexOf('.')) : '');
+  const rows = tuningRows(table);
+  return tuningGroups(table).map((group) => ({
+    group,
+    label: tuningGroupLabel(group),
+    rows: rows.filter((r) => of(r.key) === group).map((r) => ({ ...r, name: group ? r.key.slice(group.length + 1) : r.key })),
+  }));
 }
 /**
  * A new table with key's value set: a number within its range (a text that reads as one, for a number entry), any

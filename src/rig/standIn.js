@@ -4,7 +4,9 @@
  * 📦 Objects library that is no four-legged animal ('rigged': an octopus, its arms in chains; a ship's
  * moving parts on pivots: render/riggedObject.js), its moves by code (objects/rigFit.js RIG_CLIPS). Its clips (editor/
  * animations.js animationGroups: a dog's, its species', the vehicle's) played on it, from a stand
- * (held until one is picked: nothing plays by itself); its skills as its kind has them.
+ * (held until one is picked: nothing plays by itself); its skills as its kind has them. A rig of a rig file with no
+ * figure of its own ('rigItem', WP-F: the volcano, the feast, the smithy …: rig/rigItems.js) stands as its 📦 object drawn
+ * from its file, or as a marker when it has none, so its workbench (tuning, layout, events) has it on the stage.
  *
  *   STAND_IN_KINDS · standsIn(A) · standInKey(A) · clipMotion(A, id) → { anim, speed }
  *   skillRows(A) → [{ label, value, hint? }] (what the Skills section shows beside the editable ones)
@@ -16,11 +18,12 @@ import { SPECIES } from '../models/animal.js';
 import { VEHICLE_TYPES } from '../ai/agents.js';
 import { vehiclePosts, POSTS } from '../ai/crewSkills.js';
 import { rigTargetForCreature } from './objects.js';
+import { rigItemRows } from './rigItems.js';
 import { heelSpot as simHeelSpot } from '../sim/companions.js';
 import { RIG_CLIPS, RIG_KIND_LABELS } from '../objects/rigFit.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
 
-export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle', 'rigged', 'creature'];
+export const STAND_IN_KINDS = ['dog', 'animal', 'vehicle', 'rigged', 'creature', 'rigItem'];
 /** Is this agent stood in for (not the human figure)? */
 export const standsIn = (A) => !!A && STAND_IN_KINDS.includes(A.kind);
 /** A short fingerprint of a groom (sim/groom.js): the stand-in built again when it is groomed. */
@@ -40,6 +43,8 @@ export function standInKey(A) {
   if (A.kind === 'rigged') return `rigged:${A.rigged?.entry ?? A.entry}:${A.rigged?.rev ?? 0}:${A.rigged?.kind ?? ''}`;
   // (a creature of a renderer of its own: rig/creatureStandIns.js)
   if (A.kind === 'creature') return `creature:${A.creature?.type}`;
+  // (a rig of a rig file: rig/rigItems.js)
+  if (A.kind === 'rigItem') return `rigItem:${A.rigItem?.file}#${A.rigItem?.id}`;
   return `vehicle:${A.vehicle?.type}:${A.vehicle?.paint}`;
 }
 
@@ -54,7 +59,7 @@ const VEHICLE_MOVING = new Set(['drive', 'ride', 'taxi', 'cruise', 'row', 'steer
 export function clipMotion(A, id) {
   if (A?.kind === 'dog') return { anim: id, speed: DOG_SPEED[id] ?? 0 };
   // (a rigged object's moves are on the spot: render/riggedObject.js poseRigged)
-  if (A?.kind === 'rigged' || A?.kind === 'creature') return { anim: id, speed: 0 };
+  if (A?.kind === 'rigged' || A?.kind === 'creature' || A?.kind === 'rigItem') return { anim: id, speed: 0 };
   if (A?.kind === 'animal') {
     const g = SPECIES[A.animal?.species]?.gaits ?? {};
     const k = GAIT_ALIAS[id];
@@ -112,6 +117,7 @@ export function skillRows(A) {
     rows.push({ label: 'Its moves', value: Object.keys(R.clips ?? RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
     return rows;
   }
+  if (A?.kind === 'rigItem') return rigItemRows(A.rigItem);
   if (A?.kind === 'creature') {
     const C = CREATURE_STAND_INS[A.creature?.type];
     return [{ label: 'Its moves', value: Object.keys(C?.clips ?? {}).join(', ') || '–', hint: 'Each keyable in 🦴 Keys: a clip saved plays over its move in the world, by its species' }];
@@ -195,6 +201,21 @@ export function animalPoser(F, sp, tall, pose, root = F.root) {
 /** A bird's clips in the air (editor/animations.js ANIMAL_CLIPS.bird) as the simulation's acts (sim/animals.js wingbeat). */
 const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'glide', soar: 'soar', land: 'land' };
 
+/** A rig with no object of its own stood for (WP-F): a stone plinth, a post and a ring, 1.6 m high. */
+function rigItemMarker(THREE) {
+  const g = new THREE.Group();
+  g.name = 'rigItemMarker';
+  const stone = new THREE.MeshStandardMaterial({ color: 0x6d6a64, roughness: 0.9 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc89b4a, roughness: 0.35, metalness: 0.8 });
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.2, 24), stone);
+  plinth.position.y = 0.1;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.2, 12), brass);
+  post.position.y = 0.8;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 10, 32), brass);
+  ring.position.y = 1.4;
+  g.add(plinth, post, ring);
+  return g;
+}
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
@@ -270,6 +291,26 @@ export async function buildStandIn(A) {
     root = C.root;
     tall = C.tall;
     poseFn = (m, t, dt) => C.pose(m.anim, t, dt);
+  } else if (A.kind === 'rigItem') {
+    // (a rig of a rig file, WP-F: its 📦 object as drawn from its file, in its own frame; a marker when it has none or it
+    // will not read: a place or a routine, the volcano's, the feast's)
+    root = new THREE.Group();
+    root.name = `rigItem:${A.rigItem?.item ?? A.rigItem?.id}`;
+    const id = A.rigItem?.object;
+    if (id)
+      try {
+        const OF = await import('../render/objectFiles.js');
+        await OF.wantObjectFile(id);
+        M = OF.objectModel(id);
+      } catch (e) {
+        console.warn('[rig] its object not read', id, e?.message ?? e);
+        M = null;
+      }
+    if (M?.group) root.add(M.group);
+    else root.add(rigItemMarker(THREE));
+    const box = new THREE.Box3().setFromObject(root);
+    tall = Math.max(0.5, box.max.y - box.min.y);
+    poseFn = () => {};
   } else {
     const t = A.vehicle?.type ?? 'car';
     const params = VEHICLE_TYPES[t]?.paint ? { bodyColor: A.vehicle?.paint } : {};
@@ -333,7 +374,7 @@ export async function buildStandIn(A) {
   // (a dog's or an animal's clips by keys, rig/beastClips.js: a saved one plays in place of its built-in move; the editor's own while it is open)
   let BC = F ? await import('./beastClips.js') : null;
   if (BC && !Object.keys(BC.bonesOf(F)).length) BC = null;
-  const first = A.kind === 'creature' ? CREATURE_STAND_INS[A.creature?.type]?.first ?? 'stand' : A.kind === 'vehicle' ? 'idle' : A.kind === 'rigged' ? 'stand' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
+  const first = A.kind === 'rigItem' ? 'stand' : A.kind === 'creature' ? CREATURE_STAND_INS[A.creature?.type]?.first ?? 'stand' : A.kind === 'vehicle' ? 'idle' : A.kind === 'rigged' ? 'stand' : A.kind === 'animal' && SPECIES[A.animal?.species]?.kind === 'snake' ? 'coil' : 'stand';
   const S = {
     root,
     kind: A.kind,

@@ -44,7 +44,7 @@ import {
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
-import { tuningTable, tuningRows, setTuningValue, retune, tuningOf } from './rigTuning.js';
+import { tuningTable, tuningSections, setTuningValue, retune, tuningOf } from './rigTuning.js';
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
 import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS } from './rigLayoutEdit.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
@@ -346,20 +346,40 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       return T;
     },
+    /** The tuning's groups folded (WP-F: one header per group; kept while the page is open). */
+    tuningFolded: new Set(),
     tuningBlock() {
-      const rows = tuningRows(this.tuningTable());
+      const T = this.tuningTable();
+      const secs = tuningSections(T);
       const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbTuning' });
       B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Tuning'), el('span', { class: 'wbSmall' }, this.fileOf() ? `its rig file’s numbers (${this.fileOf().file}${RIG_FILE_EXT})` : 'no rig file'),
         el('button', { title: 'The rig file’s values again', 'data-id': 'wbTuningReset', onclick: () => this.resetTuning() }, '↺ File’s values')));
-      if (!rows.length) B.append(el('p', { class: 'wbSmall' }, 'No tuning in its rig file: a tuning section ({ key: { value, unit, min, max, note } }) puts its numbers here.'));
-      for (const r of rows) {
+      if (!secs.length) B.append(el('p', { class: 'wbSmall' }, 'No tuning in its rig file: a tuning section ({ key: { value, unit, min, max, note } }) puts its numbers here.'));
+      const row = (r) => {
         const input = r.number
           ? el('input', { type: 'number', value: r.value, step: r.step ?? 'any', ...(r.min != null ? { min: r.min } : {}), ...(r.max != null ? { max: r.max } : {}), title: r.note ?? r.key, style: 'width:80px', onchange: (e) => this.setTuning(r.key, e.target.value) })
           : el('input', { type: 'text', value: JSON.stringify(r.value), title: `${r.note ?? r.key} (JSON)`, style: 'width:140px', onchange: (e) => { try { this.setTuning(r.key, JSON.parse(e.target.value)); } catch (er) { this.fail(er.message); } } });
-        B.append(el('div', { class: 'wbRow', 'data-tuning': r.key }, el('span', { style: 'width:90px' }, r.key), input,
+        return el('div', { class: 'wbRow', 'data-tuning': r.key }, el('span', { style: 'width:90px', title: r.key }, r.name ?? r.key), input,
           el('span', { class: 'wbSmall' }, r.unit ?? ''),
           el('span', { class: 'wbSmall' }, r.min != null || r.max != null ? `${r.min ?? '−∞'} … ${r.max ?? '∞'}` : ''),
-          el('span', { class: 'wbSmall' }, r.note ?? '')));
+          el('span', { class: 'wbSmall' }, r.note ?? ''));
+      };
+      // (grouped tuning, 'rudder.turnRate': one header per group, its keys under it without the group's name; a table of
+      // no groups as before, its rows bare)
+      const grouped = secs.some((s) => s.group);
+      for (const S of secs) {
+        if (!grouped) {
+          B.append(...S.rows.map(row));
+          continue;
+        }
+        const open = !this.tuningFolded.has(S.group);
+        const head = el('button', {
+          class: 'wbTuneHead', 'data-tuning-group': S.group, title: `${S.rows.length} values${S.group ? ` (${S.group}.…)` : ''}: fold or unfold`,
+          style: 'text-align:left;font-weight:600;background:#1d2228',
+          onclick: () => (this.tuningFolded.has(S.group) ? this.tuningFolded.delete(S.group) : this.tuningFolded.add(S.group), this.render()),
+        }, `${open ? '▾' : '▸'} ${S.label} · ${S.rows.length}`);
+        B.append(head);
+        if (open) B.append(el('div', { style: 'display:grid;gap:4px;margin-left:10px', 'data-tuning-rows': S.group }, ...S.rows.map(row)));
       }
       return B;
     },

@@ -140,6 +140,8 @@ function animationGroupsOwn(agent = {}) {
     const C = CREATURE_STAND_INS[agent.creature?.type];
     return [{ group: C?.label ?? 'The creature', clips: Object.entries(C?.clips ?? {}).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];
   }
+  // (a rig of a rig file with no figure of its own, WP-F: it stands; its animations are its workbench's, rig/rigItems.js)
+  if (agent.kind === 'rigItem') return [{ group: 'Its rig', clips: [{ id: 'stand', label: 'Stands (its animations: the workbench’s Animations)', allowed: true, why: '' }] }];
   if (agent.kind === 'vehicle') {
     const t = agent.vehicle?.type ?? 'car';
     return [{ group: 'The vehicle', clips: Object.entries(VEHICLE_CLIPS[t] ?? VEHICLE_CLIPS.car).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];
