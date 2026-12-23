@@ -30,6 +30,7 @@ export default primModel('catacombs', {
   label: 'Catacombs',
   // (where its stairs lead does not shape it: its portal's `to` the placement's, none when it leads nowhere)
   free: ['exitTo'],
+  bake: { exitTo: 'up' },
   pass(out, p) {
     out.portals = p.exitTo ? (out.portals ?? []).map((q) => ({ ...q, to: p.exitTo })) : [];
     return out;

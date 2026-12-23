@@ -5,5 +5,10 @@
 export const PRIM_FILES = [
   "generated/carrierBelow/2398ee8e",
   "generated/carrierBelow/dba1ea94",
-  "generated/catacombs/ec54bede"
+  "generated/catacombs/ec54bede",
+  "generated/hallway/26ccb19b",
+  "generated/hallway/7b9bb7e3",
+  "generated/hallway/a025515e",
+  "generated/hallway/c4c46ff9",
+  "generated/hallway/dffa5000"
 ];

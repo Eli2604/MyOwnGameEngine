@@ -51,6 +51,8 @@ export function primModel(model, def) {
     fromFile: true,
     // (the parameters it is not shaped by: one file for all their values; scripts/primFiles.mjs reads them here)
     free: def.free ?? [],
+    // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
+    bake: def.bake ?? {},
     build(p, { h }) {
       const id = primFileId(model, p, def);
       const out = primFileBuild(id, h);

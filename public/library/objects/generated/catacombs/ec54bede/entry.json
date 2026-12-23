@@ -1,6 +1,6 @@
 {
  "id": "generated/catacombs/ec54bede",
- "name": "Catacombs (exitTo island)",
+ "name": "Catacombs (exitTo up)",
  "tags": [
   "generated",
   "catacombs"
@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 407040
+   "size": 407032
   }
  ],
  "main": "object.glb",
@@ -6195,8 +6195,8 @@
  "design": {
   "from": "example"
  },
- "rev": 4,
- "savedAt": "2026-12-23T08:19:07.697Z",
+ "rev": 6,
+ "savedAt": "2026-12-23T08:23:36.861Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -6964,7 +6964,7 @@
         -12.5
        ],
        "r": 1,
-       "to": "island",
+       "to": "up",
        "label": "Stairs: up to the surface",
        "arrive": {
         "p": [

@@ -103,6 +103,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     and the inert-gas system `free` (its `pass` puts them in: the sim's numbers, as the brazier keeps its fire's); 0
     voxels differ, the world's doors, gas pipe and hull the same, in five cases (test/carrier.test.js's rack fire at 1 s
     among them).
+  - **hallway** (`makeHallwayFiles.mjs`, from 96ffe937): 5 files (the camp headquarters' corridor, which is also its
+    defaults, and the tests' four: lengths 6, 7, 8, a plain ceiling); its burst's trigger, time and power, the way out,
+    the extinguisher's agent and the sprinklers `free`; 0 voxels differ in eight cases.
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes

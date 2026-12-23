@@ -36,6 +36,7 @@
   "generated": "Generated from code models",
   "generated/catacombs": "Catacombs",
   "generated/carrierBelow": "Carrier below deck",
+  "generated/hallway": "Building hallway",
   "machines": "Machines",
   "machines/harbour": "Harbour",
   "machines/energy": "Energy",

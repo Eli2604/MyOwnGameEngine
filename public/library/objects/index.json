@@ -719,6 +719,51 @@
    ]
   },
   {
+   "id": "generated/hallway/dffa5000",
+   "name": "Building hallway (gas pipe burst) (length 12, roomDepth 3, e",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:02.026Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/c4c46ff9",
+   "name": "Building hallway (gas pipe burst) (length 6, exitTo out, spr",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:02.546Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/a025515e",
+   "name": "Building hallway (gas pipe burst) (length 7, exitTo out, spr",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:02.240Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/7b9bb7e3",
+   "name": "Building hallway (gas pipe burst) (length 7, pipeIn wall, ce",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:02.366Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/hallway/26ccb19b",
+   "name": "Building hallway (gas pipe burst) (length 8, exitTo out, spr",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:02.709Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/buzzard",
    "name": "Buzzard",
    "rev": 2,
@@ -893,9 +938,9 @@
   },
   {
    "id": "generated/catacombs/ec54bede",
-   "name": "Catacombs (exitTo island)",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:19:07.697Z",
+   "name": "Catacombs (exitTo up)",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:23:36.861Z",
    "files": [
     "object.glb"
    ]

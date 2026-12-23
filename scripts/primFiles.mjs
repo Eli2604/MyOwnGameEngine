@@ -372,7 +372,7 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
   const now = (await import(`../${W.path}`))[W.name];
-  const def = { free: now.free ?? [], ...given };
+  const def = { free: now.free ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)
   const cases = [...P, ...extra, { scene: 'defaults', params: {}, h: def.h ?? P[0]?.h ?? 0.2, owner: 0 }];
@@ -388,7 +388,7 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   if (!process.argv.includes('--check')) {
     for (const [, c] of seen) {
       // (made with its free parameters at their defaults: the model's pass puts a placement's in)
-      const params = Object.fromEntries(Object.entries(c.params).filter(([k]) => !def.free.includes(k)));
+      const params = { ...Object.fromEntries(Object.entries(c.params).filter(([k]) => !def.free.includes(k))), ...def.bake };
       const { id, report } = await bakePrimFile({ model, rev, def, ...c, params });
       console.log(id, `(${c.scene ?? 'defaults'}, h ${c.h}):`, JSON.stringify(report));
     }
