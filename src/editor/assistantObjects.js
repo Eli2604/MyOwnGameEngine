@@ -29,6 +29,7 @@ import { normalizeEntry } from '../models/modelLibrary.js';
 import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, normalizePieceRig, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
 import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName, PART_USE_KEYS, useOfPart } from '../objects/partPhysics.js';
 import { prepareRig, describePrep } from '../objects/rigPrep.js';
+import { editStack, applyModifier, describeModifier, normalizeStack } from '../objects/modifiers.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
 export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'splitObject', 'proposePieceSplit', 'setObjectPieces', 'promotePiece', 'absorbObject', 'setObjectPhysics', 'unwrapUV', 'remesh', 'quadRemesh'];
@@ -141,7 +142,7 @@ export function facesOf(m, sel = {}) {
   return out;
 }
 
-const EDIT_OPS = ['extrude', 'inset', 'bevel', 'bevelEdges', 'loopCut', 'merge', 'delete', 'fill', 'mirror', 'move', 'scale', 'origin', 'knife', 'bridge'];
+const EDIT_OPS = ['extrude', 'inset', 'bevel', 'bevelEdges', 'loopCut', 'merge', 'delete', 'fill', 'mirror', 'move', 'scale', 'origin', 'knife', 'bridge', 'modifier'];
 export { EDIT_OPS };
 
 /** The edits' plans (args, target) → { summary }: target.obj.mesh replaced by the result. */
@@ -229,6 +230,23 @@ export const objectPlans = {
         R = bridgeLoops(m);
         what = 'two open rims bridged';
         break;
+      case 'modifier': {
+        // (its modifier stack, FEAT-143: objects/modifiers.js; the mesh itself kept, unless one is applied)
+        const was = normalizeStack(T.obj.entry?.design?.modifiers);
+        const act = a.action ?? 'add';
+        const idx = a.index ?? (act === 'apply' ? 0 : undefined);
+        if (act === 'apply') {
+          const out = await applyModifier(m, was, idx);
+          (R = out.mesh), (T.obj.modifiers = out.stack);
+          what = `${describeModifier(was[idx])} applied into the mesh (${m.idx.length / 3} → ${R.idx.length / 3} faces)`;
+        } else {
+          T.obj.modifiers = editStack(was, { action: act, index: idx, modifier: a.modifier, ...(Number.isInteger(a.modifier?.to ?? a.to) ? { to: a.modifier?.to ?? a.to } : {}), by: a.by ?? a.modifier?.by, on: a.on ?? a.modifier?.on });
+          R = cloneMesh(m);
+          what = `modifier ${act}: the stack now ${T.obj.modifiers.map(describeModifier).join(' → ') || 'empty'}`;
+        }
+        T.obj.entry = { ...T.obj.entry, design: { ...(T.obj.entry?.design ?? {}), modifiers: T.obj.modifiers } };
+        break;
+      }
       default:
         throw new Error(`No operation "${a.op}" (${EDIT_OPS.join(', ')}).`);
     }
@@ -461,6 +479,7 @@ export async function applyObject(api, T, args) {
   const { P } = target.obj;
   const before = cloneMesh(P.doc().mesh);
   const beforeEntry = JSON.parse(JSON.stringify(P.doc().entry));
+  const beforeStack = normalizeStack(P.doc().entry?.design?.modifiers);
   const entryId = P.doc().entry.id;
   const r = await objectPlans[T.name].call(api, args, target);
   const after = target.obj.mesh;
@@ -472,6 +491,10 @@ export async function applyObject(api, T, args) {
   // (a remesh: the pieces' faces carried over, saved with the mesh)
   if ((T.name === 'remesh' || T.name === 'quadRemesh') && target.obj.entry?.pieces) P.doc().entry = { ...P.doc().entry, pieces: target.obj.entry.pieces };
   await put(after);
+  // (a modifier stack changed: kept in the open object's entry, shown and saved; undone with the mesh)
+  const stackNow = target.obj.modifiers ?? null;
+  const putStack = (S) => stackNow && P.modifiers?.set(S);
+  putStack(stackNow);
   const entryOnly = T.name === 'setObjectPhysics' || T.name === 'proposePieceSplit' || T.name === 'setObjectPieces';
   if (T.name === 'splitObject') {
     const regions = args.all ? after.regions.map((_, k) => k) : (args.regions ?? []);
@@ -499,12 +522,14 @@ export async function applyObject(api, T, args) {
   }
   const entry = { label: r.summary, undo: () => {
     put(before);
+    putStack(beforeStack);
     if (entryOnly) {
       P.store.save(normalizeEntry(beforeEntry));
       P.doc().entry = normalizeEntry(beforeEntry);
     }
   }, redo: () => {
     put(after);
+    putStack(stackNow);
     if (entryOnly) {
       P.store.save(normalizeEntry(afterEntry));
       P.doc().entry = normalizeEntry(afterEntry);
@@ -541,6 +566,8 @@ export const objectMethods = {
         tags: D.entry.tags ?? [],
         pieces: piecesOf(D.entry, D.mesh).map((p, k) => ({ index: k, id: p.id, name: p.name, regions: p.regions, faces: p.faces ? p.faces.length : null, triangles: pieceFaces(D.mesh, p).size, material: p.material ?? null, phys: p.phys ?? null, tags: p.tags ?? [], rig: p.rig ?? null, use: useOfPart(p) })),
         hitZones: D.entry.hitZones ?? [],
+        // (its modifier stack, FEAT-143: the mesh above is the one under it)
+        modifiers: normalizeStack(D.entry.design?.modifiers).map((m, k) => ({ index: k, ...m, says: describeModifier(m) })),
       },
       section: P.active?.(),
       view: st.tools?.state?.view ?? null,

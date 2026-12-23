@@ -73,12 +73,14 @@ import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObj
 import { keepRigFile, rigFileText, RIG_FILE_EXT, rigsOfObject } from '../rig/rigFiles.js';
 import { normalizeMotion, MOTION_MODELS, motionFields, autoMotion, motionFromRig, mappedInRig } from './motionMap.js';
 import { loadGroups, saveGroups, putGroup } from '../ai/groups.js';
+import { modifierStack } from './modifierPanel.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
   ['shape', 'Model', 'Mesh geometry: subdivision, sharp edges and size. Creating and combining objects are tools in the outliner/canvas context menu'],
   ['edit', 'Edit', 'Its vertices, edges and faces: pick, move, turn, scale; extrude, inset, bevel, loop cut, merge, delete, fill holes, mirror; its origin'],
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
+  ['modifiers', 'Modifiers', 'Its modifier stack: mirror, array, bevel, boolean, subdivide, solidify, decimate, remesh, displace, smooth, weld, kept as a list (each on or off, edited, applied), not done to its mesh (FEAT-143)'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
   ['groom', 'Hair', 'A hair piece turned into a groom: comb, grow, cut, clamp, curl, paint; its regions; saved with the object (FEAT-212)'],
   ['head', 'Head', 'A head piece that speaks and shows its face: morph targets, a simple jaw, lids and eyes rig, a stored lip-sync track or a recorded speech line (FEAT-213)'],
@@ -97,6 +99,7 @@ export const MODEL_STEPS = [
   ['shape', 'Model', 'Shape size, subdivision and sharp edges'],
   ['edit', 'Edit', 'Its vertices, edges and faces'],
   ['sculpt', 'Sculpt', 'The brushes on it'],
+  ['modifiers', 'Modifiers', 'Its modifier stack'],
 ];
 const STEP_KEYS = MODEL_STEPS.map((s) => s[0]);
 export const OBJECT_TABS = [['model', 'Model', 'Start it (from nothing, a 3D file, an object of the library), combine shapes, edit its faces, sculpt it', STEP_KEYS], ...OBJECT_SECTIONS.filter((s) => !STEP_KEYS.includes(s[0])).map(([k, l, t]) => [k, l, t, [k]])];
@@ -236,6 +239,23 @@ export function mountObjectsPanel(root, o = {}) {
     if (st) st.textContent = t;
     else drawList();
   };
+  // (its modifier stack, FEAT-143: objects/modifierPanel.js; the stage shows its result where no tool picks the mesh's faces)
+  const mods = modifierStack({
+    doc: () => D,
+    store,
+    say: (t) => say(t),
+    active: () => active,
+    changed: () => (invalidateLod(), touch()),
+    redraw: (what) => o.onMesh?.(D, what),
+    drawProps: () => drawProps(),
+    applyBase: (m, label) => {
+      setMesh({ ...m, texture: m.texture ?? D.mesh?.texture ?? null }, { what: 'modifiers' });
+      invalidateLod();
+      say(label);
+      touch();
+      draw();
+    },
+  });
 
   /* ---------------- the document ---------------- */
   /** An object of the library opened: its mesh read to sculpt (a designed one's own; an imported file's, turned). */
@@ -255,12 +275,13 @@ export function mountObjectsPanel(root, o = {}) {
     o.onLook?.(E, null);
     remeshT.preview = null;
     remeshT.of = null;
+    mods.reset();
     lodPreview = 0;
     o.onLod?.(0);
     draw();
     if (E) {
       let err = null;
-      const L = await loadDesign(store, id).catch((e) => (console.warn('objects', e), (err = e), null));
+      const L = await loadDesign(store, id, { base: true }).catch((e) => (console.warn('objects', e), (err = e), null));
       if (D.entry !== E) return D;
       D.loading = false;
       if (L) setMesh(L.mesh, { undoable: false });
@@ -358,7 +379,8 @@ export function mountObjectsPanel(root, o = {}) {
     // (a level edited (FEAT-199): its own file, hand-made and locked; else the full mesh)
     const job = doc.level
       ? saveLevelMesh(store, doc.entry.id, doc.level, doc.mesh, { entry: doc.entry })
-      : saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null });
+      : // (a modifier stack's result is the object; its mesh the base beside it: FEAT-143)
+        mods.result(doc).then((out) => saveDesign(store, out ?? doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null, base: design.modifiers?.length ? doc.mesh : null }));
     saving = job
       .then((E) => {
         if (doc === D) D.entry = E;
@@ -2836,6 +2858,7 @@ export function mountObjectsPanel(root, o = {}) {
   }
 
   function section(k) {
+    const shown = mods.view()?.mesh ?? null;
     active = OBJECT_SECTIONS.some((s) => s[0] === k) ? k : 'shape';
     if (active !== 'groom') groomApi?.showRing?.(null);
     const MAT_BRUSHES = ['paint', 'layer', 'layerErase', 'decal'];
@@ -2845,6 +2868,8 @@ export function mountObjectsPanel(root, o = {}) {
     // (a remesh preview is the Shape step's: gone when another is shown)
     if (active !== 'shape' && remeshT.preview) (remeshT.preview = null), o.onMesh?.(D, 'preview');
     draw();
+    // (the stack's result shown, or the mesh under it: the stage drawn again when that changed)
+    if ((mods.view()?.mesh ?? null) !== shown || mods.active()) o.onMesh?.(D, 'modifiers');
     o.onSection?.(active);
   }
   /** The right dock's panel only (a part or a zone picked: no need to build the outliner again). */
@@ -2855,7 +2880,7 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
-    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
+    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }
   function draw() {
@@ -2872,6 +2897,9 @@ export function mountObjectsPanel(root, o = {}) {
     boolean: boolT,
     remesh: remeshT,
     remeshPreview: () => remeshT.preview,
+    modifiers: mods,
+    /** What the stage shows in the object's place for its modifier stack ({ mesh, ghost }), or null: the mesh itself. */
+    modifierView: () => mods.view(),
     previewRemesh,
     applyRemesh,
     cancelRemesh,

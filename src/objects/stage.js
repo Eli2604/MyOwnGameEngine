@@ -527,12 +527,14 @@ export function mountObjects(root, opts = {}) {
     const useLod = (panel?.previewLevel?.() ?? 0) > 0 && lodMesh;
     // (a remesh's preview in the object's place, its quad wire over it: objects/remesh.js, PLAN3 GQ)
     const pv = panel?.remeshPreview?.() ?? null;
-    const m = pv ? pv.mesh : useLod ? lodMesh : full;
-    showRemeshWire(pv);
+    // (its modifier stack's result where no tool picks its faces, the focused boolean's tool as a wire: FEAT-143)
+    const mv = !pv && !useLod ? (panel?.modifierView?.() ?? null) : null;
+    const m = pv ? pv.mesh : useLod ? lodMesh : mv?.mesh ?? full;
+    showRemeshWire(pv ?? mv?.ghost ?? null);
     const G = view?.geometry;
     const src = G?.userData.src;
     const explodeK = panel?.explodeValue?.() ?? 0;
-    if (!pv && !useLod && what === 'dab' && !(explodeK > 0) && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
+    if (!pv && !useLod && !mv && what === 'dab' && !(explodeK > 0) && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
       // (its sharp edges split for drawing: each drawn vertex from its own in the mesh; the faces
       // round each drawn vertex are its smoothing group, so the normals stay creased as it moves)
       const A = G.getAttribute('position');
@@ -546,11 +548,12 @@ export function mountObjects(root, opts = {}) {
     }
     await loadTexture(m);
     await loadRegionMaps(m);
-    if (D.mesh !== full || m !== (pv ? pv.mesh : useLod ? lodMesh : full)) return;
+    const now = () => (pv ? pv.mesh : useLod ? lodMesh : (panel?.modifierView?.()?.mesh ?? full));
+    if (D.mesh !== full || m !== now()) return;
     const rm = await regionMats(m);
-    if (D.mesh !== full || m !== (pv ? pv.mesh : useLod ? lodMesh : full)) return;
+    if (D.mesh !== full || m !== now()) return;
     // (exploded: each piece moved out from the middle; the mesh itself unchanged)
-    const dm = explodeK > 0 && !useLod ? explodedMesh(m, piecesOf(D.entry ?? panel.doc?.().entry, m), explodeK) : m;
+    const dm = explodeK > 0 && !useLod && !mv ? explodedMesh(m, piecesOf(D.entry ?? panel.doc?.().entry, m), explodeK) : m;
     const g = toGeometry(dm, { crease: panel.crease() });
     g.userData.of = m.pos;
     g.computeBoundingBox();
@@ -568,7 +571,7 @@ export function mountObjects(root, opts = {}) {
     tools.mesh(what);
     syncHitZones(D.entry);
     // (stood on the floor: once per object and each new start, not while sculpting)
-    if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo') {
+    if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo' && what !== 'modifiers') {
       const B = meshBounds(full);
       holder.position.set(0, -B.min[1], 0);
       fit(D, B);

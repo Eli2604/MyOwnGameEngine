@@ -536,10 +536,18 @@ Note: integrating needs Blender installed by the user (the agents still install 
     into it.
 
 **Editing depth (the game engine, the next level)**
-- **FEAT-143** · open · P1 · L — **A modifier stack (non-destructive)**: an object's operations kept as a reorderable
+- **FEAT-143** · done · P1 · L — **A modifier stack (non-destructive)**: an object's operations kept as a reorderable
   stack (mirror, array, bevel, boolean with a live tool object, subdivision, solidify, decimate, remesh, displace by a
   map, smooth, weld) applied on the fly, each toggled, edited or applied; saved in the object file; the assistant's
-  editMesh able to add modifiers.
+  editMesh able to add modifiers. (2026-12-23: objects/modifiers.js (the eleven kinds, the stack evaluated with a
+  cache per step, applied, edited by actions) and objects/modifierPanel.js (Model › Modifiers: add, reorder, toggle,
+  edit, apply, apply all); the stack kept in entry.design.modifiers, the result saved as object.glb (what the world, the
+  collision and the LOD levels read) and the mesh under it as base.glb (library.js saveDesign base, loadDesign
+  { base }); saved without a base the stack is baked in; the stage shows the result except in Edit, Sculpt, Materials,
+  UV, Hair and Head; a boolean's tool object read again when its revision changes; editMesh op "modifier" (add, set,
+  remove, move, toggle, apply, clear) and getObject lists the stack. Left: displace by a picked image (only the
+  object's own texture now), a boolean tool moved by the gizmo, the result evaluated in a worker as a whole, the
+  boolean on big meshes (csg.js recursion: subdivide after it), undo of the stack in the Objects' own undo.)
 - **FEAT-144** · done ([GQ](PLAN3.md#phase-gq--retopology-and-remeshing-retopo)) · P1 · L — **Retopology and remeshing**: voxel remesh and an automatic quad remesh of a sculpted or
   imported mesh (a field-aligned method written ourselves or a small permissive one vendored), with the detail baked
   back as a normal map; decimate with UVs kept; LOD levels generated for the quality tiers. (2026-12-16: all four, in

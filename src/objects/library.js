@@ -33,6 +33,8 @@ import { objectFolder, folderLabel } from './libraryIds.js';
 /** The picker's headings, by source (an entry's own category first). */
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
 export const DESIGN_FILE = 'object.glb';
+/** An object with a modifier stack (FEAT-143, objects/modifiers.js): its mesh before the stack, to edit; DESIGN_FILE holds the result. */
+export const BASE_FILE = 'base.glb';
 
 // (an imported file sculpted is kept as a designed one (its .glb this module writes) but still listed
 // and labelled where it came from: design.imported, its file's name); an object of the project's library in its
@@ -96,9 +98,14 @@ const cellFor = (size) => Math.min(0.25, Math.max(0.01, Math.round((Math.max(...
  * updated: its name, tags, collision, weight kept) with its shape from the mesh, its parts its regions.
  * thumb(root, entry): its picture (a browser). → the entry saved.
  */
-export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null, maps = null, tags = null } = {}) {
+export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null, maps = null, tags = null, base = null } = {}) {
   // (an imported file saved as a design (sculpted, painted): where it came from kept, design.imported)
   if (entry?.source === 'imported') design = { ...(design ?? entry.design ?? {}), imported: entry.design?.imported ?? entry.main ?? entry.name };
+  // (a modifier stack kept only with its base: saved without one, the mesh given is the result, the stack baked in)
+  if (!base && (design ?? entry?.design)?.modifiers) {
+    const { modifiers: _m, ...rest } = design ?? entry.design;
+    design = rest;
+  }
   const crease = creaseOf({ design: design ?? entry?.design });
   const { root, mesh } = designRoot(mesh0, { crease });
   // (its regions' material layers baked into their maps, PLAN3 GE: maps(mesh) the page's (objects/layerTextures.js: the
@@ -117,6 +124,8 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
     const a = animOf(r, k);
     if (a) files.push({ name: a.file, mime: a.mime, data: r.anim.data });
   });
+  // (a modifier stack's base (FEAT-143): its mesh before the stack, edited again; after the .glb, so that is what the world reads)
+  if (base && (design ?? entry?.design)?.modifiers?.length) files.push({ name: BASE_FILE, data: writeGlb(compactRegions(base), { name: `${entry?.name ?? name} (base)`, crease }) });
   // (its simplified mesh levels kept: objects/lod.js)
   if (entry?.lod?.levels?.length) {
     const have = await store.files(entry.id);
@@ -319,11 +328,14 @@ export async function loadLodMesh(store, entry, level, { placed = false } = {}) 
  * says, its photo, its regions' own maps), an imported one's mesh turned as its entry says (its parts
  * as regions, their textures and uv kept). null: its files are not in this browser.
  */
-export async function loadDesign(store, id) {
+export async function loadDesign(store, id, { base = false } = {}) {
   const E = await store.get(id);
   if (!E) return null;
-  const files = await store.files(id);
+  let files = await store.files(id);
   if (!files.length) return null;
+  // (its modifier stack's base, FEAT-143: the mesh to edit, the stack shown on it; its regions matched by name)
+  const baseFile = base && E.design?.modifiers?.length && isDesigned(E) ? files.find((f) => f.name === BASE_FILE) : null;
+  if (baseFile) files = [baseFile, ...files.filter((f) => !/\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name))];
   const root = await parseModel(files);
   if (root.userData.pointCloud) return null;
   let m;
@@ -331,11 +343,11 @@ export async function loadDesign(store, id) {
     m = fromObject3D(root);
     // (its sharp edges' twins, split for drawing, one vertex again: the sculpt's mesh)
     m = weldExact(m);
-    const glb = files.find((f) => f.name === E.main);
+    const glb = baseFile ?? files.find((f) => f.name === E.main);
     const named = glb ? glbRegionMaterials(glb.data) : [];
     m.regions = m.regions.map((r, k) => {
-      const part = E.parts[k];
       const n = named[k];
+      const part = baseFile ? E.parts.find((p) => String(p.name).replace(/^object \/ /, '') === n?.name) : E.parts[k];
       const layers = part?.layers ?? n?.layers ?? null;
       // (its animated texture: the meta from its part or the .glb, the bytes from the file kept beside it)
       const am = part?.anim ?? n?.anim ?? null;
