@@ -31,8 +31,11 @@ test('her drawing does what it did: the holes on her side facing out, a sail tor
   assert.deepEqual(N.mastLost.stumps, G.mastLost.stumps);
   assert.ok(N.mastLost.trisDrop > 0, 'the mast gone from the drawing');
   assert.deepEqual(N.box, G.box);
+  // (one call more than the old code at each level: the great cabin's windows in a glass of their own, lit by their
+  // piece light schedule at night (ships/parts/frigate-cabin-light, shipCabinGlass, 2026-12-19); the rest no dearer)
+  const CABIN_GLASS = 1;
   N.levels.forEach((L, k) => {
-    assert.ok(L.calls <= G.levels[k].calls, `level ${k}: ${L.calls} draw calls (${G.levels[k].calls})`);
+    assert.ok(L.calls <= G.levels[k].calls + CABIN_GLASS, `level ${k}: ${L.calls} draw calls (${G.levels[k].calls} + ${CABIN_GLASS})`);
     assert.ok(L.tris <= G.levels[k].tris * 1.1, `level ${k}: ${L.tris} triangles (${G.levels[k].tris})`);
   });
 });
