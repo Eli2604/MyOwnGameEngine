@@ -1,0 +1,110 @@
+# Tests for tonight (the stronger PC, 2026-12-23)
+
+The checks this round left for a faster machine: the full suite, the Python tests and the browser checks that were
+seen in node only. Part of [FEAT-231](PLAN.md#feat-231) (the round's browser checks); when a check passes, strike it
+from FEAT-231 (scripts/planSync.data.mjs EXTRA) and rebuild the plan (`node scripts/planSync.mjs`). A failure goes into
+[PLAN.md](PLAN.md) as an item, or into [FEAT-219](PLAN.md#feat-219) if it also fails on main.
+
+Start the page server first: `npm run serve` (node scripts/serve.mjs, port 5173). Every URL below is on
+`http://localhost:5173/`. The agents' own browser notes are in their reports; ask the coordinator for one if a check
+below is unclear.
+
+## 1. The full suite
+
+- `npm test` (that is `node --test "test/**/*.test.js"`), on main after the round's merges. Then
+  `node scripts/codeObjects.mjs --check`, `node scripts/scenes.mjs check`, `node scripts/libraryLayout.mjs --check`
+  and `node scripts/checkDocLinks.mjs`.
+- **Flaky, rerun alone** before calling them failures (`npm run test:file -- test/<name>.test.js`): `lines`,
+  `krakenPrey`, `seaLife` (the swarms' scatter), `scenes`, `vehiclePerf`.
+- **Known failures on main** (not the round's): see [FEAT-219](PLAN.md#feat-219): `heliTreeFall` (the rocket test),
+  the route-network tests (`routeNet` 70–84) and the assistant tool-group tests, `objectParts` over its tool budget,
+  `assistantScripts:64`, `frigateDrawingGolden`, the helicopter crash story, `renderCore` (no `src/intro`).
+- The **maker checks** of the models now read from their files (WP-E): each `node scripts/make<Model>Files.mjs --check`
+  (catacombs, carrierBelow, hallway, spaceship, seaColossus, militaryBase, waterWorks, cryptChapel, shipSection,
+  fairground, guardedOffice, castle, riverCamp, dustyAltar, frigate, catapult, castleCourt), `makeCampFiles.mjs
+  --check` and `makeRenderFiles.mjs --check`: 0 voxels differ (the castle's scenes up to 3 % of two roofs' boards).
+
+## 2. The Python tests
+
+The Ollama orchestrator (no Python on the laptop), in `ollama-manage-mcp/`:
+`.venv\Scripts\python.exe -m unittest discover -s tests -v`.
+
+## 3. Per package: its tests and its browser checks
+
+Run each package's tests one file at a time (`npm run test:file -- <file>`), then its browser checks.
+
+### Faces close up (FEAT-233 T1, T3, T4+T5)
+
+Tests: `test/teethSet.test.js`, `test/faceTongue.test.js`, `test/closeEye.test.js`, `test/faceAnim.test.js`,
+`test/faceSculpt.test.js`. See [hair and faces](../engine/people/hair-and-faces.md).
+
+- `faces.html?quality=ultra&yaw=0&dist=0.35&cy=0.03`: the close eye: lash cards, the tear line, the caruncle, the
+  eyeball's soft shade under the lids.
+- The same at `quality=medium`: no lash cards, no tear line (the tier's people numbers, as the game's view sets them).
+- Add `&eyes=2` to both: the eye's second detail level.
+- `faces.html?quality=ultra&yaw=0&jaw=0.8&teeth=pirate&tongue=0,0.6&dist=0.45&cy=-0.02`: the mouth open, the pirate's
+  teeth set (fillings, a gap), the tongue out and up.
+- `faces.html?expr=surprise`, then in the console `faceLab.pose({ ... })` with the lids and the squint: a held pose
+  lets the lips' press and rolls go; the lids follow the pose.
+- On `quality=high`, from `dist=0.35` out to `dist=3`: the lashes must not shimmer as they get small.
+
+### Models from their files (WP-E) and the render files (WP-L)
+
+Tests: `test/primFiles.test.js`, `test/campFiles.test.js`, `test/renderFiles.test.js`, `test/fileModels.test.js`.
+See [models from their files](../engine/world/models.md#models-from-their-files-primmodel) and
+[shapes from library files](../engine/rendering/renderer-core.md#shapes-from-library-files).
+
+Each scene below should look as before and report ready (`fire.sceneReady()` in the console):
+
+- `?scenario=fantasy` (the castle, the court, the crypt chapel, the colossus, causeway and waystone)
+- `?scenario=catacombAltar` (the dusty altar, the catacombs)
+- `?scenario=waterWorks` (the spout, hose jet, sluice, wheel and tip frame; the water still pours and turns)
+- `?scenario=fairground` (its soft bodies)
+- `?scenario=surveilPost` (the guarded office)
+- `?scenario=carrier` (the lower decks, the ship section, the spaceship)
+- `?scenario=intro` (the film)
+- `?scenario=dragonSiege` (the castle, the catapult beside its brazier)
+- `?scenario=droneCamp` and `camp.html`: the camp's desk, pads, mast foot, jammers, panel, lamp poles and sandbags as
+  files. **The tent-size check** (the user: "to be verified later"; FEAT-200): the command tent 6 × 5 m, the crew
+  tent 5 × 3.6 m, walls 1.9 m, and the crew tents' new places inside the bastion ring, clear of the power panel and
+  floodlights.
+- The guard, the bus stops, the heli missile, the catapult bolt, the loose gas cylinder and dummy, the railway sleepers
+  (`?scenario=railway`) drawn from their files.
+
+### Scenes ready with their files (WP-M, FEAT-223)
+
+Tests: `test/seaLife.test.js`, `test/partFigures.test.js`. See [the loading screen](../engine/editor/play.md#the-loading-screen).
+
+- `?scenario=fantasy`: `fire.sceneReady()` reaches `files: true` with its insects and monkeys; while waiting,
+  `filesWaiting` names the terms and `filesPending` what they wait on. (The reef and the harbour were checked.)
+
+### No code lists, kit presets, the terminal (WP-O)
+
+Tests: `test/kitObjects.test.js`, `test/agentKit.test.js`, `test/objectsPanel.test.js`, `test/libraryLayout.test.js`,
+`test/portTerminal.test.js`, `test/terminalLifts.test.js`. See [clothes and kit](../engine/people/clothes-and-kit.md)
+and [Port City](../engine/world/port-city.md).
+
+- `?scenario=armoury`: the 16 kit presets in the portrait's *Kitted as*, each worn right.
+- The 📦 Objects list: every entry with its notes (read from its `entry.json`).
+- `?scenario=portCity&deploy=harbour`: the container terminal: the cranes lift, the carriers run, a vessel berths.
+
+### A group's home as a place in the world (WP-P, FEAT-232)
+
+Tests: `test/placeAreas.test.js`, `test/groupsStage.test.js`, `test/worldEditor.test.js`. See
+[groups](../engine/editor/groups.md#a-place-in-the-world-home-and-patrol-areas).
+
+- Edit world, a squad's or guard post's Patrol folder: the **Home** picker lists the scene's areas; **◩ New place**
+  draws one; the linked place shows as a green outline; undo takes it back.
+- Terrain mode › ◩ Areas › **+ Place**: an area that changes nothing of the ground.
+- The Groups editor's **Home** section: "round it" or a place in the world; ▶ Preview takes a world home.
+
+### The game logic node graph (FEAT-152)
+
+Test: `test/nodeGraph.test.js`, `test/logic.test.js`. See [game logic](../engine/editor/game-logic.md): the Game logic
+pane's rule graph (drag, wire, the palette); an endless loop shown stopped while the game goes on.
+
+### The rest of FEAT-231
+
+The reef's draw calls and GPU ms with its fish, above and below, and the swarms scattering (`?scenario=reef`); the wet
+traces' third pass; the creature stand-in's name in the Rig's side panel (`rig.html`); the worn garments and gear of
+WP-D against screenshots of before; the Rig's flyer camera.

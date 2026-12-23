@@ -11,6 +11,7 @@ documentation is [docs/README.md](../README.md).
 | Page | What it holds |
 |---|---|
 | [The plan](PLAN.md) | What is left, by focus area and priority; how a round runs; parked items; decisions. |
+| [Tests for tonight](test-tonight.md) | The round's full suite, Python tests and browser checks (exact URLs) left for the stronger PC; part of FEAT-231. |
 | [The done items](history/done-items.md) | Every item done (or the done part of one), with the engine page that describes it now and its history. |
 | [The plans' history](history/README.md) | The old plans as they were written, and Plan 3's phases M–HO with a one-line result each. |
 | [PLAN3](PLAN3.md) | The map of Plan 3's phases into [history/](history/README.md) (kept: many links cite its phase anchors). |
