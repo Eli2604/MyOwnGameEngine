@@ -143,7 +143,7 @@ strike tracks keyed over time, a ram, a joint motor with its maximum torque) are
 [physics-and-sound.md](../physics/rig-forces.md#forces-from-a-rigs-animation)).
 
 The workbench's **Hit it › Forces** plays a clip against a test object (crate, container, man, brick wall, steel
-plate: rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per force at its contact (rig/rigBench.js
+plate, a sail, a cotton sheet, a balloon: rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per force at its contact (rig/rigBench.js
 `drawForces`: its length the log of the force, its colour the pressure, a label with the force in N and the pressure),
 the object pushed, held or lifted by its mass and friction, a wall that holds or breaks in, a motor stalled by a heavy
 load, read out with the peak force and pressure. Contacts (bone, shape, size, area, mass) and the clip's tracks
@@ -241,6 +241,10 @@ degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when n
   reads as parts (`readParts`): `id` is the stored piece's object, `part` the building's part it goes into (`into`).
 - **bounds** (optional): `{ min, max }`, its extent, which the sides' words read (else the union of its boxes, spaces,
   points and parts).
+- **A driver's own sections** sit beside them, carried as they are (checkLayout reads only the ones above): the
+  submarine's `dims` and `decks` (vehicles/sub/layout.js), the frigate's `hull`, `masts`, `spars`, `guns` and
+  `fittings` (vehicles/ship/frigateLayout.js) (FEAT-205 (e)(3): their layouts are their files'; the code keeps only the
+  rules that work the rest out).
 - `checkLayout(rig)` says what is wrong (no type, no frame, a table's rows).
 
 ### Editing it by hand: the workbench's Layout section

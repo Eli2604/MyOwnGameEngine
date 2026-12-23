@@ -1,7 +1,8 @@
 {
  "format": "fireSim.data",
  "kind": "portCoast",
- "about": "The coast of the Port city world as data (PLAN3 HE, FEAT-205 (e)(5)): the sea's level and the land's, its places' frames, the harbour's quay, yard and spur, the highway's cross-section and interchange, the way up to the city, the ground's kinds and what they are made of. Read by src/models/portCoast.js (its surface functions stay code).",
+ "about": "The coast of the Port city world as data (PLAN3 HE, FEAT-205 (e)(5)): the sea's level and the land's, its places' frames (its scene's zones' own, the one source: written here by node scripts/scenes.mjs export, compared by check; FEAT-205), the harbour's quay, yard and spur, the highway's cross-section and interchange, the way up to the city, the ground's kinds and what they are made of. Read by src/models/portCoast.js (its surface functions stay code).",
+ "placesFrom": "portCity.scene.json",
  "seaY": 6,
  "land": 4,
  "places": {
@@ -17,7 +18,7 @@
   },
   "city": {
    "origin": [640, 9, -110],
-   "size": [300, 32, 300],
+   "size": [300, 29, 300],
    "h": 1
   },
   "railway": {

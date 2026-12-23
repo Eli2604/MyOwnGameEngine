@@ -23,7 +23,9 @@ import { objectModel, wantObjectFile } from '../render/objectFiles.js';
  * the garment fit (operator/garmentWear.js) over his armour in his kit's colour, their loose cloth live close up; the
  * military helmet is his own (operator/rig.js: its file's, operator/wornGear.js).
  * The tools and the wands are their 📦 kit objects' files (FEAT-200, PLAN3 HN: kit/tools/<id>, kit/weapons/wand and
- * staff; render/objectFiles.js draws them with the same shared materials), no longer built here.
+ * staff; render/objectFiles.js draws them with the same shared materials), no longer built here; so are the balaclava,
+ * the carnival and ritual masks, the riding boots, climbing shoes and sandals (fitted pieces, wearObject), the scabbard,
+ * the crutch, a spear's banner and the crossbow's string (WP-F198), and his looks' jewellery (wearJewellery).
  *
  *   wearKitGear(fig, kit)   his kit's gear on him (once per design: kept while it is the same), off again for none
  *   kitPose(fig)            each frame after his clip (OperatorFigure.update): a blade sheathed or drawn, the shield's
@@ -343,7 +345,12 @@ export function weaponModel(kind, G = null) {
   out.userData.kind = kind;
   return out;
 }
-/** The weapon from its file (M), with what is drawn here: the crossbow's string, a banner spear's banner. */
+/** The kit objects drawn with a weapon or on him that are not his kit's choices (WP-F198, FEAT-198: once built here). */
+export const GEAR_OBJECTS = { scabbard: 'kit/weapons/scabbard', crutch: 'kit/tools/crutch', banner: 'kit/weapons/banner' };
+/**
+ * The weapon from its file (M; the crossbow's string is a piece of its file), a banner spear's banner its own 📦 object
+ * (kit/weapons/banner, in the grip's frame: its cloth in the gear's colour).
+ */
 function weaponOf(M, kind, G) {
   const g = new THREE.Group();
   g.userData.kind = kind;
@@ -354,55 +361,40 @@ function weaponOf(M, kind, G) {
     m.receiveShadow = false;
     g.add(m);
   }
-  const ash = mat('wood', { color: '#8a6a44', rough: 0.8 });
-  const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(x, y, z);
-    o.rotation.set(rx, ry, rz);
-    o.castShadow = true;
-    g.add(o);
-    return o;
-  };
   if (kind === 'bannerSpear') {
-    // the banner: a swallow-tailed cloth below the head, its colour the gear's (its stiffness a little wave)
+    // the banner: a swallow-tailed cloth below the head, its colour the gear's (stiff, a little wave in it)
     const col = G?.banner ?? '#b3161b';
-    const geo = new THREE.PlaneGeometry(0.55, 0.36, 8, 2);
-    const P = geo.attributes.position;
-    for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i) + 0.275, y = P.getY(i);
-      P.setZ(i, 0.04 * Math.sin(x * 9) * (x / 0.55));
-      if (x > 0.5) P.setX(i, P.getX(i) - (Math.abs(y) < 0.05 ? 0.12 : 0));
-    }
-    geo.computeVertexNormals();
-    const flag = add(geo, mat('fabric', { color: col, side: THREE.DoubleSide }), 0.29, 1.3, 0);
-    flag.userData.banner = true;
-    add(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 4), ash, 0.29, 1.48, 0, 0, 0, Math.PI / 2);
-  } else if (kind === 'crossbow') {
-    // (the string drawn back to the nut: a line)
-    const str = new THREE.BufferGeometry().setFromPoints([V(-0.29, 0.52, 0), V(0, 0.2, 0.03), V(0.29, 0.52, 0)]);
-    g.add(new THREE.Line(str, new THREE.LineBasicMaterial({ color: 0xe8e2d0 })));
+    g.add(kitFileModel(GEAR_OBJECTS.banner, (b) => {
+      const cloth = b.getObjectByName('Banner');
+      cloth?.traverse((m) => {
+        if (m.isMesh) m.material = mat('fabric', { color: col, side: THREE.DoubleSide });
+      });
+      if (cloth) cloth.userData.banner = true;
+    }));
   }
   return mergeByMaterial(g);
 }
 
-/** A scabbard (a leather sheath with its chape and locket) for a blade of this length, the blade's way up +y (empty). */
+/** The scabbard's file is made for a blade this long (kit/weapons/scabbard: a longsword's). */
+const SCABBARD_L = 0.9;
+/**
+ * A scabbard (its 📦 object, kit/weapons/scabbard: a leather sheath with its chape and locket) for a blade of this
+ * length, the blade's way up +y: its sheath stretched to the blade (about its mouth's end), its chape moved to the end;
+ * a katana's and a wakizashi's black lacquer. null: no blade with a scabbard.
+ */
 function scabbardModel(kind) {
   const L = { dagger: 0.26, shortsword: 0.64, twoHander: 1.1, sabre: 0.84, rapier: 1.0, wakizashi: 0.52, longsword: 0.9, katana: 0.76, gladius: 0.52, machete: 0.47 }[kind];
   if (!L) return null;
-  const g = new THREE.Group();
-  const lea = mat('leather', { color: kind === 'katana' || kind === 'wakizashi' ? '#16101a' : '#3a2416', rough: 0.55 });
-  const tip = mat('brass', { color: '#9a7a3a' });
-  const s = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.014, L, 10), lea);
-  s.scale.set(1, 1, 0.45);
-  s.position.y = L / 2 + 0.05;
-  s.castShadow = true;
-  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.05, 10), tip);
-  c.scale.set(1, 1, 0.5);
-  c.position.y = L + 0.04;
-  const lk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), tip);
-  lk.scale.set(1, 1, 0.5);
-  lk.position.y = 0.07;
-  g.add(s, c, lk);
+  const lacquer = kind === 'katana' || kind === 'wakizashi';
+  const g = kitFileModel(GEAR_OBJECTS.scabbard, (s) => {
+    const body = s.getObjectByName('Scabbard'), chape = s.getObjectByName('Chape');
+    if (body) {
+      body.scale.y = L / SCABBARD_L;
+      body.position.y = 0.05 * (1 - L / SCABBARD_L);
+      if (lacquer) body.traverse((m) => m.isMesh && (m.material = mat('leather', { color: '#16101a', rough: 0.55 })));
+    }
+    if (chape) chape.position.y = L - SCABBARD_L;
+  }, { merge: true });
   g.userData.len = L;
   return g;
 }
@@ -490,17 +482,18 @@ const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, 
 /**
  * A kit object drawn from its file (FEAT-200, PLAN3 HN: public/library/objects/<id>/, made from the builder kitGear had
  * and held to it: every point, the same shared materials, render/materials.js mat) in its own frame: a copy of its
- * meshes (its file's geometry and materials, shared), casting shadows; dress(M.group) once it is there. A group now:
- * its model in it when its file is read (fromFile: node at once, a page when a figure first carries it).
+ * meshes (its file's geometry and materials, shared), casting shadows; dress(M.group) once it is there (merge: its
+ * meshes then merged by material, as his kit's are, also when it comes late). A group now: its model in it when its
+ * file is read (fromFile: node at once, a page when a figure first carries it).
  */
-function kitFileModel(id, dress = null) {
+function kitFileModel(id, dress = null, { merge = false } = {}) {
   return fromFile(id, (M) => {
     const g = M.group;
     g.traverse((m) => {
       if (m.isMesh) (m.castShadow = true), (m.receiveShadow = false);
     });
     dress?.(g);
-    return g;
+    return merge ? mergeByMaterial(g) : g;
   });
 }
 /** The kit objects a tool or a wand is (ai/agentKit.js TOOLS, WANDS keys). */
@@ -809,6 +802,7 @@ onWornReady((id) => {
       wearKitGear(f, f.kitGearKit);
     }
     if (f.faceWorn?.object === id) dropDefaultFace(f);
+    if (f.jewelObjects?.includes(id)) wearJewellery(f, f.jewelKey, f.jewelMetal);
   }
 });
 const wears = (fig, id) => (WEARERS.get(id) ?? WEARERS.set(id, new Set()).get(id)).add(fig);
@@ -952,6 +946,71 @@ export function pointObject(fig, id, at) {
   return g;
 }
 
+/** The looks' jewellery's metal parts (by their look's kind): in his looks' metal. */
+const JEWEL_METAL = new Set(['gold', 'silver', 'brass']);
+/**
+ * His looks' jewellery (looks.jewellery: necklace, chain, earrings, studs, bracelet, nose, brow, lip, ring, ringR) as
+ * their 📦 objects (ai/agentKit.js KIT_OBJECTS.jewel: the kit's own necklace, earrings and ring where it has them; FEAT-198),
+ * each part on its bone, its metal parts in his looks' metal (gold, silver): [{ bone (a BONES name or 'headFrame'),
+ * mesh (in its bone's frame), object }], .objects the objects asked for (one not read yet: left out, wearJewellery
+ * dresses him again when it comes). None cast a shadow.
+ */
+export function jewelParts(kinds, metal = 'gold') {
+  const out = [];
+  out.objects = [];
+  const M = mat(metal === 'silver' ? 'silver' : 'gold');
+  const pts = kitAttachPoints();
+  for (const k of new Set(kinds)) {
+    const I = kitObject('jewel', k);
+    if (!I) continue;
+    out.objects.push(I.object);
+    const W = wornParts(I.object);
+    if (!W?.parts?.length) continue;
+    const P = I.at === 'body' ? null : pts[I.at];
+    const PM = P ? pointMatrix(P, I) : null;
+    for (const part of W.parts) {
+      const bone = P ? P.bone : wornPiece(part.name).bone;
+      if (!bone) continue;
+      const m = new THREE.Mesh(part.geometry, JEWEL_METAL.has(part.kind) ? M : part.material);
+      m.applyMatrix4(PM ?? fittedMatrix(bone));
+      m.castShadow = false;
+      m.name = 'jewel';
+      out.push({ bone, mesh: m, object: I.object });
+    }
+  }
+  return out;
+}
+/**
+ * His looks' jewellery on him (OperatorFigure.setJewellery; list: its kinds, an array or 'a, b'): jewelParts hung on his
+ * bones (his head's frame for what sits at the ears), one group shown and hidden together (fig.jewels: the ladder's
+ * close rung, applyLadder); again when an object of it comes in or is edited in Objects. → fig.jewels or null.
+ */
+export function wearJewellery(fig, list = null, metal = 'gold') {
+  if (fig.jewels) {
+    for (const m of fig.jewels.userData.parts) m.parent?.remove(m);
+    fig.jewels = null;
+  }
+  for (const id of fig.jewelObjects ?? []) WEARERS.get(id)?.delete(fig);
+  fig.jewelObjects = null;
+  fig.jewelMetal = metal;
+  const L = Array.isArray(list) ? list : typeof list === 'string' ? list.split(/[ ,]+/).filter(Boolean) : [];
+  if (!L.length) return null;
+  const parts = jewelParts(L, metal);
+  fig.jewelObjects = parts.objects;
+  for (const id of parts.objects) wears(fig, id);
+  const J = { userData: { parts: [] } };
+  for (const { bone, mesh } of parts) {
+    const b = bone === 'headFrame' ? fig.headFrame : fig.bones?.[bone];
+    if (!b) continue;
+    b.add(mesh);
+    J.userData.parts.push(mesh);
+  }
+  // (shown and hidden together)
+  Object.defineProperty(J, 'visible', { get: () => J.userData.parts[0]?.visible ?? false, set: (v) => J.userData.parts.forEach((m) => (m.visible = v)) });
+  fig.jewels = J;
+  return J;
+}
+
 /** (his face's mesh: the soldier's own, his sunglasses' place (operator/rig.js assemble marks it)) */
 const soldierFace = (fig) => !!fig.lod?.find?.(([, k, i]) => k === 'person' && i === 2)?.[0]?.geometry?.userData?.soldierFace;
 function dropDefaultFace(fig) {
@@ -1081,25 +1140,8 @@ export function wearKitGear(fig, kit) {
     return obj;
   };
   const holders = new Map();
-  const mesh = (geo, m) => {
-    const o = new THREE.Mesh(geo, m);
-    o.castShadow = true;
-    o.receiveShadow = true;
-    return o;
-  };
-  const C = (rt, rb, h, n = 20, open = true) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
-  const between = (a, b, r0, r1, m, bone, open = true, sc = null) => {
-    const A = V(...a), B = V(...b);
-    const geo = C(r0, r1, A.distanceTo(B) * 1.02, 16, open);
-    const o = mesh(geo, m);
-    o.quaternion.setFromUnitVectors(V(0, 1, 0), A.clone().sub(B).normalize());
-    if (sc) o.scale.set(sc[0], sc[1], sc[2]);
-    return put(o, bone, A.clone().lerp(B, 0.5).toArray());
-  };
   const metalCol = ARMOUR_METALS[G.metal ?? 'steel']?.colour ?? '#a9adb2';
   const metal = mat(G.metal === 'bronze' ? 'bronze' : G.metal === 'gilt' ? 'gold' : G.metal === 'iron' || G.metal === 'blackened' ? 'iron' : 'steel', { color: metalCol, rough: G.metal === 'blackened' ? 0.5 : 0.3 });
-  const R = REST;
-  const leg = (s) => ({ hip: R['thigh' + s].toArray(), kn: R['shin' + s].toArray(), an: R['foot' + s].toArray() });
   const layers = new Set(G.armour ?? []);
   // (how far the cloth over him stands off: the layers' thickness under it)
   let thick = 0;
@@ -1153,12 +1195,8 @@ export function wearKitGear(fig, kit) {
     K.maskForced = true;
     fig.setMask?.(true);
   } else if (G.face === 'balaclava') {
-    const knit = mat('fabric', { color: '#141516', rough: 0.98 });
-    // (the head covered but for a band over the eyes: the crown and back, the face below the eyes)
-    put(mesh(new THREE.SphereGeometry(0.124, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), knit), 'headFrame', [0, 0.03, -0.004], { scale: [1, 1.12, 1.06], silhouette: true });
-    put(mesh(new THREE.SphereGeometry(0.124, 22, 12, Math.PI * 0.85, Math.PI * 1.3, Math.PI * 0.38, Math.PI * 0.2), knit), 'headFrame', [0, 0.03, -0.004], { scale: [1, 1.12, 1.06] });
-    put(mesh(new THREE.SphereGeometry(0.124, 22, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.36), knit), 'headFrame', [0, 0.03, -0.002], { scale: [1, 1.16, 1.1] });
-    put(mesh(C(0.1, 0.12, 0.12, 20, true), knit), 'headFrame', [0, -0.13, -0.01]);
+    // (the head covered but for a band over the eyes: the 📦 object kit/headgear/balaclava fitted on his head's frame)
+    wearObject(fig, K, put, { ...kitObject('face', 'balaclava'), silhouette: true });
     K.hidesHair = true;
     K.hidesFace = true;
   } else if (FACEGEAR[G.face]?.glasses) {
@@ -1168,23 +1206,14 @@ export function wearKitGear(fig, kit) {
     K.glassesWorn = true;
     fig.glasses = true;
   } else if (G.face === 'carnival' || G.face === 'ritual') {
+    // (the 📦 objects kit/headgear/carnival-mask (a band round the eyes, its gilt feathers small) and ritual-mask (a carved
+    // face, its horns), fitted on his head's frame; the mask's face painted here on the file's uv: the carnival's in his
+    // kit's colour)
     const carnival = G.face === 'carnival';
     const tx = maskTexture(G.face, carnival ? (G.overColour ?? '#7a1630') : '#c8a030');
-    const mm = tx ? matUnique(carnival ? 'paint' : 'wood', { map: tx, alphaTest: 0.5, side: THREE.DoubleSide, rough: carnival ? 0.35 : 0.7 }) : mat('paint', { color: '#7a1630' });
-    // (a band round the eyes, its uv the cylinder's own; a carved face: the sphere's front, its uv remapped across it)
-    const geo = carnival ? new THREE.CylinderGeometry(0.138, 0.138, 0.075, 24, 1, true, -1.05, 2.1) : new THREE.SphereGeometry(0.15, 24, 16, Math.PI / 2 - 0.95, 1.9, Math.PI * 0.22, Math.PI * 0.58);
-    if (!carnival) {
-      const P = geo.attributes.position, UV = geo.attributes.uv;
-      for (let i = 0; i < P.count; i++) UV.setXY(i, 0.5 + P.getX(i) / 0.24, 0.5 + P.getY(i) / 0.2);
-    }
-    put(mesh(geo, mm), 'headFrame', carnival ? [0, 0.07, 0.0] : [0, 0.03, 0.02], { scale: carnival ? [1, 1, 1.03] : [1, 1.2, 0.95], silhouette: !carnival });
-    if (carnival) {
-      // gilt feathers fanned up from its side
-      for (let k = 0; k < 5; k++) put(mesh(new THREE.ConeGeometry(0.012, 0.16, 5), mat('gold')), 'headFrame', [0.1, 0.17 + k * 0.005, 0.07 - k * 0.012], { rot: [-0.3 + k * 0.12, 0, -0.35], small: true });
-    } else {
-      for (const s of [-1, 1]) put(mesh(new THREE.ConeGeometry(0.02, 0.14, 6), mat('bone', { color: '#e8e0cc' })), 'headFrame', [s * 0.09, 0.2, 0.06], { rot: [0.2, 0, -s * 0.5], silhouette: true });
-      K.hidesFace = true;
-    }
+    const mm = tx ? matUnique(carnival ? 'paint' : 'wood', { map: tx, alphaTest: 0.5, side: THREE.DoubleSide, rough: carnival ? 0.35 : 0.7 }) : null;
+    wearObject(fig, K, put, { ...kitObject('face', G.face), silhouette: !carnival, dress: (p) => (p.label === 'Mask' ? mm : null) });
+    if (!carnival) K.hidesFace = true;
   }
 
   /* --- the shield: before his left side (the left hand on its grip: kitPose) --- */
@@ -1291,33 +1320,16 @@ export function wearKitGear(fig, kit) {
     }
   }
 
-  /* --- footwear over his boots --- */
-  if (G.feet === 'riding' || G.feet === 'climbing' || G.feet === 'sandals') {
-    const lea = mat('leather', { color: G.feet === 'climbing' ? '#2a5aa8' : '#2a1a10', rough: 0.5 });
-    for (const s of ['L', 'R']) {
-      const L = leg(s);
-      if (G.feet === 'riding') between(V(...L.kn).lerp(V(...L.an), 0.05).toArray(), V(...L.an).add(V(0, 0.04, 0)).toArray(), 0.058, 0.05, lea, 'shin' + s, true);
-      else if (G.feet === 'climbing') put(mesh(new THREE.BoxGeometry(0.095, 0.07, 0.25), lea), 'foot' + s, V(...L.an).add(V(0, -0.055, 0.055)).toArray(), { scale: [1, 1, 1] });
-      else for (const dz of [0, 0.07]) put(mesh(new THREE.BoxGeometry(0.1, 0.012, 0.014), lea), 'foot' + s, V(...L.an).add(V(0, -0.05, 0.04 + dz)).toArray(), { small: true });
-    }
-  }
+  /* --- footwear over his boots: the 📦 objects kit/garments/riding-boots, climbing-shoes, sandals (fitted on his legs) --- */
+  if (kitObject('feet', G.feet)) wearObject(fig, K, put, { ...kitObject('feet', G.feet), silhouette: false });
 
   /* --- limbs: the crutch --- */
   const X = limbEffects(G);
   if (X.crutch) {
     const side = G.limbs?.legL ? 'R' : 'L';
     const freeSide = G.limbs?.['arm' + side] === 'paralysed' ? (side === 'L' ? 'R' : 'L') : side;
-    const cr = new THREE.Group();
-    const al = mat('aluminium', { color: '#b8bcc2' });
-    const tube = mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 8), al);
-    tube.position.y = -0.5;
-    const cuff = mesh(new THREE.TorusGeometry(0.035, 0.008, 5, 12, Math.PI * 1.3), mat('plastic', { color: '#333' }));
-    cuff.position.y = 0.2;
-    const arm2 = mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), al);
-    arm2.position.y = 0.1;
-    const tip = mesh(new THREE.CylinderGeometry(0.018, 0.016, 0.04, 8), mat('rubber'));
-    tip.position.y = -1.0;
-    cr.add(tube, cuff, arm2, tip);
+    // (its 📦 object, kit/tools/crutch, held at its handle; set upright under his hand by kitPose)
+    const cr = kitFileModel(GEAR_OBJECTS.crutch, null, { merge: true });
     fig.bones['hand' + freeSide]?.add(cr);
     K.parts.push(cr);
     K.crutch = { obj: cr, side: freeSide };

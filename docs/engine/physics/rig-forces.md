@@ -3,10 +3,12 @@
 Where an animation pushes on something, the rig file says so and the physics takes it from there: no creature
 or machine codes its own push. A rig's contacts and force tracks are compiled once and sampled per step; the
 results land through shared paths (a ram through a structure, a blow through the anatomy, a push on a free
-body, a motor against its load). The same rig files carry the flyers' lift.
+body, a motor against its load, a tear in a sheet). The same rig files carry the flyers' lift, in the world as on
+the Rig.
 
-Main files: src/sim/rigForces.js, sim/rigForceSinks.js, sim/rigRam.js, sim/flightEnv.js,
-sim/vehicleForces.js, rig/rigForcesBench.js, rig/flyerEnv.js; the rig files in public/examples/rigs/.
+Main files: src/sim/rigForces.js, sim/rigForceSinks.js, sim/rigRam.js, sim/flightEnv.js, sim/flyerLift.js,
+sim/vehicleForces.js, rig/rigForcesBench.js, rig/flyerEnv.js, ai/martialArts.js; the rig files in
+public/examples/rigs/.
 
 ## Contacts and force tracks in the rig file
 
@@ -54,6 +56,7 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
 | `stepRigForces(R, clip, t0, t1, world)` | the loop: `world.pose(S, pos, dir)` places each contact, `world.touch(S, pos, dir)` finds what it meets, `world.apply(S, hit)` answers it; `R.stats` its cost |
 | `answerBody(F, { mass, mu }, out)` | the other body by its mass and friction: `held` (within μ N), `slid` (a = (F − μN)/m), `lifted` (F up over its weight) |
 | `answerSolid(pressure, cls)` | breaks in or holds: the pressure against the stuff's crushing strength (`CRUSH`, Pa, by ballistic class) |
+| `contactRim(c, k)`, `answerSheet(F, rim, strength)` | the rim a contact presses round on a sheet (a ball's or a disc's circle, a box's face round); a sheet torn or not: F / rim (N/m) against its strength (N/m) |
 | `answerMotor(track, loadTorque, ω, out)` | driven at its speed, or **stalled** by a load over its maximum torque |
 | `strikeOutcome(sample, cls, d, n, { layer })` | a strike through the one impact model, sim/ballistics.js `resolveImpact` (glances, embeds `depth` in, goes through) |
 | `rigRamEnergy(track, v, k, massK)`, `motorEnergy(track, rigKg, L, ω, k)`, `motorSpeed(track, k)` | a ram's and a swung part's energy |
@@ -73,6 +76,15 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
   the contact's mass.
 - A grip or a push on a free body: `answerBody` with its mass and friction, its acceleration given to that
   body's own integrator (a rigid body's impulse, a ship's hull, a soft body's points).
+- `rigTear(N, contact, F, pos, { k })`: a contact pressing on a sheet, any sim/lines.js net: a cloth, a sail's net
+  (vehicles/ship/sails.js `sailNet`; then `readTorn`), a soft body's skin. Its line load F / rim on the threads
+  under it (within its rim's radius and half their length of `pos`; else the nearest within a cell) against the
+  sheet's strength (`sheetStrength`: its cloth's `strength`, a skin's `tear`, wet or dry by `wetStrength`), each
+  thread's left (`strengthLeft`: damage, heat, the net's weakness) and toughness (a seam, a hem, a bolt rope: never).
+  The ones over it part as `'load'` (`part`: the rip runs, a balloon bursts, a water bed is holed; a sail's tear
+  runs on by its own `tearFront`). → { q, strength, over, parted, held }. A man's shove (600 N on his fist: 1.9 kN/m)
+  holds on a cotton sheet and bursts a balloon; his side kick (5.6 kN on his foot's sole: 8 kN/m) tears cotton,
+  not canvas or sailcloth. test/rigTear.test.js.
 
 ## On it now
 
@@ -80,8 +92,15 @@ Pure: no world, no three.js, nothing made in the step; 2.6 µs a step for a 24-t
   and the `charge` ram, the `belly` and the `slam`, the tail's six parts swung by the `sweep` motor, the kg
   behind a blow on a man.
 - **Close combat's strikes and kicks** (sim/closeCombat.js `landClose`): each blow landed by its limb's contact
-  in human.rig.json (the human figure's file, with his attach points): fist 3 kg, foot 8 kg, body 5 kg; the
-  file's strike clips carry each move's moment and speed, checked against ai/martialArts.js.
+  in human.rig.json (the human figure's file, with his attach points): fist 3 kg, foot 8 kg, body 5 kg.
+- **The martial arts' moments and speeds** are the file's strike clips, read by the AI (ai/martialArts.js): a
+  struck move's (a kick, a strike, a sweep with a limb) `dur` is its clip's length, `hit` its strike track's first
+  key, `hits` its keys (the chain punches), `v` the key's speed; close combat's struck disarms and kicks
+  (`wristLock`, `forearmStrike`, `kickDisarm`, `pushKick`, `stomp`) take their `dur` and `hit` the same way. No
+  number of them is in code: each is a getter (`rigTimed`, `clipTiming`) read when first asked for, since the rig
+  files load after ai/closeCombat.js spreads the table; a file edited on the Rig and kept in the browser is read
+  again (`humanTimings`), a kept copy without a clip falls back to the shipped one's, a move with no clip says so.
+  test/martialTimings.test.js, test/rigForces.test.js.
 - **The kraken's grip** (sim/kraken.js reads public/examples/rigs/kraken.rig.json): the `sucker` contact's pull
   in the `grip`, `gripMast` and `drag` clips, each a spring of the track's `stiffness` and `damping` on the
   arm's stretch to the track's cap, landed on her hull's own integrator; the `bulk` contact's push in `crush`
@@ -125,10 +144,19 @@ rotor's disc, 4 blades a 3 % ripple). sim/flightEnv.js plays them (pure):
 
 The Rig's bench moves the dragon, the phoenix and the helicopter by it in their own simulations
 (rig/flyerEnv.js: their point, ground, beat's phase and power; `move(dp)`; their own code flies on from
-there); their world behaviour is not touched. Its mass is only its rig file's: `flight.mass` × k³ (the dragon
+there). Its mass is only its rig file's: `flight.mass` × k³ (the dragon
 3000 kg × k³), or its own (the helicopter's load, ai/helicopter.js `heliMass`); the workbench target's `mass` reads
 the same, so the hits, the weight and the wind all use one figure. Blown, pushed or towed off, the stage's camera
 follows it ([the Rig](../editor/rig.md), rig/flyerEnv.js `chaseFlyer`). test/flightEnv.test.js.
+
+**In the world** (sim/flyerLift.js `stepFlyerLift`, each step after the dragons', the phoenixes' and the
+helicopters' own): the world's dragons, phoenixes and helicopters in the same physics, through the same adapters
+(rig/flyerEnv.js, the world's ground under each): their lift by their rig file's clip at their beat's phase, the
+world's wind where each is (sim/wind.js `windAt`, with its gusts: the weather's, the air's own), their flight
+answering within its authority; on the ground their friction. A breeze they hold their line against; past
+`holdsWind` (the dragon 20 m/s, the helicopter 21) a storm blows them off downwind, their own code flying on from
+there. One dead, falling, in ashes or crashed is its own physics'. `w.flyerLift = false` leaves them to their code;
+`flyerState(o)` reads one's state. test/flyerLift.test.js.
 
 ### The terminal's hoists
 
@@ -150,7 +178,8 @@ them through `rigRam` / `rigBlow` / `answerBody` / `answerMotor`.
 ## In the Rig workbench
 
 Hit it › **Forces** plays a clip against a test object (a 50 kg crate, a 24 t container, a man, a brick wall,
-a steel plate: rig/rigForcesBench.js): an arrow per force at its contact (as long as the log of the force,
+a steel plate; a sail, a cotton sheet, a balloon: torn or not by `answerSheet`, their strength their cloth's or
+skin's: rig/rigForcesBench.js): an arrow per force at its contact (as long as the log of the force,
 green → red by its pressure), the object moved by its answer, each force, its pressure and what the object did
 read out; the contacts and the clip's tracks are edited there and saved into the rig file (💾 Save the rig
 file).
@@ -159,7 +188,9 @@ file).
 
 - Only the cases above are on it; other creatures' and machines' pushes are still hand-coded until moved
   (see [Moving a case onto it](#moving-a-case-onto-it)).
-- The flyers' lift drives them only on the Rig's bench; in the world their own flight code flies them.
+- No creature or machine in the world presses a contact on a cloth, a sail or a skin yet (the kraken's arms on her
+  sails, a blow on a hanging cloth or a balloon): `rigTear` is there for the first.
+- A pressed sheet's tear load is its static strength: a push held below it never wears it (no fatigue).
 
 ## History
 

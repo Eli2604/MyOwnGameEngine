@@ -929,7 +929,7 @@ export class RigBench {
         this.forceBox.geometry.dispose();
         this.forceBox.material.dispose();
       }
-      const C = { crate: '#8a6a44', container: '#3f6f8f', man: '#9a7f6a', brickWall: '#8e4b38', steelPlate: '#8b9096' }[O.test] ?? '#888888';
+      const C = { crate: '#8a6a44', container: '#3f6f8f', man: '#9a7f6a', brickWall: '#8e4b38', steelPlate: '#8b9096', sail: '#e6dcc0', sheet: '#f2f1ec', balloon: '#d8262c' }[O.test] ?? '#888888';
       this.forceBox = new THREE.Mesh(new THREE.BoxGeometry(O.size[0], O.size[1], O.size[2]), new THREE.MeshLambertMaterial({ color: C }));
       this.forceBox.name = 'rigBench.forceObject';
       this.forceBox.castShadow = this.forceBox.receiveShadow = true;
@@ -947,7 +947,7 @@ export class RigBench {
     }
     const home = B.userData.home ?? new THREE.Vector3(0, O.size[1] / 2, 1.2);
     B.position.copy(home).add(new THREE.Vector3(O.p[0], O.p[1], O.p[2]).applyQuaternion(q));
-    B.material.emissive.set(O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
+    B.material.emissive.set(O.state === 'torn' ? '#3a0000' : O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
   }
 
   /* ---------------- each frame ---------------- */

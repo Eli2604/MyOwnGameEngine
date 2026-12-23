@@ -50,6 +50,7 @@ import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
 import { LogicPanel } from './logicPanel.js';
+import { RoutingPanel } from './routingPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
 import { buildingRig } from '../models/buildingFile.js';
@@ -343,6 +344,8 @@ export class Editor {
     this.sceneAnim = new SceneAnimPanel(this);
     // the scene's game logic: its rules and scripts, and what they do while it plays (editor/logicPanel.js, FEAT-152)
     this.logicPanel = new LogicPanel(this);
+    // the scene's routes, stations, lines and timetables; departures; live counts in Play (editor/routingPanel.js, FEAT-238 RT4)
+    this.routingPanel = new RoutingPanel(this);
     this.sceneBtn = T.mods.scene.pick;
     this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
     this.storyId = remembered(STORY_KEY, null);
@@ -513,6 +516,7 @@ export class Editor {
     if (!editing && m !== 'terrain') this.sceneAnim?.hide?.();
     // (the game logic pane: in Edit world and in Play, where it shows the rules firing)
     if (!editing && m !== 'play') this.logicPanel?.hide?.();
+    if (!editing && m !== 'play' && m !== 'terrain') this.routingPanel?.hide?.();
     this.patrol.setMode(m);
     this.cinema.setMode(m);
     this.box.visible = editing && this.sel >= 0;

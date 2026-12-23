@@ -247,8 +247,8 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
 ### How it is drawn
 
 operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per design.
-- **From the kit's library objects**: the hand weapons (`weaponModel`, `WEAPON_OBJECTS`: `kit/weapons/<id>`; a crossbow's
-  string and a banner spear's banner coloured by the gear drawn in code), the shields (`shieldModel`, `SHIELD_OBJECTS`:
+- **From the kit's library objects**: the hand weapons (`weaponModel`, `WEAPON_OBJECTS`: `kit/weapons/<id>`; the crossbow's
+  string a piece of its file, a banner spear's banner its own object, kit/weapons/banner, its cloth in the gear's colour), the shields (`shieldModel`, `SHIELD_OBJECTS`:
   `kit/shields/<kind>`, the face painted by `shieldTexture` with its design or the chosen picture over its field, scuffs
   and a darker rim; the riot shield clear polycarbonate; the rim iron or rawhide), the armour, headgear, the gas mask, the
   tools and the wands (`toolModel`, `wandModel`) are each their 📦 object's file (public/library/objects/kit/…, drawn by
@@ -259,20 +259,23 @@ operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per de
   the chest, his left hand on its grip (`kitPose`: the arm's two bones to it); the armour on his bones (breastplate, mail
   hauberk and coif, plate's pauldrons, couters, vambraces, cuisses, poleyns, greaves and sabatons).
 - A cloak, a mantle, a surcoat, a tabard and a hood are cut by a pattern (sim/clothPattern.js) and draped over the armour
-  (operator/clothFigure.js `drapedPiece`, as the knight's tabard is).
-- A blade sheathed by choice rides in its scabbard until he fights (the sword clips); a dead arm hangs, a weak one sags, a
-  paralysed leg is held stiff at the knee, the crutch upright under his hand (`kitPose`, over the clip and undone before
-  the next: `kitUnpose`).
+  (operator/clothFigure.js `drapedPiece`, as the knight's tabard is); since WP-D they are library garments (see
+  [worn objects](#worn-objects-at-attach-points)).
+- A blade sheathed by choice rides in its scabbard until he fights (the sword clips): kit/weapons/scabbard, made for a
+  longsword, its sheath stretched to the blade's length and its chape moved to the end (a katana's and a wakizashi's
+  black); a dead arm hangs, a weak one sags, a paralysed leg is held stiff at the knee, the crutch (kit/tools/crutch)
+  upright under his hand (`kitPose`, over the clip and undone before the next: `kitUnpose`). `GEAR_OBJECTS` names the
+  scabbard, the crutch and the banner.
 - What the kit has of its own hides his outfit's (`kitCover`: the knight's helm under a hat, the legionary's scutum when
   he carries another shield, the magician's staff); his hair goes under a helmet, a hood or a balaclava (`kitHair`).
 - **Tattoos** (`tattooArt`): each a box in his bind pose at its spot (`SPOT_GEO`: the limb's axis, its radius, the side
   it faces), its picture one slot of an atlas, projected by the operator's own program onto his bare skin only
   (operator/shader.js `TATTOO_ART`: four boxes, one texture; nothing under his clothes). Piercings and a bracelet are
-  jewellery (operator/rig.js `jewelMeshes`).
+  his looks' jewellery, library objects (`wearJewellery`).
 
 **By the ladder** (render/people.js `RUNG`): the small kit (pouches, a flask, a radio, the belt's buckle, a chalk bag, the
 mask's feathers) at the close and near rungs only (`kitLadder`, from `applyLadder`); jewellery and piercings at the close
-rung; the helmet, shield, weapon, a mantle or cloak at every rung the figure draws, and in the crowd far off
+rung (his looks' jewellery: [worn objects](#worn-objects-at-attach-points)); the helmet, shield, weapon, a mantle or cloak at every rung the figure draws, and in the crowd far off
 (render/crowdFigures.js `kitLook`: his shield, a cloak or mantle as the coat's skirts in its colour, a surcoat's colour, a
 helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon). The kit's pose
 (shield grip, a dead arm) is done near the camera only (`fig.detail`); far off only the blade's place.
@@ -329,12 +332,23 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
     kit/headgear/great-helm (at `head`);
   - face: `glasses` → kit/headgear/glasses (clear), `sunglasses` → kit/headgear/sunglasses, `reading` →
     kit/headgear/reading-glasses (at `eyes`, small);
-  - mask: `gasMask` → kit/headgear/gas-mask (at `face`; the soldier's `setMask` by `pointObject`);
+  - mask: `gasMask` → kit/headgear/gas-mask (at `face`; the soldier's `setMask` by `pointObject`); the face's
+    `balaclava` → kit/headgear/balaclava, `carnival` → kit/headgear/carnival-mask (its gilt feathers small),
+    `ritual` → kit/headgear/ritual-mask (fitted on the head's frame, `at: 'body'`; a mask's face painted by the kit on
+    the file's uv, `maskTexture`: the carnival's in his kit's colour);
+  - footwear (`feet`, fitted on his legs): `riding` → kit/garments/riding-boots (a shaft on each shin), `climbing` →
+    kit/garments/climbing-shoes, `sandals` → kit/garments/sandals (its straps small);
   - armour (`at: 'body'`): kit/armour/gambeson, mail, lamellar, breastplate, plate-arms, plate-legs;
   - accessories: `belt` → kit/garments/belt, `harness` → kit/tools/harness, `chalkBag` → kit/tools/chalk-bag (at
     `body`); `watch` → kit/jewellery/watch (`wristL`), `ringL`, `ringR` → kit/jewellery/ring (`fingerL/R`), `necklace` →
     kit/jewellery/necklace (`neck`), `earrings` → kit/jewellery/earrings (`ears`) (small);
-  - shields: `SHIELD_OBJECTS` (kit/shields/*: the face painted with his device, the rim his metal).
+  - shields: `SHIELD_OBJECTS` (kit/shields/*: the face painted with his device, the rim his metal);
+  - his looks' jewellery (`jewel`: looks.jewellery, not the kit): `necklace`, `earrings`, `ring` and `ringR` the kit's own
+    objects at its points (one copy), `chain` → kit/jewellery/chain, `studs` → kit/jewellery/studs, `bracelet` →
+    kit/jewellery/bracelet, `nose`, `brow`, `lip` → kit/jewellery/nose-ring, brow-bar, lip-ring (fitted); drawn by
+    operator/kitGear.js `wearJewellery` (`OperatorFigure.setJewellery`; `jewelParts`, which rig.js `jewelMeshes` returns)
+    on his bones, their metal parts in his looks' metal (gold, silver), the ring's stone its own; at the close rung only,
+    put on again when an object of it comes in or is edited.
   - Each object's file is its source (`public/library/objects/kit/<id>/`: entry.json, with its name, category, tags
     and notes, object.glb and its levels); no code lists them: the library's index.json does, objects/examples.js
     reads it, the 📦 Objects picker orders them by folder heading then name; `scripts/codeObjects.mjs --check` checks the files.
@@ -369,6 +383,11 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
   library objects holding his sculpt at the four spacings the figures are sculpted at (object.glb and lod1–3), a region
   per material of his shader so he draws them with his own shader; what hangs on the pack (the radio's antenna, the rope
   coil, the bedroll, the manpack) are its pieces.
+- **Baked from the code that drew them** (`scripts/bakeWornGear.mjs`: the cloth and hood, the helmet and pack (WP-D); the
+  balaclava, masks, footwear, scabbard, crutch, banner, the crossbow's string and the looks' small jewellery (WP-F198),
+  each mesh in its piece with the render/materials.js look it was drawn with, objects/bakedObjects.js): nothing a figure
+  wears is built in code; kitGear.js makes no geometry. The shapes are the code's to 0.2 mm (test/wornGearRest.test.js
+  against test/wornGearRestGolden.json, recorded from that code before it was deleted).
 
 **Cost** (a count in node of a figure's kit meshes by rung, and Chrome at medium): a soldier with no gear +2 draw calls at
 the close and near rungs (the sunglasses' frame and lens), none farther. A figure in a hat, glasses, a watch, a ring, a
@@ -381,16 +400,21 @@ faces'), up to 214 calls.
 **API:** rig/attachPoints.js `ATTACH_BONES`, `ATTACH_KEYS`, `attachPoints`, `setAttachPoint`, `nearestPoint`,
 `normalizeAttachPoints`; ai/agentKit.js `KIT_OBJECTS`, `kitObject`, `normalizeWorn`, `objectStats`, `OBJECT_INFO`,
 `DEFAULT_FACE`; operator/kitGear.js `kitAttachPoints`, `useAttachPoints`, `pointMatrix`, `wearDefaultFace`, `wornPiece`,
-`pointObject`, `SHIELD_OBJECTS`; operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`,
+`pointObject`, `SHIELD_OBJECTS`, `GEAR_OBJECTS`, `jewelParts`, `wearJewellery`; operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`,
 `setWornLoader`.
 **Files:** `src/rig/attachPoints.js`, `src/operator/wornObjects.js`, `src/operator/kitGear.js`, `public/library/objects/kit/`
 (the kit objects, listed by `public/library/objects/index.json`), `public/examples/rigs/human.rig.json`.
-**Tests:** test/wornGear.test.js, test/kitWornObjects.test.js (bounds against test/kitWornGolden.json).
+**Tests:** test/wornGear.test.js, test/kitWornObjects.test.js (bounds against test/kitWornGolden.json),
+test/wornGearRest.test.js (the balaclava, masks, footwear, scabbard, crutch, banner, string and jewellery against
+test/wornGearRestGolden.json).
 
 **Limits:**
-- The balaclava and masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are drawn by
-  kitGear's code, not objects.
-- The looks' jewellery (`jewelMeshes`) is drawn apart from the worn rings and necklace.
+- The looks' necklace, earrings and rings are the kit's objects (a pendant and a ring's stone the code's had not), a
+  centimetre at most from where the code put them; the ritual mask's wood shows plain where no canvas paints it (node).
+- The crossbow's string is a cord in the file (it does not draw back with the shot); a spear's banner is stiff (its
+  little wave in the file), not simulated cloth.
+- The period outfits' own pieces (operator/rig.js `buildOutfit`: the pirate's earring, a queen's circlet) are still
+  drawn in code.
 - A worn object is placed rigid on one bone (a necklace does not drape).
 - The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
   metal).

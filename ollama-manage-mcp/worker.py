@@ -8,6 +8,7 @@ from __future__ import annotations
 import queue
 import threading
 
+import memory
 import ollama_api
 from db import db, dumps, loads, log, now
 
@@ -76,8 +77,18 @@ def process(task_id: str) -> None:
     options = loads(row["options"]) or ollama_api.resolve_options({})
     fmt = "json" if row["kind"] == "propose" else None
 
+    # (the memory guard: a model that does not fit in free RAM is swapped for a smaller fallback)
+    model, note = memory.fit_model(row["model"])
+    if model != row["model"] or note:
+        with db() as conn:
+            conn.execute("UPDATE tasks SET model=?, updated_at=? WHERE task_id=?",
+                         (model, now(), task_id))
+            if note:
+                _set_chunk(conn, row["chunk_id"], "running", note)
+        log.info("task %s: %s", task_id, note)
+
     try:
-        out = ollama_api.chat(row["model"], messages, options, fmt)
+        out = ollama_api.chat(model, messages, options, fmt)
         error = None
     except Exception as exc:  # network errors, HTTP 4xx/5xx, timeouts
         out, error = None, f"{type(exc).__name__}: {exc}"
@@ -102,7 +113,7 @@ def process(task_id: str) -> None:
         conn.execute("""INSERT INTO turns(task_id, role, content, created_at, model, eval_count,
                             prompt_eval_count, total_duration_ms, eval_duration_ms)
                         VALUES(?,?,?,?,?,?,?,?,?)""",
-                     (task_id, "assistant", answer, stamp, row["model"],
+                     (task_id, "assistant", answer, stamp, model,
                       metrics.get("eval_count"), metrics.get("prompt_eval_count"),
                       metrics.get("total_duration_ms"), metrics.get("eval_duration_ms")))
         conn.execute("""UPDATE tasks SET status='completed', error=NULL, last_response=?,

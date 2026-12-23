@@ -6,6 +6,12 @@
  * the upper deck, ten eight-pounders on the quarterdeck and forecastle, three masts square-rigged
  * (a spanker on the mizzen), jibs and staysails.
  *
+ * Her layout is her rig file's, public/examples/rigs/frigate.rig.json (rigs.frigate.layout; FEAT-206 R3 her lines,
+ * FEAT-205 (e)(3) the rest): her hull's lines as offset tables; her hull, masts, spars, guns and fittings as data; her
+ * hatches, ladders, boat, lanterns, galley and pumps (and the hawsers' and the brow's points) as typed points. This
+ * module reads them and works out the rest by its rules (the decks' outlines, the rigging's leads and pins, the sails'
+ * cut, the guns' crews, the walk).
+ *
  * Plain numbers, no three.js (the tests and the simulation read it in node). Everything is in the
  * ship's own frame, metres: x forward (the bow at +x), y up (0 the waterline at rest), z to port
  * (starboard is -z). Points are [x, y, z]; outlines are [[x, z], ...] counter-clockwise seen from
@@ -58,20 +64,47 @@ const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const sideSign = (side) => (side === 'port' ? 1 : -1);
 
+// ------------------------------------------------------------------ her layout, from her rig file
+
+/**
+ * Her rig (FEAT-205 (e)(3)): the browser's copy of her rig file if it has what is asked for, else the file as shipped (a
+ * rig saved for the Frigate object in 📦 Objects is kept under her name too, objects/panel.js, without her layout). The
+ * rig files are in before this module runs (rig/rigFiles.js waits for them).
+ */
+function frigateRig(need, what) {
+  const R = [rigFile('frigate')?.rigs?.frigate, builtinRigFile('frigate')?.rigs?.frigate].find((r) => need(layoutOf(r)));
+  if (!R) throw new Error(`frigate.rig.json: her ${what} (layout) are not there`);
+  return R;
+}
+/**
+ * Her layout's data (public/examples/rigs/frigate.rig.json, rigs.frigate.layout): hull (her keel, decks' heights, the
+ * breaks, planking, wales and paint), masts (each mast's pieces, top, crosstrees and yards; the yards' place forward of
+ * the mast; the shrouds a side), spars (the bowsprit, jib boom, gaff and boom), guns (each deck's gun, carriage and
+ * ports), fittings (the booms, capstan, bitts, anchors, wheel, rudder, tiller, the entry) and points (hatches, ladders,
+ * the boat, lanterns, galley, pumps; the hawsers' and the brow's). The code keeps the rules: the rigging's leads, the
+ * sails' cut, the pins, the guns' crews, the walk.
+ */
+const LAYOUT = layoutOf(frigateRig((L) => !!L.hull && !!L.masts && !!L.guns && !!L.fittings, 'hull, masts, guns and fittings'));
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const H0 = LAYOUT.hull;
+const FIT = LAYOUT.fittings;
+/** Her typed points of a type, each with its id (its name less the type's prefix). */
+const pointsOf = (type) => Object.entries(LAYOUT.points ?? {}).filter(([, E]) => E.type === type).map(([name, E]) => ({ id: name.slice(name.indexOf('.') + 1), ...clone(E) }));
+
 // ------------------------------------------------------------------ the hull
 
 /** Half the beam at its widest (m), the keel's top (the rabbet), its depth under that. */
-export const HALF_BEAM = 5.75;
-export const KEEL_Y = -5.0;
-export const KEEL_DEPTH = 0.35;
+export const HALF_BEAM = H0.halfBeam;
+export const KEEL_Y = H0.keelY;
+export const KEEL_DEPTH = H0.keelDepth;
 
 /** The decks' heights (their planking's top) over the waterline. */
-export const DECK_Y = { gun: 1.5, upper: 3.75, quarterdeck: 6.0, forecastle: 6.0, gangway: 6.0 };
+export const DECK_Y = clone(H0.deckY);
 /** Where the quarterdeck ends (forward) and the forecastle starts (aft): the waist between them. */
-export const BREAKS = { quarterdeck: -11.0, forecastle: 11.0 };
+export const BREAKS = clone(H0.breaks);
 /** The deck planking and its beams: how thick (the clear height under a deck is the gap less these). */
-export const DECK_THICK = 0.25;
-export const BEAM_DEPTH = 0.2;
+export const DECK_THICK = H0.deckThick;
+export const BEAM_DEPTH = H0.beamDepth;
 
 /**
  * Her hull's lines (FEAT-206 R3): offset tables in her rig file, public/examples/rigs/frigate.rig.json (rig/rigLayout.js
@@ -83,11 +116,7 @@ export const BEAM_DEPTH = 0.2;
 let LINES = null;
 function lines() {
   if (!LINES) {
-    // (a copy of the file kept in this browser if it has her lines, else the file as shipped: a rig saved for the
-    // Frigate object in 📦 Objects is kept under her name too, objects/panel.js, without them)
-    const has = (r) => !!layoutOf(r).tables?.halfBreadth;
-    const R = [rigFile('frigate')?.rigs?.frigate, builtinRigFile('frigate')?.rigs?.frigate].find(has);
-    if (!R) throw new Error('frigate.rig.json: her hull\'s lines (layout.tables) are not there');
+    const R = frigateRig((L) => !!L.tables?.halfBreadth, "hull's lines");
     LINES = { stem: offsetTable(R, 'stemX'), stern: offsetTable(R, 'sternX'), rail: offsetTable(R, 'railY'), half: offsetTable(R, 'halfBreadth') };
   }
   return LINES;
@@ -101,10 +130,8 @@ function lines() {
 let POINTS = null;
 export function frigatePoints() {
   if (!POINTS) {
-    const has = (r) => !!layoutOf(r).points?.browHead;
-    const R = [rigFile('frigate')?.rigs?.frigate, builtinRigFile('frigate')?.rigs?.frigate].find(has);
-    if (!R) throw new Error("frigate.rig.json: her points (layout.points: the hawsers' and the brow's) are not there");
-    POINTS = Object.fromEntries(layoutPoints(R).map((q) => [q.name, { type: q.type, at: q.position.map((v) => Math.round(v * 1e6) / 1e6) }]));
+    const R = frigateRig((L) => !!L.points?.browHead, "points (the hawsers' and the brow's)");
+    POINTS = Object.fromEntries(layoutPoints(R, ['hawser', 'brow']).map((q) => [q.name, { type: q.type, at: q.position.map((v) => Math.round(v * 1e6) / 1e6) }]));
   }
   return POINTS;
 }
@@ -133,22 +160,12 @@ export const railY = (x) => lines().rail(x);
 
 /** The hull's planking: its thickness; the wales (thick strakes standing out of it), painted bands. */
 export const HULL = {
-  plank: 0.1, // the outer planking
-  frame: 0.3, // planking, frames and ceiling: the side's whole thickness
-  wales: [
-    { id: 'mainWale', y0: 0.55, y1: 1.2, out: 0.09 },
-    { id: 'channelWale', y0: 3.05, y1: 3.4, out: 0.07 },
-    { id: 'sheerRail', y0: 5.35, y1: 5.5, out: 0.05 },
-  ],
+  plank: H0.plank, // the outer planking
+  frame: H0.frame, // planking, frames and ceiling: the side's whole thickness
+  wales: clone(H0.wales),
   // the paint: copper under the waterline, black wales and upper works, an ochre band along the gun deck's ports
-  paint: [
-    { y0: -99, y1: 0.15, paint: 'copper' },
-    { y0: 0.15, y1: 1.2, paint: 'black' },
-    { y0: 1.2, y1: 3.05, paint: 'ochre' },
-    { y0: 3.05, y1: 5.5, paint: 'black' },
-    { y0: 5.5, y1: 99, paint: 'ochreDark' },
-  ],
-  inside: 'red', // the gun deck's sides and the bulwarks inboard: red ochre
+  paint: clone(H0.paint),
+  inside: H0.inside, // the gun deck's sides and the bulwarks inboard: red ochre
 };
 
 /** The inboard face of the side at x, y (the hull's half-breadth less its thickness). */
@@ -210,49 +227,10 @@ export function outlineArea(outline) {
  * topgallant: foot, head, radius at the partners and at the head), its top (the platform at the
  * lower masthead) and crosstrees (at the topmast head), its yards. Heights over the waterline.
  */
-const MASTS = [
-  {
-    id: 'fore', x: 15.5, deck: 'forecastle',
-    lower: { y0: -4.6, y1: 20.0, r0: 0.38, r1: 0.3 },
-    top: { y: 17.4, width: 4.8, length: 3.3 },
-    topmast: { y0: 16.0, y1: 29.0, r0: 0.25, r1: 0.18 },
-    crosstrees: { y: 27.5, width: 3.0 },
-    topgallant: { y0: 27.4, y1: 38.4, r0: 0.15, r1: 0.08 },
-    yards: [
-      { id: 'foreYard', y: 16.6, length: 18.6, radius: 0.22, sail: 'foreCourse' },
-      { id: 'foreTopsailYard', y: 27.0, lowered: 20.6, length: 14.0, radius: 0.17, sail: 'foreTopsail' },
-      { id: 'foreTopgallantYard', y: 35.0, lowered: 29.6, length: 9.0, radius: 0.11, sail: 'foreTopgallant' },
-    ],
-  },
-  {
-    id: 'main', x: 1.0, deck: 'upper',
-    lower: { y0: -4.8, y1: 22.0, r0: 0.42, r1: 0.33 },
-    top: { y: 19.2, width: 5.2, length: 3.6 },
-    topmast: { y0: 18.0, y1: 32.2, r0: 0.27, r1: 0.19 },
-    crosstrees: { y: 30.6, width: 3.2 },
-    topgallant: { y0: 30.4, y1: 43.0, r0: 0.16, r1: 0.08 },
-    yards: [
-      { id: 'mainYard', y: 18.4, length: 21.0, radius: 0.24, sail: 'mainCourse' },
-      { id: 'mainTopsailYard', y: 30.0, lowered: 22.6, length: 15.8, radius: 0.18, sail: 'mainTopsail' },
-      { id: 'mainTopgallantYard', y: 39.0, lowered: 32.8, length: 10.0, radius: 0.12, sail: 'mainTopgallant' },
-    ],
-  },
-  {
-    id: 'mizzen', x: -14.0, deck: 'quarterdeck',
-    lower: { y0: -1.0, y1: 17.0, r0: 0.29, r1: 0.22 },
-    top: { y: 14.8, width: 3.6, length: 2.6 },
-    topmast: { y0: 13.8, y1: 24.2, r0: 0.18, r1: 0.12 },
-    crosstrees: { y: 22.8, width: 2.4 },
-    topgallant: { y0: 22.6, y1: 28.6, r0: 0.1, r1: 0.06 },
-    yards: [
-      { id: 'crossjackYard', y: 14.0, length: 14.0, radius: 0.16, sail: null },
-      { id: 'mizzenTopsailYard', y: 22.4, lowered: 17.6, length: 10.0, radius: 0.13, sail: 'mizzenTopsail' },
-    ],
-  },
-];
+const MASTS = clone(LAYOUT.masts.list);
 
 /** The yards hang on the fore side of their mast (m forward of its axis). */
-const YARD_FWD = 0.55;
+const YARD_FWD = LAYOUT.masts.yardForward;
 
 function buildMasts() {
   const masts = [];
@@ -290,19 +268,24 @@ function buildMasts() {
 }
 
 /** The bowsprit (steeved up 30°), its jib boom, the spanker's gaff and boom. */
-const STEEVE = (30 * PI) / 180;
 function buildSpars() {
+  const SP = LAYOUT.spars;
+  const STEEVE = (SP.steeve * PI) / 180;
   const c = Math.cos(STEEVE);
   const s = Math.sin(STEEVE);
-  const heel = [17.6, 6.2, 0];
+  const B = SP.bowsprit;
+  const heel = B.heel;
   const at = (d) => P(heel[0] + d * c, heel[1] + d * s, 0);
-  const bowsprit = { id: 'bowsprit', a: P(...heel), b: at(14.0), r0: 0.36, r1: 0.25, cap: at(13.4) };
-  const jibBoom = { id: 'jibBoom', a: at(10.5), b: at(22.6), r0: 0.16, r1: 0.1 };
+  const bowsprit = { id: 'bowsprit', a: P(...heel), b: at(B.length), r0: B.r0, r1: B.r1, cap: at(B.cap) };
+  const J = SP.jibBoom;
+  const jibBoom = { id: 'jibBoom', a: at(J.from), b: at(J.to), r0: J.r0, r1: J.r1 };
   const mz = MASTS[2].x;
-  const gaffA = [mz - 0.35, 15.0, 0];
-  const gaffAng = (40 * PI) / 180;
-  const gaff = { id: 'gaff', a: P(...gaffA), b: P(gaffA[0] - 9.5 * Math.cos(gaffAng), gaffA[1] + 9.5 * Math.sin(gaffAng), 0), r0: 0.14, r1: 0.1 };
-  const boom = { id: 'boom', a: P(mz - 0.35, 8.0, 0), b: P(mz - 12.2, 8.4, 0), r0: 0.16, r1: 0.12 };
+  const G = SP.gaff;
+  const gaffA = [mz - G.aft, G.y, 0];
+  const gaffAng = (G.angle * PI) / 180;
+  const gaff = { id: 'gaff', a: P(...gaffA), b: P(gaffA[0] - G.length * Math.cos(gaffAng), gaffA[1] + G.length * Math.sin(gaffAng), 0), r0: G.r0, r1: G.r1 };
+  const BM = SP.boom;
+  const boom = { id: 'boom', a: P(mz - BM.aft, BM.y, 0), b: P(mz + BM.end[0], BM.end[1], 0), r0: BM.r0, r1: BM.r1 };
   return { bowsprit, jibBoom, gaff, boom };
 }
 
@@ -458,7 +441,7 @@ function buildRigging(masts, yards, spars, sails, stays, pinsAll) {
   const M = Object.fromEntries(masts.map((m) => [m.id, m]));
   const chY = DECK_Y.gangway + 0.6; // the channels: outside the bulwarks at the gangways' height
   const chainX = { fore: [], main: [], mizzen: [] };
-  const NSHROUDS = { fore: 8, main: 9, mizzen: 6 };
+  const NSHROUDS = LAYOUT.masts.shrouds;
   // ---- standing rigging
   for (const m of masts) {
     const n = NSHROUDS[m.id];
@@ -647,17 +630,11 @@ function ratlineSet(id, mast, side, level, shroudIds, rig, spacing = 0.38) {
 
 // ------------------------------------------------------------------ guns
 
-const GUN18 = { calibre: 0.1371, weight: 2130, shot: 8.2, length: 2.75, recoil: 1.4, axisH: 0.82, carriage: { length: 1.5, width: 0.95, height: 0.62, truck: 0.23 } };
-const GUN8 = { calibre: 0.1046, weight: 1100, shot: 3.7, length: 2.3, recoil: 1.2, axisH: 0.72, carriage: { length: 1.25, width: 0.8, height: 0.52, truck: 0.19 } };
+/** Each deck's guns (her layout's guns: gun, the gun deck's eighteen-pounders; upper, the quarterdeck's and forecastle's eights). */
+const GUNS = clone(LAYOUT.guns);
 /** The gun deck's ports: 13 a side, 2.75 m apart; the upper deck's: three a side on the quarterdeck, two on the forecastle. */
-export const GUN_DECK_PORTS = Array.from({ length: 13 }, (_, k) => r3(-18.6 + k * 2.75));
-export const UPPER_PORTS = [
-  { x: -21.0, level: 'quarterdeck' },
-  { x: -19.0, level: 'quarterdeck' },
-  { x: -12.2, level: 'quarterdeck' },
-  { x: 17.6, level: 'forecastle' },
-  { x: 20.0, level: 'forecastle' },
-];
+export const GUN_DECK_PORTS = GUNS.gun.ports.map((q) => q.x);
+export const UPPER_PORTS = GUNS.upper.ports.map((q) => ({ x: q.x, level: q.level }));
 
 function buildGuns() {
   const guns = [];
@@ -702,51 +679,37 @@ function buildGuns() {
       length: G.length,
       crewSpots,
       // beside it: a rack of shot on the side between this port and the next, a cartridge box, the rammer and sponge on hooks under the beams over it
-      rack: { at: P(x - 1.35, deckY, run(inner - 0.18)), count: deck === 'gun' ? 10 : 6, ball: r3(G.calibre * 0.48) },
+      rack: { at: P(x - 1.35, deckY, run(inner - 0.18)), count: G.rack, ball: r3(G.calibre * 0.48) },
       cartridges: { at: P(x + 1.3, deckY, run(inner - 0.35)), count: 4 },
-      rammer: { a: P(x - 0.55, deckY + (deck === 'gun' ? 1.75 : 1.0), run(front - 0.1)), b: P(x - 0.55, deckY + (deck === 'gun' ? 1.75 : 1.0), run(front - 3.4)) },
-      sponge: { a: P(x + 0.55, deckY + (deck === 'gun' ? 1.75 : 1.0), run(front - 0.1)), b: P(x + 0.55, deckY + (deck === 'gun' ? 1.75 : 1.0), run(front - 3.4)) },
+      rammer: { a: P(x - 0.55, deckY + G.tools, run(front - 0.1)), b: P(x - 0.55, deckY + G.tools, run(front - 3.4)) },
+      sponge: { a: P(x + 0.55, deckY + G.tools, run(front - 0.1)), b: P(x + 0.55, deckY + G.tools, run(front - 3.4)) },
       tub: { at: P(x - 1.2, deckY, run(rear - 1.6)), linstock: P(x - 1.2, deckY + 0.9, run(rear - 1.6)) },
     });
   };
-  for (const side of ['port', 'starboard']) {
-    GUN_DECK_PORTS.forEach((x, k) => make(`gun.${side}.${k + 1}`, 'gun', 'gun', side, k + 1, x, GUN18, DECK_Y.gun, { y0: DECK_Y.gun + 0.5, y1: DECK_Y.gun + 1.25, w: 0.8 }));
-    UPPER_PORTS.forEach((u, k) => make(`upper.${side}.${k + 1}`, 'upper', u.level, side, k + 1, u.x, GUN8, DECK_Y[u.level], { y0: DECK_Y[u.level] + 0.45, y1: DECK_Y[u.level] + 1.05, w: 0.68 }));
-  }
+  // a side's guns deck by deck (the gun deck's, then the upper deck's), each at its port on its level
+  for (const side of ['port', 'starboard'])
+    for (const [deck, G] of Object.entries(GUNS))
+      G.ports.forEach((u, k) => {
+        const y = DECK_Y[u.level];
+        make(`${deck}.${side}.${k + 1}`, deck, u.level, side, k + 1, u.x, G, y, { y0: y + G.port.sill, y1: y + G.port.head, w: G.port.width });
+      });
   return guns;
 }
 
 // ------------------------------------------------------------------ decks, hatches, ladders
 
 function buildDecks(masts) {
-  const hatches = [
-    // (open: a companionway, its ladder in it; the rest closed: a grating or a scuttle's lid you walk on)
-    { id: 'mainHatch', deck: 'upper', centre: P(4.6, DECK_Y.upper, 0), size: [2.5, 2.0], grating: false, open: true, ladder: 'mainHatchLadder' },
-    { id: 'foreHatch', deck: 'upper', centre: P(8.6, DECK_Y.upper, 0), size: [2.6, 1.4], grating: false, open: true, ladder: 'foreHatchLadder' },
-    { id: 'afterHatch', deck: 'upper', centre: P(-1.3, DECK_Y.upper, 0), size: [2.6, 1.4], grating: false, open: true, ladder: 'afterHatchLadder' },
-    { id: 'mainGrating', deck: 'upper', centre: P(-9.6, DECK_Y.upper, 0), size: [1.4, 1.6], grating: true, open: false, ladder: null },
-    { id: 'foreGrating', deck: 'forecastle', centre: P(13.2, DECK_Y.forecastle, 0), size: [1.4, 1.4], grating: true, open: false, ladder: null },
-    { id: 'skylight', deck: 'quarterdeck', centre: P(-20.0, DECK_Y.quarterdeck, 0), size: [1.6, 1.3], grating: false, skylight: true, open: false, ladder: null },
-    { id: 'magazineScuttle', deck: 'gun', centre: P(-6.2, DECK_Y.gun, 0), size: [0.8, 0.8], grating: false, open: false, ladder: null },
-    { id: 'gunDeckMainHatch', deck: 'gun', centre: P(4.6, DECK_Y.gun, 0), size: [2.5, 2.0], grating: true, open: false, ladder: null },
-    { id: 'gunDeckForeHatch', deck: 'gun', centre: P(11.6, DECK_Y.gun, 0), size: [1.4, 1.4], grating: true, open: false, ladder: null },
-  ];
-  // the ladders: up through the hatches from the gun deck, up at the breaks to the quarterdeck and the forecastle
+  // the hatches (her points of type hatch: open, a companionway, its ladder in it; the rest closed: a grating or a
+  // scuttle's lid you walk on)
+  const hatches = pointsOf('hatch').map(({ id, type: _t, at, note: _n, ...o }) => ({ id, ...o, centre: at }));
+  // the ladders (her points of type ladder, from their foot up to their top): up through the hatches from the gun
+  // deck, up at the breaks to the quarterdeck and the forecastle (companion ladders at 45°, a step a quarter metre)
   const L = [];
   const ladder = (id, from, to, foot, top, width = 0.7) => L.push({ id, from, to, foot: P(...foot), top: P(...top), width, steps: Math.round((top[1] - foot[1]) / 0.25), pitch: r3((Math.atan2(top[1] - foot[1], Math.hypot(top[0] - foot[0], top[2] - foot[2])) * 180) / PI) });
+  for (const E of pointsOf('ladder')) ladder(E.id, E.from, E.to, E.at, E.top, E.width);
   const g = DECK_Y.gun;
   const u = DECK_Y.upper;
   const q = DECK_Y.quarterdeck;
-  // (companion ladders at 45°, a step a quarter metre up and along: steps you walk up, the voxels' too)
-  const run = u - g;
-  ladder('mainHatchLadder', 'gun', 'upper', [3.4, g, 0], [3.4 + run, u, 0], 0.8);
-  ladder('foreHatchLadder', 'gun', 'upper', [7.3, g, 0], [7.3 + run, u, 0], 0.75);
-  ladder('afterHatchLadder', 'gun', 'upper', [-2.6, g, 0], [-2.6 + run, u, 0], 0.75);
-  for (const side of ['port', 'starboard']) {
-    const s = sideSign(side);
-    ladder(`quarterdeckLadder.${side}`, 'upper', 'quarterdeck', [BREAKS.quarterdeck + (q - u), u, s * 2.9], [BREAKS.quarterdeck, q, s * 2.9], 0.8);
-    ladder(`forecastleLadder.${side}`, 'upper', 'forecastle', [BREAKS.forecastle - (q - u), u, s * 2.9], [BREAKS.forecastle, q, s * 2.9], 0.8);
-  }
   // the gangways along the waist's sides at the quarterdeck's height, booms across between them for the boat
   const gw = DECK_Y.gangway;
   const gangway = (side) => {
@@ -774,40 +737,47 @@ function buildDecks(masts) {
     d.gratings = hatches.filter((h) => h.deck === d.id && h.grating).map((h) => h.id);
   }
   // the booms across the waist the ship's boat rests on (and the spare spars)
-  const booms = { x0: 3.0, x1: 10.0, y: gw, z: 2.2 };
+  const booms = { x0: FIT.booms.x0, x1: FIT.booms.x1, y: FIT.booms.y, z: FIT.booms.z };
   return { decks, hatches, ladders: L, booms };
 }
 
 // ------------------------------------------------------------------ capstan, anchors, helm
 
 function buildGroundTackle() {
-  const u = DECK_Y.upper;
+  // (her layout's fittings: heights over their deck)
+  const CP = FIT.capstan;
+  const u = DECK_Y[CP.deck];
+  const cx0 = CP.x;
+  const hr = CP.head.radius;
   const capstan = {
-    at: P(-6.0, u, 0),
-    deck: 'upper',
-    bars: 10,
-    barLength: 2.4,
-    radius: 2.75, // where the bars' ends sweep (the men push there)
-    drum: { radius: 0.42, y0: r3(u + 0.12), y1: r3(u + 1.0), whelps: 8 },
-    head: { radius: 0.62, y0: r3(u + 1.0), y1: r3(u + 1.45), barY: r3(u + 1.22) },
-    pawls: Array.from({ length: 4 }, (_, k) => ({ angle: r3((k * PI) / 2 + PI / 4), at: P(-6.0 + 0.62 * Math.cos((k * PI) / 2 + PI / 4), u + 0.08, 0.62 * Math.sin((k * PI) / 2 + PI / 4)) })),
+    at: P(cx0, u, 0),
+    deck: CP.deck,
+    bars: CP.bars,
+    barLength: CP.barLength,
+    radius: CP.radius, // where the bars' ends sweep (the men push there)
+    drum: { radius: CP.drum.radius, y0: r3(u + CP.drum.y0), y1: r3(u + CP.drum.y1), whelps: CP.drum.whelps },
+    head: { radius: hr, y0: r3(u + CP.head.y0), y1: r3(u + CP.head.y1), barY: r3(u + CP.head.bar) },
+    pawls: Array.from({ length: CP.pawls }, (_, k) => ({ angle: r3((k * 2 * PI) / CP.pawls + PI / 4), at: P(cx0 + hr * Math.cos((k * 2 * PI) / CP.pawls + PI / 4), u + 0.08, hr * Math.sin((k * 2 * PI) / CP.pawls + PI / 4)) })),
     // its gearing: one turn of the drum hauls in its girth of cable
-    haulPerTurn: r3(2 * PI * 0.47),
+    haulPerTurn: r3(2 * PI * CP.haulRadius),
   };
-  const bitts = { x: 13.4, y0: u, y1: r3(u + 1.1), z: [-1.0, 1.0], crosspiece: r3(u + 0.95) };
+  const BT = FIT.bitts;
+  const ub = DECK_Y[BT.deck];
+  const bitts = { x: BT.x, y0: ub, y1: r3(ub + BT.height), z: BT.z.slice(), crosspiece: r3(ub + BT.crosspiece) };
+  const AN = FIT.anchors;
   const anchors = [];
-  for (const side of ['starboard', 'port']) {
+  for (const side of AN.sides) {
     const s = sideSign(side);
-    const hy = u + 0.65; // the hawse holes: through the bow on the upper deck, under the forecastle
-    const hz = 1.45;
+    const hy = DECK_Y.upper + AN.hawse.y; // the hawse holes: through the bow on the upper deck, under the forecastle
+    const hz = AN.hawse.z;
     const hx = xAtHalf(hy, hz, true);
     const hawseOut = P(hx, hy, s * hz);
-    const hawseIn = P(hx - 1.1, hy, s * 1.25);
+    const hawseIn = P(hx - AN.hawse.inAft, hy, s * AN.hawse.inZ);
     // the cathead: a beam out over the bow at the forecastle's rail, the anchor hung from it, its stock across, its shank down the bow
-    const cx = 19.4;
-    const cy = DECK_Y.forecastle + 1.05;
+    const cx = AN.cathead.x;
+    const cy = DECK_Y.forecastle + AN.cathead.y;
     const cz = halfBreadth(cx, cy);
-    const cathead = { inboard: P(cx - 1.4, cy, s * (cz - 0.4)), end: P(cx + 0.55, cy + 0.2, s * (cz + 1.25)), sheaves: 3 };
+    const cathead = { inboard: P(cx - 1.4, cy, s * (cz - 0.4)), end: P(cx + 0.55, cy + 0.2, s * (cz + 1.25)), sheaves: AN.cathead.sheaves };
     const ring = P(cx + 0.45, cy - 0.6, s * (cz + 1.15));
     const crown = P(cx - 2.0, 2.4, s * (halfBreadth(cx - 2.0, 2.4) + 0.45));
     // the cable: from the anchor's ring in through the hawse, aft along the deck past the bitts to the capstan's drum
@@ -818,17 +788,20 @@ function buildGroundTackle() {
       id: `bower.${side}`,
       side,
       cathead,
-      hawse: { out: hawseOut, in: hawseIn, r: 0.2 },
-      cable: { path, length: 219, diameter: 0.17, onDeck: r3(dist3(hawseIn, bittsAt) + dist3(bittsAt, drumSide)) },
-      anchor: { weight: 2400, shank: 4.7, stock: 4.4, arms: 2.9, ring, crown, stowed: 'cathead' },
+      hawse: { out: hawseOut, in: hawseIn, r: AN.hawse.r },
+      cable: { path, length: AN.cable.length, diameter: AN.cable.diameter, onDeck: r3(dist3(hawseIn, bittsAt) + dist3(bittsAt, drumSide)) },
+      anchor: { weight: AN.anchor.weight, shank: AN.anchor.shank, stock: AN.anchor.stock, arms: AN.anchor.arms, ring, crown, stowed: 'cathead' },
       stopper: P(cx - 1.0, cy - 0.1, s * (cz - 0.3)),
       fish: P(cx - 3.0, cy - 0.2, s * (halfBreadth(cx - 3, cy) - 0.2)),
     });
   }
-  const q = DECK_Y.quarterdeck;
-  const wheel = { at: P(-17.2, q, 0), centre: P(-17.2, q + 1.0, 0), axis: [1, 0, 0], radius: 0.82, spokes: 10, double: true, drum: { radius: 0.16, length: 0.9 }, turnsLockToLock: 3.5 };
-  const rudder = { axis: [P(sternX(KEEL_Y - 0.2) - 0.05, KEEL_Y - 0.2, 0), P(sternX(4.6) - 0.05, 4.6, 0)], chord: 1.35, maxAngle: 35, head: P(sternX(4.4) + 0.25, 4.4, 0) };
-  const tiller = { pivot: rudder.head, length: 4.4, y: 4.45, ropes: [P(-17.2, q + 0.9, 0.25), P(-17.2, q + 0.9, -0.25)] };
+  const WH = FIT.wheel;
+  const q = DECK_Y[WH.deck];
+  const wx = WH.x;
+  const wheel = { at: P(wx, q, 0), centre: P(wx, q + WH.centre, 0), axis: [1, 0, 0], radius: WH.radius, spokes: WH.spokes, double: WH.double, drum: { radius: WH.drum.radius, length: WH.drum.length }, turnsLockToLock: WH.turnsLockToLock };
+  const RU = FIT.rudder;
+  const rudder = { axis: [P(sternX(KEEL_Y - 0.2) - 0.05, KEEL_Y - 0.2, 0), P(sternX(RU.top) - 0.05, RU.top, 0)], chord: RU.chord, maxAngle: RU.maxAngle, head: P(sternX(RU.head) + 0.25, RU.head, 0) };
+  const tiller = { pivot: rudder.head, length: FIT.tiller.length, y: FIT.tiller.y, ropes: [P(wx, q + 0.9, 0.25), P(wx, q + 0.9, -0.25)] };
   return { capstan, bitts, anchors, wheel, rudder, tiller };
 }
 
@@ -947,20 +920,19 @@ export function frigateLayout() {
   const { decks, hatches, ladders, booms } = buildDecks(masts);
   const { capstan, bitts, anchors, wheel, rudder, tiller } = buildGroundTackle();
   const gw = DECK_Y.gangway;
-  const boats = [{ id: 'launch', at: P(6.5, gw + 0.55, 0), length: 7.4, beam: 2.1, depth: 0.8, on: 'booms' }];
-  // the entry: battens (steps) up the starboard side amidships from the water to the gangway, an entry port in the rail
-  const ex = -1.6;
-  const entry = { side: 'starboard', x: ex, foot: P(ex, 0.25, -(halfBreadth(ex, 0.25) + 0.12)), top: P(ex, gw, -(innerHalf(ex, gw) - 0.4)), steps: Math.round((gw - 0.25) / 0.36), boatAt: P(ex, 0, -(halfBreadth(ex, 0) + 1.3)) };
-  const lanterns = [
-    { id: 'poopLantern.centre', at: P(sternX(8) - 0.35, 8.9, 0), size: 0.75 },
-    { id: 'poopLantern.port', at: P(sternX(8) - 0.15, 8.6, 2.3), size: 0.55 },
-    { id: 'poopLantern.starboard', at: P(sternX(8) - 0.15, 8.6, -2.3), size: 0.55 },
-    ...[-12, -3, 6, 13].map((x, k) => ({ id: `gunDeckLantern.${k}`, at: P(x, DECK_Y.upper - DECK_THICK - BEAM_DEPTH - 0.35, 0), size: 0.3, deck: 'gun' })),
-  ];
+  // her boat, lanterns, galley and pumps: her points (the boat on the booms over the waist)
+  const boats = pointsOf('boat').map(({ type: _t, note: _n, ...o }) => o);
+  // the entry: battens (steps) up her side amidships from the water to the gangway, an entry port in the rail
+  const EN = FIT.entry;
+  const ex = EN.x;
+  const es = sideSign(EN.side);
+  const entry = { side: EN.side, x: ex, foot: P(ex, EN.foot, es * (halfBreadth(ex, EN.foot) + 0.12)), top: P(ex, gw, es * (innerHalf(ex, gw) - 0.4)), steps: Math.round((gw - EN.foot) / EN.step), boatAt: P(ex, 0, es * (halfBreadth(ex, 0) + 1.3)) };
+  const lanterns = pointsOf('lantern').map(({ type: _t, note: _n, ...o }) => o);
+  const G = pointsOf('galley')[0];
   const L = {
-    name: 'Spanish frigate (Fregata Siglo XVIII)',
+    name: H0.name,
     frame: 'x forward, y up (0 the waterline at rest), z to port; metres',
-    dims: { lengthOnDeck: r3(stemX(DECK_Y.upper) - sternX(DECK_Y.upper)), beam: r3(2 * Math.max(...Array.from({ length: 41 }, (_, k) => halfBreadth(-4, -1 + k * 0.1)))), draft: r3(-(KEEL_Y - KEEL_DEPTH)), keel: KEEL_Y - KEEL_DEPTH, waterline: 0, displacement: 1150000 },
+    dims: { lengthOnDeck: r3(stemX(DECK_Y.upper) - sternX(DECK_Y.upper)), beam: r3(2 * Math.max(...Array.from({ length: 41 }, (_, k) => halfBreadth(-4, -1 + k * 0.1)))), draft: r3(-(KEEL_Y - KEEL_DEPTH)), keel: KEEL_Y - KEEL_DEPTH, waterline: 0, displacement: H0.displacement },
     hull: { halfBreadth, innerHalf, stemX, sternX, railY, ...HULL, deckY: DECK_Y, breaks: BREAKS, deckThick: DECK_THICK, beamDepth: BEAM_DEPTH },
     masts,
     yards,
@@ -986,8 +958,8 @@ export function frigateLayout() {
     entry,
     lanterns,
     magazine: { scuttle: hatches.find((h) => h.id === 'magazineScuttle').centre, deck: 'gun' },
-    galley: { at: P(18.0, DECK_Y.upper, 0), size: [1.4, 1.3, 1.2], chimney: P(18.0, DECK_Y.forecastle + 1.2, 0) },
-    pumps: [P(0.0, DECK_Y.upper, 1.05), P(0.0, DECK_Y.upper, -1.05)],
+    galley: { at: G.at, size: G.size, chimney: G.chimney },
+    pumps: pointsOf('pump').map((E) => E.at),
   };
   L.crewStations = buildCrewStations(L);
   L.walkColliders = buildWalkColliders(L);

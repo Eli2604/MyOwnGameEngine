@@ -336,6 +336,11 @@ load along its foot: 60 kg holds; torn across in 10.9 s under 220 kg, 1.8 s unde
 garment's net) widens the same way. The fronts cost nothing while a cloth has no tear; 0.5–1 µs a torn net
 a step (all fourteen sails of a frigate, six of them slit: 7–16 µs a step).
 
+A rig's contact pressing on a cloth, a sail or a soft body's skin (a fist, a foot, a claw: its force over the rim it
+presses round, N/m, against the cloth's strength) parts the threads under it the same way (sim/rigForceSinks.js
+`rigTear`: [Forces from a rig's animation](rig-forces.md#where-they-land-simrigforcesinksjs)); a tear started so runs on
+by its front.
+
 ## Soft bodies: closed skins in the line solver (sim/softBodies.js)
 
 A soft body is a net of type `soft`: a closed triangle skin of points, its edges and bends the solver's

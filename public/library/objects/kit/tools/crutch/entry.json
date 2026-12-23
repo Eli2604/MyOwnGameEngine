@@ -1,0 +1,754 @@
+{
+ "id": "kit/tools/crutch",
+ "name": "Crutch",
+ "tags": [
+  "gear",
+  "crutch",
+  "tool"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 14516
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 9908
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 5056
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.04
+ },
+ "parts": [
+  {
+   "name": "object / Tube",
+   "color": "#b8bcc2",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "aluminium",
+    "kind": "aluminium",
+    "color": "#b8bcc2",
+    "draw": {
+     "color": "#b8bcc2"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cuff",
+   "color": "#333333",
+   "material": "plastic",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#333333",
+    "draw": {
+     "color": "#333333"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cuff arm",
+   "color": "#b8bcc2",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "aluminium",
+    "kind": "aluminium",
+    "color": "#b8bcc2",
+    "draw": {
+     "color": "#b8bcc2"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tip",
+   "color": "#121212",
+   "material": "rubber",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rubber",
+    "kind": "rubber",
+    "draw": {}
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1.2,
+ "shape": {
+  "min": [
+   -0.04286744445562363,
+   -1.0199999809265137,
+   -0.017999999225139618
+  ],
+  "max": [
+   0.0430000014603138,
+   0.24263213574886322,
+   0.017999999225139618
+  ],
+  "size": [
+   0.08586744591593742,
+   1.262632116675377,
+   0.035999998450279236
+  ],
+  "cell": 0.04,
+  "origin": [
+   -0.05993372149765491,
+   -1.0286839225888254,
+   -0.02
+  ],
+  "n": [
+   3,
+   32,
+   1
+  ],
+  "cells": "AQABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEDAgABAwIAAQMBAAECAQMBAAYC",
+  "count": 37,
+  "hull": [
+   [
+    0.9237,
+    -0.01957,
+    0.38261,
+    0.03581
+   ],
+   [
+    0.80893,
+    -0.01441,
+    0.58772,
+    0.0319
+   ],
+   [
+    0.06369,
+    0.00998,
+    -0.99792,
+    0.01198
+   ],
+   [
+    0.08422,
+    0.0061,
+    -0.99643,
+    0.01196
+   ],
+   [
+    0.38268,
+    -0.00402,
+    -0.92387,
+    0.02057
+   ],
+   [
+    0.80893,
+    -0.01441,
+    -0.58772,
+    0.0319
+   ],
+   [
+    0.9237,
+    -0.01957,
+    -0.38261,
+    0.03581
+   ],
+   [
+    0,
+    -1,
+    0,
+    1.02
+   ],
+   [
+    0.38228,
+    -0.04614,
+    -0.9229,
+    0.06183
+   ],
+   [
+    -0.38228,
+    -0.04614,
+    -0.9229,
+    0.06183
+   ],
+   [
+    -0.92371,
+    -0.01941,
+    -0.38261,
+    0.03565
+   ],
+   [
+    0.38228,
+    -0.04614,
+    0.9229,
+    0.06183
+   ],
+   [
+    0.38268,
+    -0.00402,
+    0.92387,
+    0.02057
+   ],
+   [
+    -0.38228,
+    -0.04614,
+    0.9229,
+    0.06183
+   ],
+   [
+    -0.38268,
+    -0.00397,
+    0.92387,
+    0.02052
+   ],
+   [
+    -0.81018,
+    -0.01433,
+    0.586,
+    0.03182
+   ],
+   [
+    -0.92371,
+    -0.01941,
+    0.38261,
+    0.03565
+   ],
+   [
+    0.04261,
+    0.04859,
+    0.99791,
+    0.0197
+   ],
+   [
+    0.53608,
+    0.61129,
+    0.58219,
+    0.15671
+   ],
+   [
+    0.30128,
+    0.75517,
+    0.58219,
+    0.18549
+   ],
+   [
+    0.02395,
+    0.06002,
+    0.99791,
+    0.02198
+   ],
+   [
+    0.80131,
+    0.13769,
+    0.58219,
+    0.06199
+   ],
+   [
+    0.05638,
+    0.03158,
+    0.99791,
+    0.01629
+   ],
+   [
+    0.06369,
+    0.01094,
+    0.99791,
+    0.01217
+   ],
+   [
+    0.9229,
+    -0.04614,
+    -0.38228,
+    0.06183
+   ],
+   [
+    0.9229,
+    -0.04614,
+    0.38228,
+    0.06183
+   ],
+   [
+    0.03192,
+    0.81243,
+    0.58219,
+    0.19694
+   ],
+   [
+    0.30128,
+    0.75517,
+    -0.58219,
+    0.18549
+   ],
+   [
+    0.03192,
+    0.81243,
+    -0.58219,
+    0.19694
+   ],
+   [
+    0.53608,
+    0.61129,
+    -0.58219,
+    0.15671
+   ],
+   [
+    0.00254,
+    0.06457,
+    -0.99791,
+    0.02289
+   ],
+   [
+    -0.2411,
+    0.77648,
+    -0.58219,
+    0.18975
+   ],
+   [
+    0.04261,
+    0.04859,
+    -0.99791,
+    0.0197
+   ],
+   [
+    0.02395,
+    0.06002,
+    -0.99791,
+    0.02198
+   ],
+   [
+    0.06369,
+    0.01094,
+    -0.99791,
+    0.01217
+   ],
+   [
+    0.05638,
+    0.03158,
+    -0.99791,
+    0.01629
+   ],
+   [
+    0.80131,
+    0.13769,
+    -0.58219,
+    0.06199
+   ],
+   [
+    -0.9229,
+    -0.04614,
+    -0.38228,
+    0.06183
+   ],
+   [
+    -0.9229,
+    -0.04614,
+    0.38228,
+    0.06183
+   ],
+   [
+    -0.0631,
+    0.00998,
+    -0.99796,
+    0.01198
+   ],
+   [
+    -0.084,
+    0.0061,
+    -0.99645,
+    0.01196
+   ],
+   [
+    -0.38268,
+    -0.00397,
+    -0.92387,
+    0.02052
+   ],
+   [
+    -0.81018,
+    -0.01433,
+    -0.586,
+    0.03182
+   ],
+   [
+    -0.0631,
+    0.00998,
+    0.99796,
+    0.01198
+   ],
+   [
+    -0.084,
+    0.0061,
+    0.99645,
+    0.01196
+   ],
+   [
+    0.08422,
+    0.0061,
+    0.99643,
+    0.01196
+   ],
+   [
+    0.06369,
+    0.00998,
+    0.99792,
+    0.01198
+   ],
+   [
+    -0.2411,
+    0.77648,
+    0.58219,
+    0.18975
+   ],
+   [
+    0.00254,
+    0.06457,
+    0.99791,
+    0.02289
+   ],
+   [
+    -0.06263,
+    0.01591,
+    0.99791,
+    0.01316
+   ],
+   [
+    -0.05373,
+    0.0359,
+    0.99791,
+    0.01716
+   ],
+   [
+    0.70939,
+    0.39728,
+    0.58219,
+    0.11391
+   ],
+   [
+    0.70939,
+    0.39728,
+    -0.58219,
+    0.11391
+   ],
+   [
+    -0.48647,
+    0.65146,
+    0.58219,
+    0.16475
+   ],
+   [
+    -0.03866,
+    0.05178,
+    0.99791,
+    0.02033
+   ],
+   [
+    -0.01916,
+    0.06172,
+    0.99791,
+    0.02232
+   ],
+   [
+    -0.78804,
+    0.20014,
+    0.58219,
+    0.07448
+   ],
+   [
+    -0.67603,
+    0.45171,
+    0.58219,
+    0.1248
+   ],
+   [
+    -0.78804,
+    0.20014,
+    -0.58219,
+    0.07448
+   ],
+   [
+    -0.67603,
+    0.45171,
+    -0.58219,
+    0.1248
+   ],
+   [
+    -0.48647,
+    0.65146,
+    -0.58219,
+    0.16475
+   ],
+   [
+    -0.03866,
+    0.05178,
+    -0.99791,
+    0.02033
+   ],
+   [
+    -0.01916,
+    0.06172,
+    -0.99791,
+    0.02232
+   ],
+   [
+    -0.05373,
+    0.0359,
+    -0.99791,
+    0.01716
+   ],
+   [
+    -0.06263,
+    0.01591,
+    -0.99791,
+    0.01316
+   ]
+  ],
+  "tris": 208
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 4,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Tube",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cuff",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cuff arm",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tip",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 82,
+    "vertices": 93,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 24,
+    "vertices": 35,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-tube",
+   "name": "Tube",
+   "regions": [
+    0
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cuff",
+   "name": "Cuff",
+   "regions": [
+    1
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cuff-arm",
+   "name": "Cuff arm",
+   "regions": [
+    2
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tip",
+   "name": "Tip",
+   "regions": [
+    3
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "An elbow crutch (a lame leg’s: gear.crutch) held at its handle (the origin, in the hand): the aluminium Tube down to its rubber Tip, the Cuff round the forearm on its Cuff arm.",
+ "savedAt": "2026-12-23T18:03:02.430Z"
+}

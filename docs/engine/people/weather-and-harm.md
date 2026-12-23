@@ -123,6 +123,10 @@ The masks above are one value per region. A near figure also has a **trace map**
   (render/bodyDrips.js); `map.dripN` and TraceFx `stats.drips` count them. Lookups (`trUV`) are warped by
   coherent noise a little over a texel: no blocky texels, soft edges. Hair and beard read the skin under
   them too.
+- **Snow on him** (the map's extras block: `snow` lays flakes on what faces up; `step` melts it on skin at once,
+  on cloth and hair above freezing, and slides it off what is steep): drawn where it lies on his skin and painted
+  clothes (operator/skinShader.js `wxSurf`: `tsn`), on his garments (operator/clothFigure.js: `clSn`) and on his
+  hair; at middle distance the masks' one value per region draws it.
 - **Who gets one** (render/traceFx.js `TraceFx`, run from render/bodyWeatherFx.js; tiers by
   `traceTiers` in sim/traceMap.js): by distance and the quality's `traceN` / `traceNear` / `traceMax`
   (render/quality.js):
@@ -138,8 +142,37 @@ The masks above are one value per region. A near figure also has a **trace map**
   A close-up (`e.closeUp`: the portrait's throw) always gets one. Fed by `e.splats` (a preset or a throw),
   rain, wading, mud and sand underfoot.
 
-**Use:** throw presets `THROWS`; `e.splats` on a man; the wineInFace scene (wine thrown in the face of a man
-in glasses).
+### Animals' coats
+
+The dogs, the groomed animals (cats, cows, rabbits …), the hoofed beasts (horses, deer, foxes, boars …) and the
+birds near the camera get a map of their **coat** (FEAT-197), stepped by
+the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the ends and drips, frizzes as it dries):
+
+- **The layout** (sim/surfaceTrace.js `pointLayout`): the coat's points (a merged fur's rest vertices, furGroom's
+  `groomRest`; a bird's merged feathers and body as posed) gathered into cells, as many as the N × N map holds; a
+  texel a cell (its points' middle and normal), its neighbours the cells round it. The texels are not next to
+  each other in the map (`L.free`): runs go by the neighbours only, and the shader reads the map **by vertex**.
+- **The model** (sim/coatTrace.js): `coatMap`; `startCoat` (it comes close as its one value had it: wet all over,
+  snow on its back, mud low); `feedCoat` (rain and snow on what faces them; wading: soaked below the water line;
+  the mud it picked up, its one value's gain, splatted on its legs and belly; sand on sand; the shake-off);
+  `foldCoat` (its wet, the snow on its back and the mud on its legs back into its one value when freed).
+- **On it** (render/coatTraceFx.js `attachCoat`, `stepCoat`, `detachCoat`, `coatAt`): each fur vertex gets its
+  texel (`aCtUv`); render/furGroom.js reads the map in the vertex stage (`uCt`, `uCtOn`): wet clumps, darkens and
+  glosses the strands, mud clots them (dark wet, pale and caked dry), sand's grains, a stain in its colour, snow
+  where it lies (`furWetL`, `furSnowL` into render/furShade.js). While it has a map its one value is not drawn
+  (`updateCreatureFur`). The hoofed beasts' hide (render/beasts.js, one material and geometry a kind): its rest
+  vertices the coat's points, their texels one attribute of the kind's geometry (the same for each of them), and a
+  near one its own copy of the material while it has a map (`coatWeather(shell, 'uCtOn.x')` turns the kind's one
+  value off, `coatLook` draws the map). A bird's feather cards (render/feathers.js) each take the wet of the texel
+  under their root.
+- **Who gets one** (`CoatTraceFx`, run from render/bodyWeatherFx.js with the creatures' weather): the same tiers as
+  the men's (`traceTiers`: the quality's near distance and count), 48 texels a side (64 at high and up);
+  `a.splats` (`{ fluid, amount, from, at }` in the world) throws at it; drops fall off where it runs off. The apes'
+  and monkeys' coats (render/apes.js, shared: render/furShade.js `setCreatureWeather`) keep their one value.
+
+**Use:** throw presets `THROWS`; `e.splats` on a man, `a.splats` on a dog, animal or bird; the wineInFace scene
+(wine thrown in the face of a man in glasses); the assistant's `splat` (the Rig's human, or `object`: a library
+object in 📦 Objects, as its Splat it).
 
 **Cost** (browser, quality high, N 128, the wineInFace scene, one figure): 0.3–1.1 ms a frame while the wine
 runs (300–1500 texels in use), 0 once settled; the map's step 0.2–0.7 ms; 4–6 ms on the frame of the throw
@@ -147,7 +180,8 @@ itself; uploads only changed rows (about 75 of 512, ~75 KB, per step at 10 Hz at
 uniform array (18 vec4) a figure; far: nothing.
 
 **Files:** `src/sim/traceMap.js` (model, chart, tiers), `src/operator/traceFig.js` (on the figure),
-`src/render/traceFx.js` (who gets one). Tests: `test/traceMap.test.js`, `test/wineInFace.test.js`.
+`src/render/traceFx.js` (who gets one); the coats `src/sim/coatTrace.js`, `src/render/coatTraceFx.js`. Tests:
+`test/traceMap.test.js`, `test/wineInFace.test.js`, `test/coatTrace.test.js`, `test/splatObject.test.js`.
 
 History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 
