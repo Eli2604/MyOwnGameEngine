@@ -107,6 +107,12 @@ test('logic pane: a script added from the example, checked as typed (refused wor
   q('[data-act="saveScript"]').click();
   assert.deepEqual(scene.logic.scripts, [{ id: 'script1', name: 'Counter', target: { agent: 'Gate guard' }, source: `  on('x', () => add('n'));` }]);
   assert.match(q('[data-script="script1"]').textContent, /Counter · agent Gate guard/);
+  // (the scene's script time limit: kept in range, saved in the logic)
+  assert.equal(q('[data-id="limitMs"]').getAttribute('value'), '1000');
+  const lim = q('[data-id="limitMs"]');
+  lim.value = '99999';
+  lim.dispatch('change');
+  assert.equal(scene.logic.limitMs, 10000);
   q('[data-script="script1"]').querySelector('[data-act="deleteScript"]').click();
   assert.deepEqual(scene.logic.scripts, []);
 });

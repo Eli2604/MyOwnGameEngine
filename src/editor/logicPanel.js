@@ -23,7 +23,7 @@
  * No three.js; the DOM only (test/logicPanel.test.js drives it with test/fakeDom.js).
  */
 import { el as el0 } from '../ui/dom.js';
-import { normalizeLogic, checkRules, ruleText, ruleId, TRIGGERS } from '../logic/rules.js';
+import { normalizeLogic, checkRules, ruleText, ruleId, TRIGGERS, logicLimit, LOGIC_LIMIT_RANGE } from '../logic/rules.js';
 import { checkScript } from '../logic/scriptHost.js';
 import { registerPane } from '../ui/panes.js';
 
@@ -109,6 +109,10 @@ export function mountLogicPanel(root, o = {}) {
     // ---------------- scripts
     root.append(el('h4', {}, `Scripts (${L.scripts.length})`));
     if (!L.scripts.length) root.append(el('p', { class: 'muted small' }, 'No scripts yet. A script is JavaScript run in a sandbox: it listens to the world’s events and sets flags and counters the rules share.'));
+    root.append(el('div', { class: 'row' },
+      el('label', { class: 'small', title: 'A script that runs longer than this (an endless loop) is stopped and reported; saved with the scene' }, 'Time limit (ms) '),
+      el('input', { type: 'number', min: LOGIC_LIMIT_RANGE[0], max: LOGIC_LIMIT_RANGE[1], step: 50, value: logicLimit(L), style: 'width:80px', 'data-id': 'limitMs', onchange: (e) => setLimit(e.target.value) }),
+    ));
     const run = new Map((D?.scripts ?? []).map((s) => [s.id, s]));
     for (const s of L.scripts) {
       const R = run.get(s.id);
@@ -155,6 +159,14 @@ export function mountLogicPanel(root, o = {}) {
       live.append(el('div', { class: 'small' }, el('b', {}, 'Trace:')));
       for (const t of tr) live.append(el('div', { class: `small ${t.error ? 'bad' : 'muted'}` }, `${t.t} s · ${t.rule ? `rule ${t.rule}` : t.script ? `script ${t.script}` : ''}${t.on ? ` on ${t.on}` : ''}${t.log ? `: ${t.log}` : ''}${t.error ? `: ${t.error}` : ''}`));
     }
+  }
+
+  /** The scene's script time limit (ms), kept in range; the default (1000) is not written. */
+  function setLimit(v) {
+    const ms = logicLimit({ limitMs: v });
+    if (ms === logicLimit(logic())) return refresh();
+    editRules((L) => (ms === 1000 ? delete L.limitMs : (L.limitMs = ms)));
+    refresh();
   }
 
   // ---------------- the rule editor

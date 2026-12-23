@@ -4,7 +4,7 @@
  * undo step of the scene (editor/assistantApi.js mixes these in; editor/assistantTools.js lists LOGIC_TOOLS).
  * A rule or a script that does not check is refused with what is wrong, so the assistant can fix it.
  */
-import { normalizeLogic, checkRules, ruleText, TRIGGERS, LOGIC_ACTIONS, WORLD_ACTIONS } from './rules.js';
+import { normalizeLogic, checkRules, ruleText, TRIGGERS, LOGIC_ACTIONS, WORLD_ACTIONS, logicLimit, LOGIC_LIMIT_RANGE } from './rules.js';
 import { checkScript } from './scriptHost.js';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
@@ -22,6 +22,7 @@ export const LOGIC_TOOLS = [
   { name: 'setLogicRule', kind: 'edit', title: 'Set a rule', description: 'Add a rule to the scene’s game logic, or replace the one with its id. Refused with what is wrong when it does not check (checkLogic).', input: obj({ rule: ANY_OBJ(`The rule: ${RULE_HELP}`) }, ['rule']) },
   { name: 'deleteLogicRule', kind: 'edit', title: 'Delete a rule', description: 'Delete a rule of the scene’s game logic by its id.', input: obj({ id: str('The rule’s id.') }, ['id']) },
   { name: 'setLogicScript', kind: 'edit', title: 'Set a script', description: `Add a game script to the scene, or replace the one with its id (hot reloaded while the game plays). ${SCRIPT_HELP}`, input: obj({ id: str('The script’s id.'), name: str('A name.'), source: str('Its code.'), target: ANY_OBJ('What it belongs to: { object | agent | group: name } (its self).'), enabled: { type: 'boolean', description: '[true]' } }, ['id', 'source']) },
+  { name: 'setLogicLimit', kind: 'edit', title: 'Script time limit', description: 'The scene’s script time limit (ms, 50–10000, default 1000): a script that runs longer is stopped.', input: obj({ ms: { type: 'number', description: 'Milliseconds.' } }, ['ms']) },
   { name: 'deleteLogicScript', kind: 'edit', title: 'Delete a script', description: 'Delete a game script of the scene by its id.', input: obj({ id: str('The script’s id.') }, ['id']) },
 ];
 export const LOGIC_TOOL_NAMES = LOGIC_TOOLS.map((t) => t.name);
@@ -43,6 +44,7 @@ export const logicMethods = {
       rules: L.rules.map((r) => ({ id: r.id, text: ruleText(r), rule: r })),
       scripts: L.scripts.map((s) => ({ id: s.id, name: s.name ?? s.id, target: s.target ?? null, enabled: s.enabled !== false, lines: String(s.source ?? '').split('\n').length, source: s.source ?? '', check: checkScript(s.source ?? '').error })),
       problems: checkRules(L.rules),
+      limitMs: logicLimit(L),
       playing: await running(),
       words: { triggers: TRIGGERS, actions: [...LOGIC_ACTIONS, ...WORLD_ACTIONS] },
     };
@@ -94,6 +96,13 @@ export const logicPlans = {
     if (i >= 0) L.scripts[i] = s;
     else L.scripts.push(s);
     return done(`${i >= 0 ? 'Script changed' : 'A new script'}: ${a.name ?? a.id} (${a.source.split('\n').length} lines)`, { id: a.id });
+  },
+  async setLogicLimit(a, T) {
+    const L = logicOf(T);
+    const ms = +a.ms;
+    if (!Number.isFinite(ms) || ms < LOGIC_LIMIT_RANGE[0] || ms > LOGIC_LIMIT_RANGE[1]) throw new Error(`The limit is ${LOGIC_LIMIT_RANGE[0]} to ${LOGIC_LIMIT_RANGE[1]} ms.`);
+    L.limitMs = Math.round(ms);
+    return done(`Script time limit: ${L.limitMs} ms`, { limitMs: L.limitMs });
   },
   async deleteLogicScript(a, T) {
     const L = logicOf(T);

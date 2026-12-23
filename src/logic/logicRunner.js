@@ -26,7 +26,7 @@ import { cursor, eventsOf } from '../sim/events.js';
 import { groupState, objectState, agentState } from '../story/story.js';
 import { getEntry } from '../models/modelLibrary.js';
 import { doAction } from '../story/runner.js';
-import { normalizeLogic, newLogicState, stepRules, ruleText } from './rules.js';
+import { normalizeLogic, newLogicState, stepRules, ruleText, logicLimit } from './rules.js';
 import { makeScriptHost } from './scriptSandbox.js';
 
 export class LogicRunner {
@@ -74,6 +74,7 @@ export class LogicRunner {
       this.world = w;
       cursor(this, 'logic', { from: 'now' }).reset(eventsOf(w));
     }
+    if ('limit' in this.host) this.host.limit = logicLimit(L); // (the scene's time limit for its scripts)
     this.host.sync(L.scripts);
     const news = w ? cursor(this, 'logic', { from: 'now' }).read(w) : [];
     const ctx = {
@@ -104,6 +105,6 @@ export class LogicRunner {
     const S = this.S;
     if (!S) return null;
     const rules = (this.scene?.logic?.rules ?? []).map((r) => ({ id: r.id, text: ruleText(r), fired: S.rules[r.id]?.fired ?? 0, last: Number.isFinite(S.rules[r.id]?.last) ? +S.rules[r.id].last.toFixed(2) : null, off: S.rules[r.id]?.off ?? r.enabled === false }));
-    return { t: +S.t.toFixed(2), flags: { ...S.flags }, counters: { ...S.counters }, rules, scripts: this.host.status(), trace: S.trace.slice(-50), errors: this.host.errors.slice(-20), sandbox: this.host.collect ? 'worker' : 'page' };
+    return { t: +S.t.toFixed(2), flags: { ...S.flags }, counters: { ...S.counters }, rules, limitMs: logicLimit(this.scene?.logic), scripts: this.host.status(), trace: S.trace.slice(-50), errors: this.host.errors.slice(-20), sandbox: this.host.collect ? 'worker' : 'page' };
   }
 }

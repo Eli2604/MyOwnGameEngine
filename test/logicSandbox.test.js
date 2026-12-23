@@ -186,6 +186,11 @@ test('sandbox: the runner with the sandbox (rules and scripts, one frame late)',
   for (let i = 0; i < 4; i++) L.frame(0.1);
   assert.deepEqual(said.sort(), ['armed', 'score 10']);
   assert.equal(L.debug().sandbox, 'worker');
+  assert.equal(L.host.limit, 1000);
+  scene.logic.limitMs = 300; // (the scene's own time limit)
+  L.frame(0.1);
+  assert.equal(L.host.limit, 300);
+  assert.equal(L.debug().limitMs, 300);
   assert.equal(L.debug().counters.score, 10);
   const host = L.host;
   L.frame(0.1, false);

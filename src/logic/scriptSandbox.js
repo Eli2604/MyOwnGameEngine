@@ -28,9 +28,10 @@
  * No DOM, no three.js (tested in node).
  */
 import { ScriptHost } from './scriptHost.js';
+import { LOGIC_LIMIT_DEFAULT } from './rules.js';
 
-/** How long a request may take before its worker is stopped (ms). */
-export const LOGIC_LIMIT_MS = 1000;
+/** How long a request may take before its worker is stopped (ms): the default; a scene sets its own (scene.logic.limitMs, rules.js logicLimit; the runner sets host.limit). */
+export const LOGIC_LIMIT_MS = LOGIC_LIMIT_DEFAULT;
 
 const clone = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
 const sig = (d) => JSON.stringify([d.source ?? '', d.enabled !== false, d.target ?? null, d.name ?? null]);
