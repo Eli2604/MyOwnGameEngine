@@ -4,7 +4,8 @@ import { fileModel, fileModelNow, pieceGeometry } from './fileModels.js';
  * Library objects as shapes for the renderers that draw many copies of them, instanced or merged (WP-L: what
  * render/* made in code, three.js geometry by geometry, is now files: public/library/objects/<id>/, made by
  * scripts/makeRenderFiles.mjs from the code that made it, `--check`: the same triangles). Each piece of an
- * object's file is one geometry (position, normal: the file's, its sharp edges split), in the file's own frame,
+ * object's file is one geometry (position, normal: the file's, its sharp edges split; color where the file has its own
+ * vertex colours), in the file's own frame,
  * shared by every drawing of it (never disposed: userData.shared); the renderer keeps its own materials.
  *
  *   fileShapes(id)             → Map(piece name → BufferGeometry) once read, else null (its reading started);
@@ -23,8 +24,8 @@ function shapesOf(M) {
   const out = new Map();
   for (const p of M.entry.pieces ?? []) {
     const g = pieceGeometry(M, p.name);
-    // (the renderer's own materials: the file's colours not needed)
-    g.deleteAttribute('color');
+    // (the renderer's own materials: the regions' colours not needed; a file's own vertex colours kept, its shading)
+    if (!M.levels[0].col) g.deleteAttribute('color');
     g.userData.shared = true;
     out.set(p.name, g);
   }

@@ -6,8 +6,8 @@
  * the code that made it is gone. One object for one kind of thing: what several renderers made alike is one file.
  *
  * The recipes, a file a source: scripts/renderFiles/<source>.mjs → { source, rev, objects: [{ id, name, tags,
- * category, kind, kg, notes, crease (degrees: the normals split at sharper edges; 60 keeps a 6- to 10-sided
- * cylinder round and a box's faces flat, as three.js drew them), physics, pieces: (old) → [[name, geometry,
+ * category, kind, kg, notes, crease (degrees: the normals split at sharper edges; left out, the one whose normals are
+ * nearest the code's three.js ones: bestCrease), physics, pieces: (old) → [[name, geometry,
  * material (three.js), sim material]] }] }; old: { mod (the old module), THREE }.
  *
  *   node scripts/makeRenderFiles.mjs                  write them all
@@ -22,6 +22,7 @@ import { oldModule, ROOT } from './creatureFigures/lib.mjs';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { bakeObject } from '../src/objects/bakedObjects.js';
+import { creasedMesh } from '../src/objects/design.js';
 import { writeObject } from './devObjects.mjs';
 import { readObjectFile } from './objectFileEdit.mjs';
 
@@ -50,7 +51,46 @@ export async function makeRenderObject(src, O) {
     parts.push([name, m]);
     if (sim) material[name] = sim;
   }
-  return bakeObject(root, parts, { looks: 'mat', frame: 'own', hp: O.hp ?? 100, zones: O.zones ?? 2, effect: 'none', material, physics: O.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 } });
+  const out = bakeObject(root, parts, { looks: 'mat', frame: 'own', hp: O.hp ?? 100, zones: O.zones ?? 2, effect: 'none', material, physics: O.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 } });
+  out.drawn = list.map(([, geo]) => geo);
+  return out;
+}
+
+const CREASES = [20, 25, 30, 33, 37, 40, 45, 50, 55, 61, 65, 70, 80, 89];
+/**
+ * The crease (degrees) whose normals are nearest the ones the code drew with (three.js's own: a cylinder's sides
+ * smooth, its caps flat, a box's faces flat): the one of CREASES with the least mean angle between each drawn
+ * vertex's normal and the file's at that place. → { crease, mean (degrees) }.
+ */
+export function bestCrease(made) {
+  const key = (x, y, z) => `${Math.round(x * 1000)},${Math.round(y * 1000)},${Math.round(z * 1000)}`;
+  const want = [];
+  for (const g0 of made.drawn) {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    const P = g.attributes.position, N = g.attributes.normal;
+    if (!N) continue;
+    for (let i = 0; i < P.count; i++) want.push([key(P.getX(i), P.getY(i), P.getZ(i)), N.getX(i), N.getY(i), N.getZ(i)]);
+  }
+  let best = null;
+  for (const c of CREASES) {
+    const m = creasedMesh(made.mesh, c);
+    const at = new Map();
+    for (let j = 0; j < m.pos.length / 3; j++) {
+      const k = key(m.pos[j * 3], m.pos[j * 3 + 1], m.pos[j * 3 + 2]);
+      if (!at.has(k)) at.set(k, []);
+      at.get(k).push(j);
+    }
+    let sum = 0;
+    for (const [k, x, y, z] of want) {
+      let d = -1;
+      for (const j of at.get(k) ?? []) d = Math.max(d, (m.nrm[j * 3] * x + m.nrm[j * 3 + 1] * y + m.nrm[j * 3 + 2] * z) / (Math.hypot(x, y, z) || 1));
+      sum += (Math.acos(Math.max(-1, Math.min(1, d))) * 180) / Math.PI;
+    }
+    const mean = sum / Math.max(1, want.length);
+    // (alike within a hundredth of a degree: the nearer 45°, a box's or a round thing's crease when the user edits it)
+    if (!best || mean < best.mean - 0.01 || (Math.abs(mean - best.mean) <= 0.01 && Math.abs(c - 45) < Math.abs(best.crease - 45))) best = { crease: c, mean };
+  }
+  return best;
 }
 
 const triangles = (m) => {
@@ -70,13 +110,16 @@ const triangles = (m) => {
 
 async function write(src, O) {
   const made = await makeRenderObject(src, O);
+  // (its normals as near the code's as a crease makes them: O.crease, else the best)
+  const fit = O.crease != null ? { crease: O.crease, mean: NaN } : bestCrease(made);
+  const crease = fit.crease;
   let old = null;
   try {
     old = (await readObjectFile(O.id)).entry;
   } catch {}
   const store = new ModelStore();
   const E = await saveDesign(store, made.mesh, {
-    design: { ...(old?.design ?? {}), crease: O.crease ?? 70 },
+    design: { ...(old?.design ?? {}), crease },
     entry: {
       ...(old ?? {}),
       id: O.id,
@@ -96,7 +139,7 @@ async function write(src, O) {
   });
   const files = (await store.files(O.id)).map((f) => ({ name: f.name, data: Buffer.from(f.data).toString('base64') }));
   await writeObject(ROOT, { entry: E, files });
-  console.log(`${O.id}: ${made.mesh.idx.length / 3} triangles, pieces ${made.pieces.map((p) => p.name).join(', ')}`);
+  console.log(`${O.id}: ${made.mesh.idx.length / 3} triangles, pieces ${made.pieces.map((p) => p.name).join(', ')}; crease ${crease}° (normals ${fit.mean.toFixed(1)}° from the code's on average)`);
 }
 
 /** The stored file against the old code: its pieces and their triangles (to the millimetre). → the differences. */

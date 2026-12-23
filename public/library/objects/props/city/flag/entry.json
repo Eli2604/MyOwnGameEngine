@@ -231,10 +231,10 @@
  },
  "category": "Props",
  "design": {
-  "crease": 70
+  "crease": 45
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:09:12.026Z",
+ "rev": 6,
+ "savedAt": "2026-12-23T08:16:34.657Z",
  "motion": {
   "model": "rigid",
   "parts": [

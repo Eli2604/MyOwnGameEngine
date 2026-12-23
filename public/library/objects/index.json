@@ -501,8 +501,8 @@
   {
    "id": "props/city/billboard",
    "name": "Billboard",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:12.011Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.640Z",
    "files": [
     "object.glb"
    ]
@@ -533,8 +533,8 @@
   {
    "id": "props/city/bollard",
    "name": "Bollard",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.475Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.986Z",
    "files": [
     "object.glb"
    ]
@@ -739,8 +739,8 @@
   {
    "id": "props/city/bus-shelter",
    "name": "Bus shelter",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.839Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.367Z",
    "files": [
     "object.glb"
    ]
@@ -4604,8 +4604,8 @@
   {
    "id": "props/city/entrance-canopy",
    "name": "Entrance canopy",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.584Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.112Z",
    "files": [
     "object.glb"
    ]
@@ -4777,8 +4777,8 @@
   {
    "id": "props/city/flag",
    "name": "Flag pole",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:12.026Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.657Z",
    "files": [
     "object.glb"
    ]
@@ -4854,8 +4854,8 @@
   {
    "id": "props/city/fountain",
    "name": "Fountain",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.940Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.484Z",
    "files": [
     "object.glb"
    ]
@@ -4981,8 +4981,8 @@
   {
    "id": "props/city/arch",
    "name": "Gate arch",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:12.000Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.619Z",
    "files": [
     "object.glb"
    ]
@@ -5462,8 +5462,8 @@
   {
    "id": "props/city/kiosk",
    "name": "Kiosk",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.988Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.596Z",
    "files": [
     "object.glb"
    ]
@@ -5525,8 +5525,8 @@
   {
    "id": "props/city/lamp-post",
    "name": "Lamp post",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.277Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.739Z",
    "files": [
     "object.glb"
    ]
@@ -5591,8 +5591,8 @@
   {
    "id": "props/city/litter-bin",
    "name": "Litter bin",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.383Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.915Z",
    "files": [
     "object.glb"
    ]
@@ -5944,6 +5944,15 @@
    ]
   },
   {
+   "id": "props/ossuary-bones",
+   "name": "Ossuary bones",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.264Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "ships/parts/outboard-motor",
    "name": "Outboard motor",
    "rev": 2,
@@ -6092,8 +6101,8 @@
   {
    "id": "props/city/planter",
    "name": "Planter",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.974Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.569Z",
    "files": [
     "object.glb"
    ]
@@ -6365,8 +6374,8 @@
   {
    "id": "props/city/ac-unit",
    "name": "Roof air-conditioning unit",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.505Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.019Z",
    "files": [
     "object.glb"
    ]
@@ -6374,8 +6383,8 @@
   {
    "id": "props/city/skylight",
    "name": "Roof skylight",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.553Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.073Z",
    "files": [
     "object.glb"
    ]
@@ -6405,8 +6414,8 @@
   {
    "id": "props/city/roundabout-island",
    "name": "Roundabout island",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:12.041Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.679Z",
    "files": [
     "object.glb"
    ]
@@ -6825,8 +6834,8 @@
   {
    "id": "props/signs/sign-post",
    "name": "Sign post",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.919Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.443Z",
    "files": [
     "object.glb"
    ]
@@ -7037,8 +7046,8 @@
   {
    "id": "props/city/statue",
    "name": "Statue",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.955Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.524Z",
    "files": [
     "object.glb"
    ]
@@ -7135,8 +7144,8 @@
   {
    "id": "props/city/bench",
    "name": "Street bench",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.437Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:33.957Z",
    "files": [
     "object.glb"
    ]
@@ -7559,8 +7568,8 @@
   {
    "id": "props/city/train-station",
    "name": "Train station",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:09:11.901Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T08:16:34.422Z",
    "files": [
     "object.glb"
    ]
@@ -7658,8 +7667,8 @@
   {
    "id": "props/city/vent-stack",
    "name": "Vent stack",
-   "rev": 4,
-   "savedAt": "2026-12-23T08:04:24.529Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T08:16:34.048Z",
    "files": [
     "object.glb"
    ]

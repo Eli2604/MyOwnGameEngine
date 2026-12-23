@@ -13,7 +13,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 10900
+   "size": 13716
   }
  ],
  "main": "object.glb",
@@ -704,10 +704,10 @@
  },
  "category": "Props",
  "design": {
-  "crease": 70
+  "crease": 89
  },
- "rev": 4,
- "savedAt": "2026-12-23T08:04:24.475Z",
+ "rev": 8,
+ "savedAt": "2026-12-23T08:16:33.986Z",
  "motion": {
   "parts": [
    {
