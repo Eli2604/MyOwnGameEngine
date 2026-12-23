@@ -184,3 +184,8 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - `npx vite build` first (EPERM here): any unresolved import from the moves shows there.
 - Tests: `srcLayout`, `outfits` (the seaman's outfit object gives the old outfit for every seed), `voyages`, `voyageTalk`, `submarine`, `kraken`, `krakenPrey`, every `frigate*` and `ship*`, `shipyard`, `portTerminal`, `terminalLifts`, `railway`, `railTrains`, `railRiders`, the `crew*` files, the `rig*` files, `scenes`, `introShots`, `sailTears`, `stations`, `flungBody`, `docksFiles`, `boatCrew`, `peopleDrawn`, `figureLooks`, `cityLife`. Not run here: the golden scripts `frigateDrawingGolden`, `krakenForcesGolden`, `terminalLiftsGolden` (paths rewritten). `frigateTactics` flips about half the time (known).
 - Seen here: frigate (194 s, a cold shader cache), submarine, railway, fantasy: loaded, files ready, no errors. Still to see: a frigate sailing and firing (the cannon from vehicles/ship), the sub firing a torpedo, a train boarding, the Fantasy world's boats on their voyages with their crews dressed (the outfit object).
+
+### The architecture pages, positioning and the showcase (WP-DOCS)
+
+- showcase.html: the updated cards (faces with ?teeth=pirate|vampire, ?tongueSet=snake|dog|chameleon with ?tongueMotion=flick|pant|shot; waterWorks; petYard; wildlife; motocross; winterMorning) and the six new ones (terrainWater, forestFloor, diverBubbles, timeLab, heliTreeFall, carMirrors): every link opens its scene; the new cards have no How-to (no help.html topic yet).
+- Read docs/engine/assistant-architecture.md, walkthrough-architecture.md and docs/positioning.md once for anything wrong.

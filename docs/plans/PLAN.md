@@ -32,9 +32,9 @@ right.
 | [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | · | 1 | 12 | 17 | 30 |
 | [The assistant, local AI and outside tools](#area-tools) | · | 1 | 5 | 8 | 14 |
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
-| [Showcases and films](#area-showcase) | · | · | · | 5 | 5 |
+| [Showcases and films](#area-showcase) | · | · | 1 | 5 | 6 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 12 | 19 | 70 | 91 | 192 |
+| **all** | 12 | 19 | 71 | 91 | 193 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-198](#feat-198) What a figure wears is the library's objects, one copy · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
 
@@ -449,6 +449,10 @@ Next to Godot: the gaps that stop someone shipping a game. Now: [game logic](../
 ## Showcases and films
 
 Now: [films](../engine/editor/films.md); the showcase scripts in [docs/showcase](../showcase/).
+
+**P2**
+
+- <a id="feat-239"></a>**FEAT-239** · P2 · L — **Showcase scenes for what the engine does now and next**: The user, 2026-12-23: "With everything in the engine, and planned for, there has to be more to showcase." Each capability gets a scene with a showcase card (showcase.html), a help topic and a short recorded clip, so a visitor sees what the engine does; scenes are files, made in the editor or by the assistant where it has the tools; each package ends with its card, its help topic, a browser check at medium and high, and a line in positioning.md's "Where it stands now" (the list: positioning.md, Showcases to make). Now (the tools exist): SC1 (M) a canal and a mill: a canal with a lock whose keeper cycles a boat through, a mill pond behind a weir with a sluice and two wheels on their races ([FEAT-235](#feat-235); W4's browser checks). SC2 (S) faces close up in a tavern: a pirate with fillings and a missing tooth, a vampire and an ogre talking at a table, the camera cutting to close-ups at high and ultra ([FEAT-233](#feat-233)). SC3 (S) a group at home: a guard post, a herd and a patrol each keeping to a drawn home area, the areas shown in the Groups stage ([FEAT-232](#feat-232)). SC4 (S–M) a small game in logic: take the flag, the gate opens, a timer and a win screen, the rules' node graph beside the scene ([FEAT-152](#feat-152)). SC5 (S) the quality ladder: one scene (the Port city at dusk) at each tier side by side. Next (after their features): SC6 (M) a commuter line with named stations, trains and buses every ten minutes, departure boards ([FEAT-238](#feat-238) RT1–RT2). SC7 (M) a highway jam: a morning peak at a lane drop forming and clearing, a vehicle mix (RT3). SC8 (M) an airport: gates, taxiing, take-off and landing on a timetable (RT5). SC9 (S–M) ferries on sea routes between the Fantasy world's islands, kept to deep water ([FEAT-236](#feat-236)). SC10 (M) a strategy map of the islands: towns, fleets and armies moved and upgraded ([FEAT-237](#feat-237)). Order: SC1–SC5 now, SC6–SC10 each after its feature. *(From the user, 2026-12-23.)*
 
 **P3**
 
