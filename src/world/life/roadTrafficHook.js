@@ -9,6 +9,7 @@
 import { registerRoadTraffic } from '../transport/routing.js';
 import { layerRouteTraffic, layerWithRouteTraffic, trafficSetting, normalizeTrafficSpec, SCALE_MAX } from './flowSpec.js';
 import { flowCounts, setRouteTraffic } from './flow.js';
+import { cityTrafficCounts } from './traffic.js';
 
 /** Every terrain node of a scene's object tree (children too). */
 function* terrains(list) {
@@ -68,15 +69,20 @@ export function writeRoadTraffic(scene, routeId, { density, mix, limit, on, scal
   return true;
 }
 
-/** The live counts the panel shows in Play: { avgSpeed (m/s), queues: [{ route, name, length, vehicles }] }, or null. */
+/**
+ * The live counts the panel shows in Play: { avgSpeed (m/s), vehicles, queues: [{ route, name, length, vehicles }] },
+ * or null: the routes' traffic and the city's own streets' (world.city: world/life/traffic.js cityTrafficCounts).
+ */
 export function roadTrafficCounts(world) {
-  const T = world?.roadTraffic;
-  if (!T) return null;
-  const C = flowCounts(T);
+  const T = world?.roadTraffic, city = world?.city?.lanes ? world.city : null;
+  if (!T && !city) return null;
+  const C = T ? flowCounts(T) : { vehicles: 0, avgSpeed: 0, queues: [], routes: {} };
+  const Y = city ? cityTrafficCounts(city) : { vehicles: 0, avgSpeed: 0, queues: [] };
+  const n = C.vehicles + Y.vehicles;
   return {
-    avgSpeed: C.avgSpeed ?? 0,
-    vehicles: C.vehicles,
-    queues: C.queues.map((q) => ({ route: q.route, name: C.routes[q.route]?.name ?? String(q.route), length: q.length, vehicles: q.vehicles })),
+    avgSpeed: n ? ((C.avgSpeed ?? 0) * C.vehicles + (Y.avgSpeed ?? 0) * Y.vehicles) / n : 0,
+    vehicles: n,
+    queues: [...C.queues.map((q) => ({ route: q.route, name: C.routes[q.route]?.name ?? String(q.route), length: q.length, vehicles: q.vehicles })), ...Y.queues],
   };
 }
 

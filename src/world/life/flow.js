@@ -2,7 +2,9 @@
  * Traffic on the routes (FEAT-238 RT3): vehicles on the roads of a route network (models/routeNet.js routeNet: the
  * routes drawn in the Terrain editor), by each road's density over the day and its mix of vehicles, with jams that
  * form and clear by themselves. Its data (the kinds from their rig files, a road's curve and mix, how they are saved)
- * is world/life/flowSpec.js; a city's own streets keep their traffic (world/life/traffic.js).
+ * is world/life/flowSpec.js. Every road has traffic unless its setting says none (WP-TRAFFIC2). A city's own cars
+ * (world/life/traffic.js) stay its records on its streets but drive by this model's rules: far off as flow
+ * (farSpeed), near with MOBIL.
  *
  *  - The roads: the net's road edges (kind road | highway | street | avenue), each as one link a way (a two-way road:
  *    its lanes halved, one link each way; one lane: one way), its lanes, their width and its speed limit (the
@@ -40,6 +42,8 @@
  *                                       (vehicles, average speed, queue m), the queues
  *   addIncident(T, { link | route, s, lane, until }) / clearIncident(T, id)   a lane (lane -1: all) blocked at s
  *   vehiclePose(T, c, out)              { x, z, y, yaw } of a vehicle (y: its road's height over the net's base)
+ *   farSpeed(room, gap, headway, vmax)  the far model's speed (the city's far cars run by it: world/life/traffic.js)
+ *   queueOf({ vehs (front first), limit }) its longest queue [m, vehicles, head s] (the city's streets' counts too)
  *   attachRoadTraffic(world, net, o)    the world's traffic (world.roadTraffic) for a net, made once a net; null
  *                                       when no road has traffic (every road has the defaults unless it says none;
  *                                       world.roadTrafficDefaults false: only the roads set); the world step
@@ -652,6 +656,15 @@ function moveNear(T, L, h, moved) {
   }
 }
 
+/**
+ * The far model's speed, one vehicle at a time (the triangular fundamental diagram): its room ahead (m, bumper to
+ * bumper; the lanes sharing it: × lanes) less its gap, over its time gap; at most vmax. The city's cars far off run
+ * by it too (world/life/traffic.js, WP-TRAFFIC2).
+ */
+export function farSpeed(room, gap, headway, vmax) {
+  return Math.min(vmax, Math.max(0, (room - gap) / headway));
+}
+
 function moveFar(T, L, h, moved) {
   const n = L.vehs.length;
   let block = Infinity;
@@ -662,8 +675,7 @@ function moveFar(T, L, h, moved) {
     const c = L.vehs[i];
     // (its speed by the room to the one ahead, the lanes sharing it: (room × lanes − its length and gap) / its time
     // gap — the triangular fundamental diagram, one vehicle at a time; the first free)
-    const room = (ahead - c.s) * L.lanes - (c.K.len + c.K.gap);
-    const v = Math.min(want(c, L), Math.max(0, room / c.K.headway));
+    const v = farSpeed((ahead - c.s) * L.lanes - c.K.len, c.K.gap, c.K.headway, want(c, L));
     ahead = c.s;
     let s1 = c.s + v * h;
     if (s1 > block - c.K.len / 2 && c.s <= block) s1 = Math.min(s1, block - c.K.len / 2);
@@ -783,7 +795,7 @@ export function vehiclePose(T, c, out = {}) {
  * of the limit: at a light, a lane drop, an incident) back to the last slow one of the run (one moving off at its
  * head, or rolling in a stop-and-go wave, does not end it): [m, vehicles slow in it, where its head is (s)].
  */
-function queueOf(L) {
+export function queueOf(L) {
   const slow = Math.max(3, 0.4 * L.limit);
   let best = [0, 0, 0], head = null, n = 0, tail = 0, back = Infinity;
   const close = () => {
@@ -791,9 +803,10 @@ function queueOf(L) {
     (head = null), (n = 0);
   };
   for (const c of L.vehs) {
-    const front = c.s + c.K.len / 2;
+    const len = c.K?.len ?? c.len;
+    const front = c.s + len / 2;
     if (back - front > 30) close();
-    back = c.s - c.K.len / 2;
+    back = c.s - len / 2;
     if (c.v >= slow) continue;
     if (head == null) head = front;
     n++;

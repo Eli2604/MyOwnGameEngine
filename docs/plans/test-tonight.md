@@ -204,3 +204,23 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - Rig workbench › the human › Hit it › Forces: `sideKick` against A cotton sheet (it tears, 8.0 kN/m round the foot; the box drawn red), against A sail (it holds), `shove` against A balloon (it bursts).
 - A scene with a dragon or a helicopter in the air: set the weather's wind to 30+ m/s: it is blown off downwind (no stage edge holds it), at 10 m/s it holds its line; a phoenix in a breeze. The console free of errors from sim/flyerLift.js.
 - Close combat with a kung-fu or capoeira fighter: the kicks land as before (their moment and speed now read from human.rig.json); edit `sideKick` in the Rig (Forces › its key), save the rig file, and a fighter's side kick follows it on the next page load.
+
+### Traffic on every road, the density slider, the city's cars on the flow model (WP-TRAFFIC2, FEAT-238)
+
+- Tests: `routeTraffic`, `roadTrafficHook`, `transportRouting`, `cityFlow`, `cityLife`, `cityFromFile`, `crowdAvoid`,
+  `crowdPaths`, `railRiders`, `transportService`, `carDynamics`, `portCity`, `routeNet`, `srcLayout`; `cityPolice`,
+  `cityPursuit`, `riots` (known failing on main: compare with main's failures, not more).
+- `?scenario=airfield` (or any scene): ⛰ Terrain › Polyline › ⛙ Route, draw a road of 4 lanes ~800 m with an open end
+  at each side, Enter. Play: vehicles come in at both ends with nothing set (the defaults: every road has traffic).
+  Stop; 🚆 Routing › Road traffic: the road listed with "(the defaults)", its slider at × 1.00. Drag it to 0: "none";
+  Play: no vehicles come in. Ctrl+Z: back to × 1 (the defaults) and traffic again. Slider to 2: about twice as many.
+  Untick *traffic*: none; tick it: the × 2 is back. The same two controls in ⛰ Terrain › Polyline › Routes in this
+  terrain (the road picked): *Traffic (off: none)* and *Traffic density*.
+- In Play with the 🚆 Routing pane open: move the slider: the change is live (no restart), one undo step.
+- Draw a crossroads (a 4-lane road west–east and a 2-lane one north–south meeting it): near the camera, the cars
+  turning left gather in the inner lane, those turning right in the outer, in the last 150 m before the junction.
+- `?scenario=portCity&deploy=city` at 08:00: the city's cars drive as before near the player (lights, crossings,
+  parking, the buses at their stops, the police); walk to a corner of the city: the far cars still move, stop at red
+  lights and park (they are flow now: no jumps when you come back near them); on a two-lane avenue near you some
+  cars change lane, eased across (no sideways jump). The 🚆 Routing pane in Play shows queues named `avenue <n>` /
+  `street <n>` from the city's streets.

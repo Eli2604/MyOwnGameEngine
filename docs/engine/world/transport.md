@@ -159,8 +159,14 @@ floating pane (module `scene`, id `routing`; open in Edit world, the Terrain mod
   line.
 - **Road traffic** (WP-RT3's, through a hook: `routing.js registerRoadTraffic({ read, write, counts })`): `read(scene,
   routeId)` → `{ density: [24 vehicles an hour], mix: { car: share, … } }` shown as a road's curve (the hour of the time
-  of day lit) and its mix; `counts(world)` → `{ avgSpeed, queues: [{ route, name, length }] }` in Play; `write` for the
-  curve's editor. Until the traffic registers it the pane says so.
+  of day lit) and its mix; `counts(world)` → `{ avgSpeed, vehicles, queues: [{ route, name, length }] }` in Play (the
+  routes' traffic and the city's own streets', `city-<edge>`); `write(scene, routeId, { density, mix, limit, scale, on,
+  reset }, { world })`. Until the traffic registers it the pane says so.
+- **A road's density slider** (WP-TRAFFIC2): every road has the defaults unless its setting says none; under the
+  road's curve a slider × its curve (0 to 3, step 0.05; 0: none), a *traffic* checkbox (off: none, its curve and
+  scale kept) and *defaults* (not set again). Each change is one undo step of the scene (the editor's snapshot) and
+  live at once (in Play the running traffic's spawn rate on that road; its vehicles on it drive on). The same two
+  controls are in the road's properties in Terrain › Polyline › Routes in this terrain.
 
 ## Departure boards
 

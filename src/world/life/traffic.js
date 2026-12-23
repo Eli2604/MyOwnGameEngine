@@ -7,6 +7,9 @@ import { windHeading } from '../../sim/wind.js';
 // (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/cityBus.js)
 import { busDue, BUS_DWELL } from '../transport/cityBus.js';
 import { keepToTime } from '../transport/schedule.js';
+// (the road traffic's model: the far cars as flow, MOBIL near; its numbers the rules file's: WP-TRAFFIC2)
+import { farSpeed, queueOf } from './flow.js';
+import { TRAFFIC_RULES } from './flowSpec.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
@@ -37,6 +40,15 @@ import { keepToTime } from '../transport/schedule.js';
  *    its dynamics, ai/carDriver.js at its wheel along the lane's points, its speed set by this
  *    model): it collides, skids, can be hit, stops for a man in the road. Further off it is only
  *    its lane position (a few multiplications a step).
+ *  - On the road traffic's model (world/life/flow.js, WP-TRAFFIC2; the numbers src/files/rules/traffic.json `city` and
+ *    `model`): an ordinary car (not a bus, a patrol, the emergency services, a stolen or chased one) further than
+ *    `city.near` m from the focus (back within near − margin) is flow: its speed the far model's (flow.js farSpeed:
+ *    the room to what is ahead of it — the car in front, a red light's stop line, a junction it cannot get out of, the
+ *    end of its way — less its gap, over its time gap), no acceleration of its own; it keeps its lane, its route and
+ *    its place, so near again it drives on where it is. No focus (a test, a headless city): all near, as before.
+ *    Near, on a straight through a street of two lanes a way, a driver changes lane by MOBIL (its gain, the braking it
+ *    asks of the one behind, politeness and threshold the model's), eased across (lat). cityTrafficCounts: the
+ *    streets' live counts as the routes' (vehicles, near and as flow, average speed, queues).
  *  - The road's state (roadCondition, every 5 s of the clock): the grip at a dozen points of its
  *    lanes (sim/groundContact.js: snow lying, slush, frost, black ice, a wet road): on a slippery
  *    road its drivers go slower (to half the road's speed on ice), keep longer gaps (to ~3 s), pull
@@ -45,6 +57,9 @@ import { keepToTime } from '../transport/schedule.js';
  */
 
 const IDM = { a: 1.4, b: 2.2, T: 1.3, s0: 2.5 };
+const CITY = TRAFFIC_RULES.city, MODEL = TRAFFIC_RULES.model;
+/** An ordinary car (one the flow model may take far off, MOBIL near): not a bus, a patrol, an emergency, a stolen or chased one. */
+const plainCar = (c) => (c.kind === 'car' || c.kind === 'suv' || c.kind === 'van') && !c.emergency && !c.siren && !c.flee && !c.thief && !c.pursuing && !c.patrol && !c.loop && !(c.aside > 0);
 /** The driver model on the road as it is now (roadCondition: city.cond), during a step. */
 let K = IDM;
 const SUB = 0.25; // s of the clock a sub-step, at most
@@ -359,6 +374,11 @@ export function carPose(city, c) {
   } else lanePos(S, c.e, c.dir, c.lane, c.s, _p);
   c.x = _p[0];
   c.z = _p[1];
+  // (a lane change eased across: lat m right of its lane)
+  if (c.lat && c.s >= 0) {
+    c.x += -_p[3] * c.lat;
+    c.z += _p[2] * c.lat;
+  }
   // (pulled over for a siren: towards the kerb, on its right)
   if (c.aside > 0 && c.s >= 0) {
     const E = S.edges[c.e];
@@ -419,6 +439,7 @@ export function stepTraffic(city, dtc, t) {
   const n = Math.max(1, Math.ceil(dtc / SUB - 1e-9));
   const h = dtc / n;
   K = roadCondition(city, t) ?? IDM;
+  flowLod(city);
   try {
     for (let k = 0; k < n; k++) subStep(city, h, t - dtc + (k + 1) * h);
   } finally {
@@ -476,14 +497,152 @@ function subStep(city, h, t) {
       }
       continue;
     }
+    if (c.lat) c.lat = Math.abs(c.lat) < 0.02 ? 0 : c.lat * Math.max(0, 1 - 1.5 * h);
+    // far off: as flow (the road traffic's far model)
+    if (c.flow) {
+      farStep(city, c, h, t);
+      continue;
+    }
     // drive (a siren behind it on its lane: pull over and let it by)
     yieldTo(city, c, h, t);
+    mobil(city, c, t);
     const a = wantAcc(city, c, t);
     const v = Math.max(0, c.v + a * h);
     advance(city, c, ((c.v + v) / 2) * h);
     c.v = v;
     arrived(city, c, t);
   }
+}
+
+/* ------------------------------------------------------------------ on the flow model (WP-TRAFFIC2) */
+
+/** Which cars are flow now: the ordinary ones on the move beyond city.near m of the focus (city.flowFocus). */
+function flowLod(city) {
+  const F = city.flowFocus;
+  for (const c of city.cars) {
+    if (!F || c.state !== 'drive' || c.phys || c.man || !plainCar(c)) {
+      c.flow = false;
+      continue;
+    }
+    const d = hyp(c.x - F[0], c.z - F[2]);
+    c.flow = d > (c.flow ? CITY.near - CITY.margin : CITY.near);
+  }
+}
+
+/** A car as flow: the far model's speed by its room to what is ahead of it; its lane, route and place kept. */
+function farStep(city, c, h, t) {
+  const E = city.S.edges[c.e];
+  const v0 = E.speed * c.vf * (K.vf ?? 1);
+  let v = farSpeed(roomAhead(city, c, t), K.s0, K.T, v0);
+  if (c.yieldUntil > t) v = Math.max(0, c.v - 4 * h);
+  advance(city, c, v * h);
+  c.v = v;
+  arrived(city, c, t);
+}
+
+/** Its room (m, bumper to bumper) to the nearest of what it stops for: as wantAcc's (an ordinary car's). */
+function roomAhead(city, c, t) {
+  const S = city.S, E = S.edges[c.e];
+  let room = Infinity;
+  const L = laneList(city, c.e, c.dir, c.lane);
+  const k = L.indexOf(c);
+  const last = c.ri >= c.route.length - 1;
+  const front = c.s + c.len / 2;
+  if (k > 0) room = L[k - 1].s - c.s - (L[k - 1].len + c.len) / 2;
+  else if (!last && E.laneLen - c.s < 70) {
+    const [e2, d2] = c.route[c.ri + 1];
+    const q = city.lanes.get(laneKey(e2, d2, c.lanes[c.ri + 1]))?.at(-1);
+    if (q && q !== c) room = E.laneLen - c.s + turnInto(city, c, c.ri + 1).len + q.s - (q.len + c.len) / 2;
+  }
+  if (city.blocks?.length) for (const q of city.blocks) if (q !== c && q.e === c.e && q.dir === c.dir && q.s > c.s) room = Math.min(room, q.s - c.s - (q.len + c.len) / 2 - 0.5);
+  if (!last && c.s >= 0 && front < E.laneLen - 0.2) {
+    const toLine = E.laneLen - front;
+    if (toLine < 80 && mustStop(city, c, t, toLine)) room = Math.min(room, toLine + IDM.s0 - 0.6);
+  }
+  if (c.s < 0 && c.inBox != null && crossBusy(city, c.inBox, c.e)) {
+    const stop = -(CROSS_W + 1.2);
+    if (front < stop) room = Math.min(room, stop - front + IDM.s0 - 0.6);
+  }
+  if (last && c.dest) room = Math.min(room, c.dest.s - c.s + IDM.s0 - 0.3);
+  return room;
+}
+
+/**
+ * MOBIL on the city's streets (near, an ordinary car on a straight through a street of two lanes a way, not near
+ * its end): to the lane beside it when its gain (and the politeness share of the others') is over the threshold
+ * and the new one behind it need not brake harder than safeBrake. Its turn's lane is kept (planRoute chose it).
+ */
+function mobil(city, c, t) {
+  if (!plainCar(c) || c.s < 0 || c.yieldUntil > t || c.ri >= c.route.length - 1 || t < (c.thinkT ?? 0)) return;
+  const S = city.S, E = S.edges[c.e];
+  if (E.perDir < 2 || E.laneLen - c.s < 40) return;
+  c.thinkT = t + MODEL.think * (0.7 + 0.6 * ((c.id * 0.618 + t) % 1));
+  const [e2, d2] = c.route[c.ri + 1];
+  if (turnSide(S, c.e, c.dir, e2, d2) !== 0) return;
+  const v0 = (b) => S.edges[b.e].speed * b.vf;
+  const gapTo = (b, q) => (q ? q.s - b.s - (q.len + b.len) / 2 : Infinity);
+  const L = laneList(city, c.e, c.dir, c.lane);
+  const k = L.indexOf(c);
+  const fOld = k > 0 ? L[k - 1] : null, oOld = L[k + 1] ?? null;
+  const aOld = idmAcc(c.v, v0(c), gapTo(c, fOld), fOld ? c.v - fOld.v : 0);
+  // (the old one behind: its gain when c has gone)
+  const oGain = oOld ? idmAcc(oOld.v, v0(oOld), gapTo(oOld, fOld), fOld ? oOld.v - fOld.v : 0) - idmAcc(oOld.v, v0(oOld), gapTo(oOld, c), oOld.v - c.v) : 0;
+  let best = -1, bestGain = MODEL.threshold;
+  for (const l2 of [c.lane - 1, c.lane + 1]) {
+    if (l2 < 0 || l2 >= E.perDir) continue;
+    const A = laneList(city, c.e, c.dir, l2);
+    let f = null, b = null;
+    for (const q of A) {
+      if (q.s > c.s) f = q;
+      else if (!b) b = q;
+    }
+    if (f && gapTo(c, f) < K.s0 * 0.5) continue;
+    if (b && gapTo(b, c) < K.s0 * 0.5) continue;
+    let bGain = 0;
+    if (b) {
+      const bNew = idmAcc(b.v, v0(b), gapTo(b, c), b.v - c.v);
+      if (bNew < -MODEL.safeBrake) continue;
+      bGain = bNew - idmAcc(b.v, v0(b), gapTo(b, f), f ? b.v - f.v : 0);
+    }
+    const gain = idmAcc(c.v, v0(c), gapTo(c, f), f ? c.v - f.v : 0) - aOld + MODEL.politeness * (bGain + oGain);
+    if (gain > bestGain) (bestGain = gain), (best = l2);
+  }
+  if (best < 0) return;
+  c.lat = (c.lat ?? 0) + (c.lane - best) * E.laneW;
+  moveLane(city, c, c.e, c.dir, best);
+  c.lanes[c.ri] = best;
+  c.turns[c.ri + 1] = undefined;
+  c.log.push('lane change');
+}
+
+/**
+ * The city's streets' live counts, as the routes' (flow.js flowCounts' shape, in part): { vehicles (on the move),
+ * near, flow, avgSpeed, routes: { 'city-<edge id>': { name, vehicles, speed, queue } }, queues: [{ route, name,
+ * length, vehicles }] }.
+ */
+export function cityTrafficCounts(city) {
+  const S = city.S;
+  let n = 0, flow = 0, vs = 0;
+  const routes = {}, queues = [];
+  for (const c of city.cars) {
+    if (c.state !== 'drive') continue;
+    n++;
+    vs += c.v;
+    if (c.flow) flow++;
+  }
+  for (const [key, L] of city.lanes) {
+    if (!L.length) continue;
+    const ei = Math.floor(key / 8), E = S.edges[ei];
+    const id = `city-${E.id}`;
+    const R = (routes[id] ??= { name: `${E.kind} ${E.id}`, vehicles: 0, speedSum: 0, queue: 0 });
+    R.vehicles += L.length;
+    for (const c of L) R.speedSum += c.v;
+    const [ql, qn] = queueOf({ vehs: L, limit: E.speed });
+    if (ql > 0) queues.push({ route: id, name: R.name, length: ql, vehicles: qn });
+    R.queue = Math.max(R.queue, ql);
+  }
+  for (const R of Object.values(routes)) (R.speed = R.vehicles ? R.speedSum / R.vehicles : null), delete R.speedSum;
+  return { vehicles: n, near: n - flow, flow, avgSpeed: n ? vs / n : null, routes, queues };
 }
 
 /** At the end of its way: into its bay, or there (a bus at its stop; the emergency services on the scene). */

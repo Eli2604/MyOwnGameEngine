@@ -1638,6 +1638,8 @@ export function advanceCity(city, sim, dt, dtc) {
   for (const r of city.residents) stepResident(city, r, t, dtc);
   P.residents += now() - tp;
   tp = now();
+  // (the ordinary cars far from the focus as flow: world/life/traffic.js on world/life/flow.js's far model)
+  city.flowFocus = focusOf(city, sim);
   stepTraffic(city, dtc, t);
   for (const c of city.cars) carPose(city, c);
   trafficExhaust(city, sim, dtc);
