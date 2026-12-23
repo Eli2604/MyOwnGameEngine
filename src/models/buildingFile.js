@@ -36,7 +36,10 @@
  *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
  *           furniture files exist: models/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
- *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture)
+ *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture);
+ *           or a shape ({ shape: 'box' | 'cylinder' | 'wedge', …, material, color }: sized by the ctx's numbers, laid as
+ *           the voxelizer's prims after the rest: src/rig/rigLayout.js layoutShapes; FEAT-235 W2, models/layoutModel.js).
+ *           An entry of data only (`main` null, no files: its shapes and pieces are it) is read with no mesh of its own
  *   points  its named points: `ignite` (where its fire starts: { at, radius, power, materials }), door, seat, spawn,
  *           heater, lookout, axle …; `origin`: where its maker's origin is (a building made about its floor, its
  *           footing below: its prims and points are given back in that frame, as its scenes place it)
