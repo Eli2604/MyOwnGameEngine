@@ -1,0 +1,317 @@
+{
+ "id": "props/city/roundabout-island",
+ "name": "Roundabout island",
+ "tags": [
+  "roundabout",
+  "island",
+  "road",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5652
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.17
+ },
+ "parts": [
+  {
+   "name": "object / Island",
+   "color": "#4b8a3f",
+   "material": "grass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   }
+  }
+ ],
+ "kg": 4000,
+ "shape": {
+  "min": [
+   -2.799999952316284,
+   0,
+   -2.799999952316284
+  ],
+  "max": [
+   2.799999952316284,
+   0.3499999940395355,
+   2.799999952316284
+  ],
+  "size": [
+   5.599999904632568,
+   0.34999999590218067,
+   5.599999904632568
+  ],
+  "cell": 0.17,
+  "origin": [
+   -2.805,
+   -0.08000000298023224,
+   -2.805
+  ],
+  "n": [
+   33,
+   3,
+   33
+  ],
+  "cells": "CwALARcACQEcAAEBGAARARIADgEUAAsBEgATAQ8AEQERAA8BDgAXAQsAFQENABMBCwAZAQkAFwELABUBCQAbAQcAGQEJABcBCAAbAQYAGwEHABkBBgAdAQUAGwEGABsBBAAfAQMAHQEFABsBBAAfAQIAHgEEAB0BAwAfAQIAHwEDAB0BAgAhAQEAHwECAB8BAQBCAQEAHwEBAEIBAQAfAQEAQgEBAB8BAQBCAQEAHwEBAKUBAQEAHwEBAEIBAQAfAQEAQgEBAB8BAQBCAQEAHwEBACEBAQAfAQIAHwECAB8BAgAfAQMAHQEDAB8BAwAeAQMAHQEDAB8BAwAdAQUAGwEFAB0BBQAbAQYAGwEGABsBBgAbAQcAGQEHABsBBwAZAQkAFwEJABkBCQAXAQsAFQELABcBCwAVAQ0AEwEOABMBDwARAREADwERABEBEQAOARUACwEWAAsBFwAJARwAAQEQAA==",
+  "count": 2567,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.35
+   ],
+   [
+    0.52966,
+    0.49293,
+    0.69027,
+    2.41535
+   ],
+   [
+    0.69027,
+    0.49293,
+    0.52966,
+    2.41535
+   ],
+   [
+    -0.52966,
+    0.49293,
+    0.69027,
+    2.41535
+   ],
+   [
+    -0.69027,
+    0.49293,
+    0.52966,
+    2.41535
+   ],
+   [
+    0.11357,
+    0.49293,
+    0.86263,
+    2.41535
+   ],
+   [
+    0.33296,
+    0.49293,
+    0.80384,
+    2.41535
+   ],
+   [
+    -0.33296,
+    0.49293,
+    0.80384,
+    2.41535
+   ],
+   [
+    -0.11357,
+    0.49293,
+    0.86263,
+    2.41535
+   ],
+   [
+    -0.86263,
+    0.49293,
+    0.11357,
+    2.41535
+   ],
+   [
+    -0.80384,
+    0.49293,
+    0.33296,
+    2.41535
+   ],
+   [
+    0.11357,
+    0.49293,
+    -0.86263,
+    2.41535
+   ],
+   [
+    0.33296,
+    0.49293,
+    -0.80384,
+    2.41535
+   ],
+   [
+    0.69027,
+    0.49293,
+    -0.52966,
+    2.41535
+   ],
+   [
+    0.52966,
+    0.49293,
+    -0.69027,
+    2.41535
+   ],
+   [
+    0.86263,
+    0.49293,
+    0.11357,
+    2.41535
+   ],
+   [
+    0.80384,
+    0.49293,
+    0.33296,
+    2.41535
+   ],
+   [
+    -0.69027,
+    0.49293,
+    -0.52966,
+    2.41535
+   ],
+   [
+    -0.52966,
+    0.49293,
+    -0.69027,
+    2.41535
+   ],
+   [
+    -0.80384,
+    0.49293,
+    -0.33296,
+    2.41535
+   ],
+   [
+    -0.86263,
+    0.49293,
+    -0.11357,
+    2.41535
+   ],
+   [
+    0.86263,
+    0.49293,
+    -0.11357,
+    2.41535
+   ],
+   [
+    0.80384,
+    0.49293,
+    -0.33296,
+    2.41535
+   ],
+   [
+    -0.11357,
+    0.49293,
+    -0.86263,
+    2.41535
+   ],
+   [
+    -0.33296,
+    0.49293,
+    -0.80384,
+    2.41535
+   ]
+  ],
+  "tris": 96
+ },
+ "category": "Props",
+ "design": {
+  "crease": 45
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T08:16:34.679Z",
+ "motion": {
+  "model": "plant",
+  "parts": [
+   {
+    "name": "Island",
+    "phys": {
+     "role": "leaves",
+     "body": "cloth",
+     "wind": "flutter",
+     "stiffness": 0.1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.5,
+     "damping": 0.5
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-island",
+   "name": "Island",
+   "shape": "box",
+   "center": [
+    0,
+    0.17,
+    0
+   ],
+   "size": [
+    5.6,
+    0.35,
+    5.6
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Island"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-island",
+   "name": "Island",
+   "regions": [
+    0
+   ],
+   "material": "grass",
+   "phys": {
+    "role": "leaves",
+    "body": "cloth",
+    "wind": "flutter",
+    "stiffness": 0.1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.5,
+    "damping": 0.5
+   },
+   "tags": []
+  }
+ ]
+}

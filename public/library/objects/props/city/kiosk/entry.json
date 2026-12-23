@@ -1,0 +1,333 @@
+{
+ "id": "props/city/kiosk",
+ "name": "Kiosk",
+ "tags": [
+  "kiosk",
+  "stall",
+  "shop",
+  "street",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5396
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Kiosk",
+   "color": "#d8cfbe",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Board",
+   "color": "#2f6fc0",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 1500,
+ "shape": {
+  "min": [
+   -1.350000023841858,
+   0,
+   -1.149999976158142
+  ],
+  "max": [
+   1.350000023841858,
+   3.009999990463257,
+   1.149999976158142
+  ],
+  "size": [
+   2.700000047683716,
+   3.0099999666213986,
+   2.299999952316284
+  ],
+  "cell": 0.09,
+  "origin": [
+   -1.395,
+   -0.02500000476837161,
+   -1.17
+  ],
+  "n": [
+   31,
+   34,
+   26
+  ],
+  "cells": "pgYAPgHgBwA+AeAHAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgG9AQAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEDAD4BvQEAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBAwA+Ab0BABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQYAGQEGABkBBgAZAQMAPgH1AwAVAQoAFQEKABUBCgAVAQoAFQEKABUBuwIAPgEIAA8CEAAPAhAADwIQAA8CEAAPAhAADwLDAgAVAQoAFQEKABUBCgAVAQoAFQEKABUBuwIAPgEIAA8CEAAPAhAADwIQAA8CEAAPAhAADwKuBgA+AboBAA==",
+  "count": 15044,
+  "hull": [
+   [
+    0.59016,
+    0.80729,
+    0,
+    2.79879
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.15
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.35
+   ],
+   [
+    1,
+    0,
+    0,
+    1.35
+   ],
+   [
+    0,
+    0,
+    1,
+    1.15
+   ],
+   [
+    0.99424,
+    -0.10714,
+    0,
+    1.09367
+   ],
+   [
+    0,
+    -0.10714,
+    -0.99424,
+    0.89482
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.99424,
+    -0.10714,
+    0,
+    1.09367
+   ],
+   [
+    0,
+    0.2807,
+    0.9598,
+    1.79989
+   ],
+   [
+    0,
+    0.96889,
+    -0.24748,
+    2.68745
+   ],
+   [
+    -0.59016,
+    0.80729,
+    0,
+    2.79879
+   ],
+   [
+    0.04352,
+    -0.11167,
+    0.99279,
+    0.94138
+   ],
+   [
+    0,
+    -0.09812,
+    0.99518,
+    0.91682
+   ],
+   [
+    0,
+    -0.12132,
+    0.99261,
+    0.89335
+   ],
+   [
+    0,
+    1,
+    0,
+    3.01
+   ],
+   [
+    -0.04352,
+    -0.11167,
+    0.99279,
+    0.94138
+   ]
+  ],
+  "tris": 48
+ },
+ "category": "Props",
+ "design": {
+  "crease": 45
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T08:16:34.596Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Kiosk",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Board",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-kiosk",
+   "name": "Kiosk",
+   "shape": "box",
+   "center": [
+    0,
+    1.24,
+    0
+   ],
+   "size": [
+    2.7,
+    2.48,
+    2.3
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Kiosk"
+  },
+  {
+   "id": "zone-board",
+   "name": "Board",
+   "shape": "box",
+   "center": [
+    0,
+    2.7,
+    0.96
+   ],
+   "size": [
+    1.25,
+    0.62,
+    0.07
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Board"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-kiosk",
+   "name": "Kiosk",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-board",
+   "name": "Board",
+   "regions": [
+    1
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

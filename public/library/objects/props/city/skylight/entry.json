@@ -1,0 +1,316 @@
+{
+ "id": "props/city/skylight",
+ "name": "Roof skylight",
+ "tags": [
+  "skylight",
+  "roof",
+  "city",
+  "glass"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6020
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Frame",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#c9ccc8",
+     "roughness": 1.8,
+     "metalness": 0.3,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#ffffff",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "look": {
+    "name": "pbr:glass",
+    "kind": "paint",
+    "pbr": "glass",
+    "color": "#ffffff",
+    "draw": {
+     "transparent": false,
+     "roughness": 0.15,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 90,
+ "shape": {
+  "min": [
+   -1.2000000476837158,
+   0,
+   -1
+  ],
+  "max": [
+   1.2000000476837158,
+   0.6449999809265137,
+   1
+  ],
+  "size": [
+   2.4000000953674316,
+   0.6449999868869782,
+   2
+  ],
+  "cell": 0.08,
+  "origin": [
+   -1.24,
+   -0.03750000953674315,
+   -1
+  ],
+  "n": [
+   31,
+   9,
+   25
+  ],
+  "cells": "mwEBfACbAQF8AAIBGwAEARsABAEbAAQBGwAEARsCAgF8AAIBGwAEARsABAEbAAQBGwAEARsAAgEBAB0CXgACARsABAEbAAQBGwAEARsABAEbAAIBAQAdAl4AAgEbAAQBGwAEARsABAEbAAQBGwACAQEAHQJeAAIBGwAEARsABAEbAAQBGwAEARsAAgEgAB0CPwACARsABAEbAAQBGwAEARsABAEbAAIBIAAdAj8AAgEbAAQBGwAEARsABAEbAAQBGwACASAAHQICAB0CIAACARsABAEbAAQBGwAEARsABAEbAAIBPwAdAiAAAgEbAAQBGwAEARsABAEbAAQBGwACAT8AHQIgAAIBGwAEARsABAEbAAQBGwAEARsAAgE/AB0CAgAdAgEAAgEbAAQBGwAEARsABAEbAAQBGwACAT8AHQECAB0BAQACARsABAEbAAQBGwAEARsABAEbAAIBPwAdAgIAHQIBAAIBGwAEARsABAEbAAQBGwAEARsAAgE/AB0CIAACARsABAEbAAQBGwAEARsABAEbAAIBPwAdAiAAAgEbAAQBGwAEARsABAEbAAQBGwACASAAHQICAB0CIAACARsABAEbAAQBGwAEARsABAEbAAIBIAAdAj8AAgEbAAQBGwAEARsABAEbAAQBGwACASAAHQI/AAIBGwAEARsABAEbAAQBGwAEARsAAgEBAB0CXgACARsABAEbAAQBGwAEARsABAEbAAIBAQAdAl4AAgEbAAQBGwAEARsABAEbAAQBGwACAQEAHQJeAAIBGwAEARsABAEbAAQBGwAEARsCAgF8AJsBAXwAmwEBfAA=",
+  "count": 1790,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    1.2
+   ],
+   [
+    0,
+    0,
+    -1,
+    1
+   ],
+   [
+    -0.98966,
+    0.14343,
+    0,
+    1.23062
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.2
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.94272,
+    -0.33358,
+    0.6164
+   ],
+   [
+    0,
+    0.94272,
+    0.33358,
+    0.6164
+   ],
+   [
+    0.98966,
+    0.14343,
+    0,
+    1.23062
+   ],
+   [
+    0,
+    1,
+    0,
+    0.645
+   ],
+   [
+    0,
+    0,
+    1,
+    1
+   ]
+  ],
+  "tris": 64
+ },
+ "category": "Props",
+ "design": {
+  "crease": 45
+ },
+ "rev": 8,
+ "savedAt": "2026-12-23T08:16:34.073Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-frame",
+   "name": "Frame",
+   "shape": "box",
+   "center": [
+    0,
+    0.322,
+    0
+   ],
+   "size": [
+    2.4,
+    0.645,
+    2
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Frame"
+  },
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    0.46,
+    0
+   ],
+   "size": [
+    2.25,
+    0.331,
+    1.905
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Glass"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ]
+}

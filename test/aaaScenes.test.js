@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { PBR, PBR_LAYERS, PBR_OF_MAT, pbrOfMaterial, bakeSourceOf } from '../src/render/pbr.js';
 import { BAKE_FRAG } from '../src/render/pbrBake.js';
 import { DetailCull, projectedPx } from '../src/render/detailCull.js';
-import { canopySlab } from '../src/render/cityProps.js';
+import { CITY_PROP_FILES } from '../src/render/cityProps.js';
+import { fileShape } from '../src/render/fileShapes.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
@@ -89,7 +90,7 @@ test('the armour range: grass either side of the firing lane, the lane beaten ea
 });
 
 test("a city block's entrance canopy: a slab 1.4 m out from the wall, its underside 2.8 m up", () => {
-  const g = canopySlab();
+  const g = fileShape(CITY_PROP_FILES.canopy, 'Slab'); // (its file: props/city/entrance-canopy)
   g.computeBoundingBox();
   const b = g.boundingBox;
   assert.ok(Math.abs(b.min.x) < 1e-6 && Math.abs(b.max.x - 1.4) < 1e-6);

@@ -1,0 +1,519 @@
+{
+ "id": "props/city/train-station",
+ "name": "Train station",
+ "tags": [
+  "train",
+  "station",
+  "platform",
+  "railway",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 23688
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Platform",
+   "color": "#8f8b84",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Roof",
+   "color": "#9c4a3a",
+   "material": "tiles",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Beam",
+   "color": "#3d4246",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sign posts",
+   "color": "#3d4246",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sign board",
+   "color": "#2f6fc0",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 40000,
+ "shape": {
+  "min": [
+   -6,
+   0,
+   -3.049999952316284
+  ],
+  "max": [
+   6,
+   5.579999923706055,
+   3.049999952316284
+  ],
+  "size": [
+   12,
+   5.57999980635941,
+   6.100000023841858
+  ],
+  "cell": 0.25,
+  "origin": [
+   -6,
+   -0.08500003814697266,
+   -3.125
+  ],
+  "n": [
+   48,
+   23,
+   25
+  ],
+  "cells": "qgUAHAEUABwB5gIAGQEWABoBFwAZARYAGgEWABoBFgAaARYAGgEWABoBFgAaARYAGgEWABoBFgAaARcAGQEWABoBFQAcARQAHAHmAgAZARcAGQEXABkBFgAaARYAGgEWABoBFgAaARYAGgEWABoBFgAaARYAGgEWABoBFgAaARYAGgEVABwBFAAcAeUCABoBFgAaARYAGgEWABoBFgAaARcAGQEWABoBFgAaARYAGgEWABoBFgAaARYAGgEXABkBFgAaARUAHAEUABwB5gIAGQEWABoBFwAZARcAGQEWABoBFwAZARYAGgEXABkBFgAaARYAGgEXABkBFgAaARcAGQEWABoBFQAcARQAHAHlAgAaARYAGgEWABoBFgAaARcAGQEXABkBFwAZARcAGQEXABkBFwAZARcAGQEXABkBFgAaARYAGgEVABwBFAAcAeUCABoBFgAaARYAGgEWABoBFgAaARcAGQEXABkBFwAZARcAGQEXABkBFwAZARcAGQEXABkBFwAZARUAHAEUABwB5QIAGgEWABoBFgAaARYAGgEXABkBFwAZARcAGQEXABkBFgAaARYAGgEXABkBFwAZARcAGQEXABkBFQAcARQAHAHlAgAaARYAGgEXABkBFgAaARYAGgEXABkBFwAZARcAGQEXABkBFgAaARcAGQEXABkBFwAZARcAGQEVABwBFAAcAeUCABoBFgAaARcAGQEWABoBFwAZARcAGQEXABkBFwAZARcAGQEXABkBFwAZARcAGQEXABkBFwAZARUAHAEUABwB5QIAGgEWABoBFwAZARcAGQEWABoBFwAZARcAGQEXABkBFwAZARcAGQEXABkBFgAaARYAGgEXABkBFQAcARQAHAHaAgBgAQwAGQEWABoBFwAZARcAGQEXABkBFgAaARcAGQEXABkBFwAZARcAGQEXABkBFwAZARUAHAEUABwB2gIAYAELABoBFgAaARYAGgEXABkBFwAZARcAGQEXABkBFgAaARcAGQEWABoBFwAZARcAGQEVABwBFAAcAdoCAGAB7wMAEgMRACwBBAAsAQwAHAHaAgBgAQUAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCAArAQQALAGCAwBgAQUAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCAArAQUAKwGCAwBgAZIEACwBBAAsAYIDAGABkwQAKwEFACsBggMAYAGSBAAsAQUAKwESAAEEDgABBCAAAQQOAAEEIAABBA4AAQQcAAQFAQQOBQEEBAUYAAQFAQQOBQEEBAUYAAQFAQQOBQEEBAUYAAQFAQQOBQEEBAUYABgFDABgAZMEACsBBAAsAYIDAGABkwQAKwEFACsBggMAYAEFAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQgAKwEEACwBggMAYAEFAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQoAAgEKAAIBCgACAQcALAEFACsBggMAYAGSBAAsAQQALAGCAwBgAfAHAA==",
+  "count": 7731,
+  "hull": [
+   [
+    0,
+    0.4939,
+    0.86952,
+    4.06895
+   ],
+   [
+    0,
+    0,
+    1,
+    3.05
+   ],
+   [
+    1,
+    0,
+    0,
+    6
+   ],
+   [
+    0,
+    -0.08713,
+    -0.9962,
+    2.73911
+   ],
+   [
+    0,
+    0,
+    -1,
+    3.05
+   ],
+   [
+    0.73189,
+    0,
+    -0.68142,
+    4.49358
+   ],
+   [
+    0,
+    1,
+    0,
+    5.58
+   ],
+   [
+    0,
+    0.91898,
+    -0.39429,
+    4.57986
+   ],
+   [
+    0,
+    0.11095,
+    0.99383,
+    3.07
+   ],
+   [
+    -0.97256,
+    0.23267,
+    0,
+    5.91677
+   ],
+   [
+    -1,
+    0,
+    0,
+    6
+   ],
+   [
+    -0.83579,
+    0.25428,
+    -0.48661,
+    5.17676
+   ],
+   [
+    -0.6499,
+    0.76002,
+    0,
+    6.06064
+   ],
+   [
+    0.97256,
+    0.23267,
+    0,
+    5.91677
+   ],
+   [
+    0.6499,
+    0.76002,
+    0,
+    6.06064
+   ],
+   [
+    0.64989,
+    -0.12245,
+    -0.7501,
+    4.01183
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -1,
+    -0.00192,
+    0.00029
+   ],
+   [
+    -0.73189,
+    0,
+    -0.68142,
+    4.49358
+   ],
+   [
+    -0.54222,
+    0.79257,
+    -0.27899,
+    5.55293
+   ],
+   [
+    0.54222,
+    0.79257,
+    -0.27899,
+    5.55293
+   ],
+   [
+    0.83579,
+    0.25428,
+    -0.48661,
+    5.17676
+   ],
+   [
+    -0.64989,
+    -0.12245,
+    -0.7501,
+    4.01183
+   ]
+  ],
+  "tris": 364
+ },
+ "category": "Props",
+ "design": {
+  "crease": 50
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T08:16:34.422Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Platform",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Roof",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Beam",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sign posts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sign board",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-platform",
+   "name": "Platform",
+   "shape": "box",
+   "center": [
+    0,
+    1.833,
+    -1.45
+   ],
+   "size": [
+    12,
+    3.675,
+    6.1
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Platform"
+  },
+  {
+   "id": "zone-roof",
+   "name": "Roof",
+   "shape": "box",
+   "center": [
+    0,
+    3.56,
+    -2.8
+   ],
+   "size": [
+    6.2,
+    0.06,
+    2.9
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Roof"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-platform",
+   "name": "Platform",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-roof",
+   "name": "Roof",
+   "regions": [
+    1
+   ],
+   "material": "tiles",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-beam",
+   "name": "Beam",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sign-posts",
+   "name": "Sign posts",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sign-board",
+   "name": "Sign board",
+   "regions": [
+    4
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -28,10 +28,19 @@ import { heliAxes, DOOR, BOOM_ROOT, HELI } from '../ai/helicopter.js';
 import { MOUNT } from '../ai/heliArms.js';
 import { mat } from './materials.js';
 import { objectModel, drawsFrom } from './objectFiles.js';
+import { fileShape, drawsShapesFrom } from './fileShapes.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 
 export const HELI_OBJECT = 'vehicles/air/helicopter-detailed';
 drawsFrom(HELI_OBJECT);
+/**
+ * Its guns and weapons are a library file too (WP-L): vehicles/air/heli-weapons, made by scripts/makeRenderFiles.mjs
+ * from the code that made them here (scripts/renderFiles/heliMesh.mjs): the door gun and its ammunition box, the stub
+ * wing, the rocket pod, a missile, the chin gun; each piece in the frame it is laid in here (render/fileShapes.js).
+ */
+export const HELI_WEAPONS = 'vehicles/air/heli-weapons';
+drawsShapesFrom(HELI_WEAPONS);
+const weapon = (name) => fileShape(HELI_WEAPONS, name) ?? new THREE.BufferGeometry();
 
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -172,16 +181,8 @@ export function buildHeliMesh({ color = '#4a5240', arms = null } = {}) {
     const g = new THREE.Group();
     g.position.set(...at);
     body.add(g);
-    const recv = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.6), mats.dark);
-    recv.position.set(0, 0, 0.1);
-    g.add(recv);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), mats.dark);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.02, 0.7);
-    g.add(barrel);
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.2), mats.metal);
-    belt.position.set(-0.14, -0.05, 0);
-    g.add(belt);
+    // (its receiver and barrel, its ammunition box: the weapons' file)
+    g.add(new THREE.Mesh(weapon('Door gun'), mats.dark), new THREE.Mesh(weapon('Ammo box'), mats.metal));
     const flash = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.4, 8, 1, true), mats.flash);
     flash.rotation.x = Math.PI / 2;
     flash.position.set(0, 0.02, 1.2);
@@ -200,7 +201,7 @@ export function buildHeliMesh({ color = '#4a5240', arms = null } = {}) {
   if (arms) m.weapons = buildWeapons(body, mats, arms);
   m.dispose = () => {
     // (the file's geometry and the library's materials stay: the next helicopter's; the effects' go)
-    group.traverse((o) => o.geometry?.dispose());
+    group.traverse((o) => !o.geometry?.userData.shared && o.geometry?.dispose()); // (the files' shapes: shared)
     for (const k of ['flash', 'disc', 'tailDisc']) mats[k].dispose();
     M.dispose();
   };
@@ -287,13 +288,13 @@ function buildWeapons(body, mats, arms) {
   const W = {};
   if (arms.rockets > 0 || arms.atgm > 0 || arms.aam > 0) {
     for (const s of [-1, 1]) {
-      const wing = add(new THREE.BoxGeometry(0.9, 0.08, 1.6), mats.paint, [0.7, 1.35, s * 1.85]);
+      const wing = add(weapon('Stub wing'), mats.paint, [0.7, 1.35, s * 1.85]);
       wing.rotation.x = s * -0.08;
     }
   }
   W.pods = [];
   if (arms.rockets > 0) for (const s of [-1, 1]) {
-    const pod = add(new THREE.CylinderGeometry(0.21, 0.21, 1.6, 12), mats.dark, MOUNT.pod(s));
+    const pod = add(weapon('Rocket pod'), mats.dark, MOUNT.pod(s));
     pod.rotation.z = Math.PI / 2;
     W.pods.push(pod);
   }
@@ -302,7 +303,7 @@ function buildWeapons(body, mats, arms) {
   for (let i = 0; i < Math.min(8, nm); i++) {
     const s = i % 2 ? 1 : -1;
     const k = Math.floor(i / 2);
-    const mis = add(new THREE.CylinderGeometry(0.09, 0.09, 1.6, 8), mats.metal, [MOUNT.rail(s)[0], MOUNT.rail(s)[1] - (k % 2) * 0.22, s * (2.35 + Math.floor(k / 2) * 0.22)]);
+    const mis = add(weapon('Missile'), mats.metal, [MOUNT.rail(s)[0], MOUNT.rail(s)[1] - (k % 2) * 0.22, s * (2.35 + Math.floor(k / 2) * 0.22)]);
     mis.rotation.z = Math.PI / 2;
     W.rails.push(mis);
   }
@@ -311,9 +312,7 @@ function buildWeapons(body, mats, arms) {
     const tur = new THREE.Group();
     tur.position.set(...MOUNT.gun);
     body.add(tur);
-    add(new THREE.SphereGeometry(0.22, 12, 8), mats.dark, [0, 0, 0], tur);
-    const barrel = add(new THREE.CylinderGeometry(0.045, 0.045, 1.5, 8), mats.dark, [0, 0, 0.8], tur);
-    barrel.rotation.x = Math.PI / 2;
+    add(weapon('Chin gun'), mats.dark, [0, 0, 0], tur); // (its ball and cannon: the weapons' file)
     const flash = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 8), mats.flash);
     flash.rotation.x = Math.PI / 2;
     flash.position.set(0, 0, 1.75);
