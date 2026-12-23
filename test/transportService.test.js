@@ -6,6 +6,9 @@ import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime,
 import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/service.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { makeVoyageService, attachVoyages, stepVoyages, voyageLog } from '../src/world/transport/sea/voyages.js';
+import { cityLife, stepCity, setCityTime } from '../src/world/life/life.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
+import { timetableBus, busDue, scheduledAt } from '../src/world/transport/cityBus.js';
 import { DAY_DEPS, RAIL_SCHEDULES, slotAt as railSlot, schedulePos } from '../src/world/transport/rail/timetable.js';
 
 /**
@@ -214,4 +217,34 @@ test('a scene with lines: its world runs them (built with the scene, stepped wit
   assert.ok(v.x >= 30 && v.x <= 70 && v.z >= 25 && v.z <= 50, `on its route: ${v.x}, ${v.z}`);
   // a scene with no lines: none
   assert.equal(createSimulation({ ...scene, transport: undefined }).world.transit, null);
+});
+
+test('the city’s bus on a timetable: it leaves each stop at its time, waiting there when early', { timeout: 300000 }, () => {
+  const sim = { world: { enemies: [], cars: [], events: [], noises: [], doors: [], time: 0 }, weather: { time: 3, day: 100, year: 2026, clock: 'fixed' }, ai: null };
+  const city = cityLife(sim, cityLayout({ seed: 7, size: [300, 300] }), { residents: 0, cars: 0, seed: 7 });
+  setCityTime(city, 7.5, Math.floor(city.t / 86400));
+  city.opts.timeSpeed = 60;
+  const bus = city.cars.find((c) => c.kind === 'bus');
+  assert.ok(bus?.stops?.length >= 2, 'a bus with stops');
+  const T = timetableBus(bus, { every: 10, t0: city.t });
+  assert.ok(T.period >= 600 && T.offs[0] === 0 && T.offs.every((o, k) => !k || o > T.offs[k - 1]));
+  // (its departures logged: the stop, the time it left, its due time)
+  const left = [];
+  let was = bus.state;
+  for (let k = 0; k < 40 * 60 / 2; k++) {
+    const at = bus.stopAt;
+    stepCity(sim, 1 / 30);
+    sim.world.time += 1 / 30;
+    if (was === 'stop' && bus.state !== 'stop') left.push({ k: at.k, t: city.t, due: scheduledAt(bus, at) });
+    was = bus.state;
+  }
+  assert.ok(left.length >= 4, `${left.length} departures`);
+  // (after its first round, begun away from its first stop: each round leaves its first stop at its time, the others
+  // at theirs or a light's red later at most; in early, it waited for its time; the lateness never carried on)
+  const rounds = left.slice(left.findIndex((d, j) => j > 0 && d.k === 0));
+  assert.ok(rounds.length >= 8, JSON.stringify(left));
+  for (const d of rounds) assert.ok(d.t - d.due >= -2.5 && d.t - d.due <= (d.k === 0 ? 2.5 : 60), JSON.stringify(d));
+  assert.ok(rounds.filter((d) => d.k > 0 && Math.abs(d.t - d.due) <= 2.5).length >= 3, 'in early at stops, it waited for its time');
+  // (no timetable: its 20 s as before)
+  assert.equal(busDue({ stops: [] }, { k: 0 }, 100), null);
 });
