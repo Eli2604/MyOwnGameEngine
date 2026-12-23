@@ -137,6 +137,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **fairground** (`makeFairgroundFiles.mjs`, from e381db53): no parameter shapes it, 1 file at its scene's 0.15 m;
     its soft bodies (balloons, jellies, the water bed, balls, sandbags), the man with the balloon and its run are its
     pass's; 0 voxels differ, the world's lines (the soft bodies) the same but for their running ids.
+  - **guardedOffice** (models/surveillance.js; `makeGuardedOfficeFiles.mjs`, from 7ee04adf): 3 files (the surveillance
+    post's, which is its defaults, at 0.25 and 0.2 m; brick); 0 voxels differ, its doors the same. The cameras, cabinets,
+    racks, monitors and mirrors stay code: a box or two each, shaped by their many parameters.
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -147,7 +150,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
 - **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
-  parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20,
+  parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)

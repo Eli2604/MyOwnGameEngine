@@ -293,7 +293,8 @@ function plain(v) {
 const where = (model, def = {}) => ({ path: `src/models/${def.module ?? model}.js`, name: def.export ?? (def.module ? model : 'default') });
 export async function oldModel(model, rev, def = {}) {
   const W = where(model, def);
-  return (await oldModule(rev, W.path, { siblings: def.siblings ?? [] }))[W.name];
+  // (an export's member, `SURVEIL_MODELS.guardedOffice`: a model the module keeps in its list)
+  return W.name.split('.').reduce((o, k) => o?.[k], await oldModule(rev, W.path, { siblings: def.siblings ?? [] }));
 }
 export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }) {
   const M = await oldModel(model, rev, def);
@@ -449,7 +450,7 @@ const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 
 export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40], tolerance = 0.1, extra = [] }) {
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
-  const now = (await import(`../${W.path}`))[W.name];
+  const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../${W.path}`));
   const def = { free: now.free ?? [], flags: now.flags ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)

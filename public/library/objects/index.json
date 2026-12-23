@@ -5195,6 +5195,33 @@
    ]
   },
   {
+   "id": "generated/guardedOffice/b5818eb0-h25",
+   "name": "Guarded office (lobby, guard room, server room, corridor) (a",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:13:16.332Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/guardedOffice/b5818eb0-h20",
+   "name": "Guarded office (lobby, guard room, server room, corridor) (a",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:13:18.831Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/guardedOffice/d2cc88ef-h25",
+   "name": "Guarded office (lobby, guard room, server room, corridor) (w",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:13:17.250Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/gull",
    "name": "Gull",
    "rev": 2,
