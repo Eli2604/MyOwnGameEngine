@@ -108,3 +108,10 @@ pane's rule graph (drag, wire, the palette); an endless loop shown stopped while
 The reef's draw calls and GPU ms with its fish, above and below, and the swarms scattering (`?scenario=reef`); the wet
 traces' third pass; the creature stand-in's name in the Rig's side panel (`rig.html`); the worn garments and gear of
 WP-D against screenshots of before; the Rig's flyer camera.
+
+## 4. Added in the afternoon (2026-12-23)
+
+- **WP-W, weapons and shields in rig files:** test/gearRigs.test.js, agentKit, wounds, formations, ballistics, munitions, rigIndex; armoury (shields still block, axe throws), the range (the rifle 910 m/s), the Rig editor: Object list › Weapons (a rifle's tuning, a shield's numbers, Shield materials; edit a shield's cover, save, reload).
+- **WP-W1, water paths (FEAT-235 W1):** test/waterPaths.test.js, water, terrain, terrainMode, riverBank, waterfall; in a scene with a Terrain: 〰 River, lay a stream (4 m, 0.8 m deep, 2 m³/s), change kind and lining, give a waypoint its own width, drag a handle, its own level with a fall; in Edit world put loose crates and a rock in it and Play (crates drift, fetch up on the rock and slide round it, white water; a 200 kg drum grounds in shallow water); undo, save and reload; on Port City (a taken-over ground) a path updates in place.
+- **WP-T2, teeth close up:** test/faceTeeth.test.js; faces.html?quality=ultra&jaw=0.8&teeth=pirate|vampire|ogre&dist=0.3&cy=-0.045, the ogre shut (&teeth=ogre&dist=0.35&yaw=25), &teethClose=0 (the strip), quality=low (the strip). Look to tune: the ogre's tusks long and thin; the mouth's inside still mostly black at jaw 0.8; the switch from the strip (a pop?); the figures' shader compile time (operator-v21).
+- **Seen, not from today:** in fantasy's opening view the shore by the jetty shows as voxel steps and the middle house as coarse voxels (as at 7e93bf9d this morning; smooth on Dec 17): find what changed between Dec 17 and today. The green boat by the jetty stands tilted (so on Dec 17 too).
