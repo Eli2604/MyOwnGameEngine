@@ -1,0 +1,221 @@
+{
+ "id": "props/city/arch",
+ "name": "Gate arch",
+ "tags": [
+  "arch",
+  "gate",
+  "monument",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4012
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Arch",
+   "color": "#a7a39a",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 20000,
+ "shape": {
+  "min": [
+   -2.5999999046325684,
+   0,
+   -0.44999998807907104
+  ],
+  "max": [
+   2.5999999046325684,
+   4.900000095367432,
+   0.44999998807907104
+  ],
+  "size": [
+   5.199999809265137,
+   4.899999999999999,
+   0.8999999761581421
+  ],
+  "cell": 0.16,
+  "origin": [
+   -2.64,
+   -0.029999952316284162,
+   -0.48
+  ],
+  "n": [
+   33,
+   31,
+   6
+  ],
+  "cells": "AQAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQEBAMYBAQEABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAQDGAQEBAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQEAxgEBAQAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQEBAMYBAQEABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAQDGAQEBAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQIABQEVAAUBAgAFARUABQECAAUBFQAFAQEAxgEB",
+  "count": 2688,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    4.9
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.02438,
+    0.9997,
+    0.3499
+   ],
+   [
+    0,
+    0,
+    1,
+    0.45
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.6
+   ],
+   [
+    -0.99933,
+    -0.03656,
+    0,
+    2.44836
+   ],
+   [
+    0.99933,
+    -0.03656,
+    0,
+    2.44836
+   ],
+   [
+    1,
+    0,
+    0,
+    2.6
+   ],
+   [
+    0,
+    -0.02438,
+    -0.9997,
+    0.3499
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.45
+   ]
+  ],
+  "tris": 36
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:09:12.000Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Arch",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-arch",
+   "name": "Arch",
+   "shape": "box",
+   "center": [
+    0,
+    2.45,
+    0
+   ],
+   "size": [
+    5.2,
+    4.9,
+    0.9
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Arch"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-arch",
+   "name": "Arch",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

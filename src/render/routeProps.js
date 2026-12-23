@@ -16,13 +16,37 @@
  * The city's own network (net.city) is skipped: render/cityProps.js and render/cityMarks.js dress
  * its streets already. Built once per route network; rebuilt when the network changes.
  *
- *   const P = new RouteProps(parent); P.update(world)      (each frame)
+ * Their shapes are library files (WP-L: made by scripts/makeRenderFiles.mjs from the code that made them here,
+ * scripts/renderFiles/routeProps.mjs), one object for one kind of thing: the streetlights, benches and bins are the
+ * city's (props/city/lamp-post, bench, litter-bin: render/cityProps.js draws the same), the traffic lights the city's
+ * signal (props/signs/traffic-signal: render/cityLife.js signalShapes); the bus shelter, train station, sign post,
+ * fountain, statue, planter, kiosk, arch, billboard, flag and roundabout island their own (ROUTE_FILES). Each piece one
+ * shared geometry (render/fileShapes.js); their looks drawn here. The bridge decks (their length the route's) and the
+ * signs' lettering stay made here.
+ *
+ *   const P = new RouteProps(parent); P.update(world)      (each frame; built once its files are in: filesReady)
  */
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { worldRouteNet, showcaseKind } from '../models/routeNet.js';
+import { fileShapes, fileShapesReady } from './fileShapes.js';
+import { CITY_PROP_FILES } from './cityProps.js';
+import { signalShapes, signalShapesNow } from './cityLife.js';
+import { mat } from './materials.js';
 
-const merge = (g) => (g.length === 1 ? g[0] : mergeGeometries(g, false));
+export const ROUTE_FILES = {
+  shelter: 'props/city/bus-shelter',
+  station: 'props/city/train-station',
+  sign: 'props/signs/sign-post',
+  fountain: 'props/city/fountain',
+  statue: 'props/city/statue',
+  planter: 'props/city/planter',
+  kiosk: 'props/city/kiosk',
+  arch: 'props/city/arch',
+  billboard: 'props/city/billboard',
+  flag: 'props/city/flag',
+  island: 'props/city/roundabout-island',
+};
+const FILES = [...Object.values(ROUTE_FILES), CITY_PROP_FILES.lamp, CITY_PROP_FILES.bench, CITY_PROP_FILES.bin];
 
 /** The ground height at (x, z) in the world (its topmost solid voxel), else the fallback. */
 export function routeGroundY(world, x, z, fallback = 0) {
@@ -71,76 +95,6 @@ export function labelTexture(text, { bg = '#1e5fb4', fg = '#ffffff', w = 256, h 
   return t;
 }
 
-/* ---- the shapes (metres, y up from the ground; local +x is the way the prop faces) ---- */
-
-function streetlightPole() {
-  return merge([
-    new THREE.CylinderGeometry(0.16, 0.22, 0.6, 10).translate(0, 0.3, 0),
-    new THREE.CylinderGeometry(0.07, 0.11, 5.4, 10).translate(0, 3.3, 0),
-    new THREE.BoxGeometry(0.95, 0.09, 0.09).translate(0.5, 5.72, 0),
-    new THREE.BoxGeometry(0.48, 0.14, 0.3).translate(1.0, 5.62, 0),
-  ]);
-}
-function streetlightLamp() {
-  return new THREE.BoxGeometry(0.38, 0.05, 0.2).translate(1.0, 5.52, 0);
-}
-function benchShape() {
-  const g = [];
-  g.push(new THREE.BoxGeometry(1.8, 0.08, 0.5).translate(0, 0.47, 0));
-  g.push(new THREE.BoxGeometry(1.8, 0.42, 0.07).translate(0, 0.76, -0.25));
-  for (const x of [-0.75, 0.75]) g.push(new THREE.BoxGeometry(0.08, 0.45, 0.48).translate(x, 0.23, 0));
-  return merge(g);
-}
-function binShape() {
-  return merge([
-    new THREE.CylinderGeometry(0.26, 0.22, 0.85, 12).translate(0, 0.43, 0),
-    new THREE.CylinderGeometry(0.21, 0.28, 0.08, 12).translate(0, 0.9, 0),
-  ]);
-}
-function fountainBasin() {
-  return merge([
-    new THREE.CylinderGeometry(1.7, 1.9, 0.5, 20).translate(0, 0.25, 0),
-    new THREE.CylinderGeometry(0.35, 0.45, 1.5, 12).translate(0, 1.0, 0),
-    new THREE.CylinderGeometry(0.7, 0.35, 0.28, 16).translate(0, 1.9, 0),
-  ]);
-}
-function fountainWater() {
-  return merge([
-    new THREE.CylinderGeometry(1.5, 1.5, 0.06, 20).translate(0, 0.48, 0),
-    new THREE.SphereGeometry(0.22, 10, 8).translate(0, 2.15, 0),
-  ]);
-}
-function statueShape() {
-  return merge([
-    new THREE.BoxGeometry(1.3, 1.0, 1.3).translate(0, 0.5, 0),
-    new THREE.CylinderGeometry(0.28, 0.36, 1.5, 10).translate(0, 1.75, 0),
-    new THREE.SphereGeometry(0.24, 12, 10).translate(0, 2.7, 0),
-  ]);
-}
-function planterShape() {
-  const g = [new THREE.BoxGeometry(1.7, 0.55, 0.9).translate(0, 0.27, 0)];
-  for (const [x, s] of [[-0.45, 0.4], [0.1, 0.5], [0.55, 0.36]]) g.push(new THREE.SphereGeometry(s, 10, 8).translate(x, 0.55 + s * 0.8, 0));
-  return merge(g);
-}
-function busShelter() {
-  const g = [];
-  g.push(new THREE.BoxGeometry(3.2, 0.12, 1.5).translate(0, 2.45, 0));
-  for (const x of [-1.4, 1.4]) for (const z of [-0.55, 0.55]) g.push(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 8).translate(x, 1.2, z));
-  g.push(new THREE.BoxGeometry(2.7, 1.45, 0.06).translate(0, 1.35, -0.7));
-  g.push(new THREE.BoxGeometry(2.2, 0.09, 0.42).translate(-0.2, 0.5, -0.38));
-  for (const x of [-1.0, 0.6]) g.push(new THREE.BoxGeometry(0.08, 0.45, 0.4).translate(x, 0.23, -0.38));
-  return merge(g);
-}
-function trainPlatform() {
-  const g = [];
-  g.push(new THREE.BoxGeometry(12, 0.35, 3.2).translate(0, 0.17, 0));
-  for (const x of [-4.5, -1.5, 1.5, 4.5]) for (const z of [-0.9, 0.9]) g.push(new THREE.CylinderGeometry(0.08, 0.08, 3.0, 8).translate(x, 1.85, z));
-  g.push(new THREE.BoxGeometry(10.5, 0.16, 2.5).translate(0, 3.4, 0));
-  g.push(new THREE.BoxGeometry(6, 3.4, 2.8).translate(0, 1.7, -2.8));
-  g.push(new THREE.BoxGeometry(6.6, 0.24, 3.4).translate(0, 3.55, -2.8));
-  return merge(g);
-}
-
 export class RouteProps {
   constructor(parent) {
     this.parent = parent;
@@ -166,37 +120,54 @@ export class RouteProps {
       red: new THREE.MeshStandardMaterial({ color: 0xb83a30, roughness: 0.8, metalness: 0.05 }),
       white: new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide }),
       blue: new THREE.MeshStandardMaterial({ color: 0x2f6fc0, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide }),
+      // (the city's traffic signal's paint: render/cityLife.js)
+      signal: mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, wear: 0.2, dirt: 0.2 }),
     };
-    this.geos = {
-      pole: streetlightPole(),
-      lamp: streetlightLamp(),
-      bench: benchShape(),
-      bin: binShape(),
-      basin: fountainBasin(),
-      water: fountainWater(),
-      statue: statueShape(),
-      planter: planterShape(),
-      shelter: busShelter(),
-      platform: trainPlatform(),
-      signPole: new THREE.CylinderGeometry(0.055, 0.07, 2.6, 8).translate(0, 1.3, 0),
-      board: new THREE.BoxGeometry(1.25, 0.62, 0.07).translate(0, 2.3, 0),
-      bigBoard: new THREE.BoxGeometry(4.2, 2.1, 0.12).translate(0, 3.3, 0),
-      bigPosts: merge([new THREE.BoxGeometry(0.14, 3.2, 0.14).translate(-1.5, 1.6, 0), new THREE.BoxGeometry(0.14, 3.2, 0.14).translate(1.5, 1.6, 0)]),
-      kiosk: merge([
-        new THREE.BoxGeometry(2.2, 2.3, 1.8).translate(0, 1.15, 0),
-        new THREE.BoxGeometry(2.7, 0.16, 2.3).translate(0, 2.4, 0),
-        new THREE.BoxGeometry(1.8, 0.5, 0.12).translate(0, 1.15, 0.95),
-      ]),
-      arch: merge([
-        new THREE.BoxGeometry(0.7, 4.2, 0.7).translate(-2.1, 2.1, 0),
-        new THREE.BoxGeometry(0.7, 4.2, 0.7).translate(2.1, 2.1, 0),
-        new THREE.BoxGeometry(5.2, 0.8, 0.9).translate(0, 4.5, 0),
-      ]),
-      flagPole: new THREE.CylinderGeometry(0.06, 0.09, 6, 8).translate(0, 3, 0),
-      flag: new THREE.BoxGeometry(1.5, 0.9, 0.04).translate(0.82, 5.25, 0),
-      island: new THREE.CylinderGeometry(2.6, 2.8, 0.35, 24).translate(0, 0.17, 0),
+    // (their shapes the files': asked for now, so the scene waits for them; set once they are in)
+    this.geos = null;
+    this.filesReady();
+  }
+
+  /** Its files read (render/fileShapes.js; the signal's, render/cityLife.js). */
+  filesReady() {
+    if (!signalShapesNow()) signalShapes();
+    return fileShapesReady(FILES) && !!signalShapesNow();
+  }
+
+  /** Each shape a piece of a file (shared, never disposed). */
+  shapes() {
+    const F = (id) => fileShapes(id);
+    const R = Object.fromEntries(Object.entries(ROUTE_FILES).map(([k, id]) => [k, F(id)]));
+    const lamp = F(CITY_PROP_FILES.lamp), bench = F(CITY_PROP_FILES.bench), bin = F(CITY_PROP_FILES.bin);
+    return {
+      pole: lamp.get('Post'),
+      lamp: lamp.get('Lens'),
+      benchSlats: bench.get('Slats'),
+      benchEnds: bench.get('Ends'),
+      bin: bin.get('Bin'),
+      basin: R.fountain.get('Basin'),
+      water: R.fountain.get('Water'),
+      statue: R.statue.get('Statue'),
+      planter: R.planter.get('Planter'),
+      shelter: R.shelter.get('Shelter'),
+      shelterGlass: R.shelter.get('Glass'),
+      platform: R.station.get('Platform'),
+      platformRoof: R.station.get('Roof'),
+      platformBeam: R.station.get('Beam'),
+      stationPosts: R.station.get('Sign posts'),
+      stationBoard: R.station.get('Sign board'),
+      signPole: R.sign.get('Pole'),
+      board: R.sign.get('Board'),
+      bigBoard: R.billboard.get('Board'),
+      bigPosts: R.billboard.get('Posts'),
+      kiosk: R.kiosk.get('Kiosk'),
+      kioskBoard: R.kiosk.get('Board'),
+      arch: R.arch.get('Arch'),
+      flagPole: R.flag.get('Pole'),
+      flag: R.flag.get('Flag'),
+      island: R.island.get('Island'),
+      signal: signalShapesNow(),
     };
-    this.sharedGeos = new Set(Object.values(this.geos));
   }
 
   /** Build the route showcase objects for the world's route network (once per network). */
@@ -213,6 +184,10 @@ export class RouteProps {
       this.animateTrafficLights();
       return;
     }
+    if (!this.geos) {
+      if (!this.filesReady()) return;
+      this.geos = this.shapes();
+    }
     this.build(world, net);
   }
 
@@ -221,7 +196,7 @@ export class RouteProps {
     for (const m of [...this.group.children]) {
       this.group.remove(m);
       m.traverse?.((o) => {
-        if (o.isMesh && o.geometry && !this.sharedGeos.has(o.geometry)) o.geometry.dispose();
+        if (o.isMesh && o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
         if (o.isMesh && o.material && o.material.map && o.userData.ownMat) {
           o.material.map.dispose();
           o.material.dispose();
@@ -303,7 +278,8 @@ export class RouteProps {
           yaw = Math.atan2(b[0] - a[0], b[1] - a[1]);
         }
         const y = g(l.x, l.z, l.y ?? 0);
-        m4.compose(p.set(l.x, y, l.z), q.setFromAxisAngle(up, yaw), one);
+        // (the city's lamp post: its arm out along -x, turned round)
+        m4.compose(p.set(l.x, y, l.z), q.setFromAxisAngle(up, yaw + Math.PI), one);
         poles.setMatrixAt(i, m4);
         lamps.setMatrixAt(i, m4);
       });
@@ -325,14 +301,14 @@ export class RouteProps {
         this.place(
           [
             this.mesh(this.geos.platform, this.mats.platform),
-            this.mesh(new THREE.BoxGeometry(6.2, 0.06, 2.9), this.mats.roof).translateY(3.56).translateZ(-2.8).rotateX(0),
-            this.mesh(new THREE.BoxGeometry(4.4, 0.09, 0.09), this.mats.metal).translateY(3.2).translateZ(-1.2),
+            this.mesh(this.geos.platformRoof, this.mats.roof),
+            this.mesh(this.geos.platformBeam, this.mats.metal),
           ],
           st.x, y, st.z, yaw,
         );
         this.trainStationSign(st.name || 'Station', st.x, y, st.z, yaw);
       } else {
-        this.place([this.mesh(this.geos.shelter, this.mats.concrete), this.mesh(new THREE.BoxGeometry(2.7, 1.45, 0.05), this.mats.glass).translateY(1.35).translateZ(-0.7)], st.x, y, st.z, yaw);
+        this.place([this.mesh(this.geos.shelter, this.mats.concrete), this.mesh(this.geos.shelterGlass, this.mats.glass)], st.x, y, st.z, yaw);
         this.signPost('Bus', st.x, y, st.z, yaw, { bg: '#1e5fb4', boardW: 0.9, boardH: 0.45 });
       }
     }
@@ -345,15 +321,17 @@ export class RouteProps {
       const name = s.type || 'Showcase';
       const add = (parts) => this.place(parts, s.x, y, s.z, yaw);
       if (kind === 'busStop') {
-        add([this.mesh(this.geos.shelter, this.mats.concrete), this.mesh(new THREE.BoxGeometry(2.7, 1.45, 0.05), this.mats.glass).translateY(1.35).translateZ(-0.7)]);
+        add([this.mesh(this.geos.shelter, this.mats.concrete), this.mesh(this.geos.shelterGlass, this.mats.glass)]);
         this.signPost('Bus', s.x, y, s.z, yaw, { bg: '#1e5fb4', boardW: 0.9, boardH: 0.45 });
       } else if (kind === 'trainStation') {
-        add([this.mesh(this.geos.platform, this.mats.platform), this.mesh(new THREE.BoxGeometry(6.2, 0.06, 2.9), this.mats.roof).translateY(3.56).translateZ(-2.8)]);
+        add([this.mesh(this.geos.platform, this.mats.platform), this.mesh(this.geos.platformRoof, this.mats.roof)]);
         this.trainStationSign(name, s.x, y, s.z, yaw);
       } else if (kind === 'streetlight') {
-        add([this.mesh(this.geos.pole, this.mats.pole), this.mesh(this.geos.lamp, this.mats.lamp)]);
+        // (the city's lamp post: its arm out along -x)
+        this.place([this.mesh(this.geos.pole, this.mats.pole), this.mesh(this.geos.lamp, this.mats.lamp)], s.x, y, s.z, yaw + Math.PI);
       } else if (kind === 'bench') {
-        add([this.mesh(this.geos.bench, this.mats.wood)]);
+        // (the city's bench: along z, its seat facing -x)
+        this.place([this.mesh(this.geos.benchSlats, this.mats.wood), this.mesh(this.geos.benchEnds, this.mats.metal)], s.x, y, s.z, yaw + Math.PI / 2);
       } else if (kind === 'bin') {
         add([this.mesh(this.geos.bin, this.mats.metal)]);
       } else if (kind === 'fountain') {
@@ -365,7 +343,7 @@ export class RouteProps {
       } else if (kind === 'flag') {
         add([this.mesh(this.geos.flagPole, this.mats.pole), this.mesh(this.geos.flag, this.mats.red)]);
       } else if (kind === 'kiosk') {
-        add([this.mesh(this.geos.kiosk, this.mats.station), this.mesh(this.geos.board, this.mats.blue).translateY(0.4).translateZ(0.96)]);
+        add([this.mesh(this.geos.kiosk, this.mats.station), this.mesh(this.geos.kioskBoard, this.mats.blue)]);
         this.signPost(name, s.x, y, s.z, yaw, { bg: '#7a4a2a' });
       } else if (kind === 'arch') {
         add([this.mesh(this.geos.arch, this.mats.stone)]);
@@ -431,22 +409,21 @@ export class RouteProps {
     const tls = net.trafficLights ?? (net.crossings ?? []).filter((c) => c.trafficLights);
     for (const c of tls) {
       const y = g(c.x, c.z, c.y ?? 0);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 3.6, 8), this.mats.pole);
-      pole.position.set(c.x, y + 1.8, c.z);
-      this.group.add(pole);
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.0, 0.22), this.mats.metal);
-      box.position.set(c.x, y + 3.3, c.z);
-      this.group.add(box);
-      const mkLamp = (col, yy) => {
+      // (the city's signal, props/signs/traffic-signal: its pole, housing and visors, its three lamps each its own light)
+      const S = this.geos.signal;
+      const body = new THREE.Mesh(S.body, this.mats.signal);
+      body.position.set(c.x, y, c.z);
+      this.group.add(body);
+      const mkLamp = (col, k) => {
         const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.15 });
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mat);
-        m.position.set(c.x, y + yy, c.z + 0.13);
+        const m = new THREE.Mesh(S.lamps[k], mat);
+        m.position.set(c.x, y, c.z);
         this.group.add(m);
         return { mesh: m, mat };
       };
-      const red = mkLamp(0xff2222, 3.75);
-      const yellow = mkLamp(0xffaa00, 3.45);
-      const green = mkLamp(0x00cc55, 3.15);
+      const red = mkLamp(0xff2222, 0);
+      const yellow = mkLamp(0xffaa00, 1);
+      const green = mkLamp(0x00cc55, 2);
       let ped = null;
       if (c.pedestrian) {
         const pmat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.15 });
@@ -488,9 +465,8 @@ export class RouteProps {
   trainStationSign(name, x, y, z, yaw) {
     const lb = this.label(name || 'Station', 5.2, 0.95, { bg: '#214f86', w: 512, h: 96, font: 'bold 56px sans-serif' });
     const parts = [
-      this.mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), this.mats.metal).translateX(-1.9).translateY(4.6),
-      this.mesh(new THREE.BoxGeometry(0.12, 1.6, 0.12), this.mats.metal).translateX(1.9).translateY(4.6),
-      this.mesh(new THREE.BoxGeometry(5.6, 1.15, 0.12), this.mats.blue).translateY(5.0),
+      this.mesh(this.geos.stationPosts, this.mats.metal),
+      this.mesh(this.geos.stationBoard, this.mats.blue),
     ];
     if (lb) {
       lb.position.set(0, 5.0, 0.07);

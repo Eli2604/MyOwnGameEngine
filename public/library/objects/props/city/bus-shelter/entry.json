@@ -1,0 +1,360 @@
+{
+ "id": "props/city/bus-shelter",
+ "name": "Bus shelter",
+ "tags": [
+  "bus",
+  "shelter",
+  "stop",
+  "street",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13356
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.1
+ },
+ "parts": [
+  {
+   "name": "object / Shelter",
+   "color": "#b9b5ac",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#9fc6d8",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 600,
+ "shape": {
+  "min": [
+   -1.600000023841858,
+   0,
+   -0.75
+  ],
+  "max": [
+   1.600000023841858,
+   2.509999990463257,
+   0.75
+  ],
+  "size": [
+   3.200000047683716,
+   2.5100000381469734,
+   1.5
+  ],
+  "cell": 0.1,
+  "origin": [
+   -1.6500000000000001,
+   -0.045000004768371626,
+   -0.75
+  ],
+  "n": [
+   33,
+   26,
+   15
+  ],
+  "cells": "yAEAHQEEAB0BBAAdAQQAHQEEAB0BBAAdAQQAHQEEAB0BBAAdAQQAHQEEAB0BBAAdAQQAHQEEAB0BBAAdAQQAHQFEAEIBAQADAQIAAQEPAAEBBgADAQIAAwECAAEBDwABAQYAAwECAAMBAgABAQ8AAQEGAAMBAgADAQIAAQEPAAEBBgADAQIAAwECAAEBDwABAQYAAwECABkBAwADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQEAQgEBAAMBAgABAQ8AAQEGAAMBAgADAQIAAQEPAAEBBgADAQIAAwECAAEBDwABAQYAAwECAAMBAgABAQ8AAQEGAAMBAgADAQIAAQEPAAEBBgADAQIAGQEDAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAQBCAQYAAQEPAAEBEAABAQ8AAQEQAAEBDwABARAAAQEPAAEBEAABAQ8AAQENABcB2QQAQgEGAAEBDwABARAAAQEPAAEBEAABAQ8AAQEQAAEBDwABARAAAQEPAAEBDQAXAdkEAEIBBgABAQ8AAQEQAAEBDwABARAAAQEPAAEBEAABAQ8AAQEQAAEBDwABAQ0AFwHZBABCAZgGAEIBmAYAQgGYBgBCAZgGAEIBmAYAQgGYBgBCAQEAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQEAQgEBAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwECAAMBGQADAQIAAwEZAAMBAgADARkAAwEBAEIBmAYAQgE=",
+  "count": 2193,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    2.51
+   ],
+   [
+    0,
+    -0.18856,
+    -0.98206,
+    0.59906
+   ],
+   [
+    0.37863,
+    -0.14521,
+    -0.91409,
+    1.08767
+   ],
+   [
+    -0.37863,
+    -0.14521,
+    -0.91409,
+    1.08767
+   ],
+   [
+    0,
+    0,
+    1,
+    0.75
+   ],
+   [
+    0,
+    -0.05848,
+    0.99829,
+    0.60896
+   ],
+   [
+    0.38127,
+    -0.08582,
+    0.92047,
+    1.09527
+   ],
+   [
+    0.92047,
+    -0.08582,
+    0.38127,
+    1.55359
+   ],
+   [
+    0.99829,
+    -0.05848,
+    0,
+    1.4575
+   ],
+   [
+    1,
+    0,
+    0,
+    1.6
+   ],
+   [
+    0,
+    -0.01133,
+    -0.99994,
+    0.72287
+   ],
+   [
+    -0.58245,
+    -0.09165,
+    -0.80768,
+    1.31863
+   ],
+   [
+    -0.92047,
+    -0.08582,
+    -0.38127,
+    1.55359
+   ],
+   [
+    -0.99829,
+    -0.05848,
+    0,
+    1.4575
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.6
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.75
+   ],
+   [
+    0.92047,
+    -0.08582,
+    -0.38127,
+    1.55359
+   ],
+   [
+    0.58245,
+    -0.09165,
+    -0.80768,
+    1.31863
+   ],
+   [
+    -0.92047,
+    -0.08582,
+    0.38127,
+    1.55359
+   ],
+   [
+    -0.38127,
+    -0.08582,
+    0.92047,
+    1.09527
+   ]
+  ],
+  "tris": 200
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:09:11.839Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Shelter",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-shelter",
+   "name": "Shelter",
+   "shape": "box",
+   "center": [
+    0,
+    1.255,
+    0
+   ],
+   "size": [
+    3.2,
+    2.51,
+    1.5
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Shelter"
+  },
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0,
+    1.35,
+    -0.7
+   ],
+   "size": [
+    2.7,
+    1.45,
+    0.05
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Glass"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-shelter",
+   "name": "Shelter",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ]
+}

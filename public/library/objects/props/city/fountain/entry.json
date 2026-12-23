@@ -1,0 +1,789 @@
+{
+ "id": "props/city/fountain",
+ "name": "Fountain",
+ "tags": [
+  "fountain",
+  "water",
+  "square",
+  "park",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 19000
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.12
+ },
+ "parts": [
+  {
+   "name": "object / Basin",
+   "color": "#a7a39a",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Water",
+   "color": "#3f8fc0",
+   "material": "water",
+   "tags": [
+    "physics:fluid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 6000,
+ "shape": {
+  "min": [
+   -1.899999976158142,
+   0,
+   -1.899999976158142
+  ],
+  "max": [
+   1.899999976158142,
+   2.369999885559082,
+   1.899999976158142
+  ],
+  "size": [
+   3.799999952316284,
+   2.369999885559082,
+   3.799999952316284
+  ],
+  "cell": 0.12,
+  "origin": [
+   -1.92,
+   -0.01500005722045894,
+   -1.92
+  ],
+  "n": [
+   32,
+   20,
+   32
+  ],
+  "cells": "CwAKARgABgEcAAIBuAQADgESAA4BEwALARYACgEZAAQB9QMAEgEOABEBEAAQAREADgETAAwB7wMAFgELABQBDQASAQ4ABQEIAgUBDwAQAewDABgBCQAWAQsAFAEMAAQBDAIEAQ0AEgHqAwAaAQcAGAEJABYBCgADARACAwELABQB6QMAGgEGABoBBwAYAQgAAwESAgMBCQAWAecDABwBBQAbAQUAGgEGAAMBFAIDAQcAGAHmAwAcAQQAHAEEABwBBQACARYCAgEGABoB5AMAHgECAB4BAwAcAQQAAwEWAgMBBQAaAeQDAB4BAgAeAQMAHQEDAAIBGAICAQQAHAHvAgAGARoABgFNACABAQAeAQIAHgECAAMBGAIDAQMAHAHRAgACARsACAEXAAoBSwAgAQEAHgECAB4BAgACAQoCBgEKAgIBAwAcARAABAEcAAQBHAAEARwABAEdAAIBHgACAR4AAgEeAAIBHwABATwABgEYAAoBFgAKAUsAQAEBAB4BAgACAQkCAgEEAgIBCQICAQMAHAEPAAYBGgAGARoABgEaAAYBGgAGARoABgEaAAYBGgAGARoABgEaAAYBGQAIARYADAEUAAwBSgBAAQEAHgECAAIBCQIBAQYCAQEJAgIBAgAeAQ0ACAEYAAgBGAAIARgACAEZAAYBGgAGARoABgEaAAYBGgAGARoABgEZAAgBFgAFAQICBQEUAAwBGAAEAh0AAgIPAGABAQACAQkCAQEGAgEBCQICAQIAHgENAAgBGAAIARgACAEYAAgBGAAIARgACAEYAAgBGAAIARkABgEaAAYBGAAKARUABAEGAgIBFAAMARgABAIcAAQCDgBgAQEAAgEJAgEBBgIBAQkCAgECAB4BDQAIARgACAEYAAgBGAAIARgACAEYAAgBGAAIARgACAEYAAgBGQAGARgACgEVAAQBBgICARQADAEYAAQCHAAEAg4AQAEBAB4BAgACAQkCAQEGAgEBCQICAQIAHgENAAgBGAAIARgACAEYAAgBGQAGARoABgEaAAYBGgAGARoABgEaAAYBGQAIARYABQECAgUBFAAMARgABAIdAAICDwBAAQEAHgECAAIBCQICAQQCAgEJAgIBAwAcAQ8ABgEaAAYBGgAGARoABgEaAAYBGgAGARoABgEaAAYBGgAGARoABgEZAAgBFgAMARQADAFKACABAQAeAQIAHgECAAIBCgIGAQoCAgEDABwBEAAEARwABAEcAAQBHAAEAR0AAgEeAAIBHgACAR4AAgEfAAEBPAAGARgACgEWAAoBSwAgAQEAHgECAB4BAgADARgCAwEDABwB0QIAAgEbAAgBFwAKAUwAHgECAB4BAgAdAQQAAgEYAgIBBAAcAe8CAAYBGgAGAU4AHgECAB4BAwAcAQQAAwEWAgMBBQAaAeUDABwBBAAcAQQAHAEFAAIBFgICAQYAGgHlAwAcAQQAGwEGABoBBgADARQCAwEHABgB5wMAGgEGABoBBwAYAQgAAwESAgMBCQAWAegDABoBBwAYAQkAFgEKAAMBEAIDAQsAFAHqAwAYAQkAFgELABQBDAAEAQwCBAENABIB7AMAFgELABQBDQASAQ4ABQEIAgUBDwAQAe8DABIBDwARAQ8AEAERAA4BEwAMAfMDAA4BEgAOARQACwEVAAoBGQAEAfkDAAoBGAAGARwAAgGvBAA=",
+  "count": 4596,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.75144,
+    0.53735,
+    0.38288,
+    1.68473
+   ],
+   [
+    0.82217,
+    0.54524,
+    0.16354,
+    1.68782
+   ],
+   [
+    0.83139,
+    0.53986,
+    0.13168,
+    1.68329
+   ],
+   [
+    0.9186,
+    0.36744,
+    0.14549,
+    1.74533
+   ],
+   [
+    0.82868,
+    0.36744,
+    0.42223,
+    1.74533
+   ],
+   [
+    0.38288,
+    0.53735,
+    0.75144,
+    1.68473
+   ],
+   [
+    0.42223,
+    0.36744,
+    0.82868,
+    1.74533
+   ],
+   [
+    0.65764,
+    0.36744,
+    0.65764,
+    1.74533
+   ],
+   [
+    0.46427,
+    0.54923,
+    0.69483,
+    1.69416
+   ],
+   [
+    0.59672,
+    0.53651,
+    0.59672,
+    1.68521
+   ],
+   [
+    0.69483,
+    0.54923,
+    0.46427,
+    1.69416
+   ],
+   [
+    0.45156,
+    0.88771,
+    0.08982,
+    2.12702
+   ],
+   [
+    0.14549,
+    0.36744,
+    0.9186,
+    1.74533
+   ],
+   [
+    -0.65764,
+    0.36744,
+    0.65764,
+    1.74533
+   ],
+   [
+    -0.82217,
+    0.54524,
+    0.16354,
+    1.68782
+   ],
+   [
+    -0.75144,
+    0.53735,
+    0.38288,
+    1.68473
+   ],
+   [
+    -0.82868,
+    0.36744,
+    0.42223,
+    1.74533
+   ],
+   [
+    0.9186,
+    0.36744,
+    -0.14549,
+    1.74533
+   ],
+   [
+    0.25528,
+    0.88819,
+    0.38205,
+    2.12736
+   ],
+   [
+    0.08994,
+    0.88738,
+    0.45217,
+    2.12678
+   ],
+   [
+    -0.16354,
+    0.54524,
+    0.82217,
+    1.68782
+   ],
+   [
+    -0.13168,
+    0.53986,
+    0.83139,
+    1.68329
+   ],
+   [
+    0.13168,
+    0.53986,
+    0.83139,
+    1.68329
+   ],
+   [
+    0.16354,
+    0.54524,
+    0.82217,
+    1.68782
+   ],
+   [
+    -0.38288,
+    0.53735,
+    0.75144,
+    1.68473
+   ],
+   [
+    -0.42223,
+    0.36744,
+    0.82868,
+    1.74533
+   ],
+   [
+    -0.14549,
+    0.36744,
+    0.9186,
+    1.74533
+   ],
+   [
+    -0.38359,
+    0.88722,
+    -0.25631,
+    2.12667
+   ],
+   [
+    -0.82217,
+    0.54524,
+    -0.16354,
+    1.68782
+   ],
+   [
+    -0.16354,
+    0.54524,
+    -0.82217,
+    1.68782
+   ],
+   [
+    -0.38288,
+    0.53735,
+    -0.75144,
+    1.68473
+   ],
+   [
+    -0.46427,
+    0.54923,
+    -0.69483,
+    1.69416
+   ],
+   [
+    -0.42223,
+    0.36744,
+    -0.82868,
+    1.74533
+   ],
+   [
+    -0.13168,
+    0.53986,
+    -0.83139,
+    1.68329
+   ],
+   [
+    0.13168,
+    0.53986,
+    -0.83139,
+    1.68329
+   ],
+   [
+    -0.14549,
+    0.36744,
+    -0.9186,
+    1.74533
+   ],
+   [
+    0.14549,
+    0.36744,
+    -0.9186,
+    1.74533
+   ],
+   [
+    0.42223,
+    0.36744,
+    -0.82868,
+    1.74533
+   ],
+   [
+    -0.65764,
+    0.36744,
+    -0.65764,
+    1.74533
+   ],
+   [
+    -0.75144,
+    0.53735,
+    -0.38288,
+    1.68473
+   ],
+   [
+    -0.69483,
+    0.54923,
+    -0.46427,
+    1.69416
+   ],
+   [
+    -0.59672,
+    0.53651,
+    -0.59672,
+    1.68521
+   ],
+   [
+    -0.82868,
+    0.36744,
+    -0.42223,
+    1.74533
+   ],
+   [
+    -0.83139,
+    0.53986,
+    0.13168,
+    1.68329
+   ],
+   [
+    -0.83139,
+    0.53986,
+    -0.13168,
+    1.68329
+   ],
+   [
+    -0.9186,
+    0.36744,
+    -0.14549,
+    1.74533
+   ],
+   [
+    -0.9186,
+    0.36744,
+    0.14549,
+    1.74533
+   ],
+   [
+    -0.69483,
+    0.54923,
+    0.46427,
+    1.69416
+   ],
+   [
+    -0.59672,
+    0.53651,
+    0.59672,
+    1.68521
+   ],
+   [
+    -0.46427,
+    0.54923,
+    0.69483,
+    1.69416
+   ],
+   [
+    0.65764,
+    0.36744,
+    -0.65764,
+    1.74533
+   ],
+   [
+    0.1947,
+    0.97882,
+    0.06326,
+    2.31981
+   ],
+   [
+    0.12033,
+    0.97882,
+    0.16562,
+    2.31981
+   ],
+   [
+    0.26805,
+    0.88996,
+    0.36894,
+    2.13081
+   ],
+   [
+    0.38359,
+    0.88722,
+    0.25631,
+    2.12667
+   ],
+   [
+    0.43012,
+    0.89189,
+    0.13975,
+    2.13506
+   ],
+   [
+    0.45156,
+    0.88771,
+    -0.08982,
+    2.12702
+   ],
+   [
+    0.43012,
+    0.89189,
+    -0.13975,
+    2.13506
+   ],
+   [
+    0.38359,
+    0.88722,
+    -0.25631,
+    2.12667
+   ],
+   [
+    0.26805,
+    0.88996,
+    -0.36894,
+    2.13081
+   ],
+   [
+    0.12033,
+    0.97882,
+    -0.16562,
+    2.31981
+   ],
+   [
+    0.1947,
+    0.97882,
+    -0.06326,
+    2.31981
+   ],
+   [
+    0.08994,
+    0.88738,
+    -0.45217,
+    2.12678
+   ],
+   [
+    0.25528,
+    0.88819,
+    -0.38205,
+    2.12736
+   ],
+   [
+    0.46427,
+    0.54923,
+    -0.69483,
+    1.69416
+   ],
+   [
+    0.38288,
+    0.53735,
+    -0.75144,
+    1.68473
+   ],
+   [
+    0.16354,
+    0.54524,
+    -0.82217,
+    1.68782
+   ],
+   [
+    -0.12033,
+    0.97882,
+    -0.16562,
+    2.31981
+   ],
+   [
+    0,
+    0.97882,
+    -0.20472,
+    2.31981
+   ],
+   [
+    0,
+    0.89253,
+    -0.451,
+    2.13645
+   ],
+   [
+    -0.08994,
+    0.88738,
+    -0.45217,
+    2.12678
+   ],
+   [
+    -0.25528,
+    0.88819,
+    -0.38205,
+    2.12736
+   ],
+   [
+    -0.26805,
+    0.88996,
+    -0.36894,
+    2.13081
+   ],
+   [
+    -0.1947,
+    0.97882,
+    -0.06326,
+    2.31981
+   ],
+   [
+    -0.43012,
+    0.89189,
+    -0.13975,
+    2.13506
+   ],
+   [
+    -0.45156,
+    0.88771,
+    -0.08982,
+    2.12702
+   ],
+   [
+    -0.45156,
+    0.88771,
+    0.08982,
+    2.12702
+   ],
+   [
+    -0.08994,
+    0.88738,
+    0.45217,
+    2.12678
+   ],
+   [
+    0,
+    0.89253,
+    0.451,
+    2.13645
+   ],
+   [
+    0,
+    0.97882,
+    0.20472,
+    2.31981
+   ],
+   [
+    -0.25528,
+    0.88819,
+    0.38205,
+    2.12736
+   ],
+   [
+    0.69483,
+    0.54923,
+    -0.46427,
+    1.69416
+   ],
+   [
+    0.82868,
+    0.36744,
+    -0.42223,
+    1.74533
+   ],
+   [
+    0.59672,
+    0.53651,
+    -0.59672,
+    1.68521
+   ],
+   [
+    0.75144,
+    0.53735,
+    -0.38288,
+    1.68473
+   ],
+   [
+    0.82217,
+    0.54524,
+    -0.16354,
+    1.68782
+   ],
+   [
+    0.83139,
+    0.53986,
+    -0.13168,
+    1.68329
+   ],
+   [
+    -0.43012,
+    0.89189,
+    0.13975,
+    2.13506
+   ],
+   [
+    -0.38359,
+    0.88722,
+    0.25631,
+    2.12667
+   ],
+   [
+    -0.26805,
+    0.88996,
+    0.36894,
+    2.13081
+   ],
+   [
+    -0.12033,
+    0.97882,
+    0.16562,
+    2.31981
+   ],
+   [
+    -0.1947,
+    0.97882,
+    0.06326,
+    2.31981
+   ]
+  ],
+  "tris": 412
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:09:11.940Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Basin",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Water",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-basin",
+   "name": "Basin",
+   "shape": "box",
+   "center": [
+    0,
+    1.02,
+    0
+   ],
+   "size": [
+    3.8,
+    2.04,
+    3.8
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Basin"
+  },
+  {
+   "id": "zone-water",
+   "name": "Water",
+   "shape": "box",
+   "center": [
+    0,
+    1.41,
+    0
+   ],
+   "size": [
+    3,
+    1.92,
+    3
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Water"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-basin",
+   "name": "Basin",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-water",
+   "name": "Water",
+   "regions": [
+    1
+   ],
+   "material": "water",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

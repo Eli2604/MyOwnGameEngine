@@ -17,6 +17,27 @@ import { fileModel, cachedPieceGeometry } from './fileModels.js';
  */
 export const SIGNAL_FILE = 'props/signs/traffic-signal';
 export const SIGNAL_LIGHTS = [['Red Light', 'red', 0xff2a20], ['Amber Light', 'amber', 0xffb020], ['Green Light', 'green', 0x20e060]];
+let SIGNAL = null, SIGNAL_P = null;
+/**
+ * The signal's shapes, the pole at the origin (shared, never disposed; the city's lights and the routes', render/routeProps.js):
+ * { body (pole, back board, housing, visors, coloured by vertex), lamps: [red, amber, green] } → a promise; signalShapesNow() once read.
+ */
+export function signalShapes() {
+  return (SIGNAL_P ??= fileModel(SIGNAL_FILE).then((M) => {
+    const pole = M.levels[0].regions.find((r) => r.name === 'Pole');
+    let cz = 0;
+    if (pole) {
+      let lo = Infinity, hi = -Infinity;
+      for (const j of pole.index) (lo = Math.min(lo, M.levels[0].pos[j * 3 + 2])), (hi = Math.max(hi, M.levels[0].pos[j * 3 + 2]));
+      cz = (lo + hi) / 2;
+    }
+    const at = [0, 0, cz];
+    SIGNAL = { body: cachedPieceGeometry(M, null, { at, except: SIGNAL_LIGHTS.map((L) => L[0]) }), lamps: SIGNAL_LIGHTS.map(([name]) => cachedPieceGeometry(M, null, { at, only: [name] })) };
+    for (const g of [SIGNAL.body, ...SIGNAL.lamps]) g.userData.shared = true;
+    return SIGNAL;
+  }));
+}
+export const signalShapesNow = () => SIGNAL;
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
@@ -90,17 +111,9 @@ export class CityLifeRenderer {
     this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('steel', { color: 0x8a8e92, metal: 0.6, rough: 0.4, maps: false, dirt: 0.2 }), 128);
     this.poles = new THREE.InstancedMesh(new THREE.BufferGeometry(), mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, wear: 0.2, dirt: 0.2 }), 512);
     // (their shapes from the file, the pole at its place: shared, the instances placed as they come)
-    fileModel(SIGNAL_FILE).then((M) => {
-      const pole = M.levels[0].regions.find((r) => r.name === 'Pole');
-      let cz = 0;
-      if (pole) {
-        let lo = Infinity, hi = -Infinity;
-        for (const j of pole.index) (lo = Math.min(lo, M.levels[0].pos[j * 3 + 2])), (hi = Math.max(hi, M.levels[0].pos[j * 3 + 2]));
-        cz = (lo + hi) / 2;
-      }
-      const at = [0, 0, cz];
-      this.poles.geometry = cachedPieceGeometry(M, null, { at, except: SIGNAL_LIGHTS.map((L) => L[0]) });
-      SIGNAL_LIGHTS.forEach(([name], i) => (this.lamps[i].geometry = cachedPieceGeometry(M, null, { at, only: [name] })));
+    signalShapes().then((S) => {
+      this.poles.geometry = S.body;
+      S.lamps.forEach((g, i) => (this.lamps[i].geometry = g));
     });
     for (const m of [...this.bodyMeshes, this.beacons, this.bands, ...this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;

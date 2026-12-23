@@ -1,0 +1,313 @@
+{
+ "id": "props/city/billboard",
+ "name": "Billboard",
+ "tags": [
+  "billboard",
+  "advert",
+  "sign",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4508
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.14
+ },
+ "parts": [
+  {
+   "name": "object / Posts",
+   "color": "#3d4246",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Board",
+   "color": "#2f6fc0",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 400,
+ "shape": {
+  "min": [
+   -2.0999999046325684,
+   0,
+   -0.07000000029802322
+  ],
+  "max": [
+   2.0999999046325684,
+   4.349999904632568,
+   0.07000000029802322
+  ],
+  "size": [
+   4.199999809265137,
+   4.349999928474427,
+   0.14000000059604645
+  ],
+  "cell": 0.14,
+  "origin": [
+   -2.1,
+   -0.06500004768371603,
+   -0.14
+  ],
+  "n": [
+   30,
+   32,
+   2
+  ],
+  "cells": "AwACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEDAAMCAgEUAgIBBgICARQCAgEGAgIBFAICAQYCAgEUAgIBBgICARQCAgEGAgIBFAICAQYCAgEUAgIBBgICARQCAgHzAQIDAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQYAAgEUAAIBBgACARQAAgEGAAIBFAACAQMAAwICARQCAgEGAgIBFAICAQYCAgEUAgIBBgICARQCAgEGAgIBFAICAQYCAgEUAgIBBgICARQCAgEGAgIBFAICAfMBAg==",
+  "count": 1088,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    4.35
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.0087,
+    0.99996,
+    0.09782
+   ],
+   [
+    0,
+    0,
+    1,
+    0.07
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.1
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.07
+   ],
+   [
+    0,
+    0.0087,
+    -0.99996,
+    0.09782
+   ],
+   [
+    0.01886,
+    0,
+    0.99982,
+    0.0996
+   ],
+   [
+    0.97336,
+    -0.22928,
+    0,
+    1.52818
+   ],
+   [
+    1,
+    0,
+    0,
+    2.1
+   ],
+   [
+    -0.01886,
+    0,
+    0.99982,
+    0.0996
+   ],
+   [
+    -0.97336,
+    -0.22928,
+    0,
+    1.52818
+   ],
+   [
+    -0.01886,
+    0,
+    -0.99982,
+    0.0996
+   ],
+   [
+    0.01886,
+    0,
+    -0.99982,
+    0.0996
+   ]
+  ],
+  "tris": 36
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:09:12.011Z",
+ "motion": {
+  "parts": [
+   {
+    "name": "Posts",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Board",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-posts",
+   "name": "Posts",
+   "shape": "box",
+   "center": [
+    0,
+    1.6,
+    0
+   ],
+   "size": [
+    3.14,
+    3.2,
+    0.14
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Posts"
+  },
+  {
+   "id": "zone-board",
+   "name": "Board",
+   "shape": "box",
+   "center": [
+    0,
+    3.3,
+    0
+   ],
+   "size": [
+    4.2,
+    2.1,
+    0.12
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Board"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-posts",
+   "name": "Posts",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-board",
+   "name": "Board",
+   "regions": [
+    1
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
