@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { ivyTextureData, ivyFaceGrowth } from '../models/ivyPaint.js';
 
 /**
@@ -54,7 +55,8 @@ export class IvyRenderer {
     this.root.name = 'ivy';
     parent.add(this.root);
     this.mats = new Map(); // kind → its leaf material (its own texture)
-    this.stemMat = new THREE.MeshStandardMaterial({ color: '#4a3a24', roughness: 0.9, metalness: 0 });
+    // (the library's, render/materials.js: shared; its dispose() does nothing)
+    this.stemMat = mat('organic', { color: '#4a3a24', rough: 0.9, metal: 0 });
     this.meshes = [];
     this.tmp = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), c: new THREE.Color(), x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), d: new THREE.Vector3(), b: new THREE.Matrix4() };
   }
