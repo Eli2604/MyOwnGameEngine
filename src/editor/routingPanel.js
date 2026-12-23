@@ -21,6 +21,7 @@
 import { el as el0 } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routing.js';
+import '../world/life/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
 import { hhmm, DAY } from '../world/transport/schedule.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
 import { yearSeconds } from '../sim/clock.js';
