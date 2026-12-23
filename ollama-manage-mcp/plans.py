@@ -82,6 +82,31 @@ def parse_id_list(value: Any, name: str) -> list[int]:
         raise ActionError(f"{name} must be a list of integers, e.g. [1, 2]")
 
 
+def parse_clear(p: dict[str, Any], allowed: tuple[str, ...], what: str) -> list[str]:
+    """The fields listed in clear=[...]: each must be clearable here and not also given a value."""
+    value = p.get("clear")
+    if value is None or value == "" or value == []:
+        return []
+    if isinstance(value, str):
+        stripped = value.strip()
+        try:
+            value = json.loads(stripped) if stripped.startswith("[") else \
+                [v for v in re.split(r"[,\s]+", stripped) if v]
+        except ValueError:
+            raise ActionError("clear must be a list of field names, e.g. [\"notes\"]")
+    if not isinstance(value, (list, tuple)):
+        raise ActionError("clear must be a list of field names, e.g. [\"notes\"]")
+    names = list(dict.fromkeys(str(v).strip().lower() for v in value))
+    unknown = [n for n in names if n not in allowed]
+    if unknown:
+        raise ActionError(f"clear: cannot clear {', '.join(unknown)} on a {what}; "
+                          f"clearable: {', '.join(allowed)}")
+    both = [n for n in names if p.get(n) is not None]
+    if both:
+        raise ActionError(f"clear: {', '.join(both)} given a value and listed in clear")
+    return names
+
+
 def get_plan(conn: sqlite3.Connection, plan_id: Any) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM plans WHERE plan_id=?", (int(plan_id),)).fetchone()
     if row is None:
@@ -355,17 +380,16 @@ def plan_update(p: dict[str, Any]) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     if p.get("status"):
         fields["status"] = _validate_status(p["status"], PLAN_STATUSES, "plan status")
-    for name in ("title", "goal"):
+    for name in ("title", "goal", "context", "notes", "model"):
         if p.get(name) is not None:
             fields[name] = p[name]
-    for name in ("context", "notes", "model"):
-        if name in p:  # an explicit null (kept by dispatch) clears the field
-            fields[name] = p[name]
+    for name in parse_clear(p, ("notes", "context", "model"), "plan"):
+        fields[name] = None
     if p.get("auto_accept") is not None:
         fields["auto_accept"] = int(bool(p["auto_accept"]))
     if not fields:
         raise ActionError("nothing to update: give status, notes, title, goal, context, "
-                          "model or auto_accept")
+                          "model, clear or auto_accept")
     with db() as conn:
         plan = get_plan(conn, p["plan_id"])
         sets = ", ".join(f"{k}=?" for k in fields)
@@ -460,15 +484,13 @@ def chunk_add(p: dict[str, Any]) -> dict[str, Any]:
 
 def chunk_update(p: dict[str, Any]) -> dict[str, Any]:
     fields: dict[str, Any] = {}
-    if p.get("title") is not None:
-        fields["title"] = p["title"]
-    # An explicit null (kept by dispatch) clears: NULL, or '' for the NOT NULL text columns.
-    for name in ("instructions", "acceptance"):
-        if name in p:
-            fields[name] = p[name] if p[name] is not None else ""
-    for name in ("notes", "result_summary", "model"):
-        if name in p:
+    for name in ("title", "instructions", "acceptance", "notes", "result_summary", "model"):
+        if p.get(name) is not None:
             fields[name] = p[name]
+    # clear=[...]: NULL, or '' for the NOT NULL text columns.
+    for name in parse_clear(p, ("notes", "instructions", "acceptance", "result_summary",
+                                "model"), "chunk"):
+        fields[name] = "" if name in ("instructions", "acceptance") else None
     if p.get("order") is not None:
         fields["position"] = int(p["order"])
     if p.get("assignee"):
@@ -486,8 +508,8 @@ def chunk_update(p: dict[str, Any]) -> dict[str, Any]:
                 parse_id_list(p["depends_on"], "depends_on")))
         if not fields:
             raise ActionError("nothing to update: give title, instructions, acceptance, "
-                              "depends_on, order, status, assignee, notes, result_summary "
-                              "or model")
+                              "depends_on, order, status, assignee, notes, result_summary, "
+                              "model or clear")
         if chunk["status"] in ACTIVE and set(fields) - {"notes"}:
             raise ActionError(f"chunk is {chunk['status']}; only notes can change now "
                               "(cancel its task first)")
