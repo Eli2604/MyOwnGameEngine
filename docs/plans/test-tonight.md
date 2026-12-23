@@ -178,3 +178,9 @@ WP-D against screenshots of before; the Rig's flyer camera.
 
 - Tests: `renderFiles` (10 of 11: "the railway's sleepers and clips" fails since the src/rail move: it loads the old render/rail.js from git b624eaa5, which imports `../rail/line.js`; point it at the new path or drop that case), `waterStructures`, `primFiles`, `brazierFile`, `campFiles`, `cityBuildingFile`, `cityBuildings`, `cityFromFile`, `docksFiles`, `hallway`, `frigate`.
 - `node tools/authoring/primFiles.mjs catacombs --check` (0 % difference expected); `docs/engine/scripts.md` lists every script.
+
+### One folder per vehicle, one per transport system (WP-SL1B, FEAT-234 after the user's review)
+
+- `npx vite build` first (EPERM here): any unresolved import from the moves shows there.
+- Tests: `srcLayout`, `outfits` (the seaman's outfit object gives the old outfit for every seed), `voyages`, `voyageTalk`, `submarine`, `kraken`, `krakenPrey`, every `frigate*` and `ship*`, `shipyard`, `portTerminal`, `terminalLifts`, `railway`, `railTrains`, `railRiders`, the `crew*` files, the `rig*` files, `scenes`, `introShots`, `sailTears`, `stations`, `flungBody`, `docksFiles`, `boatCrew`, `peopleDrawn`, `figureLooks`, `cityLife`. Not run here: the golden scripts `frigateDrawingGolden`, `krakenForcesGolden`, `terminalLiftsGolden` (paths rewritten). `frigateTactics` flips about half the time (known).
+- Seen here: frigate (194 s, a cold shader cache), submarine, railway, fantasy: loaded, files ready, no errors. Still to see: a frigate sailing and firing (the cannon from vehicles/ship), the sub firing a torpedo, a train boarding, the Fantasy world's boats on their voyages with their crews dressed (the outfit object).
