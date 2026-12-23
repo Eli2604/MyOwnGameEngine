@@ -1,0 +1,844 @@
+{
+ "id": "props/military/tent-command",
+ "name": "Command tent (6 × 5 m)",
+ "tags": [
+  "tent",
+  "military",
+  "camp",
+  "canvas",
+  "prop",
+  "command"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 116368
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.2
+ },
+ "parts": [
+  {
+   "name": "object / Canvas",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth",
+    "drawn",
+    "look:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.6,
+    0.72,
+    0.56
+   ]
+  },
+  {
+   "name": "object / Door",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:cloth"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.48,
+    0.58,
+    0.44
+   ]
+  },
+  {
+   "name": "object / Windows",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:glass",
+    "drawn",
+    "look:net"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.35,
+    0.38,
+    0.34
+   ]
+  },
+  {
+   "name": "object / Frame",
+   "color": "#c7c9d1",
+   "material": "aluminium",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:aluminium"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    1,
+    1,
+    1
+   ]
+  },
+  {
+   "name": "object / Guy ropes",
+   "color": "#994040",
+   "material": "fabric",
+   "tags": [
+    "physics:spring",
+    "drawn",
+    "look:rope"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.9,
+    0.86,
+    0.72
+   ]
+  },
+  {
+   "name": "object / Stakes",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.5,
+    0.5,
+    0.48
+   ]
+  },
+  {
+   "name": "object / Canvas (voxels)",
+   "color": "#5c6647",
+   "material": "fabric",
+   "tags": [
+    "physics:cloth",
+    "hidden",
+    "moisture:0.08"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 120,
+ "shape": {
+  "min": [
+   -3.151249885559082,
+   0,
+   -3.22493839263916
+  ],
+  "max": [
+   3.151249885559082,
+   3.021358013153076,
+   3.22493839263916
+  ],
+  "size": [
+   6.302499771118164,
+   3.021358014051657,
+   6.44987678527832
+  ],
+  "cell": 0.2,
+  "origin": [
+   -3.2,
+   -0.089320993423462,
+   -3.3000000000000003
+  ],
+  "n": [
+   32,
+   16,
+   33
+  ],
+  "cells": "CAABBQYAAQUHAAEFEAABBQYAAQUHAAEFEAABBQYAAQUHAAEF8AMAAQUGAAEFBwABBRAAAQUGAAEFBwABBRAAAQUGAAEFBwABBRAAAQUGAAEFBwABBfADAAEFBgABBQcAAQUQAAEFBgABBQcAAQUQAAEFBgABBQcAAQUQAAEFBgABBQcAAQXoAQAfAQEAHwEBAB8BAQADAQQAAwEEAAQBBAADAQQAAgEBAAIBBQADAQQAAwEFAAMBBAACAQEAAgEFAAMBBAADAQUAAwEEAAIBAQADAQMAAQMDAQEDAwAEAQMAAQMDAQEDAwACAQEAAwEDAAQBAQMDAAQBAwAEAQEDAwACAQEABAEBAAcBAQAGAQEABwEBAAMBAQA/AaEBAAEBBwcBBAYHAQQHBwEEBgcBAQEAAQEHBwEEBgcBBAcHAQQGBwEBAQAfAQEAHwEBAB8BAQAfAQEAHwEBAB8BAQAfAQEAHwEBByABoAEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBACABoAEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBABcBAQQoAYABAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAIAGAAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAEABYAABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQcGAAEEBgABBAcAAQQGAAEBAQAgAWAAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQIBAQEHHAABAQECIQEOAAEBDgACAUAAAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBxwAAQEBAgEBAQccAAEBAQIBAQIHAwECBwEEAgcCAQIHAQQCBwMBAgcBBAIHAwEBBwEBAQcgAUAAAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBxwAAQEBAgEBAQccAAEBAQIBAQEHHAABAQEAIAFAAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQccAAEBAQIBAQEHHAABAQECAQEBBxwAAQEBAAEBAgcEAQEHAQQBBwQBAQcBBAIHAwECBwEEAQcEAQEHAQEBByABIAABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHAABAQECAQEBBxwAAQEBAgEBAQccAAEBAQABAQEHHAABAQEAIAEgAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQccAAEBAQIBAQEHHAABAQECAQEBBxwAAQEBAAEBAQccAAEBAQBBAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHAABAQECAQEBBxwAAQEBAgEBAQccAAEBAQABAQEHHAABAQEAAQEBBwYAAQQGAAEEBwABBAYAAQEBACEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQccAAEBAQIBAQEHHAABAQECAQEBBxwAAQEBAAEBAQccAAEBAQBBAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHAABAQECAQEBBxwAAQEBAgEBAQccAAEBAQABAQEHHAABAQEAIAEgAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQceAAEBAQccAAEBAQIBAQEHHAABAQECAQEBBxwAAQEBAAEBAgcEAQEHAQQBBwQBAQcBBAIHAwECBwEEAQcEAQEHAQEBByABIAABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHgABAQEHHAABAQECAQEBBxwAAQEBAgEBAQccAAEBAQAgAUAAAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBx4AAQEBBxwAAQEBAgEBAQccAAEBAQIBAQIHAwECBwEEAgcDAQEHAQQCBwMBAgcBBAIHAwEBBwEBAQcgAUAAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQIBAQEHHAABAQECIQEOAAEBDgACAUAAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHBgABBAYAAQQHAAEEBgABAQEAIAFgAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAQAFgAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAIAGAAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAFwEBBCgBgAEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBAAEBAQccAAEBAQABAQEHHAABAQEAAQEBBxwAAQEBACABoAEAAQEHBwEEBgcBBAcHAQQGBwEBAQABAQcHAQQGBwEEBwcBBAYHAQEBAB8BAQAfAQEAHwEBAB8BAQAfAQEAHwEBAB8BAQAPAQEEDwEBByABoAEAHwEBAB8BAQAfAQEAAwEEAAMBBAAEAQQAAwEEAAIBAQACAQUAAwEEAAMBBQADAQQAAgEBAAIBBQADAQQAAwEFAAMBBAACAQEAAgEEAAEDAwEEAAMBBAABAwMBBAACAQEAAwEDAAQBBAAEAQMABAEEAAIBAQAEAQEABgEBAAcBAQAGAQEABAEBAD8ByQIAAQUGAAEFBwABBRAAAQUGAAEFBwABBRAAAQUGAAEFBwABBRAAAQUGAAEFBwABBbACAAEFBgABBQcAAQUQAAEFBgABBQcAAQUQAAEFBgABBQcAAQUQAAEFBgABBQcAAQXQAgABBQYAAQUHAAEFEAABBQYAAQUHAAEFEAABBQYAAQUHAAEFqAMA",
+  "count": 3096,
+  "hull": [
+   [
+    0,
+    0.92402,
+    -0.38234,
+    2.7918
+   ],
+   [
+    0,
+    0.92376,
+    0.38297,
+    2.79101
+   ],
+   [
+    -1,
+    0,
+    0,
+    3.15125
+   ],
+   [
+    0,
+    -0.09054,
+    0.99589,
+    3.20174
+   ],
+   [
+    0,
+    0.31652,
+    0.94859,
+    3.09395
+   ],
+   [
+    0,
+    0.31652,
+    -0.94859,
+    3.09395
+   ],
+   [
+    0,
+    0.39326,
+    -0.91943,
+    3.15994
+   ],
+   [
+    -0.98561,
+    -0.06791,
+    -0.15478,
+    3.38801
+   ],
+   [
+    -0.03678,
+    0.91511,
+    -0.40152,
+    2.88078
+   ],
+   [
+    -0.38655,
+    -0.04657,
+    -0.92109,
+    3.56305
+   ],
+   [
+    0,
+    0.4244,
+    0.90547,
+    3.18112
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.09054,
+    -0.99589,
+    3.20174
+   ],
+   [
+    0.0142,
+    -0.9999,
+    0,
+    0.02107
+   ],
+   [
+    -0.98561,
+    -0.06791,
+    0.15478,
+    3.38801
+   ],
+   [
+    -0.99849,
+    -0.05495,
+    0,
+    3.04452
+   ],
+   [
+    -0.98919,
+    -0.06762,
+    0.13013,
+    3.33483
+   ],
+   [
+    -0.03567,
+    0.91515,
+    0.40153,
+    2.87741
+   ],
+   [
+    -0.01526,
+    -0.99988,
+    0.00209,
+    0.03032
+   ],
+   [
+    -0.17013,
+    -0.91206,
+    0.3731,
+    1.46258
+   ],
+   [
+    -0.94028,
+    -0.31506,
+    0.12888,
+    3.17731
+   ],
+   [
+    -0.38655,
+    -0.04657,
+    0.92109,
+    3.56305
+   ],
+   [
+    -0.3838,
+    -0.0836,
+    0.91963,
+    3.54998
+   ],
+   [
+    0.3838,
+    -0.0836,
+    0.91963,
+    3.526
+   ],
+   [
+    0.03567,
+    0.91515,
+    0.40153,
+    2.87518
+   ],
+   [
+    0.38655,
+    -0.04657,
+    0.92109,
+    3.53889
+   ],
+   [
+    0.98561,
+    -0.06791,
+    0.15478,
+    3.32641
+   ],
+   [
+    0.01526,
+    -0.99988,
+    -0.00209,
+    0.02937
+   ],
+   [
+    0.99661,
+    -0.08227,
+    0,
+    2.97592
+   ],
+   [
+    -0.3838,
+    -0.0836,
+    -0.91963,
+    3.54998
+   ],
+   [
+    -0.0142,
+    -0.9999,
+    0,
+    0.02196
+   ],
+   [
+    0.17013,
+    -0.91206,
+    0.3731,
+    1.45194
+   ],
+   [
+    0.98919,
+    -0.06762,
+    0.13013,
+    3.273
+   ],
+   [
+    0.94028,
+    -0.31506,
+    0.12888,
+    3.11854
+   ],
+   [
+    0.01526,
+    -0.99988,
+    0.00209,
+    0.02937
+   ],
+   [
+    0.9994,
+    -0.01392,
+    0.03174,
+    3.14474
+   ],
+   [
+    0.99793,
+    -0.05779,
+    0.02833,
+    3.04982
+   ],
+   [
+    -0.98919,
+    -0.06762,
+    -0.13013,
+    3.33483
+   ],
+   [
+    0.03678,
+    0.91511,
+    -0.40152,
+    2.87848
+   ],
+   [
+    1,
+    0,
+    0,
+    3.15125
+   ],
+   [
+    0.99946,
+    0,
+    -0.03275,
+    3.17355
+   ],
+   [
+    0.99207,
+    0.11512,
+    -0.05051,
+    3.41206
+   ],
+   [
+    -0.01526,
+    -0.99988,
+    -0.00209,
+    0.03032
+   ],
+   [
+    -0.94028,
+    -0.31506,
+    -0.12888,
+    3.17731
+   ],
+   [
+    -0.17013,
+    -0.91206,
+    -0.3731,
+    1.46258
+   ],
+   [
+    0.9994,
+    -0.01392,
+    -0.03174,
+    3.14474
+   ],
+   [
+    0.99793,
+    -0.05779,
+    -0.02833,
+    3.04982
+   ],
+   [
+    0.99737,
+    0.07248,
+    0,
+    3.29962
+   ],
+   [
+    0.99207,
+    0.11512,
+    0.05051,
+    3.41206
+   ],
+   [
+    0.99946,
+    0,
+    0.03275,
+    3.17355
+   ],
+   [
+    0.17013,
+    -0.91206,
+    -0.3731,
+    1.45194
+   ],
+   [
+    0.3838,
+    -0.0836,
+    -0.91963,
+    3.526
+   ],
+   [
+    0.38655,
+    -0.04657,
+    -0.92109,
+    3.53889
+   ],
+   [
+    0.98561,
+    -0.06791,
+    -0.15478,
+    3.32641
+   ],
+   [
+    0.98919,
+    -0.06762,
+    -0.13013,
+    3.273
+   ],
+   [
+    0.94028,
+    -0.31506,
+    -0.12888,
+    3.11854
+   ]
+  ],
+  "tris": 3188
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T07:44:50.350Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Canvas",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Door",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Windows",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Frame",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Guy ropes",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Stakes",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Canvas (voxels)",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-canvas",
+   "name": "Canvas",
+   "shape": "box",
+   "center": [
+    -0.031,
+    1.521,
+    0
+   ],
+   "size": [
+    6.24,
+    3,
+    5.28
+   ],
+   "multiplier": 1,
+   "hp": 60,
+   "effect": "break",
+   "linkedPart": "Canvas"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-canvas",
+   "name": "Canvas",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-door",
+   "name": "Door",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-windows",
+   "name": "Windows",
+   "regions": [
+    2
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-frame",
+   "name": "Frame",
+   "regions": [
+    3
+   ],
+   "material": "aluminium",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-guy-ropes",
+   "name": "Guy ropes",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stakes",
+   "name": "Stakes",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-canvas-voxels-",
+   "name": "Canvas (voxels)",
+   "regions": [
+    6
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

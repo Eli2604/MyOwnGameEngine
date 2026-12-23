@@ -32,6 +32,7 @@
   "props/city": "City",
   "props/range": "Shooting range",
   "props/pickups": "Pickups",
+  "props/military": "Military camp",
   "machines": "Machines",
   "machines/harbour": "Harbour",
   "machines/energy": "Energy",

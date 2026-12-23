@@ -72,8 +72,10 @@ export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-h
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
+/** The drone camp's bastion and tents (models/droneCamp.js lays them; scripts/makeCampFiles.mjs made them: WP-E). */
+export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew'];
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck'];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck'];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -148,6 +150,16 @@ export function registerBuildingFile(id, entry, files) {
   const bytes = (d) => (typeof d === 'string' ? (typeof Buffer !== 'undefined' ? new Uint8Array(Buffer.from(d, 'base64')) : Uint8Array.from(atob(d), (c) => c.charCodeAt(0))) : new Uint8Array(d));
   const main = files.find((f) => f.name === (entry.main ?? 'object.glb'));
   FILES.set(resolveObjectId(id), { entry, mesh: main ? readGlbMesh(bytes(main.data)) : null });
+}
+
+/**
+ * A file of its layout alone kept in memory (no mesh of its own: the pieces it lays, read as files; a place a model lays
+ * out from its parameters, models/droneCamp.js's camp), drawn by its layout's instances (buildingDrawing: an empty
+ * `drawing` point is given it) and voxelized from its pieces (buildingPrims). Its id: one the library has not.
+ */
+export function registerLayoutFile(id, layout, entry = {}) {
+  const L = { ...layout, points: { drawing: { type: 'drawing', at: [0, 0, 0], groups: [], pieces: [], marks: [] }, ...(layout.points ?? {}) } };
+  FILES.set(resolveObjectId(id), { entry: { id, parts: [], ...entry, layout: L }, mesh: { pos: new Float32Array(0), regions: [] } });
 }
 
 /** A building's entry (its layout: its points, spaces, parts), or null. */
