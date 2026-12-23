@@ -55,6 +55,16 @@ export function normalizeLogic(L) {
   return L;
 }
 
+/** The scripts' time limit (ms): a request to the scripts' worker not answered in it stops the script running
+ * (logic/scriptSandbox.js). Per scene: scene.logic.limitMs, kept between LOGIC_LIMIT_RANGE's ends. */
+export const LOGIC_LIMIT_DEFAULT = 1000;
+export const LOGIC_LIMIT_RANGE = [50, 10000];
+export function logicLimit(L) {
+  const v = +L?.limitMs;
+  if (!Number.isFinite(v) || v <= 0) return LOGIC_LIMIT_DEFAULT;
+  return Math.round(Math.min(LOGIC_LIMIT_RANGE[1], Math.max(LOGIC_LIMIT_RANGE[0], v)));
+}
+
 /** A new rule's id, not yet used in the list. */
 export function ruleId(rules = [], base = 'rule') {
   const used = new Set(rules.map((r) => r?.id));
