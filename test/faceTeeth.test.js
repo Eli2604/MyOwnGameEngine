@@ -115,12 +115,14 @@ test('the arch from the set: a parabola, the teeth from the middle by their widt
     // (the molars wider than the incisors; the middle two the widest incisors)
     assert.ok(S[0].W > S[7].W * (r ? 1.5 : 1) && S[7].W >= S[6].W * (r ? 0.7 : 1));
   }
-  // the front teeth where the strip had them: the upper's front at its z, the edges at its heights
+  // the front teeth near the strip (its front at z 0.0875; 1 mm ahead of it), the upper edge 3.5 mm under the mouth's line, the
+  // lower 1 mm over it (behind the upper: the overbite)
   const U = uni(null);
   const front = teethPartPoint(4.25, 8 + 2 * 7 + 0.75, U.TE, U.TP);
-  assert.ok(Math.abs(front[2] - 0.0875) < 0.0015, `the upper incisors’ front: ${front[2]}`);
-  assert.ok(Math.abs(tip(7, U)[1] - (FC.MY - 0.0022)) < 0.0012, `the upper edge: ${tip(7, U)[1] - FC.MY}`);
-  assert.ok(Math.abs(tip(23, U)[1] - (FC.MY - 0.0032)) < 0.0012, `the lower edge: ${tip(23, U)[1] - FC.MY}`);
+  assert.ok(Math.abs(front[2] - TC.ZF) < 0.0015 && Math.abs(TC.ZF - 0.0875) <= 0.0015, `the upper incisors’ front: ${front[2]}`);
+  assert.ok(Math.abs(tip(7, U)[1] - (FC.MY - 0.0035)) < 0.0006, `the upper edge: ${tip(7, U)[1] - FC.MY}`);
+  assert.ok(Math.abs(tip(23, U)[1] - (FC.MY - 0.0025)) < 0.0006, `the lower edge: ${tip(23, U)[1] - FC.MY}`);
+  assert.ok(tip(23, U)[2] < tip(7, U)[2] - 0.001, 'the lower edge behind the upper');
   // the molars back along the arch (its depth), the gums along it
   assert.ok(root(7, U)[2] - root(0, U)[2] > 0.02, 'the molars far back');
   const O = teethLayout(resolveTeethSet('anatomy/teeth/ogre'));
@@ -232,5 +234,84 @@ test('the tier’s ladder: the teeth close up at the close rung on ultra, high a
     assert.equal(rungAllows(RUNG.CLOSE, T, L).teeth, q === 'low' || q === 'lowest' ? 0 : 1, q);
     assert.equal(rungAllows(RUNG.NEAR, T, L).teeth, 0);
     assert.equal(rungAllows(RUNG.FIGURE, T, L).teeth, 0);
+  }
+});
+
+// (the browser check, 2026-12-23: the ogre's lower gum stood out of his chin (a dark lens under the lower lip), and the teeth hid
+// behind the lips with the jaw open)
+const PICK = 0.0015;
+/** The skin's front (the furthest forward skin vertex, posed) round a point: a grid of PICK cells. */
+const skinFront = (m, P) => {
+  const G = new Map(), key = (x, y) => `${Math.round(x / PICK)},${Math.round(y / PICK)}`;
+  for (let i = 0; i < m.id.length; i++) {
+    if ((m.id[i] !== 1 && m.id[i] !== 2) || m.uv[i * 2] > 1.001 || P[i * 3 + 2] < 0.03) continue; // (the skin; not a lip's rim into the mouth)
+    const k = key(P[i * 3], P[i * 3 + 1]);
+    G.set(k, Math.max(G.get(k) ?? -1, P[i * 3 + 2]));
+  }
+  return (x, y) => {
+    let z = -1;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) z = Math.max(z, G.get(`${Math.round(x / PICK) + a},${Math.round(y / PICK) + b}`) ?? -1);
+    return z;
+  };
+};
+
+test('the teeth and gums stay inside the head (1 mm behind the skin) at rest and with the jaw open, every set; a tusk’s tip out; the mouth’s inside inside', () => {
+  const m = head();
+  for (const id of [null, 'anatomy/teeth/pirate', 'anatomy/teeth/old', 'anatomy/teeth/gap-toothed', 'anatomy/teeth/vampire', 'anatomy/teeth/ogre'])
+    for (const jaw of [0, 0.8, 1]) {
+      const U = uni(id);
+      const P = posed(m, pose({ ...U, jaw }));
+      const front = skinFront(m, P);
+      let worst = -1, at = null;
+      for (let i = 0; i < m.id.length; i++) {
+        if (m.id[i] !== FID.teeth || !isTeethPart(m.uv[i * 2])) continue;
+        const ux = m.uv[i * 2], uy = m.uv[i * 2 + 1];
+        if (ux > 3.5) {
+          // (a tusk's crown is meant to stand out past the lips: its root and neck not)
+          const k = Math.floor((uy - 8) / 2 + 1e-4), t = uy - 8 - 2 * k;
+          if (Math.floor(U.TE[k * 4] / 8) === TEETH_CLASSES.indexOf('tusk') && (t > 0.3 || ux > 5.25)) continue;
+        }
+        const z = front(P[i * 3], P[i * 3 + 1]);
+        if (z > 0 && P[i * 3 + 2] - z > worst) (worst = P[i * 3 + 2] - z), (at = [ux, uy, P[i * 3], P[i * 3 + 1]]);
+      }
+      assert.ok(worst < -0.001, `${id ?? 'human'} jaw ${jaw}: a tooth or gum ${(worst * 1000).toFixed(2)} mm from the skin's front at ${at}`);
+    }
+  // the mouth's inside (not the tongue) behind the skin's front, the jaw shut and open
+  for (const jaw of [0, 0.8, 1]) {
+    const P = posed(m, pose({ jaw }));
+    const front = skinFront(m, P);
+    for (let i = 0; i < m.id.length; i++) {
+      if (m.id[i] !== FID.mouth || m.uv[i * 2 + 1] > 2.5) continue;
+      const z = front(P[i * 3], P[i * 3 + 1]);
+      if (z > 0) assert.ok(P[i * 3 + 2] < z - 0.0005, `the inside at jaw ${jaw}: ${P[i * 3 + 2]} vs the skin's ${z}`);
+    }
+  }
+  // a tusk only by its crown: the ogre's tip still out (the test above)
+  const O = uni('anatomy/teeth/ogre'), P0 = posed(m, pose({ ...O, jaw: 0 }));
+  const t21 = tip(21, O);
+  assert.ok(t21[2] > skinFront(m, P0)(t21[0], t21[1]), 'the tusk out past the skin');
+});
+
+test('the teeth show in an open mouth: the upper incisors’ edge 3 mm under the upper lip’s edge, the lower incisors’ at the lower lip’s top', () => {
+  const m = head();
+  const U = uni(null);
+  for (const jaw of [0.4, 0.8]) {
+    const P = posed(m, pose({ ...U, jaw }));
+    // the lips' edges by the middle (|x| < 3 mm): the lowest of the upper lip's skin and the highest of the lower lip's (by their
+    // place at rest: above or below the mouth's line), the lips' rims into the mouth not counted
+    let upLow = 1, loTop = -1;
+    for (let i = 0; i < m.id.length; i++) {
+      if ((m.id[i] !== 1 && m.id[i] !== 2) || m.uv[i * 2] > 1.001 || Math.abs(P[i * 3]) > 0.003 || P[i * 3 + 2] < 0.07) continue;
+      if (m.pos[i * 3 + 1] >= FC.MY) upLow = Math.min(upLow, P[i * 3 + 1]);
+      else loTop = Math.max(loTop, P[i * 3 + 1]);
+    }
+    const ed = (k) => {
+      const i = [...Array(m.id.length).keys()].find((q) => m.id[q] === FID.teeth && Math.abs(m.uv[q * 2] - 5.5) < 1e-3 && Math.abs(m.uv[q * 2 + 1] - (8 + 2 * k + 1)) < 1e-3);
+      return P[i * 3 + 1];
+    };
+    const up = Math.max(ed(7), ed(8)), lo = Math.min(ed(23), ed(24));
+    console.log(`# jaw ${jaw}: the upper incisors' edge ${((upLow - up) * 1000).toFixed(1)} mm under the upper lip, the lower ones' ${((lo - loTop) * 1000).toFixed(1)} mm over the lower lip`);
+    assert.ok(upLow - up >= 0.003, `jaw ${jaw}: the upper edge ${((upLow - up) * 1000).toFixed(1)} mm under the upper lip`);
+    assert.ok(lo > loTop - 0.0015, `jaw ${jaw}: the lower edge ${((lo - loTop) * 1000).toFixed(1)} mm from the lower lip's top`);
   }
 });

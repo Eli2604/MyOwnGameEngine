@@ -15,7 +15,7 @@
  *    cap's middle), y 8 + 2 × slot + t (t 0 its root under the gum .. 1 its tip); a gum's x 2 + c (0 its outer edge at the
  *    teeth, over the ridge, 1 its inner edge), y 80 + 4 × row + 1 + s (s -1..1 along the arch).
  *  - The arch: a parabola for each row through the teeth's middles, z = zc − D (x / hw)², hw half its width and D its
- *    depth (the set's arch; the lower row TC.LOW of the upper's, its front TC.BITE_K × bite behind the upper's: an
+ *    depth (the set's arch; the lower row TC.LOW of the upper's, its front TC.BITE[0] × bite behind the upper's: an
  *    underbite's ahead). The teeth laid along it from the middle by their widths (by class, × size; the row scaled to
  *    the arch's length), the set's gap between them, a missing tooth's place kept (a gap) and the tooth folded.
  *  - A tooth (toothLocal): its cross-section an ellipse squared by class (an incisor a chisel, thin at its edge; a canine
@@ -35,17 +35,28 @@
 import { TEETH_CLASSES, TEETH_STATES, HUMAN_ROW, STRIP_SLOTS } from '../models/teethSet.js';
 
 export const TC = {
-  // the mouth's line (faceRig.js FC.MY), each row's gum line over it (upper, lower), the upper front teeth's front (the strip's)
+  // the mouth's line (faceRig.js FC.MY), each row's gum line over it (upper, lower), the upper front teeth's front. The upper
+  // incisors' edge 3.5 mm under the line (under the upper lip's edge, as a relaxed mouth shows them: the browser check had them
+  // hidden at 2.2), the lower ones' 1 mm over it (behind them: the overbite); 1 mm ahead of the painted strip
   MY: -0.0528,
-  YG: [0.0075, -0.0118],
-  ZF: 0.0875,
-  // the lower front behind the upper's by this × the set's bite; the lower arch's width and depth × the upper's
-  BITE_K: 0.75,
+  YG: [0.006, -0.011],
+  ZF: 0.0885,
+  // the lower front behind the upper's by BITE[0] × the set's bite (an overbite), ahead of it by BITE[1] × −bite (an underbite:
+  // less, so the lower gum stays inside the chin: an ogre's set on a human's head); the lower arch's width and depth × the upper's
+  BITE: [1, 0.5],
+  // (and never more than this ahead of the upper's: the chin's skin in front of it)
+  AHEAD: 0.001,
   LOW: [0.93, 0.95],
   // a tooth's root under the gum; the gum's line moved towards the roots at recede 1; the gap at gap 1 (a width's mm)
   SINK: 0.0012,
   RECEDE: 0.0025,
   GAP: 1.2,
+  // a gum's five points across (its outer edge at the teeth, down its outer side, the ridge, its inner side, its inner edge):
+  // out from the arch (× the teeth's half thickness, + m) and along the tooth (m, + towards the tip); its outer side leans in
+  // towards the roots (as the bone does: a gum stood out of the chin, the browser check's ogre)
+  GUM_B: [1, 0.6, 0, -1, -1],
+  GUM_N: [0, 0, -0.0015, -0.0012, 0],
+  GUM_V: [0.0006, -0.003, -0.0055, -0.003, 0.0006],
   // the cross-fade between the strip and the teeth (s)
   FADE: 0.3,
   // a tooth's columns round it and its rings (t: TRING); a gum's columns along a row and its points across
@@ -125,7 +136,7 @@ export function teethLayout(set0 = null) {
     let base = 0;
     for (let j = 8; j < 16; j++) base += widthOf(CLS[HUMAN_ROW[j]], j, r);
     const K = ar.len(hw) / base;
-    const zc = TC.ZF - (r ? TC.BITE_K * A.bite : 0) - 0.5 * WID[0][r] * K * THK[0][r];
+    const zc = TC.ZF - (r ? Math.max(-TC.AHEAD, A.bite * (A.bite > 0 ? TC.BITE[0] : TC.BITE[1])) : 0) - 0.5 * WID[0][r] * K * THK[0][r];
     let xEnd = 0;
     for (const side of [1, -1]) {
       let s = 0.5 * gap * K;
@@ -202,7 +213,7 @@ export function toothLocal(c, W, B, L, ch, sink, t, ph, cap, out = [0, 0, 0]) {
   else if (c === 1 || c === 4) (a = W * (1 - 0.75 * t2)), (b = B * (1 - 0.6 * t2)), (e = 1), (cv = c === 4 ? -0.08 : 0);
   else if (c === 2) (a = W * (1 - 0.25 * t2)), (b = B * (1 - 0.25 * t2)), (dip = 0.05);
   else if (c === 3) (a = W * (1 - 0.12 * t2)), (b = B * (1 - 0.12 * t2)), (dip = 0.07);
-  else if (c === 5) (a = W * (1 - 0.8 * t)), (b = B * (1 - 0.8 * t)), (e = 1), (cv = 0.35);
+  else if (c === 5) (a = W * (1 - 0.8 * t)), (b = B * (1 - 0.8 * t)), (e = 1), (cv = 0.5);
   else (a = W * (1 - 0.5 * t2)), (b = B * (1 - 0.5 * t2)), (e = 1);
   const k = 0.86 + 0.14 * sstep(0, 0.3, t);
   a *= k;
@@ -244,7 +255,7 @@ export function teethPartPoint(ux, uy, TE, TP, out = [0, 0, 0]) {
     const s = uy - 80 - 4 * r - 1, x = s * xEnd, A = archAt(x, hw, D, zc, _A);
     const ci = Math.round((ux - 2) * (TC.NC - 1));
     const Bg = TE[140] + (TE[141] - TE[140]) * sstep(0.3, 0.8, Math.abs(x) / hw) + 0.0004;
-    const n = [Bg, Bg + 0.0012, 0, -Bg - 0.0012, -Bg][ci], v = [0.0006, -0.003, -0.0065, -0.003, 0.0006][ci] - rec * TC.RECEDE;
+    const n = TC.GUM_B[ci] * Bg + TC.GUM_N[ci], v = TC.GUM_V[ci] - rec * TC.RECEDE;
     out[0] = x + A.nx * n;
     out[1] = yg + V * v;
     out[2] = A.z + A.nz * n;
@@ -393,7 +404,7 @@ vec3 toothL(int c,float W,float B,float L,float ch,float sk,float t,float ph,boo
  else if(c==1||c==4){a=W*(1.-.75*t2);b=B*(1.-.6*t2);e=1.;cv=c==4?-.08:0.;}
  else if(c==2){a=W*(1.-.25*t2);b=B*(1.-.25*t2);dip=.05;}
  else if(c==3){a=W*(1.-.12*t2);b=B*(1.-.12*t2);dip=.07;}
- else if(c==5){a=W*(1.-.8*t);b=B*(1.-.8*t);e=1.;cv=.35;}
+ else if(c==5){a=W*(1.-.8*t);b=B*(1.-.8*t);e=1.;cv=.5;}
  else{a=W*(1.-.5*t2);b=B*(1.-.5*t2);e=1.;}
  float k=.86+.14*smoothstep(0.,.3,t);a*=k;b*=k;float cs=cos(ph),sn=sin(ph);
  vec3 l=vec3(cap?0.:a*sign(cs)*pow(abs(cs),e),(cap?0.:b*sign(sn)*pow(abs(sn),e))+cv*L*t2,-sk+(L+sk)*t);
@@ -404,7 +415,7 @@ vec3 teethP(float ux,float uy){
  float yg=${g(TC.MY)}+(r>.5?${g(TC.YG[1])}:${g(TC.YG[0])});
  if(ux<3.5){float xe=r>.5?uTE[34].w:uTE[32].w;float s=uy-80.-4.*r-1.,x=s*xe;float m=2.*D*x/(hw*hw),kt=inversesqrt(1.+m*m);
   int ci=int((ux-2.)*${g(TC.NC - 1)}+.5);float Bg=mix(uTE[35].x,uTE[35].y,smoothstep(.3,.8,abs(x)/hw))+.0004;
-  float n=ci==0?Bg:ci==1?Bg+.0012:ci==2?0.:ci==3?-Bg-.0012:-Bg;float v=(ci==0||ci==4?.0006:ci==2?-.0065:-.003)-rec*${g(TC.RECEDE)};
+  float n=${[0,1,2,3].map((i)=>`ci==${i}?${g(TC.GUM_B[i])}*Bg+${g(TC.GUM_N[i])}`).join(':')}:${g(TC.GUM_B[4])}*Bg+${g(TC.GUM_N[4])};float v=(${[0,1,2,3].map((i)=>`ci==${i}?${g(TC.GUM_V[i])}`).join(':')}:${g(TC.GUM_V[4])})-rec*${g(TC.RECEDE)};
   return vec3(x+m*kt*n,yg+V*v,zc-D*x*x/(hw*hw)+kt*n);}
  int k=int((uy-8.)*.5+1e-4);float t=uy-8.-2.*float(k);vec4 P=uTP[k],E=uTE[k];
  float cx=P.x,W=P.y,L=P.z;int c=int(E.x/8.+1e-4);float fr=E.w-floor(E.w+1e-4),ch=fr>0.?fr/.99:0.;
@@ -437,14 +448,14 @@ export const TEETH_VERT = `if(aUV.x>1.5){w=teethRow(aUV.y);if(uTE[33].w>0.){h=te
  * neck (the dentin through it), its biting edge translucent (a cool grey), worn edges yellower (the set's wear), a wet
  * highlight (low roughness), a little light under it (sSSS), darker towards the back of the mouth; a filling a metal mask
  * on its top (a premolar, a molar) or its front (the others): amalgam dark, gold; a gold crown all metal; a break's face
- * rough. The gums: the set's colour, wet, darker towards the back. (No noise calls: each is inlined, and the program's
+ * rough. The gums: the set's colour, wet, darker towards the back. A little of the light through the lips on both (sEm). (No noise calls: each is inlined, and the program's
  * compile on D3D is long already: shader.js vn.)
  */
 export const TEETH_FRAG = `vec3 rgb24(float g){return vec3(floor(g/65536.),mod(floor(g/256.),256.),mod(g,256.))/255.;}`;
 export const TEETH_FRAG_SURF = `{float td=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uTE[33].w<=td)discard;
  sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
  if(vUV.x<3.5){float ci=vUV.x-2.,s=vUV.y-80.-(vUV.y>83.5?5.:1.);
-  sc=lin(rgb24(uTE[34].y))*(.92+.08*sin(s*90.+ci*7.))*mix(1.,.5,smoothstep(.4,.95,abs(s)))*mix(1.12,.9,abs(ci-.5)*2.);sr=.3;sSSS=1.;}
+  sc=lin(rgb24(uTE[34].y))*(.92+.08*sin(s*90.+ci*7.))*mix(1.,.5,smoothstep(.4,.95,abs(s)))*mix(1.12,.9,abs(ci-.5)*2.);sr=.3;sSSS=1.;sEm=sc*.08;}
  else{int k=int((vUV.y-8.)*.5+1e-4);float t=clamp(vUV.y-8.-2.*float(k),0.,1.);vec4 E=uTE[k];int st=int(mod(E.x+.5,8.));int c=int(E.x/8.+1e-4);
   float fl=floor(E.w+1e-4),fr=E.w-fl,ch=fr>0.?fr/.99:0.,wr=uTE[34].x;float j=float(k<16?k:k-16),back=smoothstep(2.5,7.,abs(j-7.5));
   vec3 tc=lin(rgb24(E.y));
@@ -452,7 +463,7 @@ export const TEETH_FRAG_SURF = `{float td=fract(52.9829189*fract(dot(gl_FragCoor
   tc=mix(tc,tc*vec3(.74,.8,.9),smoothstep(.72,1.,t)*(c==0?.7:.3));
   tc=mix(tc,lin(vec3(.74,.6,.38)),wr*.6*smoothstep(.8,1.,t));
   tc*=.94+.1*fract(sin(float(k)*12.9898)*43758.5453);tc*=mix(1.,.42,back);
-  sc=tc;sr=mix(.12,.26,wr);sSSS=.45;
+  sc=tc;sr=mix(.12,.26,wr);sSSS=.45;sEm=tc*.04*(1.-back);
   if(st==2){sm=.9;sr=.24;sSSS=0.;}
   if(fl>.5){float ph=vUV.x>5.25?1.57:fract(vUV.x-4.)*6.2831853;
    float mk=(c==2||c==3)?smoothstep(.8,.92,t)*smoothstep(-.2,.4,sin(vUV.x*25.+float(k))):(1.-smoothstep(.12,.2,abs(t-.6)))*smoothstep(.55,.85,sin(ph));
