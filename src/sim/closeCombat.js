@@ -156,6 +156,11 @@ export function limbContact(limb) {
   for (let i = 0; i < C.length; i++) if (C[i].limb === limb) return C[i];
   return C[FIGHTER_FORCES.index.body];
 }
+/** The contact a move lands with: its clip's strike track's (the chain punch's knuckles, FEAT-202), else its limb's. */
+export function moveContact(kind, limb) {
+  const T = FIGHTER_FORCES.clips[kind]?.tracks.find((x) => x.kind === 'strike' && x.ci >= 0);
+  return T ? FIGHTER_FORCES.contacts[T.ci] : limbContact(limb);
+}
 /** Where the weapon in his hand is (his right hand, out in front of him a little). */
 function handAt(m) {
   const s = Math.sin(m.yaw ?? 0), c = Math.cos(m.yaw ?? 0);
@@ -203,7 +208,7 @@ export function landClose(sim, att, def, res) {
   const y = M?.zone === 'head' ? 1.6 : M?.zone === 'arms' ? 1.1 : res.down ? 0.5 : 1.15;
   emit(w, { type: 'impact', pos: [def.p[0], def.p[1] + y, def.p[2]], materials: [M?.limb === 'foot' ? 'boot' : 'flesh', 'flesh'], energy: res.down ? 160 : 90, mass: M?.limb === 'foot' ? 4 : 1.5, speed: res.v || 5, radius: 0.04, size: 0.4, time: now, kind: 'blow' });
   // the anatomy: the part it lands on, the speed of the foot or the hand, what comes in behind it
-  if (res.part && res.v) rigBlow(sim, def, limbContact(M?.limb), { part: res.part, v: res.v * (strengthOf(att) ** 0.5), at: [def.p[0], def.p[1] + y, def.p[2]], name: M?.label });
+  if (res.part && res.v) rigBlow(sim, def, moveContact(res.kind, M?.limb), { part: res.part, v: res.v * (strengthOf(att) ** 0.5), at: [def.p[0], def.p[1] + y, def.p[2]], name: M?.label });
   // taken down: as a body, driven the way the move takes him
   if (res.down && w.enemies.includes(def) && res.drive) flingDown(sim, def, res.drive, res.kind === 'tackle' ? 2.6 : res.kind === 'doubleLeg' ? 1.8 : M?.art ? 1.0 + 0.22 * (M.v ?? 5) : 1.4, res.stun, M?.art ? null : att);
   // the weapon out of his hand: onto the floor, or flying off across it
