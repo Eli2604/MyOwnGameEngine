@@ -8,6 +8,10 @@ import fs from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 
 const doc = installFakeDom();
+// (GLTFLoader reads a texture through self.URL: the frigate's flags are maps of her .glb)
+globalThis.self ??= globalThis;
+// (and decodes it as an ImageBitmap: its size only, no pixels wanted in node)
+globalThis.createImageBitmap ??= async () => ({ width: 1, height: 1, close() {} });
 // (the browser's storage: the kept rig files and the groups' library)
 const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 if (!globalThis.localStorage) globalThis.localStorage = mem();

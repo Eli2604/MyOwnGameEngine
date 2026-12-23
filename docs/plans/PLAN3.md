@@ -12690,14 +12690,51 @@ object in the Rig) in progress, and FEAT-181's acceptance test walked again thro
   (now its motion map: plant, Trunk bends, six fronds flutter, `palm-tree#palmTree`) → listed in the Rig, swaying in
   a gale and in the Rig's wind, its forces edited there → Make group (Palm grove). The tank and the frigate: their
   pieces, Prepare rig, Save rig file and Make group as GS has them; in the Rig on their pivots (`rigged:pivots`,
-  steer, guns, brace…), not swayed by the weather.
+  steer, guns, brace…), not swayed by the weather (2026-12-23: the frigate's sails, flags and cords in it; the tank
+  stands, nothing on it the wind moves: below).
 - In Edge (headless, SwiftShader): the palm listed in the Rig as "Palm tree (mapped: plant)" beside the Tank and the
   Frigate on their pivots; its section with Trunk and six fronds; still in still air, bent downwind in a gale, towards
   +z in the Rig's 24 m/s wind; the trunk made stiffer there and kept on its entry; the tank opened after it; no page
   errors. Seen: where a frond's sector cut runs across a frond, a few triangles stretch between two bones.
 
-**Left**: the weather on a fitted animal or a rig on pivots (a camel walking into a gale; the frigate's sails and
-flags, her cords on the cloth and rope solvers in the Rig); rain on a mapped object; soft and cloth models sway on a
+- **The Rig's weather on a rig of pivots and on an animal (FEAT-169, 2026-12-23)**: render/rigShipWeather.js
+  `shipWeather` (on the 📦 frigate's stand-in, rig/standIn.js; `isFrigateEntry`: her id or a rig file driven by
+  ship/frigateLayout.js): her simulation (ship/frigateSim.js `Frigate`, all sail set, held as in a dock) stepped in
+  the Rig's wind (`localWind`: turned into the stand-in's frame), her yards trimmed to it once a second or braced as
+  her 'brace' clip swings them, the rain wetting her canvas; her sails' nets drawn by the world's hanging cloth
+  (render/hangingCloth.js ClothSheets, in her layout's frame under the figure's root: `layoutOffset`, by her fore
+  yards' pivot, [−5.51, 5.45, 0]); her 262 lines along their leads sagging by their tension (ship/rigging.js
+  linePointsNow, sagLine), ten times a second, one line mesh; her ensign and pennant the world's (render/frigate.js
+  buildFlags, waveFlags on a host of their own) down the apparent wind; the figure's yard pivots and gaff set to her
+  yards' braces and her spanker's swing; the baked sails and flags hidden while the wind blows (over 0.5 m/s or
+  rain), shown again in still air. The tank: its parts all rigid (`pivotsWindParts` [] — no antenna, tarp or flag
+  on it), no layer; its Skills row "In the wind: stands" (the frigate's "sails, flags, cords"). rig/rigWind.js
+  `beastWind` on a dog's or an animal's stand-in (a fitted one: the camel): after its clip's pose, its tail streamed
+  downwind and lifted in a headwind (fluttering in gusts), its ears laid back, its head lowered and its body leant
+  into the wind, each a damped spring of objects/motionMap.js (`swayParams`, `stepSway`: Tail, Ears, Mane, Body; its
+  motion map's part of that name its forces instead); walking into the wind its stride shortened (`windPace`: a
+  third off in a 25 m/s headwind); its fur shells blown by the Rig's wind (F.windLocal, render/furShade.js
+  FurSpring), not the view's. `?rigDebug=1` puts the stand-in on `window.__rigStandIn` (rig/stage.js).
+- Tests: test/rigWind.test.js (6: the frigate in a 14 m/s beam wind — her simulation stepped, the main topsail
+  bellied 0.8 m+ to leeward, 10+ sails drawn, her main yards and the figure's braced alike, a cord sagging, her
+  ensign streaming to port, the baked canvas hidden and back in still air; the wind in a turned stand-in's frame;
+  the tank: no layer, its row; the camel in still air untouched, walking into a gale (tail lifted, ears back, head
+  down, leant in, stride < ¾), a side gale (tail downwind, leant in, head not lowered), a breeze less; the fur's
+  wind and a motion map's tail; FEAT-181's walk-through: the palm swayed, the tank still, the frigate's layer, each a
+  group of three). test/rigPrep.test.js now 7/7: GLTFLoader's texture read in node (`self`, `createImageBitmap`
+  stubbed in the test), so the ship's walk-through runs. objectMotionRig, objectMotion, rigStandIn, rigWorkbench,
+  flightEnv, frigateSails, ropes, lines, groups, objects, motionViz, surfaceTraceFx pass; groupsStage's palm-grove
+  preset fails as before.
+- In Edge (headless, SwiftShader, ?mode=rig&rigDebug=1): the Frigate in a 16 m/s wind — her 14 sails drawn as cloth
+  bellying, her cords, braced to −0.61; her 'brace' clip: the sim's fore yard and the figure's at 0.357 alike; still
+  air: the baked sails back. The tank in a gale: no layer, nothing hidden, "In the wind: stands". The camel walking
+  into a 24 m/s gale: tail lifted ~0.7 rad, ears back 0.46, neck down 0.25 more than its walk. The palm in a gale:
+  10 of its 11 bones turned. No page errors.
+
+**Left**: rain on a mapped object or an animal (only the frigate's canvas wets: no trace map, the Rig has no world for
+render/surfaceTraceFx.js's sampleEnv); a beast's mane in the wind (its hide's long hair stirs by time only); a template
+animal's tail (render/animals.js: F.tail, not RIG_BONES) only its fur; the world's frigate flags always stream aft
+(render/frigate.js flagWind is never set by render/frigateSail.js; the Rig sets it); soft and cloth models sway on a
 top bone in the Rig, not on sim/softBodies.js or sim/hangingCloth.js; a joint of a rig file dragged in the Rig is the
 Skeleton & IK's (rig file), not written back to `motion.rig`; a merged plant other than a palm is skinned by its
 shape the palm's way (its fronds sectors round the trunk's top).
