@@ -4692,6 +4692,15 @@
    ]
   },
   {
+   "id": "generated/fairground/5465b825-h15",
+   "name": "Fairground (balloons, darts, a ball, jelly, a water bed, san",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:11:48.813Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/village/range-farmhouse",
    "name": "Farmhouse (the armour range’s)",
    "rev": 3,

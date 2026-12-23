@@ -405,7 +405,8 @@ export async function compareOld({ model, rev, params, h, owner, def, size }) {
     if (k === 'objectTree' || !Array.isArray(a) || a.length > 20000 || !a.length || typeof a[0] !== 'object') continue;
     let ja, jb;
     try {
-      const flat = (x) => JSON.stringify(x, (_k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : typeof v === 'function' ? undefined : v));
+      // (an id from a running count, a cloth's `cloth-<n>`: the second world's later, not a difference)
+      const flat = (x) => JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : typeof v === 'function' || (k === 'id' && /^[a-z]+-\d+$/i.test(v)) ? undefined : v));
       (ja = flat(a)), (jb = flat(b));
     } catch {
       continue;

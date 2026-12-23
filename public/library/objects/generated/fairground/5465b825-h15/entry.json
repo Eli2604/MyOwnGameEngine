@@ -1,0 +1,1472 @@
+{
+ "id": "generated/fairground/5465b825-h15",
+ "name": "Fairground (balloons, darts, a ball, jelly, a water bed, san",
+ "tags": [
+  "generated",
+  "fairground"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 488712
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / soil #1",
+   "color": "#736147",
+   "material": "soil",
+   "tags": [
+    "physics:fluid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "soil",
+     "color": [
+      0.45,
+      0.38,
+      0.28
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #2",
+   "color": "#9e2924",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.62,
+      0.16,
+      0.14
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #3",
+   "color": "#735436",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.45,
+      0.33,
+      0.21
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #4",
+   "color": "#dbcc9e",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.86,
+      0.8,
+      0.62
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #5",
+   "color": "#b32424",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.7,
+      0.14,
+      0.14
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #6",
+   "color": "#ebe6db",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.92,
+      0.9,
+      0.86
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #7",
+   "color": "#8c6b4d",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.55,
+      0.42,
+      0.3
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / plaster #8",
+   "color": "#dbccb3",
+   "material": "plaster",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "plaster",
+     "color": [
+      0.86,
+      0.8,
+      0.7
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #9",
+   "color": "#4d6b8c",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.3,
+      0.42,
+      0.55
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -10.574999809265137,
+   0,
+   -2.8499999046325684
+  ],
+  "max": [
+   10.574999809265137,
+   3,
+   2.8499999046325684
+  ],
+  "size": [
+   21.149999618530273,
+   3.000000002980232,
+   5.699999809265137
+  ],
+  "cell": 0.3304687440395355,
+  "origin": [
+   -10.574999809265137,
+   -0.1523437201976776,
+   -2.9742186963558197
+  ],
+  "n": [
+   64,
+   10,
+   18
+  ],
+  "cells": "KQARCC8AEQgvABEILwARCC8AEQgvABEILwARCC8AEQgvABEILwARCC8AAQgPBwEILwARCC8AEQgvABEILwARCC8AEQgvABEILwARCC8AEQgvABEILwABCA8HAQgvAAIIAgAJAwIAAggvAAIIAgAJAwIAAggvAAIIAgAJAwIAAggvAAIIAgAJAwIAAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNCQIILwABCAQHCAMDBwEILwACCAIACQMCAAIILwACCAIACQMCAAIILwACCAIACQMCAAIILwACCAIACQMCAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQkCCBYAAgMHAAIDDgABCAQHCAMDBwEIFgACAwcEAgMOAAIIAgAJAwIAAggWAAIDBwQCAw4AAggNAAIIFgACAwcEAgMOAAIIDQACCBYAAgMHBAIDDgACCA0AAggWAAIDBwQCAw4AAggNAAIIFgACAwcEAgMOAAIIDQACCBYAAgMHBAIDDgACCA0AAggWAAIDBwUCAw4AAggNAAIILwACCA0JAggWAAIDBwACAw4AAQgEBwgDAwcBCBYAAgMHBAIDDgACCAIACQMCAAIIFgACAwcEAgMOAAIIDQACCBYAAgMHBAIDDgACCA0AAggWAAIDBwQCAw4AAggNAAIIFgACAwcEAgMOAAIIDQACCBYAAgMHBAIDDgACCA0AAggWAAIDBwQCAw4AAggNAAIIFgACAwcFAgMOAAIIDQACCC8AAggNCQIIJAABAwUAAgMDAAEIBAcIAwMHAQgkAAEDBQACAwMAAggCAAkDAgACCCQAAQMFBgIDAwACCA0AAggkAAgGAwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0JAggkAAEDBQACAwMAAQgEBwgDAwcBCCQAAQMFAAIDAwACCAIACQMCAAIIJAABAwUGAgMDAAIIDQACCCQACAYDAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQkCCC8AAQgEBwgDAwcBCC8AAggCAAkDAgACCCQACAYDAAIIDQACCCQACAYDAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQkCCBcACQUEAAEDBQACAwMAAQgEBwgDAwcBCBcACQUEAAEDBQACAwMAAggCAAkDAgACCBcACQUEAAEDBQYCAwMAAggNAAIIFwAJBQQACAYDAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQkCCBcACQUPAAEIDwcBCBcACQUPAAIIDQACCBcACQUPAAIIDQACCBcACQUPAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQkCCAYAQAEpAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0AAggvAAIIDQACCC8AAggNAAIILwACCA0JAggGAEABwAQAQAEEAAYCOgAGAjoABgK2AwBAAQQABgI6AAYCOgAGAj0AAQM/AAEDuAIAQAEEAAYCOgAGAjoABgK2AwBAAQQABgI6AAYCOgAGArYDAEABwAQA",
+  "count": 1969,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    3
+   ],
+   [
+    0.80506,
+    0.5932,
+    0,
+    8.60245
+   ],
+   [
+    -1,
+    0,
+    0,
+    10.575
+   ],
+   [
+    0,
+    -0.05256,
+    -0.99862,
+    2.68838
+   ],
+   [
+    -0.03634,
+    0.99934,
+    0,
+    2.88082
+   ],
+   [
+    -0.37571,
+    0,
+    -0.92674,
+    3.13902
+   ],
+   [
+    -0.17889,
+    0,
+    -0.98387,
+    2.22712
+   ],
+   [
+    0,
+    0.6585,
+    0.75258,
+    2.65283
+   ],
+   [
+    -0.56653,
+    0.82404,
+    0,
+    6.11465
+   ],
+   [
+    0,
+    0.47885,
+    0.8779,
+    2.57383
+   ],
+   [
+    0,
+    0,
+    1,
+    2.85
+   ],
+   [
+    0.84578,
+    -0.07234,
+    -0.52861,
+    8.45749
+   ],
+   [
+    -0.11494,
+    -0.70242,
+    -0.70242,
+    1.42049
+   ],
+   [
+    -0.16127,
+    -0.05187,
+    -0.98555,
+    2.13309
+   ],
+   [
+    0,
+    -0.70711,
+    -0.70711,
+    1.80312
+   ],
+   [
+    -0.27557,
+    -0.67973,
+    -0.67973,
+    2.20039
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.27472,
+    0.96152,
+    0,
+    3.97659
+   ],
+   [
+    -0.48509,
+    0.83936,
+    -0.24527,
+    5.03496
+   ],
+   [
+    -0.08382,
+    0.97526,
+    0.20457,
+    2.83957
+   ],
+   [
+    0.01082,
+    0.57007,
+    0.82153,
+    2.54127
+   ],
+   [
+    0.05872,
+    -0.99827,
+    0,
+    0.47124
+   ],
+   [
+    0.00708,
+    -0.99801,
+    0.06269,
+    0.10382
+   ],
+   [
+    0.28924,
+    -0.94003,
+    -0.18078,
+    2.75502
+   ],
+   [
+    0.01363,
+    -0.89973,
+    -0.43623,
+    1.15636
+   ]
+  ],
+  "tris": 13692
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T10:11:48.813Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -1.5,
+     0,
+     1.875
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "softs": [
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.26,
+        2.93,
+        0
+       ],
+       "color": "#d8262c",
+       "string": {
+        "length": 1,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch0"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.260588745030457,
+        3.11,
+        0.33941125496954283
+       ],
+       "color": "#2f6fb8",
+       "string": {
+        "length": 1.18,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch1"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.6,
+        3.29,
+        0.6200000000000001
+       ],
+       "color": "#f2c230",
+       "string": {
+        "length": 1.3599999999999999,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch2"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.8404163056034255,
+        3.47,
+        0.2404163056034262
+       ],
+       "color": "#2e9b4e",
+       "string": {
+        "length": 1.54,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch3"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -7.08,
+        2.93,
+        5.878304635907296e-17
+       ],
+       "color": "#e8579a",
+       "string": {
+        "length": 1,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch4"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -7.03840620433566,
+        3.11,
+        -0.4384062043356595
+       ],
+       "color": "#8a4fc8",
+       "string": {
+        "length": 1.18,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch5"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.6,
+        3.29,
+        -0.34
+       ],
+       "color": "#f07a1e",
+       "string": {
+        "length": 1.3599999999999999,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch6"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "at": [
+        -6.260588745030457,
+        3.47,
+        -0.33941125496954294
+       ],
+       "color": "#e8e8e8",
+       "string": {
+        "length": 1.54,
+        "to": [
+         -6.6,
+         1.75,
+         0
+        ]
+       },
+       "prop": "bunch",
+       "key": "bunch7"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -3,
+        0.97,
+        -2.87
+       ],
+       "color": "#f2c230",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -3,
+         0.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board0"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -2.34,
+        0.97,
+        -2.87
+       ],
+       "color": "#2e9b4e",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -2.34,
+         0.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board1"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.68,
+        0.97,
+        -2.87
+       ],
+       "color": "#e8579a",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.68,
+         0.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board2"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.02,
+        0.97,
+        -2.87
+       ],
+       "color": "#8a4fc8",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.02,
+         0.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board3"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -3,
+        1.47,
+        -2.87
+       ],
+       "color": "#f07a1e",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -3,
+         1.2,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board4"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -2.34,
+        1.47,
+        -2.87
+       ],
+       "color": "#e8e8e8",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -2.34,
+         1.2,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board5"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.68,
+        1.47,
+        -2.87
+       ],
+       "color": "#d8262c",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.68,
+         1.2,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board6"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.02,
+        1.47,
+        -2.87
+       ],
+       "color": "#2f6fb8",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.02,
+         1.2,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board7"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -3,
+        1.97,
+        -2.87
+       ],
+       "color": "#f2c230",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -3,
+         1.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board8"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -2.34,
+        1.97,
+        -2.87
+       ],
+       "color": "#2e9b4e",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -2.34,
+         1.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board9"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.68,
+        1.97,
+        -2.87
+       ],
+       "color": "#e8579a",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.68,
+         1.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board10"
+      },
+      {
+       "kind": "balloon",
+       "gas": "helium",
+       "size": 0.75,
+       "at": [
+        -1.02,
+        1.97,
+        -2.87
+       ],
+       "color": "#8a4fc8",
+       "string": {
+        "length": 0.1,
+        "to": [
+         -1.02,
+         1.7,
+         -3
+        ]
+       },
+       "detail": 1,
+       "prop": "board",
+       "key": "board11"
+      },
+      {
+       "kind": "jelly",
+       "at": [
+        1.5,
+        0.9400000000000001,
+        -2.2
+       ],
+       "color": "#c8203a",
+       "prop": "jelly",
+       "key": "jelly1.5"
+      },
+      {
+       "kind": "jelly",
+       "at": [
+        2.1,
+        0.9400000000000001,
+        -2.2
+       ],
+       "color": "#2e9b4e",
+       "prop": "jelly",
+       "key": "jelly2.1"
+      },
+      {
+       "kind": "jelly",
+       "at": [
+        2.7,
+        0.9400000000000001,
+        -2.2
+       ],
+       "color": "#f07a1e",
+       "prop": "jelly",
+       "key": "jelly2.7"
+      },
+      {
+       "kind": "waterBed",
+       "at": [
+        7.300000000000001,
+        0.44,
+        -2.75
+       ],
+       "size": [
+        1.136842105263158,
+        1,
+        1.1066666666666667
+       ],
+       "prop": "bed",
+       "key": "bed"
+      },
+      {
+       "kind": "ball",
+       "at": [
+        0.6,
+        2.2,
+        1.3
+       ],
+       "color": "#2f6fb8",
+       "prop": "ball",
+       "key": "ball"
+      },
+      {
+       "kind": "beachBall",
+       "at": [
+        3.6,
+        0.3,
+        1.5
+       ],
+       "prop": "beachBall",
+       "key": "beachBall"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        10,
+        0.12,
+        -1.6
+       ],
+       "prop": "sandbag",
+       "key": "sandbase0"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        10.64,
+        0.12,
+        -1.6
+       ],
+       "prop": "sandbag",
+       "key": "sandbase1"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        11.28,
+        0.12,
+        -1.6
+       ],
+       "prop": "sandbag",
+       "key": "sandbase2"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        10.3,
+        0.9,
+        -1.6800000000000002
+       ],
+       "prop": "sandDrop",
+       "key": "sanddrop0"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        10.8,
+        1.35,
+        -1.6
+       ],
+       "prop": "sandDrop",
+       "key": "sanddrop1"
+      },
+      {
+       "kind": "sandbag",
+       "at": [
+        11.3,
+        1.8,
+        -1.52
+       ],
+       "prop": "sandDrop",
+       "key": "sanddrop2"
+      }
+     ],
+     "enemies": [
+      {
+       "p": [
+        -4,
+        0,
+        0.3
+       ],
+       "yaw": 1.5707963267948966,
+       "clothWalk": {
+        "route": [
+         [
+          10,
+          0.4,
+          2
+         ],
+         [
+          -4,
+          0.3,
+          2
+         ]
+        ],
+        "pace": 1.1,
+        "wait": 1,
+        "loop": true,
+        "blade": false
+       },
+       "guardCtl": true,
+       "loadout": "unarmed",
+       "kit": {
+        "primary": "none"
+       },
+       "name": "the man with the balloon",
+       "key": "balloonMan"
+      }
+     ],
+     "fairground": {
+      "points": {
+       "thrower": [
+        -2,
+        1.55,
+        2.2
+       ],
+       "gun": [
+        7,
+        1.4,
+        3.5
+       ],
+       "ballDrop": [
+        0.6,
+        2.2,
+        1.3
+       ],
+       "kick": [
+        3.6,
+        0.3,
+        1.5
+       ],
+       "press": [
+        7.3,
+        1.4,
+        -2.75
+       ],
+       "knot": [
+        -6.6,
+        1.75,
+        0
+       ]
+      },
+      "dartEvery": 3.5,
+      "shotEvery": 11,
+      "letGoEvery": 16
+     }
+    },
+    "h": 0.15,
+    "made": {
+     "rev": "e381db53",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "soil #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #6",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #7",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "plaster #8",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #9",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wood-3",
+   "name": "wood #3",
+   "shape": "box",
+   "center": [
+    -0.6,
+    1.275,
+    -0.075
+   ],
+   "size": [
+    15.15,
+    2.55,
+    4.05
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "wood #3"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-soil-1",
+   "name": "soil #1",
+   "regions": [
+    0
+   ],
+   "material": "soil",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-2",
+   "name": "wood #2",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-3",
+   "name": "wood #3",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-4",
+   "name": "wood #4",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-5",
+   "name": "wood #5",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-6",
+   "name": "wood #6",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-7",
+   "name": "wood #7",
+   "regions": [
+    6
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plaster-8",
+   "name": "plaster #8",
+   "regions": [
+    7
+   ],
+   "material": "plaster",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-9",
+   "name": "wood #9",
+   "regions": [
+    8
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
