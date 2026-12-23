@@ -89,7 +89,7 @@ src/cinema/     film cameras and the movie: lenses, depth of field, the look, ke
                 shot list (pure), and the director that plays it (render/cinePost.js: effects)
 src/ui/         menu helpers (what is relevant in a menu), settings, overlays, the frigate's orders panel
 src/main.js     app, controls panel, HUD, tools, zones
-src/scenarios.js  built-in scenes
+public/examples/scenes/  the built-in scenes, as files (src/scenarios.js was removed in PLAN3 HE)
 src/*.js        the big scenes and worlds: fantasyWorld.js, portCity.js
 scripts/        headless runner, profiler and tracing helpers, bench.js (a scenario's step times)
 test/           node:test suites

@@ -42,7 +42,7 @@ Then open:
 and `lil-gui`; nothing is built. Where Vite can run, `npm run dev` does the same with a bundler,
 and `npm run build` makes a static build in `dist/` (relative paths, works on GitHub Pages).
 `npm run headless -- campfire 600` runs a scenario without rendering and prints what happens.
-Deep links open a scene directly, e.g. `?scenario=catacombs` (a key of `src/scenarios.js`).
+Deep links open a scene directly, e.g. `?scenario=catacombs` (a scene of `public/examples/scenes/`).
 
 ## Tests
 
@@ -76,7 +76,7 @@ Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others)
 | `src/rig/` | the character and vehicle stage (the editor's Rig mode) |
 | `src/cinema/` | film cameras and the in-game movie |
 | `src/camp/` | the drone operations camp stage |
-| `src/main.js`, `src/scenarios.js` | the app (panels, HUD, tools, zones) and the built-in scenes |
+| `src/main.js` | the app (panels, HUD, tools, zones); the built-in scenes are files in `public/examples/scenes/` |
 | `scripts/`, `test/` | the dev server, headless runner and profiler; the node:test suites |
 
 The full layout is in [docs/engine](docs/engine/README.md#project-layout).
