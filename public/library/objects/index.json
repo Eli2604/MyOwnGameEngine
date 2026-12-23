@@ -5955,8 +5955,8 @@
   {
    "id": "props/ossuary-bones",
    "name": "Ossuary bones",
-   "rev": 8,
-   "savedAt": "2026-12-23T08:16:34.264Z",
+   "rev": 10,
+   "savedAt": "2026-12-23T08:28:03.185Z",
    "files": [
     "object.glb"
    ]
@@ -6685,8 +6685,8 @@
   {
    "id": "kit/tools/ship-tools",
    "name": "Ship’s tools",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:24:34.261Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:28:03.030Z",
    "files": [
     "object.glb"
    ]

@@ -20,6 +20,7 @@ export default {
       tags: ['tools', 'ship', 'frigate', 'gun crew', 'shipwright', 'sponge', 'rammer', 'cutlass', 'pistol'],
       category: 'Kit',
       kind: 'prop',
+      layout: 'row',
       kg: 30,
       notes: 'What the frigate’s men hold (render/frigateCrew.js lays each where the crew’s logic has it): the heads of the sponge and the rammer, the maul’s, the swab’s, the adze’s blade, the caulking mallet’s head, the pit saw’s handles, the tar brush (each on its staff, made in code to the staff’s length: the head along +y from the staff’s head, an end at its end); a cannon ball (6.6 cm), a cartridge, a wad, a powder horn, a coil of line, a cutlass, a boarding pistol, the captain’s papers (the top sheet’s writing a piece of its own: its face), a jack plane, the linstock’s match.',
       pieces: ({ mod, THREE }) => {

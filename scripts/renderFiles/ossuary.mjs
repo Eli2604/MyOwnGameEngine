@@ -12,6 +12,7 @@ export default {
       id: 'props/ossuary-bones',
       name: 'Ossuary bones',
       tags: ['bones', 'skull', 'ossuary', 'catacombs'],
+      layout: 'row',
       kg: 2,
       notes: 'The bones an ossuary wall is stacked of, as in the catacombs of Paris (render/ossuary.js instances them by the thousand, each scaled and tinted): a skull (face +z, its eye sockets, nose and sutures darkened), the bone ends seen end-on (+z: a femur’s ball head, its knuckles, a broken shaft with its marrow hollow, a tibia’s top) and a whole long bone lying along x. In units of about 1 (a skull 2 long): the walls scale each copy.',
       pieces: ({ mod, THREE }) => {

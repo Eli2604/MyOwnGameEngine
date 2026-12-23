@@ -9,7 +9,8 @@
  * module: an export of what it kept to itself), objects: [{ id, name, tags,
  * category, kind, kg, notes, crease (degrees: the normals split at sharper edges; left out, the one whose normals are
  * nearest the code's three.js ones: bestCrease), physics, pieces: (old) → [[name, geometry,
- * material (three.js), sim material]], pivots: (old) → [{ name, at, parts, parent }] (the joints it is posed by) }] };
+ * material (three.js), sim material]], pivots: (old) → [{ name, at, parts, parent }] (the joints it is posed by), layout:
+ * 'row' (a kit of things each drawn on its own about the origin: laid side by side, each on a pivot at its place) }] };
  * old: { mod (the old module), THREE }.
  *
  *   node scripts/makeRenderFiles.mjs                  write them all
@@ -44,7 +45,27 @@ export async function renderRecipes(only = []) {
 /** An object of a recipe, made from the old code: { mesh, pieces, hitZones, physics }. */
 export async function makeRenderObject(src, O) {
   const mod = await oldModule(src.rev, src.source, { siblings: src.siblings ?? [], append: src.append ?? '' });
-  const list = await O.pieces({ mod, THREE });
+  let list = await O.pieces({ mod, THREE });
+  // (a kit of things each drawn on its own, about the same origin: laid out in a row along x, each piece on a pivot at
+  // its place, so the 📦 Objects module shows them side by side; render/fileShapes.js gives each in its pivot's frame)
+  let laid = null;
+  if (O.layout === 'row') {
+    const names = [...new Set(list.map(([n]) => n))];
+    const box = new THREE.Box3(), b = new THREE.Box3();
+    let x = 0;
+    laid = [];
+    const dx = new Map();
+    for (const n of names) {
+      box.makeEmpty();
+      for (const [m, geo] of list) if (m === n) (geo.computeBoundingBox(), box.union(b.copy(geo.boundingBox)));
+      const w = box.max.x - box.min.x, gap = Math.max(0.02, 0.15 * Math.max(w, box.max.z - box.min.z));
+      const d = +(x - box.min.x).toFixed(3);
+      dx.set(n, d);
+      laid.push({ name: n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), at: [d, 0, 0], parts: [n] });
+      x += w + gap;
+    }
+    list = list.map(([n, geo, ...r]) => [n, geo.clone().translate(dx.get(n), 0, 0), ...r]);
+  }
   const root = new THREE.Group();
   const parts = [], material = {};
   for (const [name, geo, mat, sim] of list) {
@@ -54,7 +75,8 @@ export async function makeRenderObject(src, O) {
     if (sim) material[name] = sim;
   }
   // (its pivots: O.pivots(old) → [{ name, at, parts, parent, axis, min, max }], each an empty at its place)
-  const pivots = O.pivots ? (await O.pivots({ mod, THREE })).map((P) => {
+  const given = laid ?? (O.pivots ? await O.pivots({ mod, THREE }) : null);
+  const pivots = given ? given.map((P) => {
     const of = new THREE.Object3D();
     of.position.set(...P.at);
     root.add(of);

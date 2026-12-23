@@ -5,7 +5,8 @@ import { fileModel, fileModelNow, pieceGeometry } from './fileModels.js';
  * render/* made in code, three.js geometry by geometry, is now files: public/library/objects/<id>/, made by
  * scripts/makeRenderFiles.mjs from the code that made it, `--check`: the same triangles). Each piece of an
  * object's file is one geometry (position, normal: the file's, its sharp edges split; color where the file has its own
- * vertex colours), in the file's own frame,
+ * vertex colours), in the file's own frame (a piece on a pivot: in the pivot's, its origin there: a kit of things
+ * laid out side by side in the file, each drawn about its own origin),
  * shared by every drawing of it (never disposed: userData.shared); the renderer keeps its own materials.
  *
  *   fileShapes(id)             → Map(piece name → BufferGeometry) once read, else null (its reading started);
@@ -23,7 +24,9 @@ const WAIT = new Map(); // id → promise
 function shapesOf(M) {
   const out = new Map();
   for (const p of M.entry.pieces ?? []) {
-    const g = pieceGeometry(M, p.name);
+    // (a piece on a pivot in its pivot's frame: a kit laid out side by side, each thing about its own origin)
+    const at = M.entry.rig?.pivots?.find((q) => q.parts?.includes(p.name))?.at ?? null;
+    const g = pieceGeometry(M, p.name, { at });
     // (the renderer's own materials: the regions' colours not needed; a file's own vertex colours kept, its shading)
     if (!M.levels[0].col) g.deleteAttribute('color');
     g.userData.shared = true;
