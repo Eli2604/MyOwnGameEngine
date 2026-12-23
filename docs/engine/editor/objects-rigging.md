@@ -86,7 +86,9 @@ none (`pivotsWindParts`). In the world, too, the frigate's flags stream down her
 moves by code, played by `render/riggedObject.js` `poseRigged`):
 
 - **`quadruped`** — *🐪 Rig as a four-legged animal* (`fitQuadruped`; moves as its animal; see
-  [local-3d-generation.md](../local-3d-generation.md)).
+  [local-3d-generation.md](../local-3d-generation.md)). Its bones are in the frame of the object's own mesh: a rig
+  shifted off it skins the legs' points to the chest and hips and tears the walking animal (FEAT-215; `codeObjects
+  --check` finds it: objects/fileCheck.js `rigOffMesh`).
 - **`human`** — a person: the Rig's (the operator's, unarmed) clips on its bones (`render/fittedPerson.js`;
   `objects/humanFit.js`). A person is rigged by one path, only when asked: Physics › **🧍 Rig as a person** (`objects/panel.js`
   `rigPerson`; its label says which source it will use) or the assistant's `objectMotion { rig: "person" }`. When the

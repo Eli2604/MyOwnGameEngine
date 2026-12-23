@@ -106,7 +106,8 @@ pieces' triangles with colours per vertex, about a joint; a region a level dropp
 `node scripts/codeObjects.mjs` checks every object of the index and takes one whose folder is gone out of it;
 `--check` exits 1 if an object is not whole (`objects/fileCheck.js`
 `checkObjectFiles`: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's
-parts real, each level's file a mesh, listed in the index; a part named as a plant's is not of wood or skin; for the
+parts real, a four-legged rig on its mesh (`rigOffMesh`: its bones on average where a fit to the mesh puts them,
+within 2 % of its length; FEAT-215), each level's file a mesh, listed in the index; a part named as a plant's is not of wood or skin; for the
 kraken, the rig file that names it finds its body and eyes, its frame a matrix, its weight the rig file's).
 
 The inventory: `codeObjects --check` finds every file matching the code (782 files), so every object the Objects

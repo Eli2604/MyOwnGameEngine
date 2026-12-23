@@ -26,6 +26,13 @@ Every creature's body is a file beside its library object; no code builds them. 
   variants share (the hide's shape) is written once; its look (shells, density, roughness, sheen, curl, bump, the
   legs' fold) in the scene's extras. The object's own mesh (object.glb and its levels) is the figure's default
   variant at rest, so the Objects module opens the creature the world draws.
+- **Their library objects are rigged too** (entry.json `rig`, a `quadruped`: objects/rigFit.js), so one placed from
+  📦 or opened in the Rig walks as an animal with its object.glb as its body (render/fittedBeast.js: the mesh skinned to
+  the rig by where each point is, `rigWeights`). That rig is in object.glb's frame (centred on x and z, its feet at 0),
+  not the figure's: the hoofed ones' and the fox's were left in their figures' frame (the deer's 17 cm ahead, the
+  horse's 32 cm), so their legs swung ahead of the mesh's and the points out of their reach stayed with the chest
+  and hips: walking, it looked like two deer drawn over each other (FEAT-215, fixed 2026-12-23: the rigs moved onto
+  their meshes, `rigOffMesh` checks it).
 - **Sculpt prims** (apes and monkeys; see [Water-shy animals, apes, sculpted monkeys](#water-shy-animals-apes-sculpted-monkeys)).
 
 Loading: a page asks for the figures of every species in its world at once and draws each when its figure has come
@@ -41,7 +48,8 @@ The posing stays code, driven each frame by the sim.
 
 **Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
 entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
-whole, all in the index; `checkSculptPrims` for sculpt figures).
+whole, all in the index; `checkSculptPrims` for sculpt figures; `rigOffMesh`: a four-legged rig on its object's mesh,
+not shifted off it). test/beastRigFrame.test.js: the placed deer and the other beasts walk with their skin whole.
 **Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
 `render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
 `render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
