@@ -5,7 +5,7 @@ import { MAT } from '../sim/materials.js';
 import { mat } from './materials.js';
 import { whenIsOn } from '../models/lightWhen.js';
 import { worldLampCtx } from '../models/pieceLightWorld.js';
-import { fileShape, fileShapesReady } from './fileShapes.js';
+import { fileShape, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The props' shapes are library files (WP-L: made by scripts/makeRenderFiles.mjs from the code that made them here,
@@ -15,6 +15,7 @@ import { fileShape, fileShapesReady } from './fileShapes.js';
  */
 export const CITY_PROP_FILES = { lamp: 'props/city/lamp-post', bin: 'props/city/litter-bin', bench: 'props/city/bench', bollard: 'props/city/bollard', ac: 'props/city/ac-unit', vent: 'props/city/vent-stack', skylight: 'props/city/skylight', canopy: 'props/city/entrance-canopy' };
 /** [file, piece] of each kind of prop drawn here. */
+drawsShapesFrom(Object.values(CITY_PROP_FILES));
 const SHAPE_OF = {
   post: ['lamp', 'Post'],
   lens: ['lamp', 'Lens'],
@@ -69,8 +70,6 @@ export class CityProps {
     const glass = mat('glass', { color: 0xfff2d0, emissive: 0xffd9a0, emissiveIntensity: 0.25, rough: 0.2, transparent: false, opacity: 1 });
     const pale = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
     const pane = material('glass', { transparent: false, roughness: 0.15, space: 'object' });
-    // (their shapes the files', render/fileShapes.js: asked for now, so the scene waits for them)
-    fileShapesReady(Object.values(CITY_PROP_FILES));
     this.parts = {
       post: { geo: null, mat: paint },
       lens: { geo: null, mat: glass },

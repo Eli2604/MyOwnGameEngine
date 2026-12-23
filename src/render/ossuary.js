@@ -3,7 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { lod as detail } from './lod.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
-import { fileShapes, fileShapesReady } from './fileShapes.js';
+import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The skull and the bone ends are a library file (WP-L): props/ossuary-bones, made by scripts/makeRenderFiles.mjs
@@ -11,6 +11,7 @@ import { fileShapes, fileShapesReady } from './fileShapes.js';
  * units of about 1 (each copy scaled here), their vertex colours the cavities' and the grime's shading.
  */
 export const BONES_FILE = 'props/ossuary-bones';
+drawsShapesFrom(BONES_FILE);
 const BONE_PIECES = ['Skull', 'Ball end', 'Knuckle end', 'Long bone', 'Broken end', 'Knob end'];
 
 /**
@@ -89,7 +90,6 @@ export class OssuaryRenderer {
     scene.add(this.group);
     this.chunks = new Map();
     this.plaques = [];
-    fileShapesReady(BONES_FILE); // (its file asked for now: the scene waits for it)
     this.material = matUnique('bone', { color: 0xffffff, vertexColors: true, rough: 0.62, rain: 0, vary: 0 }); // old bone has a slight sheen
     // the surface of old bone, in the shader: pores and pits (bump, lit correctly) and mottled stains
     patchShader(this.material, 'ossuary:236', (sh) => {

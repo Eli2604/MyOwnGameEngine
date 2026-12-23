@@ -10,7 +10,7 @@ import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
 import { mat } from './materials.js';
 import { alwaysDrawn, figureCulled } from './culling.js';
-import { fileShape, fileShapesReady } from './fileShapes.js';
+import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -614,7 +614,7 @@ function glowMat() {
  * for now, the scene waits for it); the staves stay made here (a rod or a blade scaled to the staff's length).
  */
 export const CREW_TOOLS = 'kit/tools/ship-tools';
-fileShapesReady(CREW_TOOLS);
+drawsShapesFrom(CREW_TOOLS);
 const NONE = new THREE.BufferGeometry();
 /** A piece of the tools' file (shared); NONE till it is read. */
 const tool = (name) => fileShape(CREW_TOOLS, name) ?? NONE;

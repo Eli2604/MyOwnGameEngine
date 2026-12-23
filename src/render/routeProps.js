@@ -28,7 +28,7 @@
  */
 import * as THREE from 'three';
 import { worldRouteNet, showcaseKind } from '../models/routeNet.js';
-import { fileShapes, fileShapesReady } from './fileShapes.js';
+import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 import { CITY_PROP_FILES } from './cityProps.js';
 import { signalShapes, signalShapesNow } from './cityLife.js';
 import { mat } from './materials.js';
@@ -47,6 +47,7 @@ export const ROUTE_FILES = {
   island: 'props/city/roundabout-island',
 };
 const FILES = [...Object.values(ROUTE_FILES), CITY_PROP_FILES.lamp, CITY_PROP_FILES.bench, CITY_PROP_FILES.bin];
+drawsShapesFrom(FILES);
 
 /** The ground height at (x, z) in the world (its topmost solid voxel), else the fallback. */
 export function routeGroundY(world, x, z, fallback = 0) {

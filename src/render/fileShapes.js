@@ -1,4 +1,5 @@
 import { fileModel, fileModelNow, pieceGeometry } from './fileModels.js';
+import { drawsFrom } from './objectFiles.js';
 
 /**
  * Library objects as shapes for the renderers that draw many copies of them, instanced or merged (WP-L: what
@@ -15,8 +16,10 @@ import { fileModel, fileModelNow, pieceGeometry } from './fileModels.js';
  *   fileShapesReady(...ids)    → each read (or given up on: a missing file draws nothing, it does not hold the scene)
  *   loadFileShapes(...ids)     → a promise, when each is read
  *   fileShapesSettled()        → every one asked for read (or given up on): main.js waits for it before a scene shows
+ *   drawsShapesFrom(...ids)    → a renderer's files, said when its module loads: main.js reads them before it opens
+ *                                anything (render/objectFiles.js drawsFrom), and their shapes are asked for
  *
- * A renderer asks for its files when it is made (so the scene waits for them), and builds once they are in.
+ * A renderer says its files when its module loads (drawsShapesFrom), so they are in before it draws.
  */
 const SHAPES = new Map(); // id → Map
 const WAIT = new Map(); // id → promise
@@ -64,3 +67,7 @@ export const fileShapesReady = (...ids) => ids.flat().every((id) => fileShapes(i
 export const loadFileShapes = (...ids) => Promise.all(ids.flat().map((id) => (fileShapes(id) ? null : WAIT.get(id))));
 /** Every file asked for so far read (or given up on): the scene waits for them (main.js files.ready). */
 export const fileShapesSettled = () => [...WAIT.keys()].every((id) => SHAPES.has(id));
+export function drawsShapesFrom(...ids) {
+  drawsFrom(...ids.flat());
+  fileShapesReady(ids);
+}
