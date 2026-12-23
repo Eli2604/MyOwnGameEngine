@@ -6474,6 +6474,15 @@
    ]
   },
   {
+   "id": "props/rail/sleeper",
+   "name": "Railway sleeper",
+   "rev": 2,
+   "savedAt": "2026-12-23T09:52:51.137Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/range/range-target-wood",
    "name": "Range target (pine)",
    "rev": 2,

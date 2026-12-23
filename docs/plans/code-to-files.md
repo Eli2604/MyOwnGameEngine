@@ -114,6 +114,15 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   `kit/tools/torch` (the operator's). The muzzle flash stays in code. (No soldier file existed: the operator is sculpted.)
 - **The bus stops** (render/cityLife.js): `props/signs/bus-stop` (its post and sign), instanced. The police cars' beacons
   and bands, the passengers' heads and the shutters (sized by the shop) stay in code.
+- **The loose gas cylinder and training dummy** (render/loose.js): the library's own `props/containers/gas-cylinder` and
+  `props/range/training-dummy`, a piece at a time in the renderer's materials, at the thing's size (no second of each:
+  they were files already). The impact lab's boxes and pots stay in code (sized and dented per thing).
+- **What flies** (render/markers.js): a rocket is the helicopter's missile (`vehicles/air/heli-weapons` Missile), a
+  catapult's bolt the siege engine's (`vehicles/siege/catapult-bolt`). Arrows and spears (a thin box), grenades (sized by
+  the voxel), the tripwires' charges and wires (stretched to the doorway) and the marker cones and rings stay stand-ins.
+- **The railway's sleepers** (render/rail.js): `props/rail/sleeper` (the monoblock and its four clips), instanced one
+  matrix a sleeper. The rails, the ballast, the overhead line and the stations (their lengths and places the line's)
+  stay render/railKit.js's beams and shapes.
 - **The code models that laid prims, one way for all** (the coordinator's go of 2026-12-23: "convert the src/models
   files that still lay prims into library files, biggest first"): scripts/primFiles.mjs runs a model's old builder
   (from git, at the commit before its move) for each set of parameters the example scenes place it with and for its
@@ -173,8 +182,8 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   castleCourt 10, …; cityLife and enemies keep their effects and sized boxes; the converted ones keep a few (routeProps 4, cityProps 7, frigateCrew 5, ossuary 6, heliMesh 5:
   sized by the voxel, the route or the staff). Left as they are, parametric or drawing aids: props.js (masts, radars and
   nets sized by their parameters), doors.js (the hardware sized by the door), waterworks (the mill wheel's R and W),
-  campPower's leftovers, church (tied to its voxels: the building-files plan). Candidates next: torches, loose (sacks), markers,
-  the rails' sleepers and clips.
+  campPower's leftovers, torches.js (the wall torch's handle and lean follow the wall's distance, 0.05–0.7 m; the candle
+  sized by models/candle.js), church (tied to its voxels: the building-files plan). The rest of src/render is drawing aids, effects and instancing of shapes sized at runtime.
 
 ## What sets the shape of the work
 

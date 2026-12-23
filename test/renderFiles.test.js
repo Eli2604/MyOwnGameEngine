@@ -12,6 +12,10 @@ import { signalShapes, CityLifeRenderer, BUS_STOP_FILE } from '../src/render/cit
 import { PilotFigure } from '../src/render/pilotFigure.js';
 import { buildHeliMesh } from '../src/render/heliMesh.js';
 import { EnemyRenderer } from '../src/render/enemies.js';
+import { LooseRenderer, LOOSE_PIECE_FILES } from '../src/render/loose.js';
+import { MarkerRenderer, BOLT_FILE } from '../src/render/markers.js';
+import { railDrawing } from '../src/render/rail.js';
+import { railMat } from '../src/render/railKit.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -148,5 +152,64 @@ test('the city’s bus stops from their file where the code put them (post and s
     const a = box([at(R.stopPosts.geometry, yaw), at(R.stopSigns.geometry, yaw)]);
     const b = box([new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), at(new THREE.BoxGeometry(0.5, 0.5, 0.04), yaw + Math.PI / 2, 2.45)]);
     for (const q of ['min', 'max']) assert.ok(a[q].distanceTo(b[q]) < 0.02, `${yaw}: ${q} ${a[q].toArray()} vs ${b[q].toArray()}`);
+  }
+});
+
+test('the loose gas cylinder and training dummy are the library’s (no second of each): their pieces, at the thing’s size', () => {
+  const R = new LooseRenderer(new THREE.Group());
+  const at = (o) => ({ rot: [0, 0, 0], ...o });
+  const cyl = at({ kind: 'cylinder', p: [0, 0.32, 0], r: 0.16, half: 0.32 });
+  const dummy = at({ kind: 'dummy', p: [3, 0.9, 0], r: 0.3, half: 0.9 });
+  R.update({ loose: [cyl, dummy] });
+  const box = (o) => new THREE.Box3().setFromObject(R.items.get(o));
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 0.03, `${a} ≈ ${b}`);
+  assert.equal(R.items.get(cyl).children.length, 2, 'its shell and fittings');
+  assert.equal(R.items.get(cyl).children[0].geometry, fileShapes(LOOSE_PIECE_FILES.cylinder.id).get('Shell'));
+  near(box(cyl).min.y, 0);
+  near(box(cyl).max.y, 0.64);
+  near(box(cyl).max.x, 0.16);
+  assert.equal(R.items.get(dummy).children.length, 3, 'its post, body and arms');
+  near(box(dummy).min.y, 0);
+  near(box(dummy).max.y, 1.8);
+  cyl.burst = true;
+  R.update({ loose: [cyl, dummy] });
+  assert.equal(R.items.get(cyl).userData.valve.visible, false, 'burst: its fittings gone');
+  R.update({ loose: [] });
+  assert.ok(fileShapes(LOOSE_PIECE_FILES.cylinder.id).get('Shell').attributes.position.count > 0, 'shared, not disposed');
+});
+
+test('a rocket in flight is the helicopter’s missile, a catapult’s bolt the siege engine’s (along their flight)', () => {
+  const scene = new THREE.Scene();
+  const R = new MarkerRenderer(scene);
+  R.update(0, { h: 0.1, projectiles: [{ type: 'rocket', p: [0, 5, 0], v: [0, 0, 30], age: 9 }, { type: 'arrow', bolt: true, p: [4, 2, 0], v: [10, 0, 0] }] });
+  assert.equal(R.rockets.count, 1);
+  assert.ok(R.bolts.every((b) => b.count === 1), 'shaft, head and tow');
+  assert.equal(R.bolts[0].geometry, fileShapes(BOLT_FILE).get('Shaft'));
+  const box = (m) => (m.computeBoundingBox(), m.boundingBox);
+  const rb = box(R.rockets);
+  assert.ok(rb.max.z - rb.min.z > 1.4 && rb.max.x - rb.min.x < 0.4, 'the missile along its flight');
+  const bb = box(R.bolts[1]);
+  assert.ok(bb.max.x > 4.1 && bb.max.x < 4.5, `the bolt's head at the front: ${bb.max.x}`);
+});
+
+test('the railway’s sleepers and clips from their file where the code laid them (the same bounds, every 0.6 m)', async () => {
+  const { railDrawing: old } = await oldModule('b624eaa5', 'src/render/rail.js', { append: 'export { trackParts as trackParts_, SLEEPER as SLEEPER_, CLIP as CLIP_, RAIL_H as RAIL_H_ };' });
+  const pr = { part: 'line', params: { place: 'railway' } };
+  const inst = (d) => {
+    const out = {};
+    d.group.updateMatrixWorld(true);
+    d.group.traverse((m) => {
+      const k = ['sleeper', 'galv'].find((q) => m.isInstancedMesh && m.material === railMat(q));
+      if (!k) return;
+      m.computeBoundingBox();
+      out[k] = { box: m.boundingBox.clone(), n: m.count };
+    });
+    return out;
+  };
+  const A = inst(railDrawing(pr, {})), B = inst(old(pr, {}));
+  assert.ok(Object.keys(B).length >= 2, `the old drawing's sleepers and clips: ${Object.keys(B)}`);
+  for (const k of Object.keys(B)) {
+    assert.ok(A[k], k);
+    for (const q of ['min', 'max']) assert.ok(A[k].box[q].distanceTo(B[k].box[q]) < 0.01, `${k} ${q}`);
   }
 });
