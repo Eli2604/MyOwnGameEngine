@@ -1,6 +1,6 @@
 import { airAt } from './airAt.js';
 import { MAT } from './materials.js';
-import { addDust, addClod } from './groundMarks.js';
+import { addDust, stampMark } from './groundMarks.js';
 import { tiersOf } from '../render/quality.js';
 import { depositLayer } from './dustLayer.js';
 
@@ -26,7 +26,8 @@ import { depositLayer } from './dustLayer.js';
  *
  *   raiseDust(w, p, kg, { color, v, r })   dust raised at p (kg; colour 0..1 linear; v its throw, m/s; r its spread, m)
  *   roost(w, { x, y, z, fx, fz, v, m3, color, kind, dt })  a spinning wheel's roost: clods and stones
- *          as debris (sim/vessels.js stepDebris: they fly, land and lie as lumps: addClod) and grit as dust
+ *          as debris (sim/vessels.js stepDebris: they fly and land; an effect, no lying trail: a big one
+ *          lands with a scuff through sim/groundMarks.js stampMark) and grit as dust
  *   stepDust(w, dt)    each step (sim/simulation.js)
  *   dustStats(w)       { kg aloft, cells, raised, laid, lost, ms }
  */
@@ -277,8 +278,8 @@ const CLOD_MAT = { soil: 'soil', soilWet: 'soil', grass: 'soil', grassWet: 'soil
 
 /**
  * A spinning wheel's roost at (x, y, z), thrown back along (fx, fz) at about v m/s: m3 of the
- * ground dug out this frame, its colour. Dry: clods and stones flying as debris (they land and lie:
- * sim/vessels.js, sim/groundMarks.js addClod) and the grit as dust. (Wet ground's spray is
+ * ground dug out this frame, its colour. Dry: clods and stones flying as debris (they land and are
+ * gone: an effect leaves no trail of its own; a big one scuffs the ground, stampMark) and the grit as dust. (Wet ground's spray is
  * sim/groundContact.js emitSpray's.)
  */
 export function roost(w, o) {
@@ -315,9 +316,14 @@ export function roost(w, o) {
   if (D.clodAcc > 4) D.clodAcc = 4;
 }
 
-/** A clod (debris) landed (sim/vessels.js stepDebris): a lump on the ground there, a puff of dust off a dry one. */
+/**
+ * A clod (debris) landed (sim/vessels.js stepDebris): gone (FEAT-218: the roost is an effect, it leaves
+ * no line of lumps lying behind the wheel); a big one landing hard scuffs the ground through the one
+ * stamp (stampMark 'scuff': the surface decides), a puff of dust off a dry one.
+ */
 export function clodLanded(w, d, y) {
-  addClod(w, d.p[0], d.p[2], d.size ?? 0.03, y, d.kind ?? 'soil');
+  const vv = Math.hypot(d.v[0], d.v[1], d.v[2]);
+  if ((d.size ?? 0) > 0.03 && vv > 4) stampMark(w, { kind: 'scuff', by: 'roost', ax: d.p[0], az: d.p[2], r: d.size, y, press: 0.002, crush: 0.3, bermW: 0.03 });
   if (d.size > 0.02 && Math.hypot(d.v[0], d.v[1], d.v[2]) > 3) raiseDust(w, [d.p[0], y + 0.05, d.p[2]], 0.0004, { color: d.tint.map((v) => (v / 255) ** 2), v: [0, 0.3, 0], r: 0.2 });
 }
 

@@ -134,7 +134,7 @@ export function stepAnimals(sim, dt) {
       const foot = isBird ? beastFoot({ sole: 'paw', L: S.shoulder * 0.09, W: S.shoulder * 0.06, size }) : beastFoot(footOfSpecies(S, size));
       const gauge = isBird ? S.shoulder * 0.14 * size : S.shoulder * 0.35 * size;
       const pace = isBird ? Math.max(0.05, S.shoulder * 0.3 * size) : Math.max(0.07, S.shoulder * 0.45 * size);
-      trackFeet(w, a, step, { weight: S.kg * size ** 3, legs, foot, gauge, pace });
+      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3, legs, foot, gauge, pace });
     }
     // lying animals leave a body trail
     if (S && !a.air && !a.tree && a.anim === 'lie') {

@@ -21,7 +21,10 @@ import { lcgOn } from './rng.js';
  * 2. The prints (w.groundMarks.prints): a foot's, a boot's, a hoof's: each its place, turn, side,
  *    sole, depth (by the weight on it and the ground's give: Bekker), heel and toe (by the gait),
  *    scuff (a turn on it, a fight), each drawn with its own sole's shape (sharper than the field).
- * 3. What writes it:
+ * 3. What writes it: stampMark(w, o), the one way anything that moves marks the ground (FEAT-218:
+ *    feet, hooves, paws, tyres, tracks, a keel, a body, a slide, a clod's scuff; the surface decides
+ *    the mark: snow packed in the snow field, mud and soil rutted, sand printed loose, grass laid
+ *    flat, a wet road darkened; counted by kind and by who). Under it:
  *      stampStrip(w, o)        the general press: a capsule from a to b (a wheel's or a track's patch
  *                              over a frame), pressed to a depth with a tread's pattern, dug, the
  *                              displaced soil heaped in berms beside it (more to one side: a pivot turn)
@@ -138,10 +141,10 @@ export function markAt(w, x, z) {
   return { d: Math.max(0, -dh) * DH, berm: Math.max(0, dh) * DH, water: T.water[j] * DH, kind: MARK_KINDS[T.kind[j]], crush: T.crush[j] / 255, dust: T.dust[j] / 510, y0: T.y0[j] };
 }
 
-/** Counts over the field: { tiles, cells (marked), deepest (m), highest berm (m), water cells, crushed, prints }. */
+/** Counts over the field: { tiles, cells (marked), deepest (m), highest berm (m), water cells, crushed, prints, stamps (stampMark calls by kind), stampsBy (by who) }. */
 export function marksStats(w) {
   const M = w.groundMarks;
-  const o = { tiles: 0, cells: 0, deepest: 0, berm: 0, water: 0, crushed: 0, dusted: 0, prints: M?.prints?.length ?? 0 };
+  const o = { tiles: 0, cells: 0, deepest: 0, berm: 0, water: 0, crushed: 0, dusted: 0, prints: M?.prints?.length ?? 0, stamps: { ...(M?.stamps ?? {}) }, stampsBy: { ...(M?.stampsBy ?? {}) } };
   if (!M?.tiles) return o;
   for (const T of M.tiles.values()) {
     o.tiles++;
@@ -331,21 +334,6 @@ export function stampStrip(w, o) {
   return { thrown, pressed: pressedV, cells };
 }
 
-/** A clod or a stone landed at (x, z): a little lump on the ground (sim/vessels.js stepDebris). */
-export function addClod(w, x, z, size, y0, kind = 'soil') {
-  const M = marksOf(w);
-  const ref = cellRef(M, Math.floor(x / MARK_CELL), Math.floor(z / MARK_CELL), true, REF);
-  const { T, j } = ref;
-  if (!T.live) T.y0.fill(y0);
-  if (!T.kind[j]) T.kind[j] = kindId(kind);
-  if (!T.dh[j]) T.y0[j] = y0;
-  T.dh[j] = Math.round(Math.min(0.04, T.dh[j] * DH + size * 0.3) / DH);
-  T.v++;
-  T.live = 1;
-  T.t = w.time ?? 0;
-  M.version++;
-}
-
 /** Dust settling at (x, z): mm laid on what is marked there (where the field has a tile: the tracks, the paths). → laid or not. */
 export function addDust(w, x, z, mm) {
   const M = w.groundMarks;
@@ -398,7 +386,8 @@ export function soleSink(S, pKPa, b) {
  * 'bare', 'hoof', 'paw'), foot (his footwear's sole spec, ai/agentKit.js footSpecOf: L, W, A, sole,
  * tread, groove), speed (m/s), crawl, fight (0..1: stepping about in a fight), legs (2 or 4),
  * gauge (m between the feet: 0.2) }. The print's size, grooves and depth come from the sole and
- * his weight. On snow (sim/snow.js presses it itself) and hard ground no print. → the print made (or null).
+ * his weight; it lands through stampMark (o.by: who). On snow the sole packs the snow field and
+ * its print is kept; on hard ground no print. → the print made (or null).
  */
 export function footfall(w, st, p, dir, dist, dt, o = {}) {
   if (!w?.mat || !st) return null;
@@ -425,7 +414,8 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
   const gauge = (o.gauge ?? (legs > 2 ? 0.28 : 0.2)) / 2;
   const x = p[0] + c * gauge * st.side, z = p[2] - s * gauge * st.side;
   const turn = clamp((st.turn ?? 0) / 1.2 + fight * 0.5, 0, 1);
-  return pressFoot(w, x, z, p[1], yaw, st.side, turn, sp, o);
+  const sk = o.foot?.sole ?? o.sole ?? (legs > 2 ? 'hoof' : 'boot');
+  return stampMark(w, { ...o, kind: sk === 'hoof' ? 'hoof' : sk === 'paw' ? 'paw' : 'foot', x, z, y: p[1], yaw, side: st.side, turn, speed: sp });
 }
 
 /**
@@ -466,8 +456,9 @@ export function trackFeet(w, e, dt, o) {
  * One foot pressing the ground at (x, z), its height yRef (m), facing yaw, on the walker's side
  * (side ±1), scuffed by turn (0..1: a turn on it, a fight), at speed sp (m/s), o (foot, weight,
  * crawl, fight, legs, speed): the print left there (its size, tread, grooves and depth from the
- * sole and his weight) and the field it presses. On snow (sim/snow.js presses it itself) and hard
- * ground no print. → the print made (or null).
+ * sole and his weight) and the field it presses. On snow: the snow field packed in the sole's shape
+ * (packSnowSole) and the print kept on it; on hard ground no print. → the print made (or null).
+ * (Called through stampMark: foot, hoof, paw.)
  */
 export function pressFoot(w, x, z, yRef, yaw, side, turn = 0, sp = 0, o = {}) {
   if (!w?.mat) return null;
@@ -489,9 +480,23 @@ export function pressFoot(w, x, z, yRef, yaw, side, turn = 0, sp = 0, o = {}) {
   const run = clamp((sp - 2.2) / 2.5, 0, 1);
   // the load on the foot: his weight, more at a heel strike, much more running
   const W = (o.weight ?? 85) * 9.81 * (legs > 2 ? 0.5 : 1) * (1.15 + 1.2 * run);
+  const M = marksOf(w);
+  // snow: the sole packs the snow field (sim/snow.js) in its own shape, one print a stride (not a
+  // trail pressed every frame), and the print kept with the others (drawn on the packed snow)
+  if (S.snow) {
+    const sank = packSnowSole(w, x, z, S.snow.base, yaw, sole.L, sole.W, W / sole.A / 2, false);
+    if (!(sank > 0.002)) return null;
+    const pr = {
+      x, z, y: S.snow.base + S.snow.depth - sank, yaw, side, shape: sole.shape, L: sole.L, W: sole.W, d: sank, d0: sank, heel: 1, toe: 1, scuff: turn,
+      sdir: rand(M) < 0.5 ? -1 : 1, kind: 'snow', crush: 0, t: w.time ?? 0, tread: treadId(sole.tread), groove: clamp((sole.groove ?? 0) * 100, 0, 1.5), wet: 0,
+    };
+    if (M.prints.length >= PRINT_MAX) M.prints.shift();
+    M.prints.push(pr);
+    M.printsV++;
+    return pr;
+  }
   const pKPa = W / sole.A / 1000;
   let d = soleSink(S, pKPa, sole.W);
-  const M = marksOf(w);
   const G = GROUND_OF[kindId(S.kind)];
   const crush = G?.crush ? 1 : 0;
   const wetTar = !S.bek && (M.rainWet ?? 0) > 0.3 && S.kind === 'asphalt';
@@ -538,8 +543,8 @@ export function pressFoot(w, x, z, yRef, yaw, side, turn = 0, sp = 0, o = {}) {
  * dir: the drag of his body, legs and boots along the ground, pressed and smeared into the field
  * by his weight over a wide patch (wider than a boot), the soil pushed up beside it, grass laid
  * flat, dust raised on dry sand or soil, bits of mud thrown off wet ground. o: { weight, foot,
- * speed, from ([x, z] where he was), width, crush }. → the strip stamped, or null (snow, ice,
- * water or hard ground: snow is pressed by sim/snow.js itself; hard ground takes no print).
+ * speed, from ([x, z] where he was), width, crush }. → the strip stamped, or null (ice, water or
+ * hard ground: no mark; snow: the snow field packed over a wide patch). (Called through stampMark: slide.)
  */
 export function slideMark(w, p, dir, dist, dt, o = {}) {
   if (!w?.mat || !(dist > 1e-4)) return null;
@@ -548,6 +553,12 @@ export function slideMark(w, p, dir, dist, dt, o = {}) {
   if (!g) return null;
   const S = surfaceAt(w, g, x, z);
   if (S.ice || S.water > 0.03) return null;
+  // snow: the drag packs the snow field over a wide patch, shallower than his boots (one field, sim/snow.js)
+  if (S.snow) {
+    const A = (o.foot?.A ?? 0.026) * 4;
+    const sank = packSnowSole(w, x, z, S.snow.base, dir, 1.1, 0.6, ((o.weight ?? 85) * 9.81) / A, true);
+    return sank > 0 ? { thrown: 0, pressed: sank, cells: 1, surface: 'snow' } : null;
+  }
   const G = GROUND_OF[kindId(S.kind)];
   const foot = o.foot ?? {};
   const width = o.width ?? Math.max(0.16, (foot.W ?? 0.11) * 1.9);
@@ -580,7 +591,13 @@ export function stampBody(w, o) {
   const g = groundTop(w, o.x, o.z, (o.y ?? w.ny * w.h) + 0.5);
   if (!g) return null;
   const S = surfaceAt(w, g, o.x, o.z);
-  if (S.snow || S.ice) return null;
+  if (S.ice) return null;
+  // snow: the body packs the snow under it (sim/snow.js field)
+  if (S.snow) {
+    const len0 = o.len ?? 1.7, wid0 = o.wid ?? 0.45;
+    const sank = packSnowSole(w, o.x, o.z, S.snow.base, o.yaw ?? 0, len0, wid0, ((o.weight ?? 80) * 9.81 * (o.impact ?? 2.5)) / (len0 * wid0 * 0.6), false);
+    return sank > 0 ? { thrown: 0, pressed: sank, cells: 1, surface: 'snow' } : null;
+  }
   const len = o.len ?? 1.7, wid = o.wid ?? 0.45;
   const A = len * wid * 0.6;
   const d = soleSink(S, ((o.weight ?? 80) * 9.81 * (o.impact ?? 2.5)) / A / 1000, wid);
@@ -590,6 +607,163 @@ export function stampBody(w, o) {
     ax: o.x - c * h, az: o.z - s * h, bx: o.x + c * h, bz: o.z + s * h, r: wid / 2, y0: S.y, kind: S.kind,
     press: d, crush: GROUND_OF[kindId(S.kind)]?.crush ? 1 : 0, bermW: 0.08,
   });
+}
+
+/* ------------------------------------------------------------------ the one way to mark the ground (FEAT-218) */
+
+/** What can mark the ground: the kinds stampMark takes (o.kind). */
+export const MARK_BY = ['foot', 'hoof', 'paw', 'tyre', 'track', 'skid', 'slide', 'body', 'scuff', 'keel'];
+
+/**
+ * The one way anything that moves marks the ground (FEAT-218): people's feet, animals' paws and
+ * hooves, wheels, tracks, a keel, a body, a slide, a clod's scuff. The surface under it decides the
+ * mark, the same for every mover:
+ *   snow      packed (the snow field, sim/snow.js: thinner and denser; a foot's print kept as a print)
+ *   mud, soil a rut or a print pressed to its Bekker sinkage, the soil heaped beside it
+ *   sand      a print or a rut, loose (wide berms, smoothed by the wind)
+ *   grass     laid flat (crushed), pressed where it gives
+ *   wet road  a tyre's dark line drying in a minute; dry tarmac, rock, ice, water: nothing
+ * o: { kind (MARK_BY), by (who, for the counts: 'person', 'player', 'dog', 'horse', 'car', 'moto',
+ * 'tank', ...), and by kind:
+ *   foot, hoof, paw: x, z, y (feet), yaw, side, turn, speed, weight, foot (sole spec), legs, crawl, fight
+ *   tyre, track, skid, scuff, keel: ax, az, bx, bz (the patch's run this frame), r (half its width),
+ *     surface (surfaceAt's, when the caller has it), y (else), and the press (stampStrip's: press,
+ *     add, dig, maxD, tread, amp, fx, fz, bumps, loose, crush, bermW, side, sideK); on snow: sink (m)
+ *   slide: x, z, y, yaw, dist, dt, weight, foot, from, speed
+ *   body: x, z, y, yaw, len, wid, weight, impact }
+ * → what was made (a print, { thrown, pressed, cells }) or null. Counted in w.groundMarks.stamps
+ * (by kind) and stampsBy (by who); marksStats(w).stamps.
+ */
+export function stampMark(w, o) {
+  if (!w?.mat || !o) return null;
+  const M = marksOf(w);
+  const kind = o.kind ?? 'foot';
+  const C = (M.stamps ??= {});
+  C[kind] = (C[kind] ?? 0) + 1;
+  if (o.by) {
+    const B = (M.stampsBy ??= {});
+    B[o.by] = (B[o.by] ?? 0) + 1;
+  }
+  switch (kind) {
+    case 'foot':
+    case 'hoof':
+    case 'paw':
+      return pressFoot(w, o.x, o.z, o.y, o.yaw ?? 0, o.side ?? 1, o.turn ?? 0, o.speed ?? 0, o);
+    case 'slide':
+      return slideMark(w, [o.x, o.y, o.z], o.yaw ?? 0, o.dist ?? 0, o.dt ?? 0, o);
+    case 'body':
+      return stampBody(w, o);
+    default:
+      return stripMark(w, kind, o);
+  }
+}
+
+/** A strip's mark (a wheel's patch, a track's run, a keel, a scuff) on the surface under it. */
+function stripMark(w, kind, o) {
+  const bx = o.bx ?? o.ax, bz = o.bz ?? o.az;
+  let S = o.surface;
+  if (!S) {
+    const mx = (o.ax + bx) / 2, mz = (o.az + bz) / 2;
+    const g = groundTop(w, mx, mz, (o.y ?? w.ny * w.h) + 0.5);
+    if (!g) return null;
+    S = surfaceAt(w, g, mx, mz);
+  }
+  if (S.snow) {
+    const thrown = packSnowStrip(w, o.ax, o.az, bx, bz, o.r, S.snow.base, o.sink ?? Math.max(0.02, o.press ?? 0), o.dig ?? 0);
+    return { thrown, pressed: 0, cells: 0, surface: 'snow' };
+  }
+  if (S.ice) return null;
+  // (soft ground marks under shallow water too: a keel's furrow, a wheel through a puddle)
+  if (S.bek && !S.frozen) return { ...stampStrip(w, { ...o, bx, bz, y0: o.y0 ?? S.y, kind: S.kind }), surface: S.kind };
+  // hard ground: a wet road takes a tyre's line (darker, drying in a minute); grass is crushed
+  const M = marksOf(w);
+  const wetRoad = (kind === 'tyre' || kind === 'skid') && (M.rainWet ?? 0) > 0.3 && (S.kind === 'asphalt' || S.kind === 'cobbles');
+  if (wetRoad || (o.crush > 0 && GROUND_OF[kindId(S.kind)]?.crush))
+    return { ...stampStrip(w, { ax: o.ax, az: o.az, bx, bz, r: o.r, y0: S.y, kind: S.kind, crush: wetRoad ? 0.7 : o.crush }), surface: S.kind };
+  return null;
+}
+
+/**
+ * The snow field (sim/snow.js w.snow) packed under a sole, a hoof, a paw, a body: the ellipse L
+ * along yaw, W across, centred on (x, z), at pressure pPa (packed to ~230 + p/80 kg/m³, at most
+ * 550; its mass kept: thinner). Sliding, the patch's edge is soft. → the depth (m) taken off the
+ * snow at its middle (0: none there, or already as packed).
+ */
+export function packSnowSole(w, x, z, y, yaw, L, W, pPa, sliding = false) {
+  const F = w.snow;
+  if (!F) return 0;
+  const sh = F.sh, sx = F.sx, sz = F.sz;
+  const target = Math.min(550, 230 + pPa / 80);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const a = L * 0.5 + sh * (sliding ? 1 : 0.5), b = W * 0.5 + sh * (sliding ? 1 : 0.5);
+  const R = Math.ceil(Math.max(a, b) / sh);
+  const cx = Math.floor(x / sh), cz = Math.floor(z / sh);
+  let sank = 0;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dx = -R; dx <= R; dx++) {
+      const gx = cx + dx, gz = cz + dz;
+      if (gx < 0 || gz < 0 || gx >= sx || gz >= sz) continue;
+      const qx = (gx + 0.5) * sh - x, qz = (gz + 0.5) * sh - z;
+      const along = qx * fx + qz * fz, across = qx * -fz + qz * fx;
+      if ((along / a) ** 2 + (across / b) ** 2 > 1) continue;
+      const j = gx + sx * gz;
+      const d = F.depth[j];
+      if (d <= 0 || F.rho[j] >= target) continue;
+      if (Math.abs(y - F.base[j]) > d + 0.35) continue;
+      const nd = (d * F.rho[j]) / target;
+      if (d - nd > sank) sank = d - nd;
+      F.depth[j] = nd;
+      F.rho[j] = target;
+    }
+  if (sank > 0) F.version++;
+  return sank;
+}
+
+/**
+ * The snow under a wheel's or a track's patch packed down over its run this frame, (ax, az) to
+ * (bx, bz), r m either side (its mass kept, no denser than ~600 kg/m³), to the tyre's sinkage `sink`
+ * (m), and dug out by a spinning wheel (`dig` m). base: the snow's floor there (only the snow on the
+ * same ground). → m³ thrown.
+ */
+export function packSnowStrip(w, ax, az, bx, bz, r0, base, sink, dig = 0) {
+  const F = w.snow;
+  if (!F) return 0;
+  const sh = F.sh;
+  const r = r0 + sh * 0.3;
+  const sx = bx - ax, sz = bz - az, L2 = sx * sx + sz * sz;
+  const x0 = Math.floor((Math.min(ax, bx) - r) / sh), x1 = Math.floor((Math.max(ax, bx) + r) / sh);
+  const z0 = Math.floor((Math.min(az, bz) - r) / sh), z1 = Math.floor((Math.max(az, bz) + r) / sh);
+  const hy = (w.h ?? 0.2) * 1.1;
+  let thrown = 0;
+  let changed = false;
+  for (let cz = z0; cz <= z1; cz++)
+    for (let cx = x0; cx <= x1; cx++) {
+      if (cx < 0 || cz < 0 || cx >= F.sx || cz >= F.sz) continue;
+      const px = (cx + 0.5) * sh, pz = (cz + 0.5) * sh;
+      const t = L2 > 1e-12 ? clamp(((px - ax) * sx + (pz - az) * sz) / L2, 0, 1) : 0;
+      if (Math.hypot(px - (ax + sx * t), pz - (az + sz * t)) > r) continue;
+      const j = cx + F.sx * cz;
+      const d = F.depth[j];
+      if (d <= 0.002 || Math.abs(F.base[j] - base) > hy) continue;
+      // pressed: to the tyre's sinkage, no denser than packed snow (~550 kg/m³)
+      const rho = F.rho[j];
+      const zz = Math.min(sink, d * Math.max(0, 1 - rho / 550));
+      let nd = d - zz;
+      const nr = nd > 0 ? (rho * d) / nd : rho;
+      // dug out by the spin
+      const take = Math.min(nd, dig);
+      if (take > 0) {
+        thrown += take * sh * sh;
+        nd -= take;
+      }
+      if (nd < d - 1e-5) {
+        F.depth[j] = nd;
+        F.rho[j] = Math.min(600, nr);
+        changed = true;
+      }
+    }
+  if (changed) F.version++;
+  return thrown;
 }
 
 /* ------------------------------------------------------------------ the spray list (shared by wheels, feet) */
@@ -629,6 +803,8 @@ export function stepMarks(w, dt, sim = null, ctx = {}) {
     for (const pr of P) {
       const G = MARK_GROUND[pr.kind];
       let f = 1;
+      // (a print in snow goes with the snow: melted from under it)
+      if (pr.kind === 'snow' && !(w.snow?.depthAt(pr.x, pr.z) > 0.01)) f = 0;
       if (G?.wind && windK > 0) f *= Math.exp(-T0 * windK * G.wind / 240);
       if (G?.rain && rain > 0) f *= Math.exp(-T0 * (rain / 10) / G.rain);
       if (G?.fill) f *= Math.exp(-T0 / G.fill);

@@ -15,13 +15,14 @@ render/groundDust.js through the media pass). PLAN3
 | A tank's tracks | a track's whole run pressed with its grousers, pivot turns tearing it (`trackGround`) |
 | A bike's track | one line, the tyre's width, its knobs |
 | A boat's keel furrow | `stampStrip` |
-| Footprints | `footfall` prints on any soft ground (sim/mud.js's `w.footprints` list kept for its own use) |
-| Trodden grass | prints (grass laid flat in the sole's shape) and the field's crush; sim/trails.js kept for the guards who follow a trail |
+| Everything that moves | **`stampMark(w, o)`**, the one stamp ([below](#one-stamp-for-everything-that-moves)): feet, hooves, paws, tyres, tracks, a keel, a body, a slide, a clod's scuff; the surface decides the mark |
+| Footprints | `footfall` prints on any soft ground and in snow, one list (`w.groundMarks.prints`; sim/mud.js keeps only the squelch) |
+| Trodden grass | prints (grass laid flat in the sole's shape) and the field's crush; sim/trails.js the blades' own lean, kept for the guards who follow a trail |
 | Grass torn to soil by wheels | sim/groundContact.js `wearGrass` (a voxel to soil); the field's crush and the berm's soil colour over it |
-| Snow tracks and footprints | sim/snow.js's own field, render/snow.js; the marks field skips where snow lies |
+| Snow tracks and footprints | the same stamp: the snow field (sim/snow.js, drawn by render/snow.js) packed where each boot, hoof, paw, tyre and track comes down, a foot's print kept with the others on the packed snow; the marks field's relief skips where snow lies |
 | Craters, fissures, scour | sim/groundEdit.js (whole voxel columns): the large scale; the marks are the fine scale on top |
 | Dust off wheels, blasts, runners | **sim/groundDust.js**, a volume advected by the air, settling; render/groundDust.js |
-| A spinning wheel's roost | dry: clods and stones as debris (they fly, land, lie as lumps) and the grit as dust; wet: the mud spray |
+| A spinning wheel's roost | an effect: dry, clods and stones as debris (they fly and land and are gone; a big one landing hard scuffs the ground through the stamp) and the grit as dust; wet, the mud spray (points, gone at the ground) |
 | A blast's dust | impact.js flakes (`w.debris` dust ring), and off dry loose ground a cloud into the volume; sim/senses.js reads the volume (a bike's plume makes a man cough); the render-only puffs (render/tankFx.js, render/impactFx.js) left |
 | Blowing sand | render/sand.js grains and `SandHaze` (the haze marched in the media pass) |
 | A wind hose's dust | render/stirrers.js points |
@@ -43,12 +44,13 @@ scuff), and the wheels' `spray` and a boat's `wake`.
 - **A walker**: `footfall(w, st, p, dir, dist, dt, { weight, sole, speed, crawl, fight, legs, gauge })` each step
   (sim/simulation.js for every man, player/walk.js for you, sim/animals.js for the bigger beasts on four legs: hooves and
   paws): a print a stride, left and right, its depth by his weight on the sole's area into the ground (Bekker: dry sand
-  ~2.5 cm, firm soil 2 mm, soaked mud several cm; grass a crushed print; rock, tarmac, snow none, the snow's own field
-  presses snow), the heel deepest walking, the toe running; scuffed and the ground churned where he turns or fights
+  ~2.5 cm, firm soil 2 mm, soaked mud several cm; grass a crushed print; rock, tarmac none; snow: the snow field packed in the
+  sole's shape and the print kept on it), through `stampMark`, the heel deepest walking, the toe running; scuffed and the ground churned where he turns or fights
   (`fight` 1: the arena's swordsmen); a runner on dry sand kicks a little dust. It also calls the settled cover's
   `stepOnDust`.
-- **A body**: `stampBody(w, { x, z, yaw, weight, impact })` (sim/thrown.js: a thrown man's landing).
-- **Anything else**: `stampStrip(w, o)` (a sledge, a log dragged, a crater's rim) and `addClod`.
+- **A body**: `stampBody(w, { x, z, yaw, weight, impact })` (sim/thrown.js: a thrown man's landing; a fallen man on snow, once).
+- **Anything else**: `stampMark(w, { kind: 'scuff', ax, az, bx, bz, r, ... })` (a blow's print on the ground,
+  a clod's landing); `stampStrip(w, o)` is the press under it (a sledge, a log dragged, a crater's rim).
 - **Read**: `rutAt` (the depth, 15 cm mean: physics), `markAt`, `marksStats`.
 - **Weathering**, `stepMarks` once a second (an eighth of the tiles each time): the rain gathers in the hollows (off ~3×
   their area) and soaks away at ~1 mm/h; the rain softens marks in soil and sand over hours; dry sand in a wind over
@@ -72,6 +74,46 @@ where he turned), lit the same way. At most 3 tile uploads a frame.
 | low | 28 m | 56 | 900 | 2 | no |
 | lowest | 18 m | 28 | 350 | 0 | no |
 
+## One stamp for everything that moves
+
+FEAT-218 (the user, 2026-12-22: in the freezing morning the driver and the cars left snow pressed as a trail that was
+not the ground's marks; in motocross the roosts lay as trails). Every mover marks the ground through
+**`stampMark(w, o)`** (sim/groundMarks.js), and the surface under it decides the mark, the same in every scene:
+
+| Surface | The mark |
+|---|---|
+| snow | packed: the snow field (sim/snow.js) thinner and denser where the sole, hoof, paw, tyre or track came down (to ~230 + p/80 kg/m³, at most 550; a tyre to its sinkage, dug by its spin); a foot's print kept as a print on the packed snow |
+| mud, soil | a print or a rut pressed to its Bekker sinkage, deeper each pass, the soil heaped in berms |
+| sand | a print or a rut, loose (wide berms), smoothed by a wind over 6 m/s |
+| grass | laid flat (the field's crush, the print's), pressed where it gives; torn to soil by spinning wheels (`wearGrass`) |
+| a wet road | a tyre's dark line, dry in a minute |
+| dry tarmac, rock, ice, water | nothing (a keel's furrow under shallow water is pressed) |
+
+`o.kind`: `foot`, `hoof`, `paw` (a print a stride: `footfall` / `trackFeet` decide when a foot comes down),
+`tyre`, `skid` (a car sliding sideways), `track` (a tank's whole run), `keel`, `slide` (a body dragged),
+`body`, `scuff`. `o.by` says who (`person`, `player`, `dog`, `ape`, the animal's species, `dragon`, `car`,
+`moto`, `bicycle`, `tank`, `boat`, `roost`, `contact`): `marksStats(w).stamps` and `.stampsBy` count them.
+
+| Mover | Calls |
+|---|---|
+| people (sim/simulation.js `menInPlants`), you (player/walk.js) | `footfall` → `stampMark` foot; sliding: `stampMark` slide |
+| animals (sim/animals.js), dogs, apes | `trackFeet` → `footfall` → `stampMark` hoof / paw |
+| the dragon (ai/dragon.js) | `stampMark` paw, all four feet at a heavy step |
+| cars, SUVs, trucks, bikes, motos (sim/groundContact.js `deform`) | `stampMark` tyre (skid sliding) per wheel's patch, on snow too |
+| tanks | `stampMark` track, each side's whole run, a pivot's two halves |
+| a boat aground | `stampMark` keel |
+| a roost's clod, a blow on the ground (sim/contact.js) | `stampMark` scuff |
+
+Gone (they made trails of their own): sim/snow.js pressed the snow under every man, beast, dog, ape and dragon each
+frame (a continuous band, not prints); sim/snowDrift.js `packUnderCars` pressed two discs under each moving car's
+middle (not under its wheels); sim/groundContact.js `packSnow` (now `packSnowStrip` under the stamp); sim/mud.js's
+own `w.footprints` list (drawn by nothing); the roost's clods lying as lumps (`addClod`) in a line behind each wheel.
+
+Cost (node, the laptop): a foot's stamp ~5–35 µs (soil, with its print and the field's press), on snow ~5–15 µs, a
+tyre's patch ~25–60 µs; a print ~390 B, a field tile 48 KB (64² cells × 12 B). The prints are capped at 4000 in the
+sim and drawn by the quality ladder (350 at lowest to 4000 at ultra, the table above); the snow's packing is the snow
+field's own cells (no extra memory). test/groundMarksOne.test.js.
+
 ## The dust off the ground: sim/groundDust.js
 
 `w.groundDust`: a box of cells kept round the eye (`setDustFocus`, render/view.js each frame), its size by the tier
@@ -88,7 +130,8 @@ made until dust is first raised.
   sand, ash, by speed, slide and spin; a tank ×4, a bike ×1.6), a blast on dry loose ground (sim/impact.js), a runner on
   dry sand (footfall), a clod landing hard, dust blown off the settled cover.
 - **A roost**: `roost(w, { x, y, z, fx, fz, v, m3, color, kind })`: clods and stones as debris (sim/vessels.js flies
-  them with their own little drag; landed, `addClod` leaves a lump), the grit as dust.
+  them with their own little drag; landed, they are gone: an effect leaves no trail of its own, a big one landing hard
+  scuffs the ground through `stampMark`), the grit as dust.
 - `dustAt(w, p)` (sim/senses.js: a man in a plume's dust), `dustStats(w)`.
 
 **Drawn** by render/groundDust.js: the density and colour in a 3D texture, the sunlight reaching each cell through the
@@ -124,6 +167,9 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
   or a berm is still the flat ground's.
 - Dust is laid only on the field's tiles (the tracks, the paths), not where no mark is.
 - Still their own: the blowing sand's grains (render/sand.js), a wind hose's dust (render/stirrers.js), the tank's muzzle
-  and impact puffs (render/tankFx.js) and the bullets' dust (render/impactFx.js); snow keeps its own field
-  (render/snow.js) and the prints in it are its cells; a wet road's spray and the water's (the sea, puddles) are the
-  water's.
+  and impact puffs (render/tankFx.js) and the bullets' dust (render/impactFx.js); a wet road's spray and the water's
+  (the sea, puddles) are the water's.
+- Snow's relief is its own field's cells (0.1–0.2 m): a print's sharp sole is the print drawn on it, at the packed snow's
+  height. Fresh snow falling over it hides it under the new surface; it is not taken out of the list until it weathers.
+- sim/trails.js (the grass blades' lean, read by the guards) is still written by the people and you only, per frame,
+  not through the stamp; the beasts' and the wheels' passing does not lean the blades.

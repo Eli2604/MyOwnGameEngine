@@ -212,7 +212,7 @@ test('the box: by tier, kept round the eye; what leaves it is let go', () => {
   assert.ok(w.groundDust.nx * w.groundDust.cell > DUST_TIERS.low.n[0] * DUST_TIERS.low.cell, 'more room on a better tier');
 });
 
-test('wheels: a car on dry soil raises dust and throws a roost of clods that land as lumps; on mud a spray instead, no dust', async () => {
+test('wheels: a car on dry soil raises dust and throws a roost of clods that land and are gone (no lying trail, FEAT-218); on mud a spray instead, no dust', async () => {
   const { newCar, stepCarList } = await import('../src/sim/cars.js');
   const { startEngine, pedals } = await import('../src/sim/carPhysics.js');
   const run = (material, moist) => {
@@ -237,14 +237,16 @@ test('wheels: a car on dry soil raises dust and throws a roost of clods that lan
   const mud = run('mud', 0.6);
   assert.ok(mud.spray > 10, `mud thrown: ${mud.spray}`);
   assert.ok(mud.dust < dry.dust * 0.2, 'no dust off mud');
-  // a roost thrown by hand: clods flying back, landing as lumps
+  // a roost thrown by hand: clods flying back, landing and gone: an effect leaves no line of lumps (at most a scuff through the one stamp)
   const { sim, w } = ground('soil', { moist: 0.03 });
   roost(w, { x: 10, y: 0.25, z: 8, fx: -1, fz: 0, v: 6, m3: 4e-4, color: [0.4, 0.3, 0.2], kind: 'soil', dt: 1 / 30 });
   const n = w.debris.filter((d) => d.clod).length;
   assert.ok(n >= 10, `clods: ${n}`);
   for (let t = 0; t < 3; t += 1 / 30) sim.step(1 / 30);
   assert.equal(w.debris.filter((d) => d.clod).length, 0, 'all landed');
-  assert.ok(marksStats(w).berm > 0.002, 'lying as lumps behind the wheel');
+  const ms = marksStats(w);
+  assert.ok(ms.berm < 0.002, `no lumps lying behind the wheel (${(ms.berm * 1000).toFixed(1)} mm)`);
+  assert.ok((ms.stamps.scuff ?? 0) <= n && Object.keys(ms.stamps).every((k) => k === 'scuff'), `only scuffs through stampMark: ${JSON.stringify(ms.stamps)}`);
 });
 
 test('kept with the world: the marks and their prints go into a save and come back', () => {
