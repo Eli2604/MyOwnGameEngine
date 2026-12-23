@@ -60,13 +60,13 @@ itself is now only a map of the phases). When a package is finished, tick it her
 - [ ] **Rain in the Rig (FEAT-169)**: rain on the sails, deck and rigging, using the wet traces of FEAT-197
   (`src/sim/surfaceTrace.js`, `src/render/surfaceTraceFx.js`), wet sails heavier and darker. Then mark FEAT-169 done.
 
-### WP-B · Flyers in physics (FEAT-179 follow-ups, FEAT-178)  · P1 · M
+### WP-B · Flyers in physics (FEAT-179 follow-ups, FEAT-178)  · P1 · M · merged b6188848
 Decided:
-- [ ] **In the air, flyers ignore buoyancy**: lift comes from the flight model, so a typed buoyancy of 0 can't drop a flyer
+- [x] **In the air, flyers ignore buoyancy**: lift comes from the flight model, so a typed buoyancy of 0 can't drop a flyer
   (`src/sim/flightEnv.js`, `src/rig/flyerEnv.js`).
-- [ ] **One source of mass: the rig file.** Hits use the rig file's flight mass (the dragon 3000 kg × k³, the helicopter's
+- [x] **One source of mass: the rig file.** Hits use the rig file's flight mass (the dragon 3000 kg × k³, the helicopter's
   own 7000 kg), not the stage's per-kind table (dragon 900 kg). Remove the duplicate table or make it read the file.
-- [ ] **The camera follows a flyer that is blown away** (the stage camera, FEAT-178); then drop the stage-edge drift limit
+- [x] **The camera follows a flyer that is blown away** (the stage camera, FEAT-178); then drop the stage-edge drift limit
   (dragon 40 m, phoenix 20 m, helicopter 120 m).
 
 ### WP-C · Skeleton frames made uniform (FEAT-175 follow-up)  · P1 · M
@@ -123,11 +123,11 @@ Decided:
   photo"), never by itself on import (`src/objects/photoPose.js`).
 - [ ] **Finger grip**: warm up the first mesh solve while the page loads, so play has no 232 ms hitch on the first grip.
 
-### WP-I · The Ollama orchestrator MCP  · P2 · S
+### WP-I · The Ollama orchestrator MCP  · P2 · S · merged 0fef07e9 (Python tests left for the stronger PC)
 In `ollama-manage-mcp/` (Python, fastmcp; tests in `ollama-manage-mcp/tests/`). Decided:
-- [ ] **A default model per plan and per chunk**, used by `chunk_run` before the server's `OLLAMA_MODEL`.
-- [ ] **Clearing fields**: an explicit `null` clears `notes` and other text fields (empty still means "not given").
-- [ ] Keep `plan_accept`, the `proposed` status and integer plan and chunk ids.
+- [x] **A default model per plan and per chunk**, used by `chunk_run` before the server's `OLLAMA_MODEL`.
+- [x] **Clearing fields**: an explicit `null` clears `notes` and other text fields (empty still means "not given").
+- [x] Keep `plan_accept`, the `proposed` status and integer plan and chunk ids.
 
 ### WP-J · The reef (FEAT-207)  · P1 · M
 - [ ] The reef work held back for the user's terrain edits; those are now in main (`src/models/terrainLayer.js`,
