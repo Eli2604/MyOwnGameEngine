@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { cullSkinned } from './culling.js';
 import { FIGURE_FILE, figureFile, figureFileNow, readFigure } from '../objects/figureFile.js';
@@ -189,13 +190,15 @@ function hideMaterial(B, coat) {
     // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
     uCoatWx: CREATURE_WX,
   };
-  patchShader(m, 'beasts:1257', (sh) => {
-    Object.assign(sh.uniforms, U);
+  // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js)
+  patchShader(m, 'beasts:1257', function (sh) {
+    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\n' + COAT_WX_DECL)
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\n' + COAT_WX_DECL + '\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
@@ -300,8 +303,9 @@ float worley(vec3 p) {
   diffuseColor.rgb = c;
 }`,
       )
-      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
+      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
+      // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-197)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
   });
   m.customProgramCacheKey = () => 'beast-hide-v4';
   m.userData.U = U;

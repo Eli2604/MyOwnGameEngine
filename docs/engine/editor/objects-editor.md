@@ -340,7 +340,9 @@ scaled with a gizmo, and *Apply force* tests one. **How it moves** (`objects/mot
 or swaying in the wind (`objects/wind.js`), and the motion map: see [objects-rigging.md](objects-rigging.md).
 **Splat** (`objects/splatTool.js`, FEAT-197): water, mud, sand, blood, oil, fuel, wine, paint, snow, rain or a bucket
 thrown at the object and watched as it soaks, runs, spreads, dries and washes off (`sim/surfaceTrace.js` on the
-object's uv, on a stand-in so the object itself is untouched; time × 0, 1, 10, 60).
+object's uv, on a stand-in so the object itself is untouched; time × 0, 1, 10, 60). The assistant's `splat` with
+`object` (a name, an id, or `open`) opens it here and throws from a side at its middle (`throwAt(null, side)`), its
+`wait` passed at once (`advance`), and answers with the readout.
 
 ### LOD (levels of detail)
 

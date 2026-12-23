@@ -42,11 +42,11 @@ export const furVertTan = (expr) => `{
   vFurTan = normalize(normalMatrix * furT + 1e-5);
   vFurUp = transformDirectionByInverseViewMatrix(transformedNormal, viewMatrix).y;
 }`;
-export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;\nfloat furWetL = 0.0;';
+export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;\nfloat furWetL = 0.0;\nfloat furSnowL = 0.0;';
 /** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up, rime (a hard frost) on the tips whichever way they face. */
 export const FUR_FRAG_COLOUR = `{
-  // (furWetL: this strand's own wet, a trace map's close up: operator/hairGroom.js; else the one value)
-  float wet = max(clamp(uFurWx.x, 0.0, 1.0), furWetL), snow = clamp(uFurWx.y, 0.0, 1.0);
+  // (furWetL, furSnowL: this strand's own wet and snow, a trace map's close up: operator/hairGroom.js, a coat's render/furGroom.js; else the one value)
+  float wet = max(clamp(uFurWx.x, 0.0, 1.0), furWetL), snow = max(clamp(uFurWx.y, 0.0, 1.0), furSnowL);
   diffuseColor.rgb *= 1.0 - 0.45 * wet;
   furGloss = 1.0 + 2.0 * wet;
   float sn = snow * smoothstep(0.15, 0.6, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.25);
@@ -146,9 +146,12 @@ export function setCoatSeason(k = 0) {
   CREATURE_WX.value.z = Math.max(0, Math.min(1, k || 0));
 }
 export const COAT_WX_DECL = 'uniform vec3 uCoatWx;';
-/** After emissivemap_fragment (the normal known, the lights not yet): shell, how far out (0..1). */
-export const coatWeather = (shell) => `{
-  float cwW = clamp(uCoatWx.x, 0.0, 1.0), cwS = clamp(uCoatWx.y, 0.0, 1.0);
+/**
+ * After emissivemap_fragment (the normal known, the lights not yet): shell, how far out (0..1); off (a GLSL
+ * expression, 1: this one's own trace map draws its wet and snow instead, render/coatTraceFx.js).
+ */
+export const coatWeather = (shell, off = null) => `{
+  float cwW = clamp(uCoatWx.x, 0.0, 1.0)${off ? ` * (1.0 - ${off})` : ''}, cwS = clamp(uCoatWx.y, 0.0, 1.0)${off ? ` * (1.0 - ${off})` : ''};
   // (the winter coat: duller, greyer, a little darker; the summer's brighter and redder)
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.92, 0.35 * clamp(uCoatWx.z, 0.0, 1.0));
   diffuseColor.rgb *= 1.0 - 0.45 * cwW;
