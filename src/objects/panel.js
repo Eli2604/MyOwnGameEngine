@@ -47,6 +47,7 @@ import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
 import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
 import { seamKey, unwrap } from './uv.js';
 import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
+import { keepSubjectPhoto, subjectPhoto, hasSubjectPhoto } from './library.js';
 import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf, splitObject, promotePiece, absorbObject, saveLod, clearLod, remakeLod, saveLevelMesh, setLevelRecipe, importLevelFile, loadLodMesh } from './library.js';
 import { normalizeLod, LOD_METHODS, LOD_METHOD_KEYS, LOD_MAX_LEVELS } from './lod.js';
 import { remeshAsync, remapPieces, REMESH_METHODS } from './remesh.js';
@@ -2366,6 +2367,23 @@ export function mountObjectsPanel(root, o = {}) {
       },
     });
   }
+  /**
+   * 🧍 Rig from the photo (FEAT-166): the person in the picture object id was made from (kept with it as
+   * library.js PHOTO_FILE) found by MediaPipe's pose (objects/photoPose.js; o.subjectPose(bytes) instead when given:
+   * the tests), and the operator's bones fitted to the model by it. Only on that button (or the call): never on import.
+   * → motionEdit.js rigObject's { entry, rig, summary } (throws: no picture, no one found, not a whole person).
+   */
+  async function rigFromPhoto(id = D.entry?.id) {
+    const bytes = id ? await subjectPhoto(store, id) : null;
+    if (!bytes) throw new Error('It keeps no picture it was made from (only a model made from a photo here has one).');
+    const PP = await import('./photoPose.js');
+    const pose = o.subjectPose ? await o.subjectPose(bytes) : await PP.poseOfPicture(bytes);
+    if (!pose) throw new Error('No person found in its picture.');
+    if (!PP.wholeBody(pose)) throw new Error('Not a whole person in its picture (both shoulders and hips, and a knee or ankle each side, must show); Prepare for the Rig › Human fits one without it.');
+    const R = await (await import('./motionEdit.js')).rigObject(store, id, { kind: 'human', photo: pose });
+    if (D.entry?.id === id) D.entry = R.entry;
+    return { ...R, summary: `${R.summary} Its joints from the photo’s pose.` };
+  }
   /** How it moves (objects/motionEdit.js): rigged as a four-legged animal, or swaying in the wind. */
   function drawMotion(to, E) {
     const kind = E.kind ?? (E.rig ? 'creature' : 'thing');
@@ -2389,6 +2407,8 @@ export function mountObjectsPanel(root, o = {}) {
       }
       draw();
     };
+    // (made from a picture: a person in it rigged from its pose, on this click only — FEAT-166)
+    if (hasSubjectPhoto(E)) to.append(btn('🧍 Rig from the photo', () => run('Rigging it from the photo', () => rigFromPhoto(E.id)), 'A person in the picture it was made from: its joints found there (MediaPipe, fetched from its CDN the first time) and its skeleton fitted to them; the Rig’s clips then play on it', '', 'objRigPhoto'));
     // A skeleton or pivots are set by “Prepare for the Rig…”; the Rig owns fitting, bones and clips.
     if (E.rig) {
       to.append(mk('p', 'hint', `${describeRig(E.rig)}. Open the 🦴 Rig navigation to edit the skeleton, pivots, hit parts and animations.`));
@@ -2626,9 +2646,6 @@ export function mountObjectsPanel(root, o = {}) {
       say('Taking the background off…');
       const { pixels, how } = await G.cutout(img, { matte, bg, tol, onProgress: (f, what) => say(`${what} ${Math.round(f * 100)} %`) });
       const png = await G.pixelsToPng(pixels);
-      // (a person in it: its pose, its skeleton's joints once the model is made: objects/photoPose.js, FEAT-166)
-      const PP = await import('./photoPose.js');
-      const pose = await PP.detectPhotoPose(pixels).catch((e) => (console.warn('photo pose', e), null));
       // (given to TRELLIS on white, its own threshold cutting it out: a soft matte edge made a camel a flat card)
       const white = await G.pixelsToPng(G.onWhite(pixels));
       const t0 = Date.now();
@@ -2636,20 +2653,18 @@ export function mountObjectsPanel(root, o = {}) {
       name ??= (file.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       let entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
       const seconds = Math.round((Date.now() - t0) / 1000);
-      // (a whole person: rigged as one, its joints from the photo; the Rig's clips play on it)
-      let person = null;
-      if (pose && PP.wholeBody(pose) && entry?.id)
+      // (the cut-out kept with it: a person in it is rigged from its pose only on a click, 🦴 Rig from the photo —
+      // MediaPipe is fetched from its CDN then, never by itself on import: FEAT-166)
+      if (entry?.id)
         try {
-          say('A person: fitting its skeleton to the photo’s pose…');
-          person = await (await import('./motionEdit.js')).rigObject(store, entry.id, { kind: 'human', photo: pose });
-          entry = person.entry;
-          await open(entry.id);
+          entry = await keepSubjectPhoto(store, entry.id, new Uint8Array(await png.arrayBuffer()));
+          if (D.entry?.id === entry.id) D.entry = entry;
           o.onSaved?.(entry);
         } catch (e) {
-          console.warn('person rig', e);
+          console.warn('subject photo', e);
         }
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${person ? ' A person: rigged from the photo’s pose (🦴 Prepare for the Rig… opens it with its clips).' : ''}`);
-      return { entry, how, seconds, cutout: png, ...(person ? { person: { summary: person.summary, from: person.rig.from } } : {}) };
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2. A person? Physics › 🧍 Rig from the photo fits its skeleton to the picture’s pose.`);
+      return { entry, how, seconds, cutout: png };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
@@ -3028,6 +3043,7 @@ export function mountObjectsPanel(root, o = {}) {
     importFiles,
     importCloud,
     modelFromPhoto,
+    rigFromPhoto,
     saveProject,
     restoreProject,
     makeFromPhoto,

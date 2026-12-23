@@ -235,7 +235,7 @@ item and into a group.
   (e) the hand-coded cases moved onto rig files: the kraken's grip, the cranes' and carriers' lifts, the dragon's
   walls, the strikes and kicks, a vehicle's push. Tests: each case gives the same result as its code did.
 
-- **FEAT-202** · in progress ([HA](PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail), `rigDetail`: the format, the human's digits, poses, toes and working muscles by the LOD, the Rig's View › Forces and LOD and the lods in Skeleton & IK, the assistant's tools, measured; the fingers' own contacts for FEAT-201 (the knuckles a punch lands on, each digit's grip force) and a grip solved on the held thing's mesh; the other domains' rigs left to their domains) · P0 · L — **The human's rig by the LOD: fingers, toes, face and muscle up close**. Today the
+- **FEAT-202** · in progress ([HA](PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail), `rigDetail`: the format, the human's digits, poses, toes and working muscles by the LOD, the Rig's View › Forces and LOD and the lods in Skeleton & IK, the assistant's tools, measured; the fingers' own contacts for FEAT-201 (the knuckles a punch lands on, each digit's grip force) and a grip solved on the held thing's mesh, its solve warmed while the page loads (2026-12-23, WP-H: figureDetail.js warmGripSolve, so the first grip in play has no ~230 ms hitch; test/gripWarm.test.js); the other domains' rigs left to their domains) · P0 · L — **The human's rig by the LOD: fingers, toes, face and muscle up close**. Today the
   ladder (render/people.js RUNG: close, near, figure, crowd) already steps the face (expressions, eyes, mouth at the
   close rung; blinks near; painted beyond), the skin's detail, the fat and muscle swinging (operator/rig.js
   jiggleStep, PLAN3 FH, close only), the hair and the cloth. But the skeleton is the same at every rung and has no
@@ -522,7 +522,9 @@ Note: integrating needs Blender installed by the user (the agents still install 
   *Done (2026-12-23):* rig kind `human` (objects/humanFit.js: `fitHuman`, `liftPhoto`, `humanWeights`, kept by
   `normalizeRig`; its joints are the FEAT-165 handles through `rigBoneList`). The photo's pose
   (objects/photoPose.js: MediaPipe on the still, its landmarks kept on the rig as `rig.photo`). 📦 Objects ›
-  Import › *A full 3D model* rigs a whole person it finds in the picture as soon as TRELLIS's model is in.
+  Import › *A full 3D model* keeps the cut-out picture with the model (library.js PHOTO_FILE, subject.png); the
+  person in it is rigged only on a click, Physics › *🧍 Rig from the photo* (panel.js rigFromPhoto: MediaPipe from
+  its CDN then, never by itself on import; WP-H 2026-12-23, test/photoRig.test.js).
   *Prepare for the Rig › Human* fits one to any object, from its kept photo pose if it has one. The Rig shows it as
   a `rigged` stand-in (render/fittedPerson.js): 14 of the operator's clips (unarmed) play on it, retargeted bone by
   bone (each limb points where his does, keeping its own lengths). The assistant's `objectMotion { rig: "person" }`
@@ -533,7 +535,8 @@ Note: integrating needs Blender installed by the user (the agents still install 
   *Left:* the agent in the world (an agent whose `looks` or body points at the object: render/people.js draws it in
   place of the sculpt, its clips driven by the game); a person's rigged .glb (writeRiggedGlb refuses one for now);
   the Rig's own saved/custom clips on it (only the built-in ones are retargeted); hand and finger bones, a twist on
-  the forearm; and a test of a person that does not face the camera.
+  the forearm; a test of a person that does not face the camera; the button checked in a browser with a real
+  TRELLIS model (MediaPipe on the kept picture).
 - **FEAT-167** · open · P2 · M — **Hair and fur from the shell**. A person's hair and an animal's coat are read
   from the object:
   - its scalp region is the texture's hair colour over the head's top and back, the length is guessed from how
@@ -564,7 +567,7 @@ Note: integrating needs Blender installed by the user (the agents still install 
   UV, Hair and Head; a boolean's tool object read again when its revision changes; editMesh op "modifier" (add, set,
   remove, move, toggle, apply, clear) and getObject lists the stack. Left: displace by a picked image (only the
   object's own texture now), a boolean tool moved by the gizmo, the result evaluated in a worker as a whole, the
-  boolean on big meshes (csg.js recursion: subdivide after it), undo of the stack in the Objects' own undo.)
+  boolean on big meshes (csg.js recursion: subdivide after it). 2026-12-23 (WP-H): the stack's edits are steps of the Objects' own undo (panel.js recordStack; an add, a value, a toggle, a move, a removal undone and redone; an apply one step with its mesh: undo brings the mesh and the applied modifiers back together; the assistant's change with its mesh step) and the stage frames the base and the stack's result together (modifierPanel.js stackFraming: a long array stays on screen, framed again only when the result grows out of the view); test/modifiers.test.js.)
 - **FEAT-144** · done ([GQ](PLAN3.md#phase-gq--retopology-and-remeshing-retopo)) · P1 · L — **Retopology and remeshing**: voxel remesh and an automatic quad remesh of a sculpted or
   imported mesh (a field-aligned method written ourselves or a small permissive one vendored), with the detail baked
   back as a normal map; decimate with UVs kept; LOD levels generated for the quality tiers. (2026-12-16: all four, in
