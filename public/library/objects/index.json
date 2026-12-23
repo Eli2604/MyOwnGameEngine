@@ -559,6 +559,24 @@
    ]
   },
   {
+   "id": "kit/weapons/blowpipe",
+   "name": "Blowpipe (fukiya)",
+   "rev": 1,
+   "savedAt": "2026-12-23T16:40:00.000Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/blowdart",
+   "name": "Blowpipe dart",
+   "rev": 1,
+   "savedAt": "2026-12-23T16:40:00.000Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/village/board",
    "name": "Board (village roofs)",
    "rev": 3,

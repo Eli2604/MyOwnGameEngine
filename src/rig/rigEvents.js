@@ -369,6 +369,15 @@ export function rigNinjaExample() {
   return normalizeRigDef(rigOf('ninja'));
 }
 
+/**
+ * The ninja's blowpipe (FEAT-239): the blowpipe object (kit/weapons/blowpipe) with the agent's blowTake and blowShot
+ * animations (operator/rig.js), its dart the rig's munition (sim/darts.js). Events: press K to blow a dart, the signal
+ * 'blowDart'.
+ */
+export function rigBlowpipeExample() {
+  return normalizeRigDef(rigOf('blowpipe'));
+}
+
 /** The built-in examples a rig item can start from (the panel's presets, the files in public/examples/rigs/). */
 /**
  * A pickup example: a health crate (objects/examples.js props/pickups/health-crate) whose event, on
@@ -385,5 +394,5 @@ export function rigPowerUpExample() {
 }
 
 export function rigEventPresets() {
-  return { door: rigDoorExample(), vehicle: rigVehicleExample(), horse: rigHorseExample(), healthCrate: rigHealthCrateExample(), powerUp: rigPowerUpExample(), ninja: rigNinjaExample() };
+  return { door: rigDoorExample(), vehicle: rigVehicleExample(), horse: rigHorseExample(), healthCrate: rigHealthCrateExample(), powerUp: rigPowerUpExample(), ninja: rigNinjaExample(), blowpipe: rigBlowpipeExample() };
 }

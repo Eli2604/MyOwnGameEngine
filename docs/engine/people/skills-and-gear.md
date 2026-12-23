@@ -19,7 +19,7 @@ Eighteen disciplines:
 | capoeira | 🤸 Capoeira | 6 |
 | grappling | 🤼 Grappling | 8 |
 | kendo | ⚔ Kendo / swordsmanship | 7 |
-| ninja | 🥷 Ninja | 4 |
+| ninja | 🥷 Ninja | 5 |
 | swim | 🌊 Swim | 3 |
 | jump | 🦘 Jump | 4 |
 | parkour | 🧗 Parkour | 15 |
@@ -32,6 +32,10 @@ Eighteen disciplines:
 | rescue | ⛑ Search and rescue | 4 |
 | archery | 🏹 Archery | 3 |
 | drill | 🛡 Drill (close order, the formations) | 8 |
+
+The ninja's tree: shuriken, silent step, wall climb, rapid throw and the **blowpipe** (tier 2: a silent dart, its tip a
+sedative; [Combat and weapons › Blowpipe](combat-and-weapons.md#blowpipe)). The AI blows a dart at a man who does not
+know he is there, from 6 m to the pipe's range, before it throws a shuriken; the player presses K.
 
 - **Nodes**: each unlocks acts (the move and clip names the AI already uses: a roll, a speed vault, a
   flashbang, a rappel, a hip throw...), may need other nodes first (`requires`), and has a tier (1 basic to 4

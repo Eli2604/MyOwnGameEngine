@@ -88,6 +88,7 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | cranes | the ship-to-shore crane, the straddle carrier | world/transport/port/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
+| blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
 | frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | vehicles/ship/frigateLayout.js, vehicles/sub/layout.js, render/railTrain.js |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
@@ -328,6 +329,7 @@ munitions: { <id>: {
                  fuse?: impact | proximity | delay | time, delay? (s) }
   motor:       { thrust (N), burn (s), propellant? (kg) }
   seeker:      { type: none | wire | laser | ir | radar | acoustic | wake, range?, fov?, turnRate? (°/s), lock? (s) }
+  tip:         { effect: sedative | poison | paralytic | none, dose?, onset? (s), duration? (s) }   a dart's (sim/darts.js)
 } }
 ```
 
@@ -338,7 +340,7 @@ c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
 
 Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
-pilum, axes' hand axe, polearms' spear; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
+pilum, axes' hand axe, polearms' spear, blowpipe.rig.json's dart with its tip; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
 ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The vehicles and ships still keep
 their own tables. The workbench has no Munitions section yet (a weapon's and a shield's other numbers are its Tuning).
 

@@ -17,6 +17,7 @@
  *     seeker?: { type: 'none' | 'wire' | 'laser' | 'ir' | 'radar' | 'acoustic' | 'wake', range? (m), fov? (°),
  *                turnRate? (°/s), lock? (s) },
  *     speed? (m/s: a torpedo's run), range? (m), note?
+ *     tip?: { effect: 'sedative' | 'poison' | 'paralytic' | 'none', dose?, onset? (s), duration? (s) }   a dart's (sim/darts.js)
  *   } }
  *
  *   munition('tank#apfsds') | munition(rig, 'apfsds')   one, normalized (throws when it is not there)
@@ -33,6 +34,8 @@ export const MUNITION_KINDS = ['round', 'shell', 'rocket', 'missile', 'torpedo',
 export const WARHEADS = ['ball', 'ap', 'apfsds', 'he', 'heat', 'frag', 'none'];
 export const FUSES = ['impact', 'proximity', 'delay', 'time'];
 export const SEEKERS = ['none', 'wire', 'laser', 'ir', 'radar', 'acoustic', 'wake'];
+/** What a dart's tip does to the body it pricks (sim/darts.js tipState). */
+export const TIP_EFFECTS = ['sedative', 'poison', 'paralytic', 'none'];
 
 const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const n = (v) => (v === null || v === '' || v === undefined || !Number.isFinite(+v) ? undefined : +v);
@@ -55,6 +58,7 @@ export function normalizeMunition(m = {}, id = null) {
     out.warhead = { type: WARHEADS.includes(W.type) ? W.type : 'none', ...pick({ filler: n(W.filler), tnt: n(W.tnt), radius: n(W.radius), fuse: FUSES.includes(W.fuse) ? W.fuse : undefined, delay: n(W.delay) }, ['filler', 'tnt', 'radius', 'fuse', 'delay']) };
   }
   if (isPlain(M.motor)) out.motor = pick({ thrust: n(M.motor.thrust), burn: n(M.motor.burn), propellant: n(M.motor.propellant) }, ['thrust', 'burn', 'propellant']);
+  if (isPlain(M.tip)) out.tip = { effect: TIP_EFFECTS.includes(M.tip.effect) ? M.tip.effect : 'none', ...pick({ dose: n(M.tip.dose), onset: n(M.tip.onset), duration: n(M.tip.duration) }, ['dose', 'onset', 'duration']) };
   if (isPlain(M.seeker)) {
     const S = M.seeker;
     out.seeker = { type: SEEKERS.includes(S.type) ? S.type : 'none', ...pick({ range: n(S.range), fov: n(S.fov), turnRate: n(S.turnRate), lock: n(S.lock) }, ['range', 'fov', 'turnRate', 'lock']) };
@@ -74,6 +78,7 @@ export function checkMunition(m) {
   if (m.warhead && !WARHEADS.includes(m.warhead.type)) out.push(`warhead “${m.warhead.type}”`);
   if (m.warhead?.fuse && !FUSES.includes(m.warhead.fuse)) out.push(`fuse “${m.warhead.fuse}”`);
   if (m.seeker && !SEEKERS.includes(m.seeker.type)) out.push(`seeker “${m.seeker.type}”`);
+  if (m.tip && !TIP_EFFECTS.includes(m.tip.effect)) out.push(`tip “${m.tip.effect}” (${TIP_EFFECTS.join(', ')})`);
   if (m.motor && !(n(m.motor.thrust) > 0 && n(m.motor.burn) > 0)) out.push('motor: thrust and burn');
   return out;
 }

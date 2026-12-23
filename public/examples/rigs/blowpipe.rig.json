@@ -1,0 +1,199 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The ninja's blowpipe (FEAT-239): the blowpipe object (kit/weapons/blowpipe) with the agent's blowTake and blowShot clips (operator/rig.js), its dart as its munition (kit/weapons/blowdart; flown by sim/darts.js, its tip's effect on the body hit). The numbers here (ai/blowpipe.js reads them live: the Rig's edit plays). Events: press K to blow a dart, the signal 'blowDart'.",
+  "rigs": {
+    "blowpipe": {
+      "id": "blowpipe",
+      "label": "Blowpipe (darts)",
+      "object": "kit/weapons/blowpipe",
+      "driver": "ai/gearRigs.js",
+      "gear": "launcher",
+      "tuning": {
+        "group": {
+          "value": "Ninja",
+          "note": "The Agent tab's group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 2,
+          "max": 2,
+          "step": 1,
+          "note": "Two: the right hand by the mouthpiece, the left hand out along the tube"
+        },
+        "blow.take": {
+          "value": 0.6,
+          "unit": "s",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.05,
+          "note": "Taking the pipe off his back (the right hand over the right shoulder) into both hands; not when it is in his hands already"
+        },
+        "blow.raise": {
+          "value": 0.35,
+          "unit": "s",
+          "min": 0.1,
+          "max": 1.5,
+          "step": 0.05,
+          "note": "The pipe up to the lips: the mouthpiece to the mouth, the tube level along the aim"
+        },
+        "blow.aim": {
+          "value": 0.4,
+          "unit": "s",
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "note": "Aimed down the tube, the head along it"
+        },
+        "blow.breath": {
+          "value": 0.45,
+          "unit": "s",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.05,
+          "note": "The breath in through the nose: the chest filling"
+        },
+        "blow.blow": {
+          "value": 0.08,
+          "unit": "s",
+          "min": 0.03,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "The puff: the cheeks and the chest empty into the tube; the dart leaves the muzzle halfway through"
+        },
+        "blow.recover": {
+          "value": 0.4,
+          "unit": "s",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.05,
+          "note": "The pipe lowered from the lips, held low in both hands"
+        },
+        "blow.stowAfter": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "step": 0.5,
+          "note": "In his hands this long after a shot, then back on his back (another shot sooner: no taking it again)"
+        },
+        "blow.length": {
+          "value": 1.35,
+          "unit": "m",
+          "min": 0.6,
+          "max": 2,
+          "step": 0.05,
+          "note": "The tube, mouthpiece to muzzle (the object is 1.35 m)"
+        },
+        "blow.mouth": {
+          "value": 0.11,
+          "unit": "m",
+          "min": 0.05,
+          "max": 0.2,
+          "step": 0.005,
+          "note": "The mouthpiece ahead of his face line (figure space: the lips)"
+        },
+        "blow.gripR": {
+          "value": 0.1,
+          "unit": "m",
+          "min": 0.04,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "The right hand from the mouthpiece along the tube"
+        },
+        "blow.gripL": {
+          "value": 0.38,
+          "unit": "m",
+          "min": 0.15,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "The left hand from the mouthpiece along the tube"
+        },
+        "blow.range": {
+          "value": 18,
+          "unit": "m",
+          "min": 4,
+          "max": 40,
+          "step": 1,
+          "note": "The range he uses it at (the AI: against an unaware man from 6 m to this; beyond it the dart drops and slows)"
+        },
+        "blow.puffDb": {
+          "value": 32,
+          "unit": "dB",
+          "min": 20,
+          "max": 60,
+          "step": 1,
+          "note": "The puff at 1 m (ai/perception.js: heard a few metres off; a gunshot is ~150)"
+        }
+      },
+      "munitions": {
+        "dart": {
+          "label": "Blowpipe dart (a needle with a fluff tail)",
+          "kind": "arrow",
+          "calibre": 0.011,
+          "mass": 0.0015,
+          "v0": 50,
+          "length": 0.12,
+          "range": 18,
+          "drag": {
+            "cd": 0.9,
+            "area": 0.000095
+          },
+          "tip": {
+            "effect": "sedative",
+            "dose": 1,
+            "onset": 4,
+            "duration": 60
+          },
+          "note": "Off the breath: 1.5 g at 50 m/s (~2 J: a sting, no wound to speak of); its fluff's drag halves its speed by ~20 m. Its tip (sim/darts.js tipState): 'sedative' (asleep once the dose has taken: dose 1 for an 80 kg man, after onset s, for duration s), 'poison' (dose × 100 health over duration after onset), 'paralytic' (slowed), or 'none'."
+        }
+      },
+      "animations": [
+        {
+          "id": "anim-blowpipe-take",
+          "name": "Agent takes the blowpipe off his back",
+          "target": "agent",
+          "clip": "blowTake",
+          "length": 0.6,
+          "loop": false
+        },
+        {
+          "id": "anim-blowpipe-shot",
+          "name": "Agent blows a dart",
+          "target": "agent",
+          "clip": "blowShot",
+          "length": 1.68,
+          "loop": false
+        }
+      ],
+      "events": [
+        {
+          "id": "event-blowpipe-blow",
+          "name": "Blow a dart (K)",
+          "trigger": "press",
+          "when": {
+            "key": "K",
+            "agent": "user"
+          },
+          "action": {
+            "animation": "anim-blowpipe-shot",
+            "object": "kit/weapons/blowpipe"
+          }
+        },
+        {
+          "id": "event-blowpipe-signal",
+          "name": "Signal: blow a dart",
+          "trigger": "signal",
+          "when": {
+            "signal": "blowDart"
+          },
+          "action": {
+            "animation": "anim-blowpipe-shot",
+            "object": "kit/weapons/blowpipe"
+          }
+        }
+      ]
+    }
+  }
+}

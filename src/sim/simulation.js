@@ -6,7 +6,8 @@ import { rainField } from './weatherZones.js';
 import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
 import { stepCatapults } from './catapult.js';
-import { stepActs, stepActors } from './acts.js';
+import { stepActs, stepActors, puffDart } from './acts.js';
+import { stepDarts, stepAllTips } from './darts.js';
 import { stepCenotes } from './cenote.js';
 import { gravityAt } from './gravity.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
@@ -569,6 +570,9 @@ export class Simulation {
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
     lap('projectiles, wounds, magic, climbers');
     stepProjectiles(this, dt);
+    // a blowpipe's darts and what their tips do to the men they prick (sim/darts.js, FEAT-239)
+    if (w.darts?.length) stepDarts(this, dt);
+    stepAllTips(this, dt);
     // spent cases and dropped magazines falling, bouncing, settling (sim/brass.js: nothing while all lie still);
     // a visible round for the bullet cam (sim/camRound.js: its hitscan fired when it arrives)
     if (w.brass?.awake) stepBrass(w, dt);
@@ -2554,6 +2558,8 @@ export class Simulation {
         w.events.push({ type: 'swing', pos: from, blade: kind === 'bolt' || kind === 'arrow' ? 'spear' : kind === 'handAxe' ? 'machete' : kind === 'dagger' || kind === 'shuriken' ? 'knife' : 'spear', move: 'throw', speed: 12, time: w.time, voice: voiceOf(e) });
         return true;
       },
+      // a ninja's dart blown at h (ai/soldier.js, FEAT-239: the puff of his blowpipe, sim/acts.js puffDart): at his chest
+      blowDart: (e, h) => (h?.p ? !!puffDart(this, e, [h.p[0], h.p[1] + 1.25, h.p[2]], h) : false),
       // a stone thrown to land at `at` (a diversion: ai/military): heard where it lands
       stone: (e, at) => {
         const from = [e.p[0], e.p[1] + 1.6, e.p[2]];

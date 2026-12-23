@@ -1,0 +1,101 @@
+{
+ "id": "kit/weapons/blowpipe",
+ "name": "Blowpipe (fukiya)",
+ "tags": [
+  "gear",
+  "weapon",
+  "ninja",
+  "bamboo",
+  "ranged"
+ ],
+ "notes": "A blowpipe as an object: a bamboo tube 1.35 m long, its nodes bound, a dark mouthpiece at its end; a ninja’s silent ranged weapon (the rig: public/examples/rigs/blowpipe.rig.json; ai/blowpipe.js). Its frame: the mouthpiece at the origin, the tube up +y to the muzzle at 1.35 m (operator/blowpipeRig.js holds it there).",
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15828
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Tube",
+   "color": "#b9a26a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#b9a26a",
+    "draw": {
+     "color": "#b9a26a",
+     "rough": 0.55
+    }
+   },
+   "phys": {
+    "role": "wooden part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "wood",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Mouthpiece",
+   "color": "#4a3a2a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#4a3a2a",
+    "draw": {
+     "color": "#4a3a2a",
+     "rough": 0.7
+    }
+   },
+   "phys": {
+    "role": "wooden part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "wood",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.25,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "blowpipe",
+  "crease": 35
+ },
+ "rev": 1,
+ "savedAt": "2026-12-23T16:40:00.000Z"
+}

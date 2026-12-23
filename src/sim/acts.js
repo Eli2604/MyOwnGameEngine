@@ -7,6 +7,8 @@ import { portraitStep } from '../models/portrait.js';
 import { jumpIn, caveDive } from './cenote.js';
 import { bowTimes, nockWorld } from '../ai/archery.js';
 import { gearMunition } from '../ai/gearRigs.js';
+import { pipeTimes, muzzleFrom, dartMunition } from '../ai/blowpipe.js';
+import { blowDart } from './darts.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -132,7 +134,7 @@ function actorTarget(e) {
 }
 
 /** The acts done again and again (every `every` s): the others once. */
-const AGAIN = ['spear', 'bow', 'jumpIn', 'caveDive'];
+const AGAIN = ['spear', 'bow', 'blowpipe', 'jumpIn', 'caveDive'];
 /** The actors of a scene: each starts his act when it is time (a spear, a bow, a jump, a dive: again and again). */
 export function stepActors(sim, dt) {
   const w = sim.world;
@@ -172,6 +174,7 @@ export function stepActors(sim, dt) {
       const dummy = { p: [T[0], T[1] - 1.2, T[2]], health: 100 };
       spearThrust(sim, e, dummy);
     } else if (R.act === 'bow') shootBow(sim, e, T);
+    else if (R.act === 'blowpipe') blowpipeShot(sim, e, T);
     else if (R.act === 'jumpIn' || R.act === 'caveDive') {
       // (the cenote nearest where he stood: sim/cenote.js)
       const C = (w.cenotes ?? []).reduce((b, c) => (!b || Math.hypot(c.c[0] - R.home[0], c.c[2] - R.home[2]) < Math.hypot(b.c[0] - R.home[0], b.c[2] - R.home[2]) ? c : b), null);
@@ -366,6 +369,42 @@ export function shootBow(sim, e, p) {
     end: (s, m) => (m.bowHeldUntil = now(s) + T.stowAfter),
   });
   return startAct(sim, e, 'bow', steps);
+}
+
+/**
+ * A dart blown at p (FEAT-239; the times from the blowpipe's rig file, ai/blowpipe.js): the pipe taken off his back
+ * first when it is not in his hands (blowTake), then raised to his lips on the aim, a breath in and the puff (blowShot):
+ * the dart leaves the muzzle (his lips and the tube's length along the aim) at the dart's v0 (its munition), on the arc
+ * that reaches p; nearly silent (sim/darts.js: the puff ~32 dB). The pipe stays in his hands PIPE.stowAfter s after
+ * (m.pipeHeldUntil: the figure's operator/blowpipeRig.js keeps the same time). o.target: the man aimed at (his
+ * h.darted set as the dart is blown, so the AI does not blow a second one at him).
+ */
+export function blowpipeShot(sim, e, p, o = {}) {
+  const T = pipeTimes();
+  const face = (x, m) => (m.yaw = Math.atan2(p[0] - m.p[0], p[2] - m.p[2]));
+  const steps = [];
+  if (!((e.pipeHeldUntil ?? -Infinity) > now(sim))) steps.push({ anim: 'blowTake', dur: T.take, begin: face });
+  steps.push({
+    anim: 'blowShot', dur: T.shot, at: T.release,
+    begin: face,
+    fire: (s, m) => puffDart(s, m, p, o.target),
+    end: (s, m) => (m.pipeHeldUntil = now(s) + T.stowAfter),
+  });
+  return startAct(sim, e, 'blowpipe', steps);
+}
+/** The puff itself (the act's, the AI's: ai/soldier.js): the dart off man m's muzzle along the aim at p, at its v0. → the dart. */
+export function puffDart(sim, m, p, target = null) {
+  const M = dartMunition();
+  const lips = muzzleFrom(m, [0, 0, 0]);
+  const v = aimArc(lips, p, M.v0 ?? 50);
+  const sp = Math.hypot(v[0], v[1], v[2]) || 1;
+  const dir = [v[0] / sp, v[1] / sp, v[2] / sp];
+  const from = muzzleFrom(m, dir);
+  const d = blowDart(sim, from, v, { by: m, munition: M });
+  m.pipeShot = { from, v, dir, time: now(sim), dart: d };
+  if (m.dartsLeft != null) m.dartsLeft = Math.max(0, m.dartsLeft - 1);
+  if (target) target.darted = now(sim);
+  return d;
 }
 
 /** The velocity at speed v from a to land at b (the lower arc; straight at it if out of reach). */
