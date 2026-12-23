@@ -23,6 +23,7 @@ import { normalizeRig, rigBoneList, rigChains, rigWeights, RIG_CLIPS, skeletonRi
 import { normalizeMotion } from '../objects/motionMap.js';
 import { rigsOfObject } from '../rig/rigFiles.js';
 import { skinOf } from '../rig/skinWeights.js';
+import { bonePlaces } from '../rig/rigSkeleton.js';
 import { mappedSkin } from '../objects/mappedSkin.js';
 import { mappedSkeleton, boneSway, swayParams, stepSway, mappedWind, motionPartOfRigPart } from '../objects/motionMap.js';
 import { buildFittedPerson, posePerson } from './fittedPerson.js';
@@ -397,8 +398,10 @@ export function buildMappedFigure(E, o = {}) {
   for (const rp of rigParts) if (!mparts.some((p) => p.name === String(rp.name).replace(/^object \/ /, ''))) mparts.push(motionPartOfRigPart(rp));
   const M = { ...motion, parts: mparts };
   const bones3 = skel.bones;
+  // (each bone where it is in the object: its pivot is in its parent's frame, rig/rigSkeleton.js)
+  const at = bonePlaces(skel);
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  for (const b of bones3) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], b.pivot[k])), (hi[k] = Math.max(hi[k], b.pivot[k]));
+  for (const b of bones3) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], at[b.name][k])), (hi[k] = Math.max(hi[k], at[b.name][k]));
   const sh = E.shape?.size ?? [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
   const big = Math.max(1e-3, ...sh);
   const k = o.fit ? o.fit / big : o.size ?? 1;
@@ -406,18 +409,17 @@ export function buildMappedFigure(E, o = {}) {
   root.name = 'mapped:' + E.id;
   root.scale.setScalar(k);
   const by = {};
-  const at = Object.fromEntries(bones3.map((b) => [b.name, b.pivot]));
   const bones = bones3.map((b) => {
     const ob = new THREE.Bone();
     ob.name = b.name;
-    const pp = b.parent ? at[b.parent] : [0, 0, 0];
-    ob.position.set(b.pivot[0] - pp[0], b.pivot[1] - pp[1], b.pivot[2] - pp[2]);
+    const pp = b.parent && by[b.parent] ? at[b.parent] : [0, 0, 0], h = at[b.name];
+    ob.position.set(h[0] - pp[0], h[1] - pp[1], h[2] - pp[2]);
     ob.userData.rest = ob.position.clone();
     ob.userData.axis = b.axis ?? 'z';
     (b.parent && by[b.parent] ? by[b.parent] : root).add(ob);
     return (by[b.name] = ob);
   });
-  const skeleton = new THREE.Skeleton(bones, bones3.map((b) => new THREE.Matrix4().makeTranslation(-b.pivot[0], -b.pivot[1], -b.pivot[2])));
+  const skeleton = new THREE.Skeleton(bones, bones3.map((b) => new THREE.Matrix4().makeTranslation(-at[b.name][0], -at[b.name][1], -at[b.name][2])));
   const chains = (skel.ik ?? []).filter((c) => by[c.end] && c.chain.every((n) => by[n])).map((c) => {
     const t = new THREE.Object3D();
     t.name = '_tip';

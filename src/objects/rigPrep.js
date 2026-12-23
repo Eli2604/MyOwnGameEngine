@@ -16,15 +16,16 @@
  *      axes, limits and parts; IK chains up the bending ones) and the parts' rig (the cloth pinned to a bone, a
  *      line's two ends tied to bones, a garment skinned, gear held); standingRigging(prep) a ship's shrouds and
  *      stays as lines;
- *   4. rigFileOfObject(prep): a rig file (rig/rigFiles.js, PLAN3 GR's format: `fireSim.rigEvents` v1, the
- *      skeleton and its joints as the drivers read them), edited further in the Rig's Skeleton & IK;
+ *   4. rigFileOfObject(prep): a rig file (rig/rigFiles.js, PLAN3 GR's format: `fireSim.rigEvents` v2, the
+ *      skeleton and its joints as the drivers read them, each pivot in its parent's frame), edited further in the
+ *      Rig's Skeleton & IK;
  *   5. groupOfRig(prep, file): a group of it (ai/groups.js, its members objects of the library with that rig).
  *
  * Pure: no three.js, no DOM. The Objects editor's Pieces (objects/panel.js) and the node tests drive it.
  */
 import { useOfPart, normalizePhys, PART_USES } from './partPhysics.js';
 import { pieceFaces, normalizePieces } from './pieces.js';
-import { normalizeSkeleton, setIK, jointsFromSkeleton } from '../rig/rigSkeleton.js';
+import { normalizeSkeleton, setIK, jointsFromSkeleton, parentFrameOf, bonePlaces } from '../rig/rigSkeleton.js';
 import { RIG_FILE_KIND, RIG_FILE_VERSION, readRigFile } from '../rig/rigFiles.js';
 import { normalizeGroup } from '../ai/groups.js';
 
@@ -383,7 +384,9 @@ export function prepareRig(entry, mesh, pieces, { lines = [] } = {}) {
   bones[0].parts = items.filter((q) => q.use === 'rigid' && parts.find((p) => p.piece === q.piece.id)?.bone === 'body').map((q) => q.piece.name);
   // (each bone driven by the item's pose: state.pose[bone], what the walk's rig objects and the Rig's transport set)
   for (const B of bones) if (B.name !== 'body') B.drive = `pose.${B.name}`;
-  let skeleton = normalizeSkeleton({ bones, ik: [] });
+  // (its bones were placed in the object's frame; the skeleton keeps each pivot in its parent's, as every skeleton does: rig/rigSkeleton.js)
+  const PF = parentFrameOf({ bones });
+  let skeleton = normalizeSkeleton({ bones: PF.bones.map((b) => ({ ...b, pivot: R3(b.pivot) })), ik: [] });
   for (const c of ik) skeleton = setIK(skeleton, c);
   const prep = { object: entry?.id ?? null, label: entry?.name ?? 'Object', size: R3(whole.size), bounds: { min: R3(whole.min), max: R3(whole.max) }, skeleton, parts };
   for (const L of lines) addLine(prep, L);
@@ -392,16 +395,17 @@ export function prepareRig(entry, mesh, pieces, { lines = [] } = {}) {
 
 /** A line added to a prepared rig: { name, from, to, sag } (an end a bone's name or a point [x, y, z]). → the part. */
 export function addLine(prep, { name = 'Line', from, to, sag = 0.02 } = {}) {
+  // (the bones where they are in the object: a line's ends are points of it)
+  const W = bonePlaces(prep.skeleton);
   const end = (e) => {
     if (typeof e === 'string') {
-      const B = prep.skeleton.bones.find((b) => b.name === e);
-      if (!B) throw new Error(`No bone “${e}” to tie a line to`);
-      return { at: B.pivot.slice(), bone: e };
+      if (!W[e]) throw new Error(`No bone “${e}” to tie a line to`);
+      return { at: R3(W[e]), bone: e };
     }
     if (!Array.isArray(e) || e.length < 3) throw new Error('A line’s end: a bone’s name or a point [x, y, z]');
     let b = 'body', bd = Infinity;
     for (const B of prep.skeleton.bones) {
-      const d = dist(B.pivot, e);
+      const d = dist(W[B.name], e);
       if (d < bd) (bd = d), (b = B.name);
     }
     return { at: R3(e), bone: b };
@@ -421,6 +425,7 @@ export function standingRigging(prep) {
   const { min, max } = prep.bounds;
   const along = max[0] - min[0] >= max[2] - min[2] ? 0 : 2, side = 2 - along;
   const bone = (n) => prep.skeleton.bones.find((b) => b.name === n);
+  const W = bonePlaces(prep.skeleton);
   const bends = prep.parts.filter((p) => p.use === 'bend' && /mast|sprit/i.test(p.name));
   // (a mast in sections — the lower mast, its topmast, its topgallant —: one stack, from the deck up)
   const firstOf = new Map(bends.map((p) => [p.bones[0], p]));
@@ -432,7 +437,7 @@ export function standingRigging(prep) {
       const up = prep.skeleton.bones.find((b) => b.parent === chain.at(-1) && firstOf.has(b.name));
       if (up) (chain.push(...firstOf.get(up.name).bones), (more = true));
     }
-    return { name: p.name, foot: bone(chain[0]).pivot, top: bone(chain.at(-1)).pivot, bones: chain };
+    return { name: p.name, foot: W[chain[0]].slice(), top: W[chain.at(-1)].slice(), bones: chain };
   });
   // (the bowsprit lies along the hull; the masts stand)
   const tall = masts.filter((m) => m.top[1] - m.foot[1] > (max[1] - min[1]) * 0.25);

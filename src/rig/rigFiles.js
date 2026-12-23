@@ -1,4 +1,5 @@
 import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
+import { parentFrameOf } from './rigSkeleton.js';
 /**
  * The rigs as files (PLAN3 GR, `rigFiles`): each item's rig — what it does (its acts), its moving parts
  * and their pivots, its clips, its tunables, its animations and the events that trigger them — is a rig
@@ -7,7 +8,7 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  * rig/rigParts.js the parts' pivots and clips, rig/doors.js the doors' rules …): it reads its tables here.
  *
  * The file (one format for all, the rig events' own: rig/rigEvents.js):
- *   { kind: 'fireSim.rigEvents', version: 1, note,
+ *   { kind: 'fireSim.rigEvents', version: 2, note,
  *     defaults: { … }            (what the file's rigs share, optional)
  *     rigs: { <id>: { id, label, object (the 📦 library object it rigs), driver (the code that plays it),
  *                    animations: [rig animation], events: [rig event]   (rig/rigEvents.js),
@@ -16,7 +17,9 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  *                               parent, joint: { type, at, axis, cone, twist | lower, upper }, drag } }, limbs, chains,
  *                               wings }   (FEAT-203: physics/ragdoll.js, what goes limp),
  *                    skeleton, clips, weights: its own skeleton (FEAT-175: rig/rigSkeleton.js), its clips keyed on its bones,
- *                    its skin's painted weights (rig/skinWeights.js encodeWeights), the bat's,
+ *                    its skin's painted weights (rig/skinWeights.js encodeWeights), the bat's (its bones' pivots each
+ *                    in its parent's frame: version 2; a version 1 file's skeleton is in the object's frame and is
+ *                    converted when read: upgradeRigFile),
  *                    bones, digits, chains, poses, muscles: its detail by the level of detail, each item's lod (FEAT-202:
  *                    rig/rigDetail.js), grip: { radius } on a held object's rig,
  *                    … the driver's own tables: acts, params, parts, joints, boarding, clips, … } } }
@@ -36,7 +39,7 @@ import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
  * Pure: no three.js, no DOM (the storage is passed or the page's).
  */
 export const RIG_FILE_KIND = 'fireSim.rigEvents';
-export const RIG_FILE_VERSION = 1;
+export const RIG_FILE_VERSION = 2;
 export const RIG_FILE_EXT = '.rig.json';
 /** The folder they are served from (public/examples/rigs/). */
 export const RIG_FILES_DIR = 'examples/rigs/';
@@ -95,7 +98,7 @@ export async function loadRigFiles() {
   const read = await Promise.all(
     I.files.map(async (name) => {
       try {
-        return [name, await readRigJson(`${name}${RIG_FILE_EXT}`)];
+        return [name, upgradeRigFile(await readRigJson(`${name}${RIG_FILE_EXT}`))];
       } catch (e) {
         console.warn(`[rig] ${name}${RIG_FILE_EXT} not read:`, e?.message ?? e);
         return null;
@@ -113,6 +116,25 @@ export async function loadRigFiles() {
 
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
+/**
+ * A rig file brought to this version, in place (WP-C): its skeletons' pivots each in its parent's frame. A version 1
+ * file's skeleton is in the object's frame (unless it says `frame: 'parent'`); any skeleton that says
+ * `frame: 'object'` is too. Each is converted (rig/rigSkeleton.js parentFrameOf: the bones' places in the object
+ * kept) and its `frame` field dropped. → the file.
+ */
+export function upgradeRigFile(d) {
+  if (!d || typeof d !== 'object' || !d.rigs || typeof d.rigs !== 'object') return d;
+  const old = Number.isInteger(d.version) && d.version < 2;
+  for (const r of Object.values(d.rigs)) {
+    const S = r?.skeleton;
+    if (!S || typeof S !== 'object' || !Array.isArray(S.bones)) continue;
+    if (S.frame === 'object' || (old && S.frame !== 'parent')) r.skeleton = parentFrameOf(S);
+    else delete S.frame;
+  }
+  if (old) d.version = RIG_FILE_VERSION;
+  return d;
+}
+
 /** A rig file read (text or its JSON) and checked: → the file. Throws with the reason when it is not one. */
 export function readRigFile(text) {
   let d;
@@ -127,7 +149,7 @@ export function readRigFile(text) {
   if (d.version > RIG_FILE_VERSION) throw new Error(`A newer rig file (version ${d.version}; this editor reads up to ${RIG_FILE_VERSION})`);
   if (!d.rigs || typeof d.rigs !== 'object' || Array.isArray(d.rigs) || !Object.keys(d.rigs).length) throw new Error('A rig file has its rigs (rigs: { id: rig })');
   for (const [id, r] of Object.entries(d.rigs)) if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error(`Rig “${id}” is not an object`);
-  return clone(d);
+  return upgradeRigFile(clone(d));
 }
 
 /** JSON indented by two, a short list (of numbers, words, or such lists: a pivot, a clip's keys) on one line. */

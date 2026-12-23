@@ -15,12 +15,14 @@
  * Pure: no three.js (the tests skin the palm's .glb in node).
  */
 import { separatePlant } from './rigPrep.js';
+import { objectFrameView } from '../rig/rigSkeleton.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/** Each bone as a segment: its pivot to its children's mean (an IK chain's end to its target), a leaf a point. */
+/** Each bone as a segment in the object's frame (its pivots, in their parents' frames, added up): its pivot to its children's mean (an IK chain's end to its target), a leaf a point. */
 export function boneSegments(skeleton) {
+  skeleton = objectFrameView(skeleton);
   const bones = skeleton?.bones ?? [];
   const kids = new Map(bones.map((b) => [b.name, []]));
   for (const b of bones) if (b.parent && kids.has(b.parent)) kids.get(b.parent).push(b);

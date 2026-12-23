@@ -29,6 +29,7 @@ import { normalizeEntry } from '../models/modelLibrary.js';
 import { piecesOf, proposePieces, proposePiecesFromSeen, normalizePieces, normalizePieceRig, findPiece, pieceFaces, paintPiece } from '../objects/pieces.js';
 import { normalizePhys, normalizeHitZone, physicsTags, bodyOfName, PART_USE_KEYS, useOfPart } from '../objects/partPhysics.js';
 import { prepareRig, describePrep } from '../objects/rigPrep.js';
+import { bonePlaces } from '../rig/rigSkeleton.js';
 import { editStack, applyModifier, describeModifier, normalizeStack } from '../objects/modifiers.js';
 
 /** The edits of an object's mesh: their own undo (assistantApi.js). */
@@ -589,10 +590,11 @@ export const objectMethods = {
     const { D } = got;
     const pieces = piecesOf(D.entry, D.mesh);
     const prep = prepareRig(D.entry, D.mesh, pieces);
+    const at = bonePlaces(prep.skeleton);
     return {
       object: D.entry.name,
       summary: describePrep(prep),
-      bones: prep.skeleton.bones.map((b) => ({ name: b.name, label: b.label ?? null, parent: b.parent ?? null, pivot: b.pivot, axis: b.axis ?? null, parts: b.parts ?? [] })),
+      bones: prep.skeleton.bones.map((b) => ({ name: b.name, label: b.label ?? null, parent: b.parent ?? null, pivot: b.pivot, at: at[b.name], axis: b.axis ?? null, parts: b.parts ?? [] })),
       ik: prep.skeleton.ik ?? [],
       parts: prep.parts,
       uses: pieces.map((p, k) => ({ index: k, name: p.name, use: useOfPart(p), ...(p.rig ? { set: p.rig } : {}), tags: p.tags ?? [] })),
