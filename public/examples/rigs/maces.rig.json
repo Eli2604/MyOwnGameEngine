@@ -1,0 +1,53 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "Maces and hammers (ai/gearRigs.js: ai/agentKit.js HAND_WEAPONS): each its 📦 kit object and how he holds it.",
+  "rigs": {
+    "mace": {
+      "id": "mace",
+      "label": "Flanged mace",
+      "object": "kit/weapons/mace",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Maces and hammers",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      }
+    },
+    "warHammer": {
+      "id": "warHammer",
+      "label": "War hammer (beak and hammer)",
+      "object": "kit/weapons/war-hammer",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Maces and hammers",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    }
+  }
+}

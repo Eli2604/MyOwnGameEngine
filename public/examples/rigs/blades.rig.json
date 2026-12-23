@@ -1,0 +1,302 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "Knives, swords and the throwing star as the Agent tab lists them (ai/gearRigs.js reads them: ai/agentKit.js HAND_WEAPONS). Each rig its 📦 kit object; its tuning how he holds it (group, hands, dual, throw); what it throws as its munitions (a dagger, a shuriken; the legionary’s pilum with his gladius).",
+  "rigs": {
+    "dagger": {
+      "id": "dagger",
+      "label": "Dagger (a fighting knife)",
+      "object": "kit/weapons/dagger",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Knives",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        },
+        "throw": {
+          "value": true,
+          "note": "The skill tree’s throwBlade lets him throw it"
+        }
+      },
+      "munitions": {
+        "dagger": {
+          "label": "A dagger thrown",
+          "kind": "thrown",
+          "calibre": 0.02,
+          "mass": 0.4,
+          "v0": 14,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    },
+    "shuriken": {
+      "id": "shuriken",
+      "label": "Shuriken (a throwing star)",
+      "object": "kit/weapons/shuriken",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Thrown",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        },
+        "throw": {
+          "value": true,
+          "note": "The skill tree’s throwBlade lets him throw it"
+        }
+      },
+      "munitions": {
+        "shuriken": {
+          "label": "A throwing star",
+          "kind": "thrown",
+          "calibre": 0.1,
+          "mass": 0.15,
+          "v0": 22,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    },
+    "machete": {
+      "id": "machete",
+      "label": "Machete",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Knives",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      }
+    },
+    "shortsword": {
+      "id": "shortsword",
+      "label": "Short sword (an arming sword)",
+      "object": "kit/weapons/short-sword",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      }
+    },
+    "gladius": {
+      "id": "gladius",
+      "label": "Gladius (and pilum)",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      },
+      "munitions": {
+        "pilum": {
+          "label": "Pilum (the legionary’s heavy javelin)",
+          "kind": "thrown",
+          "calibre": 0.008,
+          "mass": 2,
+          "v0": 18,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    },
+    "longsword": {
+      "id": "longsword",
+      "label": "Longsword (hand-and-a-half)",
+      "object": "kit/weapons/longsword",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "twoHander": {
+      "id": "twoHander",
+      "label": "Two-handed sword (zweihänder)",
+      "object": "kit/weapons/two-handed-sword",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "sabre": {
+      "id": "sabre",
+      "label": "Sabre (curved, one-handed)",
+      "object": "kit/weapons/sabre",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      }
+    },
+    "rapier": {
+      "id": "rapier",
+      "label": "Rapier (a thrusting sword)",
+      "object": "kit/weapons/rapier",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "katana": {
+      "id": "katana",
+      "label": "Katana",
+      "object": "kit/weapons/katana",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "wakizashi": {
+      "id": "wakizashi",
+      "label": "Wakizashi (the short companion)",
+      "object": "kit/weapons/wakizashi",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Swords",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        }
+      }
+    }
+  }
+}

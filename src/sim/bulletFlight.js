@@ -1,4 +1,5 @@
 import { stepProjectile } from './projectiles.js';
+import { GEAR_MUNITIONS, HAND_WEAPONS_RIGS } from '../ai/gearRigs.js';
 
 /**
  * A bullet's flight: drag, gravity and the wind (exterior ballistics; pure, test/bulletFlight.test.js).
@@ -20,15 +21,18 @@ import { stepProjectile } from './projectiles.js';
  *  - The world's wind: sim/weather.js windSpeed (m/s), windDir (degrees, towards: 0 +x, 90 +z).
  */
 
-/** Per weapon: muzzle velocity (m/s, sim/wounds.js BALLISTICS), mass (kg), G1 BC (lb/in²), zero (m). */
+/**
+ * Per weapon: muzzle velocity (m/s), mass (kg), G1 BC (lb/in²), zero (m): the firearms' rounds in their rig files
+ * (WP-W: firearms.rig.json, its munitions' v0, mass and drag.bc, its weapons' zero; ai/gearRigs.js). The loadout's
+ * secondary (a 9 mm compact carbine: ai/loadout.js, no hand weapon of the Agent tab) still its own line here.
+ */
 export const ROUNDS = {
-  rifle: { v: 910, kg: 0.004, bc: 0.27, zero: 100 },
-  carbine: { v: 880, kg: 0.004, bc: 0.25, zero: 100 },
+  ...Object.fromEntries(
+    Object.entries(GEAR_MUNITIONS)
+      .filter(([, M]) => M.kind === 'round' && M.drag?.bc)
+      .map(([k, M]) => [k, { v: M.v0, kg: M.mass, bc: M.drag.bc, zero: HAND_WEAPONS_RIGS[M.weapon]?.zero ?? 100 }]),
+  ),
   secondary: { v: 400, kg: 0.008, bc: 0.14, zero: 50 },
-  mg: { v: 850, kg: 0.0095, bc: 0.4, zero: 300 },
-  marksman: { v: 830, kg: 0.0113, bc: 0.45, zero: 100 },
-  pistol: { v: 330, kg: 0.008, bc: 0.15, zero: 25 },
-  shotgun: { v: 400, kg: 0.032, bc: 0.05, zero: 25 },
 };
 export const RHO = 1.2, C_SOUND = 343, GRAV = 9.81;
 

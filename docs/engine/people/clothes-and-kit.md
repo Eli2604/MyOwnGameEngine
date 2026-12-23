@@ -229,6 +229,15 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
   `MISSILES.bolt`); his tree's **throwing a blade** (kendo `throwBlade`) throws a dagger, a hand axe or a spear once from
   4–14 m (`MISSILES.dagger`, `handAxe`, `spear`), then he fights with the weapon in his other hand or his fists; **two
   weapons at once** (`dualWield`) adds to his parries with a second blade.
+- **Their numbers are their rig files'** (WP-W, the user's choice): each hand weapon and each shield is a rig on its 📦
+  kit object (public/examples/rigs/blades, axes, polearms, maces, bows, firearms, shields .rig.json; driver
+  ai/gearRigs.js, `gear: weapon | launcher | shield | shieldMaterials`). A weapon's tuning is how he holds it (group,
+  hands, dual, throw; a firearm's zero), its munitions what it fires or throws (the rifle's round, the bow's arrow, the
+  crossbow's bolt, the sling's stone, the gladius's pilum, a dagger, a shuriken, a hand axe, a spear thrown: v0, mass,
+  calibre, a firearm's energy and G1 bc); a shield's tuning its shape, size, kg, cover, block, boss and material; the
+  materials' rig their face, plies, kg factor and colour. `HAND_WEAPONS`, `SHIELD_KINDS`, `SHIELD_MATS`, sim/wounds.js
+  `BALLISTICS`, ai/formations.js `MISSILES` and `SHIELDS`, sim/bulletFlight.js `ROUNDS` and the shield strike's
+  missiles read them (no code table); the Rig's Tuning edits them live (the Object list's Weapons group).
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his
   climbing and his two-handed grip (a two-handed weapon strikes × 0.6); both legs: he crawls. Applied on `m.paceK` and
   `m.mob`, so every AI that moves him by them follows.
@@ -283,12 +292,12 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 **API:** ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
 `ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`, `MARK_SPOTS`,
 `SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`, `headPen`, `limbEffects`,
-`applyGear`, `shieldStrike`, `scarAt`; ai/kitPresets.js `KIT_PRESETS`, `loadKitPresets`, `readKitPreset`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
+`applyGear`, `shieldStrike`, `scarAt`; ai/gearRigs.js `HAND_WEAPONS_RIGS`, `SHIELD_RIGS`, `SHIELD_MAT_RIGS`, `GEAR_MUNITIONS`, `gearMunition`, `munitionE`; ai/kitPresets.js `KIT_PRESETS`, `loadKitPresets`, `readKitPreset`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
 `kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`, `weaponModel`, `shieldModel`, `shieldTexture`,
 `toolModel`, `wandModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
 **Files:** `src/ai/agentKit.js` (choices, tables, effects), `src/ai/loadout.js` (`gear` in the kit, `applyKit`),
 `src/operator/kitGear.js` (drawing, pose, ladder), `src/rig/agentKitPanel.js` (the Kit panel), `src/sim/wounds.js`
-(armour, `headPen`). **Tests:** test/agentKit.test.js.
+(armour, `headPen`), `src/ai/gearRigs.js` and the rig files above (the numbers). **Tests:** test/agentKit.test.js, test/gearRigs.test.js.
 
 **Limits:**
 - The hand weapons fight with the sword's two clips (a cut, a thrust: an axe and a mace swing as a sword does; a halberd

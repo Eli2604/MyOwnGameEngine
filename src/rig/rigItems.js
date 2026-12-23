@@ -94,6 +94,8 @@ const FILE_GROUP = {
   boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
   doors: 'Doors & gates', door: 'Doors & gates',
   catapult: 'Weapons', 'naval-launcher': 'Weapons', 'gun-rest': 'Weapons', ninja: 'Weapons',
+  // (the hand weapons and shields, WP-W: ai/gearRigs.js)
+  blades: 'Weapons', axes: 'Weapons', polearms: 'Weapons', maces: 'Weapons', bows: 'Weapons', firearms: 'Weapons', shields: 'Weapons',
   cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props',
   volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', 'city-building': 'Places & routines',
   kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',

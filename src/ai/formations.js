@@ -1,5 +1,6 @@
 import { resolveImpact } from '../sim/ballistics.js';
 import { proficiency, skillSet } from './skills.js';
+import { SHIELD_RIGS, SHIELD_MAT_RIGS, GEAR_MUNITIONS } from './gearRigs.js';
 
 /**
  * Historic battle formations and their logic (PLAN3 EM): the Roman cohort's shield wall
@@ -70,27 +71,29 @@ export const ORDERS = {
 export const ORDER_KEYS = Object.keys(ORDERS);
 
 /**
- * Shields: a Roman scutum (curved, ~1.05 × 0.66 m: three plies of wood, faced with hide, an iron
- * boss), a Greek aspis (round, ~0.9 m, oak faced with bronze). layers: what a missile goes through
- * square on ([class, m]: sim/ballistics.js BALLISTIC); face: the surface it meets (its glance);
- * boss: the share of it that is metal.
+ * Shields: a Roman scutum (curved, ~1.05 × 0.66 m: three plies of wood, faced with hide, an iron boss), a Greek aspis
+ * (round, ~0.9 m, oak faced with bronze). The Agent tab's shields of the same names (WP-W: their rigs in
+ * public/examples/rigs/shields.rig.json, ai/gearRigs.js), read through: label, w, h, boss (the share of it that is
+ * metal), kg; layers (what a missile goes through square on: [class, m], sim/ballistics.js BALLISTIC) and face (the
+ * surface it meets: its glance) its material's.
  */
-export const SHIELDS = {
-  scutum: { label: 'Scutum', w: 0.66, h: 1.05, face: 'hide', layers: [['hide', 0.003], ['wood', 0.01]], boss: 0.1, kg: 8 },
-  aspis: { label: 'Aspis (hoplon)', w: 0.9, h: 0.9, face: 'metal', layers: [['metal', 0.0008], ['wood', 0.012]], boss: 0, kg: 7 },
-};
-/** Missiles: a war arrow, a pilum, a sling stone (m kg, v m/s at release). E = ½ m v². */
-export const MISSILES = {
-  arrow: { m: 0.065, v: 50 },
-  pilum: { m: 2.0, v: 18 },
-  stone: { m: 0.05, v: 30 },
-  // (the Agent tab's kit, PLAN3 EV: a crossbow's bolt; a dagger, a hand axe, a spear thrown: ai/soldier.js swordFight)
-  bolt: { m: 0.08, v: 60 },
-  dagger: { m: 0.4, v: 14 },
-  shuriken: { m: 0.15, v: 22 },
-  handAxe: { m: 0.9, v: 13 },
-  spear: { m: 1.8, v: 17 },
-};
+function drillShield(kind) {
+  const o = {};
+  for (const k of ['label', 'w', 'h', 'boss', 'kg']) Object.defineProperty(o, k, { get: () => SHIELD_RIGS[kind][k], enumerable: true });
+  for (const k of ['face', 'layers']) Object.defineProperty(o, k, { get: () => SHIELD_MAT_RIGS[SHIELD_RIGS[kind].mat ?? 'wood'][k], enumerable: true });
+  return o;
+}
+export const SHIELDS = { scutum: drillShield('scutum'), aspis: drillShield('aspis') };
+/**
+ * Missiles: a war arrow, a pilum, a sling stone, a crossbow's bolt; a dagger, a shuriken, a hand axe, a spear thrown
+ * (m kg, v m/s at release; E = ½ m v²): the munitions of the rigs that loose or throw them (WP-W: the bow's, the
+ * crossbow's, the sling's, the gladius's pilum, the dagger's …; ai/gearRigs.js).
+ */
+export const MISSILES = Object.fromEntries(
+  Object.entries(GEAR_MUNITIONS)
+    .filter(([, M]) => M.kind === 'arrow' || M.kind === 'thrown')
+    .map(([k, M]) => [k, { m: M.mass, v: M.v0 }]),
+);
 export const missileE = (k, v = MISSILES[k].v) => 0.5 * MISSILES[k].m * v * v;
 /** Below this (J) what comes out through a shield does no harm. */
 export const HARMLESS = 20;

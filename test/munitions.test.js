@@ -47,12 +47,13 @@ test('found by name: a rig’s, one of it, every rig file’s', () => {
   assert.equal(munition(RIG, 'heat').penetration.mm, 450);
   assert.throws(() => munition(RIG, 'canister'), /No munition “canister”/);
   assert.throws(() => munition('nofile'), /file#rig\/id/);
-  // (the gun rest's rifle round, in its rig file: gun-rest.rig.json)
-  const r = munition('gun-rest#gunRest/rifle');
+  // (the rifle's round, in its rig file: firearms.rig.json, WP-W; the gun rest fires it)
+  const r = munition('firearms#rifle/rifle');
   assert.equal(r.kind, 'round');
   assert.ok(r.v0 > 800 && r.mass < 0.02);
   assert.deepEqual(checkMunition(r), []);
-  assert.ok(allMunitions()['gun-rest#gunRest/rifle']);
+  assert.ok(allMunitions()['firearms#rifle/rifle']);
+  assert.ok(!allMunitions()['gun-rest#gunRest/rifle'], 'one rifle round: the rifle’s');
   assert.deepEqual(munitionsOf({ id: 'none' }), {});
 });
 
