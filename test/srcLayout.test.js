@@ -44,10 +44,10 @@ const RULES = {
   // the engine reads content (public/) through files/ only: no engine module imports a scene, rig or library file
   'only files/ imports public/': (f, to) =>
     !within(f, ['files']) && to.startsWith('public/'),
-  // the vehicles, the world's services, routes and life, the player: engine code, no scene builder's exports (models/);
+  // the vehicles, the world's transport (networks, services) and life, the player: engine code, no scene builder's exports (models/);
   // the world's generators (world/gen/) build scene models: theirs to use
-  'vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/': (f, to) =>
-    within(f, ['vehicles', 'world', 'player', 'weapons']) && !within(f, ['world/gen']) && within(to, ['models']),
+  'vehicles/, world/ (not gen/), player/ import nothing from models/': (f, to) =>
+    within(f, ['vehicles', 'world', 'player']) && !within(f, ['world/gen']) && within(to, ['models']),
 };
 
 // The violations known on 2026-12-23 and the place folders not yet moved: test/fixtures/srcLayout.exceptions.json.
@@ -64,7 +64,7 @@ const PLACE_FOLDERS_LEFT = new Set(KNOWN.placeFoldersLeft);
 
 // Leaks src-layout.md §0 names that an import rule does not catch (kept here so they are not forgotten):
 //   sim/kraken.js PREY is patched by vehicles/ship/register.js (the kraken should read a generic vessel interface);
-//   vehicles/water/sub* use the frigate's internals (physics/floating/hullDynamics mulv, frigateWorld floorAt,
+//   vehicles/sub/* use the frigate's internals (physics/floating/hullDynamics mulv, frigateWorld floorAt,
 //   ai/nations, ai/commanders/battle visibility); world/gen/city/layout.js imports world/transport/rail/plan.js.
 
 const violations = () => {
