@@ -5,7 +5,7 @@
 
 ## Phase EO — Breath bubbles that give a diver away
 
-(Branch `diverBubbles`; docs/TODO.md "Next" item 15. The API: [weather-sky-water.md "Breath bubbles that give a diver away"](../../engine/weather-sky-water.md#breath-bubbles-that-give-a-diver-away-plan3-eo).)
+(Branch `diverBubbles`; docs/TODO.md "Next" item 15. The API: [weather-sky-water.md "Breath bubbles that give a diver away"](../../engine/weather/water-engine.md#breath-bubbles-that-give-a-diver-away).)
 
 On what DU built (sim/waterBody.js's bubbles rising by their size, growing, wobbling, breaking up, carried by the
 current, drawn through the refraction; the scuba diver's fixed `exhale`) and the first rule of ai/dive.js and
@@ -61,7 +61,7 @@ the surveillance cameras not; the patches on a puddle or the rain's sheet are no
 ## Phase EP — Example projects in a folder, opened like any project
 
 (Branch `examples`; docs/TODO.md item 18. The API:
-[editor-and-tools.md "Projects and scene files"](../../engine/editor-and-tools.md#projects-and-scene-files-new-open-save-save-as-bake-plan3-dh-ep);
+[editor-and-tools.md "Projects and scene files"](../../engine/editor/projects-and-files.md);
 the help: help.html#editor-files.)
 
 - **A project is a folder** (editor/project.js): `project.json` (`fireSim.project` v1: id, title, description,
@@ -116,7 +116,7 @@ are still `?scenario=`.
 
 ## Phase EQ — The cars' mirrors and reflections by distance
 
-(Branch `mirrors`; docs/TODO.md "Next" item 21. The API: [performance-and-rendering.md "Reflections by distance, and the cars' mirrors"](../../engine/performance-and-rendering.md#reflections-by-distance-and-the-cars-mirrors-plan3-eq).)
+(Branch `mirrors`; docs/TODO.md "Next" item 21. The API: [performance-and-rendering.md "Reflections by distance, and the cars' mirrors"](../../engine/rendering/reflections-and-mirrors.md).)
 
 On what was there (three's Reflector under the held shard and the surveillance mirrors, the water's own planar mirror,
 the crash glass, the glass shards of DM, ai/reflect.js's convex car mirror for the agents, the one quality table and
@@ -194,7 +194,7 @@ it lands.
 
 ## Phase ER — The pass-through spell: a wall made fluid
 
-(Branch `passThrough`; docs/TODO.md "Next" item 23. The API: [people-and-ai.md "The pass-through spell"](../../engine/people-and-ai.md#the-pass-through-spell-a-wall-made-fluid-for-a-while-simpassthroughjs-plan3-er).)
+(Branch `passThrough`; docs/TODO.md "Next" item 23. The API: [people-and-ai.md "The pass-through spell"](../../engine/people/magic.md#the-pass-through-spell).)
 
 On what was there (the voxel world and its walkers' rules, sim/undergrowth.js `passable` and sim/ground.js
 `groundAt`; sim/nav.js and its `navChange` events; the spells of ai/magic.js with their costs, cooldowns and
@@ -258,7 +258,7 @@ no wake drawn inside the slab; the ripples and the sheen are faint (stronger wou
 
 ## Phase ES — Close combat beyond the blow: disarms, kicks, takedowns, counters
 
-(Branch `closeCombat`; docs/TODO.md "Next" item 22. The API: [people-and-ai.md "Close combat beyond the blow"](../../engine/people-and-ai.md#close-combat-beyond-the-blow-disarms-kicks-takedowns-counters-aiclosecombatjs-plan3-es).)
+(Branch `closeCombat`; docs/TODO.md "Next" item 22. The API: [people-and-ai.md "Close combat beyond the blow"](../../engine/people/combat-and-weapons.md#close-combat-beyond-the-blow-disarms-kicks-takedowns-counters).)
 
 On what was there (ai/melee.js's strikes, clinch and throws with their pairs of clips, ai/takedown.js, the knife fight
 of ai/soldier.js, sim/flung.js's one flung body with its anatomy of harm, the skill tree, sim/bodies.js): the moves
@@ -325,8 +325,8 @@ are not here.
 ## Phase ET — One ladder for a human, faces that live, goosebumps, the first-person hands
 
 (Branch `figureLooks`; docs/TODO.md "Next" items 42, 26, 41 and the known problem "After the round-3 fixes" (first person).
-The API: [performance-and-rendering.md "One ladder for a human"](../../engine/performance-and-rendering.md#one-ladder-for-a-human-plan3-et);
-the people: [people-and-ai.md "One ladder for a human"](../../engine/people-and-ai.md#one-ladder-for-a-human-faces-that-live-skin-goosebumps-renderpeoplejs-plan3-et).)
+The API: [performance-and-rendering.md "One ladder for a human"](../../engine/rendering/people-drawn.md#one-ladder-for-a-human-plan3-et);
+the people: [people-and-ai.md "One ladder for a human"](../../engine/people/hair-and-faces.md#one-ladder-for-a-human).)
 
 On what was there (the people renderer render/people.js and its levels, PLAN3 ED; the quality table render/quality.js; the
 operator's one program and its face rig, operator/garment.js, faceRig.js, faceAnim.js, skinShader.js; the groom
@@ -404,7 +404,7 @@ count of its own); the Rig's Agent tab choosing kit (item 25: the ladder reads t
 
 ## Phase EU — Tyres: squashed, holed, flat, on the rim
 
-(Branch `tyres`; docs/TODO.md "Next" item 36. The API: [vehicles.md "Tyres"](../../engine/vehicles.md#tyres-squashed-holed-flat-on-the-rim-plan3-eu).)
+(Branch `tyres`; docs/TODO.md "Next" item 36. The API: [vehicles.md "Tyres"](../../engine/vehicles/cars.md#tyres).)
 
 On what was there (a flag, `c.flats`, the SUV read as a fixed 7 cm lower, half the grip and a big drag; a car's
 'tyres' zone that counted hits into a number nothing read, and a steering pull put on the driver's input by
@@ -459,8 +459,8 @@ the road; a strip thrown across the road by an officer; each wheel's own slip on
 
 ## Phase EV — What an agent carries and wears: the Agent tab's kit
 
-(Branch `agentKit`; docs/TODO.md "Next" item 25. The people: [people-and-ai.md "What an agent carries and wears"](../../engine/people-and-ai.md#what-an-agent-carries-and-wears-aiagentkitjs-operatorkitgearjs-plan3-ev);
-the editor: [editor-and-tools.md "Agents and squads (the Rig)"](../../engine/editor-and-tools.md#agents-and-squads-the-rig); the help topics `editor-agentKit` and `armoury`.)
+(Branch `agentKit`; docs/TODO.md "Next" item 25. The people: [people-and-ai.md "What an agent carries and wears"](../../engine/people/clothes-and-kit.md#what-an-agent-carries-and-wears);
+the editor: [editor-and-tools.md "Agents and squads (the Rig)"](../../engine/editor/rig.md); the help topics `editor-agentKit` and `armoury`.)
 
 On what was there (the one loadout ai/loadout.js and its weight and mobility; the agents ai/agents.js and their squads and
 scene files; the archetypes' outfits operator/rig.js `buildOutfit`; the wounds and armour sim/wounds.js; the one impact model
@@ -562,7 +562,7 @@ full kit: see the table) and its people are past the detail reach from its camer
 
 ## Phase EW — Settling dust: dust, sand and snow on things, blown off; the altar under the dust
 
-(Branch `dustLayer`; docs/TODO.md "Next" items 44 and 45. The API: [performance-and-rendering.md "Dust, sand and snow settled on things"](../../engine/performance-and-rendering.md#dust-sand-and-snow-settled-on-things-plan3-ew).)
+(Branch `dustLayer`; docs/TODO.md "Next" items 44 and 45. The API: [performance-and-rendering.md "Dust, sand and snow settled on things"](../../engine/rendering/settled-cover.md).)
 
 On what was there (the dust raised off the ground as a volume, sim/groundDust.js, laid as a mark on the ground's
 tiles; the shared snow on the voxels' tops; nothing lying on a floor indoors, an altar, a step): one settled layer,
@@ -628,7 +628,7 @@ Fantasy world's own catacombs; the map not a thing you can pick up and read.
 ## Phase EY — Culling: the frustum per pass, empty pools, what the world hides
 
 (Branch `culling`; docs/TODO.md "Next" item 38, the user's question "Are we already using frustum and occlusion
-culling?". The API: [performance-and-rendering.md "Culling"](../../engine/performance-and-rendering.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey).)
+culling?". The API: [performance-and-rendering.md "Culling"](../../engine/rendering/draw-calls-and-culling.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey).)
 
 On what was there (three.js's frustum test per object, switched off by 189 lines in src/, `frustumCulled = false`,
 where a shader or the CPU moves what is drawn; no occlusion; render/detailCull.js for the small and far): one
@@ -722,8 +722,8 @@ times above are from a loaded machine and move ±20 % between runs, the calls an
 
 ## Phase EX — Cloth cut, torn and drawn aside: curtains, a tent, stalls, banners; the clothes on the one solver
 
-(Branch `clothCut`; docs/TODO.md "Next" item 19. The API: [physics-and-sound.md "Cloth cut, torn and drawn aside"](../../engine/physics-and-sound.md#cloth-cut-torn-and-drawn-aside-plan3-ex),
-[performance-and-rendering.md "Hanging cloth drawn"](../../engine/performance-and-rendering.md#hanging-cloth-drawn-plan3-ex).)
+(Branch `clothCut`; docs/TODO.md "Next" item 19. The API: [physics-and-sound.md "Cloth cut, torn and drawn aside"](../../engine/physics/lines-cloth-and-soft-bodies.md#cloth-cut-torn-and-drawn-aside),
+[performance-and-rendering.md "Hanging cloth drawn"](../../engine/rendering/hanging-cloth.md).)
 
 On what EG left (the cloth of the one line simulation, sim/lines.js: parted by bodies, cut along a radius, torn,
 off its pegs; only the washing line used it; the clothes on the people and the sails each their own solver):
@@ -847,7 +847,7 @@ distance: only its motion is cheaper); the bead curtain's strands draw no thread
 
 ## Phase EZ — The cenote: a sinkhole on the island, the sea's water in it, a flooded passage to the sea
 
-(Branch `cenote`; docs/TODO.md "Next" item 48. The API: [weather-sky-water.md "A cenote"](../../engine/weather-sky-water.md#a-cenote-modelscenotejs-simcenotejs-plan3-ez).)
+(Branch `cenote`; docs/TODO.md "Next" item 48. The API: [weather-sky-water.md "A cenote"](../../engine/weather/land-water.md#a-cenote).)
 
 On what was there (the island's height field, a thin shell of voxels; the sea as the one water body standing
 over any bed lower than its level; the shared plunge, splash, wave field, bubbles; the weather zones' fog in the

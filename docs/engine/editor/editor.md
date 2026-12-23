@@ -116,7 +116,7 @@ with *Rig the phoenix*.
 ### The terrain object and its areas
 
 **Terrain** (*+ Add › Nature › Terrain*) is the ground of the world shaped by areas (the model:
-[world and places](../world-and-places.md#terrain); the brush tools: [Terrain tools](terrain-tools.md)). It is laid
+[world and places](../world/terrain-and-vegetation.md#terrain); the brush tools: [Terrain tools](terrain-tools.md)). It is laid
 over the whole world, first in the scene, and what stood on the world's ground now sits on it (y *auto*).
 
 Selected, its properties list its **areas** in stack order (later ones lie over earlier ones):
@@ -279,9 +279,9 @@ headings and the Groups' palette by kind.
 
 ## History
 
-- [Phase DH](../../plans/PLAN3.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data): the Scene's
+- [Phase DH](../../plans/history/plan3-da-dn.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data): the Scene's
   File menu in the top bar.
-- [Phase FY](../../plans/PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes): panes hidden and
+- [Phase FY](../../plans/history/plan3-fo-fz.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes): panes hidden and
   reinstated, folding in trees, the Story board's menus.
-- [Phase GA](../../plans/PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2):
+- [Phase GA](../../plans/history/plan3-ga-gq.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2):
   panes resized and moved, the board's zoom, the outliner's menu.

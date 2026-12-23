@@ -2,15 +2,15 @@
 
 The shake field on the water and the plants (rotor wash, a jet's pass, blasts in the water), and the forces
 started from the Story: tsunamis, tornadoes and dust devils, meteor showers and comets. Earthquakes and meteor
-strikes are in [physics and sound](../physics-and-sound.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs-plan3-cz).
+strikes are in [physics and sound](../physics/impacts-and-quakes.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs).
 
-History: [PLAN3 CY](../../plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
-[CZ](../../plans/PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).
+History: [PLAN3 CY](../../plans/history/plan3-ca-cz.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck),
+[CZ](../../plans/history/plan3-ca-cz.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets).
 
 ## Shaken water and blown leaves
 
 sim/shake.js, render/shakeFx.js. The shake field
-([physics and sound](../physics-and-sound.md#vibration-and-pressure-waves-simshakejs-plan3-cy)) on the water and
+([physics and sound](../physics/impacts-and-quakes.md#vibration-and-pressure-waves-simshakejs)) on the water and
 the plants:
 
 - **Ripples**: the ground's tremble under still water: fine rings from each source and the standing ripples of

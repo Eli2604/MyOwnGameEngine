@@ -3,7 +3,7 @@
 How the engine does the sky, the weather, the seasons and every kind of water. One subject per file; each
 says what the subsystem does, how to use it, its files and its limits. The history of how each was built is in
 [PLAN3](../../plans/PLAN3.md), linked from each file. The weather panel itself is in
-[the editor and tools](../editor-and-tools.md#using-it).
+[the editor and tools](../editor/play.md#the-play-panel).
 
 | File | What is in it |
 |---|---|
@@ -25,4 +25,4 @@ Each file ends with its own limits:
 [water on the land](land-water.md#limits), [the sea and the shore](sea-and-shore.md#limits),
 [nature's forces](nature-forces.md#limits), [the water engine](water-engine.md#limits),
 [water with force](water-force.md#limits). The cenote's are in
-[PLAN3 EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
+[PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".

@@ -60,7 +60,7 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../..
 
 - **Rounds**: each shot takes one from the magazine and throws its spent case out of the port: a
   thing in the world ([sim/brass.js](../../../src/sim/brass.js)) that falls, bounces, rolls, ticks as
-  it lands and lies there (see [physics-and-sound.md › Cases and magazines](../physics-and-sound.md#cases-and-magazines-as-things-simbrassjs)).
+  it lands and lies there (see [physics-and-sound.md › Cases and magazines](../physics/ballistics-and-blasts.md#cases-and-magazines-as-things-simbrassjs)).
 - **Spare magazines** are counted one by one with their rounds. A **tactical reload** (yours, R with
   rounds left) puts the part-used magazine back in the pouch; a dry one drops the empty magazine,
   which lies where it fell; one with rounds in it is picked up with E.
@@ -141,8 +141,8 @@ launcher; the ghillie suit is not drawn on the figure and its camo is not tied t
 him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your
 rounds past 100 m are bent by drop and wind (the AI's long shots are hitscans: he is taken to dial
 the range).
-History: [PLAN3 phase CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
-[PLAN3 phase FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase)
+History: [PLAN3 phase CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera),
+[PLAN3 phase FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase)
 
 ## Solid bodies
 
@@ -192,7 +192,7 @@ through another. One step for every body (`sim/bodies.js`):
 it); heavy furniture does not block people (light pieces are pushed: sim/furniture.js
 `pushByPeople`), and their routes do not know it; a shove does not throw a man as a ragdoll; the
 animals push each other only by their herds' rules; cloth is not pushed aside by bodies.
-History: [PLAN3 phase DX](../../plans/PLAN3.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)
+History: [PLAN3 phase DX](../../plans/history/plan3-do-dz.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)
 
 ## Hand-to-hand: boxing and judo
 
@@ -225,7 +225,7 @@ one boards the other: each man goes for the nearest of the other side (`pickMele
 `defendAgainst` for the block or the slip, `stepKnocked` for the man down), a cutlass's cut 3.5 × a
 blow's damage, a pistol fired once at a few paces before it. Seamen abandoning a ship swim with
 `swimAbility` (src/ai/swim.js): see
-[Vehicles: tactics](../vehicles.md#tactics-running-abandoning-ship-ramming-boarding-srcshiptacticsjs).
+[Vehicles: tactics](../vehicles/sea-battle.md#tactics).
 
 **Files:** `src/ai/melee.js`, `src/ai/weapons.js` (unarmed), `src/ship/tactics.js`.
 
@@ -346,7 +346,7 @@ holster).
 the kicks, the takedowns, the pin and the turn-over, the counters, the AI's choice by situation, the
 tree and the clips, the player's keys, the flung body, the dropped knife sliding and kicked, a
 soldier's handFight going for the knife, the showcase's pairs using every kind).
-History: [PLAN3 phase ES](../../plans/PLAN3.md#phase-es--close-combat-beyond-the-blow-disarms-kicks-takedowns-counters)
+History: [PLAN3 phase ES](../../plans/history/plan3-eo-ez.md#phase-es--close-combat-beyond-the-blow-disarms-kicks-takedowns-counters)
 
 ## The martial arts: tricking, capoeira, kung fu
 
@@ -389,4 +389,4 @@ square on his feet), `air` ([from, to] s off the floor), `spin`, `low` (hands on
 **Files:** `src/ai/martialArts.js`, `src/ai/closeCombat.js`, `src/sim/closeCombat.js`,
 `src/operator/rig.js` (MARTIAL_CLIPS), `src/models/fightPair.js`.
 **Tests:** test/moves.test.js.
-History: [PLAN3 phase FB](../../plans/PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
+History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)

@@ -54,7 +54,7 @@ soldierFx, laser, walk; scene pieces such as the smithy, great hall, climbing gy
 three pools (the view's torches, lamps, flashlights). three.js compiles a program per light count, so a light added
 after the first frame recompiled every lit material (seconds on D3D). sim/lights.js already listed every emitter.
 
-**Now** ([PLAN3 EA](../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
+**Now** ([PLAN3 EA](../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
 render/lightRig.js `LightRig`: per tier a fixed number of point and spot lights (a few with shadows), made at the start,
 dark when unused. `RigPointLight`/`RigSpotLight` stand-ins (three's fields, a standing request while drawn) replace every
 `new THREE.PointLight`/`SpotLight` in render/, walk/ and intro/ (a node test checks); `requestLight({ pos, color,
@@ -72,7 +72,7 @@ truck's flash, the jet's afterburner and a wreck's fire are stand-ins there. API
 reset rule; never trimmed in a scene (the HUD filtered all of it on every update); the rig's dragon and phoenix stages
 spliced it, others emptied it, so events were missed after a splice or a world swap.
 
-**Now** ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids)).
+**Now** ([PLAN3 DZ](../plans/history/plan3-do-dz.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids)).
 sim/events.js, an EventList with a cursor per consumer ([the simulation core](sim-core.md#the-worlds-events-srcsimeventsjs));
 every consumer moved onto it, the stages' splices through `trimEvents`; the list is bounded (see hazards 1 and 2).
 
@@ -83,7 +83,7 @@ every consumer moved onto it, the stages' splices through `trimEvents`; the list
 dispose); only 35 of 205 render modules had `dispose()`; `load()` released only the air solver. GPU memory grew with
 every scene visited.
 
-**Now** ([PLAN3 EA](../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
+**Now** ([PLAN3 EA](../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
 render/rendererSet.js `RendererSet` (`add(name, r, { setWorld })`, `setWorld(w)`, `dispose()`), `Owned` (`own`,
 `listen`, `every`, `free`), `gpuOf`/`sweepGpu` (what the last world drew and the new one does not is freed at every
 scene change, whoever built it). view.js `registerRenderers` in the old order, the rest found by `renderersOf` and reset
@@ -98,7 +98,7 @@ world alive were dropped (groundMarks' ramps, the editor's patrol and cinema pan
 and audio (~130) drew from the simulation's stream: a save or test played on differently by frame rate and tier.
 Beside it ~35 local generators (`rng(seed)`, `mulberry`, `rngOf`, `makeRng`, `rng32`, `seeded`, `rand`).
 
-**Now** ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids)).
+**Now** ([PLAN3 DZ](../plans/history/plan3-do-dz.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids)).
 The simulation draws from its own stream `simRandom()` (sim/, ai/, ship/, city/: 328 sites); render and audio use the
 browser's `Math.random`; the local copies are one line each over sim/rng.js's generators, giving the same numbers
 ([the simulation core](sim-core.md#random-numbers-srcsimrngjs)).
@@ -113,7 +113,7 @@ jet afterburner cones, the phoenix); a ship's fire at sea its own model (ship/sh
 in ~30 files; splashes in `SprayCloud`, cetaceans' `SplashPool` and the submarine's `Particles`. Fires looked like
 different fires, their smoke did not drift with the scene's wind, and a colour fix reached one.
 
-**Now** ([PLAN3 EB](../plans/PLAN3.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass)).
+**Now** ([PLAN3 EB](../plans/history/plan3-ea-en.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass)).
 render/particles.js, one system (a GPU-moved `glow` ring and a sorted `lit` pool, one material; kinds as data; soft,
 lit, tiered). On it: render/flames.js (its Points), `Puffs` (the jets', helis', frigate's, tank's ~2 100 sprites),
 tankFx's dust and sparks, impactFx's dust, the fire bolt, the laser's and flares' sparks; as streams (moved by their
@@ -134,7 +134,7 @@ ship's fire at sea (ship/shipFire.js) is still a model of its own.
 stopped at a tree crown, and they returned `null`, 0 or the sea level outside the world: things stood on different
 grounds at one spot.
 
-**Now** ([PLAN3 EC](../plans/PLAN3.md#phase-ec--one-ground-and-water-lookup);
+**Now** ([PLAN3 EC](../plans/history/plan3-ea-en.md#phase-ec--one-ground-and-water-lookup);
 [sim-core.md](sim-core.md#the-ground-and-the-water-at-a-point-srcsimgroundjs-srcsimwaterbodyjs)).
 sim/ground.js `groundAt(w, x, z, { from, depth, through, owners, skip, solidOnly, natural, liquid, ice, load, bodies,
 sea, normal })` → `{ y, kind, material, mat, i, owner, rubble, water, normal, slope }` or null, its rules in one table
@@ -156,7 +156,7 @@ the giant spider (asks the soldiers' `floorAt`), sim/tankDynamics.js `heap` (wha
 banks, render/clouds.js, render/lightBeams.js beams) plus `FogExp2`; none saw the others (order errors where they met),
 only volume.js self-shadowed, five full-screen passes. The audit proposed a froxel grid.
 
-**Now** ([PLAN3 EB](../plans/PLAN3.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass)).
+**Now** ([PLAN3 EB](../plans/history/plan3-ea-en.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass)).
 render/media.js `MediaPass`, one march a pixel in the post chain through the fog banks, the ground's dust, the sand's
 haze and the air grid's smoke, their spans merged in order, the tier's steps shared by length; lit by the sun through
 its shadow map, the sky, the rig's spot lights and the fire. A march, not a froxel grid: the media are a few boxes along
@@ -172,7 +172,7 @@ beams' cones stay for clear air; without post-processing (no tier today) the old
 `navGrid`, the streets, a building's rooms, traffic, the monkeys (an O(n²) Dijkstra), the climbing gym; three binary
 heaps written out; a squad man and a guard took different ways round the same wall; steering per kind.
 
-**Now** ([PLAN3 EE](../plans/PLAN3.md#phase-ee--one-navigation-one-grid-profiles-one-steering);
+**Now** ([PLAN3 EE](../plans/history/plan3-ea-en.md#phase-ee--one-navigation-one-grid-profiles-one-steering);
 [sim-core.md](sim-core.md#navigation-one-search-one-grid-profiles-one-steering-srcsimnavjs-srcsimnavsearchjs)).
 One A* (sim/navSearch.js `search`, one heap) for the guards' lattice (sim/nav.js `walkLattice`), the squad's grid, the
 drive layer (carDriver's map moved into sim/nav.js), the streets (`Heap` gone), a building's rooms, the monkeys' trees
@@ -190,7 +190,7 @@ stances) and ship/crew.js `aloftRoute` (laid-out segments) are not searches.
 crew, the walk, the crag, the camp and rig stages), `CrowdFigures` by 4, a hand-built pilot; each with its own pool, LOD
 rule, budget and outfit choice: too many full figures when crews and soldiers met, soldiers in full kit on the sofa.
 
-**Now** ([PLAN3 ED](../plans/PLAN3.md#phase-ed--one-way-of-drawing-people);
+**Now** ([PLAN3 ED](../plans/history/plan3-ea-en.md#phase-ed--one-way-of-drawing-people);
 [rendering/people-drawn.md](rendering/people-drawn.md#one-way-of-drawing-people-renderpeoplejs)).
 render/people.js, asked by every owner that draws people: one level a person (`people.ask`: 0 the full sculpt within
 `figDetail` among the `figFull` nearest of all owners, 1 the full figure on its low meshes within `figFar`, 2 the crowd
@@ -214,10 +214,10 @@ build their own `OperatorFigure` (one figure each, no LOD to share).
 and 41 files drawing their own `CanvasTexture`s; 65 `onBeforeCompile =` assignments of which only 7 kept the previous
 one; wetness in four places. Rain wet only the library's surfaces, and a material patched twice silently lost the first.
 
-**Now.** Patches ([PLAN3 EA](../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)):
+**Now.** Patches ([PLAN3 EA](../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)):
 render/shaderPatch.js `patchShader(material, name, fn)`; every `onBeforeCompile =` in src/ goes through it (a node test
 checks); the seven hand-made chains and the two that called the library's patch themselves (officeDress, the trees'
-bark) are its chain now. Materials ([PLAN3 EI](../plans/PLAN3.md#phase-ei--one-material-library);
+bark) are its chain now. Materials ([PLAN3 EI](../plans/history/plan3-ea-en.md#phase-ei--one-material-library);
 [rendering/materials.md](rendering/materials.md)): render/materials.js `mat(kind, opts)`, the one maker of hand-made
 lit materials: 42 kinds (wood to chrome, stone to glass, plastic, rubber, paint, fabric, leather …) in physical ranges,
 shared and cached by their options (`matUnique` for one changed later), the PBR library's textures where the tier has
@@ -233,7 +233,7 @@ The program count falls only once those move too.
 camp, groups, objects, the model library); none used render/quality.js, post.js or sky.js, so things looked different in
 their editor than in the game.
 
-**Now** ([PLAN3 EJ](../plans/PLAN3.md#phase-ej--one-editor-stage);
+**Now** ([PLAN3 EJ](../plans/history/plan3-ea-en.md#phase-ej--one-editor-stage);
 [editor-and-tools.md](editor/editor-internals.md#the-editors-one-stage-srcrenderstagejs)).
 Not a `View` (its hundred renderers and a world are not what a preview needs) but render/stage.js: one WebGLRenderer for
 every editor view (the Rig with its vehicles, dragon, phoenix, helicopter, sculpt panel and animation ghosts; Objects;
@@ -254,8 +254,8 @@ by their own rules, ~12 blast entry points (explode, battleBlast, fragBlast, car
 `detonate`, shipBlast, blastAboard, boatBlast, blastVehicles, the rig's explode): one charge hurt a man, a cylinder and a
 boat by different laws.
 
-**Now** ([PLAN3 EF](../plans/PLAN3.md#phase-ef--one-blast-one-ray-one-projectile);
-[physics-and-sound.md](physics-and-sound.md#one-blast-simblastjs-simblastlawjs)).
+**Now** ([PLAN3 EF](../plans/history/plan3-ea-en.md#phase-ef--one-blast-one-ray-one-projectile);
+[physics-and-sound.md](physics/ballistics-and-blasts.md#one-blast-simblastjs-simblastlawjs)).
 One law, sim/blastLaw.js `blastAt(W, r)` (Kingery–Bulmash surface burst in Swisdak's fits: side-on overpressure and
 impulse, dynamic pressure, wind, reflection, a body's load; a free-air burst), read by shake's `overpressure`, vessels'
 `blastOverpressure`, fragments' `blastImpulse` and bodyHarm's sever; the walls round a charge (`blastReflect`) and
@@ -272,8 +272,8 @@ explode's speed rule, not by the load against their strength.
 physics/voxelCollider.js), ray hits per kind (sim/ordnance.js `firstHit`), and ~7 flight integrators (ordnance, the
 ship's round shot, catapult, two thrown models, artillery, launchers, bullet flight).
 
-**Now** ([PLAN3 EF](../plans/PLAN3.md#phase-ef--one-blast-one-ray-one-projectile);
-[physics-and-sound.md](physics-and-sound.md#one-ray-walker-simraycastjs)).
+**Now** ([PLAN3 EF](../plans/history/plan3-ea-en.md#phase-ef--one-blast-one-ray-one-projectile);
+[physics-and-sound.md](physics/ballistics-and-blasts.md#one-ray-walker-simraycastjs)).
 sim/raycast.js `walkCells`, the one walk, under ai/sight.js `traceVoxels`, sim/wounds.js `raySolid` and `layerAlong`
 (exact lengths), audio/acoustics.js `castRay` and `occlusion` (exact lengths), physics/voxelCollider.js `rayGrid`;
 `rayVoxels` with its options (what stops it, the face, the layers, the thickness, where it comes out).
@@ -290,10 +290,10 @@ sim/tankGun.js, sim/bulletFlight.js (G1), sim/launchers.js.
 and anchor cable, the railway's messenger wire, crashDamage's `sagOf`); `world.ropes` drawn as straight lines (rappel
 ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/clothDrape.js, ship/sails.js).
 
-**Now** ([PLAN3 EG](../plans/PLAN3.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
-[EX](../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
-[FG](../plans/PLAN3.md#phase-fg--the-sails-on-the-one-line-solver);
-[physics-and-sound.md](physics-and-sound.md#one-line-simulation-ropes-cables-chains-and-cloth-plan3-eg)).
+**Now** ([PLAN3 EG](../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
+[EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
+[FG](../plans/history/plan3-fa-fn.md#phase-fg--the-sails-on-the-one-line-solver);
+[physics-and-sound.md](physics/lines-cloth-and-soft-bodies.md#one-line-simulation-ropes-cables-chains-and-cloth)).
 sim/lines.js (not sim/rope.js: ai/rope.js is the men on the ropes), one XPBD solver in small steps for every line
 (`makeLine`: fibre ropes, steel wire, chains, cords and wire by `LINE_KINDS`; tension, breaking, cutting by `CUTS`,
 heat, anchors, ground, voxels, bodies, wind) and for cloth (`makeCloth` on a grid, `CLOTHS`; `makeMeshCloth` for
@@ -319,7 +319,7 @@ car body's sag, not a line's.
 render/windows.js `drawShards(w.shards)` (the simulation's shards, which hurt and can be picked up): a break could be
 drawn twice.
 
-**Now** ([PLAN3 EA](../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
+**Now** ([PLAN3 EA](../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table)).
 Only the furniture's glass was drawn twice (sim/furniture.js pushes `w.shards` and a `glass` event; a window's break
 emits no event): render/shards.js `simShardsAt` skips the burst where the simulation's shards were just thrown; voxel
 glass (`glassNoise`) keeps its burst, having no shards of its own.
@@ -330,7 +330,7 @@ glass (`glassNoise`) keeps its burst, having no shards of its own.
 `MARKS_TIERS`, the dust's two, commandWall, `BRASS_CAP`, `MAG_CAP`), invisible to the Graphics menu and the governor;
 some LODs in metres where render/lod.js measures size on screen.
 
-**Now** ([PLAN3 EA](../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
+**Now** ([PLAN3 EA](../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
 [rendering/quality-tiers.md](rendering/quality-tiers.md#one-quality-table)).
 render/quality.js `TIER_SECTIONS` (apes, monkeys, fish, sky, marks, dustDraw, dust, commandWall, brass, mags, fx) are
 sections of every preset (`presetOf(level).apes`), the old names views of them (`APE_TIERS = tiersOf('apes')`); and
@@ -345,7 +345,7 @@ ignored.
 (render/railKit.js), sim/feast.js `hourOf`, sim/animals.js `sunUp` on a fixed 7–19 h day (birds roosting at seven in a
 polar summer), sim/power.js `sunNow` probing six places for the sun; the real model is sim/sky.js.
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
 [sim-core.md](sim-core.md#the-clock-the-day-and-the-sun-srcsimclockjs)).
 sim/clock.js `timeOf(sim | weather)` → `{ hour, day, year, t, known, running, speed, sunDir, elevation, azimuth, sunUp,
 daylight, twilight }` (cached per weather and moment), `yearSeconds`, `clockHours` (from ai/patrol.js), `hourOfDay`;
@@ -357,7 +357,7 @@ the voyages' `timeOfDay`).
 **Found.** ~89 direct reads of `weather.windSpeed`/`windDir`; six wind functions (sim/airAt.js `airAt`, the editor's
 `windAt` — the general one, in editor/ —, `seaWind`, `windVec`, `windAtCar`, foliage's own).
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
 [sim-core.md](sim-core.md#the-wind-at-a-point-srcsimwindjs)).
 sim/wind.js `windAt(sim, x, y, z, out, { above, sea, gusts, air })` (`airAt` where the air runs, else the weather by
 height over land or sea, gusts by time and place), `weatherWind`, `windHeading`, `windProfile`, `gustAt`. windMap's
@@ -371,8 +371,8 @@ height over land or sea, gusts by time and place), `weatherWind`, `windHeading`,
 **Found.** audio/boatVoices.js, carVoices.js, heliVoices.js: the same pool (nearest N, HRTF panner, Doppler, occlusion,
 `noiseTo` layers) three times, with caps 3/4/3 on top of sound.js's `MAX_VOICES = 28`.
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
-[physics-and-sound.md](physics-and-sound.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs-plan3-eh)).
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+[physics-and-sound.md](sound/scene-and-voices.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs)).
 audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across the kinds, each kind's own max kept),
 `engineVoice`/`setEngine` with `ENGINES` (the car's four, the outboard), one `firingHz`; the three files are kinds
 (`CAR_VOICE`, `BOAT_VOICE`, `HELI_VOICE`).
@@ -383,8 +383,8 @@ audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across 
 voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physics world), ship/deckRagdoll.js (men
 aboard), all drawn with physics/ragdoll.js.
 
-**Now** ([PLAN3 EK](../plans/PLAN3.md#phase-ek--one-model-for-a-body-flung);
-[physics-and-sound.md](physics-and-sound.md#a-body-flung-simflungjs-plan3-ek)).
+**Now** ([PLAN3 EK](../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung);
+[physics-and-sound.md](physics/destruction.md#a-body-flung-simflungjs)).
 sim/flung.js `fling(sim, m, o)` and `stepFlung`: one record (`m.thrown`); the point body (ai/thrown.js, with his
 orientation) far from the camera, the jointed ragdoll (sim/bodyRagdoll.js `jointsAt`) within 30 m of it and always in a
 car's cabin or on a ship's deck (ship/deckRagdoll.js in her frame); one hand-off each way (the camera, deep water, at
@@ -410,7 +410,7 @@ kinds' angles derived from it.
 **Found.** Eight worker factories, each its own pool (the climb planner, climb holds, CSG, scan, the operator rig,
 `MeshPool`, the sculpt client, the prebuild); 8 `new Worker`, 5 `terminate()`; each could take all cores.
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
 [sim-core.md](sim-core.md#the-pages-workers-srcuiworkersjs)).
 src/ui/workers.js `workers` (`kind`, `run`/`send` by id, `open` for the sculpt's and the prebuild's own protocols,
 `cancel` on a scene change and when the page goes), sized `hardwareConcurrency` − 1; the eight factories are its kinds
@@ -421,7 +421,7 @@ src/ui/workers.js `workers` (`kind`, `run`/`send` by id, `open` for the sculpt's
 **Found.** `el()` in 8 editor files, `mk()` in 32, `slider()` in 9; ui/navPane.js (the tree with search) used by the
 showcase, the help and the film pane only.
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
 [editor-and-tools.md](editor/editor-internals.md#the-panels-dom-helpers-srcuidomjs)).
 src/ui/dom.js `el`, `h` (props), `mk`, `slider`; the 8 `el`, 4 props-style `el`, 12 DOM `mk` (the other ~20 `mk` are
 local factories of meshes and arrays, not DOM) and 8 of 9 `slider` are on it.
@@ -434,7 +434,7 @@ browser).
 **Found.** IndexedDB opened in five places (fileMenu, modelStore, the PBR texture cache, rig/stage.js,
 ui/saveStore.js `openKvStore`, plus editor/versions.js); ~17 files used `localStorage`, not all guarded.
 
-**Now** ([PLAN3 EH](../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
+**Now** ([PLAN3 EH](../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps);
 [editor-and-tools.md](editor/editor-internals.md#browser-storage-srcuistorejs)).
 src/ui/store.js `openDb` (versioned stores, the quota told apart, a private window or none in memory) under
 `openKvStore`, the model library, the bakes and the PBR cache; `prefs` for localStorage.
@@ -452,8 +452,8 @@ nothing); a fragment on a voxel (`fragmentHit`: glass > 5 J, brittle > 20 J); si
 crashes (sim/suvParts.js, crashDeform, crashGlass); tanks (sim/tankCrush.js); people's blows and landings (sim/impact.js,
 sim/closeCombat.js, sim/flung.js); ground marks (sim/groundMarks.js); decals (sim/wounds.js).
 
-**Now** ([PLAN3 FD](../plans/PLAN3.md#phase-fd--one-collision-rule-what-breaks-and-what-is-marked-by-force-and-material);
-[physics-and-sound.md](physics-and-sound.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs-plan3-fd)).
+**Now** ([PLAN3 FD](../plans/history/plan3-fa-fn.md#phase-fd--one-collision-rule-what-breaks-and-what-is-marked-by-force-and-material);
+[physics-and-sound.md](physics/destruction.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs)).
 sim/contact.js, the one rule for things: the pair's friction and bounce (the physics reads it), the energy shared by
 compliance, each material's way of breaking (`BREAK`), the marks on the other (imprints through the ground's marks, the
 rest as decals); the rigid world's impacts go through it (`contactOutcome`), and a fragment's voxel blow (`voxelBlow`).
@@ -464,12 +464,12 @@ left and why is in physics-and-sound.md).
 ## Stragglers of DT, DU, DV, DX
 
 What the four earlier merges left, checked on 2a9d3c37, with what has happened since:
-- **DT (marks and dust;** [PLAN3 DT](../plans/PLAN3.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene)**).**
+- **DT (marks and dust;** [PLAN3 DT](../plans/history/plan3-do-dz.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene)**).**
   Found apart: render/sand.js `SandHaze`, the stirrers' dust, the tank's puffs, impactFx's `Batch`, render/snow.js,
   render/snowDrift.js, natureFx's dust and meteor, carWinter's exhaust. **EB moved** SandHaze into the media pass; the
   stirrers' dust, the tank's puffs, impactFx's dust, natureFx's meteor fire and carWinter's exhaust onto the particle
   system; a wheel's dust laid along its way. **Left:** render/snow.js, render/snowDrift.js.
-- **DU (water;** [PLAN3 DU](../plans/PLAN3.md#phase-du--one-engine-water)**).** Found: sim/waterBody.js imported by
+- **DU (water;** [PLAN3 DU](../plans/history/plan3-do-dz.md#phase-du--one-engine-water)**).** Found: sim/waterBody.js imported by
   6 files, ~11 own water lookups. **EC moved** sim/seaLife.js `waterColumn`, sim/cetaceans.js `seaAt` and the soldiers'
   `waterAt` onto waterBody (its bed voxel `i`, `puddles: false`, `openDepth`; from under the water's top it reads up to
   it); physics/forces.js `waterLevelOfWorld` is gone for waterBody's `waterLevel`; the shake's `waterAt` and the
@@ -479,12 +479,12 @@ What the four earlier merges left, checked on 2a9d3c37, with what has happened s
   not a level), sim/water.js `seaLevelAt` (a ship section's own tilted sea, outside waterBody by DU's choice; the
   soldiers read it round her hull), render/voxels.js `waterTops` (the mesher's pass). Splashes outside `SprayCloud`:
   cetaceans' `SplashPool`, the submarine's `Particles`; render/puddles.js.
-- **DV (vehicles;** [PLAN3 DV](../plans/PLAN3.md#phase-dv--one-engine-vehicles-crashes-and-debris)**).** Each kind's
+- **DV (vehicles;** [PLAN3 DV](../plans/history/plan3-do-dz.md#phase-dv--one-engine-vehicles-crashes-and-debris)**).** Each kind's
   own ground model: **done (EC)**, every kind reads its wheels' and tracks' ground through sim/ground.js `wheelGround`
   over the one `env.ground`, one rule for "nothing under a wheel" (null), each kind keeping where it samples (the SUV's
   cast, the tank's track ends and climb, the bike's two wheels). Blasts per kind: **done (EF)**, one `carBlast`. Engine
   voice pools: **done (EH)**. **Left:** poses per kind (§21), ray hits per kind (§13).
-- **DX (bodies and sound;** [PLAN3 DX](../plans/PLAN3.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)**).**
+- **DX (bodies and sound;** [PLAN3 DX](../plans/history/plan3-do-dz.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)**).**
   Steering per kind: **partly done (EE)**: sim/nav.js `steerAlong`, used today by ai/groupBehaviour.js (a group's
   members); sim/animals.js, sim/cetaceans.js and city/crowd.js `steer` do not import it (code checked 2026-12-23). Two
   `stepBodies`: **done (DZ)**, see hazard 9. **Left:** the steering above; audio contexts made in three places (audio/sound.js,

@@ -46,10 +46,10 @@ but the first item here.
 
 - **ENG-5** · partly done ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload): measured in five scenes, `structure()` cut; the rest ENG-90–95) · P1 · M — **30 fps at medium is not reached on the laptop**: the GPU air's readback,
   `structure()`'s scan, the activity scans, draw submission
-  ([performance: step and frame times](../engine/performance-and-rendering.md#step-and-frame-times)).
+  ([performance: step and frame times](../engine/rendering/costs-and-limits.md#step-and-frame-times)).
 - **ENG-6** · done for windowEntry ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload): 42.5 → 24 s cold, 31 → 20 s warm; the figures' stand-in; the rest ENG-93, ENG-96) · P1 · M — **The load time**: 35–50 s against the 20–30 aimed at; the figures' program, the material
   variants (fewer since EI: the hand-made props share the library's programs), the compile order
-  ([performance: the load time](../engine/performance-and-rendering.md#the-load-time)). Three r187 added shader
+  ([performance: the load time](../engine/rendering/costs-and-limits.md#the-load-time)). Three r187 added shader
   programs' compile time at load (FV).
 - **ENG-7** (was TODO 38's left) · open · P3 · M — **Culling, a third pass**
   ([FI](PLAN3.md#phase-fi--culling-second-pass-bounds-for-what-a-shader-moves-the-worlds-batches-hidden-the-far-crowd-by-camera)):
@@ -255,7 +255,7 @@ comes with an engine test for the ship case.
   DevTools protocol: load a scene, wait for `fire.sceneReady()`, place the camera in the sim's frame, run a probe,
   capture) are the start of the first: a list of (scene, camera, wait) with a reference image each and a
   pixel-difference budget, and `fire.view`'s frame times kept per scene against a budget per tier. (The tests that fail
-  only under load: [performance: known limits](../engine/performance-and-rendering.md#known-limits).)
+  only under load: [performance: known limits](../engine/rendering/costs-and-limits.md#known-limits).)
 - **ENG-24** · open · P3 · M — **Still to see in a real browser**: *Weapons and the view* (CV; node-tested): a dropped
   magazine not seen (none dropped in 25 s), not listened to (headless). *Not all seen yet*: sculpting with the bare
   body and mouse-wheel zoom in sculpt mode (CM); the new bikes (CQ); Objects beyond the 2026-11-28 check: import,

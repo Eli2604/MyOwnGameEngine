@@ -23,7 +23,7 @@ way is blocked" calls, marking targets with a laser, a flare gun. Branch `soldie
 - **Flares** (sim/signalFlares.js): red and green signals, illumination flares (rise, parachute, drift,
   light for the AI's eyes: `w.flareBeams`), a burning one lands and ignites; friends come, enemies look.
 - Tests: windowEntry, blockedWay, laserMark, signalFlares.
-- Described in [People and AI: window entry, a blocked way, laser marks and flares](../../engine/people-and-ai.md#window-entry-a-blocked-way-laser-marks-and-flares).
+- Described in [People and AI: window entry, a blocked way, laser marks and flares](../../engine/people/squad-tactics.md#window-entry-a-blocked-way-laser-marks-and-flares).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - window entry: laminated glass is not entered (no charge or cutter for it); no flashbang before
     them, no cover from the roof; the clips (rappelHold, placeBreaker, windowSwing) need a pass in the
@@ -60,7 +60,7 @@ avoid mirrors that betray them, and look through glass by its state and the ligh
 - Drawn: render/surveil.js, planar mirrors on ultra and high (medium one, since night2), glass on
   silver below (MIRROR_LOOK).
 - Tests: reflect, glassSight, nightSight.
-- Described in [People and AI: reflections, glass and the light](../../engine/people-and-ai.md#reflections-glass-and-the-light).
+- Described in [People and AI: reflections, glass and the light](../../engine/people/senses-and-intel.md#reflections-glass-and-the-light).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - the avoid step is only decided (e.mirrorAct.to), not walked; covering one's own reflection not done;
   - the windows' glass states are not drawn (render/windows.js: frosted, misted, blinds, curtains),
@@ -94,7 +94,7 @@ cable, the power, the server room or a round by its hardening class. Branches `s
   shows it (infrared grey by night, name and time, VIDEO LOSS, black when the power is cut; sim/surveil.js
   screenState), the monitor wall on its cabinet's power.
 - Scene `surveilPost` (src/surveilScene.js). Tests: test/surveil.test.js.
-- Described in [People and AI: security cameras and their power](../../engine/people-and-ai.md#security-cameras-and-their-power).
+- Described in [People and AI: security cameras and their power](../../engine/people/senses-and-intel.md#security-cameras-and-their-power).
 - What's left: the cables are drawn as they run (under the ceiling, square to the walls) but go
   straight through the walls they cross (no ducts, no ceiling void); a camera cannot be covered (a
   bag, paint); the darken drill stops at contact and tries again only after 45 s; in surveilPost the
@@ -115,7 +115,7 @@ creaks under a step by the board, the weight and the step; heard by agents as a 
   heard as a 'creak' noise by guards and squads. The voice: audio/footsteps.js creakVoice,
   audio/sound.js creak, by the tier (creakDetail 0–3, creakVoices 2–8). ~2 µs a step on wood.
 - Tests: test/boardCreak.test.js.
-- Described in [Impacts, rigid bodies, floating and sound: wooden floors creak](../../engine/physics-and-sound.md#wooden-floors-creak).
+- Described in [Impacts, rigid bodies, floating and sound: wooden floors creak](../../engine/sound/physics-sounds.md#wooden-floors-creak-simboardsjs).
 - What's left: not heard in a browser yet; the frigate's decks at sea are not voxels (a host.surface
   of 'oak' would make her crew and a boarding party creak); her crew, the guards walking alone and the
   animals make no footfalls; ladders have no caller; the player standing still does not shift his
@@ -145,7 +145,7 @@ Branches `winterCar`, `cars2`, `creatures5` (the yard's edge, the cars' sight).
 - Drawn (render/carWinter.js): the panes' state under a frost shader, snow cushions, plume puffs.
   Tiers: frostRes, frostTex, carSnowSeg, plume, carBody.
 - Scene `winterMorning`. Tests: carWinter (13), carShape (6), carSight (3), edgeSnow.
-- Described in [Vehicles: exhaust and the car in winter](../../engine/vehicles.md#exhaust-and-the-car-in-winter).
+- Described in [Vehicles: exhaust and the car in winter](../../engine/vehicles/cars.md#exhaust-and-the-car-in-winter).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - the city traffic's lofted bodies (render/carBodies.js) get no frost or snow; a van's or truck's
     glass is opaque-ish over its box (no cab, except the office film's van: render/carShape.js
@@ -191,7 +191,7 @@ resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
   great forest 365–725 → 271–350; draws dock 965 → 302–604, city 1172 → 576–980. 30 fps at medium is
   not reached: the simulation is 60–100 ms of the frame (docs/engine/performance-and-rendering.md, *Known limits* Performance).
   Tests: test/qualityGovernor.test.js, test/perfTiers.test.js, test/worldSurface.test.js.
-- Described in [Performance and rendering: quality tiers](../../engine/performance-and-rendering.md#quality-tiers-every-feature-by-the-hardware).
+- Described in [Performance and rendering: quality tiers](../../engine/rendering/quality-tiers.md).
 - The principle in full (2026-11-23): on the development laptop (Intel UHD, integrated GPU) the best
   look its performance allows; on better hardware the same scene looks better and still runs
   smoothly. Every feature has tiers (render/quality.js): the integrated GPU's baseline, made as good
@@ -220,7 +220,7 @@ resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
     edge's fade). **Simulation:** the quiet places' 10 Hz heat, the GPU air on a discrete GPU, the
     sea's spray and buoyancy samples: not touched (tests rely on their outcomes).
   - On this laptop auto now holds medium (`perfTiers`, 2026-11-26: the governor keeps the look
-    where a lower tier buys no smoothness; see [Performance](../../engine/performance-and-rendering.md#known-limits)); medium is still far from
+    where a lower tier buys no smoothness; see [Performance](../../engine/rendering/costs-and-limits.md#known-limits)); medium is still far from
     30 fps there. On a discrete GPU, see that it starts at high and climbs to ultra, and measure each
     tier's cost.
 
@@ -251,7 +251,7 @@ vents), with cameras, a blocked way, a laser mark, a flare and creaking floors o
   frames; tiles gone with their voxels); the motorway's ground, lanterns and lit cars; the van's cab
   open behind its glass.
 - Tests: test/officeMovie.test.js (8), test/officeJump.test.js (8).
-- Described in [The editor and tools: the office raid](../../engine/editor-and-tools.md#the-office-raid-the-second-film).
+- Described in [The editor and tools: the office raid](../../engine/editor/films.md#the-office-raid).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28; the office look's mending is
   phase CR):
   - seen wrong, not fixed: the office come back to after the lab and the motorway was drawn without
@@ -295,7 +295,7 @@ push cars from the road"*. Branch `carDynamics`.
   (city/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
   smoothGround).
 - Scene `winterPass`. Tests: test/carDynamics.test.js (9).
-- Described in [Vehicles: the road, the weather and the wind](../../engine/vehicles.md#the-road-the-weather-and-the-wind).
+- Described in [Vehicles: the road, the weather and the wind](../../engine/vehicles/cars.md#the-road-the-weather-and-the-wind).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - not yet seen in the browser (`winterPass` still loading after ~5 min on the loaded machine);
   - the road ice is not drawn (a glaze's shine, frost's white on the road, slush's grey); the HUD does
@@ -338,7 +338,7 @@ branches after it. Branches `verify7`, `night2`, `water2`, `water3`, `water4`, `
   editor-and-tools.md).
 - Tests: test/nightLight.test.js, test/waterLook.test.js, test/viewKeep.test.js, test/oceanRise.test.js,
   test/sprayFoam.test.js.
-- Described in [Weather, sky and water: the night's light](../../engine/weather-sky-water.md#the-nights-light).
+- Described in [Weather, sky and water: the night's light](../../engine/weather/sky-and-clouds.md#the-nights-light).
 - What's left: a beam's soft edge at a wall and its shadows; exposure from the light model, not a
   histogram; the intro's storm beat not captured again; the kraken drawn as a flat stand-in for a few
   seconds after a jump (compile its programs ahead); the frigate's stepped lower planking and her heave;
@@ -361,7 +361,7 @@ and navigation, the top bar in two levels, and the Rig "to the same layout and w
   world: the list on the left, the properties on the right, the stage in the middle, and the same
   panels, buttons and shortcuts. Before, it had a style of its own and was clumsier.
 - Tests: test/topBar.test.js.
-- Described in [The editor: Play, Edit world, Rig, Story, Terrain](../../engine/editor-and-tools.md#the-editor-play-edit-world-rig-story-terrain).
+- Described in [The editor: Play, Edit world, Rig, Story, Terrain](../../engine/editor/editor.md).
 - What's left: Play does not yet take the Rig's object where it picks a character or vehicle type of
   its own, only Edit world's palette does; Play runs the Story's storyline only from ▶ Run, not on
   every ▶ Play; the vehicles' and the dragon's own controls are still their HTML widgets restyled with
@@ -375,7 +375,7 @@ request (user, 2026-11-27): *"a foot soldier, a knight, a sniper, … all from t
 a different skill tree, gear, hairstyle, clothes"*; and the panels piling up, hit zones a section of
 their own, subscreens staying on a module switch.
 
-- **The Rig around named agents** ([editor-and-tools.md](../../engine/editor-and-tools.md#agents-and-squads-the-rig)):
+- **The Rig around named agents** ([editor-and-tools.md](../../engine/editor/rig.md)):
   - **done:** the top bar's 🦴 Rig picker lists the agent library by kind (Humans, Dogs, Animals,
     Vehicles), then the other rig objects; + New agent… (name, kind, start from), Duplicate, Rename,
     Delete; presets Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian (each its own tree,
@@ -389,7 +389,7 @@ their own, subscreens staying on a module switch.
     it, Esc or ✕), and a skill's card: ▶ its animations on the figure, + Add animation (any clip, for
     him or all of his kind), ＋ New animation… on that skill, ✕ remove;
   - **done:** Edit world's From the Rig places the picked agent (one guard as designed: models/enemy.js `agent`);
-- **The panels** ([editor-and-tools.md](../../engine/editor-and-tools.md#the-editors-layout)): one left
+- **The panels** ([editor-and-tools.md](../../engine/editor/editor.md#the-layout-one-rule-for-every-module)): one left
   dock (the outliner or the section's overlay), one right dock (the properties), the transport and
   Force box in one bottom strip between them (only in Clips and the acts' sections), FPS in the bar,
   one overlay at a time (stacked with ← Back), the overlays and panels of a module or section hidden
@@ -429,11 +429,11 @@ the moves; the parkour legs against their obstacles.
   arrows, scrub, speed, loop, the hands' and feet's paths), the ✏️ Edit the clip folder (bones by the
   list, a click or a rotate gizmo; hands and feet dragged or pinned; the root) and Save / Save as /
   Revert to original (rig/clipTransport.js, rig/stage.js;
-  [editor-and-tools.md](../../engine/editor-and-tools.md#editing-any-clip-in-the-rig-the-transport-the-clips-folder-save--save-as)).
+  [editor-and-tools.md](../../engine/editor/animation-editor.md#editing-any-clip-in-the-rig)).
 - **Parkour against its obstacles**: the parkour legs are fixed in the code that makes them (foot IK,
   the vaults' feet on the top, the climbs, drops and slide against their obstacles;
-  [people-and-ai.md](../../engine/people-and-ai.md#parkour-over-up-and-down-obstacles-aiparkourjs-operatorrigjs)).
-- **The second round** ([editor-and-tools.md](../../engine/editor-and-tools.md#undo-and-redo-and-the-keys-several-at-once)):
+  [people-and-ai.md](../../engine/people/climbing-parkour-ropes.md#parkour-over-up-and-down-obstacles)).
+- **The second round** ([editor-and-tools.md](../../engine/editor/animation-editor.md#undo-redo-and-keys-several-at-once)):
   - **done:** undo and redo per edit (↶ ↷, Ctrl+Z / Ctrl+Y; rig/clipHistory.js) and the keys several
     at once (the Keys section: picked, moved a frame, copied and pasted, deleted, scaled in time);
   - **done:** the built-in's own motion under an edited copy's curves and paths (faint, dashed), and
@@ -562,15 +562,15 @@ hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOO
 
 The masks start with phase 2 for the skin, and each later phase adds its own.
 
-Phase 1: tests test/body.test.js; described in [People and AI: his body](../../engine/people-and-ai.md#his-body-the-skeletons-proportions-simbodyjs).
-Phase 5: tests test/bodyWeather.test.js, test/bodyWeatherFig.test.js; described in [People and AI: the weather on the body](../../engine/people-and-ai.md#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs).
-Phase 4: tests test/clothPattern.test.js, test/clothFigure.test.js; described in [People and AI: his clothes by patterns](../../engine/people-and-ai.md#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs).
+Phase 1: tests test/body.test.js; described in [People and AI: his body](../../engine/people/body.md#skeleton-proportions).
+Phase 5: tests test/bodyWeather.test.js, test/bodyWeatherFig.test.js; described in [People and AI: the weather on the body](../../engine/people/weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
+Phase 4: tests test/clothPattern.test.js, test/clothFigure.test.js; described in [People and AI: his clothes by patterns](../../engine/people/clothes-and-kit.md#clothes-by-patterns).
 Phase 2: tests test/bodyLayers.test.js, test/sculptFigure.test.js, test/sculptPanel.test.js; described in
-[People and AI: his muscle, fat and skin](../../engine/people-and-ai.md#his-muscle-fat-and-skin-and-brush-sculpting-simbodylayersjs-simbodysculptjs).
+[People and AI: his muscle, fat and skin](../../engine/people/body.md).
 
 ### The sculpt mode's look (branch `sculptLook`)
 
-Done (2026-11-27/28; [People and AI: the bare body](../../engine/people-and-ai.md#his-muscle-fat-and-skin-and-brush-sculpting-simbodylayersjs-simbodysculptjs)):
+Done (2026-11-27/28; [People and AI: the bare body](../../engine/people/body.md)):
 a bare anatomical body to sculpt (sculpt.js `anat`, bare head and hands, everything carried hidden),
 the clothes over it reading the sculpt on the skin under them; the muscles' shares are their
 anatomical forms and the presets distinct (woman added); veins raised along the superficial veins'
@@ -618,7 +618,7 @@ Fixed after the round-3 browser check (2026-11-28, branch `bodyWeather`; `verify
 code. **⛰ Take over this ground** beside "+ New terrain" ([editor/terrainMode.js](../../../src/editor/terrainMode.js),
 [models/groundTakeover.js](../../../src/models/groundTakeover.js), the terrain's height map
 [models/terrainHeightmap.js](../../../src/models/terrainHeightmap.js);
-[editor-and-tools.md](../../engine/editor-and-tools.md#terrain-the-ground-from-above)). The docks, the city
+[editor-and-tools.md](../../engine/editor/terrain-tools.md)). The docks, the city
 and the great forest rebuild from their terrain voxel for voxel; the height maps 5–43 KB saved.
 
 - Tests: test/terrainTakeover.test.js.
@@ -636,8 +636,8 @@ and the great forest rebuild from their terrain voxel for voxel; the height maps
 **Status: Done (2026-11-27, branches `zones`, `zonesFix`); seen in the browser (timeLab, gravityLab:
 `%TEMP%\claude\verify-round2\`).** The requests (user, 2026-11-27): everything feels the gravity zones,
 and a gravity spell; time zones (frozen, slow, fast) and a time spell
-([physics-and-sound.md](../../engine/physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs),
-[people-and-ai.md](../../engine/people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs)).
+([physics-and-sound.md](../../engine/physics/gravity-and-time-zones.md#gravity-and-time-zones),
+[people-and-ai.md](../../engine/people/magic.md#spells-focus-and-telekinesis)).
 
 - **Gravity:**
   - **Built:** the men, dogs and animals float (drift, grab holds, pull themselves out, land), jump higher and fall slowly in light gravity, are slowed or pinned in heavy (sim/zoneBodies.js), their way-finding keeps out of a zone they would float or be pinned in; ragdolls, rigid bodies and the vehicles' world feel the zones (a car's grip from its weight, lifted in reverse); grenades, arrows, rockets and thrown men bend; hot gas rises against the local pull (a flame weightless a ball); a fountain's jet bends, a pond lifts out as globes weightless (sim/zoneWater.js, models/waterJet.js); sand and snow by the pull. The spells weightless, light, heavy, lift, well, push and dispel (ai/zoneMagic.js), used by the AI casters (ai/zoneTactics.js). Scene `gravityLab` (a guard floating off, fountains).
@@ -662,7 +662,7 @@ with it"*.
   footprint open (the plane through the box lay over the road and the bridge deck, white with blue
   blotches); road ice drawn (render/roadIce.js: wet darker and glossy, black ice a near-invisible
   glaze, frost's crystals by the edges; by tier); the cars' way over the bridge deck, a route planned
-  again past its end, rolling back up a hill handled ([vehicles.md](../../engine/vehicles.md#the-road-the-weather-and-the-wind)).
+  again past its end, rolling back up a hill handled ([vehicles.md](../../engine/vehicles/cars.md#the-road-the-weather-and-the-wind)).
 - **The look** (winterLook):
   - **done:** the exhaust's puffs soft gaussians, wide and faint (a five-lobed rim read as stars);
     the wet road darker and glossier, the black ice a near-mirror bluish glaze (render/roadIce.js);
@@ -691,7 +691,7 @@ with it"*.
 
 - **Riders seated** (sim/bikeDynamics.js `riderPoints`, render/riderIK.js, the stand-ins astride): a
   rider's hips on the saddle, his hands on the grips and his feet on the pegs or pedals
-  ([vehicles.md](../../engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
+  ([vehicles.md](../../engine/vehicles/cars.md#two-wheels-the-motorcycle-and-the-bicycle)).
 - **The kit**: a rider's backpack and slung rifle floated detached above his back when he bent to the
   bars (the kit did not follow `reachFor`'s spine bend): the worn kit put back on the skin each frame
   (operator/kitFollow.js), a least-squares rigid fit over the whole part (kitFix).
@@ -734,7 +734,7 @@ with it"*.
 **Status: Done (2026-11-27, branch `groups`); not yet seen in the browser.** The request (2026-11-27):
 groups of agents as a module in the top bar.
 
-- `👥 Groups: <name> ▾` after the Rig ([editor-and-tools.md › Groups](../../engine/editor-and-tools.md#groups-the--groups-module);
+- `👥 Groups: <name> ▾` after the Rig ([editor-and-tools.md › Groups](../../engine/editor/groups.md);
   [ai/groups.js](../../../src/ai/groups.js), [src/groups/](../../../src/groups), [models/agentGroup.js](../../../src/models/agentGroup.js)):
   a library of named groups (squads, patrols, crews; flocks, herds, packs; schools, troops) with
   members, formation, behaviour, home area and side; ten presets; a stage that previews the
@@ -789,7 +789,7 @@ point clouds, a photo to depth or a silhouette.
 
 ## Phase CU — the night sky
 
-**Status: Done 2026-11-28 (branch `nightSky`; [weather-sky-water.md](../../engine/weather-sky-water.md#the-night-sky-eclipses-stars-planets-meteors-the-aurora)); the cloud dither behind the helicopter fixed with it (blue noise turned each frame).** The request (user, 2026-11-27).
+**Status: Done 2026-11-28 (branch `nightSky`; [weather-sky-water.md](../../engine/weather/sky-and-clouds.md#the-night-sky-eclipses-stars-planets-meteors-the-aurora)); the cloud dither behind the helicopter fixed with it (blue noise turned each frame).** The request (user, 2026-11-27).
 
 - **Built:** eclipses on their real dates from the sun's and the moon's positions (the sun and the moon now Meeus 25 and 47 with the nutation, ΔT and the moon's full parallax: sim/sky.js): the solar one partial or total by place (the 12 August 2026 eclipse total in Burgos at 18:29 UT, its greatest off Iceland as published), the moon's disc over the sun's, the corona, the horizon's glow all round, the sky a deep twilight in totality and the ground's light, the eye and the agents' sight with it; the lunar one greyed in the penumbra and copper-red in the umbra (2025's and 2026's total ones within 2 minutes and 0.01 of their magnitudes), the moonlight with it; Weather › Sky › Eclipses jumps to the next one (solar or lunar here, a blood moon, a total solar one at its track: sim/eclipses.js). The moon orange, larger and flattened low down. The stars of the Yale Bright Star Catalogue (5080 to V 6.0, public domain, 42 KB) wheeling round the pole for the latitude, coloured by spectral type, dimmed and twinkling low down; the Milky Way with its dust lanes (procedural, in the dome); Venus, Mars, Jupiter and Saturn where they are (Standish's elements). Meteors any clear night and the seven showers on their dates with their radiants and rates, a fireball now and then. The aurora by geomagnetic latitude and a Kp setting (Weather › Sky, `&kp=`), curtains that ripple and drift, lighting the snow and the water a little and the agents' night (`skyLightOf`). All by tier (render/nightSky.js `SKY_TIERS`). test/nightSky.test.js.
 - **What's left:** the aurora's curtains end in a hard outline at their top and bottom (the browser check, aurora_overhead.png); no constellation lines (the real stars make them out; an overlay would want the IAU stick figures); the stars' proper motion, nutation and aberration (≤ 20") and the planets' light time are left out; the Milky Way is procedural (no panorama), its brightness tuned by eye; Mercury and Uranus are not drawn; the aurora's oval follows Kp alone (no substorms, no solar-wind data) and its curtains are a few ribbons, not a volume (no raymarch tier); its light on the water is the sky colour's tint, not a reflection of the curtains in the mirror; the eclipse's shadow does not sweep across the ground as a visible edge (the whole scene darkens together); a solar eclipse's darkness is the sky's elevation look, not a sky model of the shadow's edge.
@@ -962,9 +962,9 @@ downhill, waves by the sea floor, wind and moon, water that evaporates and flood
 browser (below).** The request (user, 2026-11-30, docs/TODO.md *The Terrain editor, more*): "A lot of
 rain on a hill should result in waterflow / mudstream going downhill"; "determine waves (height and
 shape depend on the underground, wind, moon: tides)"; "have physics consider evaporation and overrun
-of rivers and ponds due to sun / rain". Engine page: [weather-sky-water.md](../../engine/weather-sky-water.md#water-on-the-land-run-off-mudflows-evaporation-and-floods),
-[the sea by its floor](../../engine/weather-sky-water.md#the-sea-by-its-floor-the-wind-and-the-moon),
-[physics-and-sound.md](../../engine/physics-and-sound.md#floating-archimedes-boats-the-carrier).
+of rivers and ponds due to sun / rain". Engine page: [weather-sky-water.md](../../engine/weather/land-water.md#run-off-mudflows-evaporation-and-floods),
+[the sea by its floor](../../engine/weather/sea-and-shore.md#the-sea-by-its-floor-the-wind-and-the-moon),
+[physics-and-sound.md](../../engine/physics/floating.md#floating-archimedes-boats-the-carrier).
 
 - **Run-off downhill** ([sim/runoff.js](../../../src/sim/runoff.js), on the rain water's field
   [sim/rainPuddles.js](../../../src/sim/rainPuddles.js)): the rain the ground cannot take (by the
@@ -1051,7 +1051,7 @@ bomb that gives a shockwave/splash in the water."
   Bornitz loss by rock / hard / soil / sand / mud; a blast by the USBM law, its front at the ground's
   wave speed), `airShakeAt` (rotor wash as a wall jet from vi = √(mg/2ρA), a jet's wake, a blast's
   wind by Sadovsky and Rankine–Hugoniot; also inside sim/airAt.js), `feels`, `cameraShake`,
-  `shakeView` (for the renderer). Details: [physics-and-sound.md](../../engine/physics-and-sound.md#vibration-and-pressure-waves-simshakejs-plan3-cy).
+  `shakeView` (for the renderer). Details: [physics-and-sound.md](../../engine/physics/impacts-and-quakes.md#vibration-and-pressure-waves-simshakejs).
 - **Ground vibration shows** as the camera shaking (walk/walk.js), loose things rattling, creeping and
   hopping (`w.loose`), dust shaken up (`w.debris`), ripples on puddles, ponds and the sea
   (render/waterOptics.js `wShakeRipples`), leaves shivering and grass quivering (render/shakeFx.js
@@ -1118,13 +1118,13 @@ bullets of "nature's forces".)
   and the support check bringing down what they held, toppling outward; windows broken; people
   stumbling, falling, taking cover indoors and running out (`e.refuge`, ai/enemies.js); aftershocks
   (Båth, Gutenberg–Richter, Omori); under the sea, a tsunami. Details:
-  [physics-and-sound.md](../../engine/physics-and-sound.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs-plan3-cz).
+  [physics-and-sound.md](../../engine/physics/impacts-and-quakes.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs).
 - **Tsunamis** ([sim/tsunami.js](../../../src/sim/tsunami.js)): the sea draws back (the tide's level plus
   `w.seaSurge`: sim/seaState.js), a bore runs in, the flood stands under the run-up line by the
   ground's height and only where joined to the sea, sweeps people, carries loose things and boats,
   breaks what is built at its front, drains back, the rest left to the run-off sheet. Drawn as a
   heightfield of the flood (render/natureFx.js). Details:
-  [weather-sky-water.md](../../engine/weather-sky-water.md#tsunamis-tornadoes-and-dust-devils-meteor-showers-and-comets-plan3-cz).
+  [weather-sky-water.md](../../engine/weather/nature-forces.md#natures-forces).
 - **Tornadoes and dust devils** ([sim/tornado.js](../../../src/sim/tornado.js)): a travelling, wandering
   wind hose (sim/stirrers.js, into the air model: fire, smoke, foliage, sand and airAt feel it; its
   funnel render/stirrers.js's), EF0–5 and dust devils (by themselves on a hot, dry, still afternoon

@@ -3,7 +3,7 @@
 Every scene's ruts, tracks, prints and crushed grass are one field (sim/groundMarks.js, drawn by
 render/groundMarks.js), and dust raised off the ground is one volume carried by the air (sim/groundDust.js, drawn by
 render/groundDust.js through the media pass). PLAN3
-[DT](../../plans/PLAN3.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene); the
+[DT](../../plans/history/plan3-do-dz.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene); the
 [engine plan's "One engine"](../../plans/engine-plan.md#one-engine). The settled layer on things is
 [settled-cover.md](settled-cover.md).
 

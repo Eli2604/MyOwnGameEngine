@@ -244,7 +244,7 @@ of the forest, a gravel path winding up to it from the forest's east edge; its o
   some. All the webs in reach are one batch: 4 draw calls at most, rebuilt only when the set in
   reach (or the dew on one) changes, each web's sway a uniform.
 - Woods hang their own in their trees (models/vegetation.js `webs`: see
-  [The forest floor](world-and-places.md#the-forest-floor-ground-cover-and-webs-in-the-trees)).
+  [The forest floor](world/terrain-and-vegetation.md#the-forest-floor)).
 
 ### Tear gas and smoke grenades (sim/gas.js)
 

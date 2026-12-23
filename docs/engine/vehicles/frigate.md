@@ -21,7 +21,7 @@ She lies at the docks of the Fantasy world (`?scenario=frigate`; place `frigate`
 the docks)*): head to the east in the deep bay south-west of the village (8.7–17 m of water under her),
 sheltered by the village's coast to the north and the great forest's to the south-east, her starboard
 side to the stone quay, a brow from the quay up to her entry port (the road from the village square comes
-down to it; [the docks](../world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
+down to it; [the docks](../world/fantasy-world.md#the-docks-and-the-shipyard),
 [the shipyard](ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)). A boat at the village's
 landing stage (*Boat: out to the frigate at anchor*, E) rows you out to her entry port on the starboard
 side; E there takes you back down into the boat and ashore. Alongside the quay her boats are aboard (the
@@ -507,12 +507,12 @@ breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
 
 ## History
 
-[PLAN3 AW](../../plans/PLAN3.md#phase-aw--the-frigate-her-layout-model-and-drawing),
-[AX](../../plans/PLAN3.md#phase-ax--the-frigates-sails-and-the-wind-her-hull-afloat),
-[AZ](../../plans/PLAN3.md#phase-az--the-anchors-and-the-capstan),
-[BA](../../plans/PLAN3.md#phase-ba--the-guns),
-[BC](../../plans/PLAN3.md#phase-bc--the-sailing-master),
-[FG](../../plans/PLAN3.md#phase-fg--the-sails-on-the-one-line-solver),
-[GD](../../plans/PLAN3.md#phase-gd--a-tear-that-widens-sailtears),
-[GN](../../plans/PLAN3.md#phase-gn--the-ship-on-the-engine-shipengine),
-[GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)
+[PLAN3 AW](../../plans/history/plan3-m-az.md#phase-aw--the-frigate-her-layout-model-and-drawing),
+[AX](../../plans/history/plan3-m-az.md#phase-ax--the-frigates-sails-and-the-wind-her-hull-afloat),
+[AZ](../../plans/history/plan3-m-az.md#phase-az--the-anchors-and-the-capstan),
+[BA](../../plans/history/plan3-ba-bz.md#phase-ba--the-guns),
+[BC](../../plans/history/plan3-ba-bz.md#phase-bc--the-sailing-master),
+[FG](../../plans/history/plan3-fa-fn.md#phase-fg--the-sails-on-the-one-line-solver),
+[GD](../../plans/history/plan3-ga-gq.md#phase-gd--a-tear-that-widens-sailtears),
+[GN](../../plans/history/plan3-ga-gq.md#phase-gn--the-ship-on-the-engine-shipengine),
+[GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)

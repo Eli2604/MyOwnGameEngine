@@ -27,7 +27,7 @@ and the command (radios, headset cameras, the intel board). What the teams do wi
   where the looker looks, by its size, how long it shows, the light, the surface and his alertness. A guard watching the
   water (ai/enemies.js `watchWater`) goes to the bank, follows the trail and fires into it; a breathing diver is located
   by `perceive` only once his patch is noticed. See
-  [weather-sky-water.md](../weather-sky-water.md#breath-bubbles-that-give-a-diver-away-plan3-eo).
+  [weather-sky-water.md](../weather/water-engine.md#breath-bubbles-that-give-a-diver-away).
 - **Hearing**: sounds are events `{ pos, loudness_dB, kind, source }` in `world.noises` (`emitSound(world, ...)`, also
   used by the impact and sound modules). A sound carries to the threshold of hearing, spreading and absorbed on the way
   (`rangeFromDb`: a rifle shot ~3 km, a walk on stone ~20 m); each wall between takes 12 dB off (`wallLoss`; a low wall
@@ -139,8 +139,8 @@ loss, thermals and a camera's infrared all of it. In the dark everyone hears 1.2
 (models/surveillance.js).
 **Files:** `src/ai/reflect.js` (reflections), `src/ai/glass.js` (glass), `src/sim/lights.js` (light at a point),
 `src/sim/surveil.js` (`waryOfMirrors`), `src/render/surveil.js` (drawing).
-History: [PLAN3 phase CB](../../plans/PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light),
-[PLAN3 phase DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)
+History: [PLAN3 phase CB](../../plans/history/plan3-ca-cz.md#phase-cb--senses-mirrors-glass-and-the-light),
+[PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)
 
 ## Security cameras and their power
 
@@ -167,8 +167,8 @@ cabinet, a server room and a guard at a monitor wall.
 
 **Files:** `src/models/surveillance.js` (cameras, cabinets, mirrors), `src/sim/surveil.js` (power, feeds, cables),
 `src/ai/darken.js` (a squad blinding them), `src/render/surveil.js` (drawing).
-History: [PLAN3 phase CC](../../plans/PLAN3.md#phase-cc--security-cameras-and-their-power),
-[PLAN3 phase DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)
+History: [PLAN3 phase CC](../../plans/history/plan3-ca-cz.md#phase-cc--security-cameras-and-their-power),
+[PLAN3 phase DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)
 
 ## A stone as a diversion
 

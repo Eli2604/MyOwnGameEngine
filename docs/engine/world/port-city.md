@@ -5,9 +5,9 @@ The scene `portCity` (public/examples/scenes/portCity/; `?scenario=harbour`, `hi
 world of places side by side along a flat North Sea coast (models/portCoast.js: the sea at y 6, the polder 4 m above it,
 the sea to the south), all neighbours (group `port`), walked and driven across as
 [areas side by side](places-and-zones.md#areas-side-by-side). The city's people and traffic are in
-[people-and-ai.md](../people-and-ai.md#the-citys-life-residents-and-traffic); the trains that run in
-[vehicles.md](../vehicles.md#the-railway-trains-between-the-port-city-and-eastgate).
-Phase: [PLAN3 AH](../../plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city).
+[people-and-ai.md](../people/city-and-crowds.md#the-citys-life-residents-and-traffic); the trains that run in
+[vehicles.md](../vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate).
+Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city).
 
 | Place | Origin | Size | Voxels |
 |---|---|---|---|
@@ -96,7 +96,7 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
 ## The city: its layout, its buildings, their insides
 
 A city is a place of its own. Its contents are **generated into the scene's file** (PLAN3
-[HI](../../plans/PLAN3.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
+[HI](../../plans/history/plan3-hc-hi.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
 scene reads them and nothing is generated as it opens. The generator is a tool: src/city/cityMake.js
 `cityOfZone(zd, key)` (run by scripts/makeCity.mjs; rules in src/data/cityRules.json) makes a city place again from its
 streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/city/cityPlace.js) and
@@ -175,7 +175,7 @@ front glazed, its name over the door (**BLOC & ROPE**). [models/climbGym.js](../
 model in two parts: `outside` in the city (a metre's voxels: the box, its cladding, the lit glass front, the sign; its
 door a portal into the gym) and `inside`, the gym's own place (`climbGym`, a child place of the building: `interior`,
 `indoor`, a 0.3 m grid, 48 × 16 × 38 m with the street before its front; built ahead when the camera is within 40 m).
-Phase: [PLAN3 DR](../../plans/PLAN3.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar).
+Phase: [PLAN3 DR](../../plans/history/plan3-do-dz.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar).
 
 Where everything is comes from `gymLayout()` (the model, its drawing, its life and the tests share it):
 
@@ -229,7 +229,7 @@ cladding, glass front and the lit sign, in the city). In code: the real lights a
 back counter, carried, on the tables, the empties on the tray), the people's gear (a chalk bag, a harness and its loops,
 near the camera), the chalk dust (motes puffed where a hand goes into a bag and off the climbers' hands, drifting down).
 
-**Its life**: [people-and-ai.md](../people-and-ai.md#the-climbing-gyms-people-members-belayers-the-bar-simclimbgymjs-plan3-dr).
+**Its life**: [people-and-ai.md](../people/climbing-parkour-ropes.md#the-climbing-gyms-people-members-belayers-the-bar).
 **Its sound**: the hall's chatter while it is busy (audio/sound.js, the feast's murmur), the thud of a body on the mats,
 the clip of a quickdraw, the coffee machine, the tap (walk/walk.js `gym`; the music: `gymMusic`, a four-on-the-floor
 beat, a bass line).
@@ -248,7 +248,7 @@ A double-track electric line runs east along the coast from the Port city's stat
 further on (the places `railway` and `city2`; the plan: src/rail/plan.js; the line as tracks: src/rail/line.js; the
 models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
-Phase: [PLAN3 BD](../../plans/PLAN3.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
+Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
 
 - **The stations** lie in a strip along each city's north edge, kept clear of roads by its layout
   (`cityLayout({ …, rail: { from: 'e' | 'w', name } })`: its north street moves to z 52, the station's front; the
@@ -280,7 +280,7 @@ Phase: [PLAN3 BD](../../plans/PLAN3.md#phase-bd--the-railway-trains-between-the-
   racks, light strips, information screens; the pantograph raised on the middle car, bogies with their wheelsets, discs
   and springs. The `railTrain` model (models/rail.js, in Edit world's Railway group) is a unit standing at a platform;
   in the Port city world the units are the running service's (render/trains.js; timetable, signals, doors, riders and
-  the cab: [vehicles.md](../vehicles.md#the-railway-trains-between-the-port-city-and-eastgate)).
+  the cab: [vehicles.md](../vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate)).
 - **Fully accessible: walk bodies.** A metre's voxels cannot give a 0.17 m step or a floor 0.8 m over the rails, so the
   train and the footbridge are modelled meshes with a collision body of boxes (sim/walkBodies.js, `world.walkBodies`: a
   model's `walkBodies`, placed by the voxelizer): floors (with the doors' gap fillers out over the platform's edge, the

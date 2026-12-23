@@ -4,7 +4,7 @@ Trees and grass in the wind and in blasts, wet leaves and rain on glass, lightni
 lava in water, breath, dew and frost, the weather on people and animals, and candles close up. The water on
 the land (the waterfall, the river and the mill) is in [water on the land](land-water.md).
 
-History: [PLAN3 DM](../../plans/PLAN3.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage).
+History: [PLAN3 DM](../../plans/history/plan3-da-dn.md#phase-dm--glass-and-hail-light-through-glass-shards-hail-as-ice-and-its-damage).
 
 ## Wet leaves and grass; rain on the glass
 
@@ -84,7 +84,7 @@ frost. Dead fuels take up water towards what the damp air holds (they are harder
 ## The weather on people and animals
 
 sim/bodyWeather.js, render/bodyWeatherFx.js; described in
-[People and AI: the weather on the body](../people-and-ai.md#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs).
+[People and AI: the weather on the body](../people/weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
 
 - The rain wets each man region by region, from above and the wind's side, as open as the sky is over him
   along the drops' slant (a roof keeps it off, a tree's leaves some, the wind drives it in under the eaves).

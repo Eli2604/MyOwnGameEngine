@@ -70,4 +70,4 @@ into the Ollama pane's system prompt (`AssistantApi.annotationsContext`); the br
 
 ## History
 
-- [PLAN3 FN](../../plans/PLAN3.md#phase-fn--annotations-notes-in-the-world-for-the-user-and-the-assistant): annotations.
+- [PLAN3 FN](../../plans/history/plan3-fa-fn.md#phase-fn--annotations-notes-in-the-world-for-the-user-and-the-assistant): annotations.

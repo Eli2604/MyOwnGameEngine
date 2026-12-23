@@ -41,7 +41,7 @@ is not done), the rain (~5 ms), the solid passes (~7 ms), the snow (~2 ms). The 
 Other scenes in node:
 
 - **The city** (`?scenario=city`): 63–89 ms a step at dt 0.05, almost all of it the world's own step, not the city's
-  life, police or riot (under 1 ms: [people-and-ai.md](../people-and-ai.md#the-citys-police-and-riots)). At 30 frames a
+  life, police or riot (under 1 ms: [people-and-ai.md](../people/city-and-crowds.md#the-citys-police-and-riots)). At 30 frames a
   second (`bench.js city 40 90 0.0333`) 24–26 ms a frame (the heat at 10 Hz while quiet); the intro 22 ms.
 - **Motocross** (`?scenario=motocross`): 64–119 ms a step, the slowest 0.35 s (the whole-world refresh is spread over
   the steps).
@@ -89,7 +89,7 @@ frame measured again with `mirrorEvery` on a quieter machine.
 
 - the great forest's opening camera sits inside a tree crown;
 - `riverPatrol`'s opening camera faces away from the camp
-  ([PLAN3 AK](../../plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest));
+  ([PLAN3 AK](../../plans/history/plan3-m-az.md#phase-ak--river-patrols-in-the-great-forest));
 - the river camp fire's smoke was a large white cloud over the tents (steam: `steamDepth` now thins it; to be checked).
 
 ### The load time
@@ -133,5 +133,5 @@ alone: 6–8 s for all eleven parts), the figures ready ~57 s after they were as
 - The tests that failed now and then are seeded (test/seed.js; `TEST_SEED=n` to try one over other seeds) and
   vehiclePerf measures this thread's CPU time. The catacomb guards' door test waits up to four minutes for one opened
   and one closed; the dolphins' pod leaps only along its heading (seeds 1–12: 5.8–12.7 m at most); the whale's
-  surfacings and the fox's "each kind spawns…" are seeded (PLAN3 [DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh)).
+  surfacings and the fox's "each kind spawns…" are seeded (PLAN3 [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)).
   Other tests that draw from Math.random unseeded may still flake.

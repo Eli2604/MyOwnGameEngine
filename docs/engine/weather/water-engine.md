@@ -7,10 +7,10 @@ refraction. This page describes those shared parts, the wakes and splashes, bloo
 bubbles that give a diver away. The sea's waves are in [the sea and the shore](sea-and-shore.md), water with
 force in [water with weight and force](water-force.md).
 
-History: [PLAN3 DD](../../plans/PLAN3.md#phase-dd--moving-through-water-and-blood-in-it-bow-waves-wakes-splashes-a-red-cloud-carried-downstream),
-[DU](../../plans/PLAN3.md#phase-du--one-engine-water),
-[EO](../../plans/PLAN3.md#phase-eo--breath-bubbles-that-give-a-diver-away),
-[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase);
+History: [PLAN3 DD](../../plans/history/plan3-da-dn.md#phase-dd--moving-through-water-and-blood-in-it-bow-waves-wakes-splashes-a-red-cloud-carried-downstream),
+[DU](../../plans/history/plan3-do-dz.md#phase-du--one-engine-water),
+[EO](../../plans/history/plan3-eo-ez.md#phase-eo--breath-bubbles-that-give-a-diver-away),
+[FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase);
 the goal: [the engine plan](../../plans/engine-plan.md#one-engine).
 
 ## The pieces

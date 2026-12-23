@@ -6,7 +6,7 @@
 ## Phase GA — Panes resized and moved; the board's zoom; members moved; the group's first pick (`panes2`)
 
 (Branch `panes2`, from FY's merge: what FY left, [FEAT-57](../features-plan.md) and [FEAT-58](../features-plan.md).)
-How each works: [editor-and-tools.md](../../engine/editor-and-tools.md#panes-resized-and-moved-plan3-ga).
+How each works: [editor-and-tools.md](../../engine/editor/editor.md#panes-resized-and-moved).
 
 - **Panes resized** (ui/panes.js, every module through the one module): a docked pane's inner edge is dragged (the
   gap beside it lights; a hit test over the panes' boxes, `edgeAt`); kept between 180 and 640 px (a bottom pane
@@ -158,7 +158,7 @@ What's left: ENG-90 … ENG-96.
 Branch `sailTears`; FEAT-23 (the user, 2026-12-10): a hole or a slit in a sail, and any loaded cloth, grows under the
 wind's load and its own weight, thread by thread from its ends, until it rips right across and the sail blows out;
 faster in a gale and in wet or weakened cloth; stopped by a seam, a reef band or the bolt rope. Built on the one line
-solver, not on the sails (the API: [physics-and-sound.md "A tear that widens"](../../engine/physics-and-sound.md#a-tear-that-widens-plan3-gd),
+solver, not on the sails (the API: [physics-and-sound.md "A tear that widens"](../../engine/physics/lines-cloth-and-soft-bodies.md#a-tear-that-widens),
 [vehicles.md "The sails"](../../engine/vehicles.md)).
 
 - **sim/lines.js** (every cloth of the solver, grid or mesh: sails, flags, awnings, tents, curtains, clothes; a parachute
@@ -806,7 +806,7 @@ Branch `shipEngine`; the [engine plan](../engine-plan.md)'s ENG-130 … ENG-134 
 object of pieces (a wooden hull, cloth sails, hemp lines) whose fire, breaches, flooding, parted lines, torn and burning
 sails, rams, groundings and fallen men are the engine's general laws, the ship's code adapting its data to them. Her
 behaviour and look kept; each case proved on the engine in test/shipOnEngine.test.js (14 tests). Documented in
-[physics and sound: the ship on the engine](../../engine/physics-and-sound.md#the-ship-on-the-engine-plan3-gn).
+[physics and sound: the ship on the engine](../../engine/physics/floating.md#the-ship-on-the-engine).
 
 - **ENG-130: the direct duplicates.** The stashed hull's fire under way (src/ship/frigateWorld.js `stepStashFire`, its own
   `STASH_FIRE` gone) is physics/chunkFire.js `stepChunkFire`, which gained hooks for any voxels off the grid (`place`,

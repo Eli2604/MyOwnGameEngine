@@ -141,7 +141,7 @@ An empty library starts with the examples of `story/examples.js` (also files in
   with the story's gold, asked for another way in (the postern) or fought.
 - **Riots in the streets** (`riotStory`): a riot in the city, joined, helped against, a shop stood by, or
   slipped away from (*The city's police and riots* in
-  [people-and-ai.md](../people-and-ai.md#the-citys-police-and-riots)).
+  [people-and-ai.md](../people/city-and-crowds.md#the-citys-police-and-riots)).
 - **Castaway on Wreck Point** (`wreckStory`, `castaway-on-wreck-point.story.json`): a story of the Fantasy
   world that begins with the intro. Start → the movie *A passage on a frigate* (the intro, skippable) →
   *The beach at Wreck Point* (the intro's scene, place `wreck`: the movie already leaves you there) →
@@ -171,8 +171,8 @@ An empty library starts with the examples of `story/examples.js` (also files in
 
 ## History
 
-- The storylines as a graph: [PLAN3 phase AA](../../plans/PLAN3.md#phase-aa--story-the-storylines-as-a-graph).
-- Conversations with agents: [AF](../../plans/PLAN3.md#phase-af--conversations-with-agents-in-the-stories).
-- Characters and objects in conditions, attitudes as effects: [GI](../../plans/PLAN3.md#phase-gi--the-story-works-with-characters-and-objects-their-properties-and-attitudes-storyprops).
-- Training as an effect: [DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece), [DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh); following what is in the air: [CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera).
-- The board's menus: [FY](../../plans/PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes); stories as library files: [FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
+- The storylines as a graph: [PLAN3 phase AA](../../plans/history/plan3-m-az.md#phase-aa--story-the-storylines-as-a-graph).
+- Conversations with agents: [AF](../../plans/history/plan3-m-az.md#phase-af--conversations-with-agents-in-the-stories).
+- Characters and objects in conditions, attitudes as effects: [GI](../../plans/history/plan3-ga-gq.md#phase-gi--the-story-works-with-characters-and-objects-their-properties-and-attitudes-storyprops).
+- Training as an effect: [DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece), [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh); following what is in the air: [CV](../../plans/history/plan3-ca-cz.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera).
+- The board's menus: [FY](../../plans/history/plan3-fo-fz.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes); stories as library files: [FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).

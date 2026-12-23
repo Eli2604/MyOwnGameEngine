@@ -129,7 +129,7 @@ operator/kitGear.js `useAttachPoints`) and is saved into the file's `attach` wit
 
 A rig's `contacts` (on a bone, a shape, an area, the mass behind it) and `forces` (per clip: push, grip, pull and
 strike tracks keyed over time, a ram, a joint motor with its maximum torque) are the physics' (sim/rigForces.js:
-[physics-and-sound.md](../physics-and-sound.md#forces-from-a-rigs-animation-simrigforcesjs-plan3-gv-feat-201)).
+[physics-and-sound.md](../physics/rig-forces.md#forces-from-a-rigs-animation)).
 
 The workbench's **Hit it › Forces** plays a clip against a test object (crate, container, man, brick wall, steel
 plate: rig/rigForcesBench.js `startForcePreview` / `stepForcePreview`): an arrow per force at its contact (rig/rigBench.js
@@ -141,7 +141,7 @@ load, read out with the peak force and pressure. Contacts (bone, shape, size, ar
 
 ### Digits, muscles and the LOD per joint
 
-The engine side is in [people-and-ai.md](../people-and-ai.md#digits-muscles-that-work-and-the-lod-per-joint-operatorfiguredetailjs-rigrigdetailjs-plan3-ha-feat-202);
+The engine side is in [people-and-ai.md](../people/body.md#digits-working-muscles-and-the-lod-per-joint);
 the human's tables are written by scripts/rigDigits.mjs.
 
 - **Skeleton & IK › Level of detail** lists each bone, digit, chain and muscle with its `lod` (close, near, figure,
@@ -359,13 +359,13 @@ sub/torpedo.js). The other weapons, vehicles and ships still keep their own tabl
 
 ## History
 
-- [Phase GR](../../plans/PLAN3.md#phase-gr--the-rigs-as-files-rigfiles): the rigs as files (FEAT-171, 175, 176).
-- [Phase GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): attach points (FEAT-198).
-- [Phase GV](../../plans/PLAN3.md#phase-gv--forces-from-a-rigs-animation-rigforces): contacts and forces (FEAT-201).
-- [Phase GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) and
-  [Phase GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles): ships, creatures
+- [Phase GR](../../plans/history/plan3-gr-hb.md#phase-gr--the-rigs-as-files-rigfiles): the rigs as files (FEAT-171, 175, 176).
+- [Phase GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear): attach points (FEAT-198).
+- [Phase GV](../../plans/history/plan3-gr-hb.md#phase-gv--forces-from-a-rigs-animation-rigforces): contacts and forces (FEAT-201).
+- [Phase GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships) and
+  [Phase GX](../../plans/history/plan3-gr-hb.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles): ships, creatures
   and vehicles from their files (FEAT-200); cores (FEAT-203).
-- [Phase HA](../../plans/PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail): digits, muscles, LOD per joint (FEAT-202).
-- [Phase HH](../../plans/PLAN3.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning): tuning
+- [Phase HA](../../plans/history/plan3-gr-hb.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail): digits, muscles, LOD per joint (FEAT-202).
+- [Phase HH](../../plans/history/plan3-hc-hi.md#phase-hh--a-kinds-numbers-layout-and-routines-in-its-rig-file-rigtuning): tuning
   (R1), the index (R2), layout (R3), routines (R4), munitions (R5), and the work packages that moved the kinds' tables
   into their files.

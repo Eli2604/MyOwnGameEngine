@@ -2,8 +2,8 @@
 
 What a frame costs the CPU, how the engine keeps the draw calls down (batched trees, merged creatures and doors, frozen
 matrices), and the culling: right bounds so three's frustum test stays on, empty pools skipped, and occlusion by the
-voxel world. PLAN3 [EY](../../plans/PLAN3.md#phase-ey--culling-the-frustum-per-pass-empty-pools-what-the-world-hides),
-[FI](../../plans/PLAN3.md#phase-fi--culling-second-pass-bounds-for-what-a-shader-moves-the-worlds-batches-hidden-the-far-crowd-by-camera).
+voxel world. PLAN3 [EY](../../plans/history/plan3-eo-ez.md#phase-ey--culling-the-frustum-per-pass-empty-pools-what-the-world-hides),
+[FI](../../plans/history/plan3-fa-fn.md#phase-fi--culling-second-pass-bounds-for-what-a-shader-moves-the-worlds-batches-hidden-the-far-crowd-by-camera).
 
 ## Draw calls: what a frame costs the CPU
 

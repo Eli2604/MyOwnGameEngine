@@ -3,8 +3,8 @@
 render/hangingCloth.js `ClothSheets`, owned by render/ropes.js, which hands it every cloth of `world.lines`
 (`ropes.update(camera, { wind, t })`, `ropes.setTier(preset.hangCloth)`). Curtains, tents, stalls, banners, flags,
 washing. The simulation (cutting, tearing, drawing aside) and what is hung:
-[physics-and-sound.md "Cloth cut, torn and drawn aside"](../physics-and-sound.md#cloth-cut-torn-and-drawn-aside-plan3-ex).
-PLAN3 [EX](../../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver).
+[physics-and-sound.md "Cloth cut, torn and drawn aside"](../physics/lines-cloth-and-soft-bodies.md#cloth-cut-torn-and-drawn-aside).
+PLAN3 [EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver).
 
 ## What is drawn
 

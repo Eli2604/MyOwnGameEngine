@@ -541,7 +541,7 @@ perch; a long leg planned again), sim/dogs.js (the dog ranging ahead of the poin
 editor/patrolPanel.js (Hold till, Halt; boats' routes). test/riverPatrols.test.js.
 Open: the great forest's step (~180 ms) and its opening camera inside a
 tree crown; the riverPatrol camera facing away from the camp; the camp fire's smoke a large white
-cloud over the tents. Listed in [Performance and rendering: known limits](../../engine/performance-and-rendering.md#step-and-frame-times) and [the engine plan](../engine-plan.md#performance-and-culling).
+cloud over the tents. Listed in [Performance and rendering: known limits](../../engine/rendering/costs-and-limits.md#step-and-frame-times) and [the engine plan](../engine-plan.md#performance-and-culling).
 
 - **Day trips**: Alpha with its dog on the north bank at 08:00, Bravo on the south at 08:15, each
   in file, halting at its turn till 15:30, back at the camp by evening.
@@ -600,7 +600,7 @@ test/crowdDraw.test.js. Open: while the figures load, a thrown man's stand-in fl
 - **The lesson**: adding a light or toggling a light's `castShadow` recompiles every lit shader in
   the scene (twice with the composer's pass; 20–40 s in software, the page standing still): the
   lights are made up front and dimmed, shadows are hidden, and new shaders are compiled ahead
-  ([Performance and rendering](../../engine/performance-and-rendering.md#shader-compiles-lights-and-shadows-fixed-from-the-start)).
+  ([Performance and rendering](../../engine/rendering/renderer-core.md#shader-compiles-lights-and-shadows-fixed-from-the-start)).
 - Tests: the far people one instance each in their outfit's colours and walk phases; the far
   figure matching the full one; the build budget, the nearest first; pooled figures reused and made
   over.
@@ -627,7 +627,7 @@ render/crowdFigures.js (sitting, leaning, a ragdoll's torso turn), sim/inspectVe
 injuries, the ISS and the state on the inspector). test/crashDamage.test.js,
 test/bodyRagdoll.test.js, test/carCrash.test.js, test/carSeat.test.js, test/seatPose.test.js,
 test/occupants.test.js. Supersedes AI's thrown man (ai/thrown.js) and its dents. Described in
-[Vehicles: a crash](../../engine/vehicles.md#a-crash-and-what-it-does-to-the-car).
+[Vehicles: a crash](../../engine/vehicles/people-in-vehicles.md#a-crash-and-what-it-does-to-the-car).
 
 - **The car**: crushed where it was hit as deep as its Δv, its pieces flying off, its glass
   crazed, shattered or cubed, its airbags out, its fluids running out under it.
@@ -652,7 +652,7 @@ by its rockets' flight), rig/tankMesh.js (the turret and gun eased between steps
 flash on the screen's clock), render/tankFx.js (tracers, the muzzle blast and dust, the impacts' fire,
 smoke, dust and sparks, the exit's spall), models/tank.js (`ammo`), the `armourRange` scene (the
 bunker 70 m off, the berm, a second tank filmed round its lap). test/armourRange.test.js,
-test/military.test.js. Described in [Vehicles: the armour range](../../engine/vehicles.md#the-armour-range-the-tanks-gun-the-rocket-truck-the-naval-launcher).
+test/military.test.js. Described in [Vehicles: the armour range](../../engine/vehicles/armour.md#the-armour-range).
 Open: the bunker comes down only in part; the first shot costs a long step (365–514 ms); the lay
 ignores drag; the tracer is a straight line, drawn after the hit; a crewed tank does not fire
 ([docs/TODO.md](../../engine/vehicles.md#known-limits)).
@@ -677,7 +677,7 @@ Blades group, needing one), editor/skillTree.js (`treeSummary`), operator/rig.js
 `swordCut`, `swordThrust`, `walk_s`, `run_s`, `crouch_s`, `jump_s`, `SWORD_AS`), ai/soldier.js (the
 knights and samurai fight with them), render/enemies.js (`setLooks`: the looks drawn in the world).
 test/rigOverlay.test.js (with test/fakeDom.js, a DOM stand-in). Described in
-[The editor: agents and squads](../../engine/editor-and-tools.md#agents-and-squads-the-rig).
+[The editor: agents and squads](../../engine/editor/rig.md).
 
 - **Overlays beside the figure**, not over it; the Skills and Animate tabs a summary and a button.
 - **Every kind of agent**: a dog, an animal of any species, a vehicle, each with its own clips.
@@ -697,7 +697,7 @@ column stopped at the first solid voxel, spread under the ceiling; a part over a
 reads the room's own air), sim/farRadiation.js (`radiantSources`: the voxel fire's and the
 furniture's flames gathered once a second), sim/simulation.js (the furniture's heat release in
 `sim.stats.hrr`; the oxygen regions updated each air step while it burns). test/furnitureFire.test.js.
-Described in [Furniture as bodies](../../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k).
+Described in [Furniture as bodies](../../engine/physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs).
 Open: in the furnished house's open living room the air model mixes the room top to bottom, no
 hot layer forms and there is no flashover; water does not wet a part
 ([docs/TODO.md](../../engine/fire-and-air.md#limitations)).
@@ -720,8 +720,8 @@ wind, eddies and evaporation), render/waveSpray.js (billowing soft particles by 
 forward scattering, a rainbow), render/ocean.js (`setSprayFoam`), sim/wading.js (the waves' orbital
 velocity and the overtopping surge at a wader's feet), audio/physics.js (`waveImpactSound`), the
 `seaSpray` scene. test/seaStatue.test.js, test/waveSpray.test.js. Described in
-[The sea colossus](../../engine/world-and-places.md#the-sea-colossus-the-fantasy-world) and
-[Waves breaking](../../engine/weather-sky-water.md#waves-breaking-on-what-stands-in-the-sea-and-their-spray).
+[The sea colossus](../../engine/world/fantasy-world.md#the-sea-colossus) and
+[Waves breaking](../../engine/weather/waves-and-spray.md#waves-breaking-on-what-stands-in-the-sea).
 
 - **The colossus**: a beacon over the sea off the great forest, a causeway awash out to it.
 - **Spray**: every face standing in the sea takes the waves, the slam heard, the spray on the wind.
@@ -741,7 +741,7 @@ fins, the fluke beats in the vertex shader, a countershaded clear-coat skin, the
 drops), models/seaLife.js (`dolphins`, `podSize`, `whales`, `roam`), render/waterOptics.js
 (`wSplashRings`), audio/physics.js (`cetaceanSplashSound`, `blowSound`); pods in the reef, round the
 colossus, in the village bay and the camp island's waters. test/dolphins.test.js. Described in
-[Dolphins and whales](../../engine/walk-through-and-creatures.md#dolphins-and-whales). Open: a dolphin
+[Dolphins and whales](../../engine/creatures/sea-creatures.md#dolphins-and-whales). Open: a dolphin
 can stray ~55 m from its pod (the pod test fails now and then); the dolphins and the whale, and the
 reef's GPU frame time, still to be looked at in a real browser
 ([ENG-24](../engine-plan.md#tests-and-verification)).
@@ -861,7 +861,7 @@ scene by scene.
   and the pixels' shading, not the post passes or the shadow (each switched off: no change); the
   forest's draws 1090 → 843 at medium, the low dock 83 → 50 ms. test/aaaScenes.test.js,
   test/qualityTiers.test.js. The table is in
-  [Known limits](../../engine/performance-and-rendering.md#step-and-frame-times).
+  [Known limits](../../engine/rendering/costs-and-limits.md#step-and-frame-times).
 - What's left: the dressed scenes seen in the browser (the carrier's deck and hull, the house's
   rooms, the camp, the range, the tree lines, the canopies) and captures before and after; the
   frame times again on a quiet machine with mirrorEvery in (the city at medium and low, the house);
@@ -879,7 +879,7 @@ render/frigate.js and render/frigateHull.js (the hull planked strake by strake, 
 bow, the decks, the rig, the lines as one instanced tube, the sails' grids; `FrigateDrawing` with
 its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigate` place in the bay,
 `?scenario=frigate`; the boat out from the landing stage). test/frigate.test.js. Described in
-[Vehicles: the frigate](../../engine/vehicles.md#the-frigate-srcshipfrigatelayoutjs-modelsfrigatejs-renderfrigatejs).
+[Vehicles: the frigate](../../engine/vehicles/frigate.md#the-frigate).
 
 - **A Spanish frigate of the 1780s** after the Fregata Siglo XVIII: 46.2 m on deck, 26 eighteen-pounders.
 - **Walkable**: her decks, ladders and gun deck as voxels; the hull and rig drawn over them.
@@ -900,7 +900,7 @@ src/ship/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.st
 src/ship/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
 body, sim/walkBodies.js `R`; warped back into her berth), src/ship/frigateDecks.js,
 render/frigateSail.js. test/frigateSails.test.js, test/frigateWorld.test.js, test/frigateDecks.test.js.
-Described in [Vehicles: the frigate under sail](../../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
 
 - **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
 - **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
@@ -922,7 +922,7 @@ Described in [Vehicles: the frigate under sail](../../engine/vehicles.md#the-fri
 **Status: Done.** src/ship/rigging.js (`rigTensions`: every line's tension from the sails' forces and
 the masts' loads into the standing rigging; `sagLine`: each line a shallow catenary along its leads
 as they are now). test/frigateSails.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
 
 - **The weather shrouds taut, the lee ones in a curve, an eased sheet in a bight.**
 - What's left: nothing of its own (the rigging's sparkle far off is phase AW's).
@@ -932,7 +932,7 @@ as they are now). test/frigateSails.test.js. Described in
 **Status: Done.** src/ship/anchors.js (the bower falling through the air and the sea, the cable
 running out, a catenary on the bottom, holding by its weight and bedding in, dragging; the capstan's
 drum, its torque and pawls, weighing at the men's rate). test/frigateAnchor.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
 
 - **Swinging to her anchor** head to the wind, and to a new wind; weighed turn by turn, stalled by
   too weak a crew.

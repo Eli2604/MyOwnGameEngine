@@ -6,7 +6,7 @@ steppe's horse archers in their cantabrian circle, and a line of archers loosing
 shared systems (the one projectile and hit, the ballistics of a surface, riding, the flung body, the solid bodies).
 Modern fire teams are in [squad-tactics.md](squad-tactics.md); groups and their editor in the 👥 Groups mode.
 
-History: [PLAN3 phase EM](../../plans/PLAN3.md#phase-em--historic-battle-formations)
+History: [PLAN3 phase EM](../../plans/history/plan3-ea-en.md#phase-em--historic-battle-formations)
 
 ## The kinds
 

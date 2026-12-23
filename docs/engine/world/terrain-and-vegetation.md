@@ -2,7 +2,7 @@
 
 The ground of a place (`terrain`: areas, surfaces, characters, a ground taken over from a scene), what grows on it
 (ground cover and webs) and the trees seen close (bark, moss, fungi, ivy, ants). The Terrain mode's brushes and tools
-that edit all of this are in [editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above); the
+that edit all of this are in [editor-and-tools.md](../editor/terrain-tools.md); the
 tree models and kinds are in [models](models.md#models-and-their-parameters).
 
 ## Terrain
@@ -62,7 +62,7 @@ with the scene like any parameter:
   - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by `boulderSpread` (a heavy
     tail of big ones), scattered when the scene is built (voxelizer.js `expandVegetation`).
   - `reef`: a reef under water only (its bed, crest, slope, coral, sea grass, kelp and its sea life;
-    [editor-and-tools.md](../editor-and-tools.md#a-reef-painted-under-water-plan3-hg)).
+    [editor-and-tools.md](../editor/terrain-tools.md#a-reef-painted-under-water)).
   - Also in models/terrainCharacter.js `CHARACTERS`: `dune` (rows shaped by the wind: a blow-out, paths, marram
     grass), `snow` and `avalanche` (a snow-covered area with an avalanche potential), `lava` / `lavaStream` (a stream
     of molten lava). Their options are in the Terrain panel and the model's params.
@@ -75,7 +75,7 @@ with the scene like any parameter:
   `expandVegetation` scatters come after the scene's own objects; each is seeded (its shape, a crown's leaf fill) by
   its place among them (`seedAt`), not by its index after the objects, so placing or deleting an object does not
   re-roll the forests (sim/bake.js `BAKE_VERSION` 2;
-  [PLAN3 GB](../../plans/PLAN3.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep)).
+  [PLAN3 GB](../../plans/history/plan3-ga-gq.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep)).
 
 **How it is voxelised**: a height field laid as columns (the voxelizer's `columns` shape): under the hills only a shell
 of ground (`shell` metres; the rest hollow), down at least to the lowest neighbour's top so no gap shows at a step.
@@ -84,13 +84,13 @@ materials: **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **teph
 basalt, ~1.1 t/m³, insulating, it melts as basalt does; drawn as loose dark cinders on the ground's smooth field,
 render/pbr.js gravel with its own colour, `TINT_OF_SIM`).
 
-Phases: [PLAN3 CW](../../plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds),
-[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
+Phases: [PLAN3 CW](../../plans/history/plan3-ca-cz.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds),
+[FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
 
 ### A taken-over ground
 
 The Terrain mode's *Take over this ground* (models/groundTakeover.js;
-[editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above)) turns the ground a scene built in code
+[editor-and-tools.md](../editor/terrain-tools.md)) turns the ground a scene built in code
 laid into a terrain with a `params.heightmap` (models/terrainHeightmap.js):
 
 ```jsonc
@@ -173,7 +173,7 @@ dead wood, grass tufts and webs in the pines' dead lower branches, beaded in the
 dead wood, mushrooms, grass tufts and webs (wildflowers in the broadleaf woods' clearings, grass up on the alpine
 meadow).
 
-Phase: [PLAN3 BP](../../plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees).
+Phase: [PLAN3 BP](../../plans/history/plan3-ba-bz.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees).
 
 ## Trees close up
 
@@ -227,7 +227,7 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
   `view.trees.setWorld(world)`: the trees without the look, growths and ants. `?treeDetail=0` sets it at load.
 
 Tests: test/treeDetail.test.js. Phase:
-[PLAN3 FJ](../../plans/PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants).
+[PLAN3 FJ](../../plans/history/plan3-fa-fn.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants).
 
 ## Limits
 

@@ -166,10 +166,10 @@ attached to the place that runs).
 50–67 ms): the crossing's own work 60–90 ms, the worst frame within 1.5 s 217–400 ms: not yet the wanted two frames
 (the frames after it carry the new area's first steps, GPU uploads and a shadow program;
 [rendering: areas side by side](../rendering/areas-side-by-side.md#costs)). History and the
-measurements of each step: PLAN3 [FS](../../plans/PLAN3.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
-[FU](../../plans/PLAN3.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb),
-[GF](../../plans/PLAN3.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders),
-[GL](../../plans/PLAN3.md#phase-gl--the-frames-after-a-group-is-placed-a-crossing-and-a-boat-put-on-the-water-p1engine).
+measurements of each step: PLAN3 [FS](../../plans/history/plan3-fo-fz.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
+[FU](../../plans/history/plan3-fo-fz.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb),
+[GF](../../plans/history/plan3-ga-gq.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders),
+[GL](../../plans/history/plan3-ga-gq.md#phase-gl--the-frames-after-a-group-is-placed-a-crossing-and-a-boat-put-on-the-water-p1engine).
 
 ## The place round an indoor place
 
@@ -193,7 +193,7 @@ Scenes are files: public/examples/scenes/<id>/ (`project.json`, `<id>.scene.json
 public/examples/scenes/index.json and read by src/editor/sceneKeys.js (`sceneFiles()`, `pageScenes()`; aliases
 `SCENARIO_ALIASES`; helpers `cloneScene`, `zoneScene`, `placeOrigin`, `placeBoxes`); `?scenario=<id>`,
 `?project=<id>` and `?scene=<id>` open one. `node scripts/scenes.mjs check` validates them
-([PLAN3 HE](../../plans/PLAN3.md#phase-he--scenes-from-their-files-scenessource)). One world:
+([PLAN3 HE](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource)). One world:
 
 ```jsonc
 {

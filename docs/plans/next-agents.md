@@ -137,20 +137,21 @@ In `ollama-manage-mcp/` (Python, fastmcp; tests in `ollama-manage-mcp/tests/`). 
 ### WP-K · The documentation rewritten and restructured  · P1 · L
 The documentation has grown by appending: `docs/plans/PLAN3.md` is 1.2 MB, `docs/engine/editor-and-tools.md` 335 kB,
 `people-and-ai.md` 327 kB, `vehicles.md` 270 kB. Finding how a thing works today means reading its history.
-- [ ] **Separate what is from what happened.** The engine docs (`docs/engine/`) describe the engine **as it is now**:
+- [x] **Separate what is from what happened.** (wp-k1–k4) The engine docs (`docs/engine/`) describe the engine **as it is now**:
   per subsystem, what it does, how to use it, its files and its limits. The history (which phase did what, what was
   tried) stays in PLAN3 and in git, linked rather than repeated.
-- [ ] **One subject per file, of readable size** (aim under ~60 kB). Split the large engine docs by subsystem (for example
+- [x] **One subject per file, of readable size** (wp-k1–k4: every engine page now under 60 kB; the old pages kept as indexes of their old headings) (aim under ~60 kB). Split the large engine docs by subsystem (for example
   `editor-and-tools.md` into the editor, the Objects editor, the Rig, the terrain tools, the assistant; `people-and-ai.md`
   into bodies, clothes, animation, behaviour). Keep anchors that other docs and code comments link to, or redirect them.
 - [x] **PLAN3 split by year-half or by phase group** (wp-k5) into `docs/plans/history/`, with an index of phases and their
   one-line results.
-- [ ] **One entry point**: `docs/README.md` maps the documentation (start here, engine, plans, local AI, showcase);
+- [x] **One entry point** (wp-k5): `docs/README.md` maps the documentation (start here, engine, plans, local AI, showcase);
   `README.md` at the root points to it. The plans folder gets an index of the active plans (features, AAA, engine,
   this file) and marks the old ones (PLAN1, PLAN2, TODO) as history.
-- [ ] Check every relative link after the move (a script that resolves all `](…)` links and anchors) and fix the broken
+- [x] Check every relative link after the move (wp-k5: `node scripts/checkDocLinks.mjs`, run by `test/docLinks.test.js`) (a script that resolves all `](…)` links and anchors) and fix the broken
   ones. Code comments that cite a doc section keep working.
-- [ ] No content is lost: the rewrite moves and condenses. What it drops as out of date is listed in its report.
+- [x] No content is lost: the rewrite moves and condenses. What it drops as out of date is listed in its report (and in
+  `docs/plans/history/dropped-*.md`, indexed in the history).
 
 ## Parked (waiting for the user)
 

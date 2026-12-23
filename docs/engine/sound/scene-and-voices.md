@@ -171,7 +171,7 @@ call. Tiers: render/quality.js `voiceDetail`, `voiceNear`, `vocalVoices`.
 
 ## History
 
-[PLAN3 DX](../../plans/PLAN3.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene),
-[PLAN3 FC](../../plans/PLAN3.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead),
-[PLAN3 EH](../../plans/PLAN3.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps),
-[PLAN3 EN](../../plans/PLAN3.md#phase-en--a-voice-of-his-or-her-own).
+[PLAN3 DX](../../plans/history/plan3-do-dz.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene),
+[PLAN3 FC](../../plans/history/plan3-fa-fn.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead),
+[PLAN3 EH](../../plans/history/plan3-ea-en.md#phase-eh--the-smaller-merges-clock-wind-engine-voices-flung-bodies-workers-editor-helpers-storage-deterministic-steps),
+[PLAN3 EN](../../plans/history/plan3-ea-en.md#phase-en--a-voice-of-his-or-her-own).

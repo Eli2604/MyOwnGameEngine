@@ -9,7 +9,7 @@
 order; the shot at 480 m/s with drag by its Mach number, splashes and ricochets on the sea, solid
 shot through the voxels; the recoil against the breeching; the reaction on the ship).
 test/frigateGuns.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
 
 - **A broadside of 13** rocks her ~0.5°; first graze ~330 m fired level, 1 550 m at 5°.
 - **Drawn at range**: the splashes as columns of water wherever the spray is drawn (900 m), a few
@@ -25,7 +25,7 @@ capstan, the gun crews' drill, the routine, idle duties), src/ship/crewClips.js 
 custom clips in the group Ship), render/frigateCrew.js (full figures in the `sailor` outfit near, the
 instanced crowd figure farther; their IK poses on what they work), ui/frigateOrders.js (the orders
 panel, `\`). test/frigateCrew.test.js. Described in
-[Vehicles: the frigate's crew](../../engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs).
+[Vehicles: the frigate's crew](../../engine/vehicles/ship-crew-and-voyages.md#the-frigates-crew).
 
 - **Nothing moves unless the men are at it**: a sail sets as fast as they haul, the capstan turns as
   fast as they push.
@@ -34,7 +34,7 @@ panel, `\`). test/frigateCrew.test.js. Described in
   shemagh, ear defenders and glasses; render/crowdFigures.js `sailorFigureGeometry` the far
   stand-in in shirt, breeches and cap): done. The same body for the boats' boatmen, the voyages'
   crews and the taverns' people (render/bareFigure.js; [People and AI: their
-  clothes](../../engine/people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)), not yet
+  clothes](../../engine/people/city-and-crowds.md#seamens-and-villagers-clothes)), not yet
   seen in the browser.
 - **On her heeling deck** (2026-11-30): the men standing, working and walking upright to the world,
   their free feet put on the sloping deck by the IK (operator/rig.js `groundFeet`: within 3 cm heeled
@@ -50,7 +50,7 @@ panel, `\`). test/frigateCrew.test.js. Described in
 wearing round, home, round up, anchored), src/ship/frigateWorld.js (`sailDemo`: under way, a turn
 round two marks across the wind, anchored downwind, warped home). test/frigatePilot.test.js,
 test/frigateWorld.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
 
 - **A turn round the bay** in 9 m/s: ~32 minutes of the world's time, anchored ~800 m downwind,
   warped home.
@@ -82,8 +82,8 @@ driver, fixed-block signals, the crossing's barriers and the lane's cars, the cl
 the boards), riders.js (doors, travellers and the cities' commuters boarding and riding), aboard.js,
 render/trains.js, walk/trainRide.js (you aboard, at the controls, into the next place with the
 train). test/railway.test.js, test/railTrains.test.js, test/railRiders.test.js. Described in
-[The world: the railway](../../engine/world-and-places.md#the-railway-the-port-city-to-eastgate) and
-[Vehicles: the railway](../../engine/vehicles.md#the-railway-trains-between-the-port-city-and-eastgate).
+[The world: the railway](../../engine/world/port-city.md#the-railway-the-port-city-to-eastgate) and
+[Vehicles: the railway](../../engine/vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate).
 
 - **Every 15 minutes both ways**: 79.5 s from platform to platform, stopped 1 cm short of the mark.
 - **Cost**: the service ~22–35 µs a step; the railway place ~28 ms a step, Eastgate ~100 ms (its life).
@@ -96,7 +96,7 @@ impact and run-up, spray, green water over the gunwale onto the people aboard, t
 hull; its bow's sheet under way, slamming, the wake, the oars' splashes; a man in the surf, the
 debris afloat; the frigate's hull through it too), drawn by render/waveSpray.js; the `seaSpray`
 scene's boats. test/hullSpray.test.js. Described in
-[On what floats](../../engine/weather-sky-water.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
+[On what floats](../../engine/weather/waves-and-spray.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
 
 - **Calm, nothing**; lying to in a rising wind, more and harder blows; under way the bow's sheet.
 - **Cost**: eight boats in a 16 m/s storm ~0.2–1 ms a step, their spray ~0.4–4.7 ms a frame.
@@ -109,7 +109,7 @@ scene's boats. test/hullSpray.test.js. Described in
 cells; the water aboard lying where it would with its free surface, sloshing after it; over the
 gunwale both ways; buoyancy tanks along the sides and in the ends, `flotation`; damping on the hull's
 motion through the water, `rollDrag`; the wind's heeling arm). test/boatStability.test.js. Described
-in [Floating: Archimedes](../../engine/physics-and-sound.md#floating-archimedes-boats-the-carrier).
+in [Floating: Archimedes](../../engine/physics/floating.md#floating-archimedes-boats-the-carrier).
 
 - **A 6 m launch** lies out a 14 m/s sea beam on with 300 l in it; swamped it floats on its tanks; in
   a breaking 20 m/s gale head to the sea it rides it out.
@@ -129,7 +129,7 @@ keyed rotations, the root, IK ends, the foot lock; compiled once, laid over the 
 `AdjustLayer`), editor/animEditor.js (`mountAnimEditor`), rig/overlays.js (`openAnimEditor`),
 rig/animGhost.js, ai/agents.js (an agent's `anim`, the archetypes' sets), render/enemies.js
 (`adjustFigure`). test/animAdjust.test.js, test/animEditor.test.js. Described in
-[The editor: agents and squads](../../engine/editor-and-tools.md#agents-and-squads-the-rig) (*The
+[The editor: agents and squads](../../engine/editor/rig.md) (*The
 animation editor*).
 
 - **✏️ Edit on a clip**, the figure live beside it; saved for him or for his archetype; played so in
@@ -145,7 +145,7 @@ import; `installCustom` into the animations, the skill tree and the weapons' rul
 editor/clipEditor.js (`mountNewClip`, `mountClipEditor`), operator/animAdjust.js (`compileCustom`),
 ai/melee.js (a clip with a hit window a melee move). test/customAnims.test.js,
 test/clipEditor.test.js. Described in
-[The editor: agents and squads](../../engine/editor-and-tools.md#agents-and-squads-the-rig) (*New
+[The editor: agents and squads](../../engine/editor/rig.md) (*New
 animations*).
 
 - **A node in the skill tree**, in a discipline that is there or a new one; learnt, it is played; a
@@ -165,7 +165,7 @@ and the ball among the men: sim/injury.js), models/openSea.js and `?scenario=sea
 frigates at sea, a small place), the frigate model's `nation`, `hull` (a ship at sea, no voxels)
 and `cruise`; a British frigate cruising in to the Fantasy bay; render/frigate.js (the flags by
 nation, hauled down when struck). test/frigateBattle.test.js. Described in
-[Vehicles: the sea battle](../../engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs).
+[Vehicles: the sea battle](../../engine/vehicles/sea-battle.md#the-sea-battle).
 
 - **Sighted to struck in ~10 minutes** of the world's time: closing from a mile, engaged at ~320 m,
   the British (seed 2) struck at ~616 s with half her hull's soundness gone.
@@ -208,7 +208,7 @@ blasts and fire; a small boat), render/kraken.js (the body, the eyes, the arms' 
 simulation's points, the suckers painted and as cups, the wet skin's shader, three levels of
 detail), models/kraken.js and `?scenario=kraken`, render/ocean.js `setSwells`.
 test/kraken.test.js. Described in
-[Creatures: the kraken](../../engine/walk-through-and-creatures.md#the-kraken).
+[Creatures: the kraken](../../engine/creatures/sea-creatures.md#the-kraken).
 
 - **A frigate taken in about a minute** (measured after the last tuning: the arms keeping a ship's
   pace, 0.55 MN on a mast): surfaced beside her ~20 s after it sets out, seized ~8 s later (seven
@@ -245,8 +245,8 @@ landing and boarding; on stage in the place that runs, arithmetic elsewhere), sr
 operator/rig.js (eatSit, drinkSit, talkSit, drinkBar, talk, wipeBar, sitGround, eatGround,
 warmHands, kneelWork), src/fantasyWorld.js (VOYAGES, HARBOURS; The Anchor in the village, camp sites
 on the island's south beach and the colossus's point). test/voyages.test.js. Described in
-[People and AI](../../engine/people-and-ai.md#voyages-crews-ashore) and
-[Vehicles](../../engine/vehicles.md#boats-on-voyages).
+[People and AI](../../engine/people/city-and-crowds.md#voyages-crews-ashore) and
+[Vehicles](../../engine/vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage).
 
 - **Voyages**: a route of stops (a landing stage, a beach, a pier; where the boat lies, where it is
   made fast, where its crew steps ashore, how long they stay, camp or tavern); each leg planned
@@ -326,8 +326,8 @@ with his papers.
   camera in the place).
 - test/shipyard.test.js (six tests: the ground and the road; the model's batching; the whole
   repair in a bare sea; an undamaged ship; the launch and a director's order; in the Fantasy world).
-  Described in [The world: the docks](../../engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)
-  and [Vehicles: the shipyard](../../engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs).
+  Described in [The world: the docks](../../engine/world/fantasy-world.md#the-docks-and-the-shipyard)
+  and [Vehicles: the shipyard](../../engine/vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended).
 - **Done since** (test/shipyard.test.js): the men give way to each other and to you (`giveWay`); a
   repair puts her shot-away voxels back as built (`F.pattern`, `refillHoles`); the captain's talk
   with the master in the dialogue box when you stand by (src/ship/yardTalk.js); the brow's voxels
@@ -390,7 +390,7 @@ day with better weather. And then the game starts."*
   aboard, under way, the storm at its height, the pirates engaged, a broadside, the grapnels, the
   kraken surfaced, our flight, the pirate seized and dragged under, aground on the reef, the morning,
   control); the costs; the skip lands at the start of the game.
-- Described in [The editor: the intro movie](../../engine/editor-and-tools.md#the-intro-movie-srcintro).
+- Described in [The editor: the intro movie](../../engine/editor/films.md#the-intro-movie).
 - What's left ([docs/TODO.md](../../engine/editor-and-tools.md#known-limits)): see it in the browser (none of its
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
@@ -431,7 +431,7 @@ the kraken's).
   sandbags, the glass, a block chewed out, the range firing, no NaN, the cost, the whine's Doppler and
   the strikes' sounds, the soldiers' fire discipline); test/seaSound.test.js (the intro's ambience,
   events and voices; the chanty, the pawls, the kraken).
-- Described in [physics-and-sound.md](../../engine/physics-and-sound.md#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn).
+- Described in [physics-and-sound.md](../../engine/physics/ballistics-and-blasts.md#bullets-ricochet-penetration-embedding-simballisticsjs).
 - What's left ([docs/TODO.md](../../engine/physics-and-sound.md#known-limits)): rounds through people (over-penetration) are not
   continued; the shotgun's pellets are one round; the arrows and the tank's shells keep their own
   models (sim/tankGun.js); soldiers do not yet aim a ricochet round cover on purpose; the sounds
@@ -454,7 +454,7 @@ songbirds (models/animal.js `songbird`: robin, great tit, chaffinch; their song 
 sim/forestLife.js), audio/forestSounds.js. Placed in the fog valley's forest (the spider, macaques,
 songbirds) and the great forest (capuchins, langurs, songbirds); `?scenario=spiderForest`.
 test/forestCreatures.test.js. Described in
-[Creatures: the forests' creatures](../../engine/walk-through-and-creatures.md#the-forests-creatures-the-giant-spider-monkeys-songbirds).
+[Creatures: the forests' creatures](../../engine/creatures/land-animals.md#the-forests-creatures-the-giant-spider-monkeys-songbirds).
 
 - What's left ([docs/TODO.md](../../engine/walk-through-and-creatures.md#known-limits)): the monkeys steal nothing (you carry
   no small items to take); the spider walks straight over the ground (no path round rocks or
@@ -493,7 +493,7 @@ seen from close up."*
 - test/groundCover.test.js (four tests): the params per mix; the ecology (mushrooms in the shade and
   on the dead wood, flowers and grass in the open); the forest webs' anchors; webs torn by a walker and
   burnt in hot gas, mushrooms and flowers wilting and burning; no NaN.
-- Described in [The forest floor](../../engine/world-and-places.md#the-forest-floor-ground-cover-and-webs-in-the-trees)
+- Described in [The forest floor](../../engine/world/terrain-and-vegetation.md#the-forest-floor)
   and [Spider webs](../../engine/fire-and-air.md).
 
 ## Phase BQ — hail
@@ -520,7 +520,7 @@ demolish stuff."*
 - test/hail.test.js (six tests: the stones and the stuffs; small hail lies and melts; large hail
   breaks the glass and dents the car, not the concrete; people take cover and come out again; no
   NaN; the cost).
-- Described in [weather-sky-water.md](../../engine/weather-sky-water.md#hail-simhailjs-plan3-bq).
+- Described in [weather-sky-water.md](../../engine/weather/snow-ice-and-hail.md#hail).
 - What's left ([docs/TODO.md](../../engine/weather-sky-water.md#known-limits)): hail falls straight down onto the tops of things (the
   wind does not drive it onto walls and windows); the cars' dents are data (not drawn into the
   body's mesh); broken tiles fall as voxels (no tile shards); the AI's roof search is a straight
@@ -553,7 +553,7 @@ cherry trees."*
   fountain, the windlass and chains, the hinge's creak (audio/sound.js).
 - test/castleCourt.test.js (eight tests); test/fantasy.test.js's castle test (the gate north, the
   bridge's doors).
-- Described in [The castle: its court and its approach](../../engine/world-and-places.md#the-castle-its-court-and-its-approach-the-fantasy-world).
+- Described in [The castle: its court and its approach](../../engine/world/fantasy-world.md#the-castle-its-court-and-its-approach).
 - What's left ([docs/TODO.md](../../engine/world-and-places.md#known-limits)): look at it in the browser (the court, the jets, the bridge up and down, the avenue) and tune; the castle's own walls are still the
   smooth voxel surface (not modelled masonry as the court is); the guards do not walk to the windlass
   (one near enough is taken to); no portcullis link (the bridge and the portcullis are worked apart).
@@ -569,7 +569,7 @@ models/submarine.js, render/submarine.js (her outside and inside, her crew, the 
 bubbles, the blasts, the sea from inside her and under it), walk/subHelm.js (aboard, the helm, the
 periscope) and `?scenario=submarine`; hooks in sim/simulation.js, render/view.js, walk/walk.js
 (`w.dryAt` in `inSea`, E, the hint), walk/boatRow.js (up her side from a boat). test/submarine.test.js.
-Described in [Vehicles: the submarine](../../engine/vehicles.md#the-submarine-srcsub-modelssubmarinejs-rendersubmarinejs).
+Described in [Vehicles: the submarine](../../engine/vehicles/submarine.md#the-submarine).
 
 - **Diving and surfacing as forces**: her main ballast's water a weight at each tank, the sea in at
   the vents as fast as its head drives it, out by the air bank's air (less as she goes deeper) and
@@ -604,7 +604,7 @@ integrator renumbers it.)
   kingSit, carryDish, pourWine, playLute, playDrum, juggle, fireBreath, poi, jesterBow.
 - Heard: chatter, the minstrels, applause, the breath (audio/sound.js).
 - test/feast.test.js (six tests).
-- Described in [The great hall and the king's feast](../../engine/world-and-places.md#the-great-hall-and-the-kings-feast-the-fantasy-worlds-castle).
+- Described in [The great hall and the king's feast](../../engine/world/fantasy-world.md#the-great-hall-and-the-kings-feast).
 - What's left ([docs/TODO.md](../../engine/world-and-places.md#known-limits)): see it in the browser and tune the
   shots and clips; the servants walk straight lines through the hall; the carried dish and the
   instruments are placed before the figure, not in its hands; the guests do not get up to flee a fire.
@@ -638,7 +638,7 @@ download on the shared page; full undo and scene version history; a profiler; th
 - Tests: test/saveGame.test.js (the round trip, bit for bit: a fire, a squad, a car, the wind; the
   graph's cases; the meta), test/gameLayer.test.js (settings, i18n complete, analogue keys, the
   gamepad through the input layer, the save store, subtitles, the profiler, the downloads, versions).
-- Described in [The game menu](../../engine/editor-and-tools.md#the-game-menu-play).
+- Described in [The game menu](../../engine/editor/play.md#the-game-menu).
 - What's left: [docs/TODO.md](../../engine/editor-and-tools.md#known-limits).
 
 ## Phase BV — faces that move
@@ -673,7 +673,7 @@ distance, scaled with the quality tier. Branches `faces`, `faces2`.
   workers watched (rig.js SCULPT_WATCH: a silent worker given up after 30 s, its parts sculpted again;
   `window.fire.figures().people.waiting`).
 - Tests: test/faceAnim.test.js, test/sculptWatch.test.js.
-- Described in [People and AI: faces that move](../../engine/people-and-ai.md#faces-that-move).
+- Described in [People and AI: faces that move](../../engine/people/hair-and-faces.md#faces-that-move).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - the close-ups in the scenes (the captain's papers, the tavern's locals, the intro's gentleman) to
     be taken again after the merge (seen in the lab: faces.html, `hair=beard`, `clay=1|2`, `cy=`);
@@ -707,7 +707,7 @@ magicians' weather, lit at night and by lightning, by the quality tier. Branches
   camera's exposure). The conjured night navy, the fog banks' puffs lit by the night.
 - The stars hidden by the cloud in front of each and by the haze and fog (night2: render/sky.js starFrag).
 - Tests: test/cloudsSky.test.js; the page test/pages/clouds.html (the sky alone, with a bench).
-- Described in [Weather, sky and water: clouds](../../engine/weather-sky-water.md#clouds).
+- Described in [Weather, sky and water: clouds](../../engine/weather/sky-and-clouds.md#clouds).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - the moon's disc is drawn over the clouds, only dimmed by the cover;
   - the sun's beams (cloudShafts) are in the sky's picture only, not in front of the scene's geometry
@@ -740,7 +740,7 @@ dunes with marram, a blow-out and paths behind the beach. Branches `dunes`, `wat
   too (quality.js `hexGround`), the beach's cross-section carried past the box (render/edgeGround.js
   `shoreSkirt`); the castle pond's jets land in a splash (render/castleCourt.js `splashCover`).
 - Tests: test/shores.test.js, test/shoreWet.test.js, test/groundRamp.test.js, test/waterLook.test.js.
-- Described in [Weather, sky and water: sand banks, the swash and dunes](../../engine/weather-sky-water.md#sand-banks-the-swash-and-dunes).
+- Described in [Weather, sky and water: sand banks, the swash and dunes](../../engine/weather/sea-and-shore.md#sand-banks-the-swash-and-dunes).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - two straight dotted dark lines across the dry sand and the dunes (water4's A2-dunes-edge,
     A2-dunes-a: cause not found; the path's footprints or a terrace edge's faces?) and a light lip
@@ -782,8 +782,8 @@ and scatter, drawn instanced. Branches `creatures3`, `creatures4`, `creatures5`.
   fixed, and test/coatLook.test.js checks every creature shader's chunks); the coat takes the light (a
   sheen, black hair ~5 % albedo); the eyes open on the iris; apeGlade's and the reef's cameras framed.
 - Tests: waterShy, apes, apeSculpt, apeFace, monkeySculpt, fishSchools, fishLook, coatLook, riverBank.
-- Described in [The walk-through and creatures: water-shy animals, apes, sculpted monkeys](../../engine/walk-through-and-creatures.md#water-shy-animals-apes-sculpted-monkeys)
-  and [Weather, sky and water: schools of fish](../../engine/weather-sky-water.md#schools-of-fish).
+- Described in [The walk-through and creatures: water-shy animals, apes, sculpted monkeys](../../engine/creatures/land-animals.md#water-shy-animals-apes-sculpted-monkeys)
+  and [Weather, sky and water: schools of fish](../../engine/weather/sea-life.md#schools-of-fish).
 - What's left (the details, moved from docs/TODO.md on 2026-11-28):
   - the apes: the young do not ride their mothers; no nests at dusk; a charge always stops short and
     what the silverback throws does not hurt; no play; their bodies do not collide with men or each
@@ -811,7 +811,7 @@ rain, masking smells, smoke) and how the wind breaks up the air scent. Branch `s
   beyond. The airborne cone swings and is torn thin by the gusts (`smellRange`'s `air`,
   `w.scentAir`).
 - Tests: test/dogScent.test.js.
-- Described in [The walk-through and creatures: what fades a scent](../../engine/walk-through-and-creatures.md#what-fades-a-scent).
+- Described in [The walk-through and creatures: what fades a scent](../../engine/creatures/land-animals.md#what-fades-a-scent).
 - What's left: tar is only the `pitch` material or a scene's `w.tarAt` (the city's streets are
   concrete); rain washes a trail under a roof as well; turbulence near a fire or in a downwash does
   not break the cone; no scene shows it (a trail through a stream, a dog casting on the far bank).

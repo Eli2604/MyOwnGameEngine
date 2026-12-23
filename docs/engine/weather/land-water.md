@@ -5,10 +5,10 @@ running off, mudflows, evaporation and floods, and the cenote. How water pushes 
 containers) is in [water with weight and force](water-force.md); the shared model and surface of every water
 in [the water engine](water-engine.md).
 
-History: [PLAN3 CX](../../plans/PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
-[DL](../../plans/PLAN3.md#phase-dl--the-dunes-sand-and-shore-as-one-the-rain-yards-pond-and-puddle),
-[EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea),
-[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
+History: [PLAN3 CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
+[DL](../../plans/history/plan3-da-dn.md#phase-dl--the-dunes-sand-and-shore-as-one-the-rain-yards-pond-and-puddle),
+[EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea),
+[FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
 
 ## The waterfall, the river and the mill
 
@@ -187,7 +187,7 @@ floor, elevation, strength }`, `drips [{ x, y, z, to, rate }]`, `streams [{ a, x
 - `jumpIn(sim, e, C, o)`, `caveDive(sim, e, C, o)`: the acts (C.jumps, C.dives count them; C.lastJump).
 
 Tiers: render/quality.js `cenote` (0..3: what hangs, the pours, the drops; render/cenote.js `CENOTE_TIERS`).
-Limits: [PLAN3 EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
+Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
 
 ## Limits
 

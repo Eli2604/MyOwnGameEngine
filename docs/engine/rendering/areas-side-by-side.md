@@ -3,9 +3,9 @@
 How a world of places (the Port city, the Fantasy isle) draws and runs its neighbouring areas within one budget per
 tier, and what is made ahead so that walking or driving over a border does not stop the page. The places themselves:
 [world-and-places.md](../world-and-places.md). PLAN3
-[FS](../../plans/PLAN3.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
-[FU](../../plans/PLAN3.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb),
-[GF](../../plans/PLAN3.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders).
+[FS](../../plans/history/plan3-fo-fz.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
+[FU](../../plans/history/plan3-fo-fz.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb),
+[GF](../../plans/history/plan3-ga-gq.md#phase-gf--areas-side-by-side-the-rest-the-crossing-made-ahead-the-builds-off-the-page-cars-over-borders).
 
 ## The budget
 

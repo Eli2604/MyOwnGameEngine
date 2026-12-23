@@ -80,7 +80,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
   marks (`sim/groundMarks.js`) and the one dust volume (`sim/groundDust.js`); no vehicle needs code of its
   own. A tread other than its kind's is `spec.tread` (`'grouser'`, `'knobby'`, `'bicycle'`,
   `'allTerrain'`, `'road'`). See
-  [performance-and-rendering.md](../performance-and-rendering.md#one-engine-the-grounds-marks-and-the-dust-off-it-plan3-dt).
+  [performance-and-rendering.md](../rendering/ground-marks-and-dust.md).
 - **Tyre kinds** (`params.tyres`): all-season, summer (worse on snow and ice and in the cold), winter
   (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road; an AI keeps under
   50 km/h). `params.mass` and `params.cargo` load vans and trucks. (Pressure and holes: [Tyres](#tyres).)
@@ -421,10 +421,10 @@ no tyre made, a look per car). In the dynamics: a tyre's factors read per wheel 
 
 ## History
 
-[PLAN3 AE](../../plans/PLAN3.md#phase-ae--motorcycles-and-driving-as-a-skill),
-[CE](../../plans/PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies),
-[CH](../../plans/PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car),
-[CQ](../../plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
-[DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh),
-[DT](../../plans/PLAN3.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene),
-[EU](../../plans/PLAN3.md#phase-eu--tyres-squashed-holed-flat-on-the-rim)
+[PLAN3 AE](../../plans/history/plan3-m-az.md#phase-ae--motorcycles-and-driving-as-a-skill),
+[CE](../../plans/history/plan3-ca-cz.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies),
+[CH](../../plans/history/plan3-ca-cz.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car),
+[CQ](../../plans/history/plan3-ca-cz.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
+[DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh),
+[DT](../../plans/history/plan3-do-dz.md#phase-dt--one-engine-ground-marks-and-dust-volumes-shared-by-every-scene),
+[EU](../../plans/history/plan3-eo-ez.md#phase-eu--tyres-squashed-holed-flat-on-the-rim)

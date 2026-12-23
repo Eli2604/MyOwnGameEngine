@@ -40,7 +40,7 @@ pixel's share clamped, so a wall lit just over white does not bloom as much as t
 
 ## A steady image under a moving camera
 
-PLAN3 [DK](../../plans/PLAN3.md#phase-dk--skyvalley-a-steady-image-under-a-moving-camera-snow-lying-over-the-land-and-the-trees).
+PLAN3 [DK](../../plans/history/plan3-da-dn.md#phase-dk--skyvalley-a-steady-image-under-a-moving-camera-snow-lying-over-the-land-and-the-trees).
 The rules the view follows:
 
 - **Anything fitted to the view changes the image as the view moves.** Snapping the shadow's centre to texels is not
@@ -62,7 +62,7 @@ fitted map; the snow's bed 1.3 ms a redraw, only when the surface is built again
 ## The renderer: three.js r187 on WebGL2
 
 The engine draws with three.js **0.187.0** (`WebGLRenderer`, WebGL2). PLAN3
-[FV](../../plans/PLAN3.md#fv-threejs-r169--r187-on-the-webgl-path-threeupgrade-aaa-plan-a1-decision-d1). Our materials
+[FV](../../plans/history/plan3-fo-fz.md#fv-threejs-r169--r187-on-the-webgl-path-threeupgrade-aaa-plan-a1-decision-d1). Our materials
 are three's with `onBeforeCompile` patches (all through render/shaderPatch.js:
 [renderer-core.md](renderer-core.md#shader-patches-chained-rendershaderpatchjs)). A patch that no longer finds its text
 changes nothing and says nothing, so **test/shaderAnchors.test.js** checks every fixed text a patch searches for against

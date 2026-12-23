@@ -21,7 +21,7 @@ Now in [places and zones: areas side by side](world/places-and-zones.md#areas-si
 
 ### How it worked before (the map)
 
-History: see [PLAN3 FS](../plans/PLAN3.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close). What still holds is in [places and zones](world/places-and-zones.md#zones).
+History: see [PLAN3 FS](../plans/history/plan3-fo-fz.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close). What still holds is in [places and zones](world/places-and-zones.md#zones).
 
 ### What FS changed
 

@@ -57,7 +57,7 @@ rainyYard 37.8 → 34.2 ms, furnishedHouse 33.8 → 32.4 ms, windowEntryNight 64
 ## Phase EB — One engine: one particle system, one fire, one volume pass
 
 (Branch `fireFx`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §5 and §7, the DT and DY leftovers. The APIs:
-[docs/engine/performance-and-rendering.md "One engine: one particle system, one fire, one media pass"](../../engine/performance-and-rendering.md#one-engine-one-particle-system-one-fire-one-media-pass-plan3-eb).)
+[docs/engine/performance-and-rendering.md "One engine: one particle system, one fire, one media pass"](../../engine/rendering/particles-fire-media.md).)
 
 - **One particle system** (render/particles.js): the view's one system in its overlay, world coordinates, emitted
   into by every effect (`emit(kind, { pos, vel, count, size, grow, life, color, heat, … })`, the hot path `spawn`);
@@ -172,8 +172,8 @@ state shared at import, worth finding.
 
 (Branch `peopleDrawn`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §9, DY's leftovers (the magicians' cone of a
 robe past 6 m on medium, the film's start hold running out with the detailed sculpt pending), docs/TODO.md's figure look
-items. The API: [docs/engine/performance-and-rendering.md "One way of drawing people"](../../engine/performance-and-rendering.md#one-way-of-drawing-people-plan3-ed);
-the people: [people-and-ai.md "Drawn"](../../engine/people-and-ai.md#drawn-one-way-of-drawing-people-renderpeoplejs-plan3-ed).)
+items. The API: [docs/engine/performance-and-rendering.md "One way of drawing people"](../../engine/rendering/people-drawn.md#one-way-of-drawing-people-renderpeoplejs);
+the people: [people-and-ai.md "Drawn"](../../engine/people/hair-and-faces.md#one-way-of-drawing-people).)
 
 - **One figure system** (render/people.js): every renderer that draws a person asks it his level (`people.ask`: 0 the full
   sculpt within `figDetail` among the `figFull` nearest of everyone's people, 1 the full figure on its low meshes within
@@ -227,7 +227,7 @@ stood elsewhere. The magicians past 6 m on medium: the outfit's cone (b3-spellHa
 ## Phase EF — One blast, one ray, one projectile
 
 (Branch `blastRays`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §12, §13, the DV straggler (`carBlast` twice),
-docs/TODO.md's blast and ray items. The APIs: [docs/engine/physics-and-sound.md "One blast, one ray, one flight"](../../engine/physics-and-sound.md#one-blast-one-ray-one-flight-plan3-ef).)
+docs/TODO.md's blast and ray items. The APIs: [docs/engine/physics-and-sound.md "One blast, one ray, one flight"](../../engine/physics/ballistics-and-blasts.md#one-blast-one-ray-one-flight).)
 
 - **One blast law** (sim/blastLaw.js `blastAt(W, r)`): Kingery–Bulmash's surface burst in Swisdak's fits, Hopkinson–Cranz
   scaled: the side-on overpressure and impulse, the dynamic pressure, the wind, the face-on reflection, a body's load
@@ -361,8 +361,8 @@ tank's lap goes over them by its waypoints); a hierarchical search for the city-
 
 (Branch `smallMerges`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §17–§20, §22–§24 and hazard 11, docs/TODO.md's
 items of them. The APIs: [sim-core.md](../../engine/sim-core.md) (the clock, the wind, the workers, the steps),
-[physics-and-sound.md](../../engine/physics-and-sound.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs-plan3-eh)
-(the engine voices), [editor-and-tools.md](../../engine/editor-and-tools.md#the-panels-dom-helpers-srcuidomjs-plan3-eh) (the
+[physics-and-sound.md](../../engine/sound/scene-and-voices.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs)
+(the engine voices), [editor-and-tools.md](../../engine/editor/editor-internals.md#the-panels-dom-helpers-srcuidomjs) (the
 panels' helpers, the storage).)
 
 - **One clock, day and sun** (sim/clock.js `timeOf(sim | weather)` → hour, day, year, seconds of the year, whether known,
@@ -430,7 +430,7 @@ cityPolice (the arrest: the collider's `h`) fail as on the tree before. No recor
 
 (Branch `ropes`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §14, docs/TODO.md's known problem "Rappelling
 ropes come straight out of the air", Next items 19 (cloth cut, torn and pushed aside) and 20 (chains, and every kind of
-line). The API: [docs/engine/physics-and-sound.md "One line simulation"](../../engine/physics-and-sound.md#one-line-simulation-ropes-cables-chains-and-cloth-plan3-eg).)
+line). The API: [docs/engine/physics-and-sound.md "One line simulation"](../../engine/physics/lines-cloth-and-soft-bodies.md#one-line-simulation-ropes-cables-chains-and-cloth).)
 
 - **One solver** (sim/lines.js): a net of points held by distance constraints, XPBD in small steps; a line's segments
   and a cloth's columns solved together as chains (a direct tridiagonal solve: a man's weight on a 10 mm rope, a steel
@@ -507,7 +507,7 @@ curtains placed in scenes (the solver has them); a hand drawing a curtain aside,
 
 (Branch `editorStages`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §11 and EA's leftover "the editor's
 stages keep their own lights"; docs/TODO.md's "Editor stages". The API: [docs/engine/editor-and-tools.md "The editor's
-one stage"](../../engine/editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej).)
+one stage"](../../engine/editor/editor-internals.md#the-editors-one-stage-srcrenderstagejs).)
 
 - **One stage** (render/stage.js `editorStage()`): one WebGLRenderer for every editor view that shows one thing on
   its own, made by the first view, freed with the editor (its `life`). One studio that is the world's light by day:
@@ -579,7 +579,7 @@ faceted shading round a fresh sculpt dab shows more under the PCF key than under
 
 (Branch `materials`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §10, the maker of lit materials left
 after EA's patch helper; docs/TODO.md's "Materials and shader patches" and the load time's "material variants". The
-API: [docs/engine/performance-and-rendering.md "One material library"](../../engine/performance-and-rendering.md#one-material-library-plan3-ei).)
+API: [docs/engine/performance-and-rendering.md "One material library"](../../engine/rendering/materials.md).)
 
 - **One library** (render/materials.js): `mat(kind, { color, rough, metal, wet, rain, dirt, wear, vary, emissive, … })`
   returns a shared physically based material, cached by its options, so the same stuff looks the same everywhere.
@@ -615,7 +615,7 @@ API: [docs/engine/performance-and-rendering.md "One material library"](../../eng
 ## Phase EK — One model for a body flung
 
 (Branch `flungBody`; [docs/engine/engine-audit.md](../../engine/engine-audit.md) §20 (left out of EH: three models with
-their own worlds) and docs/TODO.md's "A body flung". The API: [physics-and-sound.md "A body flung"](../../engine/physics-and-sound.md#a-body-flung-simflungjs-plan3-ek).)
+their own worlds) and docs/TODO.md's "A body flung". The API: [physics-and-sound.md "A body flung"](../../engine/physics/destruction.md#a-body-flung-simflungjs).)
 
 - **One way in, one step** (sim/flung.js `fling(sim, m, { v, spin, tilt, from, at, cause, kind, stun, phase, car, seat,
   dv, onGlass, on, ship })`, `stepFlung(sim, dt)` every simulation step, `stepFlungOn(sim, F, dt)` a ship's men): one
@@ -676,7 +676,7 @@ open meets the voxels as the vehicles do (no plants, no loose things).
 ## Phase EL — Film looks, drawn styles and lens effects
 
 (Branch `filmLooks`; docs/TODO.md items 12 "film looks and drawn styles" and 29 "camera lens effects". The API:
-[editor-and-tools.md "Film looks, drawn styles and lens effects"](../../engine/editor-and-tools.md#film-looks-drawn-styles-and-lens-effects-plan3-el);
+[editor-and-tools.md "Film looks, drawn styles and lens effects"](../../engine/editor/films.md#film-looks);
 the help: help.html#editor-filmLooks.)
 
 - **One table of looks** (cinema/filmStyles.js `LOOKS`, `STYLES`): a look is params over the camera's, by name in
@@ -732,7 +732,7 @@ in the forms (the dropdown picks the preset; the numbers by hand in the file).
 
 ## Phase EM — Historic battle formations
 
-(Branch `formations`; docs/TODO.md "Next" item 16. The API: [people-and-ai.md "Historic battle formations"](../../engine/people-and-ai.md#historic-battle-formations-aiformationsjs-simformationsjs-plan3-em).)
+(Branch `formations`; docs/TODO.md "Next" item 16. The API: [people-and-ai.md "Historic battle formations"](../../engine/people/battle-formations.md#historic-battle-formations).)
 
 - **The logic, pure** (ai/formations.js, no three.js, no world): six kinds (`DRILLS`: the testudo, the shield wall, the
   phalanx, the pike square, the cantabrian circle, a line of archers), their slots (ranks and files, the square's rings
@@ -818,7 +818,7 @@ edge as a wall; the knights' squad still looks at every man (the sight lines thr
 ## Phase EN — A voice of his or her own
 
 (Branch `voices`; docs/TODO.md item 17. The API:
-[physics-and-sound.md "A voice of his or her own"](../../engine/physics-and-sound.md#a-voice-of-his-or-her-own-plan3-en);
+[physics-and-sound.md "A voice of his or her own"](../../engine/sound/scene-and-voices.md#a-voice-of-his-or-her-own-audiovoicejs);
 the help: help.html#editor-voices.)
 
 - **A voice per human** (audio/voice.js): sex (female ↔ male), pitch (semitones), frame (the vocal tract's

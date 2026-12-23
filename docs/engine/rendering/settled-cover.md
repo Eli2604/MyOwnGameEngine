@@ -2,7 +2,7 @@
 
 One settled layer for every scene, on top of the [ground's dust](ground-marks-and-dust.md): what lies on every surface
 that faces up, how it is moved, and how it is drawn by distance. PLAN3
-[EW](../../plans/PLAN3.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust).
+[EW](../../plans/history/plan3-eo-ez.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust).
 
 ## The layer: sim/dustLayer.js
 

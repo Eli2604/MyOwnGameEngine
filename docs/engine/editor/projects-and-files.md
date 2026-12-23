@@ -273,11 +273,11 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 
 ## History
 
-- [Phase DH — the editor's files](../../plans/PLAN3.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data):
+- [Phase DH — the editor's files](../../plans/history/plan3-da-dn.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data):
   New, Open, Save as, the bake, scenes as data.
-- [Phase EP — example projects in a folder](../../plans/PLAN3.md#phase-ep--example-projects-in-a-folder-opened-like-any-project).
-- [Phase FW — library files](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
-- [Phase HC — the library's objects named and in folders](../../plans/PLAN3.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout):
+- [Phase EP — example projects in a folder](../../plans/history/plan3-eo-ez.md#phase-ep--example-projects-in-a-folder-opened-like-any-project).
+- [Phase FW — library files](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
+- [Phase HC — the library's objects named and in folders](../../plans/history/plan3-hc-hi.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout):
   the objects' example copies dropped.
-- [Phase HE — scenes from their files](../../plans/PLAN3.md#phase-he--scenes-from-their-files-scenessource): the scene
+- [Phase HE — scenes from their files](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource): the scene
   table in code deleted (FEAT-205); FEAT-177 moved the example projects under `scenes/`.

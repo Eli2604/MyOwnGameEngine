@@ -3,7 +3,7 @@
 The pieces every renderer of the view shares: how renderers are made, switched to a new world and freed
 (render/rendererSet.js); the fixed pool of dynamic lights (render/lightRig.js); shader patches that chain
 (render/shaderPatch.js); and the rules that keep shader compiles out of play (render/asyncCompile.js, warm-ups).
-PLAN3 [EA](../../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
+PLAN3 [EA](../../plans/history/plan3-ea-en.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
 the audit's §1, §3 and §10 ([engine-audit.md](../engine-audit.md)). The one quality table is in
 [quality-tiers.md](quality-tiers.md#one-quality-table); three.js r187 specifics in
 [lighting-and-frame.md](lighting-and-frame.md#the-renderer-threejs-r187-on-webgl2).
@@ -83,7 +83,7 @@ pools, the gym's and the camp's lamps, the frigate's lantern, the muzzle flashes
 dragon's and phoenix's fire, the spells, the flares, the intro's shot light, the vehicles' flashes and glows in rig/);
 a test fails on a `new THREE.PointLight`/`SpotLight` (test/editorStages.test.js covers the editor). The editor's one
 stage (render/stage.js) has a rig of its own, moved from scene to scene (`hook: false`, `retarget(scene, camera)`;
-[editor-and-tools.md](../editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)).
+[editor-and-tools.md](../editor/editor-internals.md#the-editors-one-stage-srcrenderstagejs)).
 
 ## Shader patches chained (render/shaderPatch.js)
 

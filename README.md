@@ -53,7 +53,7 @@ git submodule update --init             # once: vendor/drones, which test/camp.t
 ```
 
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
-they are listed in [performance: known limits](docs/engine/performance-and-rendering.md#known-limits).
+they are listed in [performance: known limits](docs/engine/rendering/costs-and-limits.md#known-limits).
 
 The next round of agent work, decided and ready to run (one worktree per package): [docs/plans/next-agents.md](docs/plans/next-agents.md).
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
@@ -85,15 +85,15 @@ The full layout is in [docs/engine](docs/engine/README.md#project-layout).
 
 The detailed documentation, by topic, is in [docs/engine](docs/engine/README.md):
 
-- [The editor, the panels and the tools](docs/engine/editor-and-tools.md): Play, Edit world and Rig; film cameras; scenarios, weather and view panels; the tools and deep links.
+- [The editor](docs/engine/editor/editor.md) (`docs/engine/editor/`): the modules and modes (Play, Edit world, the Rig, Objects, Groups, Story, Terrain), films, the assistant, projects and files.
 - [Fire, air and materials](docs/engine/fire-and-air.md): heat, burning, melting and collapse; smoke and steam; the air grid and its pressure solve; gas; the model's limits.
-- [Impacts, rigid bodies, floating and sound](docs/engine/physics-and-sound.md): damage and blasts; sound from the physics; Archimedes; the rigid-body engine and ragdolls.
-- [Weather, sky and water](docs/engine/weather-sky-water.md): sun and moon by the date, seasons, snow and ice, lightning, rivers and the mill, the volcano, the sea and storms.
-- [The world: places, zones, models and terrain](docs/engine/world-and-places.md): places and zones, every model and its parameters, terrain, objects of objects, the scene file format, the drone camp.
-- [Vehicles](docs/engine/vehicles.md): the helicopter, cars, the jet and space, the SUV, the vehicles on the physics engine.
-- [The walk-through, enemies and creatures](docs/engine/walk-through-and-creatures.md): the firefighter on foot, the guards, the dragon, the phoenix.
-- [People and AI](docs/engine/people-and-ai.md): soldiers and fire teams, anatomy, senses, skills, weapons, tactics, magic, climbing, ropes.
-- [Performance and rendering](docs/engine/performance-and-rendering.md): why voxels, computing only what is active, the GPU solvers, quality and detail.
+- [Physics and sound](docs/engine/physics-and-sound.md) (`physics/`, `sound/`): rigid bodies, impacts, blasts and ballistics, destruction, floating, lines and cloth; sound from the physics, the scene's sound and voices.
+- [Weather, sky and water](docs/engine/weather/README.md) (`weather/`): the sky and clouds, seasons, snow, ice and hail, lightning, water on the land, the sea and storms, sea life, nature's forces.
+- [The world](docs/engine/world/README.md) (`world/`): places and zones, every model, terrain and vegetation, the Fantasy world, the Port city, the carrier.
+- [Vehicles](docs/engine/vehicles.md) (`vehicles/`): cars and bikes, aircraft, armour, the railway, the frigate and the sea battle, the submarine, the people in a vehicle.
+- [Creatures](docs/engine/creatures/README.md) (`creatures/`) and [the walk-through](docs/engine/walk-through.md): the animals, the dragon and the phoenix; the firefighter on foot.
+- [People](docs/engine/people/README.md) (`people/`): bodies, anatomy, faces, clothes and kit, senses, skills, weapons, tactics, magic, climbing, the city's crowds.
+- [Rendering and performance](docs/engine/rendering/README.md) (`rendering/`): why voxels, computing only what is active, the GPU solvers, materials and light, quality tiers and culling.
 
 The latest additions (rain, glass, clouds and weather zones, flood lights, alarms, gravity
 zones, new human acts, the catapult, the military vehicles) are described by their sections in

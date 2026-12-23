@@ -30,7 +30,7 @@ under it, dark where the waves wash); on it a dressed pedestal with a ledge roun
 landward side a quarter metre over the still sea and steps up from it. The giant is sandstone, weathered grey-green
 and stained at its hem: it takes heat and soot, cracks and spalls, and pieces broken off it fall (only its lowest layer
 is held). The rock and the pedestal stand in the sea: the waves break on them
-([weather-sky-water.md](../weather-sky-water.md#waves-breaking-on-what-stands-in-the-sea-and-their-spray)).
+([weather-sky-water.md](../weather/waves-and-spray.md#waves-breaking-on-what-stands-in-the-sea)).
 
 The way out: a **waystone** on the beach (`waystone`, in models/seaColossus.js with `causeway`: a carved standing stone with a fire on it; where you come
 ashore in the place, facing the giant), and from it the **causeway**, blocks of stone along the
@@ -52,13 +52,13 @@ swim); the guards' path finding walks it (it wades water up to 0.6 m) and climbs
 The place's frame puts the sea's level half a voxel up (9.25 m over its floor), so that the causeway's top and the
 landing are whole voxels; its objects' frame starts a voxel up from the place's floor, as every place's does (their
 `sea` is 8.75 m). Its camera (`view.target`) frames the giant from the north-east, low over the sea.
-Phase: [PLAN3 AS](../../plans/PLAN3.md#phase-as--the-sea-colossus-and-waves-breaking-with-spray).
+Phase: [PLAN3 AS](../../plans/history/plan3-m-az.md#phase-as--the-sea-colossus-and-waves-breaking-with-spray).
 
 ## The docks and the shipyard
 
 The frigate lies **alongside a stone quay** (models/docks.js, models/docksDesign.js, render/docks.js;
 `?scenario=frigate`), and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
-([vehicles: the shipyard](../vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+([vehicles: the shipyard](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
 **The ground** is the land's (models/fantasyIsland.js `DOCKS`, in the height function `docksGround`): a level flat
 51 × 15 m at 1.25 m over the sea (a whole voxel of the place's 0.25 m), built out over the shoal north of her berth with
@@ -115,7 +115,7 @@ machine): ~24 ms. Nearly all of the place sleeps (98 % of its blocks); what a st
 every solid and every air cell to find what is awake (sim/activity.js: ~12 ms of it) and the air's, structure's and
 water's own passes: memory traffic, by the count of solids and cells. The bench puts a camera in the place, as the app
 has (without one, a frigate cruising far off had her sails stepped as cloth). The yard's people cost 0.05–0.15 ms a
-step ([vehicles](../vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+step ([vehicles](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
 **Getting under way from the quay** (src/ship/frigateWorld.js): a ship alongside has an `F.anchorage` (the yard gives
 it: 70 m off the berth, room to swing). The sailing master's turn round the bay first warps her off the quay sideways to
@@ -126,7 +126,7 @@ warped home she is towed to the anchorage, her head brought to her berth's headi
 **What comes and goes**: the brow's voxels are taken up when she leaves the quay and put back when she lies there
 again; the hull on the stocks gets on over time (planked, launched down the ways, afloat, towed off; a new keel laid and
 framed: its voxels and its drawing with it); an order brings a ship in to the quay by herself (`yard.bringIn`).
-Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard).
+Tests: test/shipyard.test.js. Phase: [PLAN3 BL](../../plans/history/plan3-ba-bz.md#phase-bl--the-docks-and-the-shipyard).
 
 ## The castle: its court and its approach
 
@@ -175,7 +175,7 @@ models/tree.js, models/treeKinds.js, render/trees.js, sim/foliage.js:
 
 Tests: test/castleCourt.test.js (the pond's level and budget, the weir, the spring; the bridge by hand, story, director
 and guards, burnt; the oak's form, the cherry held in bloom; the castle in the Fantasy world; no NaN).
-Phase: [PLAN3 BR](../../plans/PLAN3.md#phase-br--the-castles-court-and-its-approach).
+Phase: [PLAN3 BR](../../plans/history/plan3-ba-bz.md#phase-br--the-castles-court-and-its-approach).
 
 ## The great hall and the king's feast
 
@@ -213,7 +213,7 @@ the fireplace end (4.5, 3.2, 6.6 → 13, 1.6, 6.6), the jester (9.6, 1.9, 8.9 �
 
 Tests: test/feast.test.js (the hall in the castle; the feast at dusk; a story starts and stops it; the torches carry
 real fire; the breath lights a tapestry within reach; flinches; no NaN).
-Phase: [PLAN3 BT](../../plans/PLAN3.md#phase-bt--the-kings-feast-and-the-jesters-fire-show).
+Phase: [PLAN3 BT](../../plans/history/plan3-ba-bz.md#phase-bt--the-kings-feast-and-the-jesters-fire-show).
 
 ## Limits
 

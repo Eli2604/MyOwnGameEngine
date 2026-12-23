@@ -3,7 +3,7 @@
 Every lit surface made by hand (props, vehicles, buildings, ships, weapons, furniture) takes its material from
 render/materials.js by what it is made of. The same stuff then looks the same everywhere, takes the rain, dirt and wear
 the same way, and costs one material per set of options rather than one per mesh. PLAN3
-[EI](../../plans/PLAN3.md#phase-ei--one-material-library); the audit's §10 ([engine-audit.md](../engine-audit.md)). The
+[EI](../../plans/history/plan3-ea-en.md#phase-ei--one-material-library); the audit's §10 ([engine-audit.md](../engine-audit.md)). The
 voxel world's surface has its own library, render/pbr.js ([world-surface.md](world-surface.md#the-material-library-renderpbrjs-renderpbrbakejs)),
 whose layers this one samples.
 

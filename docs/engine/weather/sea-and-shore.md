@@ -5,9 +5,9 @@ sand banks, the swash and dunes; sand and leaves blown by the wind. Waves breaki
 and on boats are in [waves and spray](waves-and-spray.md); the life in the sea in [sea life](sea-life.md); the
 water's optics in [the water engine](water-engine.md#reflection-and-refraction).
 
-History: [PLAN3 BX](../../plans/PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes),
-[CX](../../plans/PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
-[DL](../../plans/PLAN3.md#phase-dl--the-dunes-sand-and-shore-as-one-the-rain-yards-pond-and-puddle).
+History: [PLAN3 BX](../../plans/history/plan3-ba-bz.md#phase-bx--shores-sand-banks-the-swash-and-dunes),
+[CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
+[DL](../../plans/history/plan3-da-dn.md#phase-dl--the-dunes-sand-and-shore-as-one-the-rain-yards-pond-and-puddle).
 
 ## The sea, storms and the island group
 

@@ -476,7 +476,7 @@ checks four scenes against test/fixtures/vehicleForcesGolden.json.
 
 ## History
 
-[PLAN3 CY](../../plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck) ·
-[PLAN3 DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece) ·
-[PLAN3 DV](../../plans/PLAN3.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
-[PLAN3 GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles)
+[PLAN3 CY](../../plans/history/plan3-ca-cz.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck) ·
+[PLAN3 DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece) ·
+[PLAN3 DV](../../plans/history/plan3-do-dz.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
+[PLAN3 GX](../../plans/history/plan3-gr-hb.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles)

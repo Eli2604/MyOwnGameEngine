@@ -4,7 +4,7 @@ Walking through a scene in first person as a firefighter: the controls and tools
 hurts you, moving through undergrowth, grass, water and mud, climbing an overhang, the guards that hunt
 you, blowing dust and cutting cloth, and hyper-focus. The animals and monsters are in
 [creatures/](creatures/land-animals.md); the people's climbing, combat and senses in
-[people/](people/climbing-parkour-ropes.md); sea life in [Weather, sky and water](weather-sky-water.md#sea-life).
+[people/](people/climbing-parkour-ropes.md); sea life in [Weather, sky and water](weather/sea-life.md#sea-life).
 
 ## Firefighter walk-through
 
@@ -81,7 +81,7 @@ push through them. A bough or a trunk does stop you (`sim/undergrowth.js`).
 
 **Files:** `sim/undergrowth.js`, `render/trees.js`, `audio/physics.js`.
 
-History: [PLAN3 phase O](../plans/PLAN3.md#phase-o--people-among-the-plants)
+History: [PLAN3 phase O](../plans/history/plan3-m-az.md#phase-o--people-among-the-plants)
 
 ## Trails in the grass
 
@@ -99,7 +99,7 @@ give him up while it goes on. Keep to stone, gravel, water or bare ground to lea
 
 **Files:** `sim/trails.js`, `render/grassFur.js`.
 
-History: [PLAN3 phase P](../plans/PLAN3.md#phase-p--trails-in-the-grass)
+History: [PLAN3 phase P](../plans/history/plan3-m-az.md#phase-p--trails-in-the-grass)
 
 ## Wading
 
@@ -117,7 +117,7 @@ You and the agents wade through shallow water at a pace its depth allows (`sim/w
 
 **Files:** `sim/wading.js`.
 
-History: [PLAN3 phase R](../plans/PLAN3.md#phase-r--wading-through-water)
+History: [PLAN3 phase R](../plans/history/plan3-m-az.md#phase-r--wading-through-water)
 
 ## Mud
 
@@ -134,7 +134,7 @@ roots hold it; a few hours after the rain it has dried again.
 
 **Files:** `sim/mud.js`.
 
-History: [PLAN3 phase S](../plans/PLAN3.md#phase-s--mud-after-rain)
+History: [PLAN3 phase S](../plans/history/plan3-m-az.md#phase-s--mud-after-rain)
 
 ## Climbing an overhang
 
@@ -226,8 +226,8 @@ any shape, a leash: *Patrols* in the editor section; `ai/patrol.js`).
 
 **Files:** `sim/dustLayer.js`, `sim/clothCut.js`, `walk/walk.js` (`blowNow`, `wipeNow`).
 
-History: [PLAN3 phase EW](../plans/PLAN3.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust),
-[PLAN3 phase EX](../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
+History: [PLAN3 phase EW](../plans/history/plan3-eo-ez.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust),
+[PLAN3 phase EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
 
 ## Hyper-focus
 
@@ -241,4 +241,4 @@ or 40 m when hurt): their shots go about three times closer while it lasts.
 **Files:** `sim/focus.js` (`FOCUS`: reserve 6, refill 0.08/s, minStart 1.5, world 0.25, self 0.5, aim
 0.3), `ai/skills.js` (`focus`).
 
-History: [PLAN3 phase X](../plans/PLAN3.md#phase-x--hyper-focus-time-slowed-the-enemy-seen-through)
+History: [PLAN3 phase X](../plans/history/plan3-m-az.md#phase-x--hyper-focus-time-slowed-the-enemy-seen-through)

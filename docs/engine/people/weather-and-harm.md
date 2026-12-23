@@ -94,7 +94,7 @@ weather, one uniform lookup more per garment point. Memory: 80 floats a figure, 
 `src/render/bodyWeatherFx.js` (scene driver), `src/render/bodyDrips.js` (drops), `src/render/breath.js`,
 `src/rig/weatherPanel.js` (Rig tab). Tests: `test/bodyWeatherFig.test.js`.
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
 
 ## Traces up close
 
@@ -149,7 +149,7 @@ uniform array (18 vec4) a figure; far: nothing.
 **Files:** `src/sim/traceMap.js` (model, chart, tiers), `src/operator/traceFig.js` (on the figure),
 `src/render/traceFx.js` (who gets one). Tests: `test/traceMap.test.js`, `test/wineInFace.test.js`.
 
-History: [PLAN3 phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
+History: [PLAN3 phase GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces) (FEAT-197)
 
 ## Recoil, fragments and falling masonry
 
@@ -160,14 +160,14 @@ History: [PLAN3 phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand
   the AI's climb (`stepClimb`) takes it whole, your view `VIEW_SHARE` of it. `m.recoilPush` (m/s of his
   shoulder, eased off in ~0.1 s) and `m.recoilImpulse` are kept on the man. A mounted gun's gunner
   (ai/mountedGuns.js) takes 30 % of each round in his grips: `m.recoilLean` (rad), eased off in 0.25 s.
-- **Fragments** (sim/fragments.js; [physics-and-sound.md](../physics-and-sound.md#fragments-simfragmentsjs)):
+- **Fragments** (sim/fragments.js; [physics-and-sound.md](../physics/destruction.md#fragments-simfragmentsjs)):
   a grenade's, shell's or rocket's pieces wound him where they go in, by the anatomy (sim/wounds.js `wound`,
   kind `fragment`: `e.woundList` has the segment and the vessels and organs on its path); a piece's damage is
   its energy over a rifle round's; a wall between him and the burst stops them. The blast's impulse and the
   pieces' momentum over his mass stagger him (Δv 0.6 m/s) or knock him down (1.5: a grenade within ~1 m).
   Lying down he presents a fifth of his standing area.
 - **Falling masonry** (sim/collapse.js;
-  [physics-and-sound.md](../physics-and-sound.md#walls-that-fall-under-their-own-weight-simcollapsejs)):
+  [physics-and-sound.md](../physics/destruction.md#walls-that-fall-under-their-own-weight-simcollapsejs)):
   a piece of wall coming down on him hurts him by its energy where it lands by his zones (the head 1.6×) and
   knocks him down by its momentum (`e.crushWounds`, event `crushed`). Rubble lying in his room buries him
   (`e.buried`, `e.pinned`, `e.down`): he cannot move, its weight hurts him slowly. A friend of his side within
@@ -177,7 +177,7 @@ History: [PLAN3 phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand
 **Files:** `src/ai/recoil.js`, `src/sim/reaction.js`, `src/ai/mountedGuns.js`, `src/sim/fragments.js`,
 `src/sim/collapse.js`, `src/sim/wounds.js`.
 
-History: [PLAN3 phase DC](../../plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)
+History: [PLAN3 phase DC](../../plans/history/plan3-da-dn.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)
 
 ## What can happen to a body
 
@@ -279,4 +279,4 @@ parts, cuts), `src/sim/senses.js` (flash, bang, dust), `src/walk/walk.js` (your 
   flux where he stands.
 - The AI does not shield its eyes from a flash or put goggles on in a storm.
 
-History: [PLAN3 phase DF](../../plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)
+History: [PLAN3 phase DF](../../plans/history/plan3-da-dn.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)

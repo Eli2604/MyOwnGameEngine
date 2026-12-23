@@ -389,7 +389,7 @@ bed.
 `jiggle(J, a, dt)`: a lump of fat or muscle as one point's spring against its bone's acceleration (the
 shape match's cheapest rung). On the figures: eight lumps a figure at the ladder's close rung
 (operator/rig.js `jiggleStep`; each lump's k, damping and reach from the fat and muscle there:
-[people-and-ai.md "Fat and muscle that jiggle"](../people-and-ai.md#fat-and-muscle-that-jiggle-operatorrigjs-jigglestep-simsoftbodiesjs-jiggle)).
+[people-and-ai.md "Fat and muscle that jiggle"](../people/body.md#fat-and-muscle-that-jiggle)).
 
 **Costs** (node; a step of 1/60 s, 8 substeps): a balloon (162 points) 0.4–0.5 ms, a ball 0.45–0.6 ms, a
 jelly (42) 0.08–0.2 ms, a sandbag (90) 0.3 ms, the water bed (302) 0.85 ms; the fairground (32 soft
@@ -408,7 +408,7 @@ step (`w.lineStats` softMs). Tests: test/softBodies.test.js.
 
 ## History
 
-[PLAN3 EG](../../plans/PLAN3.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
-[PLAN3 EX](../../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
-[PLAN3 GD](../../plans/PLAN3.md#phase-gd--a-tear-that-widens-sailtears),
-[PLAN3 FF](../../plans/PLAN3.md#phase-ff--soft-bodies-balloons-a-ball-jelly-a-water-bed-sandbags-fat-that-jiggles).
+[PLAN3 EG](../../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
+[PLAN3 EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
+[PLAN3 GD](../../plans/history/plan3-ga-gq.md#phase-gd--a-tear-that-widens-sailtears),
+[PLAN3 FF](../../plans/history/plan3-fa-fn.md#phase-ff--soft-bodies-balloons-a-ball-jelly-a-water-bed-sandbags-fat-that-jiggles).

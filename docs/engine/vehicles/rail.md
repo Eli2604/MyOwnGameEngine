@@ -5,7 +5,7 @@ units with their dynamics, fixed-block signals, the level crossing's barriers an
 people boarding and riding (travellers and the cities' commuters), you on board as on a moving platform or
 at the controls in the cab, and the world changing place with the train you ride. The line, stations and
 cars as built, and their walk bodies, are in
-[The world](../world-and-places.md#the-railway-the-port-city-to-eastgate).
+[The world](../world/port-city.md#the-railway-the-port-city-to-eastgate).
 Main files: `src/rail/line.js` (tracks per place, chained; stations, signals, the level crossing, the
 crossovers), `src/rail/route.js`, `src/rail/dynamics.js`, `src/rail/trains.js` (`attachRail`,
 `stepRail`; the service `railService()` on `world.rail`), `src/rail/timetable.js`, `src/rail/riders.js`,
@@ -172,4 +172,4 @@ crossovers), `src/rail/route.js`, `src/rail/dynamics.js`, `src/rail/trains.js` (
 
 ## History
 
-[PLAN3 BD](../../plans/PLAN3.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate)
+[PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate)

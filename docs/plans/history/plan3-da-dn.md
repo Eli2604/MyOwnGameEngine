@@ -25,12 +25,12 @@ so editor panel required."
 - **The Rig** ([rig/partsRig.js](../../../src/rig/partsRig.js); object *Vehicle parts, doors & boarding*,
   or 🚪 in a vehicle's section): the mesh's own parts where it has them, panels where not; every clip on
   the one transport, the person the Rig's figure; a part or the person keyed at the time shown; Save,
-  Revert. ([editor-and-tools.md](../../engine/editor-and-tools.md#vehicle-parts-doors-and-getting-in-and-out--parts-rigpartsrigjs-rigrigpartsjs))
+  Revert. ([editor-and-tools.md](../../engine/editor/vehicle-parts.md))
 - **Getting in and out by them** ([sim/boarding.js](../../../src/sim/boarding.js)): the cars' walk-in
   crews (sim/occupants.js, the same times and phases as before), the squads mounting up
   (ai/squadVehicle.js through ai/vehicles.js `boardingRun`: no more crouch-and-snap), you
   (walk/boardClip.js: from your eyes before you take the wheel, the controls or the oars); the seat
-  logic stays each vehicle's. ([vehicles.md](../../engine/vehicles.md#getting-in-and-out-by-the-rigged-clips-plan3-da))
+  logic stays each vehicle's. ([vehicles.md](../../engine/vehicles/people-in-vehicles.md#getting-in-and-out-by-the-rigged-clips))
 - **The world's doors and gates on their clips** (render/doors.js `doorSwing`, render/gates.js
   `gateOpenness`): eased from where they are, the creak cued at the door.
 - **A clip's soundtrack** ([audio/cues.js](../../../src/audio/cues.js), [audio/cueSounds.js](../../../src/audio/cueSounds.js),
@@ -59,7 +59,7 @@ so editor panel required."
 
 **Status: built 2026-12-02 (branch `sculptFaces`); node-tested; seen in a browser (below).**
 The request (user, 2026-12-01; docs/TODO.md item 5): "Further improving sculpting: eyes colours, size,
-mouth, teeth, eyebrows, ..." ([people-and-ai.md](../../engine/people-and-ai.md#his-face-sculpted-eyes-mouth-teeth-brows-the-womans-head-simfacesculptjs-rigfacepaneljs))
+mouth, teeth, eyebrows, ..." ([people-and-ai.md](../../engine/people/hair-and-faces.md#face-sculpt))
 
 - **The face as data** ([sim/faceSculpt.js](../../../src/sim/faceSculpt.js)): 38 sliders and three colours
   (iris, lips, brows), the missing teeth; presets (whole faces; eye and brow shapes laid over); kept
@@ -100,7 +100,7 @@ mouth, teeth, eyebrows, ..." ([people-and-ai.md](../../engine/people-and-ai.md#h
 **Status: built 2026-12-02 (branch `waterFx`); node-tested; loaded in a browser, its effects not yet seen (below).**
 The request (user, 2026-12-01; docs/TODO.md item 2): "Further enhancements to water: blood mixes in the
 water; moving/running through water/fluid results in wave shape on water and splashes."
-([weather-sky-water.md](../../engine/weather-sky-water.md#moving-through-water-bow-waves-wakes-splashes-blood-in-the-water-simwaterwakejs-simbloodwaterjs-plan3-dd))
+([weather-sky-water.md](../../engine/weather/water-engine.md))
 
 - **One wave field round the eye** ([sim/waterWake.js](../../../src/sim/waterWake.js)): 160² cells of 0.25 m
   over whatever water lies there (ponds, rivers, the run-off's sheet, the sea), shallow water's wave
@@ -156,24 +156,24 @@ showcase (riding over car, crate, having a small pond, ...)."
   (`gunnerPush`); the rifle's rise one rule for the AI and for you (ai/recoil.js `riseFor`, by the
   hold: aimed, the hip, a bipod) and its kick into the shoulder (`shotReaction`); the command post's
   howitzers run back and slide on their trails (`trailRecoil`).
-  ([physics-and-sound.md](../../engine/physics-and-sound.md#action-and-reaction-simreactionjs))
+  ([physics-and-sound.md](../../engine/physics/destruction.md#action-and-reaction-simreactionjs))
 - **Fragments** ([sim/fragments.js](../../../src/sim/fragments.js)): a cased charge's pieces by the
   Gurney speed and the air's drag; 24 a burst tracked (96 at most) against men and voxels, the rest
   statistically (Poisson hits on the men in the open); wounds by the anatomy, knock-downs by the
   blast's impulse and the pieces' momentum, masonry chipped and cracked, thin walls holed, glass broken.
-  ([physics-and-sound.md](../../engine/physics-and-sound.md#fragments-simfragmentsjs))
+  ([physics-and-sound.md](../../engine/physics/destruction.md#fragments-simfragmentsjs))
 - **Walls that fall under their own weight** ([sim/collapse.js](../../../src/sim/collapse.js)): a wall
   shot, blasted or chipped is looked at round the damage: a row crushed by the load over it, a span
   over a breach sagging (cracking a step at a time) and coming down, a wall without its foot toppling;
   what falls crushes, wounds or kills the men under it by its energy and buries them; their friends
-  dig them out. ([physics-and-sound.md](../../engine/physics-and-sound.md#walls-that-fall-under-their-own-weight-simcollapsejs))
+  dig them out. ([physics-and-sound.md](../../engine/physics/destruction.md#walls-that-fall-under-their-own-weight-simcollapsejs))
 - **Tanks crush what they drive over** ([sim/tankCrush.js](../../../src/sim/tankCrush.js)): walls and
   crates by their bending strength against its push (a 2 m bunker stops it), cars shoved, climbed and
   flattened (roof to the sills, glass out), loose crates and drums flattened, saplings snapped, a pond
   waded with a bow wave and the water's drag; its drivers no longer stop for them; it sits on its
   tracks (sim/groundContact.js). The **armour range** has them on the driving tank's lap, out of the
   firing lane: a car, five crates, three drums, a fence, a pond in a low bank, a sapling
-  (models/looseProps.js for the loose ones). ([vehicles.md](../../engine/vehicles.md#the-armour-range-the-tanks-gun-the-rocket-truck-the-naval-launcher))
+  (models/looseProps.js for the loose ones). ([vehicles.md](../../engine/vehicles/armour.md#the-armour-range))
 - **The meteor strike's stall** (CZ's): the simulation alone does not stall in node (a strike's first
   steps a few hundred ms); what a strike throws at the page at once is bounded: at most 8 new rigid
   chunks a step (4000 voxels; physics/simPhysics.js `capture`), at most 16 debris landings a step
@@ -217,7 +217,7 @@ and flash inside with lightning"; in the Terrain editor "show the wind's directi
 streamlines on the map and in the view)" and "bamboo forests (a bamboo grove as a forest type)".
 
 - **Clouds by the weather** ([sim/clouds.js](../../../src/sim/clouds.js) `cloudTarget`, `stepCloudLife`,
-  `cloudLayer(weather, t, life)`; [weather-sky-water.md](../../engine/weather-sky-water.md#clouds-by-the-weather-plan3-de)):
+  `cloudLayer(weather, t, life)`; [weather-sky-water.md](../../engine/weather/sky-and-clouds.md#clouds-by-the-weather)):
   the sky's life, stepped by the simulation (`sim.cloudLife`, in the sky clock's time): *growth* (fair
   cumulus → congestus → cumulonimbus, from humidity × warmth × sun, showers, lightning, hail, a downpour or
   a storm called), *sheet* (nimbostratus, fog's deck) and *cover* (more as the air nears saturation), each
@@ -401,7 +401,7 @@ skill trees (ai/skills.js, ai/squadSkills.js: CS), the groups (ai/groups.js), th
 by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvParts.js) and the hit zones
 (sim/ordnance.js).
 
-- **Crews by their skills** ([ai/crewSkills.js](../../../src/ai/crewSkills.js); [people-and-ai.md](../../engine/people-and-ai.md#crews-and-groups-by-their-skills-training-securing-a-vehicle-plan3-dg)):
+- **Crews by their skills** ([ai/crewSkills.js](../../../src/ai/crewSkills.js); [people-and-ai.md](../../engine/people/skills-and-gear.md)):
   two new disciplines in the tree (⚓ *Crew posts*: helm, seamanship, gunnery, loading, tank driving,
   command, damage control, the fire party; 🏹 *Archery*: the bow, fire arrows, volleys); a man's skill at
   a post from his tree and level (`postSkill`); posts filled by skill (`assignPosts`); × on a job's time
@@ -428,7 +428,7 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   or under one and not falling back, the ring round it covering every arc, a man (two) round it looking
   under it and in at the door, "Vehicle clear!", then the boarding as before; a hostile at it: "Contact at
   the vehicle!", given up. The scene *secureVehicle*.
-- **Ships damaged piece by piece** ([src/ship/shipParts.js](../../../src/ship/shipParts.js); [vehicles.md](../../engine/vehicles.md#damaged-piece-by-piece-ships-and-vehicles-plan3-dg)):
+- **Ships damaged piece by piece** ([src/ship/shipParts.js](../../../src/ship/shipParts.js); [vehicles.md](../../engine/vehicles/vehicle-physics.md#damaged-piece-by-piece-ships-and-vehicles)):
   her lines one by one (parted by a ball within 0.35 m, a blade, an arrow, fire, overload over their
   breaking strength: a sheet gone the sail flogs, a halyard the sail comes down, shrouds and stays her
   mast held the less); her masts by the load on them against what holds them (too much sail in a gale
@@ -490,7 +490,7 @@ its objects, agents, terrain, weather, stories, clips and sounds saved as data, 
 precompute what a scene needs to start fast into its file; the scenes in code become example files
 loaded by the editor, using only the engine, objects and sounds; a scene file can be opened to edit,
 played as a movie or played as an environment."
-([editor-and-tools.md](../../engine/editor-and-tools.md#projects-and-scene-files-new-open-save-save-as-bake-plan3-dh-ep))
+([editor-and-tools.md](../../engine/editor/projects-and-files.md))
 
 - **The format** (editor/sceneFile.js): one JSON file, `<name>.scene.json`: `{ format: 'fireSim.scene',
   version: 1, id?, name, description, start: { as: 'environment' | 'movie' | 'edit', walk?, zone? },

@@ -123,5 +123,5 @@ board's ring, by the tier (`creakDetail` 0–3, `creakVoices` 2–8). ~2 µs a s
 
 ## History
 
-[PLAN3 BN](../../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),
-[PLAN3 CD](../../plans/PLAN3.md#phase-cd--wooden-floors-creak).
+[PLAN3 BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),
+[PLAN3 CD](../../plans/history/plan3-ca-cz.md#phase-cd--wooden-floors-creak).

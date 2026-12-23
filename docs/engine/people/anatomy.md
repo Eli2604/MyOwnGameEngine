@@ -49,7 +49,7 @@ chambers, the oesophagus, the spinal cord's own effects (a hit spine is a fractu
 bands (they are round tubes), the trunk's back corners (an ellipse is rounder than a back), the lying pose's depth
 (he lies on his back).
 
-History: [PLAN3 phase DQ](../../plans/PLAN3.md#phase-dq--the-bodys-anatomy-checked-against-real-anatomy)
+History: [PLAN3 phase DQ](../../plans/history/plan3-do-dz.md#phase-dq--the-bodys-anatomy-checked-against-real-anatomy)
 
 ## The anatomy reference
 
@@ -154,7 +154,7 @@ anatomy texts' usual adult values.
 **Files:** `src/sim/anatomy.js` (the values), `src/sim/bodyHarm.js` (`severChance`), `src/sim/physiology.js`
 (`tourniquetable`), `src/sim/injury.js`
 
-History: [PLAN3 phase DQ](../../plans/PLAN3.md#phase-dq--the-bodys-anatomy-checked-against-real-anatomy)
+History: [PLAN3 phase DQ](../../plans/history/plan3-do-dz.md#phase-dq--the-bodys-anatomy-checked-against-real-anatomy)
 
 ## Physiology: what the wounds do
 

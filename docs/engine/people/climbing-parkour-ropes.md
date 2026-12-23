@@ -5,7 +5,7 @@ planned route), the parkour moves over obstacles and along walls, ropes and cabl
 fast-roping, the zipline, the team's rope drill), and the climbing gym's people. The skill tree's
 Parkour and Rock climbing nodes are in [skills-and-gear.md](skills-and-gear.md); the weapon rules
 that rule moves out are in [combat-and-weapons.md](combat-and-weapons.md#how-each-weapon-is-held);
-the gym's building is [world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr).
+the gym's building is [world-and-places.md › The climbing gym](../world/port-city.md#the-climbing-gym).
 
 ## Rock climbing
 
@@ -223,7 +223,7 @@ chosen as a move of its own (they arise from the holds); the squad's lanes are f
 (climbLanes) and his route read on his first holds; the player's own climb (walk/rockClimb.js) keeps
 its keys and does not use the plan; the rest's shake is not below/above the heart in turn (the
 G-Tox).
-History: [PLAN3 phase DP](../../plans/PLAN3.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
+History: [PLAN3 phase DP](../../plans/history/plan3-do-dz.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
 
 ### Sources
 
@@ -312,7 +312,7 @@ Events: `wallMove` `{ kind, ok (null: started or declined), odds, mu, why }`.
 `wet`, `dare`, `lane`, `laneSide`); the scene `?scenario=wallCourse`.
 **Files:** `src/ai/wallMoves.js`, `src/sim/wallMoves.js`, `src/sim/flung.js`.
 **Tests:** test/moves.test.js.
-History: [PLAN3 phase FB](../../plans/PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
+History: [PLAN3 phase FB](../../plans/history/plan3-fa-fn.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
 
 ## Ropes and cables: rappelling, fast-roping, the zipline
 
@@ -397,7 +397,7 @@ team does round the man on the rope. A man it has (`m.ropeTask`: `watch`, `wait`
 
 ## The climbing gym's people: members, belayers, the bar
 
-The climbing gym in the Port city ([world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr))
+The climbing gym in the Port city ([world-and-places.md › The climbing gym](../world/port-city.md#the-climbing-gym))
 has a life of its own, pure logic in [sim/climbGym.js](../../../src/sim/climbGym.js), stepped with
 the world (sim/simulation.js). Its people are people of the world (`w.enemies`: civilians, nobody's
 enemy, their AI held off with `actTask 'gym'`), drawn as anyone is (render/enemies.js: the figures'
@@ -486,4 +486,4 @@ dust a few hundred points.
 it.
 **Files:** `src/sim/climbGym.js`, `src/render/climbGym.js`, `src/ai/climbPlan.js`, `src/ai/climbAI.js`,
 `src/ai/topRope.js`, `src/ai/archetypes.js` (dressedAs), `src/operator/rig.js` (ACT_CLIPS).
-History: [PLAN3 phase DR](../../plans/PLAN3.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar)
+History: [PLAN3 phase DR](../../plans/history/plan3-do-dz.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar)

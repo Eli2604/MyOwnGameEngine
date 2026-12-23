@@ -394,7 +394,7 @@ Into the scene where Edit world's view looks.
   tagged as a garment (`objects/garmentTag.js`: its kind by its name or place: a hat headwear, a jacket a top, boots
   footwear; the panel's 👕 Garment row changes the kind and the fit), with its levels. Dropped on a man in the Rig the
   chooser says **👕 Wear**, and he wears it fitted to his body ([people-and-ai.md, *Garments of other
-  figures*](../people-and-ai.md#garments-of-other-figures-a-piece-worn-by-another-feat-204-plan3-hd)).
+  figures*](../people/clothes-and-kit.md#garments-of-other-figures)).
 - **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox', state:
   'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (`story/story.js` `objectState`, fed by
   `story/runner.js`: the placed objects of that name, their voxels, those alight; destroyed when under half are left;
@@ -452,13 +452,13 @@ Into the scene where Edit world's view looks.
 
 ## History
 
-- Objects module, views, booleans previewed, material browser, textures and uv: [PLAN3 FZ](../../plans/PLAN3.md#phase-fz--objects-views-the-join-previewed-operations-editing-a-material-browser-textures-and-uv-objectstools).
-- Material layers, edge bevels, knife, bridge, the assistant's Objects tools: [PLAN3 GE](../../plans/PLAN3.md#phase-ge--material-layers-and-the-objects-assistant-tools-objectlayers).
-- Remesh and LOD by decimation: [PLAN3 GQ](../../plans/PLAN3.md#phase-gq--retopology-and-remeshing-retopo).
-- LOD recipes, parts for rigging: [PLAN3 GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects).
-- Objects from their files: [PLAN3 GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles), [GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures), [GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops), [HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles).
-- The library in folders: [PLAN3 HC](../../plans/PLAN3.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout).
-- Worn gear: [PLAN3 GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear); garments from a piece: [PLAN3 HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer).
-- The look picker: [PLAN3 HL](../../plans/PLAN3.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
-- Library files (an object as a file): [PLAN3 FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
+- Objects module, views, booleans previewed, material browser, textures and uv: [PLAN3 FZ](../../plans/history/plan3-fo-fz.md#phase-fz--objects-views-the-join-previewed-operations-editing-a-material-browser-textures-and-uv-objectstools).
+- Material layers, edge bevels, knife, bridge, the assistant's Objects tools: [PLAN3 GE](../../plans/history/plan3-ga-gq.md#phase-ge--material-layers-and-the-objects-assistant-tools-objectlayers).
+- Remesh and LOD by decimation: [PLAN3 GQ](../../plans/history/plan3-ga-gq.md#phase-gq--retopology-and-remeshing-retopo).
+- LOD recipes, parts for rigging: [PLAN3 GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects).
+- Objects from their files: [PLAN3 GX](../../plans/history/plan3-gr-hb.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles), [GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures), [GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops), [HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles).
+- The library in folders: [PLAN3 HC](../../plans/history/plan3-hc-hi.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout).
+- Worn gear: [PLAN3 GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear); garments from a piece: [PLAN3 HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer).
+- The look picker: [PLAN3 HL](../../plans/history/plan3-hg-ho.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
+- Library files (an object as a file): [PLAN3 FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
 - Modifiers FEAT-143, hair FEAT-212, head FEAT-213: [features plan](../../plans/features-plan.md).

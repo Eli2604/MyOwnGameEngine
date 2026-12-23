@@ -2,7 +2,7 @@
 
 Every effect that throws particles emits into one system (render/particles.js); every hand-made flame follows one fire
 look (render/flameLook.js); the participating media (fog banks, ground dust, sand haze, volume smoke) are marched in one
-pass (render/media.js). PLAN3 [EB](../../plans/PLAN3.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass);
+pass (render/media.js). PLAN3 [EB](../../plans/history/plan3-ea-en.md#phase-eb--one-engine-one-particle-system-one-fire-one-volume-pass);
 the audit's §5 and §7 ([engine-audit.md](../engine-audit.md)).
 
 ## The particle system (render/particles.js)

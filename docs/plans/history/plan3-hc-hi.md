@@ -176,7 +176,7 @@ for a user's own film.
 Branch `garmentTransfer`: a piece of a figure split in 📦 Objects (his hat, jacket, boots) is saved as an object tagged
 as a garment, and another figure wears it: a hat rigid at his head's point, a jacket, trousers or boots fitted to his
 body as cloth and skinned to his bones. [Features plan](../features-plan.md): FEAT-204 (P0). The API:
-[people-and-ai.md](../../engine/people-and-ai.md#garments-of-other-figures-a-piece-worn-by-another-feat-204-plan3-hd).
+[people-and-ai.md](../../engine/people/clothes-and-kit.md#garments-of-other-figures).
 
 - **The pirate** (src/objects/kit/figures.js, `creatures/humans/pirate` in the library by scripts/codeObjects.mjs): a figure as
   a picture makes one (one standing shell, arms hanging out, no skeleton), 1.86 m, in pieces: Head, Hands, Hat (a
@@ -328,7 +328,7 @@ range's first rounds (the strikes' stuff, outcome and point) the same to 1e-9 as
 at e258a3bc).
 
 **R3, layout (done).** A rig's `layout` (src/rig/rigLayout.js; the format in
-[editor-and-tools.md](../../engine/editor-and-tools.md#layout-where-things-are-on-it-plan3-hh-r3)): named `frames`
+[editor-and-tools.md](../../engine/editor/rig-files.md#layout-where-things-are-on-it)): named `frames`
 (nested), typed `points` (station, mount, hatch, ladder, door, portal, seat, spawn, ignite, heater, lookout, axle …:
 any word, the entry's other fields carried as data, e.g. a heater's power, an axle's physics), `boxes` (walk boxes),
 `spaces` (compartments, tanks, a floor plan's rooms), offset `tables` (a hull's half-breadths by station and
@@ -762,7 +762,7 @@ render side (the furniture's meshes and draw calls), which wants a browser break
 (rig/rigEvents.js keeps them; rig/rigRoutines.js plays them: `rigRoutine`, `stepRoutine`). The conditions and actions
 are the film script's (`holdsCond`, `runActions`, `ACTIONS`), with the rig's own registered there (`emit` a signal,
 `set` a control, `state`, `throw`, `act`: start an act sequence): one set for films and rigs. The format in
-[editor-and-tools.md](../../engine/editor-and-tools.md#routines-what-it-does-by-itself-plan3-hh-r4). The proof: the gun
+[editor-and-tools.md](../../engine/editor/rig-files.md#routines-what-it-does-by-itself). The proof: the gun
 rest's timer is its rig file's `fire` event (every "$every" after "$firstShot", throw a round), sim/gunRest.js only
 the driver that fires; golden (test/rigRoutines.test.js, seeded): its first rounds and strikes as before.
 
@@ -770,7 +770,7 @@ the driver that fires; golden (test/rigRoutines.test.js, seeded): its first roun
 (calibre, mass, v0, drag with a cd-by-Mach table, penetration by range, warhead and fuse, motor, seeker) and its
 reader (src/rig/munitions.js: `munition('file#rig/id')`, `munitionsOf`, `allMunitions`, `checkMunition`, drag
 and penetration from the data); the format in
-[editor-and-tools.md](../../engine/editor-and-tools.md#munitions-what-it-fires-as-data-plan3-hh-r5). The kind and its
+[editor-and-tools.md](../../engine/editor/rig-files.md#munitions-what-it-fires-as-data). The kind and its
 reader only: the example is the gun rest's rifle round; sim/ballistics.js, the tank's gun, the helicopter's arms
 and the torpedoes keep their tables until their domains move them (WP-2, WP-3). Tests: test/munitions.test.js.
 

@@ -200,5 +200,5 @@ Tests: test/submarine.test.js.
 
 ## History
 
-[PLAN3 BS](../../plans/PLAN3.md#phase-bs--the-submarine),
-[GW](../../plans/PLAN3.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)
+[PLAN3 BS](../../plans/history/plan3-ba-bz.md#phase-bs--the-submarine),
+[GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships)

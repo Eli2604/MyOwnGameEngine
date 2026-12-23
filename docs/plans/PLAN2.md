@@ -139,7 +139,7 @@ ship-to-shore gantry cranes, the moored container ship, the stacks in blocks, th
 the reefer rack, the rail spur, the gate), models/portCoast.js (the coast it stands on);
 src/harbour/terminal.js (at work: the ship's calls scheduled, the cranes discharging and loading
 her, the straddle carriers between the apron and the yard's stacks, with their machines' speeds and
-accelerations, the spreaders swinging, the lanes' locks; [world-and-places.md](../engine/world-and-places.md#the-container-terminal-at-work-srcharbourterminaljs-renderterminaljs)),
+accelerations, the spreaders swinging, the lanes' locks; [world-and-places.md](../engine/world/port-city.md#the-container-terminal-at-work)),
 render/terminal.js (all of it in seven instanced draws); test/portCity.test.js, test/portTerminal.test.js.
 Not done: the moving equipment is not voxels (walked through); the hull does not sail; the gate's
 lorries and the rail spur's train are not served; nobody on the quay.
@@ -152,7 +152,7 @@ lorries and the rail spur's train are not served; nobody on the quay.
 
 ## Phase K — the house furnished
 
-**Status: Done.** The furniture as rigid bodies: sim/furniture.js (the bodies, people shoving them, glass and china breaking, the fire coupled through the air grid, collapse into embers, seats and beds from the pose), models/furniturePieces.js (the catalogue: sofa, armchair, chairs, dining, coffee and side tables, floor and table lamps, bookshelves with their books, vases, plants, a TV and its stand, beds, nightstands, a wardrobe, a desk, pots, plates, glasses, mugs, a kettle, a bowl; rugs stay flat voxels), models/furniturePiece.js (one piece in a scene), models/furnishedHouse.js and the `furnishedHouse` scenario (agents sit on its chairs and sofa), render/furniture.js; the city's interiors furnished with bodies (src/city/furnish.js with `bodies`, models/cityBuilding.js), their residents sitting and sleeping on them (src/city/life.js `onFurniture`); test/furniture.test.js. See [physics-and-sound.md](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k). Left: water does not wet a part, plastic does not melt, the AI walks through furniture ([docs/TODO.md](../engine/physics-and-sound.md#known-limits)).
+**Status: Done.** The furniture as rigid bodies: sim/furniture.js (the bodies, people shoving them, glass and china breaking, the fire coupled through the air grid, collapse into embers, seats and beds from the pose), models/furniturePieces.js (the catalogue: sofa, armchair, chairs, dining, coffee and side tables, floor and table lamps, bookshelves with their books, vases, plants, a TV and its stand, beds, nightstands, a wardrobe, a desk, pots, plates, glasses, mugs, a kettle, a bowl; rugs stay flat voxels), models/furniturePiece.js (one piece in a scene), models/furnishedHouse.js and the `furnishedHouse` scenario (agents sit on its chairs and sofa), render/furniture.js; the city's interiors furnished with bodies (src/city/furnish.js with `bodies`, models/cityBuilding.js), their residents sitting and sleeping on them (src/city/life.js `onFurniture`); test/furniture.test.js. See [physics-and-sound.md](../engine/physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs). Left: water does not wet a part, plastic does not melt, the AI walks through furniture ([docs/TODO.md](../engine/physics-and-sound.md#known-limits)).
 
 - Furniture and design objects (sofa, chairs, tables, lamps, shelves with books, vases, plants,
   rugs, a TV, kitchen things) as **physics bodies**: they fall, slide, tip, break (glass, china)
@@ -162,7 +162,7 @@ lorries and the rail spur's train are not served; nobody on the quay.
 
 **Status: Done.** The model library and the object editor (editor/modelLibraryUi.js,
 editor/modelStore.js), the files read and voxelised (models/meshTools.js), the `imported` object
-(models/imported.js); described in [docs/engine/editor-and-tools.md](../engine/editor-and-tools.md#models-from-real-3d-files-the-model-library).
+(models/imported.js); described in [docs/engine/editor-and-tools.md](../engine/editor/model-library.md).
 Shortfalls: no online source yet (Poly Haven, Sketchfab need a key); a box or a hull is all of one
 material ([docs/TODO.md](../engine/editor-and-tools.md#known-limits)).
 

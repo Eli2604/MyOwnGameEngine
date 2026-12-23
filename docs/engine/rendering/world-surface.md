@@ -6,9 +6,9 @@ shows on it, the PBR material library and its bake. The per-scene looks (forest,
 [scene-looks.md](scene-looks.md); the frame's light and post-processing in [lighting-and-frame.md](lighting-and-frame.md);
 the hand-made meshes' materials in [materials.md](materials.md).
 
-PLAN3 phases: [AV, the AAA look](../../plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes),
-[DJ, scene looks fixed](../../plans/PLAN3.md#phase-dj--scene-looks-fixed-after-the-round-5-check),
-[GB, no cubes after an edit](../../plans/PLAN3.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep).
+PLAN3 phases: [AV, the AAA look](../../plans/history/plan3-m-az.md#phase-av--the-aaa-look-on-the-other-scenes),
+[DJ, scene looks fixed](../../plans/history/plan3-da-dn.md#phase-dj--scene-looks-fixed-after-the-round-5-check),
+[GB, no cubes after an edit](../../plans/history/plan3-ga-gq.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep).
 
 ## Meshing
 

@@ -59,8 +59,8 @@ sheep); `?project=oldWood` for the ants and beetles. Props: a village prop of `k
 season and the day's shares; bees out, on their flowers and home; none in winter, rain or at night, rain sending them
 home; bumblebees without a hive; flies on the dung, a cow and the dead, more in the heat, sitting in the rain; the swat;
 a man through them, a shot, the guards' stings; the tiers' budgets and the step's cost).
-History: [PLAN3 phase FC](../../plans/PLAN3.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead),
-[PLAN3 phase FJ](../../plans/PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)
+History: [PLAN3 phase FC](../../plans/history/plan3-fa-fn.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead),
+[PLAN3 phase FJ](../../plans/history/plan3-fa-fn.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)
 
 ## The animals' days, years and moods
 
@@ -122,7 +122,7 @@ feel. It asks the one clock (sim/clock.js `timeOf`) and the one season (sim/inse
 `start` (`'wild'` with a `pack` name, `'pet'` with a `range`); the scene's weather clock and season drive the rest.
 **Files:** `sim/animalLife.js`, `sim/clock.js`, `sim/insects.js` (`seasonOf`), `sim/herds.js`, `sim/animals.js`,
 `render/dogs.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `audio/forestSounds.js`.
-History: [PLAN3 phase FE](../../plans/PLAN3.md#phase-fe--the-animals-days-years-and-moods)
+History: [PLAN3 phase FE](../../plans/history/plan3-fa-fn.md#phase-fe--the-animals-days-years-and-moods)
 
 ## Feathers
 
@@ -236,5 +236,5 @@ render/patterns.js: clouded white with grey veins). Debug: `fire.view.animals.fe
 (`{ birds, cards, shells, near, shaded, ms }`).
 **Files:** `render/feathers.js`, `render/animals.js`, `render/furShade.js`, `render/furGroom.js`, `render/quality.js`
 (`feathers`), `sim/bodyWeather.js`, `sim/wind.js`, `render/culling.js`, `render/phoenix.js`, `models/phoenixPerch.js`.
-History: [PLAN3 phase FK](../../plans/PLAN3.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
-[PLAN3 phase FQ](../../plans/PLAN3.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane)
+History: [PLAN3 phase FK](../../plans/history/plan3-fa-fn.md#phase-fk--feathers-on-the-birds-cards-close-up-wet-fluffed-ruffled),
+[PLAN3 phase FQ](../../plans/history/plan3-fo-fz.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane)

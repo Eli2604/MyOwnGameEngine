@@ -12,5 +12,5 @@ its limits. What was done when is in [PLAN3](../../plans/PLAN3.md) and in git.
 
 Related: walking through a scene as a firefighter, and the guards that hunt you, in
 [walk-through.md](../walk-through.md); people in [people/](../people/README.md); the rest of the sea life (fish,
-sharks, octopuses, plants) in [weather-sky-water.md](../weather-sky-water.md#sea-life). The old single page
+sharks, octopuses, plants) in [weather-sky-water.md](../weather/sea-life.md#sea-life). The old single page
 [walk-through-and-creatures.md](../walk-through-and-creatures.md) is now an index from its old sections to these files.

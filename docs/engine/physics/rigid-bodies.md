@@ -65,7 +65,7 @@ world.explosion(center, { energy: 2e5, radius: 4 });
   moving body touching it, a joint or an impulse wakes it.
 - **Water**: the `buoyancy` force generator drags a body by its velocity relative to the water's current and
   puts the form drag on its wet part; containers that fill, weigh and tip, jets that push, sluice gates:
-  [Water with weight and force](../weather-sky-water.md#water-with-weight-and-force-simwaterforcejs-plan3-fl).
+  [Water with weight and force](../weather/water-force.md).
 
 **Budgets**: in the tests 200 scattered bodies settle and sleep at a few ms per fixed step while awake
 (about 7 ms mean on a busy laptop) and well under a millisecond asleep; a dense pile is one island and
@@ -353,7 +353,7 @@ non-ragdoll way.
 ## History
 
 [PLAN2 K](../../plans/PLAN2.md#phase-k--the-house-furnished) ·
-[PLAN3 AC](../../plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics) ·
-[PLAN3 DV](../../plans/PLAN3.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
-[PLAN3 DY](../../plans/PLAN3.md#phase-dy--the-spell-halls-findings) ·
-[PLAN3 HB](../../plans/PLAN3.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)
+[PLAN3 AC](../../plans/history/plan3-m-az.md#phase-ac--throws-with-ragdoll-physics) ·
+[PLAN3 DV](../../plans/history/plan3-do-dz.md#phase-dv--one-engine-vehicles-crashes-and-debris) ·
+[PLAN3 DY](../../plans/history/plan3-do-dz.md#phase-dy--the-spell-halls-findings) ·
+[PLAN3 HB](../../plans/history/plan3-gr-hb.md#phase-hb--ragdolls-from-the-rig-file-rigragdoll)

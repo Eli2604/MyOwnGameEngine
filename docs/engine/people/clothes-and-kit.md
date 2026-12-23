@@ -162,12 +162,12 @@ cost per frame).
   shawl are rigid pieces on the bones; eyes are real at the full and game spacings, painted on the far and low sculpts.
   A bare-body sculpt of its own (no pockets, no boots, a civilian's neck and shoulders) would remove these.
 
-History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
-[PLAN3 phase EX](../../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
+History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase EX](../../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
 
 ## What an agent carries and wears
 
-Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor-and-tools.md#agents-and-squads-the-rig)),
+Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor/rig.md)),
 kept where his kit and looks already go, drawn by the one figure and acting through the existing systems: **no parallel
 system** ([engine audit](../engine-audit.md)).
 
@@ -278,8 +278,8 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
   build's skin stands a little off them); the scars' slots are four (shared with bruises).
 - A dead arm hangs by its bones only (no ragdoll); nothing digs with a pickaxe or shovel (`m.dig` is only a hook).
 
-History: [PLAN3 phase EV](../../plans/PLAN3.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit),
-[PLAN3 phase HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+History: [PLAN3 phase EV](../../plans/history/plan3-eo-ez.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit),
+[PLAN3 phase HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
 
 ## Worn objects at attach points
 
@@ -290,7 +290,7 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
   ears, neck, chest, back, belt, hips, wristL/R, handL/R, fingerL/R, thighL/R, footL/R, each `{ label, bone, at [m],
   rot [°] }`, the bone one of operator/rig.js `BONES` or `headFrame` (the sculpted head's frame: x his left, y up, z
   forward, scaled with his head: a woman's, a child's). Edited in the Rig's Skeleton & IK
-  ([editor](../editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176)).
+  ([editor](../editor/rig-files.md)).
 - **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`):
   - head: `hat` → kit/headgear/hat, `cap` → kit/headgear/cap, `nasal` → kit/headgear/nasal-helm, `greatHelm` →
     kit/headgear/great-helm (at `head`);
@@ -352,8 +352,8 @@ faces'), up to 214 calls.
 - The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
   metal).
 
-History: [PLAN3 phase GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear),
-[PLAN3 phase HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+History: [PLAN3 phase GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear),
+[PLAN3 phase HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
 
 ## Garments of other figures
 
@@ -416,4 +416,4 @@ ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `s
   library object.
 - The source figure is read as standing straight.
 
-History: [PLAN3 phase HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer)
+History: [PLAN3 phase HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer)

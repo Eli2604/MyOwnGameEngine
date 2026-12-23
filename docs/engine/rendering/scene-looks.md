@@ -3,9 +3,9 @@
 How particular worlds are dressed on top of the [world surface](world-surface.md): the forest floor and trees, the
 city's streets, the carrier's steel, the tank field's tree lines. None of it is a draw call or a program of its own
 unless said: the surface's layers are one shader. PLAN3 phases:
-[AV](../../plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes),
-[DJ](../../plans/PLAN3.md#phase-dj--scene-looks-fixed-after-the-round-5-check). Trees close up (bark, moss, ivy, ants):
-[world-and-places.md "Trees close up"](../world-and-places.md#trees-close-up-plan3-fj).
+[AV](../../plans/history/plan3-m-az.md#phase-av--the-aaa-look-on-the-other-scenes),
+[DJ](../../plans/history/plan3-da-dn.md#phase-dj--scene-looks-fixed-after-the-round-5-check). Trees close up (bark, moss, ivy, ants):
+[world-and-places.md "Trees close up"](../world/terrain-and-vegetation.md#trees-close-up).
 
 ## The forest (any world with trees)
 
@@ -115,4 +115,4 @@ The streets are concrete voxels by colour (models/cityStreets.js).
 - Several of these looks (the carrier, the finishes without voxels, the camp, the armour range, the tree lines, the
   canopies) were node-tested but not all checked in a browser when they were made.
 - The scenes' openings: the great forest's opening camera sits inside a tree crown; `riverPatrol`'s faces away from
-  the camp ([PLAN3 AK](../../plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest)).
+  the camp ([PLAN3 AK](../../plans/history/plan3-m-az.md#phase-ak--river-patrols-in-the-great-forest)).
