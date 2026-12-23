@@ -1,12 +1,12 @@
-// FEAT-238: the routing panel's road traffic hook (world/transport/routing.js registerRoadTraffic, WP-RT4) filled
-// from the traffic model (world/life/flow.js, flowSpec.js, WP-RT3) by world/life/roadTrafficHook.js.
+// FEAT-238: the routing panel's road traffic hook (world/transport/routes/routing.js registerRoadTraffic, WP-RT4) filled
+// from the traffic model (world/transport/routes/flow.js, flowSpec.js, WP-RT3) by world/transport/routes/roadTrafficHook.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { routeNet } from '../src/models/routeNet.js';
-import { createFlow, stepFlow, routeTraffic } from '../src/world/life/flow.js';
-import { roadTraffic } from '../src/world/transport/routing.js';
-import { readRoadTraffic, writeRoadTraffic, roadTrafficCounts } from '../src/world/life/roadTrafficHook.js';
-import { TRAFFIC_RULES } from '../src/world/life/flowSpec.js';
+import { createFlow, stepFlow, routeTraffic } from '../src/world/transport/routes/flow.js';
+import { roadTraffic } from '../src/world/transport/routes/routing.js';
+import { readRoadTraffic, writeRoadTraffic, roadTrafficCounts } from '../src/world/transport/routes/roadTrafficHook.js';
+import { TRAFFIC_RULES } from '../src/world/transport/routes/flowSpec.js';
 
 const PEAK = Array.from({ length: 24 }, (_, h) => (h === 7 ? 2600 : 300));
 const scene = () => ({ objects: [{ type: 'group', children: [{ type: 'terrain', params: { layer: { cell: 2, nx: 2, nz: 2, routes: [

@@ -4,9 +4,9 @@
  * any route, one taken out: each one undo step of the scene), its timetable as a table and its time–distance graph,
  * a time of day to preview the service at (the vehicles placed in the view where the service has them then), and in
  * Play the live counts (vehicles, on-time share, average delay, passengers waiting) and the road traffic's (WP-RT3's
- * hook, world/transport/routing.js registerRoadTraffic: average speed, queues; a road's density curve and mix).
+ * hook, world/transport/routes/routing.js registerRoadTraffic: average speed, queues; a road's density curve and mix).
  *
- * The data is world/transport/routing.js's (networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts,
+ * The data is world/transport/routes/routing.js's (networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts,
  * previewService); stations and lines are made with Terrain › Polyline › 🚏 Station (editor/transitTools.js) or the
  * assistant's transport tools (editor/assistantTransport.js).
  *
@@ -21,9 +21,9 @@
  */
 import { el as el0 } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
-import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routing.js';
-import '../world/life/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
-import { hhmm, DAY } from '../world/transport/schedule.js';
+import { networkOf, lineTable, timeDistance, graphPaths, departures, liveCounts, previewService, moveLineStop, insertLineStop, removeLineStop, roadTraffic, vehicleLabel } from '../world/transport/routes/routing.js';
+import '../world/transport/routes/roadTrafficHook.js'; // (the road traffic's side of the hook: WP-RT3)
+import { hhmm, DAY } from '../world/transport/routes/schedule.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
 import { yearSeconds } from '../sim/clock.js';
 
@@ -315,7 +315,7 @@ export class RoutingPanel {
         if (!w?.transit) return;
         w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t);
       },
-      // (a road's density slider, on/off, defaults: one undo step, live in Play: world/life/roadTrafficHook.js)
+      // (a road's density slider, on/off, defaults: one undo step, live in Play: world/transport/routes/roadTrafficHook.js)
       editRoadTraffic: (routeId, v) => {
         const api = roadTraffic();
         if (!api?.write) return false;

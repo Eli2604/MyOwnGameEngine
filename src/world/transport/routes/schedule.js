@@ -1,8 +1,8 @@
 /**
  * Lines and schedules (FEAT-238 RT2, FEAT-236 SR2; no three.js, no DOM): a line is an ordered list of stations (stops
- * on routes: world/transport/routes.js) run by one kind of vehicle; its schedules give its departures by the clock,
+ * on routes: world/transport/routes/routes.js) run by one kind of vehicle; its schedules give its departures by the clock,
  * every N minutes between two times of the day or a list of times, per kind of day. The scene keeps its lines in
- * `scene.transport` (saved with it, undone and redone with it); the service (world/transport/service.js) runs them,
+ * `scene.transport` (saved with it, undone and redone with it); the service (world/transport/routes/service.js) runs them,
  * and the railway's timetable (world/transport/rail/timetable.js) and the boats' voyages
  * (world/transport/sea/voyages.js) read their departures and keep to time with the same functions.
  *

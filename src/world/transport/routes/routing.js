@@ -1,7 +1,7 @@
 /**
  * The routing panel's model (FEAT-238 RT4; no three.js, no DOM): what editor/routingPanel.js shows and the assistant's
- * transport tools (editor/assistantTransport.js) read, from a scene's routes (world/transport/routes.js) and lines
- * (world/transport/schedule.js) through the one service (world/transport/service.js).
+ * transport tools (editor/assistantTransport.js) read, from a scene's routes (world/transport/routes/routes.js) and lines
+ * (world/transport/routes/schedule.js) through the one service (world/transport/routes/service.js).
  *
  *   networkOf(routes, transport)            the network: routes by mode (their stations), stations (the lines calling
  *                                           there), lines (their stations' names, vehicle, timetable in words)
@@ -156,7 +156,7 @@ export function stationIdOf(svc, key) {
 export function departures(svc, station, t = svc.t, n = 6) {
   const id = stationIdOf(svc, station);
   if (!id) return [];
-  // (the service's board, world/transport/service.js boardAt, its expected time also from how far behind a vehicle on
+  // (the service's board, world/transport/routes/service.js boardAt, its expected time also from how far behind a vehicle on
   // its way is now: one held at a signal shows late before it comes in)
   return boardAt(svc, id, t, n).map((b) => {
     const v = b.vehicle ? svc.vehicles.find((u) => u.id === b.vehicle) : null;

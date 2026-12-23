@@ -1,6 +1,6 @@
 /**
  * Traffic on the routes, its data (FEAT-238 RT3): what a road's traffic is, read from files, and how it is kept with
- * the scene. The engine that runs it is world/life/flow.js.
+ * the scene. The engine that runs it is world/transport/routes/flow.js.
  *
  *  - The vehicle kinds (src/files/rules/traffic.json `kinds`): car, van, truck, bus, motorcycle, bicycle, each a
  *    library vehicle whose size and road manners are its rig file's `tuning` (rig/rigTuning.js): the cars', vans'
@@ -27,9 +27,9 @@
  *
  * Pure: no three.js, no DOM.
  */
-import RULES from '../../files/rules/traffic.json' with { type: 'json' };
-import { rigRef } from '../../rig/rigFiles.js';
-import { tuningOf } from '../../rig/rigTuning.js';
+import RULES from '../../../files/rules/traffic.json' with { type: 'json' };
+import { rigRef } from '../../../rig/rigFiles.js';
+import { tuningOf } from '../../../rig/rigTuning.js';
 import { densityScale } from './densityScale.js';
 
 export const TRAFFIC_RULES = RULES;
@@ -159,7 +159,7 @@ export function layerRouteTraffic(layer, routeId, o = {}) {
   if (o.raw) return raw;
   return ROAD_KINDS.has(layer.routes[i].kind ?? 'road') ? effectiveTraffic(raw, o.defaults ?? true) : normalizeTrafficSpec(raw);
 }
-/** The route kinds that carry road traffic (world/life/flow.js's links). */
+/** The route kinds that carry road traffic (world/transport/routes/flow.js's links). */
 export const ROAD_KINDS = new Set(['road', 'highway', 'street', 'avenue']);
 
 /**

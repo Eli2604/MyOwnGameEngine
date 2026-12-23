@@ -2,8 +2,8 @@
  * Traffic on the routes (FEAT-238 RT3): vehicles on the roads of a route network (models/routeNet.js routeNet: the
  * routes drawn in the Terrain editor), by each road's density over the day and its mix of vehicles, with jams that
  * form and clear by themselves. Its data (the kinds from their rig files, a road's curve and mix, how they are saved)
- * is world/life/flowSpec.js. Every road has traffic unless its setting says none (WP-TRAFFIC2). A city's own cars
- * (world/life/traffic.js) stay its records on its streets but drive by this model's rules: far off as flow
+ * is world/transport/routes/flowSpec.js. Every road has traffic unless its setting says none (WP-TRAFFIC2). A city's own cars
+ * (world/transport/routes/traffic.js) stay its records on its streets but drive by this model's rules: far off as flow
  * (farSpeed), near with MOBIL.
  *
  *  - The roads: the net's road edges (kind road | highway | street | avenue), each as one link a way (a two-way road:
@@ -42,7 +42,7 @@
  *                                       (vehicles, average speed, queue m), the queues
  *   addIncident(T, { link | route, s, lane, until }) / clearIncident(T, id)   a lane (lane -1: all) blocked at s
  *   vehiclePose(T, c, out)              { x, z, y, yaw } of a vehicle (y: its road's height over the net's base)
- *   farSpeed(room, gap, headway, vmax)  the far model's speed (the city's far cars run by it: world/life/traffic.js)
+ *   farSpeed(room, gap, headway, vmax)  the far model's speed (the city's far cars run by it: world/transport/routes/traffic.js)
  *   queueOf({ vehs (front first), limit }) its longest queue [m, vehicles, head s] (the city's streets' counts too)
  *   attachRoadTraffic(world, net, o)    the world's traffic (world.roadTraffic) for a net, made once a net; null
  *                                       when no road has traffic (every road has the defaults unless it says none;
@@ -52,8 +52,8 @@
  * Pure: no three.js, no DOM. The numbers are files': src/files/rules/traffic.json (model, defaults) and the rigs.
  */
 import { trafficKinds, normalizeTrafficSpec, effectiveTraffic, trafficSetting, curveAt, TRAFFIC_RULES } from './flowSpec.js';
-import { onWorldStep } from '../../sim/worldSteps.js';
-import { timeOf } from '../../sim/clock.js';
+import { onWorldStep } from '../../../sim/worldSteps.js';
+import { timeOf } from '../../../sim/clock.js';
 import { turnAt } from './turnAt.js';
 
 const M = TRAFFIC_RULES.model;
@@ -659,7 +659,7 @@ function moveNear(T, L, h, moved) {
 /**
  * The far model's speed, one vehicle at a time (the triangular fundamental diagram): its room ahead (m, bumper to
  * bumper; the lanes sharing it: × lanes) less its gap, over its time gap; at most vmax. The city's cars far off run
- * by it too (world/life/traffic.js, WP-TRAFFIC2).
+ * by it too (world/transport/routes/traffic.js, WP-TRAFFIC2).
  */
 export function farSpeed(room, gap, headway, vmax) {
   return Math.min(vmax, Math.max(0, (room - gap) / headway));

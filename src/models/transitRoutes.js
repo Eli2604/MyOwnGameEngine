@@ -1,8 +1,8 @@
 /**
- * The scene's transport routes in the world's frame (FEAT-238; world/transport/routes.js): every route drawn on the
+ * The scene's transport routes in the world's frame (FEAT-238; world/transport/routes/routes.js): every route drawn on the
  * scene's terrains (their brush layers' D.routes, models/terrainLayer.js), moved to the terrain's place in the world as
  * the route network does (models/routeNet.js worldRouteNet), their stations with them. What the service
- * (world/transport/service.js) runs on: models/voxelizer.js gives a world with lines (scene.transport) its
+ * (world/transport/routes/service.js) runs on: models/voxelizer.js gives a world with lines (scene.transport) its
  * `world.transit = { transport, routes }`, sim/simulation.js steps it (stepTransit), render/transit.js draws it.
  *
  *   worldTransitRoutes(world)   [route, …] in the world's frame

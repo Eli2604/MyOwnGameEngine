@@ -1,18 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer } from '../src/models/terrainLayer.js';
-import { addStop } from '../src/world/transport/routes.js';
-import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime, slotAt, depAt, dayKindOf, toSeconds, hhmm } from '../src/world/transport/schedule.js';
-import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/service.js';
+import { addStop } from '../src/world/transport/routes/routes.js';
+import { departureTimes, normalizeSceneTransport, normalizeSchedule, keepToTime, slotAt, depAt, dayKindOf, toSeconds, hhmm } from '../src/world/transport/routes/schedule.js';
+import { makeService, stepService, serviceVehicles, boardAt, holdVehicle, SERVICE } from '../src/world/transport/routes/service.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { makeVoyageService, attachVoyages, stepVoyages, voyageLog } from '../src/world/transport/sea/voyages.js';
 import { cityLife, stepCity, setCityTime } from '../src/world/life/life.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
-import { timetableBus, busDue, scheduledAt } from '../src/world/transport/cityBus.js';
+import { timetableBus, busDue, scheduledAt } from '../src/world/transport/routes/cityBus.js';
 import { DAY_DEPS, RAIL_SCHEDULES, slotAt as railSlot, schedulePos } from '../src/world/transport/rail/timetable.js';
 
 /**
- * Lines, schedules and the one service (FEAT-238 RT2, FEAT-236 SR2; world/transport/schedule.js, service.js): a bus
+ * Lines, schedules and the one service (FEAT-238 RT2, FEAT-236 SR2; world/transport/routes/schedule.js, service.js): a bus
  * every 10 minutes keeps to its slots; a late one recovers; a train and a ferry run by the same code; passengers board
  * and leave; the railway's timetable is a schedule of the same model; the scene's lines saved and loaded.
  */

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { routeGroundY } from './routeProps.js';
-import { serviceVehicles } from '../world/transport/service.js';
-import { VEHICLE_KINDS, pointAt } from '../world/transport/routes.js';
+import { serviceVehicles } from '../world/transport/routes/service.js';
+import { VEHICLE_KINDS, pointAt } from '../world/transport/routes/routes.js';
 import { carFamily, carFamilies, FAMILY_SIZE } from './carBodies.js';
 import { buildTrain } from './railTrain.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
 import { mat } from './materials.js';
 
 /**
- * The scene's lines running (FEAT-238; world/transport/service.js, stepped by sim/simulation.js stepTransit, or the
- * routing panel's preview of a time of day, world/transport/routing.js previewService): each vehicle of the service
+ * The scene's lines running (FEAT-238; world/transport/routes/service.js, stepped by sim/simulation.js stepTransit, or the
+ * routing panel's preview of a time of day, world/transport/routes/routing.js previewService): each vehicle of the service
  * drawn where it is, turned along its way, on the ground (a road or rail one), on the sea (a ferry) or at its route's
  * height (a flight).
  *

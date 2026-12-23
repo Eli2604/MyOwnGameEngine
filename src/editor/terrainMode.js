@@ -63,7 +63,7 @@ import { SeaRouteTool } from './seaRouteTool.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 import { askConfirm, notify } from '../ui/dialogs.js';
-import { ROAD_KINDS, SCALE_MAX, keptTraffic } from '../world/life/flowSpec.js';
+import { ROAD_KINDS, SCALE_MAX, keptTraffic } from '../world/transport/routes/flowSpec.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -1452,7 +1452,7 @@ export class TerrainMode {
           if (cur.kind === 'river') uf.add(view, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)').onFinishChange((v) => this.setRouteProp('depth', v));
           if (cur.kind === 'air') uf.add({ altitude: cur.altitude }, 'altitude', 30, 13000, 10).name('Cruising height (m)').onFinishChange((v) => this.setRouteProp('altitude', v));
           // (a road's traffic, WP-TRAFFIC2: every road has the defaults unless it says none; its density × the curve,
-          // 0: none; the 🚆 Routing pane has the same slider: world/life/roadTrafficHook.js)
+          // 0: none; the 🚆 Routing pane has the same slider: world/transport/routes/roadTrafficHook.js)
           if (ROAD_KINDS.has(cur.kind)) {
             const raw = cur.traffic;
             const tv = { on: !(raw === false || raw?.on === false), scale: raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : 1 };

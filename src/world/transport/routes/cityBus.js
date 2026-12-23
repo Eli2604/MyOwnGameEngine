@@ -1,7 +1,7 @@
 /**
- * The city's buses on a timetable (FEAT-238 RT2; no three.js): a bus of the city's traffic (world/life/traffic.js
+ * The city's buses on a timetable (FEAT-238 RT2; no three.js): a bus of the city's traffic (world/transport/routes/traffic.js
  * addBus: round a loop of the roads, stopping at its stops) given departures from each of its stops by the clock, as a
- * line's (world/transport/schedule.js); at a stop it keeps to them the service's way (keepToTime: in early it waits for
+ * line's (world/transport/routes/schedule.js); at a stop it keeps to them the service's way (keepToTime: in early it waits for
  * its time, late it leaves after its least dwell). With no timetable it stands its 20 s at each stop, as before.
  *
  *   timetableBus(c, { every, t0 })   bus c leaves its first stop every `every` minutes from t0 (s of the city's clock;

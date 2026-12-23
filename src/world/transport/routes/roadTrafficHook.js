@@ -1,12 +1,12 @@
 /**
- * The road traffic's side of the routing hook (FEAT-238: WP-RT4's registerRoadTraffic, world/transport/routing.js,
+ * The road traffic's side of the routing hook (FEAT-238: WP-RT4's registerRoadTraffic, world/transport/routes/routing.js,
  * filled from WP-RT3's model, flow.js and flowSpec.js). A road's traffic is kept on its route in the terrain's saved
  * layer (params.layer.routes[k].traffic: { on, curve: [24], mix, limit, scale }); the routing panel calls the curve
  * its density. Every road has traffic unless its setting says none (WP-TRAFFIC2): a road left alone has the defaults
  * (read gives them, `default: true`); its density slider (`scale`, × the curve, 0: none) and its on/off are kept
  * with it. Imported for its effect (editor/routingPanel.js): it registers itself.
  */
-import { registerRoadTraffic } from '../transport/routing.js';
+import { registerRoadTraffic } from './routing.js';
 import { layerRouteTraffic, layerWithRouteTraffic, trafficSetting, normalizeTrafficSpec, SCALE_MAX } from './flowSpec.js';
 import { flowCounts, setRouteTraffic } from './flow.js';
 import { cityTrafficCounts } from './traffic.js';
@@ -71,7 +71,7 @@ export function writeRoadTraffic(scene, routeId, { density, mix, limit, on, scal
 
 /**
  * The live counts the panel shows in Play: { avgSpeed (m/s), vehicles, queues: [{ route, name, length, vehicles }] },
- * or null: the routes' traffic and the city's own streets' (world.city: world/life/traffic.js cityTrafficCounts).
+ * or null: the routes' traffic and the city's own streets' (world.city: world/transport/routes/traffic.js cityTrafficCounts).
  */
 export function roadTrafficCounts(world) {
   const T = world?.roadTraffic, city = world?.city?.lanes ? world.city : null;

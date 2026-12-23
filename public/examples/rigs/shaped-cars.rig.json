@@ -15,7 +15,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 1.5,
@@ -242,7 +242,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 1.2,
@@ -374,7 +374,7 @@
           "unit": "m/s",
           "min": 1,
           "max": 60,
-          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+          "note": "Road traffic (world/transport/routes/flow.js): the speed it wants on an open road (the road’s limit caps it)"
         },
         "accel": {
           "value": 0.7,

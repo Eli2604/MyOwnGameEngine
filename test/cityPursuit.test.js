@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cityLife, stepCity, setCityTime, weekday } from '../src/world/life/life.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
 import { commitCrime, policeCall, launchUnit, dispatchTo, policeReport } from '../src/world/life/police.js';
-import { carOnRoad, driveCar, removeCar } from '../src/world/life/traffic.js';
+import { carOnRoad, driveCar, removeCar } from '../src/world/transport/routes/traffic.js';
 import { freeSlot } from '../src/world/gen/city/streets.js';
 import { PURSUIT } from '../src/ai/commanders/pursuit.js';
 

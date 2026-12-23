@@ -1,6 +1,6 @@
 /**
  * An airport's layout (FEAT-238 RT5; no three.js, no DOM): its runways, taxiways, apron and gates (stands). An airport
- * is a stop of kind 'airport' on an air route (world/transport/routes.js); its optional `layout` (kept in the stop,
+ * is a stop of kind 'airport' on an air route (world/transport/routes/routes.js); its optional `layout` (kept in the stop,
  * saved with the terrain) gives the parameters it is laid out by, or a layout of its own (`custom`):
  *
  *   layout: { length, width,          the runway (m)
@@ -27,7 +27,7 @@
  *          terminal: [[x, z] × 4] }
  */
 import RULES from '../../../files/rules/airports.json' with { type: 'json' };
-import { stopPlace } from '../routes.js';
+import { stopPlace } from '../routes/routes.js';
 
 const D = RULES.layout;
 const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);

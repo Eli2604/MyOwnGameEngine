@@ -117,7 +117,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
 - **Drivers** (`ai/carDriver.js roadSense`): they see the grip (snow, slush, frost, a glaze, a wet road),
   not black ice until it bites (then slower for 30 s); ~6 + 30·μ m/s on it; bends and braking by μ, slower
   down a slippery slope and in a side wind, the wheel held into it. The city's traffic
-  (`world/life/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
+  (`world/transport/routes/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
 
 ### Exhaust and the car in winter
 

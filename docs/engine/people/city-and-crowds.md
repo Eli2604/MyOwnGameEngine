@@ -30,7 +30,7 @@ while `world.city` is there.
     nearest free seat or bed body within ~3 m (`life.js` `onFurniture`, `world.seats`, `world.beds`;
     see [Furniture as bodies](../physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs)),
     sitting on it or lying along it; with none, he stands about.
-- **Traffic** (`src/world/life/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
+- **Traffic** (`src/world/transport/routes/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
   the intelligent driver model (to the road's speed; braking for the car ahead with a gap of
   2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a crossing
   it turns across, at the end of its way).
@@ -91,7 +91,7 @@ at 1 m voxels, 300 residents, 92 cars) the city's part of a step is ~1.1 ms mean
 machine).
 
 **Files:** `src/world/life/life.js` (plans, residents, LOD, buses), `src/world/gen/city/layout.js`, `src/world/gen/city/plan.js`,
-`src/world/gen/city/indoor.js` (rooms, doors, spots), `src/world/gen/city/streets.js` (pavements), `src/world/life/traffic.js`
+`src/world/gen/city/indoor.js` (rooms, doors, spots), `src/world/gen/city/streets.js` (pavements), `src/world/transport/routes/traffic.js`
 (lanes, lights, buses), `render/cityLife.js` (instances), `render/crowdFigures.js` (far people).
 
 History: [PLAN3 phase AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
@@ -103,7 +103,7 @@ Roads drawn in the Terrain editor (Terrain › Polyline › ⛙ Route: their rou
 curve over the day** and a **mix** of vehicles, the vehicles coming in at the network's open ends and driving to
 the others by the quickest way, jams forming at a lane drop, a light or an incident and clearing by themselves.
 **Every road has traffic** unless its setting says none (WP-TRAFFIC2; the user: "if the setting determines a road has
-no traffic it has none"). A city's own streets keep the city's cars above (`world/life/traffic.js`: owned, parked,
+no traffic it has none"). A city's own streets keep the city's cars above (`world/transport/routes/traffic.js`: owned, parked,
 driven to where their people go), but those run on this model's rules: [the city's cars on the flow model](#the-citys-cars-on-the-flow-model).
 
 - **A road's traffic** is its route's `traffic` field, saved with the scene in its terrain layer
@@ -116,7 +116,7 @@ driven to where their people go), but those run on this model's rules: [the city
   `effectiveTraffic`; `keptTraffic`: off is kept as `{ on: false, curve, mix, scale }`, so on again it comes back).
   `scale` (the density slider, 0..`slider.max` = 3) multiplies the curve. The world's `roadTrafficDefaults: false`
   puts traffic only on the roads that have it set. Between the hours the curve is read linearly (`curveAt`).
-- **The kinds** are library vehicles, their numbers their rig files' (`world/life/flowSpec.js` `trafficKinds`;
+- **The kinds** are library vehicles, their numbers their rig files' (`world/transport/routes/flowSpec.js` `trafficKinds`;
   the rules file names the rig and the tuning group): the car, van and truck `shaped-cars.rig.json` (their size
   its `made`, their manners its `cruise`, `accel`, `decel`, `headway`, `gap`), the bus `bus.rig.json` (`cityBus`,
   📦 vehicles/road/city-bus), the motorcycle and the bicycle `motorcycle.rig.json` (their sizes `motorcycle.L/W/H`,
@@ -140,7 +140,7 @@ driven to where their people go), but those run on this model's rules: [the city
   4 s, and for 2 s after another has gone through); an incident (`addIncident`: a lane or the road blocked at s
   for a time) a stopped obstacle. **Turning lanes** (WP-TRAFFIC2): within `turnLane` = 150 m of a junction a
   driver keeps to its turn's lane (keep right: a left turn or a U-turn from the innermost lane, a right from the
-  outermost: `world/life/turnAt.js`), changing to it as a lane drop's drivers do and easing off when one alongside
+  outermost: `world/transport/routes/turnAt.js`), changing to it as a lane drop's drivers do and easing off when one alongside
   is in the way; at a junction every lane goes on (into its turn's lane); a lane drop is a road going on as one with
   fewer lanes (`L.drop`), not a junction with a narrower road. Lights: at a crossing with lights vehicles stop 19 s of 60 for the people
   crossing; at a junction of three roads or more where a road has lights, two phases by the roads' axes (27 s
@@ -161,7 +161,7 @@ driven to where their people go), but those run on this model's rules: [the city
 
 ### The city's cars on the flow model
 
-The city's own cars (`world/life/traffic.js`, WP-TRAFFIC2) stay the city's records (an owner, a bay, a way to
+The city's own cars (`world/transport/routes/traffic.js`, WP-TRAFFIC2) stay the city's records (an owner, a bay, a way to
 where their people go, the police's and the thieves' fields), on its streets' lanes, but drive by this model:
 
 - **Far** (an ordinary car: not a bus, a patrol, the emergency services, a stolen or chased one; further than the
@@ -186,7 +186,7 @@ inside a junction (a left turn across the oncoming traffic) are the lights' and 
 are not links of the routes' net (`net.city` is left out of `attachRoadTraffic`), so a road's traffic does not drive on
 into a city's streets.
 
-**The API** (for the routing panel and the assistant, RT4; `world/life/flow.js`, `world/life/flowSpec.js`):
+**The API** (for the routing panel and the assistant, RT4; `world/transport/routes/flow.js`, `world/transport/routes/flowSpec.js`):
 
 | call | what |
 |---|---|
@@ -208,8 +208,8 @@ step of 0.5 s on the dev machine (all far: ~0.05 ms; the budget the test holds: 
 of signalled two-lane roads at the default curve's peak is over its capacity (queues at the entries grow): the
 default curve is for a road, not a whole grid's every street.
 
-**Files:** `src/world/life/flow.js` (links, demand, IDM and MOBIL, flow, LOD, counts, the world step),
-`src/world/life/flowSpec.js` (kinds, specs, the layer), `src/world/life/turnAt.js` and `densityScale.js` (written by
+**Files:** `src/world/transport/routes/flow.js` (links, demand, IDM and MOBIL, flow, LOD, counts, the world step),
+`src/world/transport/routes/flowSpec.js` (kinds, specs, the layer), `src/world/transport/routes/turnAt.js` and `densityScale.js` (written by
 the local model), `src/files/rules/traffic.json` (kinds, defaults, the model's numbers, the slider, the city's),
 `render/routeTraffic.js` (drawn), `public/examples/rigs/bus.rig.json`; tests `test/routeTraffic.test.js`,
 `test/roadTrafficHook.test.js`, `test/cityFlow.test.js`.
@@ -371,7 +371,7 @@ cars and the city's step) is 67–78 ms in node, almost all the world's own
 
 **Files:** `src/world/life/police.js` (patrols, crime, calls, arrests), `src/ai/commanders/pursuit.js` (car chase),
 `src/world/life/riot.js` (riots, shutters, riot gear), `src/world/life/crowd.js` (agents on foot: paths, avoidance),
-`src/world/life/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
+`src/world/transport/routes/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
 
 History: [PLAN3 phase AJ](../../plans/history/plan3-m-az.md#phase-aj--the-citys-police-crime-and-riots)
 

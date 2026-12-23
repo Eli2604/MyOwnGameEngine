@@ -52,7 +52,7 @@ export const signalShapesNow = () => SIGNAL;
  *    legs and arms swinging in its vertex shader), a child smaller.
  *  - Its cars (and buses, fire engines, police cars): shaped bodies (render/carBodies.js: a sedan,
  *    a van, a bus; lofted, wheel arches, the glasshouse, wheels, lamps, plates), instanced per
- *    family (paint in their colours with a clear coat, glass, the rest: three draws a family); those under the world's dynamics near the player (src/world/life/traffic.js syncPhysics)
+ *    family (paint in their colours with a clear coat, glass, the rest: three draws a family); those under the world's dynamics near the player (src/world/transport/routes/traffic.js syncPhysics)
  *    as the car's own mesh (rig/vehicleMeshes.js), its wheels turning and steering.
  *  - The traffic lights: a lamp at each road's stop line into a junction with lights, red, amber
  *    or green as they are; the emergency services' lights flashing.

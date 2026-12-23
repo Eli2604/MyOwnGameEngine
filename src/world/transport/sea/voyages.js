@@ -6,7 +6,7 @@ import { MATERIALS } from '../../../sim/materials.js';
 import { placeObject } from '../../../models/voxelizer.js';
 import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
-import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, hhmm, DAY } from '../schedule.js';
+import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, hhmm, DAY } from '../routes/schedule.js';
 import { windHeading } from '../../../sim/wind.js';
 import { LANDS } from '../../../models/fantasyIsland.js';
 import { seamanOutfit } from '../../../people/kit/outfits.js';
@@ -53,7 +53,7 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  *   voyageLog(V)                             what it did: [{ t, what, stop }] (the tests)
  *
  * A voyage with a `timetable` (a ferry: { schedules: [{ days, every, first, last } | { days, times }], firstWeekday };
- * world/transport/schedule.js, the one service model's) leaves its first stop at the scheduled times by the clock and
+ * world/transport/routes/schedule.js, the one service model's) leaves its first stop at the scheduled times by the clock and
  * keeps to them as the trains do (keepToTime: early, it waits for its time; late, it leaves after its least wait); its
  * crew stays aboard at the stops (no camp, no tavern), a stop's `stay` (else VOYAGE.wait) its dwell there.
  */
@@ -132,7 +132,7 @@ function makeVoyage(svc, s, k) {
     alarm: null,
     log: [],
     legs: 0,
-    // (a ferry's timetable: its departures from its first stop by the clock; world/transport/schedule.js)
+    // (a ferry's timetable: its departures from its first stop by the clock; world/transport/routes/schedule.js)
     timetable: timetableOf(s.timetable),
     home: start,
     planned: false,
@@ -781,7 +781,7 @@ function rateOf(svc) {
 
 /* ------------------------------------------------------------------ a ferry's timetable */
 
-/** A voyage's timetable kept clean (world/transport/schedule.js), or null. */
+/** A voyage's timetable kept clean (world/transport/routes/schedule.js), or null. */
 function timetableOf(T) {
   if (!T) return null;
   const schedules = (Array.isArray(T) ? T : T.schedules ?? []).map(normalizeSchedule).filter(Boolean);

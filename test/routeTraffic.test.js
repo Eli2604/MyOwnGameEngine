@@ -1,12 +1,12 @@
-// FEAT-238 RT3: traffic on the routes (world/life/flow.js, world/life/flowSpec.js): a road's density over the day
+// FEAT-238 RT3: traffic on the routes (world/transport/routes/flow.js, world/transport/routes/flowSpec.js): a road's density over the day
 // and its mix, vehicles near one by one (IDM + MOBIL) and far as flow, jams at a lane drop that form and clear.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { routeNet } from '../src/models/routeNet.js';
 import { emptyLayer, encodeLayer, decodeLayer, normalizeRoute } from '../src/models/terrainLayer.js';
-import { createFlow, stepFlow, flowCounts, setRouteTraffic, routeTraffic, addIncident, vehiclePose, attachRoadTraffic } from '../src/world/life/flow.js';
-import { trafficKinds, normalizeTrafficSpec, curveAt, layerRouteTraffic, layerWithRouteTraffic, TRAFFIC_RULES, trafficSetting, effectiveTraffic, keptTraffic, SCALE_MAX } from '../src/world/life/flowSpec.js';
-import { turnAt } from '../src/world/life/turnAt.js';
+import { createFlow, stepFlow, flowCounts, setRouteTraffic, routeTraffic, addIncident, vehiclePose, attachRoadTraffic } from '../src/world/transport/routes/flow.js';
+import { trafficKinds, normalizeTrafficSpec, curveAt, layerRouteTraffic, layerWithRouteTraffic, TRAFFIC_RULES, trafficSetting, effectiveTraffic, keptTraffic, SCALE_MAX } from '../src/world/transport/routes/flowSpec.js';
+import { turnAt } from '../src/world/transport/routes/turnAt.js';
 import { rigRef } from '../src/rig/rigFiles.js';
 
 /**

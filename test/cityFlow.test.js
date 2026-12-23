@@ -1,14 +1,14 @@
-// FEAT-238 WP-TRAFFIC2: the city's own cars (world/life/traffic.js) on the road traffic's model (world/life/flow.js):
+// FEAT-238 WP-TRAFFIC2: the city's own cars (world/transport/routes/traffic.js) on the road traffic's model (world/transport/routes/flow.js):
 // the ordinary cars far from the focus as flow (its far model's speed), MOBIL near, the streets' live counts; the
 // buses, patrols and the emergency services as before; no focus (a headless city): all near, as before.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cityLife, setCityTime, weekday, advanceCity } from '../src/world/life/life.js';
 import { cityLayout } from '../src/world/gen/city/layout.js';
-import { cityTrafficCounts } from '../src/world/life/traffic.js';
+import { cityTrafficCounts } from '../src/world/transport/routes/traffic.js';
 import { lightOf, laneEnd } from '../src/world/gen/city/streets.js';
-import { roadTrafficCounts } from '../src/world/life/roadTrafficHook.js';
-import { TRAFFIC_RULES } from '../src/world/life/flowSpec.js';
+import { roadTrafficCounts } from '../src/world/transport/routes/roadTrafficHook.js';
+import { TRAFFIC_RULES } from '../src/world/transport/routes/flowSpec.js';
 
 /** A city of 600 × 600 m in its morning, most of its cars sent driving (the ambient ones and half the owners'). */
 function busyCity(focus) {

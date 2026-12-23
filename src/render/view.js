@@ -414,8 +414,8 @@ export class View {
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
-    this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/service.js)
-    this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/life/flow.js)
+    this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/routes/service.js)
+    this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/transport/routes/flow.js)
     this.airports = new AirportsRenderer(this.root); // airports laid out, air routes at their height, the flights through their phases (render/airports.js, src/world/transport/air/)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/transport/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/transport/port/terminal.js)

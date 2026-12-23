@@ -4,15 +4,15 @@ import { mat } from './materials.js';
 import { kindGeometry } from './routeTraffic.js';
 import { routeGroundY } from './routeProps.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
-import { routeStops } from '../world/transport/routes.js';
+import { routeStops } from '../world/transport/routes/routes.js';
 import { airportLayout } from '../world/transport/air/layout.js';
 import { aircraftOf } from '../world/transport/air/aircraft.js';
-import { serviceVehicles } from '../world/transport/service.js';
+import { serviceVehicles } from '../world/transport/routes/service.js';
 
 /**
  * Airports and flights drawn (FEAT-238 RT5; world/transport/air/): each airport of the scene's air routes laid out on
  * the ground (its runway with its threshold bars, its taxiways, its apron and stands, its terminal: air/layout.js), each
- * air route as a dashed line at its cruising height, and the service's flights (world/transport/service.js; their
+ * air route as a dashed line at its cruising height, and the service's flights (world/transport/routes/service.js; their
  * phases air/flights.js): near, each its library aircraft (the rules file's object for its kind: the jet, the
  * helicopter; its file's coarsest level, its own size) turned to its heading and pitched; far (beyond `near` m), an
  * arrow icon of a constant size on the screen, pointing its way (the far LOD of the routes' traffic).

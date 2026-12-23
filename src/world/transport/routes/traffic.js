@@ -1,12 +1,12 @@
-import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from '../gen/city/streets.js';
-import { newCar, boardCar, leaveCar } from '../../sim/cars.js';
-import { driveTo } from '../../ai/carDriver.js';
-import { routePathEdges } from '../../models/routeNet.js';
-import { surfaceGrip } from '../../sim/groundContact.js';
-import { windHeading } from '../../sim/wind.js';
-// (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/cityBus.js)
-import { busDue, BUS_DWELL } from '../transport/cityBus.js';
-import { keepToTime } from '../transport/schedule.js';
+import { lanePos, laneEnd, laneStart, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from '../../gen/city/streets.js';
+import { newCar, boardCar, leaveCar } from '../../../sim/cars.js';
+import { driveTo } from '../../../ai/carDriver.js';
+import { routePathEdges } from '../../../models/routeNet.js';
+import { surfaceGrip } from '../../../sim/groundContact.js';
+import { windHeading } from '../../../sim/wind.js';
+// (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/routes/cityBus.js)
+import { busDue, BUS_DWELL } from './cityBus.js';
+import { keepToTime } from './schedule.js';
 // (the road traffic's model: the far cars as flow, MOBIL near; its numbers the rules file's: WP-TRAFFIC2)
 import { farSpeed, queueOf } from './flow.js';
 import { TRAFFIC_RULES } from './flowSpec.js';
@@ -40,7 +40,7 @@ import { TRAFFIC_RULES } from './flowSpec.js';
  *    its dynamics, ai/carDriver.js at its wheel along the lane's points, its speed set by this
  *    model): it collides, skids, can be hit, stops for a man in the road. Further off it is only
  *    its lane position (a few multiplications a step).
- *  - On the road traffic's model (world/life/flow.js, WP-TRAFFIC2; the numbers src/files/rules/traffic.json `city` and
+ *  - On the road traffic's model (world/transport/routes/flow.js, WP-TRAFFIC2; the numbers src/files/rules/traffic.json `city` and
  *    `model`): an ordinary car (not a bus, a patrol, the emergency services, a stolen or chased one) further than
  *    `city.near` m from the focus (back within near − margin) is flow: its speed the far model's (flow.js farSpeed:
  *    the room to what is ahead of it — the car in front, a red light's stop line, a junction it cannot get out of, the

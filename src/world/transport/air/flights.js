@@ -1,7 +1,7 @@
 /**
- * Flights on the service (FEAT-238 RT5; no three.js, no DOM): a line of mode 'air' (world/transport/schedule.js)
- * between airports (stops of kind 'airport' on an air route, world/transport/routes.js; their layout air/layout.js) is
- * run by the one service (world/transport/service.js) like every other line — its timetable, its keeping to time, its
+ * Flights on the service (FEAT-238 RT5; no three.js, no DOM): a line of mode 'air' (world/transport/routes/schedule.js)
+ * between airports (stops of kind 'airport' on an air route, world/transport/routes/routes.js; their layout air/layout.js) is
+ * run by the one service (world/transport/routes/service.js) like every other line — its timetable, its keeping to time, its
  * passengers boarding and leaving at the gates — and these hooks give its vehicle the phases of a flight
  * (air/flightPhases.js) and keep one aircraft on a runway at a time (air/runwayScheduler.js):
  *
@@ -21,7 +21,7 @@ import { airportLayout } from './layout.js';
 import { aircraftOf, AIR_RULES } from './aircraft.js';
 import { RunwayScheduler } from './runwayScheduler.js';
 import { departureGround, departureAir, arrival, taxiIn, planFlight, poseAt } from './flightPhases.js';
-import { polyline, pointAt } from '../routes.js';
+import { polyline, pointAt } from '../routes/routes.js';
 
 const R = AIR_RULES;
 

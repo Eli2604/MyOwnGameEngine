@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
 import { normalizeRoute } from '../src/models/terrainLayer.js';
-import { addStop, VEHICLE_KINDS } from '../src/world/transport/routes.js';
-import { hhmm, toSeconds } from '../src/world/transport/schedule.js';
-import { makeService, stepService, serviceVehicles, holdVehicle } from '../src/world/transport/service.js';
-import { networkOf, lineTable, timeDistance, graphPaths, previewService, departures, stationBoards, liveCounts, moveLineStop, insertLineStop, removeLineStop, registerRoadTraffic, roadTraffic } from '../src/world/transport/routing.js';
+import { addStop, VEHICLE_KINDS } from '../src/world/transport/routes/routes.js';
+import { hhmm, toSeconds } from '../src/world/transport/routes/schedule.js';
+import { makeService, stepService, serviceVehicles, holdVehicle } from '../src/world/transport/routes/service.js';
+import { networkOf, lineTable, timeDistance, graphPaths, previewService, departures, stationBoards, liveCounts, moveLineStop, insertLineStop, removeLineStop, registerRoadTraffic, roadTraffic } from '../src/world/transport/routes/routing.js';
 
 /**
- * The routing panel and the assistant's transport tools (FEAT-238 RT4, FEAT-236 SR3): world/transport/routing.js (the
+ * The routing panel and the assistant's transport tools (FEAT-238 RT4, FEAT-236 SR3): world/transport/routes/routing.js (the
  * network, a line's timetable and its time–distance graph, the preview of a time of day, departure boards, live
  * counts, a line's stations changed, the road traffic's hook), editor/routingPanel.js (the pane, on test/fakeDom.js),
  * editor/assistantTransport.js through the assistant's API (lay a route with stations, make a line, list, departures),
@@ -191,7 +191,7 @@ test('the routing pane: the network, a board, a line’s stations reordered (one
   tod.dispatch('change');
   assert.equal(ui.state.tod, 20 * H);
   assert.match(q('[data-role="timetable"]').querySelectorAll('th')[1].textContent, /^(19|20):/);
-  // the traffic hook: WP-RT3's registered (world/life/roadTrafficHook.js: a road with no traffic shows none), then a
+  // the traffic hook: WP-RT3's registered (world/transport/routes/roadTrafficHook.js: a road with no traffic shows none), then a
   // stand-in's road curve and mix, and its counts in Play
   const real = roadTraffic();
   assert.ok(real?.read && real?.write && real?.counts);
@@ -331,7 +331,7 @@ test('the service’s vehicles drawn from the library: the bus and the train by 
 
 test('the routing pane’s density slider (WP-TRAFFIC2): a road left alone at × 1 (the defaults); 0 empties it, live; one undo step a change', async () => {
   const { mountRoutingPanel } = await import('../src/editor/routingPanel.js');
-  const { createFlow, routeTraffic } = await import('../src/world/life/flow.js');
+  const { createFlow, routeTraffic } = await import('../src/world/transport/routes/flow.js');
   const { routeNet } = await import('../src/models/routeNet.js');
   const road = normalizeRoute({ id: 'hs', name: 'High Street', kind: 'road', points: [[0, 0], [400, 0]], lanes: 2 }, 0);
   const node = { type: 'terrain', params: { layer: { cell: 2, nx: 2, nz: 2, routes: [road] } } };

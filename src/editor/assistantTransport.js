@@ -4,7 +4,7 @@
  * a sea or an air route) with named stations on it, make a line through stations with its timetable, list the
  * network, read a station's departures. The edits are previewed and applied as one undo step of the scene, as every
  * edit is; the route goes into the terrain's brush layer (models/terrainLayer.js applyRoute), the line into
- * scene.transport (world/transport/schedule.js), and the world is built again so the service runs it in Play.
+ * scene.transport (world/transport/routes/schedule.js), and the world is built again so the service runs it in Play.
  *
  * A sea route's points are snapped into water deep enough for a motor launch (world/transport/sea/drawnRoute.js, as
  * the ⛴ Sea route tool does); where a stretch still crosses land or shallows the result says so (a boat goes round by
@@ -12,9 +12,9 @@
  */
 import { decodeLayer, ROUTE_DEFAULTS } from '../models/terrainLayer.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
-import { nearestOn, stationsOf, stopId, normalizeStop, kindsOfMode, polyline, MODE_OF_KIND, STOP_KINDS, VEHICLE_KINDS } from '../world/transport/routes.js';
-import { normalizeSceneTransport, toSeconds, hhmm, DAY_KINDS, PATTERNS, DAY } from '../world/transport/schedule.js';
-import { networkOf, previewService, departures, liveCounts, stationIdOf } from '../world/transport/routing.js';
+import { nearestOn, stationsOf, stopId, normalizeStop, kindsOfMode, polyline, MODE_OF_KIND, STOP_KINDS, VEHICLE_KINDS } from '../world/transport/routes/routes.js';
+import { normalizeSceneTransport, toSeconds, hhmm, DAY_KINDS, PATTERNS, DAY } from '../world/transport/routes/schedule.js';
+import { networkOf, previewService, departures, liveCounts, stationIdOf } from '../world/transport/routes/routing.js';
 import { yearSeconds } from '../sim/clock.js';
 
 const str = (description, extra = {}) => ({ type: 'string', description, ...extra });
