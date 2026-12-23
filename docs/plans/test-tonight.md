@@ -48,7 +48,7 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
 - Rig workbench › Weapons › Blowpipe: blowTake and blowShot; a ninja's dart on an unaware guard.
 - showcase.html: each new card opens its scene; its How to ▸ opens its topic.
 
-## Sails, cloth and skins tearing in the world (WP-TEAR, FEAT-201; added 2026-12-23 late)
+## Sails, cloth and skins tearing in the world (WP-TEAR, FEAT-201)
 
 The user's check before FEAT-201 closes.
 
