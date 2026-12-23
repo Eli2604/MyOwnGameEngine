@@ -304,7 +304,7 @@ test('example objects: the door, the rifle (gear) and the tunic (garment) save w
 
 test('rig events: vehicle and horse presets match their files; F / signals trigger their animations; car object builds with pieces', async () => {
   const presets = rigEventPresets();
-  assert.deepEqual(Object.keys(presets), ['door', 'vehicle', 'horse', 'healthCrate', 'powerUp', 'ninja']);
+  assert.deepEqual(Object.keys(presets), ['door', 'vehicle', 'horse', 'healthCrate', 'powerUp', 'ninja', 'blowpipe']);
   for (const [id, fn] of [['vehicle', rigVehicleExample], ['horse', rigHorseExample], ['ninja', () => presets.ninja]]) {
     const file = JSON.parse(readFileSync(new URL(`../public/examples/rigs/${id}.rig.json`, import.meta.url), 'utf8'));
     assert.deepEqual(normalizeRigDef(file.rigs[id]), fn(), id);

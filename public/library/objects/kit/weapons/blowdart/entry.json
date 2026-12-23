@@ -1,0 +1,101 @@
+{
+ "id": "kit/weapons/blowdart",
+ "name": "Blowpipe dart",
+ "tags": [
+  "gear",
+  "weapon",
+  "ninja",
+  "munition",
+  "dart"
+ ],
+ "notes": "A blowpipe’s dart as an object: a steel needle 12 cm, its tip up +y, a cone of fluff at its tail that seals the bore; its tip dipped (the munition dart of public/examples/rigs/blowpipe.rig.json: its effect, sim/darts.js).",
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3124
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Needle",
+   "color": "#9a9ea4",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#9a9ea4",
+    "draw": {
+     "color": "#9a9ea4",
+     "rough": 0.3
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tail",
+   "color": "#e8e0cc",
+   "material": "cloth",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "cloth",
+    "kind": "cloth",
+    "color": "#e8e0cc",
+    "draw": {
+     "color": "#e8e0cc",
+     "rough": 0.9
+    }
+   },
+   "phys": {
+    "role": "soft part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "cloth",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.0015,
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "blowpipe",
+  "crease": 35
+ },
+ "rev": 1,
+ "savedAt": "2026-12-23T16:40:00.000Z"
+}

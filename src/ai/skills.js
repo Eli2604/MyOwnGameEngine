@@ -104,7 +104,7 @@ export const DISCIPLINES = {
       dualWield: { label: 'Two weapons at once (two short swords, katana and wakizashi, sword and dagger)', tier: 4, acts: ['dualWield'], requires: ['parry'] },
     },
   },
-  // the ninja (shuriken thrown again and again from a pouch, silent steps, walls run; its acts are its own
+  // the ninja (shuriken thrown again and again from a pouch, a blowpipe's silent darts, silent steps, walls run; its acts are its own
   // names, so ACT_NODE keeps them here and not in cloak or parkour, which the ninja also learns)
   ninja: {
     label: 'Ninja',
@@ -114,6 +114,8 @@ export const DISCIPLINES = {
       silentStep: { label: 'Silent step (no sound on soft ground)', tier: 2, acts: ['silentStep'], requires: ['shuriken'] },
       wallClimb: { label: 'Wall climb (up a wall by hands and feet)', tier: 3, acts: ['wallClimb'], requires: ['shuriken'] },
       rapidThrow: { label: 'Rapid throw (a fan of shuriken, one after another)', tier: 4, acts: ['rapidThrow'], requires: ['shuriken'] },
+      // (FEAT-239: the blowpipe, its rig file public/examples/rigs/blowpipe.rig.json; ai/blowpipe.js, sim/darts.js)
+      blowpipe: { label: 'Blowpipe (a dart blown without a sound, its tip a sedative)', tier: 2, acts: ['blowpipe', 'blowTake', 'blowShot'] },
     },
   },
   swim: {

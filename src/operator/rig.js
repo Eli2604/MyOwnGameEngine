@@ -68,6 +68,8 @@ import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToF
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep } from './bowRig.js';
+import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
+import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
@@ -2839,6 +2841,42 @@ export function bowDrawPose(t) {
   p.rPole = mix3([-1, -0.7, 0.1], [-0.2, 0.05, -1], S.raise);
   return p;
 }
+/* the blowpipe (FEAT-239, ai/blowpipe.js: its times and points from the blowpipe's rig file; operator/blowpipeRig.js) */
+/** The right hand at the pipe on his back (over his right shoulder), the hands holding it low before him (figure space, wrists). */
+const PIPE_BACK_HAND = [-0.17, 1.56, -0.1];
+const PIPE_LOW_R = [-0.16, 0.98, 0.2], PIPE_LOW_L = [0.0, 1.13, 0.5];
+/** The wrist from its grip point on the tube (the tube on the hand's fingers from below, the forearm along the aim). */
+export const PIPE_WRIST = { R: [-0.03, -0.035, -0.06], L: [0.03, -0.035, -0.06] };
+/** The pipe taken off his back (t s into blowTake): the right hand over his right shoulder, closing on it, the left hand meeting it before him, held low. */
+export function blowTakePose(t) {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const u = t / pipeTimes().take;
+  const R = u < PIPE_GRAB ? mix3(FREE_R, PIPE_BACK_HAND, sm01(u / PIPE_GRAB)) : mix3(PIPE_BACK_HAND, PIPE_LOW_R, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const L = mix3(FREE_L, PIPE_LOW_L, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const look = env(u, 0.05, 0.3, 0.45, 0.75);
+  p.head = [0, -0.35 * look, 0];
+  HANDS_FRONT(p, L, R);
+  p.rPole = [-1, 0.4 * look, -0.2];
+  return p;
+}
+/** The shot at t s into blowShot (ai/blowpipe.js pipePhase): both hands on the tube, raised to the lips and level on the aim; the breath in, the puff. */
+export function blowShotPose(t) {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const S = pipePhase(t);
+  const G = pipeGrips();
+  const R = mix3(PIPE_LOW_R, add3(G.R, PIPE_WRIST.R), S.raise);
+  const L = mix3(PIPE_LOW_L, add3(G.L, PIPE_WRIST.L), S.raise);
+  // (the head along the tube: the chin a little down to it; the chest filling with the breath, emptying in the puff)
+  p.head = [0.05 * S.raise, 0, 0];
+  p.chest = [-0.04 * S.breath, 0, 0];
+  p.spine = [0.03 * S.raise, 0, 0];
+  HANDS_FRONT(p, L, R);
+  p.lPole = [1, -0.6, 0];
+  p.rPole = [-1, -0.8, 0];
+  return p;
+}
 const HANDS_FRONT = (p, l, r, w = 1) => {
   p.lW = p.rW = w;
   p.lTW = l;
@@ -3380,6 +3418,10 @@ const ACT_CLIPS = {
   // the bow lowered. The hands by their targets (figure space, the wrists), the bow arm's elbow out, the draw elbow back.
   bowTake: [bowTimes().take, (t) => bowTakePose(t)],
   bowDraw: [bowTimes().shot, (t) => bowDrawPose(t)],
+  // a ninja's blowpipe (FEAT-239, ai/blowpipe.js): off his back into both hands (blowTake: only when not in his hands),
+  // then the shot (blowShot): up to the lips, level on the aim, a breath in, the puff (the dart off the muzzle), lowered
+  blowTake: [pipeTimes().take, (t) => blowTakePose(t)],
+  blowShot: [pipeTimes().shot, (t) => blowShotPose(t)],
   ...DRILL_CLIPS,
 };
 const GEAR_CLIPS = {
@@ -3536,7 +3578,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', haulRope: 'Haul a windlass' };
 
 const CLIPS = {
   idle: [2.4, (t, u) => {
@@ -3922,7 +3964,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -7475,6 +7517,15 @@ export class OperatorFigure {
     if (this.kitGear) kitPose(this);
     // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
     if (this.sword?.userData.bow) bowStep(this, dt);
+    // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)
+    if (!this.pipe && (this.shown === 'blowTake' || this.shown === 'blowShot' || this.carriesPipe)) {
+      this.pipe = makePipe({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), dark: mat('leather', { color: '#3a2a1c', rough: 0.75 }) });
+      this.pipeBack = pipeBack(REST.chest);
+      this.pipe.position.copy(this.pipeBack.p);
+      this.pipe.quaternion.copy(this.pipeBack.q);
+      this.bones.chest.add(this.pipe);
+    }
+    if (this.pipe) pipeStep(this, dt, this.pipeBack);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)

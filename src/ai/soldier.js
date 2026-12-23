@@ -21,6 +21,7 @@
 import { FOCUS } from '../sim/focus.js';
 import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
+import { PIPE, pipeTimes, prefersBlowpipe } from './blowpipe.js';
 import { rideSpread } from './riding.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
@@ -437,6 +438,47 @@ function handFight(sq, m, h, d, dt) {
   return true;
 }
 
+/**
+ * The ninja's blowpipe at h (d m off; FEAT-239): true while he is busy with it. Its stages: m.blowNext (the take over:
+ * the shot), m.blowAt (the puff: sq.host.blowDart), m.blowUntil (the clip over). His darts: m.dartsLeft (6).
+ */
+function blowpipeTurn(sq, m, h, d, t, dt) {
+  if (m.blowUntil != null) {
+    sq.face(m, h.p, dt, 8);
+    m.path = null;
+    if (m.blowNext != null && t >= m.blowNext) {
+      m.blowNext = null;
+      const T = pipeTimes();
+      sq.setAnim(m, 'blowShot', T.shot);
+      m.blowAt = t + T.release;
+      m.blowUntil = t + T.shot;
+    }
+    if (m.blowAt != null && t >= m.blowAt) {
+      m.blowAt = null;
+      sq.host.blowDart?.(m, m.blowTarget ?? h);
+      m.pipeHeldUntil = t + pipeTimes().shot + PIPE.stowAfter;
+    }
+    if (m.blowNext == null && m.blowAt == null && t >= m.blowUntil) m.blowUntil = m.blowTarget = null;
+    return true;
+  }
+  if (!knows(m, 'blowpipe') || !sq.host.blowDart) return false;
+  m.dartsLeft ??= 6;
+  if (!prefersBlowpipe(m, h, d, t)) return false;
+  const T = pipeTimes();
+  m.path = null;
+  m.blowTarget = h;
+  if ((m.pipeHeldUntil ?? -Infinity) > t) {
+    sq.setAnim(m, 'blowShot', T.shot);
+    m.blowAt = t + T.release;
+    m.blowUntil = t + T.shot;
+  } else {
+    sq.setAnim(m, 'blowTake', T.take);
+    m.blowNext = t + T.take;
+    m.blowUntil = t + T.take + T.shot;
+  }
+  return true;
+}
+
 /** With the knife: close in, stab when in reach. */
 /**
  * The sword (ai/skills.js kendo: cut, thrust): close in, then a cut (the neck, an arm, a leg:
@@ -465,6 +507,9 @@ function swordFight(sq, m, h, d, dt) {
     } else if (!sq.busy(m)) sq.setAnim(m, 'idle');
     return true;
   }
+  // a ninja's blowpipe (FEAT-239, ai/blowpipe.js): against a man who does not know he is there, from 6 m to its range,
+  // before the shurikens: off his back (blowTake, when not in his hands), to his lips, a breath, the puff (blowShot)
+  if (blowpipeTurn(sq, m, h, d, t, dt)) return true;
   // a ninja's shurikens: thrown again and again from 4–16 m (his ninja tree's throwShuriken), up to his
   // carried count (m.shurikensLeft, 6 by default); at zero he fights bare-handed
   m.shurikensLeft ??= prim === 'shuriken' ? 6 : 0;

@@ -59,6 +59,54 @@ no quiver is drawn; the left fist does not close round the grip by its fingers (
 **Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/rig.js` (`bowTakePose`,
 `bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
 
+## Blowpipe
+
+A ninja's blowpipe (FEAT-239) is a silent ranged weapon: a bamboo tube 1.35 m long
+(`kit/weapons/blowpipe`) that blows a needle dart with a fluff tail (`kit/weapons/blowdart`). It
+is carried on his back, the muzzle over his right shoulder, and taken into both hands for a shot:
+- **Take** (`blowTake`): the right hand goes over his right shoulder, closes on the pipe and
+  brings it round low before him, the left hand meeting it. Only when it is not in his hands
+  already: it stays there `blow.stowAfter` s after a shot, then goes back on his back.
+- **The shot** (`blowShot`): **raise** (the mouthpiece to his lips, the tube level along the aim,
+  the head along it), **aim**, **breath** (in through the nose, the chest filling), **blow** (the
+  puff: the dart leaves the muzzle halfway through), **recover** (the pipe lowered).
+- **The hands** are IK targets in the clip (figure space; `ai/blowpipe.js` `mouthPoint` and
+  `pipeGrips`: the right hand `blow.gripR` and the left `blow.gripL` along the tube from the
+  mouthpiece), not keyed bones.
+- **The dart in flight** leaves from the muzzle (his lips and the tube's length along the aim) at
+  the dart's `v0`, on the arc that reaches the target (`sim/acts.js` `blowpipeShot` and
+  `puffDart`), and flies with gravity and its tail's drag (`sim/darts.js`, on
+  `sim/projectiles.js` `stepProjectile`): about half its speed is gone by 20 m. A man whose body
+  its path crosses is pricked.
+- **Silent:** the puff is `blow.puffDb` (32 dB at 1 m) and the prick 25 dB: heard a few metres
+  off, not by a guard 15 m away (a gunshot is). No alarm.
+- **The tip** (the munition's `tip`: `effect`, `dose`, `onset` s, `duration` s; `sim/darts.js`
+  `tipState`, `stepTips`):
+  - `sedative`: its level rises over the onset to dose × (80 kg / his weight). At 1 or more he is
+    asleep (`asleep`; held where he is by `stunnedUntil`, so the guards' and squads' AI leaves
+    him be; drawn lying) for the duration, then it wears off over a fifth of it and he wakes.
+    Under 1 it only slows him (`tipSlow`).
+  - `poison`: dose × 100 health over the duration after the onset (in 5-point bites).
+  - `paralytic`: slowed to 1 − 0.8 × dose for the duration.
+  - `none`: a prick.
+- **Parameters, in the blowpipe's rig file** (`public/examples/rigs/blowpipe.rig.json`, its
+  `blow.*` tuning; live): `take`, `raise`, `aim`, `breath`, `blow`, `recover`, `stowAfter`,
+  `length`, `mouth`, `gripR`, `gripL`, `range` (the AI's), `puffDb`. The dart in its
+  `munitions`: 1.5 g, 50 m/s, drag `cd` 0.9 on its tail's area, range 18 m, its tip a
+  sedative (dose 1, onset 4 s, duration 60 s).
+
+**Use:** the player presses **K** (the rig's press event), or the signal `blowDart`. A scene's
+*Actor* with *Act* blowpipe blows a dart at its target again and again. The ninja AI
+(`ai/soldier.js` `blowpipeTurn`) uses it before the shuriken against a man who does not know he
+is there, from 6 m to `blow.range` (`ai/blowpipe.js` `prefersBlowpipe`), six darts.
+**Limits:** the pipe on the figure is drawn by code at the object's size, in the bow's wood
+colour (not yet loaded from its library file); no cheek puff on the face; `tipSlow` is set but
+the walking code does not read it yet; the player cannot be put to sleep (only the guards' and
+the AI's men are stepped).
+**Files:** `src/ai/blowpipe.js`, `src/sim/darts.js`, `src/operator/blowpipeRig.js`,
+`src/operator/rig.js` (`blowTakePose`, `blowShotPose`), `src/sim/acts.js` (`blowpipeShot`,
+`puffDart`), `public/examples/rigs/blowpipe.rig.json`.
+
 ## How each weapon is held
 
 The weapon in a man's hands changes his animations and his moves (`ai/weapons.js` `HANDLING`, one
