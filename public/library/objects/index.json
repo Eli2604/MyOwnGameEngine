@@ -874,6 +874,15 @@
    ]
   },
   {
+   "id": "generated/catacombs/ec54bede",
+   "name": "Catacombs (exitTo island)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:15:09.706Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/siege/catapult",
    "name": "Catapult",
    "rev": 2,

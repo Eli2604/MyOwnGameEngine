@@ -83,6 +83,22 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   file, `creatures/animals/swarms/figure.glb` (a geometry a species, the same to the bit as the triangles render/swarms.js
   made: `scripts/creatureFigures/makeSwarms.mjs --check`), read by the swarm renderer (it waits for it: filesReady).
 
+- **The code models that laid prims, one way for all** (the coordinator's go of 2026-12-23: "convert the src/models
+  files that still lay prims into library files, biggest first"): scripts/primFiles.mjs runs a model's old builder
+  (from git, at the commit before its move) for each set of parameters the example scenes place it with and for its
+  defaults, at the voxel size of the world it stands in and with the rng the scene builder gives it; its prims become a
+  file's parts, a part a run of prims of the same fields in their order (the fields kept whole in the part's `gen`:
+  material, colour, mode (a carve after the shell it cuts), anchored, hidden, door, density…; models/buildingFile.js
+  lays each run in turn), a box as the voxel cells it filled, any other shape as its voxels at that size; what else it
+  built (props, heaters, doors, portals, spawn points) is the file's layout point `built`. The file is
+  `generated/<model>/<hash of the parameters that shape it>`, listed in src/models/generatedFiles.js; the model keeps
+  its label and parameters and reads the file (models/primFile.js `primModel`: a parameter that does not shape it is
+  `free`, put back by its `pass`). Each model's `scripts/make<Model>Files.mjs --check` builds the scene with the old
+  builder and with the file: voxel by voxel (material, density, flags) and what else it built. Another set of
+  parameters (the editor's) wants its file made by the script. Moved so far:
+  - **catacombs** (`makeCatacombsFiles.mjs`, from fc89c188; `exitTo` free): 1 file, 259 prims in 196 runs; 0 of
+    68 355 voxels differ, its phoenix, heaters, plaques, barrels, portals and spawn the same.
+
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.

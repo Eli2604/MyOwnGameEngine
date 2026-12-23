@@ -33,6 +33,8 @@
   "props/range": "Shooting range",
   "props/pickups": "Pickups",
   "props/military": "Military camp",
+  "generated": "Generated from code models",
+  "generated/catacombs": "Catacombs",
   "machines": "Machines",
   "machines/harbour": "Harbour",
   "machines/energy": "Energy",

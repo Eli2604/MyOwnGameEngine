@@ -1,0 +1,64 @@
+/**
+ * A code model's place or thing read from its file (FEAT-200, WP-E, code-to-files): what its old builder made
+ * (scripts/primFiles.mjs ran it from git at the scenes' parameters) kept as a library object, its voxels each prim's run
+ * of the old order (a part each: its fields in the part's `gen`, laid in turn by models/buildingFile.js buildingPrims),
+ * the rest of what it built (its props, heaters, doors, lights, points: plain data) in its layout's point `built`, in
+ * its maker's frame (its point `origin`).
+ *
+ *   primFileId(model, params)      the file of a model's parameters (its parameters that shape it, hashed)
+ *   primFileBuild(id, h)           → what the builder returned: { prims (the file's), ...built } (null: not read)
+ *   primModel(model, def)          a model whose build reads its file for its parameters (def: label, params, shapeKeys)
+ */
+import { buildingPrims, buildingRig } from './buildingFile.js';
+import { layoutPoint } from '../rig/rigLayout.js';
+
+/** A short hash of a string (FNV-1a, 32 bits, hex). */
+function hash(s) {
+  let x = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return x.toString(16).padStart(8, '0');
+}
+
+/** The parameters that shape it (all but those named `free`: what the old builder only passed on), in a stable order. */
+export function shapeParams(params, def = {}) {
+  const free = new Set(def.free ?? []);
+  const out = {};
+  for (const k of Object.keys(def.params ?? params).sort()) if (!free.has(k) && params[k] !== undefined) out[k] = params[k];
+  return out;
+}
+
+/** Its file's id for these parameters (resolved: the model's defaults filled in). */
+export function primFileId(model, params, def = {}) {
+  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}`;
+}
+
+/** What the old builder returned, from the file: its prims (voxels of its parts, in order) and what else it built. */
+export function primFileBuild(id, h) {
+  const E = buildingRig(id);
+  if (!E) return null;
+  const built = layoutPoint(E, 'built')?.built ?? {};
+  return { ...structuredClone(built), prims: buildingPrims(id, h) ?? [] };
+}
+
+/**
+ * A model read from its files: `def` its label, params (the editor's), `free` (parameters it does not shape by:
+ * passed on as they are, `pass(built, p)` putting them back where the builder did) and its files' ids by parameters.
+ */
+export function primModel(model, def) {
+  return {
+    label: def.label,
+    params: def.params,
+    fromFile: true,
+    // (the parameters it is not shaped by: one file for all their values; scripts/primFiles.mjs reads them here)
+    free: def.free ?? [],
+    build(p, { h }) {
+      const id = primFileId(model, p, def);
+      const out = primFileBuild(id, h);
+      if (!out) {
+        console.warn(`${model}: no file for these parameters (${id}: scripts/primFiles.mjs ${model} makes one)`);
+        return { prims: [] };
+      }
+      return def.pass ? def.pass(out, p) : out;
+    },
+  };
+}
