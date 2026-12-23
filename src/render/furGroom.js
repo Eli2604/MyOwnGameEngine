@@ -18,6 +18,63 @@ import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIG
  * Its breed's or species' coat is the base (groomBase: each part's length from models/dog.js
  * BREEDS' fur, models/animal.js SPECIES'), so a groom of nothing draws the coat as before.
  */
+/**
+ * The coat's own trace map close up (FEAT-197: sim/coatTrace.js, render/coatTraceFx.js): each vertex its texel
+ * (aCtUv: the map's x, y), read in the vertex stage (the map's texels are cells of the coat, not next to each
+ * other: the values, not the uv, are blended across a face): wet (clumping, darker, glossier, the strands hanging),
+ * mud (dark and clotted wet, pale and caked dry), sand's grains, a stain in its colour drying darker, snow lying.
+ * uCtOn: x on, y the map's N. None (CT_BLANK, uCtOn.x 0): the coat's one value as before.
+ */
+export const CT_BLANK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1);
+CT_BLANK.needsUpdate = true;
+export const coatUniforms = () => ({ uCt: { value: CT_BLANK }, uCtOn: { value: new THREE.Vector4(0, 1, 0, 0) } });
+/** (a shared material's: no map; never changed) */
+export const COAT_OFF = Object.freeze(coatUniforms());
+export const COAT_VERT_DECL = `attribute vec2 aCtUv;
+uniform sampler2D uCt;
+uniform vec4 uCtOn;
+varying vec4 vCtA;
+varying vec4 vCtB;`;
+export const COAT_VERTEX = `vCtA = vec4(0.0);
+vCtB = vec4(0.0);
+if (uCtOn.x > 0.5) {
+  vec2 ctQ = (aCtUv + 0.5) / uCtOn.y;
+  vCtA = texture2D(uCt, ctQ * 0.5);
+  vec4 ctB = texture2D(uCt, vec2(ctQ.x * 0.5 + 0.5, ctQ.y * 0.5));
+  // (the stain's colour, darker as it dries; w: the snow lying there)
+  vCtB = vec4(pow(ctB.rgb * ctB.rgb, vec3(2.2)) * mix(1.0, 0.5, ctB.w), texture2D(uCt, vec2(ctQ.x * 0.5, ctQ.y * 0.5 + 0.5)).x);
+  vCtA.x = max(vCtA.x, 0.7 * vCtA.y); // (mud clots it as wet does)
+}`;
+export const COAT_FRAG_DECL = `uniform vec4 uCtOn;
+varying vec4 vCtA;
+varying vec4 vCtB;`;
+/** On the coat's colour c (q its strand's cell): the map's stain, mud and sand. */
+const COAT_COLOUR = `if (uCtOn.x > 0.5) {
+    vec3 ctS = vCtB.rgb;
+    c = mix(c, mix(c * ctS * 2.6, ctS, 0.45), clamp(vCtA.w, 0.0, 1.0));
+    float ctM = clamp(vCtA.y * 1.4, 0.0, 1.0);
+    vec3 ctMc = mix(vec3(0.16, 0.11, 0.07), vec3(0.44, 0.36, 0.26) * (0.8 + 0.3 * gH(q + 5.3)), clamp(1.0 - vCtA.x * 2.0, 0.0, 1.0));
+    c = mix(c, ctMc, ctM * (vCtA.x < 0.2 ? 0.65 + 0.35 * step(0.18, gH(q + 2.1)) : 1.0));
+    float ctG = step(1.0 - vCtA.z * 0.7, gH(q * 1.7 + 11.0));
+    c = mix(c, vec3(0.74, 0.66, 0.5) * (0.8 + 0.4 * gH(q + 4.4)), ctG * 0.85);
+  }`;
+
+/**
+ * A hide's look from its coat's map (render/beasts.js: the hoofed beasts' shared coat, a near one's own copy of its
+ * material while it has a map), after emissivemap_fragment: p its rest-frame point (the sand's grains). The stain in
+ * its colour, mud (dark wet, pale and caked dry), sand, wet darker and glossier, snow where it lies.
+ */
+export const coatLook = (p) => `if (uCtOn.x > 0.5) {
+  float ctW = clamp(vCtA.x, 0.0, 1.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * vCtB.rgb * 2.6, vCtB.rgb, 0.45), clamp(vCtA.w, 0.0, 1.0));
+  float ctH = fract(sin(dot(floor(${p} * 400.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.16, 0.11, 0.07), vec3(0.44, 0.36, 0.26) * (0.8 + 0.3 * ctH), clamp(1.0 - ctW * 2.0, 0.0, 1.0)), clamp(vCtA.y * 1.4, 0.0, 1.0));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.74, 0.66, 0.5), step(1.0 - vCtA.z * 0.7, ctH) * 0.85);
+  diffuseColor.rgb *= 1.0 - 0.45 * ctW;
+  roughnessFactor = mix(roughnessFactor, 0.3, 0.7 * ctW);
+  float ctUp = transformDirectionByInverseViewMatrix(normal, viewMatrix).y;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), clamp(vCtB.w * 1.3, 0.0, 1.0) * smoothstep(-0.1, 0.4, ctUp));
+}`;
 export const GROOM_VERT_DECL = `attribute vec4 aGroom;
 attribute vec4 aComb;
 attribute vec4 aGCol;
@@ -28,6 +85,7 @@ uniform vec3 uCoatWx;
 varying vec4 vGroom;
 varying vec4 vGCol;
 varying float vMark;
+${COAT_VERT_DECL}
 ${FUR_VERT_DECL}`;
 /**
  * In begin_vertex (uFur the part's fur length; droop: how much the tips hang). The mood's fur up
@@ -35,7 +93,8 @@ ${FUR_VERT_DECL}`;
  * and its tail bushed: the trunk's upper side and the tail, standing out and not hanging) and the
  * winter coat (uCoatWx.z: longer all over).
  */
-export const groomVertex = (droop = 0.3) => `float gWet = clamp(uFurWx.x, 0.0, 1.0);
+export const groomVertex = (droop = 0.3) => `${COAT_VERTEX}
+float gWet = clamp(max(uFurWx.x, vCtA.x), 0.0, 1.0);
 float gPart = floor(aFurA.y + 0.5);
 float gRaise = clamp(uFurMood.x, 0.0, 3.0) * (gPart < 0.5 ? smoothstep(0.1, 0.7, normal.y) : (abs(gPart - 3.0) < 0.5 ? 1.0 + uFurMood.y : 0.0));
 float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet) * (1.0 + 1.6 * gRaise) * (1.0 + 0.45 * clamp(uCoatWx.z, 0.0, 1.0));
@@ -55,6 +114,7 @@ varying float vMark;
 uniform vec3 uMark;
 uniform float uMarkKind;
 uniform vec3 uCoatWx;
+${COAT_FRAG_DECL}
 ${FUR_FRAG_DECL}
 float gH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float gN(vec3 p) {
@@ -74,6 +134,7 @@ export const groomStrandPoint = (D) => `vec3 gP = vFP;
 export const GROOM_DISCARD = 'if (vShell > 0.01 && gH(q + 9.1) > vGroom.y) discard;';
 /** On the coat's colour c: the paint over it, the markings. */
 export const GROOM_COLOUR = `c = mix(c, vGCol.rgb, vGCol.a);
+  ${COAT_COLOUR}
   c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * 0.92, 0.3 * clamp(uCoatWx.z, 0.0, 1.0)); // (the winter coat: duller)
   if (vMark > 0.01) {
     float mk = 0.0;
@@ -84,9 +145,9 @@ export const GROOM_COLOUR = `c = mix(c, vGCol.rgb, vGCol.a);
     else mk = smoothstep(0.55, 0.9, vShell);
     c = mix(c, uMark, clamp(vMark * mk, 0.0, 1.0));
   }`;
-export const GROOM_LIGHT = { colour: `\nfloat furOut = vShell;\n${FUR_FRAG_COLOUR}`, light: FUR_FRAG_LIGHT };
+export const GROOM_LIGHT = { colour: `\nfloat furOut = vShell;\nfurWetL = vCtA.x;\nfurSnowL = vCtB.w;\n${FUR_FRAG_COLOUR}`, light: FUR_FRAG_LIGHT };
 /** The merged fur material's own uniforms (its weather, wind and markings: each creature's). */
-export const groomUniforms = (mark = [0.08, 0.07, 0.06]) => ({ uFlow: { value: new THREE.Vector3() }, uMark: { value: new THREE.Color(...mark) }, uMarkKind: { value: 0 }, uFurMood: { value: new THREE.Vector2() }, uCoatWx: CREATURE_WX, ...furUniforms([40, 0.1, 0.2, 0.5]) });
+export const groomUniforms = (mark = [0.08, 0.07, 0.06]) => ({ uFlow: { value: new THREE.Vector3() }, uMark: { value: new THREE.Color(...mark) }, uMarkKind: { value: 0 }, uFurMood: { value: new THREE.Vector2() }, uCoatWx: CREATURE_WX, ...furUniforms([40, 0.1, 0.2, 0.5]), ...coatUniforms() });
 /** A creature's fur up by its mood (0..1; bush: the tail's more, a cat's): each merged fur of F (render/dogs.js, render/animals.js). */
 export function setFurMood(F, raise = 0, bush = 0) {
   for (const m of F.shells ?? []) {
@@ -102,6 +163,8 @@ export function groomAttributes(geo, nv) {
   geo.setAttribute('aGroom', new THREE.BufferAttribute(A, 4));
   geo.setAttribute('aComb', new THREE.BufferAttribute(new Int8Array(nv * 4), 4, true));
   geo.setAttribute('aGCol', new THREE.BufferAttribute(new Uint8Array(nv * 4), 4, true));
+  // (its texel in its coat's trace map, render/coatTraceFx.js: set while it has one)
+  geo.setAttribute('aCtUv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2));
 }
 
 const lin = (c) => c.map((x) => Math.pow(x, 2.2));
@@ -178,7 +241,8 @@ export function updateCreatureFur(F, dt, wx = null) {
     // (the wind where it stands, when the weather gives it its own: render/bodyWeatherFx.js windLocal)
     F.furSpring.update(_p, dt, _q, F.windLocal ?? null);
   }
-  const W = wx ?? F.wx;
+  // (close up its coat's own map draws its wet and snow where they are: render/coatTraceFx.js)
+  const W = F.coatTrace ? null : wx ?? F.wx;
   for (const m of F.shells) {
     const U = m.material?.userData?.furU;
     if (!U) continue;

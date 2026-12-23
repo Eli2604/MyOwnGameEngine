@@ -1,0 +1,71 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The city bus (📦 vehicles/road/city-bus: render/carBodies.js draws it in a city's traffic, render/routeTraffic.js on the roads' traffic): its size and its road manners as its tuning (FEAT-238 RT3: world/life/flow.js reads every traffic kind's numbers from its rig; the cars', vans' and trucks' are shaped-cars.rig.json's, the motorcycle's and bicycle's motorcycle.rig.json's). length, width, height: its size (m); cruise: the speed it wants on an open road (the road's limit caps it); accel, decel: its pull-away and comfortable braking (the car-following model's a and b); headway: the time gap it keeps (T); gap: the gap it stops at (s0). A timetabled bus (stops, dwell, a line) is a transport service's (world/transport); this is through traffic.",
+  "rigs": {
+    "cityBus": {
+      "id": "cityBus",
+      "label": "City bus (road traffic)",
+      "object": "vehicles/road/city-bus",
+      "driver": "world/life/flow.js",
+      "tuning": {
+        "length": {
+          "value": 12,
+          "unit": "m",
+          "min": 6,
+          "max": 20,
+          "note": "Its length"
+        },
+        "width": {
+          "value": 2.5,
+          "unit": "m",
+          "min": 1.5,
+          "max": 3,
+          "note": "Its width"
+        },
+        "height": {
+          "value": 3.1,
+          "unit": "m",
+          "min": 2,
+          "max": 4.5,
+          "note": "Its height"
+        },
+        "cruise": {
+          "value": 22,
+          "unit": "m/s",
+          "min": 1,
+          "max": 40,
+          "note": "The speed it wants on an open road (the road’s limit caps it)"
+        },
+        "accel": {
+          "value": 0.9,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 4,
+          "note": "Its pull-away (the car-following model’s a)"
+        },
+        "decel": {
+          "value": 1.8,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 6,
+          "note": "Its comfortable braking (b)"
+        },
+        "headway": {
+          "value": 1.6,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "The time gap it keeps to the one in front (T)"
+        },
+        "gap": {
+          "value": 2.5,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "The gap it stops at behind the one in front (s0)"
+        }
+      }
+    }
+  }
+}

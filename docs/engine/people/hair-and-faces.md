@@ -557,9 +557,9 @@ criss-cross of fine lines, the highlight broader where they are too fine to see.
 ### Jewellery and the sitter
 
 - **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR, a bracelet, nose, brow and lip
-  piercings; `looks.metal` gold or silver): a few small meshes on his bones (operator/rig.js `jewelMeshes`), drawn at the
-  close rung only, no shadow. (The kit's worn watch, rings, necklace and earrings are library objects:
-  [worn objects](clothes-and-kit.md#worn-objects-at-attach-points).)
+  piercings; `looks.metal` gold or silver): 📦 library objects on his bones (the kit's own necklace, earrings and ring; a
+  chain, studs, a bracelet and the piercings their own: operator/kitGear.js `wearJewellery`), their metal his looks',
+  drawn at the close rung only, no shadow ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)).
 - **A sitter** (models/portrait.js, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
   facing where he is told, going through his expressions in turn, saying his lines in his own voice (events: heard, and
   seen on his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets sitters out
@@ -570,6 +570,6 @@ criss-cross of fine lines, the highlight broader where they are too fine to see.
 `figureLadder` in render/quality.js.
 **Files:** `src/render/people.js` (`RUNG`, the ladder), `src/operator/faceAnim.js` (expressions, life, gaze, voice),
 `src/operator/garment.js` (skin, tears, goosebumps in the fragment shader), `src/sim/bodyWeather.js` (`heat`,
-`chillOf`), `src/operator/rig.js` (`jewelMeshes`), `src/models/portrait.js` (the sitter).
+`chillOf`), `src/operator/kitGear.js` (`wearJewellery`), `src/models/portrait.js` (the sitter).
 History: [PLAN3 phase ET](../../plans/history/plan3-eo-ez.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
 [PLAN3 phase EN](../../plans/history/plan3-ea-en.md#phase-en--a-voice-of-his-or-her-own)

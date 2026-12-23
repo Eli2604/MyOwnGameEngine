@@ -1,8 +1,7 @@
 /**
- * The films of places by kind (PLAN3 HE, FEAT-205): one path for main.js instead of a flag per film
- * (scene.intro, scene.officeMovie, scene.spellHall). A scene is a film when its `film` names a kind
- * here (`film.hooks`: 'intro', 'office') or, for the scenes whose files have no film yet, by its old
- * flag. Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
+ * The films of places by kind (PLAN3 HE, FEAT-205): one path for main.js instead of a flag per film. Which kind a
+ * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office'; or the
+ * scene has the kind's own data: the spell hall's, whose file has no film). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
  * script is made from the scene's film (cinema/filmScript.js hydrateFilm through the kind's hooks), and
  * the place you walk from at its end. The director is the one for all (cinema/filmDirector.js), set by
  * the film's data (film.director).
@@ -13,6 +12,7 @@
  *   filmEndTitle(scene) → what is said as you walk in at its end
  */
 import { FilmDirector } from './filmDirector.js';
+import { FILM_FLAGS, filmKindOf } from './filmKinds.js';
 import { hydrateFilm } from './filmScript.js';
 // (the film script's generic actions on a place's people, cars, helicopter and building: the office raid's, PLAN3 HE)
 import './worldActions.js';
@@ -39,12 +39,12 @@ export const SPELL_FILM = {
 };
 
 export const FILM_KINDS = {
-  intro: { flag: 'intro', base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE, endTitle: 'Wreck Point' },
-  office: { flag: 'officeMovie', base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
+  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE, endTitle: 'Wreck Point' },
+  office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
   // (the spell hall: its film made from the skill tree, over the one saved with the scene: cinema/spellFilm.js;
   // kept on the scene for the film pane, one beat per spell)
   spellHall: {
-    flag: 'spellHall',
+    flag: FILM_FLAGS.spellHall,
     base: SPELL_FILM,
     own: (sc) => {
       sc.film = spellFilm(sc.film);
@@ -54,14 +54,8 @@ export const FILM_KINDS = {
   },
 };
 
-/** The kind of film a scene plays, or null. */
-export function filmKindOf(sc) {
-  if (!sc) return null;
-  for (const [k, F] of Object.entries(FILM_KINDS)) if (F.own && sc[F.flag]) return k;
-  if (FILM_KINDS[sc.film?.hooks]) return sc.film.hooks;
-  for (const [k, F] of Object.entries(FILM_KINDS)) if (sc[F.flag]) return k;
-  return null;
-}
+/** The kind of film a scene plays, or null (cinema/filmKinds.js: the one check). */
+export { filmKindOf };
 export const isFilm = (sc) => !!filmKindOf(sc);
 
 /** The film a scene plays: its own script (scene.film, from its file or as the editor left it) through its kind's hooks. */

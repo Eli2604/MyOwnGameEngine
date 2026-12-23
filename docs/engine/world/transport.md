@@ -1,0 +1,220 @@
+# Routes, stations and services: one model for trains, buses, trams, metros, ships and flights
+
+Every transport system of the engine runs on one model ([FEAT-236](../../plans/PLAN.md#feat-236) SR2 and
+[FEAT-238](../../plans/PLAN.md#feat-238) RT1–RT2): a **route** (a polyline drawn in the Terrain editor) with **stops**
+on it (its stations), **lines** (an ordered list of stations) with **schedules** (departures by the clock), and one
+**service** that runs vehicles between the stations at those times, keeps them to time and boards and lands the
+passengers. The railway ([rail.md](../vehicles/rail.md)) and the boats' voyages
+([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)) are two users of the same schedule and keep-to-time
+code; a bus, a tram or a metro on a drawn route runs on the service itself.
+
+Code (no three.js, no DOM): `src/world/transport/routes.js` (the route record, its stops, geometry along it, snapping),
+`src/world/transport/schedule.js` (lines and schedules), `src/world/transport/service.js` (the runtime),
+`src/world/transport/routing.js` (what the routing pane and the assistant read: the network, timetables, the
+time–distance graph, the preview of a time of day, departure boards, live counts; RT4).
+
+## The route record
+
+One record for every kind, kept in its terrain's brush layer (`models/terrainLayer.js` `D.routes`, in the terrain's
+frame; saved with the scene, undone and redone with it). `normalizeRoute` gives the terrain's fields, then
+`world/transport/routes.js` `normalizeTransport` the transport ones:
+
+```js
+{ id, name, kind,            // kind: road | path | railway | river (a canal) | sea | air
+  points: [[x, z], …],       // its line (m, the terrain's frame)
+  width, shoulder, surface, depth, lanes, height, station, roundabout, crossing, trafficLights, streetlight,
+  waypoints, showcase,       // the terrain's (a sea or an air route changes no ground)
+  mode,                      // rail | road | sea | air: MODE_OF_KIND[kind] (railway → rail; road, path → road;
+                             // river, sea → sea; air → air)
+  vehicles: ['bus', …],      // the vehicle kinds it takes (VEHICLE_KINDS of its mode; default: the mode's own)
+  stops: [stop, …],          // its stations, in order along it
+  loop,                      // its last point joins its first (a circle line, a round voyage)
+  altitude }                 // an air route's cruising height (m; 0 for the others)
+```
+
+A **stop** (a station on its route):
+
+```js
+{ id,          // unique in the scene: lines name it ('stop-market-square')
+  name,        // shown in the editor, on the boards, to the assistant
+  kind,        // railStation | metroStation | tramStop | busStop | port | pier | landingStage | beach | anchorage | airport
+  s, lat,      // its place: s m along the route from its first point, lat m to its left (+) or right (−)
+  platforms,   // platforms (a station), berths (a port, a pier), gates (an airport)
+  dwell }      // the least time a vehicle stands there (s)
+```
+
+Its place follows its route: `stopPlace(route, stop)` → `{ x, z, heading }`; a route drawn again keeps its stations,
+clamped onto its new line (as a water structure follows its water path, [FEAT-235](../../plans/PLAN.md#feat-235) W2:
+`models/pathStructures.js`). `snapToRoute(routes, x, z, reach, mode)` finds the route nearest a click within reach of
+its edge (of a mode if given) and the stop's `s` and `lat` there (its lat kept within the platform's edge).
+
+The vehicle kinds (`VEHICLE_KINDS`: cruise speed m/s, capacity, length m): bus (10, 70), coach (20, 50), tram (9, 160;
+on a road or a rail route), train (22.2, 300), metro (16, 600), ferry (5, 200), boat (2, 10), ship (6, 400),
+plane (70, 180), helicopter (50, 12).
+
+**Old saves.** A route saved before these fields reads as one with its mode from its kind, its mode's vehicles and no
+stops; its old `station: 'bus' | 'train'` (a station at each end) is read by `routeStops(route)` as two stops at its
+ends (derived, not written into it; the route network still draws them as before). The route network
+(`models/routeNet.js`) draws a road or rail route's stops as bus stops and train stations; a sea or an air route is
+no way for the cars (no edges in the network).
+
+**Drawing them.** WP-SR1 draws ⛴ sea routes (`kind: 'sea'`) into the same list; the 🚏 Station tool places stops
+(below).
+
+## Stations in the Terrain editor
+
+**Terrain › Polyline › 🚏 Station** (`editor/transitTools.js`): pick a kind (railway or metro station, tram or bus
+stop, port, pier, landing stage, beach, anchorage, airport), type its name, its platforms (berths, gates) and its
+dwell, and click beside a drawn route: the station is put on the nearest route within 8 m of its edge, snapped to its
+line (its `s` along it, its `lat` beside it), one undo step. A kind the route's mode does not take becomes the
+mode's own (a bus stop asked for on a railway: a railway station). The panel lists a route's stations: rename one,
+change its platforms and dwell, remove it. The route's own panel (⛙ Route, 🛤 Railway) names its stations. A road or
+rail route's stations are drawn by `render/routeProps.js` (a bus shelter, a station platform with its named sign).
+
+## Lines and schedules
+
+A **line** (`world/transport/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
+with it and undone and redone with it; an old scene has none.
+
+```js
+{ id, name, mode,                          // rail | road | sea | air
+  vehicle: { kind, capacity, speed },      // a VEHICLE_KINDS kind of its mode; capacity and speed its kind's unless given
+  stops: [{ station, dwell? }],            // the stations in order (their ids); dwell: this line's least stop there
+  pattern,                                 // 'there-and-back' (from both ends at the times), 'loop', 'one-way'
+  schedules: [                             // its departures from its first station (and its last, there-and-back)
+    { days, every, first, last },          // every `every` minutes from first to last ('hh:mm', '24:30' past midnight)
+    { days, times: ['hh:mm', …] } ],       // or a list; days: daily | weekday | weekend (firstWeekday: the year's first day)
+  fleet,                                   // its vehicles (0: as many as the timetable needs)
+  demand }                                 // passengers an hour arriving at each station (0: none)
+```
+
+In the 🚏 Station panel, **Lines and timetables** makes a line through the picked route's stations in their order: its
+name, vehicle, capacity, every N minutes between a first and a last departure, the kind of day, how it runs; the
+scene's lines are listed (stations, times, vehicle) and one can be removed. The [routing pane](#the-routing-pane) shows a
+line's timetable as a table and its time–distance graph and reorders its stations across routes.
+
+**Keeping to time** is one function for every user: `keepToTime(scheduled, arrived, least)` — a vehicle in early leaves
+at its time; one in late leaves as soon as its least dwell is over.
+
+## The service
+
+`world/transport/service.js` runs a scene's lines: `makeService({ routes, transport, t })` (t: the clock, seconds since
+the year's first midnight), `stepService(svc, dt)`. For each day it lays out the trips of each line (a there-and-back
+line: from both ends at each scheduled time); a trip is given a vehicle of its line standing at its first station, or a
+new one (up to its fleet); the vehicle runs each leg along the route between the two stations' places (a loop route:
+on round; stations on two routes: straight from one to the other), speeding up and braking at its mode's rates, stands
+its dwell at each station and leaves at its time; late, it runs up to 12 % faster until it is back on time. Each
+leg's scheduled run is its time at cruise with the time to speed up and slow down, plus 6 % recovery, rounded up to the
+half minute. Passengers arrive at each station (the line's `demand`), each for another station of the line, board the
+next vehicle going their way while it has room and leave it at theirs.
+
+- `serviceVehicles(svc)`: what to draw (id, line, kind, x, z, heading, phase, station, load, delay);
+  `boardAt(svc, stationId)`: a departure board (line, time, expected, destination); `holdVehicle(svc, id, s)`: a
+  vehicle stopped where it is (a red signal, a blocked road); `svc.log`: departures and arrivals with how late;
+  `svc.stats`: trips, boarded, alighted, wait, greatest load, greatest lateness.
+- **In Play**: `models/voxelizer.js` gives a world whose scene has lines its `world.transit` (its routes in the world's
+  frame: `models/transitRoutes.js`); `sim/simulation.js` steps it (`stepTransit`: by the sky's clock while it runs,
+  at most ten minutes a step, begun again when the clock is set back, or when the routing pane's preview was showing);
+  `render/transit.js` draws each vehicle on the ground, on the sea or at an air route's height, from the library where
+  its kind has an object (`TRANSIT_LOOKS`): a bus or a coach is the city traffic's bus (`vehicles/road/city-bus`,
+  `render/carBodies.js`, instanced, its paint the line's colour, scaled to the kind's size); a train or a metro is the
+  Port city railway's unit (`render/railTrain.js buildTrain`, 3 or 4 cars by the kind's length, each car on the line
+  behind the one before, round the curves); a tram, a ferry, a boat, a ship, a plane and a helicopter (no library
+  object yet), and any kind while its files are read, are a plain body of the kind's length in the line's colour.
+
+### Its users: the railway, the voyages, the city's bus
+
+- **The railway** ([rail.md](../vehicles/rail.md)): its departures are a schedule of this model
+  (`rail/timetable.js RAIL_SCHEDULES`: the same departures and slots as before), its slots `depAt` and `slotAt` this
+  model's, and a unit in at a terminus leaves by `keepToTime`. Its own route, signals, dynamics and riders stay its own.
+- **The boats' voyages** ([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)): a voyage may carry a
+  `timetable` (`{ schedules, firstWeekday }`): a ferry leaves its first stop at its times by the clock and keeps to
+  them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's `stay` its dwell. A voyage with
+  none goes round as before. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
+  cruise.)
+- **The city's bus** (`world/life/traffic.js`): `world/transport/cityBus.js timetableBus(c, { every, t0 })` gives a bus
+  departures from each of its stops; at a stop it keeps to them by `keepToTime` (with none, its 20 s as before).
+
+## The routing pane
+
+**🚆 Routing** in the scene's tools (beside ⚙ Logic; also from the 🚏 Station panel), `editor/routingPanel.js`, a
+floating pane (module `scene`, id `routing`; open in Edit world, the Terrain mode and Play):
+
+- **Time of day**: a slider (5-minute steps) the boards, the table and the graph are read at; *show in the view* puts
+  the service's vehicles where they are at that time (`routing.js previewService`: a service begun early enough that
+  every vehicle on the way then is, its longest trip and half an hour before, at most four hours, and run up to it;
+  `world.transit.svc` set to it, so `render/transit.js` draws it; Play begins its own).
+- **Network**: the routes by mode (rail, road, sea, air), their length and their stations.
+- **Departures**: a station's board (below).
+- **Lines**: a line's vehicle, places, pattern and timetable in words; its stations in order, each ↑ ↓ (moved) or ✕
+  (taken off; two kept), and + a station of any route put in at its end (a line may cross from one route to another:
+  between them the vehicle goes straight): each change one undo step of the scene (`moveLineStop`, `insertLineStop`,
+  `removeLineStop`); its **timetable as a table** (the stations down, eight trips across from the time of day on, an
+  arrival and departure where it stands a minute or more; there-and-back: either direction); its **time–distance graph**
+  (`lineTable`, `timeDistance`, `graphPaths`: the stations down by their distance along the line, three hours across from
+  half an hour before the time of day, each trip a line, its dwell a flat step, the two directions in two colours, the
+  time of day a red line).
+- **In Play, live counts** (`liveCounts`, twice a second): vehicles (running, at stations), the share of the last
+  hour's departures that left within 30 s of their time, their average delay, passengers waiting and boarded, and per
+  line.
+- **Road traffic** (WP-RT3's, through a hook: `routing.js registerRoadTraffic({ read, write, counts })`): `read(scene,
+  routeId)` → `{ density: [24 vehicles an hour], mix: { car: share, … } }` shown as a road's curve (the hour of the time
+  of day lit) and its mix; `counts(world)` → `{ avgSpeed, queues: [{ route, name, length }] }` in Play; `write` for the
+  curve's editor. Until the traffic registers it the pane says so.
+
+## Departure boards
+
+`routing.js departures(svc, station, t, n)` (a station by id or name): the next n departures from it, each `{ line, to
+(the trip's last station), time, expected ('hh:mm'), delay (whole minutes; 0 on time: within 30 s), vehicle }`; the
+expected time is the service's (`boardAt`) or later by how far behind its timetable a vehicle on the way is now (one held
+at a signal shows late before it comes in). `stationBoards(svc, t, n)` gives every station's board with its place
+(`{ station, name, kind, x, z, heading, rows }`, the world's frame): the data for a sign in the world (a station's
+display, a bus stop's board). The routing pane shows a picked station's board, live in Play.
+
+## The assistant's tools
+
+The `transport` group (`editor/assistantTransport.js`; FEAT-238 RT4, FEAT-236 SR3's tool), each edit previewed and
+applied as one undo step:
+
+- `layRoute { kind: road | railway | sea | air, name, points, stations: [{ name, at: [x, z], kind?, dwell? }], loop?,
+  altitude? }`: the route laid on the terrain (`applyRoute`), each station put on it where it is nearest its `at`
+  (its kind the mode's own unless given and taken by the mode). A sea route's points are snapped into water deep enough
+  for a motor launch (`snapToWater`, as the ⛴ Sea route tool), and what still crosses land or shallows is said. The
+  same name lays it again: its stations of the same names keep their ids (the lines through them still find them).
+- `makeLine { name, stations: [ids or names], vehicle?, every?, first?, last?, times?, days?, pattern?, demand? }`: a
+  line through the stations in order (all on routes of one mode; the vehicle one of the mode's), its timetable every
+  N minutes between two times or at a list of times; the same name replaces it.
+- `listTransport`: the routes with their stations (`name [id]`), the lines with their stations and timetables; in Play
+  the live counts.
+- `getDepartures { station?, time?, n? }`: a station's board: live in Play, else the service previewed at the time
+  given (or the editor's clock).
+
+## Airports and flights (WP-RT5, on this model)
+
+The records above take airports and flights with no change: an **airport** is a stop of kind `airport` on an `air`
+route (placed at its ends; its `platforms` its gates; its runways, taxiways and stands an optional `layout` of the stop
+that WP-RT5 adds); an **air route** is a drawn polyline of kind `air` with its cruising `altitude`; a **flight** is a
+line of mode `air` (vehicle `plane` or `helicopter`) between airports with its schedules. The service runs it as any
+other line; WP-RT5 gives its vehicle the phases of a flight (pushback, taxi, line up, take-off, climb, cruise, descent,
+approach, landing, taxi in to a free gate) inside the legs' times, and the runway's occupancy (one aircraft at a time,
+holds and go-arounds) as a hold (`holdVehicle`).
+
+## Tests
+
+`test/transportRoutes.test.js` (the record of every kind, old records read into it, geometry along a route, stations
+snapped and kept through save, load and laying the route again, the Station tool, a line through a route's stations);
+`test/transportRouting.test.js` (RT4: the network, a line's timetable both ways and on a loop, the time–distance graph
+and its window, the preview matching a service run since the morning, departure boards and a held bus late on them,
+live counts, a line's stations changed, the routing pane on test/fakeDom.js with the traffic hook, the assistant laying
+a road, a railway, an air and a sea route with stations, making lines, its errors, the boards, undo; the library looks);
+`test/transportService.test.js` (schedules and day kinds, the railway's timetable as a schedule, a bus every 10 minutes
+in its slots, a late bus recovering, a train and a ferry by the same code, passengers, the scene's lines saved and
+loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable).
+
+## Limits
+
+- Between stations on two different routes a vehicle goes straight from one to the other: the way over the route
+  network between them is still to do. Vehicles of the service do not see each other (no queue behind a bus at a stop, no
+  block signals): the railway's own trains keep theirs.
+- No tram and no ferry in the library: those kinds are drawn as plain bodies. The boards are data; no sign in the world
+  draws them yet. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).

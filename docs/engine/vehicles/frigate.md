@@ -33,6 +33,15 @@ launch on the booms over the waist).
 the drawing, the simulation of sails, rigging, anchors and guns and the crew all read. Ship's frame,
 metres: x forward, y up (0 the waterline at rest), z to port.
 
+Its data is her rig file's layout (public/examples/rigs/frigate.rig.json, `layout`; FEAT-206 R3 her lines, FEAT-205
+(e)(3) the rest): `tables` (her hull's lines), `hull` (name, displacement, keel, the decks' heights, the breaks,
+planking, wales, paint), `masts` (the yards' place forward of their mast, the shrouds a side, each mast's pieces, top,
+crosstrees and yards), `spars` (the bowsprit's steeve, heel and length, the jib boom along it, the gaff and the boom),
+`guns` (each deck's gun and carriage, its shot rack, its port and its ports), `fittings` (the booms, capstan, bitts,
+anchors, wheel, rudder, tiller, the entry) and `points` by type (hatch, ladder, boat, lantern, galley, pump; the
+hawsers' and the brow's). frigateLayout.js works out the rest by its rules: the decks' outlines, the rigging's leads
+and pins, the sails' cut, the guns' crews, the walk. test/layoutsMoved.test.js: the same layout as when it was code.
+
 - `hull`: `halfBreadth(x, y)` (midship section with round bilge and 1 m tumblehome, fined to the stem,
   the run to the sternpost, a wide transom stern), `stemX(y)`, `sternX(y)`, `railY(x)`,
   `innerHalf(x, y)` (less the side's 0.3 m), the wales and paint bands; `deckOutline(y, x0, x1, inset)`,

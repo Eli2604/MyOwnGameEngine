@@ -53,7 +53,8 @@ src/
               transport/<system>/ what the vehicles run on, the same shape for each system: its network (line, route,
                 plan), its service (timetable, runs) and its passengers —
                 rail/ (line, route, plan, timetable, trains, riders) · sea/ (route, voyages, ships, ashore, spots,
-                shipyard) · port/ (terminal: the container terminal) · later road/ (the buses of world/life/traffic)
+                shipyard) · port/ (terminal: the container terminal) · later road/ (the buses of world/life/traffic);
+                the shared model at its top: routes.js, schedule.js, service.js, cityBus.js
               life/ (population, crowd, traffic, emergency services), venues/ (place routines until rig routines
               carry them), fixtures (doors, gates, windows, alarms, lights, power, furniture, surveil)
   player/     today's walk/: walker, arms, view/, ONE seat controller, climb, interact
@@ -74,7 +75,10 @@ shipyard, the terminal and clothes); now each vehicle's files are in one folder 
 and a speed limit, drawn in the terrain editor and saved in the scene. A shared world/transport/core/ (a route graph:
 polylines, stops, legs, the editor's drawing and its scene key; and the one service engine of SL-C: timetable, runs,
 passengers) is the obvious next piece; rail/ and sea/ then keep only what differs (track, signals and blocks; the
-sea's planner round the land and the weather). Not built yet.
+sea's planner round the land and the weather). Built by WP-TR (FEAT-236 SR2, FEAT-238 RT1–RT2) at the top of
+world/transport/ rather than in a core/ folder: routes.js (the one route record, its stops, snapping), schedule.js
+(lines, schedules, keepToTime), service.js (the runtime), cityBus.js (the city's bus on a timetable); rail/timetable.js
+and sea/voyages.js read their departures and keep to time through it ([routes, stations and services](world/transport.md)).
 
 Rules the layout enforces (a test can check them): `sim/`, `physics/` import nothing from render/, models/, editor/, ui/ or a content path; `files/` is the only module that knows public/ paths; no engine module names one scene, ship, place or person; content reaches the engine only through files and registries (worldSteps, film actions, rig events).
 
@@ -179,6 +183,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | files/rules/cityRules.json, weathers.json | C | → public/library/rules/ (read through files/) | ✓ files/rules/cityRules.json, files/rules/weathers.json |
 | files/clips.js | C | → public/library/clips.json (scripts/serve.mjs --dev-save, clips.mjs, clipData.mjs write this path) | ✓ files/clips.js |
 | files/publicFiles.js | E | files/ (the reader of public/ JSON) | ✓ files/publicFiles.js |
+| files/exampleItems.js | E | files/ (the library examples of a kind read by their index: the group presets, the ships' crews, the example stories; FEAT-205) | ✓ files/exampleItems.js |
 
 ### cinema/ (30 files)
 | file | cls | to / how |
@@ -187,13 +192,14 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | cameraGizmo.js | E | editor/ |
 | worldActions.js, vesselActions.js | E | action plug-ins; move each next to its subsystem (vehicles/water/filmActions.js…), registered as now |
 | films.js | M | kind registry importing intro/office scene files → scene `film.kind`, loaded through files/ |
+| filmKinds.js | E | stays: which scenes play a film, the one check (sceneFile.js, assistantScripts.js, films.js; FEAT-205) |
 | filmStyles.js | M | style presets → rules/filmStyles.json |
 | routeFilm.js | E | stays |
 | spellFilm, spellRules, spellActions | C | the spell hall's film → its scene file's film (beats per spell); generic `spell` film action stays |
 | hallReset.js | D | snapshot/restore of a place → sim/snapshot.js (a partial snapshot) |
 
 ### story/ (10)
-dialogue, story, runner, agentStatus, objectActions, boardOps: **E** (story/). dialogueBox: **E** ui. storyPage, conversationEditor: **E** → editor/story/. examples.js gateStory: **C** → public/examples/stories (already exported by scenes.mjs; delete the code source). New: story/templates.js, story/talkNear.js (from yardTalk, crewTalk).
+dialogue, story, runner, agentStatus, objectActions, boardOps: **E** (story/). dialogueBox: **E** ui. storyPage, conversationEditor: **E** → editor/story/. examples.js: **E** ✓ (FEAT-205: the stories are their files, public/examples/stories/, read through files/exampleItems.js; the code source deleted). New: story/templates.js, story/talkNear.js (from yardTalk, crewTalk).
 
 ### operator/ (34) → people/figure/
 All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/clip player stay; the procedural clip library and preset figures ('gentleman', period outfits) → clip/agent files; garment.js **C** (period outfits drawn in code → garment objects, FEAT-204); kitGear.js (1689) **M** (draws kit from library files; leftover built-in gear → objects); wornGear.js **C** (helmet/pack: already files, delete the code path); squadviz.js → render/debug/; shader/skinShader/jiggleShader → people/figure/shaders/.

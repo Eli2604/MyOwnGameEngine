@@ -1,0 +1,35 @@
+{
+ "presets": {
+  "preset-fireteam": "9a775d59915f59aa",
+  "preset-sniper": "4ae98aa349ca3a7c",
+  "preset-guards": "62e6bbe8acca3f6e",
+  "preset-jeep": "cab89a00d89bb594",
+  "preset-starlings": "0888c63c390d908c",
+  "preset-deer": "130cefce6b29ceb6",
+  "preset-sheep": "4e428d56c071b192",
+  "preset-wolves": "266c435dce7dcca1",
+  "preset-sardines": "28187fb8c141fb74",
+  "preset-cohort": "abc4b149e6739c70",
+  "preset-pikes": "5bc9615771f7c12a",
+  "preset-horsearchers": "eca8310812a8cc4e",
+  "preset-apes": "0fac0957145d6892",
+  "preset-palm-grove": "7a29b8618d7f0ddd"
+ },
+ "crews": {
+  "ship-frigate-crew": "2b0664bb0130e0ea",
+  "ship-gun-crew": "dcaa67303b01d805"
+ },
+ "shipAgents": {
+  "Gunner": "0e97d287b7845306",
+  "Topman": "6bc50aa903afa941",
+  "Able seaman": "6c96e691a03af00d",
+  "Helmsman": "5f20aa08d17da96d",
+  "Ship's carpenter": "a0e42eb2d3ecbfe3",
+  "Ship's boy": "3cc71ddfeb52427e"
+ },
+ "stories": {
+  "example-gate": "8060c0db55b72db6",
+  "example-riot": "5a6780adb71dee82",
+  "example-wreck": "a993aa37c98ee82b"
+ }
+}

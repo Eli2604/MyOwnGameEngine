@@ -491,7 +491,10 @@ ${FABRIC_GLSL}`)
    vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?pow(uWxE[0].rgb,vec3(2.2)):vec3(.15,.1,.06);float dr=uWxE[0].w;
    mc=mix(mc*.72,mc*1.4,dr);diffuseColor.rgb=mix(diffuseColor.rgb,mc*(.85+.3*mn),mf);clW.x=max(clW.x,mf*(1.-dr)*.7);}
   // the traces close up (FEAT-197: his map): wet, mud, the stains soaked in, sand; far off a stain as its region's tint
-  if(uTrOn.x>.5){vec4 ta,tc;trBody(trUV(vBP,int(vWxR+.5)),ta,tc);float tn=.6+.8*clN(bq*90.);
+  float clSn=0.;
+  if(uTrOn.x>.5){vec4 ta,tc;vec2 tuv=trUV(vBP,int(vWxR+.5));trBody(tuv,ta,tc);float tn=.6+.8*clN(bq*90.);
+   // (the snow lying where it fell on him: the map's extras)
+   clSn=clamp(trX(tuv).x*1.3,0.,1.)*(.8+.2*clN(bq*40.));
    float tw=smoothstep(.05,.6,ta.x*tn);if(tw>clW.x){diffuseColor.rgb*=1.-.45*(tw-clW.x);clW.x=tw;}
    // (mud: dark while wet, drying to a pale caked crust that shows on dark cloth too, flaking where it broke off)
    // (the map's own mud, earth brown: not the ground's colour where he stands, a stone terrace's grey on black cloth)
@@ -501,7 +504,7 @@ ${FABRIC_GLSL}`)
    if(ta.z>.01)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.55,.38)*(.75+.5*clH(floor(vBP.xy*900.))),trGrain(vBP,min(1.,ta.z*2.)));}
   else if(uWx.z>.5){vec4 ws=uWxS[int(vWxR+.5)];if(ws.w>.01)diffuseColor.rgb=trStain(diffuseColor.rgb,vec4(pow(ws.rgb,vec3(2.2)),1.),ws.w*.7*smoothstep(.3,.6,clN(bq*22.)));}
   // snow on what faces up
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),clW.z*smoothstep(.25,.75,vUp));}`,
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),max(clW.z*smoothstep(.25,.75,vUp),clSn*smoothstep(-.15,.35,vUp)));}`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor*(1.-.55*clW.x)+fabR*(1.-clW.x),.03,1.);')
       // the fabric's relief on the normal (a surface gradient: the pattern's metres to the screen's, Mikkelsen's
