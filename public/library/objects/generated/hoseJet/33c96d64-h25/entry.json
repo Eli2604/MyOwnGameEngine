@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 11304
+   "size": 12024
   }
  ],
  "main": "object.glb",
@@ -157,33 +157,33 @@
   ],
   "max": [
    1.125,
-   1.25,
+   1.5,
    0.375
   ],
   "size": [
    2.25,
-   1.25,
+   1.5,
    0.75
   ],
   "cell": 0.07,
   "origin": [
    -1.155,
-   -0.0050000000000001155,
+   -0.020000000000000018,
    -0.385
   ],
   "n": [
    33,
-   18,
+   22,
    11
   ],
-  "cells": "FQAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQPmAgAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQPmAgAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQPfAgAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAwMEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBA4ADAIEAxEADAIEAxEADAIEAxEADAIEAxgACQMYAAkDGAAJAxgACQMcAAUDHAAFAxwABQMDBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBBkACAQOAAwCBAMRAAwCBAMRAAwCBAMRAAwCBAMYAAkDGAAJAxgACQMYAAkDHAAFAxwABQMcAAUDAwQZAAgEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEDgAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAwMEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBAUBFQIEAwMABQEVAgQDAwAFARUCBAMDAAgBEgIEAwMACAENAAkDAwAIAQ0ACQMDAAgBDQAJAwMACAENAAkDAwAIAREABQMDAAgBEQAFAwMACAERAAUDAwQZAAgEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEBQERAgQDBwAFARECBAMHAAUBEQIEAwcACAEOAgQDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBGQAIARkACAGAAgAFARECBAMHAAUBEQIEAwcABQERAgQDBwAIAQ4CBAMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAEZAAgBGQAIAYACAAUBEQIEAwcABQERAgQDBwAFARECBAMHAAgBDgIEAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIARkACAEZAAgBgAIA",
-  "count": 1642,
+  "cells": "eAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDyQMABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFA8kDAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQPCAwAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAwMEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBHEADAIEAxEADAIEAxEADAIEAxEADAIEAxEADAIEAxgACQMYAAkDGAAJAxgACQMcAAUDHAAFAxwABQMDBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBBkACARxAAwCBAMRAAwCBAMRAAwCBAMRAAwCBAMRAAwCBAMYAAkDGAAJAxgACQMYAAkDHAAFAxwABQMcAAUDAwQZAAgEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEcQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAwMEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBAcACAIZAAgCGQAIAhIABQEVAgQDAwAFARUCBAMDAAUBFQIEAwMABQEVAgQDAwAIARICBAMDAAgBDQAJAwMACAENAAkDAwAIAQ0ACQMDAAgBDQAJAwMACAERAAUDAwAIAREABQMDAAgBEQAFAwMEGQAIBBkACAQZAAgEGQAIBBkACAQZAAgEGQAIBAcACAIZAAgCGQAIAhIABQERAgQDBwAFARECBAMHAAUBEQIEAwcABQERAgQDBwAIAQ4CBAMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAEZAAgBGQAIAYcCAAgCGQAIAhkACAISAAUBEQIEAwcABQERAgQDBwAFARECBAMHAAUBEQIEAwcACAEOAgQDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBGQAIARkACAGHAgAIAhkACAIZAAgCEgAFARECBAMHAAUBEQIEAwcABQERAgQDBwAFARECBAMHAAgBDgIEAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIARkACAEZAAgBgAIA",
+  "count": 1925,
   "hull": [
    [
     0,
-    -1,
     0,
-    0
+    1,
+    0.375
    ],
    [
     -1,
@@ -193,9 +193,21 @@
    ],
    [
     0,
+    -0.89443,
+    -0.44721,
+    -0.0559
+   ],
+   [
     0,
-    1,
-    0.375
+    -1,
+    0,
+    0
+   ],
+   [
+    0.24254,
+    -0.97014,
+    0,
+    -0.03032
    ],
    [
     0.44721,
@@ -204,22 +216,16 @@
     0.61492
    ],
    [
-    0.68825,
-    -0.22942,
-    -0.68825,
-    0.68825
+    0.30151,
+    -0.90453,
+    0.30151,
+    0.07538
    ],
    [
-    0.94868,
-    -0.31623,
+    -0.44721,
+    -0.89443,
     0,
-    0.8301
-   ],
-   [
-    1,
-    0,
-    0,
-    1.125
+    0.27951
    ],
    [
     -0.31623,
@@ -228,34 +234,10 @@
     0.23717
    ],
    [
-    0.68825,
-    -0.22942,
-    0.68825,
-    0.68825
-   ],
-   [
-    0.05634,
-    0.28172,
-    0.95784,
-    0.53526
-   ],
-   [
-    0,
-    0.44721,
-    0.89443,
-    0.67082
-   ],
-   [
-    0,
-    1,
-    0,
-    1.25
-   ],
-   [
-    -0.27472,
-    0.96152,
-    0,
-    1.0302
+    -0.26726,
+    -0.53452,
+    -0.80178,
+    0.06682
    ],
    [
     0,
@@ -264,32 +246,86 @@
     0.375
    ],
    [
+    0.19245,
+    -0.96225,
+    -0.19245,
+    -0.04811
+   ],
+   [
+    0.05634,
+    0.28172,
+    0.95784,
+    0.60569
+   ],
+   [
+    0,
+    0.44721,
+    0.89443,
+    0.78262
+   ],
+   [
+    0,
+    1,
+    0,
+    1.5
+   ],
+   [
+    -0.27472,
+    0.96152,
+    0,
+    1.27059
+   ],
+   [
+    1,
+    0,
+    0,
+    1.125
+   ],
+   [
+    0.68825,
+    -0.22942,
+    0.68825,
+    0.63089
+   ],
+   [
+    0.94868,
+    -0.31623,
+    0,
+    0.75104
+   ],
+   [
+    -0.2357,
+    0.37712,
+    -0.89567,
+    0.53033
+   ],
+   [
+    0,
+    0.31623,
+    -0.94868,
+    0.59293
+   ],
+   [
     0.44721,
     0,
     -0.89443,
     0.61492
    ],
    [
-    0,
-    0.31623,
-    -0.94868,
-    0.51387
-   ],
-   [
-    -0.2357,
-    0.37712,
-    -0.89567,
-    0.43605
+    0.68825,
+    -0.22942,
+    -0.68825,
+    0.63089
    ]
   ],
-  "tris": 168
+  "tris": 180
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T10:01:26.702Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T10:20:07.108Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -297,7 +333,7 @@
     "type": "origin",
     "at": [
      0.75,
-     0,
+     0.25,
      0
     ]
    },
@@ -403,23 +439,23 @@
  },
  "hitZones": [
   {
-   "id": "zone-steel-3",
-   "name": "steel #3",
+   "id": "zone-rubber-2",
+   "name": "rubber #2",
    "shape": "box",
    "center": [
-    0.625,
-    0.375,
-    0
+    -0.125,
+    0.25,
+    0.125
    ],
    "size": [
+    1.5,
     0.5,
-    0.75,
-    0.75
+    0.5
    ],
    "multiplier": 1,
    "hp": 400,
    "effect": "break",
-   "linkedPart": "steel #3"
+   "linkedPart": "rubber #2"
   }
  ],
  "pieces": [

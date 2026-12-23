@@ -111,7 +111,7 @@ function visitRange(p, lo, hi, h) {
   // and on a voxel's bottom face (the ground layer under it, which only an inGround prim takes))
   return [
     [Math.floor(lo[0] / h + 0.5) - 1, Math.ceil(hi[0] / h + 0.5) + 1],
-    [Math.max(p.inGround ? -1 : 0, Math.floor(lo[1] / h + 1) - 2), Math.ceil(hi[1] / h + 1)],
+    [Math.floor(lo[1] / h + 1) - 2, Math.ceil(hi[1] / h + 1)],
     [Math.floor(lo[2] / h + 0.5) - 1, Math.ceil(hi[2] / h + 0.5) + 1],
   ];
 }
@@ -133,8 +133,8 @@ export async function primCells(p, h) {
       }
       R.push([Math.ceil((mn - EPS) / h - off[a]), Math.floor((mx + EPS) / h - off[a])]);
     }
-    // (not under the ground layer: the voxelizer lays no model there, unless inGround)
-    R[1][0] = Math.max(R[1][0], p.inGround ? -1 : 0);
+    // (under its floor too: a model put up off the ground (a camp on the water, a castle's foundations into its hill)
+    // has them laid; on the ground the voxelizer leaves the ground layer and under it to the ground, as it did)
     for (let j = R[1][0]; j <= R[1][1]; j++) for (let k = R[2][0]; k <= R[2][1]; k++) for (let i = R[0][0]; i <= R[0][1]; i++) out.push([i, j, k]);
     return out;
   }
@@ -372,11 +372,15 @@ export async function compareOld({ model, rev, params, h, owner, def, size }) {
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { MODELS } = await import('../src/models/index.js');
   const { MATERIALS } = await import('../src/sim/materials.js');
-  const { M } = await runOld(model, rev, { params, h, owner, def });
+  const { M, built: oldBuilt } = await runOld(model, rev, { params, h, owner, def });
+  // (put up off the ground by as much as it goes under its floor: what it lays there compared too)
+  const { insideFn } = await import('../src/models/voxelizer.js');
+  const under = Math.max(0, ...oldBuilt.prims.map((q) => -insideFn(q, h).bounds[0][1]));
+  const lift = under > 0 ? Math.min(40, Math.ceil(under / h + 2) * h) : 0;
   const count = (type) => {
     // (the same owner index: the old builder's rng as the scene's)
-    const objects = [...Array(owner).fill(null).map(() => ({ type: '__none', params: {}, x: 0, z: 0 })), { type, params, x: size[0] / 2, z: size[2] / 2 }];
-    const { world: w } = buildScene({ world: { size, h, ground: 'none' }, objects });
+    const objects = [...Array(owner).fill(null).map(() => ({ type: '__none', params: {}, x: 0, z: 0 })), { type, params, x: size[0] / 2, z: size[2] / 2, ...(lift ? { y: lift } : {}) }];
+    const { world: w } = buildScene({ world: { size: [size[0], size[1] + lift, size[2]], h, ground: 'none' }, objects });
     const by = { __w: w };
     for (let i = 0; i < w.mat.length; i++) if (w.mat[i]) {
       const r = (by[MATERIALS[w.mat[i]].name] ??= [0, 0]);

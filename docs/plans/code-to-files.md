@@ -120,7 +120,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **hqBuilding, barracks, helipad, guardPost** (models/militaryBase.js; `makeMilitaryBaseFiles.mjs`, from f015e5af):
     the headquarters' door's place, the guard post's unit, radio, remote and lockdown `free`; 0 voxels differ. (The
     helipad's concrete cells lie under the model's floor, in the ground layer, which the voxelizer gives no model: its
-    old builder laid only its eight lights there too; to look at.) Its blast walls and roads stay code: kinds of any
+    old builder laid only its eight lights there too, on flat ground; put up off it, its apron is laid: see below.) Its blast walls and roads stay code: kinds of any
     length, a box or two each, used in 14 and 51 places at many sizes (a layout with parameters, the brazier's way,
     would suit them, not a file a size).
   - **spout, hoseJet, sluice, waterWheel, tipFrame** (models/waterWorks.js; `makeWaterWorksFiles.mjs`, from 3b48ab19):
@@ -146,6 +146,14 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     shape's edge falls exactly on a voxel's middle: the voxelizer's rounding there (a world voxel's middle less the
     snapped origin) differs with where it is placed, the old builder's too (the dragon siege's castle in a 44 m world:
     0 differ).
+  - **riverCamp** (`makeRiverCampFiles.mjs`, from 16f1383c): 2 files (the great forest's, the defaults'); its jetty's
+    and footbridge's piles down into the river under its floor; 0 voxels differ.
+
+  What a model lays under its own floor (a camp's piles into the river, a castle's foundations into its hill, a pond's
+  floor) is in its file too: on the ground the voxelizer leaves it to the ground layer as before; put up off the
+  ground (a numeric `y`, or `auto` on a hill) it is laid. Each --check puts the model up by as much as it goes under
+  its floor, so that is compared too (the helipad's concrete apron: under its floor, in the ground layer on flat ground;
+  laid when raised, 0 differ).
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -157,7 +165,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
   parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
-  frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
+  frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder

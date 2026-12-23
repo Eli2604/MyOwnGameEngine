@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 39748
+   "size": 41988
   }
  ],
  "main": "object.glb",
@@ -63,7 +63,38 @@
    }
   },
   {
-   "name": "object / wood #2",
+   "name": "object / stone #2",
+   "color": "#807a73",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #3",
    "color": "#664d33",
    "material": "wood",
    "tags": [
@@ -93,7 +124,7 @@
    }
   },
   {
-   "name": "object / wood #3",
+   "name": "object / wood #4",
    "color": "#6b4f33",
    "material": "wood",
    "tags": [
@@ -132,12 +163,12 @@
   ],
   "max": [
    7.375,
-   3.5,
+   3.75,
    0.875
   ],
   "size": [
    14.75,
-   3.5,
+   3.75,
    1.75
   ],
   "cell": 0.25,
@@ -148,11 +179,11 @@
   ],
   "n": [
    59,
-   14,
+   15,
    7
   ],
-  "cells": "EwAoARMAKAETACgBEwAoARcABAE3AAQBNwAEAdADACgBEwAoARMAKAETACgBFwAEATcABAE3AAQBOAACAo0CABsDIAAbAzMAKAETACgBEwAoARMAKAEXAAQBNwAEATcABAE4AAIC0gEABAMQAAYDIQAbAyAAGwMiAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMEAAICIwACAwYAAgMGAAIDBAACAiMAAgMGAAIDBgACAykAAgMGAAIDBgACAykAAgMGAAIDBgACAycABAMGAAIDBgAIAyEAGwMgABsDIgACAwYAAgMGAAIDKQACAwYAAgMGAAIDKQACAwYAAgMGAAIDKQACAwYAAgMGAAIDKQACAwYAAgMGAAIDKQACAwYAAgMGAAIDKQACAwYAAgMGAAIDBAACAiMAAgMGAAIDBgACAwQAAgIjAAIDBgACAwYAAgMpAAIDBgACAwYAAgMpAAIDBgACAwYAAgMnAAQDBgACAwYACAMhABsDIAAbAzMAKAETACgBEwAoARMAKAEXAAQBNwAEATcABAE4AAICjQIAGwMgABsDMwAoARMAKAETACgBEwAoARcABAE3AAQBNwAEATgAAgKDAwA=",
-  "count": 1316,
+  "cells": "EwAUAQEAAQEBAAEBAQABAQEAAQEBAAEBAQABAQEAAQEBAAEBAQABARUAKAETACgBEwAoARMAKAEXAAQBNwAEATcABAHQAwAUAQECAQEBAgEBAQIBAQECAQEBAgEBAQIBAQECAQEBAgEBAQIBAQICEwAoARMAKAETACgBEwAoARcABAE3AAQBNwAEATgAAgONAgAbBCAAGwQzACgCEwAoARMAKAETACgBEwAoARcABAE3AAQBNwAEATgAAgPSAQABBAIAAgQDAAEEBgABBAEAAQQCAAMEAQADBCAAGwQgABsEMwAoAgIAAgQGAAIEBgABBCgCAgACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEBAACAyMAAgQGAAIEBgACBAQAAgMjAAIEBgACBAYAAgQEAAIDIwACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEJwABBAEAAwQDAAEEAQACBAMAAQQBAAYEAQADBCAAGwQgABsEMwAoAgIAAgQGAAIEBgABBCgCAgACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEBAACAyMAAgQGAAIEBgACBAQAAgMjAAIEBgACBAYAAgQEAAIDIwACBAYAAgQGAAIEKQACBAYAAgQGAAIEKQACBAYAAgQGAAIEJwABBAEAAwQDAAEEAQACBAMAAQQBAAYEAQADBCAAGwQgABsEMwAUAQECAQEBAgEBAQIBAQECAQEBAgEBAQIBAQECAQEBAgEBAQIBAQICEwAoARMAKAETACgBEwAoARcABAE3AAQBNwAEATgAAgONAgAbBCAAGwQzABQBAQABAQEAAQEBAAEBAQABAQEAAQEBAAEBAQABAQEAAQEBAAEBFQAoARMAKAETACgBEwAoARcABAE3AAQBNwAEATgAAgODAwA=",
+  "count": 1664,
   "hull": [
    [
     1,
@@ -161,16 +192,10 @@
     7.375
    ],
    [
-    0,
-    -1,
-    0,
-    0
-   ],
-   [
     0.31623,
     0.94868,
     0,
-    3.04369
+    3.28086
    ],
    [
     -1,
@@ -182,7 +207,7 @@
     0,
     1,
     0,
-    3.5
+    3.75
    ],
    [
     -0.10468,
@@ -194,7 +219,25 @@
     -0.98639,
     -0.1644,
     0,
-    6.78146
+    6.74036
+   ],
+   [
+    0,
+    -0.89443,
+    0.44721,
+    0.16771
+   ],
+   [
+    -0.05872,
+    -0.99827,
+    0,
+    0.15415
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
    ],
    [
     0,
@@ -206,7 +249,7 @@
     -0.17272,
     -0.11035,
     -0.97877,
-    1.30982
+    1.28224
    ],
    [
     0,
@@ -218,25 +261,13 @@
     -0.05912,
     0.07882,
     -0.99513,
-    1.08504
+    1.10475
    ],
    [
     0,
     0.24254,
     -0.97014,
-    1.21268
-   ],
-   [
-    0,
-    0.24254,
-    0.97014,
-    1.21268
-   ],
-   [
-    -0.17272,
-    -0.11035,
-    0.97877,
-    1.30982
+    1.27331
    ],
    [
     -0.10468,
@@ -245,32 +276,62 @@
     1.14499
    ],
    [
-    0.02204,
-    0.24248,
-    -0.96991,
-    1.1931
+    -0.07868,
+    -0.89165,
+    0.44583,
+    0.37371
+   ],
+   [
+    0,
+    -0.89443,
+    -0.44721,
+    0.16771
+   ],
+   [
+    -0.07868,
+    -0.89165,
+    -0.44583,
+    0.37371
    ],
    [
     0.02204,
     0.24248,
     0.96991,
-    1.1931
+    1.25371
+   ],
+   [
+    0,
+    0.24254,
+    0.97014,
+    1.27331
+   ],
+   [
+    0.02204,
+    0.24248,
+    -0.96991,
+    1.25371
+   ],
+   [
+    -0.17272,
+    -0.11035,
+    0.97877,
+    1.28224
    ],
    [
     -0.05912,
     0.07882,
     0.99513,
-    1.08504
+    1.10475
    ]
   ],
-  "tris": 840
+  "tris": 876
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T10:01:37.879Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T10:20:08.608Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -278,7 +339,7 @@
     "type": "origin",
     "at": [
      -1.25,
-     0,
+     0.25,
      0
     ]
    },
@@ -359,7 +420,7 @@
     }
    },
    {
-    "name": "wood #2",
+    "name": "stone #2",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -373,6 +434,19 @@
    },
    {
     "name": "wood #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #4",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -399,7 +473,7 @@
    "shape": "box",
    "center": [
     2.375,
-    0.75,
+    1,
     0
    ],
    "size": [
@@ -434,12 +508,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-2",
-   "name": "wood #2",
+   "id": "piece-stone-2",
+   "name": "stone #2",
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -457,6 +531,25 @@
    "name": "wood #3",
    "regions": [
     2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-4",
+   "name": "wood #4",
+   "regions": [
+    3
    ],
    "material": "wood",
    "phys": {

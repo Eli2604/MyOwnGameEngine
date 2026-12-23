@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 179752
+   "size": 195724
   }
  ],
  "main": "object.glb",
@@ -63,7 +63,38 @@
    }
   },
   {
-   "name": "object / wood #2",
+   "name": "object / stone #2",
+   "color": "#807a73",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #3",
    "color": "#6b4f33",
    "material": "wood",
    "tags": [
@@ -93,7 +124,7 @@
    }
   },
   {
-   "name": "object / wood #3",
+   "name": "object / wood #4",
    "color": "#5c422b",
    "material": "wood",
    "tags": [
@@ -132,12 +163,12 @@
   ],
   "max": [
    4.875,
-   2.5,
+   2.75,
    4.125
   ],
   "size": [
    9.75,
-   2.5,
+   2.75,
    8.25
   ],
   "cell": 0.25,
@@ -148,13 +179,19 @@
   ],
   "n": [
    39,
-   10,
+   11,
    33
   ],
-  "cells": "uAIBTgC4AgFOALgCAU4AuAIBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBJQACAiUAAgIEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBJQACAiUAAgIEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgNOAAQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACA04ABAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDTgAEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgMEASEAAgNOAAQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACAwQBIQACA04ABAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDBAEhAAIDTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBJQACAiUAAgIEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBJQACAiUAAgIEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgAEASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgC4AgFOALgCAU4AuAIBTgA=",
-  "count": 3608,
+  "cells": "AQEBAAIBAQABAQEABAEBAAQBAQATAQEAAQEBALgCAU4AAQEBAgIBAQIBAQECBAEBAgQBAQITAQECAQEBArgCAU4AAQEBAgIBAQIBAQECBAEBAgQBAQITAQECAQEBArgCAU4AAQEBAgEBIQIBAQECuQIBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBTgABAQECAQEhAgEBAQIFASACBwEgAAcBIAAHASAABwEgAAcBIAAHASAABwEgAAMBJQACAyUAAgMBAQECAQEkAgQBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwElAAIDJQACAwEBAQIBASQCBAEjAgQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBE4AAQEBAgEBJAIEASMCBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIETgABAQECAQEkAgQBIwIEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgROAAEBAQIBASQCBAEjAgQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBAQBIQACBE4AAQEBAgEBJAIEASMCBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIEBAEhAAIETgABAQECAQEkAgQBIwIEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgQEASEAAgROAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwElAAIDJQACAwEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwElAAIDJQACAwEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQIBASECAQEBAgUBIAIHASAABwEgAAcBIAAHASAABwEgAAcBIAAHASAAAwFOAAEBAQICAQECAQEBAgQBAQIEAQECEwEBAgEBAQK4AgFOAAEBAQACAQECAQEBAgQBAQIEAQECEwEBAgEBAQK4AgFOAAEBAQACAQEAAQEBAAQBAQAEAQEAEwEBAAEBAQC4AgFOAA==",
+  "count": 5718,
   "hull": [
    [
+    1,
+    0,
+    0,
+    4.875
+   ],
+   [
     -1,
     0,
     0,
@@ -164,18 +201,6 @@
     0,
     0,
     -1,
-    4.125
-   ],
-   [
-    1,
-    0,
-    0,
-    4.875
-   ],
-   [
-    0,
-    0,
-    1,
     4.125
    ],
    [
@@ -185,44 +210,68 @@
     0
    ],
    [
-    0.94868,
-    0.31623,
+    -0.44721,
+    -0.89443,
     0,
-    5.17823
+    1.95656
    ],
    [
     0,
-    0.97014,
-    0.24254,
-    2.69821
+    0,
+    1,
+    4.125
+   ],
+   [
+    0,
+    -0.89443,
+    -0.44721,
+    1.62115
+   ],
+   [
+    0,
+    -0.89443,
+    0.44721,
+    1.62115
    ],
    [
     -0.08082,
     0.99673,
     0,
-    2.13825
+    2.38744
    ],
    [
+    0.94868,
+    0.31623,
     0,
-    0.97014,
-    -0.24254,
-    2.69821
+    5.25729
    ],
    [
     0,
     1,
     0,
-    2.5
+    2.75
+   ],
+   [
+    0,
+    0.97014,
+    0.24254,
+    2.94074
+   ],
+   [
+    0,
+    0.97014,
+    -0.24254,
+    2.94074
    ]
   ],
-  "tris": 5112
+  "tris": 5460
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T10:01:36.829Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T10:20:08.354Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -230,7 +279,7 @@
     "type": "origin",
     "at": [
      4.75,
-     0,
+     0.25,
      0
     ]
    },
@@ -325,7 +374,7 @@
     }
    },
    {
-    "name": "wood #2",
+    "name": "stone #2",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -339,6 +388,19 @@
    },
    {
     "name": "wood #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #4",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -365,7 +427,7 @@
    "shape": "box",
    "center": [
     0,
-    0.875,
+    1.125,
     0
    ],
    "size": [
@@ -400,12 +462,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-2",
-   "name": "wood #2",
+   "id": "piece-stone-2",
+   "name": "stone #2",
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -423,6 +485,25 @@
    "name": "wood #3",
    "regions": [
     2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-4",
+   "name": "wood #4",
+   "regions": [
+    3
    ],
    "material": "wood",
    "phys": {

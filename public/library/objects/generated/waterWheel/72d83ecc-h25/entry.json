@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 31364
+   "size": 33812
   }
  ],
  "main": "object.glb",
@@ -63,37 +63,7 @@
    }
   },
   {
-   "name": "object / wood #2",
-   "color": "#664d33",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "color": [
-      0.4,
-      0.3,
-      0.2
-     ],
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #3",
+   "name": "object / stone #2",
    "color": "#807a73",
    "material": "stone",
    "tags": [
@@ -122,6 +92,36 @@
     "friction": 0.6,
     "damping": 0
    }
+  },
+  {
+   "name": "object / wood #3",
+   "color": "#664d33",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.4,
+      0.3,
+      0.2
+     ],
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
   }
  ],
  "kg": null,
@@ -133,48 +133,30 @@
   ],
   "max": [
    9.25,
-   1.5,
+   1.75,
    0.875
   ],
   "size": [
    18.5,
-   1.5,
+   1.75,
    1.75
   ],
   "cell": 0.2890625,
   "origin": [
    -9.25,
-   -0.1171875,
+   -0.13671875,
    -1.01171875
   ],
   "n": [
    64,
-   6,
+   7,
    7
   ],
-  "cells": "nQIBIwACAT4AnQIBAgIhAAIBGwACAiEAAgEaAyQAAgEaAyQAAgEaAyQAAgEbAAICIQACARsAAgIhAAIBGwACAiEAAgEaAyQAAgEaAyQAAgEaAyQAAgEbAAICIQACARsAAgIhAAIBGwACAiEAAgEaAyQAAgEaAyQAAgEaAyQAAgEbAAICIQACARsAAgIhAAIBGwACAiEAnQIBAgIhAAIBGwACAiEAnQIBIwACAT4A",
-  "count": 1444,
+  "cells": "QADgAQEgAB0BIwACAT8APwLgAQEgAB0BAgMhAAIBGwACAyIAPwICAT4CAgEaAiQAAgEaAiQAAgEbAAIDIQACARsAAgMhAAIBGwACAyIAPwICAT4CAgEaAiQAAgEaAiQAAgEbAAIDIQACARsAAgMhAAIBGwACAyIAPwICAT4CAgEaAiQAAgEaAiQAAgEbAAIDIQACARsAAgMhAAIBGwACAyIAPwLgAQEgAB0BAgMhAAIBGwACA2EA4AEBIAAdASMAAgE+AA==",
+  "count": 1739,
   "hull": [
    [
     -1,
-    0,
-    0,
-    9.25
-   ],
-   [
-    0,
-    0,
-    -1,
-    0.875
-   ],
-   [
-    0,
-    0,
-    1,
-    0.875
-   ],
-   [
-    1,
     0,
     0,
     9.25
@@ -186,50 +168,86 @@
     0
    ],
    [
+    -0.44721,
+    -0.89443,
+    0,
+    3.91312
+   ],
+   [
+    0,
+    0,
+    1,
+    0.875
+   ],
+   [
+    1,
+    0,
+    0,
+    9.25
+   ],
+   [
     0,
     1,
     0,
-    1.5
+    1.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.875
+   ],
+   [
+    0,
+    -0.70711,
+    -0.70711,
+    0.44194
+   ],
+   [
+    0,
+    -0.70711,
+    0.70711,
+    0.44194
    ],
    [
     0.0767,
     0.99705,
     0,
-    1.45723
-   ],
-   [
-    0.03284,
-    0.67313,
-    0.7388,
-    1.45502
+    1.7065
    ],
    [
     0.02208,
     0.68451,
     -0.72867,
-    1.47114
+    1.64227
    ],
    [
     0.03284,
     0.67313,
     -0.7388,
-    1.45502
+    1.6233
+   ],
+   [
+    0.03284,
+    0.67313,
+    0.7388,
+    1.6233
    ],
    [
     0.02208,
     0.68451,
     0.72867,
-    1.47114
+    1.64227
    ]
   ],
-  "tris": 744
+  "tris": 804
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T10:01:37.607Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T10:20:08.527Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -237,7 +255,7 @@
     "type": "origin",
     "at": [
      -0.625,
-     0,
+     0.25,
      0
     ]
    },
@@ -318,7 +336,7 @@
     }
    },
    {
-    "name": "wood #2",
+    "name": "stone #2",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -331,7 +349,7 @@
     }
    },
    {
-    "name": "stone #3",
+    "name": "wood #3",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -358,7 +376,7 @@
    "shape": "box",
    "center": [
     0,
-    0.75,
+    1,
     0
    ],
    "size": [
@@ -393,12 +411,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-2",
-   "name": "wood #2",
+   "id": "piece-stone-2",
+   "name": "stone #2",
    "regions": [
     1
    ],
-   "material": "wood",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -412,12 +430,12 @@
    "tags": []
   },
   {
-   "id": "piece-stone-3",
-   "name": "stone #3",
+   "id": "piece-wood-3",
+   "name": "wood #3",
    "regions": [
     2
    ],
-   "material": "stone",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
