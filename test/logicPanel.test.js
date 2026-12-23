@@ -131,6 +131,10 @@ test('logic pane: while playing, the rules fired, the scripts state (a stopped o
   assert.match(root.textContent, /open = true/);
   assert.match(root.textContent, /score = 3/);
   assert.ok(q('[data-id="error"]'));
+  // (the play view anew on a tick: the fires counted on)
+  debug.rules[0].fired = 3;
+  ui.tick();
+  assert.match(q('[data-rule="a"]').textContent, /fired 3/);
   // (the assistant or an undo changed the logic: the lists anew on the next tick)
   scene.logic.rules.push({ id: 'z', on: { start: true }, do: [] });
   ui.tick();

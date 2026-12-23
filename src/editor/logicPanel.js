@@ -63,6 +63,7 @@ export function scriptId(scripts = []) {
   for (let i = scripts.length + 1; ; i++) if (!used.has(`script${i}`)) return `script${i}`;
 }
 
+const firedText = (F) => (F ? `fired ${F.fired}${F.last != null ? ` · ${F.last} s` : ''}` : '');
 const targetText = (t) => {
   if (!t || typeof t !== 'object') return '';
   const k = TARGET_KINDS.find((q) => t[q] != null);
@@ -94,7 +95,7 @@ export function mountLogicPanel(root, o = {}) {
       const row = el('div', { class: 'row logicRule', 'data-rule': r.id },
         el('input', { type: 'checkbox', checked: r.enabled !== false, title: 'On / off', onchange: (e) => (editRules((M) => { const q = M.rules.find((x) => x.id === r.id); if (q) e.target.checked ? delete q.enabled : (q.enabled = false); }), refresh()) }),
         el('span', { class: 'small grow' }, ruleText(r)),
-        F ? el('span', { class: 'muted small', title: 'While the game plays: how often it fired, and when last' }, `fired ${F.fired}${F.last != null ? ` · ${F.last} s` : ''}`) : null,
+        el('span', { class: 'muted small', title: 'While the game plays: how often it fired, and when last', 'data-id': 'fired' }, firedText(F)),
         el('button', { type: 'button', title: 'Edit this rule', 'data-act': 'editRule', onclick: () => openRule(r.id) }, '✎'),
         el('button', { type: 'button', title: 'Delete this rule', 'data-act': 'deleteRule', onclick: () => deleteRule(r.id) }, '✕'),
       );
@@ -293,6 +294,9 @@ export function mountLogicPanel(root, o = {}) {
     return true;
   }
 
+  // (a row by its id: any id, no selector built from it)
+  const rowOf = (cls, key, id) => [...root.querySelectorAll(`.${cls}`)].find((e) => e.dataset[key] === id) ?? null;
+
   /** The play view anew (twice a second), and the lists anew when the scene's logic changed elsewhere (undo, the assistant). */
   function tick() {
     if (!state.open && sigOf() !== lastSig) return refresh();
@@ -301,8 +305,12 @@ export function mountLogicPanel(root, o = {}) {
     // (the scripts' state while playing: without a rebuild, so an open editor keeps its text)
     const D = o.debug?.();
     if (!D) return;
+    for (const r of D.rules ?? []) {
+      const span = rowOf('logicRule', 'rule', r.id)?.querySelector('[data-id="fired"]');
+      if (span) span.textContent = firedText(r);
+    }
     for (const s of D.scripts ?? []) {
-      const span = root.querySelector(`[data-script="${s.id}"]`)?.querySelector('[data-id="scriptState"]');
+      const span = rowOf('logicScript', 'script', s.id)?.querySelector('[data-id="scriptState"]');
       if (!span) continue;
       span.textContent = s.stopped ? s.stopped : `running · v${s.version}${s.errors ? ` · ${s.errors} error${s.errors > 1 ? 's' : ''}` : ''}`;
       span.className = `small ${s.stopped ? 'bad' : 'muted'}`;
