@@ -92,7 +92,7 @@ export const generateMethods = {
     const r = await P.modelFromPhoto(file, { matte: a.matte ?? 'auto', res: a.resolution ?? 512, ...(a.server ? { server: a.server } : {}), name: a.name ?? null });
     const prop = r.entry ? await proposeOnImport(P, r.entry) : null;
     return {
-      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
+      summary: `${r.entry?.name ?? 'The model'}: made from ${file.name} by TRELLIS.2 in ${r.seconds} s (background: ${r.how}); in the 📦 Objects library, open there. placeObject { object: "${r.entry?.name}" } puts it in the world. A person in the picture is rigged only when the user clicks 📦 Objects › Physics › 🧍 Rig from the photo.${prop ? ` Proposed pieces: ${prop.pieces.map((p) => p.name).join(', ')}${prop.tags.length ? ` (tags: ${prop.tags.join(', ')})` : ''}; edit or explode them in 📦 Objects (setObjectPieces, promotePiece).` : ''}`,
       object: brief(r.entry),
       ...(prop ? { pieces: prop.pieces.map((p) => ({ name: p.name, material: p.material ?? null, tags: p.tags ?? [] })), tags: prop.tags } : {}),
       seconds: r.seconds,
