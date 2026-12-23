@@ -1412,9 +1412,9 @@
    "start": {
     "as": "environment"
    },
-   "summary": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers…",
+   "summary": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race (a water path of the terrain, its flow 450 l/s) runs to an…",
    "showcase": "waterWorks",
-   "bytes": 8562
+   "bytes": 11804
   },
   {
    "id": "dunes",

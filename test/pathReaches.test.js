@@ -9,6 +9,7 @@ import { stepRivers } from '../src/sim/river.js';
 import { stepWaterForce } from '../src/sim/waterForce.js';
 import { flowAt } from '../src/sim/stirrers.js';
 import { lockStage, stepReaches } from '../src/sim/pathReaches.js';
+import { readFileSync } from 'node:fs';
 
 /**
  * A path's water held by its structures (FEAT-235 W3, sim/pathReaches.js): a gate shut raises its
@@ -139,4 +140,25 @@ test('the cost of a path\'s reaches per step (a gate, a weir: the levels every r
   console.log(`the reaches alone: ${us.toFixed(1)} µs a river tick (${(us / 5).toFixed(1)} µs a 0.05 s step)`);
   assert.ok(us < 200, `${us.toFixed(0)} µs a tick`);
   void w;
+});
+
+test('the waterWorks scene rebuilt on water paths: its wheels on its races, its pond and gate, pumps and tip frame as before', () => {
+  const S = JSON.parse(readFileSync(new URL('../public/examples/scenes/waterWorks/waterWorks.scene.json', import.meta.url), 'utf8')).scene;
+  const T = S.objects.find((o) => o.type === 'terrain');
+  const paths = decodeLayer(T.params.layer).rivers;
+  assert.deepEqual(paths.map((r) => [r.id, r.kind]), [['head-race', 'race'], ['tail-race', 'race']]);
+  const wheels = S.objects.filter((o) => o.type === 'waterWheel');
+  assert.deepEqual(wheels.map((o) => [o.params.kind, o.onPath?.path]), [['undershot', 'head-race'], ['overshot', 'tail-race']], 'each wheel linked to its race');
+  assert.ok(!JSON.stringify(S).includes('raceLength'), 'no race of its own left');
+  const sim = createSimulation({ ...S, noFire: true });
+  const w = sim.world;
+  assert.deepEqual(w.mills.map((m) => [m.kind, m.path]), [['undershot', 'head-race'], ['overshot', 'tail-race']]);
+  assert.deepEqual(w.sluices.map((g) => [g.label, g.latch, !!g.reclose]), [['sluice gate', 25000, true]], 'the flushing gate of its pond');
+  assert.equal(w.reservoirsPending?.length ?? w.reservoirs?.length, 1, 'its pond');
+  assert.deepEqual(w.spouts.map((s) => s.kind).sort(), ['flume', 'flume', 'pipe', 'pipe', 'pump'], 'the overshot\'s flume, the pond\'s, the pump and the pipes');
+  assert.equal(w.waterJets.length, 2, 'the two hoses');
+  run(sim, 12, 1 / 30);
+  const [u, o] = w.mills;
+  assert.ok(u.rpm > 2 && u.immersion > 0.1, `the undershot turned by its race: ${u.rpm.toFixed(1)} rpm (${u.water.toFixed(2)} m/s)`);
+  assert.ok(Math.abs(o.rpm) > 3, `the overshot by its flume: ${o.rpm.toFixed(1)} rpm`);
 });

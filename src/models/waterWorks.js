@@ -8,9 +8,9 @@
  *                beats the latch): then the water shoves it open; across a water path its width the channel's, or in
  *                the front wall of a pond of its own (a scene's: `length` > 0, props/water/reservoir) whose surge runs out
  *                over the ground
- *  - waterWheel: a water wheel, undershot (the current's drag on its paddles turns it) or overshot under a flume (the
- *                water's weight in its buckets turns it); sim/river.js's mills; on a water path, or in a race of its own
- *                (`raceLength` > 0, props/water/mill-race) fed at its head
+ *  - waterWheel: a water wheel, undershot (the current's drag on its paddles turns it: on a water path, the path's flow
+ *                at its axle) or overshot under a flume (the water's weight in its buckets turns it); sim/river.js's mills
+ *                (its race of its own, props/water/mill-race, retired in FEAT-235 W3: the path is its race)
  *  - tipFrame:   the posts a tipping trough swings between
  *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank.
  *    On a path (FEAT-235 W3, sim/pathReaches.js) a gate, a weir and a lock hold back the path's own water: the path is cut
@@ -100,26 +100,18 @@ export const sluice = layoutModel('props/water/sluice-gate', {
   },
 });
 
-/** A wheel's numbers its kind decides (its axle, its piers' and its race's): the layout's "$axle", "$b", "$T" …. */
+/** A wheel's numbers its kind decides (its axle, its piers'): the layout's "$axle", "$b", "$T", "$wallTop". */
 function wheelDerive(p, h) {
-  const R = p.radius, over = p.kind === 'overshot', race = p.raceLength > 0;
+  const R = p.radius, over = p.kind === 'overshot';
   const byKind = over ? R + 0.35 : R + 0.04;
   // (its axle where it is set (on a path: an undershot one's at the water level), never so low the wheel cuts its bed)
   const axle = p.axleHeight > 0 ? Math.max(p.axleHeight, R + 0.04) : byKind;
-  const hh = Math.max(h, 0.05);
-  return {
-    axle, b: p.width / 2 + 0.12, T: Math.max(0.35, h * 1.5),
-    wallTop: race ? (over ? 0.7 : Math.min(0.75, R * 0.55)) : 0,
-    x0: over ? -1.4 : -p.raceLength * 0.45, x1: over ? p.raceLength : p.raceLength * 0.55,
-    top: Math.max(1, Math.round(p.fall / hh)) * hh,
-  };
+  return { axle, b: p.width / 2 + 0.12, T: Math.max(0.35, h * 1.5), wallTop: 0 };
 }
 
 export const waterWheel = layoutModel('props/water/water-wheel', {
-  label: 'Water wheel (undershot or overshot; on a path, or in a race of its own)',
+  label: 'Water wheel (undershot or overshot; on a water path)',
   derive: wheelDerive,
-  // (a race of its own: its walls, bed, head race and culvert laid with it; the waterWorks scene's)
-  also: (p, h) => (p.raceLength > 0 ? layoutFilePrims('props/water/mill-race', p, h) : []),
   pass(out, p) {
     const R = p.radius, ww = p.width, over = p.kind === 'overshot';
     const Q = p.flow / 1000;
@@ -128,10 +120,8 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
       // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot)
       const fy = p.axle + R + 0.22, fe = 0.35 * R;
       out.spouts.push({ p: [fe + 0.02, fy + 0.05, 0], v: [0.7, 0, 0], Q, spread: ww * 0.7, from: p.from || null, kind: 'flume' });
-    } else if (p.raceLength > 0) {
-      // the culvert's mouth at the head race's top (its race's; on a path the path's current turns it)
-      out.spouts.push({ p: [p.x0 + 0.15, p.top + 0.12, 0], v: [0.8, 0, 0], Q, spread: 2 * p.b - 0.1, from: p.from || null, kind: 'culvert' });
     }
+    // (undershot: the path's current at its axle turns it, sim/river.js stepMill)
     out.mills = [{
       label: over ? 'overshot wheel' : 'undershot wheel', kind: p.kind,
       p: [0, p.axle, 0], axis: [0, 0, 1], radius: R, width: ww, paddle: p.paddleDepth, paddles: p.paddles,
@@ -145,12 +135,9 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
   params: {
     paddles: { value: 12, min: 6, max: 32, step: 1, label: 'Paddles / buckets' },
     paddleDepth: { value: 0.32, min: 0.1, max: 0.8, step: 0.02, label: 'Paddle / bucket depth (m)' },
-    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Water fed to it (l/s; overshot, or its own race)' },
+    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Water fed to it by its flume (l/s; overshot)' },
     from: { value: 0, min: 0, max: 600, step: 1, label: 'Water on at (s)' },
     load: { value: 40, min: 0, max: 600, step: 5, label: 'Its load (N·m per rad/s: the work it drives)' },
-    // its own race (a scene's without a water path; props/water/mill-race): 0, none
-    raceLength: { value: 0, min: 0, max: 40, step: 0.5, label: 'Its own race (m; 0: none, on a path)' },
-    fall: { value: 0.5, min: 0, max: 2, step: 0.05, label: 'Its race’s head fall to the wheel (m; undershot)' },
   },
 });
 

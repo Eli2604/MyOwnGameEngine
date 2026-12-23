@@ -68,6 +68,10 @@ function sections(w, r) {
   });
   r._secH = h;
   r._secN = nx;
+  // (the columns a river runs in: its shallow water there is the river's, not water stranded on the land for the
+  // sheet, sim/openWater.js strandedToSheet: else a one-layer race is taken and refilled every tick)
+  if (!w.riverCols || w.riverCols.length !== nx * nz) w.riverCols = new Uint8Array(nx * nz);
+  for (const c of r._sec) for (const col of c.cols) w.riverCols[col] = 1;
   return r._sec;
 }
 

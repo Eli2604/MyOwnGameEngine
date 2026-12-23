@@ -2251,7 +2251,12 @@ export class Simulation {
       }
       if (done) moved = true;
     }
-    if (moved) w.updateDerived();
+    // (in a running simulation the air's view of the solids at most 5 times a second, thermoStep: a river's water
+    // sliding down its race every step redid the whole grid's faces each step, FEAT-235 W3)
+    if (moved) {
+      if (w.lazyDerived) w.derivedDirty = true;
+      else w.updateDerived();
+    }
     this.stats.falling = falling;
   }
 

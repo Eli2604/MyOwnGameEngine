@@ -80,18 +80,8 @@ test('a tipping trough fills, goes over, pours out and swings back: again and ag
   assert.ok(P.hinge && !P.hinge.broken, 'on its axle');
 });
 
-test('a water wheel turns faster in a faster stream (undershot); an overshot wheel is turned by its buckets\' water', () => {
-  const rpm = (flow) => {
-    const sim = world([24, 6, 8], [{ type: 'waterWheel', params: { kind: 'undershot', flow, raceLength: 14 } , x: 9, z: 4 }], { ground: 'grass' });
-    run(sim, 45);
-    const m = sim.world.mills[0];
-    return { rpm: Math.abs(m.rpm), v: m.water, imm: m.immersion };
-  };
-  const slow = rpm(120), fast = rpm(360);
-  assert.ok(slow.imm > 0.05 && fast.imm > slow.imm, `its paddles in the race (${slow.imm.toFixed(2)}, ${fast.imm.toFixed(2)} m)`);
-  assert.ok(slow.rpm > 0.5, `turning in 120 l/s: ${slow.rpm.toFixed(1)} rpm`);
-  assert.ok(fast.rpm > slow.rpm * 1.3, `faster in 360 l/s: ${fast.rpm.toFixed(1)} rpm against ${slow.rpm.toFixed(1)}`);
-  assert.ok(fast.v > slow.v, 'the race runs faster');
+// (an undershot wheel turned by the stream: on a water path since FEAT-235 W3, test/pathReaches.test.js; its race of its own retired)
+test('an overshot wheel is turned by its buckets\' water', () => {
   const sim = world([24, 8, 8], [{ type: 'waterWheel', params: { kind: 'overshot', flow: 30, load: 400 }, x: 9, z: 4 }], { ground: 'grass' });
   run(sim, 30);
   const m = sim.world.mills[0];

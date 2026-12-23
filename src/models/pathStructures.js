@@ -26,7 +26,7 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 export const PATH_STRUCTURES = {
   sluice: { label: 'Sluice gate', fit: (q) => ({ gateWidth: r3(q.width), wallHeight: r3(q.depth + Math.max(0.2, q.bankHeight)), length: 0 }) },
   weir: { label: 'Weir', fit: (q, p) => ({ width: r3(q.width), height: r3(Math.min(p.height ?? 0.6, q.depth + q.bankHeight)) }) },
-  waterWheel: { label: 'Water wheel', fit: (q, p) => ({ width: r3(Math.max(0.3, Math.min(p.width ?? 0.8, q.width - 0.3))), axleHeight: p.kind === 'overshot' ? 0 : r3(q.depth), raceLength: 0 }) },
+  waterWheel: { label: 'Water wheel', fit: (q, p) => ({ width: r3(Math.max(0.3, Math.min(p.width ?? 0.8, q.width - 0.3))), axleHeight: p.kind === 'overshot' ? 0 : r3(q.depth) }) },
   // (its walls and gates as high as the upper reach's banks: the path may step down within its chamber)
   canalLock: { label: 'Lock (two gates)', fit: (q, p, near) => { const up = near?.(-(p.length ?? 12) / 2) ?? q; return { width: r3(q.width), wallHeight: r3(Math.max(q.depth + Math.max(0.3, q.bankHeight), up.level - q.bed + Math.max(0.3, up.bankHeight))) }; } },
   culvert: { label: 'Culvert', fit: (q, p) => ({ width: r3(q.width), height: r3(Math.max(p.height ?? 1, q.depth + 0.3)) }) },
