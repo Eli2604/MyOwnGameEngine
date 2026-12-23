@@ -33,6 +33,9 @@ const want = (k) => !only.size || only.has(k);
 const { ModelStore } = await import('../src/editor/modelStore.js');
 const { saveDesign, saveLevelMesh } = await import('../src/objects/library.js');
 const { normalizeGarment } = await import('../src/objects/garmentTag.js');
+const { KIT_EXAMPLES } = await import('../src/objects/kit/index.js');
+/** Its recipe's notes (objects/kit/index.js), what Objects says of it. */
+const notesOf = (id, d) => KIT_EXAMPLES.find((r) => r.id === id)?.notes ?? d;
 
 const store = new ModelStore();
 const index = JSON.parse(await readFile(base('index.json'), 'utf8'));
@@ -100,9 +103,59 @@ if (Object.keys(CLOTH).some(want)) {
       col: null, uv, texture: null,
     };
     const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece: k }, off: C.off, ease: 1 });
-    const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), garment, notes: `${C.name}: its pattern (operator/kitGear.js kitClothPattern) draped on the bind pose, worn through the garment fit (operator/garmentWear.js) over his armour, in his kit’s colour; its loose cloth simulated close up.` };
+    const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), garment, notes: notesOf(C.id, C.name) };
     await store.save(E, { register: false });
     await saveDesign(store, mesh, { entry: E, name: C.name, design: { crease: 180 } });
+    await writeOut(C.id);
+  }
+}
+
+/* ---------------------------------------------------------------- his helmet and his pack (his sculpt's) */
+if (want('helmet') || want('pack')) {
+  const THREE = await import('three');
+  const { sculptParts, LOD, REST } = await import('../src/operator/rig.js');
+  const W = await import('../src/operator/wornGear.js');
+  const { saveLevelMesh: saveLevel } = await import('../src/objects/library.js');
+  const lods = Object.keys(W.GEAR_LEVEL).sort((a, b) => W.GEAR_LEVEL[a] - W.GEAR_LEVEL[b]);
+  const chest = REST.chest.toArray();
+  const packAt = [W.PACK_AT[0] + chest[0], W.PACK_AT[1] + chest[1], W.PACK_AT[2] + chest[2]];
+  // what hangs on the pack (operator/rig.js's: the antenna, the rope coil and its strap, the bedroll, the manpack and its whip), in the figure's frame
+  const geo = (g) => ({ pos: Float32Array.from(g.attributes.position.array), nrm: Float32Array.from(g.attributes.normal.array), idx: Uint32Array.from(g.index.array) });
+  const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+  const V3 = (a) => new THREE.Vector3(...a);
+  const antenna = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.1, 1.46, -0.26], [-0.115, 1.7, -0.255], [-0.14, 1.95, -0.24], [-0.16, 2.05, -0.235]].map(V3)), 16, 0.0045, 6);
+  const coil = mergeGeometries([0, 1, 2].map((i) => new THREE.TorusGeometry(0.135 + i * 0.012, 0.016, 6, 22).rotateZ(i * 0.5).translate(0.02 + i * 0.008, 1.2 - i * 0.01, -0.39 - i * 0.022)));
+  const coilStrap = new THREE.BoxGeometry(0.045, 0.34, 0.012).translate(0.02, 1.2, -0.445);
+  const bedroll = new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12).rotateZ(Math.PI / 2).translate(0, 1.6, -0.31);
+  const manpack = new THREE.BoxGeometry(0.24, 0.28, 0.09).translate(0, 1.3, -0.4);
+  const whip = new THREE.CylinderGeometry(0.004, 0.006, 1.0, 6).rotateZ(-0.08).translate(0.11, 1.92, -0.4);
+  const PACK_EXTRAS = [
+    { name: 'Antenna', ...geo(antenna), color: '#18191a', material: 'steel', kind: 'gunmetal' },
+    { name: 'Rope coil', ...geo(coil), color: '#4d5236', material: 'fabric', kind: 'rope' },
+    { name: 'Coil strap', ...geo(coilStrap), color: '#18191a', material: 'fabric', kind: 'gunmetal' },
+    { name: 'Bedroll', ...geo(bedroll), color: '#4f5a3c', material: 'fabric', kind: 'fabric' },
+    { name: 'Manpack radio', ...geo(manpack), color: '#3a4030', material: 'plastic', kind: 'fabric' },
+    { name: 'Whip antenna', ...geo(whip), color: '#18191a', material: 'steel', kind: 'gunmetal' },
+  ];
+  const meshes = { helmet: [], pack: [] };
+  for (const lod of lods) {
+    const R = await sculptParts(['helmet', 'pack'], LOD[lod], { sync: true });
+    meshes.helmet.push(W.opDesignMesh(R.helmet, W.HELMET_AT, W.OP_IDS.helmet));
+    meshes.pack.push(W.opDesignMesh(R.pack, packAt, W.OP_IDS.pack, PACK_EXTRAS));
+    console.log(`bakeWornGear: sculpted at ${lod}`);
+  }
+  const GEAR = {
+    helmet: { id: W.HELMET_ID, name: 'Military helmet', kg: 1.5, tags: ['garment', 'helmet', 'worn:head'], garment: { kind: 'headwear', fit: 'rigid', cloth: 'nylon' }, notes: 'The soldier’s helmet (his sculpt’s, operator/sculpt.js, at the four spacings he is sculpted at: object.glb full, lod1 game, lod2 far, lod3 low), authored at the head point (the crown’s seat): Shell, Rails, Chin straps, NVG mount, Flag patch and Counterweight pouch, each drawn by his own shader’s material ([op id]: operator/wornGear.js), his occlusion in its colours. It hides his hair and stops most cuts, arrows and pistol rounds (HEADGEAR military).' },
+    pack: { id: W.PACK_ID, name: 'Assault pack', kg: 6, tags: ['worn:back', 'pack', 'bag'], garment: null, notes: 'The soldier’s pack (his sculpt’s, at the four spacings he is sculpted at), authored at the back point: Pack, Buckles and Webbing straps (his own shader’s materials, [op id]), and what hangs on it, shown by his loadout: the radio’s Antenna, the Rope coil and its Coil strap, the rucksack’s Bedroll, the Manpack radio and its Whip antenna (operator/rig.js setLoadout).' },
+  };
+  for (const [k, C] of Object.entries(GEAR)) {
+    if (!want(k)) continue;
+    const box = (m) => boxOf(m.pos);
+    const garment = C.garment ? normalizeGarment({ ...C.garment, box: box(meshes[k][0]), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece: k } }) : null;
+    const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), name: C.name, notes: notesOf(C.id, C.notes), ...(garment ? { garment } : {}) };
+    await store.save(E, { register: false });
+    await saveDesign(store, meshes[k][0], { entry: E, name: C.name, design: { crease: 180 } });
+    for (let l = 1; l < meshes[k].length; l++) await saveLevel(store, C.id, l, meshes[k][l], { frame: 'file' });
     await writeOut(C.id);
   }
 }

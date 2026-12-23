@@ -375,6 +375,18 @@
    ]
   },
   {
+   "id": "kit/tools/backpack",
+   "name": "Assault pack",
+   "rev": 4,
+   "savedAt": "2026-12-23T07:41:30.784Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/axle",
    "name": "Axle (oak, 1 m long, 1 m across)",
    "rev": 3,
@@ -4224,7 +4236,7 @@
    "id": "kit/garments/cloak",
    "name": "Cloak",
    "rev": 1,
-   "savedAt": "2026-12-23T07:34:17.388Z",
+   "savedAt": "2026-12-23T07:41:43.153Z",
    "files": [
     "object.glb"
    ]
@@ -5213,7 +5225,7 @@
    "id": "kit/headgear/hood",
    "name": "Hood",
    "rev": 1,
-   "savedAt": "2026-12-23T07:34:29.396Z",
+   "savedAt": "2026-12-23T07:41:19.632Z",
    "files": [
     "object.glb"
    ]
@@ -5576,7 +5588,7 @@
    "id": "kit/garments/mantle",
    "name": "Mantle",
    "rev": 1,
-   "savedAt": "2026-12-23T07:34:27.449Z",
+   "savedAt": "2026-12-23T07:41:43.368Z",
    "files": [
     "object.glb"
    ]
@@ -5627,12 +5639,13 @@
   {
    "id": "kit/headgear/military-helmet",
    "name": "Military helmet",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.063Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T07:41:30.544Z",
    "files": [
     "object.glb",
     "lod1.glb",
-    "lod2.glb"
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {
@@ -6983,7 +6996,7 @@
    "id": "kit/garments/surcoat",
    "name": "Surcoat",
    "rev": 1,
-   "savedAt": "2026-12-23T07:34:28.588Z",
+   "savedAt": "2026-12-23T07:41:19.275Z",
    "files": [
     "object.glb"
    ]
@@ -7037,7 +7050,7 @@
    "id": "kit/garments/tabard",
    "name": "Tabard",
    "rev": 1,
-   "savedAt": "2026-12-23T07:34:29.198Z",
+   "savedAt": "2026-12-23T07:41:19.544Z",
    "files": [
     "object.glb"
    ]

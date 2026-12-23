@@ -18,8 +18,10 @@ import { objectModel, wantObjectFile } from '../render/objectFiles.js';
  * tab: rig/agentPanel.js). Procedural: every piece is made here from primitives, lathes and extruded outlines, with the
  * material library's stuffs (render/materials.js mat: steel, iron, bronze, wood, leather, fabric, paint, rubber, glass)
  * and a few textures painted once on a canvas (a shield's design or the chosen picture on it, mail's rings, a quilted
- * gambeson, a mask's paint, the tattoos). The cloth over the armour (a cloak, a mantle, a surcoat, a tabard, a hood) is
- * cut by a pattern (sim/clothPattern.js) and draped on him (operator/clothFigure.js drapedPiece, as a knight's tabard).
+ * gambeson, a mask's paint, the tattoos). The cloth over the armour (a cloak, a mantle, a surcoat, a tabard) and the hood
+ * are 📦 library garments (WP-D: kit/garments/*, kit/headgear/hood, their patterns' drapes: kitClothPattern), worn through
+ * the garment fit (operator/garmentWear.js) over his armour in his kit's colour, their loose cloth live close up; the
+ * military helmet is his own (operator/rig.js: its file's, operator/wornGear.js).
  * The tools and the wands are their 📦 kit objects' files (FEAT-200, PLAN3 HN: kit/tools/<id>, kit/weapons/wand and
  * staff; render/objectFiles.js draws them with the same shared materials), no longer built here.
  *
@@ -1131,6 +1133,7 @@ export function wearKitGear(fig, kit) {
       wearObject(fig, K, put, { ...kitObject('head', G.head), silhouette: true, ...(G.head === 'greatHelm' ? { dress: (p, part) => (part.kind === 'steel' ? metal : null) } : {}) });
       if (G.head === 'greatHelm') K.hidesFace = true;
     } else if (G.head === 'military') {
+      // (his own helmet: the 📦 library's kit/headgear/military-helmet, his sculpt's levels, operator/wornGear.js)
       if (fig.parts?.helmet) {
         K.helmetForced = true;
         K.helmetWas = fig.parts.helmet.visible;

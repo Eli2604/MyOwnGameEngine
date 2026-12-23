@@ -77,7 +77,10 @@ test('the cloth over the armour and the hood: library garments, hung where the c
     const D = oldDrape(k);
     const B0 = boxOf(D.pos);
     assert.equal(W.tris, D.idx.length / 3, `${k}: the drape's triangles`);
-    for (let s = 0; s < 2; s++) for (let a = 0; a < 3; a++) assert.ok(Math.abs(W.B[s][a] - B0[s][a]) < 0.025, `${k}: its bounds ${JSON.stringify(W.B)} against the code's ${JSON.stringify(B0)}`);
+    let dev = 0;
+    for (let s = 0; s < 2; s++) for (let a = 0; a < 3; a++) dev = Math.max(dev, Math.abs(W.B[s][a] - B0[s][a]));
+    if (process.env.WP_D_DEV) console.log(k, 'bounds off by', dev.toFixed(4), 'm');
+    for (let s = 0; s < 2; s++) for (let a = 0; a < 3; a++) assert.ok(Math.abs(W.B[s][a] - B0[s][a]) < 0.005, `${k}: its bounds ${JSON.stringify(W.B)} against the code's ${JSON.stringify(B0)}`);
     // (skinned to his bones, his cloth's attributes; one copy: the library's object)
     for (const m of W.meshes) assert.ok(m.isSkinnedMesh && m.skeleton === fig.skel && m.geometry.attributes.aCl && m.geometry.attributes.aSeam);
     assert.ok(fig.kitGear.objects.includes(id));
@@ -91,8 +94,7 @@ test('the kit\'s colour on its cloth; his armour under it pushes it out; its loo
   const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
   wearKitGear(fig, { gear: { over: 'cloak', overColour: '#204060' } });
   const W = worn(fig, KIT_GARMENTS.over.cloak);
-  const col = new THREE.Color('#204060');
-  assert.ok(W.g.mats.length && W.g.mats.every((m) => m.color.equals(col) || m.userData.cloth?.uCol?.value?.equals?.(col) || JSON.stringify(m.userData).includes('204060') || m.color.getHexString() === col.getHexString()), 'the kit\'s colour');
+  assert.ok(W.g.mats.length && W.g.mats.every((m) => m.color.getHexString() === '204060'), `the kit's colour: ${W.g.mats.map((m) => m.color.getHexString())}`);
   // (a cloak's hem loose: simulated at the close rung, operator/garmentWear.js stepGarments)
   assert.ok(W.g.live.length > 0, 'its loose cloth live');
   assert.ok(W.meshes.every((m) => m.userData.clothLike), 'cloth to kitCover');

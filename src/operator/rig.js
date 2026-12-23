@@ -83,6 +83,7 @@ import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { cachedParts, keepPart } from './sculptCache.js';
+import { loadWornGear } from './wornGear.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
@@ -4398,7 +4399,10 @@ export function placeZone(m, z) {
 }
 
 /* ================= assets: sculpt every part (in workers), skin, split ================= */
-const PARTS = ['person', 'carrier', 'legs', 'face', 'hands', 'pack', 'helmet', 'gun', 'mag'];
+// (his helmet and pack are 📦 library objects now, their files his sculpt's: operator/wornGear.js; sculpted only when
+// those files can't be read, WORN_SCULPT)
+const PARTS = ['person', 'carrier', 'legs', 'face', 'hands', 'gun', 'mag'];
+const WORN_SCULPT = ['pack', 'helmet'];
 export const LOD = {
   full: { person: 0.0045, carrier: 0.0045, legs: 0.005, face: 0.0021, hands: 0.0026, pack: 0.0045, helmet: 0.0021, gun: 0.0026, mag: 0.0022 },
   game: { person: 0.006, carrier: 0.006, legs: 0.0065, face: 0.003, hands: 0.0035, pack: 0.006, helmet: 0.003, gun: 0.0035, mag: 0.003 },
@@ -4430,8 +4434,16 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
       return A;
     }));
   }
-  cache[lod] = sculptParts(PARTS, LOD[lod], { onProgress, sync }).then((R) => Object.assign(assemble(R), { lod }));
+  cache[lod] = Promise.all([sculptParts(PARTS, LOD[lod], { onProgress, sync }), wornGearParts(lod, sync)]).then(([R, W]) => Object.assign(assemble({ ...R, ...W }), { lod }));
   return cache[lod];
+}
+/**
+ * His helmet and pack at a spacing: their 📦 library files' level (operator/wornGear.js: kit/headgear/military-helmet,
+ * kit/tools/backpack; WP-D), as the sculpt's part data; what hangs on the pack its file's too (packExtras). Files that
+ * can't be read: sculpted as before (WORN_SCULPT).
+ */
+function wornGearParts(lod, sync) {
+  return loadWornGear(lod, REST.chest.toArray()).then((G) => (G ? { helmet: G.helmet, pack: G.pack, packExtras: G.pack.extras, wornFrom: 'file' } : sculptParts(WORN_SCULPT, LOD[lod], { sync })));
 }
 
 /**
@@ -4813,12 +4825,29 @@ function assemble(R) {
   A.sling = slingGeometry();
   A.mic = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.128, -0.005, 0.03], [0.11, -0.035, 0.08], [0.07, -0.055, 0.108], [0.042, -0.058, 0.113]].map(V3)), 16, 0.0035, 6);
   A.foam = new THREE.SphereGeometry(0.013, 12, 8);
-  A.antenna = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.1, 1.46, -0.26], [-0.115, 1.7, -0.255], [-0.14, 1.95, -0.24], [-0.16, 2.05, -0.235]].map((a) => V3(a).sub(REST.chest))), 16, 0.0045, 6);
+  // what hangs on the pack (its 📦 file's pieces, chest-bone space: operator/wornGear.js; else made here as they were)
+  const X = R.packExtras ?? null;
+  const xg = (name) => {
+    const x = X?.[name];
+    if (!x?.idx?.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(x.pos, 3));
+    if (x.nrm) g.setAttribute('normal', new THREE.BufferAttribute(x.nrm, 3));
+    else g.computeVertexNormals();
+    g.setIndex(new THREE.BufferAttribute(x.idx, 1));
+    g.computeBoundingSphere();
+    return g;
+  };
+  A.wornFrom = R.wornFrom ?? 'sculpt';
+  A.antenna = xg('Antenna') ?? new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.1, 1.46, -0.26], [-0.115, 1.7, -0.255], [-0.14, 1.95, -0.24], [-0.16, 2.05, -0.235]].map((a) => V3(a).sub(REST.chest))), 16, 0.0045, 6);
+  A.bedroll = xg('Bedroll');
+  A.manpack = xg('Manpack radio');
+  A.whip = xg('Whip antenna');
   // a rope coil strapped on the back of the pack (ai/ropeTeam.js: a man who carries one, m.ropes),
   // in chest-bone space: a few loose wraps, flat against the pack, and the strap over them
-  A.coil = [0, 1, 2].map((i) => new THREE.TorusGeometry(0.135 + i * 0.012, 0.016, 6, 22).rotateZ(i * 0.5).translate(0.02 + i * 0.008, 1.2 - i * 0.01, -0.39 - i * 0.022).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z));
+  A.coil = xg('Rope coil') ? [xg('Rope coil')] : [0, 1, 2].map((i) => new THREE.TorusGeometry(0.135 + i * 0.012, 0.016, 6, 22).rotateZ(i * 0.5).translate(0.02 + i * 0.008, 1.2 - i * 0.01, -0.39 - i * 0.022).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z));
   A.coilMat = mat('rope', { color: '#4d5236' });
-  A.coilStrap = new THREE.BoxGeometry(0.045, 0.34, 0.012).translate(0.02, 1.2, -0.445).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z);
+  A.coilStrap = xg('Coil strap') ?? new THREE.BoxGeometry(0.045, 0.34, 0.012).translate(0.02, 1.2, -0.445).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z);
   // the helmet's shock cords, on the shell, in head-bone space
   const HF = SC.HF, C = V3(HF.C), F = P.H;
   const hp = (d, off) => {
@@ -8409,6 +8438,13 @@ export class OperatorFigure {
     pm.scale.set(...s);
     pm.position.set(c.x * (1 - s[0]), c.y * (1 - s[1]) + (big ? 0.03 : 0), c.z * (1 - s[2]) - (big ? 0.02 : 0));
     flags.rucksack = show('bedroll', big, () => {
+      // (the pack's 📦 file's Bedroll, in place; else made here)
+      if (this.A.bedroll) {
+        const m = new THREE.Mesh(this.A.bedroll, kitMat('#4f5a3c'));
+        m.castShadow = true;
+        pack.add(m);
+        return m;
+      }
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), kitMat('#4f5a3c'));
       m.rotation.z = Math.PI / 2;
       m.position.copy(T([0, 1.6, -0.31], 'chest'));
@@ -8428,6 +8464,14 @@ export class OperatorFigure {
     flags.antenna = k.radio !== 'none' && flags.pack;
     flags.manpack = show('manpack', k.radio === 'manpack', () => {
       const g = new THREE.Group();
+      // (the pack's 📦 file's Manpack radio and Whip antenna, in place; else made here)
+      if (this.A.manpack && this.A.whip) {
+        const set = new THREE.Mesh(this.A.manpack, kitMat('#3a4030'));
+        set.castShadow = true;
+        g.add(set, new THREE.Mesh(this.A.whip, this.A.black));
+        pack.add(g);
+        return g;
+      }
       box(0.24, 0.28, 0.09, '#3a4030', [0.0, 1.3, -0.4], 'chest', g);
       const whip = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 1.0, 6), this.A.black);
       whip.position.copy(T([0.11, 1.92, -0.4], 'chest'));
