@@ -120,6 +120,8 @@ const ARM_REACH = (() => {
  * (where his hands reach out to), unless the garment says it.
  */
 export function sourceFrame(garment) {
+  // (made on the bind pose itself, his arms bent as they are: a kit cloak draped on him, WP-D; nothing to move)
+  if (garment?.source?.pose === 'bind') return { base: [0, 0, 0], s: 1, turn: 0, angle: null, J: BIND };
   const B = garment?.source?.box ?? garment?.box;
   if (!B) return { base: [0, 0, 0], s: 1, turn: 0, angle: 15, J: sourceJoints(15) };
   const H = B[1][1] - B[0][1];
@@ -368,7 +370,7 @@ export function fitGarment(mesh, garment, opts = {}) {
   }
   // 3: its offset over his skin: pushed out to its stand-off, drawn in to its ease; a loose hem left to hang
   const off = (garment?.off ?? K.off ?? 0.01) + (opts.extraOff ?? 0);
-  const ease = K.ease ?? 0.03;
+  const ease = garment?.ease ?? K.ease ?? 0.03;
   const under = opts.under ?? null;
   const out = [0, 0, 0];
   const disp = new Float64Array(n * 3);
@@ -492,7 +494,7 @@ export function fitGarment(mesh, garment, opts = {}) {
   return {
     n, pos, nrm, idx: Uint32Array.from(idx), uv, depth, live, si, sw, edges, rest, bends, bendRest, off, pin: null, panel: null,
     kind: garment?.kind ?? 'top',
-    stats: { verts: n, pushed, inside, scale: +F.s.toFixed(3), armAngle: +F.angle.toFixed(1), ms: +ms.toFixed(1) },
+    stats: { verts: n, pushed, inside, scale: +F.s.toFixed(3), armAngle: F.angle == null ? null : +F.angle.toFixed(1), ms: +ms.toFixed(1) },
   };
 }
 

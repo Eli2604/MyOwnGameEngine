@@ -5,7 +5,7 @@ import { traceGlass } from './traceFig.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST } from './rig.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, ARMOUR_ORDER, TOOLS, HEADGEAR, FACEGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects, kitObject, DEFAULT_FACE, KIT_GARMENTS,
 } from '../ai/agentKit.js';
 import { attachPoints } from '../rig/attachPoints.js';
 import { wornParts, wornFarLevel, onWornReady } from './wornObjects.js';
@@ -1115,28 +1115,10 @@ export function wearKitGear(fig, kit) {
     if (layer === 'breastplate') K.coverChest = true;
   }
 
-  /* --- over the armour: cloth by a pattern, draped (operator/clothFigure.js) --- */
-  if (G.over) {
-    const col = G.overColour ?? '#5a3a24';
-    let gm = null;
-    if (G.over === 'cloak' || G.over === 'mantle') {
-      gm = templateGarment('cloak', { col, mat: 'wool' });
-      if (G.over === 'mantle') for (const p of gm.panels) p.pts = p.pts.map(([u, v, b]) => [u * 0.85, v * 0.42, b]);
-    } else {
-      gm = templateGarment('tabard', { col, mat: 'wool', ...(G.over === 'surcoat' ? { thick: 1.4 } : {}) });
-      if (G.over === 'surcoat') for (const p of gm.panels) p.pts = p.pts.map(([u, v, b]) => [u * (v > 0.3 ? 1.12 : 1), v * 1.08, b]);
-    }
-    try {
-      const piece = fig.clothPiece?.(gm, { off: 0.016 + thick, tag: `kit:${G.over}:${thick}`, extra: K.coverChest ? BREAST_SDF : undefined });
-      if (piece) {
-        piece.userData.clothLike = true;
-        piece.userData.loose = G.over === 'cloak' || G.over === 'mantle';
-        K.cloth.push(piece);
-        K.silhouette.push(piece);
-      }
-    } catch {
-      /* (no anatomy loaded: the cloth comes when it is) */
-    }
+  /* --- over the armour: a 📦 library garment (its pattern's drape, baked: kit/garments/*), fitted over what he wears (WP-D) --- */
+  if (G.over && KIT_GARMENTS.over[G.over]) {
+    // (stood off his armour: its layers' thickness, the breastplate's the most; his kit's colour on its cloth)
+    wearGarment(fig, K, put, { object: KIT_GARMENTS.over[G.over], under: thick, look: kitClothPattern(G.over, G.overColour), clothLike: true, noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
   }
 
   /* --- the head and the face --- */
@@ -1155,13 +1137,9 @@ export function wearKitGear(fig, kit) {
         fig.parts.helmet.visible = true;
         K.coverHead = false;
       }
-    } else if (G.head === 'hood') {
-      try {
-        const piece = fig.clothPiece?.(templateGarment('hood', { col: G.overColour ?? '#3a2e4a' }), { off: 0.012, tag: 'kit:hood' });
-        if (piece) (K.cloth.push(piece), K.silhouette.push(piece));
-      } catch {
-        /* (no anatomy) */
-      }
+    } else if (KIT_GARMENTS.head[G.head]) {
+      // (the hood: a 📦 library garment, its pattern's drape on his head, fitted as cloth: WP-D)
+      wearGarment(fig, K, put, { object: KIT_GARMENTS.head[G.head], under: 0, look: kitClothPattern(G.head, G.overColour), noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
     }
   }
   if (G.face === 'gasMask') {
@@ -1477,11 +1455,25 @@ function skinMerge(fig, K, holders, shareKey = null) {
   K.silhouette = K.silhouette.filter((p) => !hs.has(p)).concat(made.filter((m) => !K.small.includes(m)));
   K.skinned = made.length;
 }
-/** (a knight's breastplate as a distance, for the surcoat to drape over: operator/rig.js's BREASTPLATE) */
-const BREAST_SDF = (p) => {
-  const qx = Math.abs(p[0]) - 0.2 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.2 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.16 + 0.03;
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
-};
+/**
+ * The pattern a kit cloth over his armour is cut by (sim/clothPattern.js): a cloak (its mantle a short one, cut at
+ * 0.85 × 0.42), a tabard (its surcoat wider below the chest, longer, thicker), the hood; col: the kit's colour (else
+ * its own). What its 📦 library garment was draped from (scripts/bakeWornGear.mjs, WP-D) and its cloth's look when he
+ * wears it (operator/garmentWear.js: item.look).
+ */
+export function kitClothPattern(kind, col = null) {
+  if (kind === 'hood') return templateGarment('hood', { col: col ?? '#3a2e4a' });
+  col ??= '#5a3a24';
+  let gm;
+  if (kind === 'cloak' || kind === 'mantle') {
+    gm = templateGarment('cloak', { col, mat: 'wool' });
+    if (kind === 'mantle') for (const p of gm.panels) p.pts = p.pts.map(([u, v, b]) => [u * 0.85, v * 0.42, b]);
+  } else {
+    gm = templateGarment('tabard', { col, mat: 'wool', ...(kind === 'surcoat' ? { thick: 1.4 } : {}) });
+    if (kind === 'surcoat') for (const p of gm.panels) p.pts = p.pts.map(([u, v, b]) => [u * (v > 0.3 ? 1.12 : 1), v * 1.08, b]);
+  }
+  return gm;
+}
 
 /** The grip's frame in a hand (the knife's, operator/rig.js knifeHand; the left hand's its mirror: the bow's way). */
 export function gripFrame(fig, side = 'R') {

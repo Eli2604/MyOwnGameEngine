@@ -244,6 +244,17 @@ export const KIT_OBJECTS = {
     necklace: { object: 'kit/jewellery/necklace', at: 'neck', small: true }, earrings: { object: 'kit/jewellery/earrings', at: 'ears', small: true },
   },
 };
+/**
+ * The kit's cloth and helmet as 📦 library garments (WP-D: once pattern cloth draped in code and his sculpt), worn through
+ * the garment fit (operator/garmentWear.js wearGarment): the cloth over his armour (OVER), the hood; the military helmet
+ * (his own, operator/rig.js: its file's levels are his helmet's sculpt).
+ */
+export const KIT_GARMENTS = {
+  over: { cloak: 'kit/garments/cloak', mantle: 'kit/garments/mantle', surcoat: 'kit/garments/surcoat', tabard: 'kit/garments/tabard' },
+  head: { hood: 'kit/headgear/hood' },
+  helmet: 'kit/headgear/military-helmet',
+  pack: 'kit/tools/backpack',
+};
 /** The face a figure deployed as a soldier wears when none is chosen (his sculpted head's were these). */
 export const DEFAULT_FACE = 'sunglasses';
 /** How many library objects he may wear besides the kit's (gear.worn). */

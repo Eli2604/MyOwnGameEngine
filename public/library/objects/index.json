@@ -4223,12 +4223,10 @@
   {
    "id": "kit/garments/cloak",
    "name": "Cloak",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.103Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:34:17.388Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -5214,12 +5212,10 @@
   {
    "id": "kit/headgear/hood",
    "name": "Hood",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.076Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:34:29.396Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -5579,12 +5575,10 @@
   {
    "id": "kit/garments/mantle",
    "name": "Mantle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.105Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:34:27.449Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -6988,12 +6982,10 @@
   {
    "id": "kit/garments/surcoat",
    "name": "Surcoat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.108Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:34:28.588Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -7044,12 +7036,10 @@
   {
    "id": "kit/garments/tabard",
    "name": "Tabard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.110Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:34:29.198Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {

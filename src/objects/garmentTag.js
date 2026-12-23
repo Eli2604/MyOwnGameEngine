@@ -6,7 +6,7 @@
  * (models/modelLibrary.js normalizeEntry); proposed when a piece is saved as an object (objects/library.js
  * promotePiece { garment }), the user's to change in Objects. Pure data: no three.js.
  *
- *   entry.garment = { kind, covers: [regions], fit: 'rigid' | 'cloth', layer, cloth, source: { box, from, piece },
+ *   entry.garment = { kind, covers: [regions], fit: 'rigid' | 'cloth', layer, cloth, source: { box, from, piece, pose },
  *                     box (its own mesh's box, in the source's frame), turn (°: the source's facing, 0 = +z) }
  *
  *   garmentTagFor(name, box, figBox, { material })  the proposal for a piece (by its name, else where it is on him)
@@ -131,6 +131,12 @@ export function normalizeGarment(g) {
     const aa = num(g.source.armAngle, null);
     if (aa !== null) o.source.armAngle = Math.max(0, Math.min(95, aa));
   }
+  // (made on the operator's own bind pose (WP-D: a kit cloak draped on him, his helmet): fitted from that pose)
+  if (g.source?.pose === 'bind') (o.source ??= {}).pose = 'bind';
+  // (its own stand-off from his skin and ease (m), over its kind's: a drape that hangs as it was made)
+  const off = num(g.off, null), ease = num(g.ease, null);
+  if (off !== null) o.off = Math.max(0, Math.min(0.2, off));
+  if (ease !== null) o.ease = Math.max(0, Math.min(1, ease));
   const turn = num(g.turn, 0);
   if (turn) o.turn = Math.max(-180, Math.min(180, turn));
   return o;
