@@ -136,7 +136,7 @@ The **New path** fields:
 | Its own water level, Level at the start | Off: the water stands at the layer's painted water level, as before W1. On: the level (m over the terrain's base) at the first waypoint. |
 | Fall to the end | How far the level falls (m) from the first waypoint to the last. Between them it falls by the distance along the path. A drop of more than 0.25 m between two stations is a sill the water pours over. |
 | Flow | The discharge in m³/s. The panel shows it in l/s too. **0**: set by the fall (Manning's v = R^⅔·√S / n at the first waypoint, times its cross-section). |
-| Source, Fed from | spring, sea, lake, pump or none. With **none** the water is still. Fed from names a terrain area with water (a pond, a reservoir), kept for W3. |
+| Source, Fed from | spring, sea, lake, pump or none. With **none** the water is still. Fed from names a terrain area with water (a pond, a reservoir), recorded only. |
 | Runs out into, Its mouth | none, sea or lake (and which area). A path into the sea runs on a few metres into it. |
 
 **A kept path** (the *Water paths in this terrain* folder) has the same fields. A change to its shape (kind,
@@ -183,6 +183,15 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   (models/voxelizer.js `buildScene` → `followPaths`) the structure is placed and fitted again from the path as it
   is now: drag a waypoint, narrow the path, and what is on it moves and fits with it. A path change on a taken-over
   ground rebuilds the scene when anything stands on a path. Undo and redo restore the link with the scene.
+- **The water goes through them** (FEAT-235 W3, `sim/pathReaches.js`): the structures cut the path into reaches, each
+  with its own level. A shut gate holds the path's water back: behind it the level rises to the banks (what comes
+  over them runs off on the ground), below it the path runs down, and there is no current through it. Let go, it is
+  drawn up and the water goes through as a jet by the head across it, until the levels even out. A weir holds the
+  water behind it at its crest and spills over it. A lock's walls and gates are as high as the upper reach's banks;
+  with **Its keeper works it** (`cycle` s) it empties its chamber to the lower level, opens its lower gate, shuts it,
+  fills by its upper paddles to the upper level, opens its upper gate, and so on. An undershot wheel is turned by
+  the path's flow at its axle; an overshot one by its flume, its tail water the path. Details:
+  [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 - The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
   its structures where they stood, their link kept (it holds again if a path of that id comes back).
 
@@ -340,15 +349,14 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 - The number keys reach only the first ten tools.
 - The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
   group (2026-12-23, WP-M).
-- **Structures on a path are placed and sized, not yet fed by it** (W2, above). A gate on a path holds back the
-  water-force sheet's water (sim/waterForce.js), not the path's current; an undershot wheel on a path has no race of
-  its own and is not yet turned by the path's flow; a weir and a lock do not set the path's level. The simulation fed
-  by the path, the waterWorks scene rebuilt from paths, and the assistant's tool are W3 and W4
-  ([FEAT-235](../../plans/PLAN.md#feat-235)).
+- **Structures on a path** (W2, W3, above): a reach has one level (no slope along it while it is held, no wave
+  down the path when a gate opens); the levels show a voxel layer at a time. A pond as a path's reach does not pour
+  into a yard (the waterWorks scene's pond and flushing gate stay the sheet's, props/water/reservoir). The
+  assistant's tool is W4 ([FEAT-235](../../plans/PLAN.md#feat-235)).
 - **Water paths:** a waypoint moved or a path narrowed leaves its old channel dug and painted with water. Smooth or
   fill it with the brushes. The current has no lateral detail at the surface: the foam streaks run across the
   whole width, and the white water at a rock covers that whole stretch, not just the rock.
-  The source's pond, lake or pump, and the mouth's area, are only recorded (W3 feeds the sim from them).
+  The source's pond, lake or pump, and the mouth's area, are only recorded (the path's flow is its own `flow`).
   A pump draws no power yet.
 
 ## History

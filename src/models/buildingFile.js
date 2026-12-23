@@ -79,7 +79,7 @@ export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile
 /** The drone camp's bastion and tents (models/droneCamp.js lays them; scripts/makeCampFiles.mjs made them: WP-E). */
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
 /** The water works' structures, library objects with parameters (models/waterWorks.js; FEAT-235 W2). */
-export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'mill-race', 'tipping-trough', 'weir', 'lock', 'culvert'].map((k) => `props/water/${k}`);
+export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert'].map((k) => `props/water/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
 export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 

@@ -4,11 +4,11 @@
  * layoutShapes) are sized and placed by its parameters ("=…" of them: layoutExpr), laid for any value at placement
  * (models/buildingFile.js buildingPrims; models/layoutModel.js). They replace the per-size files the old builders made
  * (scripts/makeWaterWorksFiles.mjs, generated/<model>/<hash>-h<cm>, retired): the shapes are the old builders' (git
- * 3b48ab19 src/models/waterWorks.js), the reservoir and the mill race now objects of their own (a scene's pond; on a
- * water path the path's banks are the race), and new: a weir, a lock with two gates, a culvert.
+ * 3b48ab19 src/models/waterWorks.js), the reservoir an object of its own (a scene's pond; the mill race
+ * retired in FEAT-235 W3: on a water path the path's banks are the race), and new: a weir, a lock with two gates, a culvert.
  *
  * Local frames as the old builders': x the way the water goes, y up, origin on the bed (or the ground), z across.
- * "$h" is the world's voxel size, "$axle", "$b", "$T", "$x0", "$x1", "$wallTop", "$top" a water wheel's (models/waterWorks.js
+ * "$h" is the world's voxel size, "$axle", "$b", "$T", "$wallTop" a water wheel's (models/waterWorks.js
  * derive: what its kind decides).
  *
  *   node scripts/makeWaterStructures.mjs           write them (and add them to the library's index)
@@ -121,7 +121,7 @@ export const STRUCTURES = {
   'water-wheel': {
     name: 'Water wheel (undershot or overshot; its piers, axle and flume)',
     tags: ['water', 'wheel', 'mill', 'path structure'],
-    notes: 'The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. Its race of its own (a scene without a path): props/water/mill-race.',
+    notes: 'The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).',
     params: {
       kind: { value: 'undershot', options: ['undershot', 'overshot'], label: 'Kind' },
       radius: P(1.2, 0.5, 3, 0.05, 'Wheel radius (m)'),
@@ -137,26 +137,6 @@ export const STRUCTURES = {
       box('trestle', [-0.08, 0, -0.08], [0.08, '=$axle+$radius+0.17', 0.08], TIMBER, { when: is('kind', 'overshot'), repeat: { axis: 'x', at: [-5.5, -3.5, -1.6] } }),
     ],
     points: { axle: { type: 'axle', at: [0, '$axle', 0], radius: '$radius', note: 'the wheel’s axle (sim/river.js mills)' } },
-  },
-  'mill-race': {
-    name: 'Mill race (stone walls and bed, a head race and its culvert)',
-    tags: ['water', 'race', 'mill'],
-    notes: 'A water wheel’s race of its own, for a scene without a water path (the waterWorks scene’s): on a path its banks and lining are the race.',
-    params: {
-      kind: { value: 'undershot', options: ['undershot', 'overshot'], label: 'Kind' },
-      raceLength: P(9, 3, 40, 0.5, 'Race length (m)'),
-      fall: P(0.5, 0, 2, 0.05, 'Head race fall to the wheel (m; undershot)'),
-      width: P(0.8, 0.3, 2, 0.05, 'Wheel width (m)'),
-      radius: P(1.2, 0.5, 3, 0.05, 'Wheel radius (m)'),
-    },
-    parts: [
-      box('wall', ['$x0', 0, '=-$b-$T'], ['$x1', '$wallTop', '=-$b'], STONE, { mirror: ['z'] }),
-      box('bed', ['$x0', '=-$h', '=-$b'], ['$x1', 0, '$b'], FLAGS),
-      // the head race: its bed raised to the culvert's mouth (the old builder's steps, laid as one), its walls and head wall
-      box('head bed', ['$x0', 0, '=-$b'], [-0.7, '$top', '$b'], FLAGS, { when: is('kind', 'undershot') }),
-      box('head wall', ['$x0', 0, '=-$b-$T'], [-0.3, '=$top+$wallTop', '=-$b'], STONE, { mirror: ['z'], when: is('kind', 'undershot') }),
-      box('culvert wall', ['=$x0-0.5', 0, '=-$b-$T'], ['$x0', '=$top+$wallTop+0.4', '=$b+$T'], STONE, { when: is('kind', 'undershot') }),
-    ],
   },
   'tipping-trough': {
     name: 'Tipping trough’s frame (under a spout)',

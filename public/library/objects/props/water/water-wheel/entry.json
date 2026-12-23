@@ -36,7 +36,7 @@
   "from": "layout with parameters"
  },
  "rev": 1,
- "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. Its race of its own (a scene without a path): props/water/mill-race.",
+ "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).",
  "params": {
   "kind": {
    "value": "undershot",

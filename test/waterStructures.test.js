@@ -94,8 +94,9 @@ test('each structure lays voxels at two sizes with no file made for either; the 
   assert.equal(voxels('hoseJet', {}).n, 24);
   const pond = voxels('sluice', { length: 12, width: 9, depth: 1.4, wallHeight: 2, gateWidth: 2.4, openAt: 0, latch: 25, apron: 24, apronWalls: 0.9, refill: 1600, reclose: true }, [48, 12, 44]);
   assert.equal(pond.n, 5690, 'the waterWorks scene\'s pond, its yard, its flume: as its file');
-  assert.equal(voxels('waterWheel', { kind: 'undershot', flow: 260, raceLength: 18, fall: 0.5 }, [48, 12, 20]).n, 956);
-  assert.equal(voxels('waterWheel', { kind: 'overshot', radius: 1.3, width: 0.7, flow: 35, raceLength: 8.5, load: 650 }, [48, 12, 20]).n, 687);
+  // (the scene's wheels on its paths, FEAT-235 W3: their piers and axle, the overshot one's flume; their races are the paths)
+  assert.equal(voxels('waterWheel', { kind: 'undershot', radius: 1.2, width: 0.8, axleHeight: 0.25 }, [48, 12, 20]).n, 34);
+  assert.equal(voxels('waterWheel', { kind: 'overshot', radius: 1.3, width: 0.7, flow: 35, load: 650 }, [48, 12, 20]).n, 243);
 });
 
 test('their water: the sluice\'s leaf, the wheel\'s axle, the lock\'s two gates, the spout and the jet as before', () => {
@@ -115,8 +116,6 @@ test('their water: the sluice\'s leaf, the wheel\'s axle, the lock\'s two gates,
   const o = MODELS.waterWheel.build(P('waterWheel', { kind: 'overshot', flow: 30 }), { h: 0.25 });
   assert.ok(Math.abs(o.mills[0].p[1] - 1.55) < 1e-9);
   assert.deepEqual([o.spouts[0].kind, o.spouts[0].Q], ['flume', 0.03]);
-  const race = MODELS.waterWheel.build(P('waterWheel', { kind: 'undershot', flow: 120, raceLength: 14 }), { h: 0.25 });
-  assert.equal(race.spouts[0].kind, 'culvert');
   const L = MODELS.canalLock.build(P('canalLock', { width: 4, length: 12, upperOpenAt: 30 }), { h: 0.25 });
   assert.deepEqual(L.sluices.map((q) => [q.label, q.leaf.min[0], q.openAt]), [['upper lock gate', -6, 30], ['lower lock gate', 5.75, null]]);
   const sp = MODELS.spout.build(P('spout', { speed: 2.5, from: 7 }), { h: 0.25 });
@@ -153,7 +152,7 @@ test('a structure dropped near a path snaps to it, faces across the flow, takes 
   const wheel = { type: 'waterWheel', params: { width: 9, radius: 0.6 }, x: 12, z: 8 };
   S.objects.push(wheel);
   linkToPath(S.objects, wheel, S.H);
-  assert.deepEqual([wheel.params.width, wheel.params.axleHeight, wheel.params.raceLength], [3.7, 0.9, 0]);
+  assert.deepEqual([wheel.params.width, wheel.params.axleHeight], [3.7, 0.9]);
   // far from any path: no link
   const far = { type: 'weir', params: {}, x: 20, z: 15.5, onPath: { path: 'gone', s: 1 } };
   assert.equal(linkToPath(S.objects, far, S.H), null);

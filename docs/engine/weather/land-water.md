@@ -53,12 +53,26 @@ FEAT-235 W1: models/waterPaths.js, sim/river.js, sim/stirrers.js. The Terrain ed
 terrain builds. They work like the island's river: v = Q / A through each cross-section, the source filling
 it again, dammed or frozen shut.
 
+### Held by its structures: reaches
+
+FEAT-235 W3, sim/pathReaches.js. A gate, a weir or a lock put on a path cuts it into reaches, each with one level,
+set every river tick (0.25 s) by what comes in over or through its upstream structure and goes out through its
+downstream one: a shut gate raises the reach behind it to its banks and lets the one below run down, with still
+water at its face; let go, a jet by the head across it until the levels even out; a weir holds its reach at its
+crest and spills over it; a lock's keeper fills and empties its chamber between the reaches either side. The
+current along a reach is the flow through it, so v = Q / A and `flowAt` carry it. The stations' levels and the
+water voxels follow a layer at a time. A river's columns are marked (`w.riverCols`): the run-off's stranded-water
+pass (sim/openWater.js) leaves a shallow race's water alone, and the air's view of voxels sliding down a race is
+brought up to date with the air (5 times a second), not every step. Details and formulas:
+[a path's reaches](water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
+
 ### One current for everything
 
 `flowAt(world, x, z)` (sim/stirrers.js) returns `{ v: [vx, vz], surface, depth }`. The current is
 `waterStirAt` (the rivers', the whirlpools' and the run-off sheet's), with the water's surface and its depth to
 the bed there. Boats drifting (sim/boats.js), swimmers and bodies (sim/waterBody.js), waders (sim/wading.js),
-blood in the water and things afloat all read the same current, and the water works on a path (W3) will too.
+blood in the water and things afloat all read the same current, and so do the water works on a path (W3): an
+undershot wheel on a path is turned by the current at its axle.
 `riverCurrent` finds its station through a 6 m grid of the river's stations: a query costs ~0.5 µs.
 
 ### What stands in the stream

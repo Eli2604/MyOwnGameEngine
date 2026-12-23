@@ -162,9 +162,9 @@ export function strandedToSheet(w, P, voxelMass = 1000 * w.h ** 3) {
         runoff[c] = 0;
       }
     }
-    // a voxel of water lying on the land (nothing over it, ground under it)
+    // a voxel of water lying on the land (nothing over it, ground under it; not a river's: sim/river.js riverCols)
     const y = colTop?.[c] ?? -1;
-    if (y < 1) continue;
+    if (y < 1 || w.riverCols?.[c]) continue;
     const cx = c % nx, cz = (c - cx) / nx;
     const i = cx + nx * (y + ny * cz);
     if (mat[i] !== MAT.water || !mat[i - nx] || mat[i - nx] === MAT.water) continue;

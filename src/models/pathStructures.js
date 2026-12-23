@@ -7,7 +7,8 @@
  * channel's, a wheel no wider than it and, undershot, its axle at the water level). A path edited (a waypoint dragged,
  * its width changed) moves and fits what is on it; a structure dragged near a path in Edit world snaps to it.
  *
- *   PATH_STRUCTURES                     the kinds that go on a path: { type: { label, fit(q, params) → params } }
+ *   PATH_STRUCTURES                     the kinds that go on a path: { type: { label, fit(q, params, near) → params } }
+ *                                       (near(ds): the path ds m on from it)
  *   followPaths(objects, h)             every linked structure placed by its path (→ how many); in place
  *   linkToPath(objects, o, h, reach)    o linked to the nearest path within reach of it (its link, or null: unlinked)
  *   pathPlace(T, link, h)               where a link puts a structure: { x, y, z, rotation, q (the path there) } | null
@@ -25,8 +26,9 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 export const PATH_STRUCTURES = {
   sluice: { label: 'Sluice gate', fit: (q) => ({ gateWidth: r3(q.width), wallHeight: r3(q.depth + Math.max(0.2, q.bankHeight)), length: 0 }) },
   weir: { label: 'Weir', fit: (q, p) => ({ width: r3(q.width), height: r3(Math.min(p.height ?? 0.6, q.depth + q.bankHeight)) }) },
-  waterWheel: { label: 'Water wheel', fit: (q, p) => ({ width: r3(Math.max(0.3, Math.min(p.width ?? 0.8, q.width - 0.3))), axleHeight: p.kind === 'overshot' ? 0 : r3(q.depth), raceLength: 0 }) },
-  canalLock: { label: 'Lock (two gates)', fit: (q) => ({ width: r3(q.width), wallHeight: r3(q.depth + Math.max(0.3, q.bankHeight)) }) },
+  waterWheel: { label: 'Water wheel', fit: (q, p) => ({ width: r3(Math.max(0.3, Math.min(p.width ?? 0.8, q.width - 0.3))), axleHeight: p.kind === 'overshot' ? 0 : r3(q.depth) }) },
+  // (its walls and gates as high as the upper reach's banks: the path may step down within its chamber)
+  canalLock: { label: 'Lock (two gates)', fit: (q, p, near) => { const up = near?.(-(p.length ?? 12) / 2) ?? q; return { width: r3(q.width), wallHeight: r3(Math.max(q.depth + Math.max(0.3, q.bankHeight), up.level - q.bed + Math.max(0.3, up.bankHeight))) }; } },
   culvert: { label: 'Culvert', fit: (q, p) => ({ width: r3(q.width), height: r3(Math.max(p.height ?? 1, q.depth + 0.3)) }) },
 };
 
@@ -76,7 +78,9 @@ export function pathPlace(T, link, h) {
   // (on its bed: the terrain's base ground plus the bed's height, on a voxel's top)
   const base = T.params?.base ?? 1;
   const y = r3(F.oy + Math.round((base + q.bed) / h) * h);
-  return { x: r3(x), y, z: r3(z), rotation, q };
+  // (the path near it, ds m on from it: a lock's fit reads its upper end)
+  const near = (ds) => profileAtS(prof, (+link.s || 0) + ds);
+  return { x: r3(x), y, z: r3(z), rotation, q, near };
 }
 
 /** The terrain a link is on (its index, else the first whose paths have its path), or null. */
@@ -91,7 +95,7 @@ function placeOn(o, T, h) {
   const at = T && pathPlace(T, o.onPath, h);
   if (!at) return false;
   Object.assign(o, { x: at.x, y: at.y, z: at.z, rotation: at.rotation });
-  o.params = { ...(o.params ?? {}), ...PATH_STRUCTURES[o.type].fit(at.q, o.params ?? {}) };
+  o.params = { ...(o.params ?? {}), ...PATH_STRUCTURES[o.type].fit(at.q, o.params ?? {}, at.near) };
   return true;
 }
 

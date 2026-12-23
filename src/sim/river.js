@@ -1,5 +1,6 @@
 import { MAT } from './materials.js';
 import { waterStirAt } from './stirrers.js';
+import { stepReaches } from './pathReaches.js';
 
 /**
  * Running water: a stream, a waterfall, a river down to the sea (world.rivers, from the island's
@@ -67,6 +68,10 @@ function sections(w, r) {
   });
   r._secH = h;
   r._secN = nx;
+  // (the columns a river runs in: its shallow water there is the river's, not water stranded on the land for the
+  // sheet, sim/openWater.js strandedToSheet: else a one-layer race is taken and refilled every tick)
+  if (!w.riverCols || w.riverCols.length !== nx * nz) w.riverCols = new Uint8Array(nx * nz);
+  for (const c of r._sec) for (const col of c.cols) w.riverCols[col] = 1;
   return r._sec;
 }
 
@@ -85,6 +90,9 @@ export function stepRivers(sim, dt) {
 
 function updateRiver(sim, r, T) {
   const w = sim.world;
+  // (a path's reaches between its gates, weirs and locks: their levels, the flow through each: sim/pathReaches.js)
+  stepReaches(sim, r, T);
+  const RQ = r.reach?.list.length ? r.reachQ : null;
   const { nx, ny, h, mat } = w;
   const sec = sections(w, r);
   const N = r.stations.length;
@@ -105,6 +113,13 @@ function updateRiver(sim, r, T) {
   for (let k = 0; k < N; k++) {
     const s = r.stations[k];
     const c = sec[k];
+    // (on a path cut by its structures: the flow through this reach here, the jet through a structure)
+    if (RQ) Q = RQ[k];
+    if (RQ && !Number.isNaN(r.jetV[k])) {
+      r.v[k] = r.jetV[k];
+      r.area[k] = r.v[k] > 0 ? Q / r.v[k] : 0;
+      continue;
+    }
     if (Q <= 0) {
       r.v[k] = 0;
       r.area[k] = 0;

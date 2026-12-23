@@ -6136,13 +6136,6 @@
    ]
   },
   {
-   "id": "props/water/mill-race",
-   "name": "Mill race (stone walls and bed, a head race and its culvert)",
-   "rev": 1,
-   "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
-  },
-  {
    "id": "buildings/parts/glass-door",
    "name": "Modern glass door",
    "rev": 4,
