@@ -202,7 +202,6 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | filmKinds.js | E | stays: which scenes play a film, the one check (sceneFile.js, assistantScripts.js, films.js; FEAT-205) |
 | filmStyles.js | M | style presets → rules/filmStyles.json |
 | routeFilm.js | E | stays |
-| spellFilm, spellRules, spellActions | C | the spell hall's film → its scene file's film (beats per spell); generic `spell` film action stays |
 | hallReset.js | D | snapshot/restore of a place → sim/snapshot.js (a partial snapshot) |
 
 ### story/ (10)
@@ -263,7 +262,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 | rig `orders` / `machine` (new sections) | CREW_ORDERS + the order panel's keys; control bindings | ship/crew, ui/frigateOrders, ship/shipMachine |
 | rig `munitions` | the cannon's ball, the jet's rockets | ship/guns, walk/flight |
 | scene `services` (new section) | voyages, stops, LANDS; rail ROUTES, DAY_DEPS, SETS, PLATFORM, train numbers, LINE_PLACES, STATIONS; bus lines | voyage/voyages, rail/*, city/traffic |
-| scene film | spell hall beats/rules; film kind; intro/office sound | cinema/spellFilm, spellRules, films, audio/introSound |
+| scene film | ~~spell hall beats/rules~~ (done, FEAT-244); film kind; intro/office sound | films, audio/introSound |
 | scene (whole) | the Military camp page | camp/stage |
 | agent / group files | SHIP_AGENTS, SHIP_CREW_GROUPS, pirateLook, seamanOutfit, OUTFITS, CIVIL_KIT, CREW_KIT, PERIOD/ASHORE crew behaviour, police/riot roles (POLICE, RIOT), resident roles & day plans (LIFE, BUS.like) | ship/crewGroups, crew; voyage/dress, ashore; city/crowd, life, police, riot |
 | story files (conversation templates) | crew talk, yard talk, captain↔shipwright lines, ashore chat, CRIME_WORDS, the gate story | voyage/crewTalk, ashore; ship/yardTalk, shipyard; city/police; story/examples |

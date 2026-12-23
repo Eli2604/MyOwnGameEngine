@@ -14,7 +14,6 @@ import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.j
 import { makeFilmStage, runFilm } from './filmStage.js';
 import { FilmDirector } from './filmDirector.js';
 import { filmOf } from './films.js';
-import { spellScript } from './spellFilm.js';
 
 /** A film played headless on a stage: its scene's own film (cinema/films.js filmOf) unless a script is given. */
 export function playFilm({ stage, script = filmOf(stage.scene)?.script, ...o }) {
@@ -30,9 +29,9 @@ export const runIntro = ({ stage = makeIntroStage(), maxT = 1200, ...o } = {}) =
 export const makeOfficeStage = (scene = cloneScene(OFFICE_FILE.scene)) => makeFilmStage(scene, { place: OFFICE_FILE.scene.officeMovie.places.motorway });
 export const runOffice = ({ stage = makeOfficeStage(), maxT = 900, ...o } = {}) => playFilm({ stage, maxT, ...o });
 
-/** The spell hall's stage (a scene of one place); its film made from the skill tree over the scene's. */
+/** The spell hall's stage (a scene of one place); its film its scene file's. */
 export const makeSpellStage = (scene = cloneScene(SPELL_FILE.scene)) => makeFilmStage(scene);
-export function runSpellHall({ stage = makeSpellStage(), script = spellScript(stage.scene.film ?? null), maxT = 1200, ...o } = {}) {
-  const R = playFilm({ stage, script, maxT, ...o });
+export function runSpellHall({ stage = makeSpellStage(), maxT = 1200, ...o } = {}) {
+  const R = playFilm({ stage, maxT, ...o });
   return { ...R, sim: stage.sim(stage.current()) };
 }

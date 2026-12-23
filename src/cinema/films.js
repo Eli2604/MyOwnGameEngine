@@ -1,7 +1,7 @@
 /**
  * The films of places by kind (PLAN3 HE, FEAT-205): one path for main.js instead of a flag per film. Which kind a
- * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office'; or the
- * scene has the kind's own data: the spell hall's, whose file has no film). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
+ * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office', 'spellHall';
+ * or the scene has the kind's own data). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
  * script is made from the scene's film (cinema/filmScript.js hydrateFilm through the kind's hooks), and
  * the place you walk from at its end. The director is the one for all (cinema/filmDirector.js), set by
  * the film's data (film.director).
@@ -16,11 +16,11 @@ import { FILM_FLAGS, filmKindOf } from './filmKinds.js';
 import { hydrateFilm } from './filmScript.js';
 // (the film script's generic actions on a place's people, cars, helicopter and building: the office raid's, PLAN3 HE)
 import './worldActions.js';
-// (and on its ships, its shipyard and its creatures: the intro's)
+// (and on its ships, its shipyard and its creatures: the intro's; the place's magic, the spell hall's, is worldActions.js's)
 import './vesselActions.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
-import { spellFilm, spellScript } from './spellFilm.js';
+import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
 import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
 
 /** The intro as the player plays it. */
@@ -31,7 +31,7 @@ export const OFFICE_FILM = {
   sound: { ambience: OFFICE_AMBIENCE, eventSound: officeEventSound },
   skipLabel: 'Skip the film ▸▸ (Esc)',
 };
-/** The spell hall's film as the player plays it: the sounds of its world's events (its script from the skill tree). */
+/** The spell hall's film as the player plays it: the sounds of its world's events; its script its scene file's film (FEAT-244: a beat per spell of the Magic branch). */
 export const SPELL_FILM = {
   Director: FilmDirector,
   sound: { ambience: {}, eventSound: officeEventSound },
@@ -41,17 +41,7 @@ export const SPELL_FILM = {
 export const FILM_KINDS = {
   intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE, endTitle: 'Wreck Point' },
   office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
-  // (the spell hall: its film made from the skill tree, over the one saved with the scene: cinema/spellFilm.js;
-  // kept on the scene for the film pane, one beat per spell)
-  spellHall: {
-    flag: FILM_FLAGS.spellHall,
-    base: SPELL_FILM,
-    own: (sc) => {
-      sc.film = spellFilm(sc.film);
-      return spellScript(sc.film);
-    },
-    endTitle: 'The spell hall',
-  },
+  spellHall: { flag: FILM_FLAGS.spellHall, base: SPELL_FILM, script: (film) => hydrateFilm(film), file: SPELL_FILE, endTitle: 'The spell hall' },
 };
 
 /** The kind of film a scene plays, or null (cinema/filmKinds.js: the one check). */
@@ -62,7 +52,6 @@ export const isFilm = (sc) => !!filmKindOf(sc);
 export function filmOf(sc) {
   const F = FILM_KINDS[filmKindOf(sc)];
   if (!F) return null;
-  if (F.own) return { ...F.base, script: F.own(sc) };
   // (a scene of the kind without a film of its own: the kind's scene file's)
   const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
   if (!film) return F.base;
