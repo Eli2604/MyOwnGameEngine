@@ -476,16 +476,9 @@ export function waypointProps(net, at = null, o = {}) {
   return out;
 }
 
-export const bakeWaypointProps = waypointProps;
-export const bakeRouteProps = waypointProps;
-export const standInForWaypoint = waypointProps;
-export const proceduralPropsAt = waypointProps;
-export const proceduralComponentsAt = waypointProps;
-export const propsAtWaypoint = waypointProps;
-export const propsAtNode = waypointProps;
-export const nodeProps = waypointProps;
-export const routePropsAt = waypointProps;
-
+// (each world's net and the key it was made for, kept beside it: nothing written into the world, a scene read by the
+// assistant's read-only tools stays as it was)
+const NETS = new WeakMap();
 export function worldRouteNet(w) {
   if (!w) return null;
   if (w.city?.routeNet) return w.city.routeNet;
@@ -504,10 +497,11 @@ export function worldRouteNet(w) {
   }
   // (the key must change when any route's properties change, not just their count or terrain position)
   const k = String(routes.length) + '|' + JSON.stringify(routes) + '|' + key.join('|');
-  if (w._routeNetKey === k && w._routeNet) return w._routeNet;
-  w._routeNetKey = k;
-  w._routeNet = routeNet(routes, { baseY: w.h ?? 0 });
-  return w._routeNet;
+  const was = NETS.get(w);
+  if (was?.k === k) return was.net;
+  const net = routeNet(routes, { baseY: w.h ?? 0 });
+  NETS.set(w, { k, net });
+  return net;
 }
 
 /**

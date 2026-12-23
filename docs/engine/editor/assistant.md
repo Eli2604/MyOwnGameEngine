@@ -266,9 +266,8 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 - Not done: rigging a model from the assistant ("rig this" can set an agent's kit, body and voice and
   select him in the Rig; the Rig's skeleton fitting is not a tool); streaming replies (the Ollama loop uses
   `stream: false`).
-- Five route-network tools (`waypointProps`, `listWaypointProps`, `bakeWaypointProps`, `bakeRouteProps`,
-  `proceduralPropsAtWaypoint`) are in the table but in no tool group (the user's route work in progress,
-  2026-12-23), so a client started with a subset never gets them.
+- The route network's one tool, `waypointProps` (what the routes make at a waypoint), is in the `terrain` group
+  (2026-12-23, WP-M: its four copies under other names taken out of the table).
 - [FEAT-4](../../plans/features-plan.md#open-requests) (models from text or photos) is partly in the
   `generate` group; its state is in [assistant-architecture.md](../assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-a-local-gpu-service).
 

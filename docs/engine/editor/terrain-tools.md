@@ -265,9 +265,8 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
   or per voxel come back approximately (up to 12 colours a material); columns of more than four layers
   are folded.
 - The number keys reach only the first ten tools.
-- Five route-network tools of the assistant (`waypointProps`, `listWaypointProps`, `bakeWaypointProps`,
-  `bakeRouteProps`, `proceduralPropsAtWaypoint`) are in no tool group yet (work in progress on main,
-  2026-12-23).
+- The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
+  group (2026-12-23, WP-M).
 
 ## History
 

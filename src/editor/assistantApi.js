@@ -90,7 +90,6 @@ export class AssistantApi {
     this.listeners = new Set();
     this.confirmRemote = false;
     this.tools = TOOLS;
-    for (const n of ['listWaypointProps', 'bakeWaypointProps', 'bakeRouteProps', 'proceduralPropsAtWaypoint', 'propsAtWaypoint', 'routePropsAt', 'nodeProps']) this[n] = this.waypointProps.bind(this);
   }
   on(fn) {
     this.listeners.add(fn);
