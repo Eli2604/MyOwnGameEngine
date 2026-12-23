@@ -43,9 +43,17 @@ export class SeaRouteTool {
       const F = terrainField(T.p, w.h);
       const ground = this.samplers.groundSampler(F);
       const water = this.samplers.waterSampler(F, T.p);
-      this.F = { p: T.p, layer: T.p.layer, at: (x, z) => water(x, z) - ground(x, z) };
+      this.F = { p: T.p, layer: T.p.layer, at: (x, z) => water(x, z) - ground(x, z), ways: new Map() };
     }
     return this.F.at;
+  }
+  /** The way a boat sails a kept route (drawnRoute.js seaRoutePath: the planner's A* where a leg is filled), kept while the ground is the same. */
+  way(T, r) {
+    const depthAt = this.depthAt(T);
+    const k = JSON.stringify([r.points, r.loop, r.draught]);
+    let w = this.F.ways.get(k);
+    if (!w) this.F.ways.set(k, (w = seaRoutePath(r, depthAt)));
+    return w;
   }
   need() {
     return needDepth(this.o.draught);
@@ -103,7 +111,7 @@ export class SeaRouteTool {
       pairs(pos, col, at([q.p[0], q.p[1] - 0.6]), at([q.p[0], q.p[1] + 0.6]), k);
     }
     this.routes(T).forEach((r, k) => {
-      const way = seaRoutePath(r, depthAt);
+      const way = this.way(T, r);
       const kc = k === +this.o.pick ? PICK : KEPT;
       for (let i = 1; i < way.pts.length; i++) pairs(pos, col, at(way.pts[i - 1], 0.18), at(way.pts[i], 0.18), kc);
       // (the planner's way round, where it filled one: over it in cyan)
@@ -192,7 +200,7 @@ export class SeaRouteTool {
       f.add(view, 'loop').name('Loop').onChange((v) => this.edit(k, { loop: v }));
       f.add({ remove: () => this.edit(k, null) }, 'remove').name('Remove this sea route');
       const c = checkSeaLine(cur.points, this.depthAt(T), { draught: cur.draught, loop: cur.loop });
-      const way = seaRoutePath(cur, this.depthAt(T));
+      const way = this.way(T, cur);
       P.append(el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} points · ${cur.loop ? 'loop' : 'there and back'} · ${Math.round(way.length)} m sailed · ${c.ok ? 'deep enough all the way' : `⚠ ${c.bad} point(s) over land or shallows`}${way.filled.length ? ` · the planner's way round on ${way.filled.length} leg(s)` : ''}${way.failed.length ? ` · ⚠ no way by water on ${way.failed.length} leg(s)` : ''} · a Voyage sails it by its name (its “Sea route” field)`));
     }
     this.mode.hint('Click the points of the sea route over the water (each moved off the shallows) · green: deep enough for the vessel, red: land or too shallow · Enter or double click lays it · Backspace: its last point · Esc: drop it');
