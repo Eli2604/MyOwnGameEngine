@@ -18,6 +18,7 @@
  *    corridor to a glazed back door.
  */
 import { lampDir } from './floodLight.js';
+import { primModel } from './primFile.js';
 
 export const CAMERA_KINDS = { fixed: 'Fixed (a view cone)', pan: 'Pan (sweeps its arc)', dome: 'Dome (all round under it)' };
 export const HARDENING_NAMES = { plain: 'Plain housing', vandal: 'Vandal-proof dome', armoured: 'Armoured housing' };
@@ -150,73 +151,14 @@ export const OFFICE = {
   office: [2, 1.5, 7, 4.5],
 };
 
-const guardedOffice = {
+// (its shape is a file now: FEAT-200, WP-E; what its builder laid at 7ee04adf for the scene's colour and its defaults,
+// generated/guardedOffice/<hash>-h<cm>: scripts/makeGuardedOfficeFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+const guardedOffice = primModel('guardedOffice', {
   label: 'Guarded office (lobby, guard room, server room, corridor)',
   params: {
     wallMaterial: { value: 'concrete', options: ['concrete', 'brick'], label: 'Walls' },
     color: { value: '#c9c4b6', color: true, label: 'Wall colour' },
   },
-  build(p, { h }) {
-    const { L, D, H } = OFFICE;
-    const t = Math.max(h, 0.25);
-    const hex = p.color.replace('#', '');
-    const col = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
-    // (concrete block rendered and painted, in and out: drawn as plaster, sim/world.js setFinish; bare,
-    // the library's concrete read as rock by night)
-    const wall = { material: p.wallMaterial, color: col, variation: 0.02, anchored: true, ...(p.wallMaterial === 'concrete' ? { finish: 'plaster' } : {}) };
-    const thin = (m) => Math.min(1, Math.max(0.004, m / h));
-    const glass = (min, max, extra = {}) => ({ shape: 'box', min, max, material: 'glass', color: [0.8, 0.88, 0.9], density: thin(0.008), anchored: true, ...extra });
-    const carve = (min, max) => ({ shape: 'box', min, max, mode: 'carve' });
-    const y0 = Math.max(h, 0.2);
-    const prims = [
-      { shape: 'box', min: [-L, 0, -D], max: [L, y0, D], material: 'concrete', color: [0.5, 0.5, 0.48], anchored: true },
-      { shape: 'box', min: [-L, 0, -D], max: [L, H, D], ...wall },
-      carve([-L + t, y0, -D + t], [L - t, H, D - t]),
-      // the roof slab
-      { shape: 'box', min: [-L - 0.2, H, -D - 0.2], max: [L + 0.2, H + 0.25, D + 0.2], material: 'concrete', color: [0.45, 0.45, 0.44], anchored: true },
-    ];
-    const wallX = (x, z0, z1) => prims.push({ shape: 'box', min: [x - t / 2, y0, z0], max: [x + t / 2, H, z1], ...wall });
-    const wallZ = (z, x0, x1) => prims.push({ shape: 'box', min: [x0, y0, z - t / 2], max: [x1, H, z + t / 2], ...wall });
-    // the guard room's wall onto the lobby and the corridor (x = -2); the lobby's back (z = 0.5) beside the corridor
-    wallX(-2, -D, D);
-    wallZ(0.5, 1, 2);
-    // the corridor's N-S leg (x -2..0.8... its east side x = 1, from z 0.5 back to -2.5)
-    wallX(1, -2.5, 0.5);
-    // the server room (x 2..7, z -2.5..1.5) and the office (z 1.5..4.5): their walls
-    wallZ(-2.5, 1, L);
-    wallX(2, -2.5, D);
-    wallZ(1.5, 2, L);
-    // openings: the front doors (x -0.8..0.8), the guard room's door and glass partition, the
-    // corridor's way into the lobby, the server room's door, the office's door, the back door (east end)
-    const dh = 2.1;
-    prims.push(carve([-0.8, y0, D - t - 0.01], [0.8, y0 + dh, D + 0.01]));
-    prims.push(carve([-2 - t, y0, 1.6], [-2 + t, y0 + dh, 2.5]));
-    prims.push(carve([-2 - t, y0 + 0.9, 3], [-2 + t, y0 + 2.1, 4.1]));
-    prims.push(carve([-1.9, y0, 0.5 - t], [0.9, y0 + dh + 0.3, 0.5 + t]));
-    prims.push(carve([3.6, y0, -2.5 - t], [4.5, y0 + dh, -2.5 + t]));
-    prims.push(carve([2 - t, y0, 2.5], [2 + t, y0 + dh, 3.4]));
-    prims.push(carve([L - t - 0.01, y0, -4], [L + 0.01, y0 + dh, -3.1]));
-    // windows: the office's front, the guard room's front and side, the server room has none
-    for (const x of [3.2, 5.4]) prims.push(carve([x, y0 + 0.9, D - t - 0.01], [x + 1.2, y0 + 2.1, D + 0.01]), glass([x, y0 + 0.9, D - 0.01], [x + 1.2, y0 + 2.1, D + 0.01]));
-    prims.push(carve([-5.6, y0 + 0.9, D - t - 0.01], [-3.6, y0 + 2.1, D + 0.01]), glass([-5.6, y0 + 0.9, D - 0.01], [-3.6, y0 + 2.1, D + 0.01]));
-    prims.push(carve([-L - 0.01, y0 + 0.9, -1], [-L + t + 0.01, y0 + 2.1, 1]), glass([-L - 0.01, y0 + 0.9, -1], [-L + 0.01, y0 + 2.1, 1]));
-    // the glass partition between the guard room and the lobby
-    prims.push(glass([-2 - 0.01, y0 + 0.9, 3], [-2 + 0.01, y0 + 2.1, 4.1]));
-    // glazed doors (they open: E): the front pair, the guard room's, the back door
-    const door = (min, max, name) => {
-      prims.push({ shape: 'box', min, max, material: 'aluminium', color: [0.6, 0.62, 0.64], density: thin(0.05), door: name, anchored: true });
-      const inset = [min.map((v, k) => (max[k] - min[k] > 0.3 ? v + 0.12 : v)), max.map((v, k) => (max[k] - min[k] > 0.3 ? v - 0.12 : v))];
-      prims.push(glass(inset[0], inset[1], { door: name }));
-    };
-    door([-0.8, y0, D - 0.02], [0, y0 + dh, D + 0.02], 'front door (left)');
-    door([0, y0, D - 0.02], [0.8, y0 + dh, D + 0.02], 'front door (right)');
-    door([-2 - 0.02, y0, 1.6], [-2 + 0.02, y0 + dh, 2.5], 'guard room door');
-    door([L - 0.02, y0, -4], [L + 0.02, y0 + dh, -3.1], 'back door');
-    // the server room's and the office's doors (wood)
-    prims.push({ shape: 'box', min: [3.6, y0, -2.52], max: [4.5, y0 + dh, -2.48], material: 'wood', color: [0.45, 0.36, 0.25], density: thin(0.04), door: 'server room door', anchored: true });
-    prims.push({ shape: 'box', min: [1.98, y0, 2.5], max: [2.02, y0 + dh, 3.4], material: 'wood', color: [0.45, 0.36, 0.25], density: thin(0.04), door: 'office door', anchored: true });
-    return { prims };
-  },
-};
+});
 
 export const SURVEIL_MODELS = { cctv, powerCabinet, serverRack, monitorWall, mirror, guardedOffice };

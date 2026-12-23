@@ -1,0 +1,1102 @@
+{
+ "id": "generated/dustyAltar/fcbcd29d-h10",
+ "name": "Altar crypt under the dust (catacombs) (map true, webs true,",
+ "tags": [
+  "generated",
+  "dustyaltar"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 2977804
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / bedrock #1",
+   "color": "#807a6e",
+   "material": "bedrock",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "bedrock",
+     "anchored": true,
+     "variation": 0.02,
+     "mode": "fill"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #3",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #4",
+   "color": "#bdb39e",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.74,
+      0.7,
+      0.62
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #5",
+   "color": "#b3a894",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.7,
+      0.66,
+      0.58
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ashlar #6",
+   "color": "#c7bda8",
+   "material": "ashlar",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ashlar",
+     "anchored": true,
+     "color": [
+      0.78,
+      0.74,
+      0.66
+     ],
+     "variation": 0.04
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #7",
+   "color": "#4d331f",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.6,
+     "color": [
+      0.3,
+      0.2,
+      0.12
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #8",
+   "color": "#1f120a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.9,
+     "moisture": 0,
+     "color": [
+      0.12,
+      0.07,
+      0.04
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #9",
+   "color": "#1f1c1a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.12,
+      0.11,
+      0.1
+     ],
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -3.3499999046325684,
+   0,
+   -6.350000381469727
+  ],
+  "max": [
+   3.3499999046325684,
+   3.200000047683716,
+   6.350000381469727
+  ],
+  "size": [
+   6.699999809265137,
+   3.200000048428774,
+   12.700000286102295
+  ],
+  "cell": 0.25,
+  "origin": [
+   -3.375,
+   -0.02499997615814209,
+   -6.375
+  ],
+  "n": [
+   27,
+   13,
+   51
+  ],
+  "cells": "7YsBAQ==",
+  "count": 17901,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    3.35
+   ],
+   [
+    1,
+    0,
+    0,
+    3.35
+   ],
+   [
+    -0.01492,
+    0.99989,
+    0,
+    3.14965
+   ],
+   [
+    -0.02634,
+    -0.31612,
+    -0.94835,
+    6.01546
+   ],
+   [
+    0.01055,
+    -0.70707,
+    0.70707,
+    4.38381
+   ],
+   [
+    0,
+    0,
+    1,
+    6.35
+   ],
+   [
+    0,
+    -0.70711,
+    -0.70711,
+    4.41941
+   ],
+   [
+    0.01644,
+    -0.70701,
+    -0.70701,
+    4.40319
+   ],
+   [
+    0.02325,
+    -0.99973,
+    0,
+    -0.02209
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.02325,
+    0,
+    -0.99973,
+    6.3262
+   ],
+   [
+    0,
+    0,
+    -1,
+    6.35
+   ],
+   [
+    0.01335,
+    -0.44718,
+    0.89435,
+    5.58967
+   ],
+   [
+    0.01416,
+    0.3162,
+    0.94859,
+    6.95631
+   ],
+   [
+    0.00667,
+    0.89441,
+    0.4472,
+    5.59005
+   ],
+   [
+    0.01695,
+    -0.99985,
+    0.00424,
+    -0.01673
+   ],
+   [
+    0.01492,
+    -0.99933,
+    0.03356,
+    0.15978
+   ],
+   [
+    0.01293,
+    0.04432,
+    -0.99893,
+    6.42401
+   ],
+   [
+    0,
+    0.94868,
+    -0.31623,
+    4.91734
+   ],
+   [
+    0,
+    0.31623,
+    -0.94868,
+    6.90958
+   ]
+  ],
+  "tris": 90792
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T10:37:24.988Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     3
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "heaters": [
+      {
+       "pos": [
+        -0.6,
+        1.87,
+        -6.300000000000001
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        2.7,
+        1.9200000000000002,
+        -1.8
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      },
+      {
+       "pos": [
+        -2.7,
+        1.9200000000000002,
+        0.49999999999999983
+       ],
+       "power": 1500,
+       "radius": 0.05,
+       "height": 0.35,
+       "light": true,
+       "label": "torch"
+      }
+     ],
+     "webs": [
+      {
+       "p": [
+        2.78,
+        2.5799999999999996,
+        2.78
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.38,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 3
+      },
+      {
+       "p": [
+        -2.78,
+        2.5799999999999996,
+        2.78
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        -0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.38,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 5
+      },
+      {
+       "p": [
+        2.78,
+        2.5799999999999996,
+        -2.78
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        -0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.3,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 7
+      },
+      {
+       "p": [
+        -2.78,
+        2.5799999999999996,
+        -2.78
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.32,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 9
+      },
+      {
+       "p": [
+        1.55,
+        1.5000000000000002,
+        2.4749999999999996
+       ],
+       "n": [
+        1,
+        0,
+        0
+       ],
+       "kind": "tangle",
+       "radius": 0.42,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 11
+      },
+      {
+       "p": [
+        -1.55,
+        1.5000000000000002,
+        2.4749999999999996
+       ],
+       "n": [
+        1,
+        0,
+        0
+       ],
+       "kind": "tangle",
+       "radius": 0.42,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 13
+      },
+      {
+       "p": [
+        -2.25,
+        0.24,
+        0.19999999999999984
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.2,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 15
+      },
+      {
+       "p": [
+        2.25,
+        0.24,
+        0.19999999999999984
+       ],
+       "n": [
+        0.7071067811865476,
+        0,
+        -0.7071067811865475
+       ],
+       "kind": "tangle",
+       "radius": 0.2,
+       "radials": 14,
+       "turns": 10,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 17
+      },
+      {
+       "p": [
+        0,
+        1.75,
+        -3.3
+       ],
+       "n": [
+        6.123233995736766e-17,
+        0,
+        1
+       ],
+       "kind": "orb",
+       "radius": 0.45,
+       "radials": 22,
+       "turns": 26,
+       "dewMode": "none",
+       "dew": 0,
+       "seed": 21
+      }
+     ],
+     "dustCovers": [
+      {
+       "label": "the crypt",
+       "kind": "dust",
+       "mm": 2.4,
+       "color": [
+        0.58,
+        0.54,
+        0.47
+       ],
+       "rate": 0.008,
+       "seed": 7,
+       "min": [
+        -3,
+        -3
+       ],
+       "max": [
+        3,
+        3
+       ],
+       "y0": 0,
+       "y1": 1.6500000000000001,
+       "under": [
+        {
+         "label": "A treasure map",
+         "min": [
+          -0.31,
+          1.5799999999999998
+         ],
+         "max": [
+          0.31,
+          2.02
+         ]
+        }
+       ]
+      },
+      {
+       "label": "the gallery",
+       "kind": "dust",
+       "mm": 1,
+       "color": [
+        0.56,
+        0.52,
+        0.45
+       ],
+       "rate": 0.004,
+       "seed": 3,
+       "min": [
+        -0.9,
+        -9
+       ],
+       "max": [
+        0.9,
+        -3
+       ],
+       "y0": 0,
+       "y1": 1
+      }
+     ],
+     "settle": {
+      "kind": "dust",
+      "amount": 0.778,
+      "color": [
+       0.58,
+       0.54,
+       0.47
+      ]
+     },
+     "props": [
+      {
+       "type": "dustMap",
+       "p": [
+        0,
+        1.6,
+        1.7999999999999998
+       ],
+       "w": 0.62,
+       "l": 0.44,
+       "seed": 17
+      }
+     ],
+     "altarTop": 1.6
+    },
+    "h": 0.1,
+    "made": {
+     "rev": "16f1383c",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "bedrock #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "ashlar #6",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #7",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #8",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #9",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-bedrock-1",
+   "name": "bedrock #1",
+   "shape": "box",
+   "center": [
+    0,
+    1.6,
+    0
+   ],
+   "size": [
+    6.7,
+    3.2,
+    12.7
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "bedrock #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-bedrock-1",
+   "name": "bedrock #1",
+   "regions": [
+    0
+   ],
+   "material": "bedrock",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-3",
+   "name": "stone #3",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-4",
+   "name": "ashlar #4",
+   "regions": [
+    3
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-5",
+   "name": "ashlar #5",
+   "regions": [
+    4
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ashlar-6",
+   "name": "ashlar #6",
+   "regions": [
+    5
+   ],
+   "material": "ashlar",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-7",
+   "name": "wood #7",
+   "regions": [
+    6
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-8",
+   "name": "wood #8",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-9",
+   "name": "steel #9",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

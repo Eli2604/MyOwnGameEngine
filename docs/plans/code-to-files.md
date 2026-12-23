@@ -160,22 +160,79 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   - **hqBuilding, barracks, helipad, guardPost** (models/militaryBase.js; `makeMilitaryBaseFiles.mjs`, from f015e5af):
     the headquarters' door's place, the guard post's unit, radio, remote and lockdown `free`; 0 voxels differ. (The
     helipad's concrete cells lie under the model's floor, in the ground layer, which the voxelizer gives no model: its
-    old builder laid only its eight lights there too; to look at.) Its blast walls and roads stay code: kinds of any
+    old builder laid only its eight lights there too, on flat ground; put up off it, its apron is laid: see below.) Its blast walls and roads stay code: kinds of any
     length, a box or two each, used in 14 and 51 places at many sizes (a layout with parameters, the brazier's way,
     would suit them, not a file a size).
+  - **spout, hoseJet, sluice, waterWheel, tipFrame** (models/waterWorks.js; `makeWaterWorksFiles.mjs`, from 3b48ab19):
+    16 files (the water works scene's, test/waterForce.test.js's, a flushing gate with a stream in, the defaults'); the
+    water they pour, push and turn stays code: each one's `pass` makes its spouts, jets, gate, pond and mill from the
+    placement's parameters, which do not shape it (`free`: flows, speeds, times, the latch, the wheel's paddles and
+    load; a pond's stream shapes it only by being there, its flume: `flags`); 0 voxels differ in 16 cases.
+  - **cryptChapel** (`makeCryptChapelFiles.mjs`, from 3b48ab19): 2 files (the fantasy and intro catacombs', which are
+    its defaults, and one without benches); its rock a part laid `fill` (only where the catacombs left the world empty),
+    its nave, vault and apse carves; 0 voxels differ, its torches and vault (render/cryptVault.js) the same.
+  - **shipSection** (`makeShipSectionFiles.mjs`, from 39ad647f): 3 files (the carrier's lower deck's, which is its
+    defaults, the tests' 12 m section, an unfurnished one); its fuel line's burst (time, power, blast), sprinklers, loose
+    stores and ladder up `free` (its pass; the fuel line's power on its gas pipes); 0 voxels differ in five cases.
+  - **fairground** (`makeFairgroundFiles.mjs`, from e381db53): no parameter shapes it, 1 file at its scene's 0.15 m;
+    its soft bodies (balloons, jellies, the water bed, balls, sandbags), the man with the balloon and its run are its
+    pass's; 0 voxels differ, the world's lines (the soft bodies) the same but for their running ids.
+  - **guardedOffice** (models/surveillance.js; `makeGuardedOfficeFiles.mjs`, from 7ee04adf): 3 files (the surveillance
+    post's, which is its defaults, at 0.25 and 0.2 m; brick); 0 voxels differ, its doors the same. The cameras, cabinets,
+    racks, monitors and mirrors stay code: a box or two each, shaped by their many parameters.
+  - **castle** (`makeCastleFiles.mjs`, from 482bb6a5): 3 files (the dragon siege's, the fantasy castle's, the
+    defaults'); its portcullis and gates' state `free` (its pass sets its doors open or shut). The defaults: 0 voxels
+    differ; the scenes': 16 to 73 voxels (0.1 to 3 % of the hoarding's and the stables' roof boards) where a custom
+    shape's edge falls exactly on a voxel's middle: the voxelizer's rounding there (a world voxel's middle less the
+    snapped origin) differs with where it is placed, the old builder's too (the dragon siege's castle in a 44 m world:
+    0 differ).
+  - **riverCamp** (`makeRiverCampFiles.mjs`, from 16f1383c): 2 files (the great forest's, the defaults'); its jetty's
+    and footbridge's piles down into the river under its floor; 0 voxels differ.
+  - **dustyAltar** (`makeDustyAltarFiles.mjs`, from 16f1383c): 2 files (the catacomb altar scene's, which is its
+    defaults, and one without torches and a short gallery); its dust, the map under it and its cobwebs `free` (made
+    with them all, its pass drops or sets them); 0 voxels differ in three cases.
+  - **frigate** (`makeFrigateFiles.mjs`, from ba9d7d29): 2 files (her berth's, furnished, which is her defaults and
+    test/frigate.test.js's; unfurnished); her flag, sails, looks, course, land, crew, gear, load and boat's way `free`
+    (her pass makes the prop that carries them and the entry port's portal); at sea (`hull` off: the kraken's, the sea
+    battle's, the submarine's, the crew groups' frigate) she lays nothing: `bare`, no file. 0 voxels differ in 11 cases.
+  - **catapult** (`makeCatapultFiles.mjs`, from 24d18cbb): its frame's hidden voxels (drawn over by 📦
+    vehicles/siege/catapult-frame), no parameter shapes it: 1 file. Its brazier is left out of it (`strip`: it is the
+    brazier's own file, models/brazier.js), put beside it by its pass with its crew and its sim's numbers: no geometry
+    twice. 0 voxels differ in three cases.
+  - **castleCourt** (`makeCastleCourtFiles.mjs`, from 8d06aff6): 2 files (the fantasy castle's court; the tests'
+    defaults); its spouts' flow and its drawbridge up or down `free` (its pass sets its spouts, its doors, its
+    drawbridge and its drawing's parameters); 0 voxels differ in four cases.
+
+  What a model lays under its own floor (a camp's piles into the river, a castle's foundations into its hill, a pond's
+  floor) is in its file too: on the ground the voxelizer leaves it to the ground layer as before; put up off the
+  ground (a numeric `y`, or `auto` on a hill) it is laid. Each --check puts the model up by as much as it goes under
+  its floor, so that is compared too (the helipad's concrete apron: under its floor, in the ground layer on flat ground;
+  laid when raised, 0 differ).
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
-  its shapes voxelized again at its own (exact only at the size made for: the --check's).
+  its shapes voxelized again at its own (exact only at the size made for: the --check's). A placement with a numeric
+  `y` that puts its frame between two voxels' middles (the river camp at 2.4 m on 0.5 m voxels: 0.4 m over one) samples
+  a round or sloped shape at other heights than one on the ground: its file is made for that offset
+  (`<hash>-h<cm>-y<mm>`, models/primFile.js yPhase; the voxelizer hands a model its `y`), else the river camp's
+  footbridge came out a voxel off and a squad crossed to the wrong bank (test/riverPatrols.test.js). A placement turned
+  by other than a right angle samples the file's voxel boxes turned, not the old shapes: its edges may differ by a
+  voxel (none of the scenes' converted placements is).
+  The models not converted, and why: the car, the motorcycle and the jet (vehicles any colour, size, fuel, load:
+  their parameters shape them), the port's kinds and the crash barriers and light masts (any length; the container
+  blocks by their rng, which the voxelizer seeds by their place in the scene), the cloth works' curtains, banners,
+  flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the surveillance cameras, cabinets, racks,
+  monitors and mirrors (a box or two each), the furniture and the couch (kinds), the island (its rng). For kinds like
+  these a layout with parameters (the brazier's way, FEAT-205) suits better than a file a parameter set.
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
 - **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
-  jet left), waterWorks 46, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
-  frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
-  over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
-  couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
+  jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
+  parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
+  treeKinds 16 and climbRock (procedural by the user's decision), motorcycle 14, furniture 14, island 13 (its rng by its place in the scene: not a file a parameter set), couch 11 (a furniture kind
+  any colour and width), … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
 - **src/render**: 254 files; 164 still make three.js geometry (`new THREE.…Geometry(`): church 37, props 21, campPower 16, waterworks 14, doors 13, cityLife 12, treeDetail 10, torches 10, markers 10, loose 10,

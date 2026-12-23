@@ -1,0 +1,452 @@
+{
+ "id": "generated/waterWheel/9cb27a28-h25",
+ "name": "Water wheel (undershot in a race, or overshot under a flume)",
+ "tags": [
+  "generated",
+  "waterwheel"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 33744
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#8f8a80",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.56,
+      0.54,
+      0.5
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#807a73",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #3",
+   "color": "#664d33",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.4,
+      0.3,
+      0.2
+     ],
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -7.25,
+   0,
+   -0.875
+  ],
+  "max": [
+   7.25,
+   1.75,
+   0.875
+  ],
+  "size": [
+   14.5,
+   1.75,
+   1.75
+  ],
+  "cell": 0.25,
+  "origin": [
+   -7.25,
+   0,
+   -0.875
+  ],
+  "n": [
+   58,
+   7,
+   7
+  ],
+  "cells": "AwEBAgIBAQIGAQECCgEBAhwBAQICAQIChgIBHAAbASAAOQKGAgEcABsBAgMeADkCAwE3AgMBFwIgAAMBFwIgAAMBNwADARgAAgMdAAMBGAACAx4AOQIDATcCAwEXAiAAAwEXAiAAAwE3AAMBGAACAx0AAwEYAAIDHgA5AgMBNwIDARcCIAADARcCIAADATcAAwEYAAIDHQADARgAAgMeADkCAwE3AgMBFwIgAAMBFwIgAAMBNwADARgAAgMdAAMBGAACAx0AAwEBAgIBAQIGAQECCgEBAhwBAQICAQIChgIBHAAbAQIDHQA=",
+  "count": 1764,
+  "hull": [
+   [
+    -1,
+    0,
+    0,
+    7.25
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.44721,
+    -0.89443,
+    0,
+    3.01869
+   ],
+   [
+    0,
+    0,
+    1,
+    0.875
+   ],
+   [
+    1,
+    0,
+    0,
+    7.25
+   ],
+   [
+    0,
+    1,
+    0,
+    1.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.875
+   ],
+   [
+    0,
+    -0.70711,
+    -0.70711,
+    0.44194
+   ],
+   [
+    0,
+    -0.70711,
+    0.70711,
+    0.44194
+   ],
+   [
+    0.0995,
+    0.99504,
+    0,
+    1.71644
+   ],
+   [
+    0.02825,
+    0.67801,
+    -0.73451,
+    1.63852
+   ],
+   [
+    0.04149,
+    0.66379,
+    -0.74677,
+    1.61799
+   ],
+   [
+    0.04149,
+    0.66379,
+    0.74677,
+    1.61799
+   ],
+   [
+    0.02825,
+    0.67801,
+    0.73451,
+    1.63852
+   ]
+  ],
+  "tris": 804
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:58.154Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.375,
+     0.25,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "spouts": [
+      {
+       "p": [
+        -6.1499999999999995,
+        0.62,
+        0
+       ],
+       "v": [
+        0.8,
+        0,
+        0
+       ],
+       "Q": 0.18,
+       "spread": 0.9400000000000001,
+       "from": null,
+       "kind": "culvert"
+      }
+     ],
+     "mills": [
+      {
+       "label": "undershot wheel",
+       "kind": "undershot",
+       "p": [
+        0,
+        1.24,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "radius": 1.2,
+       "width": 0.8,
+       "paddle": 0.32,
+       "paddles": 12,
+       "cd": 1.8,
+       "turn": -1,
+       "inertia": 480,
+       "friction": 10,
+       "damping": 40
+      }
+     ]
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-1",
+   "name": "stone #1",
+   "shape": "box",
+   "center": [
+    0,
+    1,
+    0
+   ],
+   "size": [
+    14.5,
+    1.5,
+    1.75
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-3",
+   "name": "wood #3",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

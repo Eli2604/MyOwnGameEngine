@@ -1,0 +1,539 @@
+{
+ "id": "generated/hoseJet/69d479b9-h25",
+ "name": "Hose jet (pushes what it hits) (as made)",
+ "tags": [
+  "generated",
+  "hosejet"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 11992
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.07
+ },
+ "parts": [
+  {
+   "name": "object / steel #1",
+   "color": "#9e1a14",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.62,
+      0.1,
+      0.08
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / rubber #2",
+   "color": "#bfb399",
+   "material": "rubber",
+   "tags": [
+    "physics:soft"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "rubber",
+     "color": [
+      0.75,
+      0.7,
+      0.6
+     ]
+    }
+   },
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #3",
+   "color": "#333338",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.2,
+      0.2,
+      0.22
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / brass #4",
+   "color": "#9e7a38",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "brass",
+     "color": [
+      0.62,
+      0.48,
+      0.22
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -1.125,
+   0,
+   -0.375
+  ],
+  "max": [
+   1.125,
+   1.5,
+   0.375
+  ],
+  "size": [
+   2.25,
+   1.5,
+   0.75
+  ],
+  "cell": 0.07,
+  "origin": [
+   -1.155,
+   -0.020000000000000018,
+   -0.385
+  ],
+  "n": [
+   33,
+   22,
+   11
+  ],
+  "cells": "eAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDyQMABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFA8kDAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQPCAwAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMDBBkACAQZAAgEGQAIBHEADAIEAxEADAIEAxEADAIEAxEADAIEAxEADAIEAxgACQMYAAkDGAAJAxgACQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDAwQZAAgEGQAIBBkACARxAAwCBAMRAAwCBAMRAAwCBAMRAAwCBAMRAAwCBAMYAAkDGAAJAxgACQMYAAkDHAAFAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAwMEGQAIBBkACAQZAAgEcQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDEQAMAgQDGAAJAxgACQMYAAkDGAAJAxwABQMcAAUDHAAFAxwABQMcAAUDHAAFAxwABQMDBBkACAQZAAgEGQAIBAcACAIZAAgCGQAIAhIABQEVAgQDAwAFARUCBAMDAAUBFQIEAwMABQEVAgQDAwAIARICBAMDAAgBDQAJAwMACAENAAkDAwAIAQ0ACQMDAAgBDQAJAwMACAERAAUDAwAIAREABQMDAAgBEQAFAxwABQMcAAUDHAAFAxwABQMDBBkACAQZAAgEGQAIBAcACAIZAAgCGQAIAhIABQERAgQDBwAFARECBAMHAAUBEQIEAwcABQERAgQDBwAIAQ4CBAMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAEZAAgBGQAIAYcCAAgCGQAIAhkACAISAAUBEQIEAwcABQERAgQDBwAFARECBAMHAAUBEQIEAwcACAEOAgQDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIAQ0ABQMHAAgBGQAIARkACAGHAgAIAhkACAIZAAgCEgAFARECBAMHAAUBEQIEAwcABQERAgQDBwAFARECBAMHAAgBDgIEAwcACAENAAUDBwAIAQ0ABQMHAAgBDQAFAwcACAENAAUDBwAIARkACAEZAAgBgAIA",
+  "count": 1865,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.375
+   ],
+   [
+    0.44721,
+    0,
+    0.89443,
+    0.61492
+   ],
+   [
+    -1,
+    0,
+    0,
+    1.125
+   ],
+   [
+    -0.31623,
+    0,
+    -0.94868,
+    0.23717
+   ],
+   [
+    0.97014,
+    -0.24254,
+    0,
+    0.78824
+   ],
+   [
+    0.69631,
+    -0.17408,
+    0.69631,
+    0.65279
+   ],
+   [
+    1,
+    0,
+    0,
+    1.125
+   ],
+   [
+    0.24254,
+    -0.97014,
+    0,
+    -0.03032
+   ],
+   [
+    0.30151,
+    -0.90453,
+    0.30151,
+    0.07538
+   ],
+   [
+    0.05634,
+    0.28172,
+    0.95784,
+    0.60569
+   ],
+   [
+    0,
+    0.44721,
+    0.89443,
+    0.78262
+   ],
+   [
+    -0.44721,
+    -0.89443,
+    0,
+    0.27951
+   ],
+   [
+    -0.26726,
+    -0.53452,
+    -0.80178,
+    0.06682
+   ],
+   [
+    -0.27472,
+    0.96152,
+    0,
+    1.27059
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.375
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.89443,
+    -0.44721,
+    -0.0559
+   ],
+   [
+    0.44721,
+    0,
+    -0.89443,
+    0.61492
+   ],
+   [
+    0,
+    0.31623,
+    -0.94868,
+    0.59293
+   ],
+   [
+    0,
+    1,
+    0,
+    1.5
+   ],
+   [
+    0.19245,
+    -0.96225,
+    -0.19245,
+    -0.04811
+   ],
+   [
+    0.69631,
+    -0.17408,
+    -0.69631,
+    0.65279
+   ],
+   [
+    -0.2357,
+    0.37712,
+    -0.89567,
+    0.53033
+   ]
+  ],
+  "tris": 180
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:56.174Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0.75,
+     0.25,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "waterJets": [
+      {
+       "p": [
+        0.3990256201039297,
+        1.1279025894976502,
+        0
+       ],
+       "v": [
+        23.94153720623578,
+        1.6741553698590073,
+        0
+       ],
+       "rate": 12,
+       "push": true,
+       "basin": null,
+       "from": 6,
+       "until": null,
+       "label": "hose"
+      }
+     ]
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "steel #1",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "rubber #2",
+    "phys": {
+     "role": "wheel",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "brass #4",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-rubber-2",
+   "name": "rubber #2",
+   "shape": "box",
+   "center": [
+    -0.125,
+    0.25,
+    0.125
+   ],
+   "size": [
+    1.5,
+    0.5,
+    0.5
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "rubber #2"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-steel-1",
+   "name": "steel #1",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rubber-2",
+   "name": "rubber #2",
+   "regions": [
+    1
+   ],
+   "material": "rubber",
+   "phys": {
+    "role": "wheel",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-3",
+   "name": "steel #3",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-brass-4",
+   "name": "brass #4",
+   "regions": [
+    3
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

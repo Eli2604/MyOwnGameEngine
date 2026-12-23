@@ -1,0 +1,1022 @@
+{
+ "id": "generated/castleCourt/2b92b75f-h30",
+ "name": "Castle court: the pond and its fountain wall, the ditch and ",
+ "tags": [
+  "generated",
+  "castlecourt"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 580572
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#999185",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.6,
+      0.57,
+      0.52
+     ],
+     "variation": 0.08,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #3",
+   "color": "#999185",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.6,
+      0.57,
+      0.52
+     ],
+     "variation": 0.08,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / water #4",
+   "color": "#294d6b",
+   "material": "water",
+   "tags": [
+    "physics:fluid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "water"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / oak #5",
+   "color": "#6b4d30",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "oak",
+     "color": [
+      0.42,
+      0.3,
+      0.19
+     ],
+     "variation": 0.06,
+     "anchored": true,
+     "hidden": true,
+     "door": "drawbridge deck",
+     "doorOpen": false,
+     "doorLocked": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / oak #6",
+   "color": "#6b4d30",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "oak",
+     "color": [
+      0.42,
+      0.3,
+      0.19
+     ],
+     "variation": 0.06,
+     "anchored": true,
+     "hidden": true,
+     "door": "drawbridge raised",
+     "doorOpen": true,
+     "doorLocked": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / oak #7",
+   "color": "#6b4d30",
+   "material": "oak",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "oak",
+     "color": [
+      0.42,
+      0.3,
+      0.19
+     ],
+     "variation": 0.06,
+     "anchored": true,
+     "hidden": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -11.699999809265137,
+   0,
+   -4.949999809265137
+  ],
+  "max": [
+   11.699999809265137,
+   7.199999809265137,
+   4.949999809265137
+  ],
+  "size": [
+   23.399999618530273,
+   7.199999713897704,
+   9.899999618530273
+  ],
+  "cell": 0.3656249940395355,
+  "origin": [
+   -11.699999809265137,
+   -0.056250035762786865,
+   -5.118749916553497
+  ],
+  "n": [
+   64,
+   20,
+   28
+  ],
+  "cells": "AgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwPyBAACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADA/IEAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMD8gQAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwPyBAACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADA/IEAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMD8gQAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwPyBAACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMkAAUBCQACAwkAAwMkAAUBCQACAwkAAwMkAAUBBwAEAwkAAwMkAAUBBwAEAwkAAwMkAAUBBwACAz4AAgM+AAIDPgACAz4AAgM+AAIDPgACAz4AAgOAAQACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMjAAgBBwACAwkAAwMjAAgBBwACAwkAAwMjAAgBBQAEAwkAAwMjAAgBBQAEAwkAAwMjAAgBBQACAzQAAgIIAAIDPgACAz4AAgM+AAIDPgACAz4AAgM+AAIDgAEAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDIQAMAQUAAgMJAAMDIQAMAQUAAgMJAAMDIQAMAQMABAMJBQMDBAADBxoADAEDAAQDCQUDAwQAAwcaAAwBAwACAw0AAQYEAAMHHQAGAgYAAgMNAAEGBAADBykAAgMNAAEGBAADBykAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMgAA4BBAACAwkAAwMgAA4BBAACAwkAAwMgAA4BAgAEAwkFAwMEAAMHGQAOAQIABAMJBQMDBAADBxkADgECAAIDDQABBgQAAwcbAAoCBAACAw0AAQYEAAMHKQACAw0AAQYEAAMHKQACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBj8AAQYyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAx8ADwEEAAIDCQADAx8ADwEEAAIDCQADAx8ADwECAAQDCQUDAx8ADwECAAQDCQUDAwQAAwcYAA8BAgACAw0AAQYEAAMHGgAMAgMAAgMNAAEGBAADBykAAgMNAAEGBAADBykAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYhAAwCAwACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYgAA4CAgACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYgAA4CAgACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYgAA4CAgACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYgAA4CAgACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYhAAwCAwACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMfAA8BBAACAwkAAwMfAA8BBAACAwkAAwMfAA8BAgAEAwkFAwMfAA8BAgAEAwkFAwMfAA8BAgACAw0AAQYhAAwCAwACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQYwAAIDDQABBjAAAgMNAAEGMAACAw0AAQY/AAEGMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMgAA4BBAACAwkAAwMgAA4BBAACAwkAAwMgAA4BAgAEAwkAAwMgAA4BAgAEAwkAAwMgAA4BAgACAzAACgIEAAIDPgACAz4AAgM+AAIDPgACAz4AAgM+AAIDgAEAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDIQAMAQUAAgMJAAMDIQAMAQUAAgMJAAMDIQAMAQMABAMJAAMDIQAMAQMABAMJAAMDIQAMAQMAAgMxAAgCBQACAz4AAgM+AAIDPgACAz4AAgM+AAIDPgACA4ABAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAyMACAEHAAIDCQADAyMACAEHAAIDCQADAyMACAEFAAQDCQADAyMACAEFAAQDCQADAyMACAEFAAIDPgACAz4AAgM+AAIDPgACAz4AAgM+AAIDPgACA4ABAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAyUABAEJAAIDCQADAyUABAEJAAIDCQADAyUABAEJAAIDCQADAyUABAEJAAIDCQADAyUABAHJBAACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADA/IEAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMD8gQAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwPyBAACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADA/IEAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMDMgACAwkAAwMyAAIDCQADAzIAAgMJAAMD8gQA",
+  "count": 3277,
+  "hull": [
+   [
+    -0.6,
+    0.8,
+    0,
+    9.9
+   ],
+   [
+    -0.44721,
+    -0.89443,
+    0,
+    4.96407
+   ],
+   [
+    -1,
+    0,
+    0,
+    11.7
+   ],
+   [
+    0,
+    1,
+    0,
+    7.2
+   ],
+   [
+    0,
+    0.8,
+    0.6,
+    6.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    4.95
+   ],
+   [
+    1,
+    0,
+    0,
+    11.7
+   ],
+   [
+    0.11219,
+    0,
+    0.99369,
+    4.14464
+   ],
+   [
+    0,
+    0,
+    1,
+    4.95
+   ],
+   [
+    0.07125,
+    -0.99746,
+    0,
+    -0.79084
+   ],
+   [
+    -0.44721,
+    0,
+    0.89443,
+    9.39148
+   ],
+   [
+    0.04912,
+    0.99879,
+    0,
+    6.86711
+   ],
+   [
+    -0.05227,
+    0.67952,
+    0.73179,
+    6.46067
+   ],
+   [
+    0,
+    0.61394,
+    0.78935,
+    6.11748
+   ],
+   [
+    0,
+    0.67572,
+    -0.73715,
+    6.08152
+   ],
+   [
+    0.00915,
+    0.67487,
+    -0.73788,
+    6.01344
+   ],
+   [
+    0.37139,
+    -0.92848,
+    0,
+    1.55984
+   ],
+   [
+    0.13925,
+    0,
+    -0.99026,
+    3.85736
+   ],
+   [
+    0.04662,
+    0.99455,
+    -0.09324,
+    6.99294
+   ],
+   [
+    0.04751,
+    0.99774,
+    -0.04751,
+    6.93429
+   ],
+   [
+    -0.0152,
+    0.67702,
+    0.73581,
+    6.19354
+   ],
+   [
+    -0.05415,
+    0.64984,
+    0.75814,
+    6.49836
+   ],
+   [
+    0.12477,
+    0.12477,
+    -0.98431,
+    4.38572
+   ],
+   [
+    0.40825,
+    0.40825,
+    -0.8165,
+    8.94064
+   ],
+   [
+    0.25555,
+    -0.95831,
+    -0.12778,
+    0.40249
+   ],
+   [
+    0.12189,
+    -0.99254,
+    0,
+    -1.13881
+   ],
+   [
+    0.14877,
+    -0.97762,
+    0.14877,
+    -0.58338
+   ],
+   [
+    0.212,
+    -0.954,
+    0.212,
+    0.2226
+   ],
+   [
+    0.25555,
+    -0.95831,
+    0.12778,
+    0.47916
+   ],
+   [
+    0.13567,
+    -0.98843,
+    0.06783,
+    -0.89685
+   ],
+   [
+    0.18015,
+    -0.94579,
+    -0.27023,
+    -0.1216
+   ],
+   [
+    0.17925,
+    -0.91616,
+    -0.3585,
+    0.15535
+   ],
+   [
+    0.17491,
+    -0.9375,
+    -0.30084,
+    -0.0892
+   ],
+   [
+    0.16881,
+    -0.95257,
+    -0.25321,
+    -0.27311
+   ],
+   [
+    0.13698,
+    -0.9882,
+    -0.06849,
+    -0.92314
+   ],
+   [
+    0.08192,
+    -0.98308,
+    -0.16385,
+    -0.09831
+   ],
+   [
+    0.17033,
+    -0.92463,
+    0.34065,
+    0.23359
+   ],
+   [
+    0.18257,
+    -0.91287,
+    0.36515,
+    0.43818
+   ],
+   [
+    0.18078,
+    -0.79541,
+    0.57848,
+    1.37752
+   ]
+  ],
+  "tris": 16260
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T10:43:36.981Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     7.05,
+     3.6,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "props": [
+      {
+       "type": "castleCourt",
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "params": {
+        "width": 24,
+        "depth": 26,
+        "wallThickness": 1.2,
+        "gateWidth": 3,
+        "pondX": 0.6,
+        "pondZ": 0.4,
+        "pondRadius": 2.2,
+        "pondDepth": 0.9,
+        "fountainX": 4.1,
+        "spoutRate": 0.6,
+        "ditchNear": -14.649999999999999,
+        "ditchFar": -18.049999999999997,
+        "ditchHalf": 5,
+        "ditchDepth": 3.4,
+        "raised": false,
+        "gx0": -13.5,
+        "gh": 3.4,
+        "L": 5.049999999999997,
+        "bw": 3.5,
+        "thick": 0.24,
+        "P": [
+         0.6,
+         0,
+         0.4
+        ],
+        "R": 2.2,
+        "D": 0.9,
+        "lining": 0.45,
+        "fx": 4.1,
+        "fz0": -2.1,
+        "fz1": 2.9,
+        "fH": 2.7,
+        "spouts": [
+         {
+          "p": [
+           3.8199999999999994,
+           1.42,
+           -0.85
+          ],
+          "v": [
+           -2.75,
+           0.95,
+           0.32
+          ],
+          "rate": 0.6,
+          "head": "lion"
+         },
+         {
+          "p": [
+           3.8,
+           1.86,
+           0.4
+          ],
+          "v": [
+           -3.05,
+           1.35,
+           0
+          ],
+          "rate": 0.75,
+          "head": "lion"
+         },
+         {
+          "p": [
+           3.8199999999999994,
+           1.42,
+           1.65
+          ],
+          "v": [
+           -2.75,
+           0.95,
+           -0.32
+          ],
+          "rate": 0.6,
+          "head": "lion"
+         }
+        ],
+        "wx": -11.65
+       }
+      }
+     ],
+     "fountains": [
+      {
+       "name": "fountain",
+       "pond": {
+        "c": [
+         0.6,
+         0,
+         0.4
+        ],
+        "r": 2.2,
+        "depth": 0.9,
+        "kerb": 0.3,
+        "lining": 0.45
+       },
+       "spouts": [
+        {
+         "p": [
+          3.8199999999999994,
+          1.42,
+          -0.85
+         ],
+         "v": [
+          -2.75,
+          0.95,
+          0.32
+         ],
+         "rate": 0.6,
+         "head": "lion"
+        },
+        {
+         "p": [
+          3.8,
+          1.86,
+          0.4
+         ],
+         "v": [
+          -3.05,
+          1.35,
+          0
+         ],
+         "rate": 0.75,
+         "head": "lion"
+        },
+        {
+         "p": [
+          3.8199999999999994,
+          1.42,
+          1.65
+         ],
+         "v": [
+          -2.75,
+          0.95,
+          -0.32
+         ],
+         "rate": 0.6,
+         "head": "lion"
+        }
+       ],
+       "wall": {
+        "x": 4.1,
+        "z0": -2.1,
+        "z1": 2.9,
+        "H": 2.7,
+        "t": 0.65
+       }
+      }
+     ],
+     "drawbridges": [
+      {
+       "name": "drawbridge",
+       "hinge": [
+        -13.5,
+        0,
+        0
+       ],
+       "out": [
+        -1,
+        0,
+        0
+       ],
+       "across": [
+        0,
+        0,
+        1
+       ],
+       "length": 5.049999999999997,
+       "width": 3.5,
+       "thick": 0.24,
+       "gate": {
+        "half": 1.5,
+        "height": 3.4
+       },
+       "lever": [
+        -11.65,
+        1,
+        -1.2
+       ],
+       "windlass": {
+        "p": [
+         -11.65,
+         0,
+         -1.5
+        ],
+        "axis": [
+         0,
+         0,
+         1
+        ]
+       },
+       "chainTop": [
+        [
+         -13.52,
+         5.9,
+         -1.55
+        ],
+        [
+         -13.52,
+         5.9,
+         1.55
+        ]
+       ],
+       "raised": false,
+       "deckDoor": "drawbridge deck",
+       "upDoor": "drawbridge raised"
+      }
+     ]
+    },
+    "h": 0.3,
+    "made": {
+     "rev": "8d06aff6",
+     "owner": 4
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "water #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "oak #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "oak #6",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "oak #7",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-3",
+   "name": "stone #3",
+   "shape": "box",
+   "center": [
+    0,
+    3.15,
+    0
+   ],
+   "size": [
+    23.4,
+    6.3,
+    9.9
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #3"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-3",
+   "name": "stone #3",
+   "regions": [
+    2
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-water-4",
+   "name": "water #4",
+   "regions": [
+    3
+   ],
+   "material": "water",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-5",
+   "name": "oak #5",
+   "regions": [
+    4
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-6",
+   "name": "oak #6",
+   "regions": [
+    5
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-oak-7",
+   "name": "oak #7",
+   "regions": [
+    6
+   ],
+   "material": "oak",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

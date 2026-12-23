@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 6912
+   "size": 84608
   }
  ],
  "main": "object.glb",
@@ -32,7 +32,100 @@
  },
  "parts": [
   {
-   "name": "object / glass #1",
+   "name": "object / concrete #1",
+   "color": "#80807a",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "variation": 0.02,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #2",
+   "color": "#d9b31f",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.85,
+      0.7,
+      0.12
+     ],
+     "variation": 0.02,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #3",
+   "color": "#ebebe6",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.92,
+      0.92,
+      0.9
+     ],
+     "variation": 0.02,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / glass #4",
    "color": "#f2bf33",
    "material": "glass",
    "tags": [
@@ -67,39 +160,45 @@
  "kg": null,
  "shape": {
   "min": [
-   -4.75,
+   -6.75,
    0,
-   -4.75
+   -6.75
   ],
   "max": [
-   4.75,
-   0.5,
-   4.75
+   6.75,
+   1,
+   6.75
   ],
   "size": [
-   9.5,
-   0.5,
-   9.5
+   13.5,
+   1,
+   13.5
   ],
   "cell": 0.25,
   "origin": [
-   -4.75,
+   -6.75,
    0,
-   -4.75
+   -6.75
   ],
   "n": [
-   38,
-   2,
-   38
+   54,
+   4,
+   54
   ],
-  "cells": "CgADAQ0AAwETAAMBDQADARMAAwENAAMBEwADAQ0AAwETAAMBDQADARMAAwENAAMBnQQAAwEhAAUBIQAFASEABQEhAAUBIQAFASEAAgHcBwADASEABQEhAAUBIQAFASEABQEhAAUBIQACAZ4EAAMBDQADARMAAwENAAMBEwADAQ0AAwETAAMBDQADAQkA",
-  "count": 120,
+  "cells": "ogEBNgCiAQE2AKIBATYAogEBNgCiAQE2AKIBATYAogEBNgBTAQECAQEBAkwBEwABBA8AAQQSAKIBARIAAwQNAAMEEQAVAQECAgEBAgIBAQIBAQMCKwEGAgIBAgIHAQECJAELAhYBEgADBA0AAwQRAKIBARIAAwQNAAMEEQARAQECEAEBAiQBAwIBAQECAQEBAgkBAQIlAQMCDQEDAhIBNgCiAQE2ACUBAQI5AQECAgECAhcBAQIVAQECEAE2AKIBATYAJwEBAhsBAQIKAQECEgEBAgIBAQIUAQECGQEBAg4BNgCiAQE2ABEBAwMNAQMDBQEBAhoBAQICAQMDAQEDAwcBAQMBAQMDAgECAwEBAQIBAQMCEwEBAgUBAwMNAQMDBQEBAgwBNgARAQMDDQEDAwUBAQIdAQMDDQEDAwUBAQIdAQMDDQEDAwUBAQIMAQcABAQhAAMEBwARAQMDDQEDAwUBAQIaAQECAgEDAwEBAwMHAQEDAQEDAwIBAgMBAQECAQEDAhMBAQIFAQMDDQEDAwUBAQIMAQgAAwQhAAMEBwARAQMDDQEDAyMBAwMNAQMDIwEDAw0BAwMSAQgAAwQhAAMEBwAJAQECBwEDAw0BAwMHAQECEwEBAgEBAQIBAQECAwEDAwEBAwMHAQEDAQEDAwEBAQMBAQEDAQEBAwEBAQICAQECAQEBAgEBAQIBAQECCgEBAgcBAwMNAQMDBwEBAgoBNgAJAQECBwEDAw0BAwMHAQECEwEBAgcBAwMNAQMDBwEBAhMBAQIHAQMDDQEDAwcBAQIKATYACQEBAgcBAwMNAQMDBwEBAhMBAQIBAQECAQEBAgMBAwMBAQMDBwEBAwEBAwMBAQEDAQEBAwEBAQMBAQECAgEBAgEBAQIBAQECAQEBAgoBAQIHAQMDDQEDAwcBAQIKATYACQEBAgcBAwMNAQMDBwEBAhMBAQIHAQMDDQEDAwcBAQITAQECBwEDAw0BAwMHAQECCgE2AAkBAQIHARMDBwEBAhMBAQIBAQECAQEBAgMBEwMBAQEDAQEBAwEBAQMBAQECAgEBAgEBAQIBAQECAQEBAgoBAQIHARMDBwEBAgoBNgAJAQECBwETAwcBAQITAQECBwETAwcBAQITAQECBwETAwcBAQIKATYACQEBAgcBEwMHAQECEwEBAgEBAQIBAQECAwETAwEBAQMBAQEDAQEBAwEBAQICAQECAQEBAgEBAQIBAQECCgEBAgcBEwMHAQECCgE2AAkBAQIHAQMDDQEDAwcBAQITAQECBwEDAw0BAwMHAQECEwEBAgcBAwMNAQMDBwEBAgoBNgAJAQECBwEDAw0BAwMHAQECEwEBAgEBAQIBAQECAwEDAwEBAwMHAQEDAQEDAwEBAQMBAQEDAQEBAwEBAQICAQECAQEBAgEBAQIBAQECCgEBAgcBAwMNAQMDBwEBAgoBNgAJAQECBwEDAw0BAwMHAQECEwEBAgcBAwMNAQMDBwEBAhMBAQIHAQMDDQEDAwcBAQIKATYACQEBAgcBAwMNAQMDBwEBAhMBAQIBAQECAQEBAgMBAwMBAQMDBwEBAwEBAwMBAQEDAQEBAwEBAQMBAQECAgEBAgEBAQIBAQECAQEBAgoBAQIHAQMDDQEDAwcBAQIKATYAEQEDAw0BAwMjAQMDDQEDAyMBAwMNAQMDEgE2ABEBAwMNAQMDBQEBAhoBAQICAQMDAQEDAwcBAQMBAQMDAgECAwEBAQIBAQMCEwEBAgUBAwMNAQMDBQEBAgwBNgARAQMDDQEDAwUBAQIdAQMDDQEDAwUBAQIdAQMDDQEDAwUBAQIMAQcABAQhAAMEBwARAQMDDQEDAwUBAQIaAQECAgEDAwEBAwMHAQEDAQEDAwIBAgMBAQECAQEDAhMBAQIFAQMDDQEDAwUBAQIMAQgAAwQhAAMEBwCiAQEIAAMEIQADBAcAJwEBAhsBAQICAQUCAwEBAgoBAQIDAQECAQEBAgEBAQICAQECFAEBAhkBAQIOATYAogEBNgAlAQECIgEFAgsBAgIBAQECAQEDAgIBAgICAQICAgEBAhABAQIVAQECEAE2AKIBATYAEQEDAg0BAwIjAQMCAQEDAgcBAQIBAQMCAQEBAgEBAQIBAQECAQEBAgEBAQIBAQECAQEBAgEBAQITAQMCDQEDAhIBNgCiAQE2ABUBCwIrAQsCAQEBAgQBAQIkAQsCFgE2AKIBARIAAwQNAAMEEQCiAQESAAMEDQADBBEAogEBEgADBA0AAwQRAKIBATYAogEBNgCiAQE2AKIBATYAogEBNgCiAQE2AKIBATYA",
+  "count": 8824,
   "hull": [
    [
+    -1,
     0,
-    1,
     0,
-    0.5
+    6.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    6.75
    ],
    [
     0,
@@ -111,59 +210,77 @@
     0,
     0,
     1,
-    4.75
-   ],
-   [
-    0.70711,
-    0,
-    0.70711,
-    4.94975
-   ],
-   [
-    -0.70711,
-    0,
-    0.70711,
-    4.94975
-   ],
-   [
-    -1,
-    0,
-    0,
-    4.75
-   ],
-   [
-    0,
-    0,
-    -1,
-    4.75
-   ],
-   [
-    0.70711,
-    0,
-    -0.70711,
-    4.94975
+    6.75
    ],
    [
     1,
     0,
     0,
-    4.75
+    6.75
    ],
    [
-    -0.70711,
     0,
-    -0.70711,
-    4.94975
+    1,
+    0,
+    1
+   ],
+   [
+    -0.24254,
+    0.97014,
+    0,
+    2.12219
+   ],
+   [
+    0,
+    0.97014,
+    -0.24254,
+    2.12219
+   ],
+   [
+    0.24254,
+    0.97014,
+    0,
+    2.12219
+   ],
+   [
+    0,
+    0.97014,
+    0.24254,
+    2.12219
+   ],
+   [
+    -0.07647,
+    0.99413,
+    0.07647,
+    1.52944
+   ],
+   [
+    -0.07647,
+    0.99413,
+    -0.07647,
+    1.52944
+   ],
+   [
+    0.07647,
+    0.99413,
+    -0.07647,
+    1.52944
+   ],
+   [
+    0.07647,
+    0.99413,
+    0.07647,
+    1.52944
    ]
   ],
-  "tris": 96
+  "tris": 1668
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:50:51.657Z",
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:44.693Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -171,7 +288,7 @@
     "type": "origin",
     "at": [
      0,
-     0,
+     0.5,
      0
     ]
    },
@@ -195,7 +312,46 @@
   "model": "rigid",
   "parts": [
    {
-    "name": "glass #1",
+    "name": "concrete #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "glass #4",
     "phys": {
      "role": "glass",
      "body": "glass",
@@ -218,8 +374,8 @@
  },
  "hitZones": [
   {
-   "id": "zone-glass-1",
-   "name": "glass #1",
+   "id": "zone-concrete-1",
+   "name": "concrete #1",
    "shape": "box",
    "center": [
     0,
@@ -227,22 +383,79 @@
     0
    ],
    "size": [
-    9.5,
+    13.5,
     0.5,
-    9.5
+    13.5
    ],
    "multiplier": 1,
    "hp": 400,
    "effect": "break",
-   "linkedPart": "glass #1"
+   "linkedPart": "concrete #1"
   }
  ],
  "pieces": [
   {
-   "id": "piece-glass-1",
-   "name": "glass #1",
+   "id": "piece-concrete-1",
+   "name": "concrete #1",
    "regions": [
     0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-2",
+   "name": "concrete #2",
+   "regions": [
+    1
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-3",
+   "name": "concrete #3",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass-4",
+   "name": "glass #4",
+   "regions": [
+    3
    ],
    "material": "glass",
    "phys": {

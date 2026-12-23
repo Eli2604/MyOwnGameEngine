@@ -46,7 +46,7 @@ export function placements(model) {
           if (!W || typeof W !== 'object') return;
           const h = W.world?.h ?? 0.25;
           (W.objects ?? []).forEach((o, k) => {
-            if (o?.type === model) out.push({ scene: name, params: o.params ?? {}, h, owner: k, rotation: o.rotation ?? 0, size: W.world?.size });
+            if (o?.type === model) out.push({ scene: name, params: o.params ?? {}, h, owner: k, rotation: o.rotation ?? 0, size: W.world?.size, y: typeof o.y === 'number' ? o.y : 0 });
           });
           for (const [z, Z] of Object.entries(W.zones ?? {})) world(Z, `${name}/${z}`);
         };
@@ -111,7 +111,7 @@ function visitRange(p, lo, hi, h) {
   // and on a voxel's bottom face (the ground layer under it, which only an inGround prim takes))
   return [
     [Math.floor(lo[0] / h + 0.5) - 1, Math.ceil(hi[0] / h + 0.5) + 1],
-    [Math.max(p.inGround ? -1 : 0, Math.floor(lo[1] / h + 1) - 2), Math.ceil(hi[1] / h + 1)],
+    [Math.floor(lo[1] / h + 1) - 2, Math.ceil(hi[1] / h + 1)],
     [Math.floor(lo[2] / h + 0.5) - 1, Math.ceil(hi[2] / h + 0.5) + 1],
   ];
 }
@@ -121,6 +121,8 @@ function visitRange(p, lo, hi, h) {
  * it in; thinner than a voxel, one voxel about its middle), any other shape its test at each middle it visits.
  * → [[i, j, k], …] (x = i h, y = (j + 0.5) h, z = k h in the model's frame).
  */
+/** (the frame put up between two voxels' middles by the placement being made for, m: models/primFile.js yPhase) */
+let PHASE = 0;
 export async function primCells(p, h) {
   const out = [];
   if (p.shape === 'box') {
@@ -131,17 +133,19 @@ export async function primCells(p, h) {
         const c = (mx + mn) / 2;
         (mn = c - h / 2), (mx = c + h / 2);
       }
-      R.push([Math.ceil((mn - EPS) / h - off[a]), Math.floor((mx + EPS) / h - off[a])]);
+      const s = a === 1 ? PHASE : 0;
+      R.push([Math.ceil((mn + s - EPS) / h - off[a]), Math.floor((mx + s + EPS) / h - off[a])]);
     }
-    // (not under the ground layer: the voxelizer lays no model there, unless inGround)
-    R[1][0] = Math.max(R[1][0], p.inGround ? -1 : 0);
+    // (under its floor too: a model put up off the ground (a camp on the water, a castle's foundations into its hill)
+    // has them laid; on the ground the voxelizer leaves the ground layer and under it to the ground, as it did)
     for (let j = R[1][0]; j <= R[1][1]; j++) for (let k = R[2][0]; k <= R[2][1]; k++) for (let i = R[0][0]; i <= R[0][1]; i++) out.push([i, j, k]);
     return out;
   }
   const { insideFn } = await import('../src/models/voxelizer.js');
   const { bounds, test } = insideFn(p, h);
-  const [[i0, i1], [j0, j1], [k0, k1]] = visitRange(p, bounds[0], bounds[1], h);
-  for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (test(i * h, (j + 0.5) * h, k * h)) out.push([i, j, k]);
+  const up = (v) => [v[0], v[1] + PHASE, v[2]];
+  const [[i0, i1], [j0, j1], [k0, k1]] = visitRange(p, up(bounds[0]), up(bounds[1]), h);
+  for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (test(i * h, (j + 0.5) * h - PHASE, k * h)) out.push([i, j, k]);
   return out;
 }
 
@@ -165,7 +169,7 @@ async function cellsGeometry(cells, h) {
         prev = x;
         continue;
       }
-      boxes.push(new THREE.BoxGeometry((prev - s + 1) * h, h, h).translate(((s + prev) / 2) * h, (j + 0.5) * h, k * h).toNonIndexed());
+      boxes.push(new THREE.BoxGeometry((prev - s + 1) * h, h, h).translate(((s + prev) / 2) * h, (j + 0.5) * h - PHASE, k * h).toNonIndexed());
       (s = x), (prev = x);
     }
   }
@@ -293,7 +297,8 @@ function plain(v) {
 const where = (model, def = {}) => ({ path: `src/models/${def.module ?? model}.js`, name: def.export ?? (def.module ? model : 'default') });
 export async function oldModel(model, rev, def = {}) {
   const W = where(model, def);
-  return (await oldModule(rev, W.path, { siblings: def.siblings ?? [] }))[W.name];
+  // (an export's member, `SURVEIL_MODELS.guardedOffice`: a model the module keeps in its list)
+  return W.name.split('.').reduce((o, k) => o?.[k], await oldModule(rev, W.path, { siblings: def.siblings ?? [] }));
 }
 export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }) {
   const M = await oldModel(model, rev, def);
@@ -313,12 +318,22 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }
 }
 
 /** One placement's file: made from the old builder's output, written; → { id, entry, report }. */
-export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, tags = [], category = 'From the code: places' }) {
-  const { primFileId } = await import('../src/models/primFile.js');
-  const { M, P, built } = await runOld(model, rev, { params, h, owner, def });
-  const id = primFileId(model, P, { ...def, params: M.params }, h);
+export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, y = 0, tags = [], category = 'From the code: places' }) {
+  const { primFileId, yPhase } = await import('../src/models/primFile.js');
+  const { M, P, built: all } = await runOld(model, rev, { params, h, owner, def });
+  // (def.strip: what of the old output is another file's, put in by the model's pass (the catapult's brazier, its own
+  // file): left out of this one)
+  const built = def.strip ? def.strip(all) : all;
+  const id = primFileId(model, P, { ...def, params: M.params }, h, y);
   const { prims = [], ...rest } = built;
-  const { b, gens, sampled, dropped } = await primsDesign(prims, h);
+  PHASE = yPhase(y, h) / 1000;
+  let design;
+  try {
+    design = await primsDesign(prims, h);
+  } finally {
+    PHASE = 0;
+  }
+  const { b, gens, sampled, dropped } = design;
   const origin = stand(b);
   const kept = plain(rest);
   const layout = { points: { origin, built: { type: 'built', at: [0, 0, 0], built: kept.value, h, made: { rev, owner } } } };
@@ -367,15 +382,21 @@ export function listFiles(model, ids) {
  * The scene's voxels from the old builder against the file's: each material's volume (m³) and voxel count at h.
  * → { lines, worst } (worst: the largest share a material's volume is off by, of those over 0.05 m³).
  */
-export async function compareOld({ model, rev, params, h, owner, def, size }) {
+export async function compareOld({ model, rev, params, h, owner, def, size, y = 0 }) {
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { MODELS } = await import('../src/models/index.js');
   const { MATERIALS } = await import('../src/sim/materials.js');
-  const { M } = await runOld(model, rev, { params, h, owner, def });
+  const { M, built: oldBuilt } = await runOld(model, rev, { params, h, owner, def });
+  // (put up off the ground by as much as it goes under its floor: what it lays there compared too)
+  const { insideFn } = await import('../src/models/voxelizer.js');
+  const under = Math.max(0, ...oldBuilt.prims.map((q) => -insideFn(q, h).bounds[0][1]));
+  // (and by the placement's offset between two voxels' middles: the file made for it)
+  const { yPhase } = await import('../src/models/primFile.js');
+  const lift = (under > 0 ? Math.min(40, Math.ceil(under / h + 2) * h) : 0) + yPhase(y, h) / 1000;
   const count = (type) => {
     // (the same owner index: the old builder's rng as the scene's)
-    const objects = [...Array(owner).fill(null).map(() => ({ type: '__none', params: {}, x: 0, z: 0 })), { type, params, x: size[0] / 2, z: size[2] / 2 }];
-    const { world: w } = buildScene({ world: { size, h, ground: 'none' }, objects });
+    const objects = [...Array(owner).fill(null).map(() => ({ type: '__none', params: {}, x: 0, z: 0 })), { type, params, x: size[0] / 2, z: size[2] / 2, ...(lift ? { y: lift } : {}) }];
+    const { world: w } = buildScene({ world: { size: [size[0], size[1] + Math.ceil(lift), size[2]], h, ground: 'none' }, objects });
     const by = { __w: w };
     for (let i = 0; i < w.mat.length; i++) if (w.mat[i]) {
       const r = (by[MATERIALS[w.mat[i]].name] ??= [0, 0]);
@@ -405,7 +426,8 @@ export async function compareOld({ model, rev, params, h, owner, def, size }) {
     if (k === 'objectTree' || !Array.isArray(a) || a.length > 20000 || !a.length || typeof a[0] !== 'object') continue;
     let ja, jb;
     try {
-      const flat = (x) => JSON.stringify(x, (_k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : typeof v === 'function' ? undefined : v));
+      // (an id from a running count, a cloth's `cloth-<n>`: the second world's later, not a difference)
+      const flat = (x) => JSON.stringify(x, (k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : typeof v === 'function' || (k === 'id' && /^[a-z]+-\d+$/i.test(v)) ? undefined : v));
       (ja = flat(a)), (jb = flat(b));
     } catch {
       continue;
@@ -448,7 +470,9 @@ const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 
 export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40], tolerance = 0.1, extra = [] }) {
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
-  const now = (await import(`../${W.path}`))[W.name];
+  // (the models' index first: a model's module read first may come round to it half made, the frigate's by her world steps)
+  await import('../src/models/index.js');
+  const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../${W.path}`));
   const def = { free: now.free ?? [], flags: now.flags ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)
@@ -459,7 +483,9 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (one file a set of parameters: the first placement's h and owner)
   const seen = new Map();
   for (const c of cases) {
-    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h);
+    // (a set it lays nothing by, models/primFile.js `bare`: no file)
+    if (now.bare?.(resolveParams(M, c.params))) continue;
+    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h, c.y);
     if (!seen.has(id)) seen.set(id, c);
   }
   if (!process.argv.includes('--check')) {
@@ -476,8 +502,8 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (every case: a placement whose free parameters differ reads the same file through the model's pass)
   const checked = new Set();
   for (const c of cases) {
-    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h);
-    const key = JSON.stringify([c.params, c.h, c.owner]);
+    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h, c.y);
+    const key = JSON.stringify([c.params, c.h, c.owner, c.y ?? 0]);
     if (checked.has(key)) continue;
     checked.add(key);
     // (its world's size, twice across: the model laid in its middle, not where the scene has it)

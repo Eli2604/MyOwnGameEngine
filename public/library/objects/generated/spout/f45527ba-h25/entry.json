@@ -1,0 +1,321 @@
+{
+ "id": "generated/spout/f45527ba-h25",
+ "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 2.",
+ "tags": [
+  "generated",
+  "spout"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7864
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / wood #1",
+   "color": "#6b4f33",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.42,
+      0.31,
+      0.2
+     ],
+     "variation": 0.08
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #2",
+   "color": "#333338",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.2,
+      0.2,
+      0.22
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.125
+  ],
+  "max": [
+   0.5,
+   2.75,
+   0.125
+  ],
+  "size": [
+   1,
+   2.75,
+   0.25
+  ],
+  "cell": 0.09,
+  "origin": [
+   -0.54,
+   -0.020000000000000018,
+   -0.135
+  ],
+  "n": [
+   12,
+   31,
+   3
+  ],
+  "cells": "BAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBIAIEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEgAgQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEAQgABAEIAAQBCAAEASAC",
+  "count": 444,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.125
+   ],
+   [
+    0,
+    1,
+    0,
+    2.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.125
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0.95783,
+    -0.28735,
+    0,
+    -0.23946
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ]
+  ],
+  "tris": 132
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:55.354Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -0.375,
+     0,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "spouts": [
+      {
+       "p": [
+        0.92,
+        2.6,
+        0
+       ],
+       "v": [
+        0.5,
+        0,
+        0
+       ],
+       "Q": 0.004,
+       "spread": 0,
+       "from": null,
+       "until": null,
+       "kind": "pipe"
+      }
+     ]
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 8
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "wood #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wood-1",
+   "name": "wood #1",
+   "shape": "box",
+   "center": [
+    -0.375,
+    1.25,
+    0
+   ],
+   "size": [
+    0.25,
+    2.5,
+    0.25
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "wood #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-wood-1",
+   "name": "wood #1",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-2",
+   "name": "steel #2",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

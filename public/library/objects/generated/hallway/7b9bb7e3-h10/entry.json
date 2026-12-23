@@ -1883,8 +1883,8 @@
  "design": {
   "from": "example"
  },
- "rev": 4,
- "savedAt": "2026-12-23T08:45:43.218Z",
+ "rev": 8,
+ "savedAt": "2026-12-23T10:34:30.525Z",
  "kind": "thing",
  "layout": {
   "points": {

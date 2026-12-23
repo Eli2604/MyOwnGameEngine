@@ -1,0 +1,425 @@
+{
+ "id": "generated/spout/c095b167-h25",
+ "name": "Spout (a pump or a pipe pouring water) (as made)",
+ "tags": [
+  "generated",
+  "spout"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 8224
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#8f8a80",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.56,
+      0.54,
+      0.5
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #2",
+   "color": "#293d33",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.16,
+      0.24,
+      0.2
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #3",
+   "color": "#333338",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.2,
+      0.2,
+      0.22
+     ]
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.5,
+   0,
+   -0.375
+  ],
+  "max": [
+   0.5,
+   1.5,
+   0.375
+  ],
+  "size": [
+   1,
+   1.5,
+   0.75
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.5,
+   0,
+   -0.375
+  ],
+  "n": [
+   20,
+   30,
+   15
+  ],
+  "cells": "BQAPAQUADwEFAA8BBQAPAQUADwEFAA8B5QMADwEFAA8BBQAPAQUADwEFAA8BBQAPAeUDAA8BBQAPAQUADwEFAA8BBQAPAQUADwHlAwAPAQUADwEFAA8BBQAPAQUADwEFAA8B5QMADwEFAA8BBQAPAQUADwEFAA8BBQAPAXEAAQICAAECFAABAhMAAQITAAECIwABAgIAAQIUAAECEwABAhMAAQLPAQAPAQUADwEFAA8BBQAPAQUADwEFAA8BCgAGAg4ABgIOAAYCDgAGAg4ACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAwoCEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwkABgEEAgUBBQAGAQQCAQEDAgEBBQAGAQQCAQEDAgEBBQAGAQQCAQEDAgEBBQAGAQQCAQEDAgEBBQAGAQQCBQEKAAYCDgAGAg4ABgIOAAYCDgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoDCgIQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMEABADCQAGAQQCBQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIFAQoABgIOAAYCDgAGAg4ABgIBAAECDAAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoDCgIQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMEABADCQAGAQQCBQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIBAQMCAQEFAAYBBAIFAQoABgIOAAYCDgAGAg4ABgIOAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgMKAhADBAAQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMJAAYBBAIFAQUABgEEAgEBAwIBAQUABgEEAgEBAwIBAQUABgEEAgEBAwIBAQUABgEEAgEBAwIBAQUABgEEAgUBCgAGAg4ABgIOAAYCDgAGAg4ACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAwoCEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwkADwEFAA8BBQAPAQUADwEFAA8BBQAPAQoABgIOAAYCDgAGAg4ABgIOAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgAKAgoACgIKAAoCCgMKAhADBAAQAwQAEAMEABADBAAQAwQAEAMEABADBAAQAwQAEAMJAA8BBQAPAQUADwEFAA8BBQAPAQUADwHlAwAPAQUADwEFAA8BBQAPAQUADwEFAA8B5QMADwEFAA8BBQAPAQUADwEFAA8BBQAPAeUDAA8BBQAPAQUADwEFAA8BBQAPAQUADwHgAwA=",
+  "count": 3089,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    0.375
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0,
+    0.19612,
+    -0.98058,
+    0.41675
+   ],
+   [
+    0,
+    1,
+    0,
+    1.5
+   ],
+   [
+    -0.70711,
+    0,
+    0.70711,
+    0.44194
+   ],
+   [
+    -0.97014,
+    -0.24254,
+    0,
+    0.24254
+   ],
+   [
+    0,
+    0.19612,
+    0.98058,
+    0.41675
+   ],
+   [
+    0,
+    0,
+    1,
+    0.375
+   ],
+   [
+    0.89443,
+    0.44721,
+    0,
+    0.89443
+   ],
+   [
+    -0.70711,
+    0,
+    -0.70711,
+    0.44194
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.5
+   ],
+   [
+    0.53452,
+    0.26726,
+    -0.80178,
+    0.63475
+   ],
+   [
+    0.53452,
+    0.26726,
+    0.80178,
+    0.63475
+   ]
+  ],
+  "tris": 120
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:55.537Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0.125,
+     0,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "spouts": [
+      {
+       "p": [
+        0.37,
+        0.75,
+        0
+       ],
+       "v": [
+        0.5,
+        0,
+        0
+       ],
+       "Q": 0.0006,
+       "spread": 0,
+       "from": null,
+       "until": null,
+       "kind": "pump"
+      }
+     ]
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #2",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-1",
+   "name": "stone #1",
+   "shape": "box",
+   "center": [
+    0.125,
+    0.125,
+    0
+   ],
+   "size": [
+    0.75,
+    0.25,
+    0.75
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-2",
+   "name": "steel #2",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-3",
+   "name": "steel #3",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

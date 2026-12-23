@@ -1,0 +1,802 @@
+{
+ "id": "generated/sluice/964ac803-h25",
+ "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
+ "tags": [
+  "generated",
+  "sluice"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 318416
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#8f8a80",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.56,
+      0.54,
+      0.5
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#807a73",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.5,
+      0.48,
+      0.45
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #3",
+   "color": "#99948c",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.6,
+      0.58,
+      0.55
+     ],
+     "variation": 0.08,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / brick #4",
+   "color": "#8c5947",
+   "material": "brick",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "brick",
+     "color": [
+      0.55,
+      0.35,
+      0.28
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #5",
+   "color": "#6b4f33",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.42,
+      0.31,
+      0.2
+     ],
+     "variation": 0.08
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #6",
+   "color": "#5c422b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.36,
+      0.26,
+      0.17
+     ],
+     "variation": 0.1
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -19.875,
+   0,
+   -7.375
+  ],
+  "max": [
+   19.875,
+   3.25,
+   7.375
+  ],
+  "size": [
+   39.75,
+   3.25,
+   14.75
+  ],
+  "cell": 0.62109375,
+  "origin": [
+   -19.875,
+   -0.23828125,
+   -7.453125
+  ],
+  "n": [
+   64,
+   6,
+   24
+  ],
+  "cells": "GAAoAxgAKAQYACgE2AEAKAPYAgAoA8QCABYBJgMEABYBKgAWASoAFgEqABYBagAWASYDBAAWASoAFgEqABYBKgAWAWoAAwERAgIBJgMEAAMBEQACASoAAwERAAIBKgADAREAAgEqAAMBEQACAWoAAwERAgIBJgMEAAMBEQACASoAAwERAAIBKgADAREAAgEqAAMBEQACAWoAAwERAgIBJgMEAAMBEQACASoAAwERAAIBKgADAREAAgEqAAMBEQACAWoAAwERAgIBJgMEAAMBEQACASoAAwERAAIBKgADAREAAgEqAAMBEQACAWoAAwERAgIBJgMEAAMBEQACASoAAwERAAIBJgAEBQMBEQACASYABAUDAREAAgE+AAEFKwADARECAgEmAwQAAwERAAIBKgADAREAAgEmAAQFAwERAAIBJgAHBREAAgE+AAEFKwADARICJwMEAAMBEQABBisAAwERAAEGJwAEBQMBEQABBicABwURAAEGawADARICJwMEAAMBEQABBisAAwERAAEGJwAEBQMBEQABBicABwURAAEGawADARECAgEmAwQAAwERAAIBKgADAREAAgEmAAQFAwERAAIBJgAHBREAAgE+AAEFKwADARECAgEmAwQAAwERAAIBKgADAREAAgEmAAQFAwERAAIBJgAEBQMBEQACAT4AAQUrAAMBEQICASYDBAADAREAAgEqAAMBEQACASoAAwERAAIBKgADAREAAgFqAAMBEQICASYDBAADAREAAgEqAAMBEQACASoAAwERAAIBKgADAREAAgFqAAMBEQICASYDBAADAREAAgEqAAMBEQACASoAAwERAAIBKgADAREAAgFqAAMBEQICASYDBAADAREAAgEqAAMBEQACASoAAwERAAIBKgADAREAAgFqABYBJgMEABYBKgAWASoAFgEqABYBagAWASYDBAAWASoAFgEqABYBKgAWAX4AKAPYAgAoA9gCACgDGAAoBBgAKATAAQA=",
+  "count": 2156,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    19.875
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.02083,
+    -0.99978,
+    0,
+    0.09113
+   ],
+   [
+    0.0822,
+    0.99662,
+    0,
+    2.8794
+   ],
+   [
+    -0.44721,
+    -0.89443,
+    0,
+    7.09952
+   ],
+   [
+    -1,
+    0,
+    0,
+    19.875
+   ],
+   [
+    -0.50387,
+    -0.86378,
+    0,
+    8.07093
+   ],
+   [
+    0.01451,
+    0.96197,
+    -0.27278,
+    3.43436
+   ],
+   [
+    0,
+    0,
+    1,
+    7.375
+   ],
+   [
+    -0.00729,
+    -0.70709,
+    0.70709,
+    4.89312
+   ],
+   [
+    -0.17715,
+    0,
+    0.98418,
+    8.0334
+   ],
+   [
+    0,
+    0.91381,
+    0.40614,
+    4.13754
+   ],
+   [
+    0,
+    0.96623,
+    0.25766,
+    3.49455
+   ],
+   [
+    0,
+    1,
+    0,
+    3.25
+   ],
+   [
+    -0.04912,
+    0.99879,
+    0,
+    3.47326
+   ],
+   [
+    0.01621,
+    0.96638,
+    0.25662,
+    3.42267
+   ],
+   [
+    -0.01026,
+    -0.99498,
+    -0.0995,
+    0.50506
+   ],
+   [
+    -0.02073,
+    -0.99482,
+    -0.09948,
+    0.55078
+   ],
+   [
+    -0.07941,
+    -0.9211,
+    -0.38114,
+    2.83278
+   ],
+   [
+    -0.78087,
+    0,
+    0.6247,
+    16.37872
+   ],
+   [
+    -0.04885,
+    0.99324,
+    0.10529,
+    3.59873
+   ],
+   [
+    -0.00729,
+    -0.70709,
+    -0.70709,
+    4.89312
+   ],
+   [
+    0.06583,
+    0.99566,
+    -0.06583,
+    3.02194
+   ],
+   [
+    -0.12626,
+    -0.70145,
+    0.70145,
+    5.37484
+   ],
+   [
+    -0.07941,
+    -0.9211,
+    0.38114,
+    2.83278
+   ],
+   [
+    -0.02073,
+    -0.99482,
+    0.09948,
+    0.55078
+   ],
+   [
+    -0.01026,
+    -0.99498,
+    0.0995,
+    0.50506
+   ],
+   [
+    -0.78087,
+    0,
+    -0.6247,
+    16.37872
+   ],
+   [
+    -0.17715,
+    0,
+    -0.98418,
+    8.0334
+   ],
+   [
+    0.00676,
+    0.93858,
+    -0.34499,
+    3.76574
+   ],
+   [
+    0.004,
+    0.92185,
+    -0.38752,
+    3.99278
+   ],
+   [
+    -0.04885,
+    0.99324,
+    -0.10529,
+    3.59873
+   ],
+   [
+    0.00537,
+    0.96171,
+    -0.27401,
+    3.47748
+   ],
+   [
+    0,
+    0,
+    -1,
+    7.375
+   ],
+   [
+    -0.12626,
+    -0.70145,
+    -0.70145,
+    5.37484
+   ],
+   [
+    0.00729,
+    0.70709,
+    -0.70709,
+    6.06674
+   ]
+  ],
+  "tris": 8736
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:56.742Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     -4.25,
+     0.25,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "spouts": [
+      {
+       "p": [
+        -11.75,
+        2.08,
+        0
+       ],
+       "v": [
+        0.9,
+        0,
+        0
+       ],
+       "Q": 1.6,
+       "spread": 2.25,
+       "kind": "flume",
+       "feed": true
+      }
+     ],
+     "sluices": [
+      {
+       "label": "sluice gate",
+       "p": [
+        -0.25,
+        1.95,
+        0
+       ],
+       "n": [
+        1,
+        0,
+        0
+       ],
+       "axis": [
+        0,
+        0,
+        1
+       ],
+       "width": 2.4,
+       "height": 1.95,
+       "y0": 0,
+       "leaf": {
+        "min": [
+         -0.375,
+         0,
+         -1.2
+        ],
+        "max": [
+         -0.125,
+         1.95,
+         1.2
+        ]
+       },
+       "openAt": 20,
+       "latch": 60000,
+       "reclose": 0,
+       "mass": 760.5,
+       "damping": 400,
+       "stop": 1.35,
+       "angle": 0,
+       "omega": 0
+      }
+     ],
+     "reservoirs": [
+      {
+       "min": [
+        -11.99,
+        -4.49
+       ],
+       "max": [
+        -0.51,
+        4.49
+       ],
+       "level": 1.3
+      }
+     ]
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "3b48ab19",
+     "owner": 9
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "brick #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #6",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-brick-4",
+   "name": "brick #4",
+   "shape": "box",
+   "center": [
+    7.75,
+    0.75,
+    0
+   ],
+   "size": [
+    24.25,
+    1,
+    14.75
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "brick #4"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-3",
+   "name": "concrete #3",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-brick-4",
+   "name": "brick #4",
+   "regions": [
+    3
+   ],
+   "material": "brick",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-5",
+   "name": "wood #5",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-6",
+   "name": "wood #6",
+   "regions": [
+    5
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

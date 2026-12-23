@@ -1,0 +1,619 @@
+{
+ "id": "generated/riverCamp/548ff161-h50",
+ "name": "River patrol base (tents, fire ring, jetty, footbridge) (as ",
+ "tags": [
+  "generated",
+  "rivercamp"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 159448
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / fabric #1",
+   "color": "#545e3d",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.33,
+      0.37,
+      0.24
+     ],
+     "moisture": 0.25,
+     "density": 0.004,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / quarrySand #2",
+   "color": "#998761",
+   "material": "quarrySand",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "quarrySand",
+     "color": [
+      0.6,
+      0.53,
+      0.38
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #3",
+   "color": "#7a7873",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.48,
+      0.47,
+      0.45
+     ],
+     "variation": 0.25,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #4",
+   "color": "#735738",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.45,
+      0.34,
+      0.22
+     ],
+     "moisture": 0.3,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #5",
+   "color": "#856642",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "color": [
+      0.52,
+      0.4,
+      0.26
+     ],
+     "moisture": 0.3,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -5.75,
+   0,
+   -12.75
+  ],
+  "max": [
+   5.75,
+   5,
+   12.75
+  ],
+  "size": [
+   11.5,
+   5,
+   25.5
+  ],
+  "cell": 0.3984375,
+  "origin": [
+   -5.77734375,
+   -0.08984375,
+   -12.75
+  ],
+  "n": [
+   29,
+   13,
+   64
+  ],
+  "cells": "rgEABAIBAAQCAQAEAgEABAIBAAQCAQAIAgEABAIBAAQCAQAEAgEABAIBAAgCAQAEAgEABAIBAAQCAQAEAgEACAIBAAQCAQAEAgEABAIBAAQCAQAEAoUCAAQCAQAEAgEABAIBAAQCAQAEAgEACAIBAAQCAQAEAgEABAIBAAQCAQAIAgEABAIBAAQCAQAEAgEABAIBAAgCAQAEAgEABAIBAAQCAQAEAgEABAKGAgALAQUACwECAAsBBQALAQIACwEFAAsBAgALAQUACwECAAsBBQALAQIACwEFAAsBzQEACwEFAAsBAgALAQUACwECAAsBBQALAQIACwEFAAsBAgALAQUACwECAAsBBQALAc0BAAMBBgACAQUAAgEGAAMBAgADAQYAAgEFAAIBBgADAQIAAwEGAAIBBQACAQYAAwECAAMBBgACAQUAAgEGAAMBAgALAQUACwECAAsBBQALAc0BAAMBBgACAQUAAgEGAAMBAgADAQYAAgEFAAIBBgADAQIAAwEGAAIBBQACAQYAAwECAAMBBgACAQUAAgEGAAMBAgALAQUACwECAAsBBQALAQIACwEFAAsBsAEAAwEGAAIBBQACAQYAAwECAAMBBgACAQUAAgEGAAMBAgADAQYAAgEFAAIBBgADAQIAAwEGAAIBBQACAQYAAwECAAsBBQALAQIACwEFAAsBAgALAQUACwGwAQAFAQEABQEFAAUBAQAFAQIABQEBAAUBBQAFAQEABQECAAUBAQAFAQUABQEBAAUBAgAFAQEABQEFAAUBAQAFAQIACwEFAAsBAgALAQUACwHNAQAFAQEABQEFAAUBAQAFAQIABQEBAAUBBQAFAQEABQECAAUBAQAFAQUABQEBAAUBAgAFAQEABQEFAAUBAQAFAQIACwEFAAsBAgALAQUACwHKBwACAwEAAgMUAAQEAgMBAAIDBAQQAAQEAgMBAAIDBAQQAAQEAgMBAAIDBASZAgACAwEAAgMUAAMEAwMBAAMDAwQQAAMEAwMBAAMDAwQQAAMEAwMBAAMDAwSZAgACAwEAAgMUAAMEAwMBAAMDAwQQAAMEAwMBAAMDAwQQAAMEAwMBAAMDAwSZAgACAwEAAgMUAAQEAgMBAAIDBAQQAAQEAgMBAAIDBAQQAAQEAgMBAAIDBASZAgACAwEAAgMUAAQEAgMBAAIDBAQQAAQEAgMBAAIDBAQQAAQEAgMBAAIDBASBDgACBAMFAgQWAAIEAwUCBBYAAgQDAAIEFgACBAMAAgRiAAQEGQAEBBkABAQZAAQEGQAEBBkABAQZAAQEBwACBAMFAgQWAAIEAwUCBBYAAgQDAAIEFgACBAMAAgRiAAQEGQAEBBkABAQZAAQEGQAEBBkABAQZAAQEBwACBAMFAgQWAAIEAwUCBBYAAgQDAAIEFgACBAMAAgRiAAQEBwADBAEAAwQLAAQEBwADBAEAAwQLAAQEBwADBAEAAwQLAAQEBwADBAEAAwQLAAQEBwADBAEAAwQLAAQEBwADBAEAAwQLAAQEBwADBAEFAwQWAAMEAQUDBKcBAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMECwAEBQcAAwQBAAMECwAEBQcAAwQBBQMEFgADBAEFAwSnAQADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBAsABAUHAAMEAQADBAsABAUHAAMEAQUDBBYAAwQBBQMEnAEABAQZAAQEGQAEBBkABAQZAAQEGQAEBBkABAQIAAUFGAAFBZ0BAAQEGQAEBBkABAQZAAQEGQAEBBkABAQZAAQECAAFBRgABQUYAAUFGAAFBWMABAQZAAQEGQAEBBkABAQZAAQEGQAEBBkABAQIAAUFGAAFBRgABQUYAAUF9AEABAUZAAQFJQAFBRgABQUYAAUF9AEABAUZAAQFJQAFBRgABQUYAAUFYwAEBAcAAwQBAAMECwAEBAcAAwQBAAMECwAEBAcAAwQBAAMECwAEBAcAAwQBAAMECwAEBAcAAwQBAAMECwAEBAcAAwQBAAMECwAEBAcAAwQBAAMEFgADBAEFAwQXAAUFGAAFBWMABAQHAAMEAQADBAsABAQHAAMEAQADBAsABAQHAAMEAQADBAsABAQHAAMEAQADBAsABAQHAAMEAQADBAsABAQHAAMEAQADBAsABAQHAAMEAQADBBYAAwQBBQMEFwAFBRgABQVjAAQEGQAEBBkABAQZAAQEGQAEBBkABAQZAAQEJQAFBRgABQUYAAUFugIABQUYAAUFGAAFBboCAAUFGAAFBRgABQW6AgAFBRgABQUYAAUFugIABQUYAAUFGAAFBW4AAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEFAwQXAAUFGAAFBW4AAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEFAwQXAAUFGAAFBW4AAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEFAwQXAAUFGAAFBboCAAUFGAAFBRgABQW6AgAFBRgABQUYAAUFugIABQUYAAUFGAAFBboCAAUFGAAFBRgABQW6AgAFBRgABQUYAAUFbgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQUDBBcABQUYAAUFbgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQUDBBcABQUYAAUFugIABQUYAAUFGAAFBboCAAUFGAAFBRgABQWdAgAFBRgABQUYAAUFGAAFBZ0CAAUFGAAFBRgABQUYAAUFnQIABQUYAAUFqAEAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBBQMEFgADBAEFAwSnAQADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEFAwQWAAMEAQUDBKcBAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQADBBYAAwQBAAMEFgADBAEAAwQWAAMEAQUDBBYAAwQBBQME1gIABQUYAAUF1wIABQUYAAUF1wIABQUYAAUF1wIABQUYAAUF1wIABQUYAAUFuQIAAgQDBQIEFgACBAMFAgQWAAIEAwUCBBYAAgQDAAIEFgACBAMAAgT+AQACBAMFAgQWAAIEAwUCBBYAAgQDBQIEFgACBAMAAgQWAAIEAwACBP4BAAIEAwUCBBYAAgQDBQIEFgACBAMAAgQWAAIEAwACBBYAAgQDAAIEXQA=",
+  "count": 2707,
+  "hull": [
+   [
+    0,
+    0,
+    -1,
+    12.75
+   ],
+   [
+    1,
+    0,
+    0,
+    5.75
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.98837,
+    0,
+    0.15206,
+    3.82044
+   ],
+   [
+    -0.78087,
+    -0.6247,
+    0,
+    2.92826
+   ],
+   [
+    0,
+    -0.95937,
+    -0.28217,
+    1.19921
+   ],
+   [
+    -0.76992,
+    0.59152,
+    0.23943,
+    4.54557
+   ],
+   [
+    -0.93633,
+    0,
+    0.35112,
+    3.77458
+   ],
+   [
+    0,
+    0,
+    1,
+    12.75
+   ],
+   [
+    0,
+    0.99788,
+    0.06508,
+    4.32234
+   ],
+   [
+    0,
+    0.70711,
+    -0.70711,
+    11.49049
+   ],
+   [
+    0.99504,
+    0,
+    0.0995,
+    4.50254
+   ],
+   [
+    0.94868,
+    0.31623,
+    0,
+    6.56173
+   ],
+   [
+    0,
+    -0.86824,
+    0.49614,
+    4.58929
+   ],
+   [
+    0.70711,
+    -0.70711,
+    0,
+    2.2981
+   ],
+   [
+    0,
+    1,
+    0,
+    5
+   ],
+   [
+    0,
+    0.89443,
+    -0.44721,
+    9.27968
+   ],
+   [
+    -0.87287,
+    0.43644,
+    0.21822,
+    4.52802
+   ],
+   [
+    0.04424,
+    -0.96893,
+    -0.24334,
+    0.93464
+   ],
+   [
+    0.9759,
+    0.19518,
+    0.09759,
+    5.09908
+   ],
+   [
+    0.98156,
+    -0.16596,
+    0.09484,
+    4.06731
+   ],
+   [
+    0.66667,
+    0.66667,
+    -0.33333,
+    10.41667
+   ],
+   [
+    -0.66667,
+    0.66667,
+    -0.33333,
+    10.41667
+   ],
+   [
+    -1,
+    0,
+    0,
+    5.75
+   ],
+   [
+    -0.94868,
+    0.31623,
+    0,
+    6.56173
+   ],
+   [
+    -0.68381,
+    -0.63353,
+    0.36201,
+    2.83578
+   ],
+   [
+    -0.9759,
+    0.19518,
+    0.09759,
+    5.09908
+   ],
+   [
+    -0.98754,
+    0.03086,
+    0.1543,
+    3.89616
+   ]
+  ],
+  "tris": 3504
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T10:32:44.503Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     1.5,
+     -8.5
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {},
+    "h": 0.5,
+    "made": {
+     "rev": "16f1383c",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "fabric #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "quarrySand #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-wood-4",
+   "name": "wood #4",
+   "shape": "box",
+   "center": [
+    -0.25,
+    1.75,
+    2.25
+   ],
+   "size": [
+    7,
+    3.5,
+    21
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "wood #4"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-fabric-1",
+   "name": "fabric #1",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-quarrysand-2",
+   "name": "quarrySand #2",
+   "regions": [
+    1
+   ],
+   "material": "quarrySand",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-3",
+   "name": "concrete #3",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-4",
+   "name": "wood #4",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-5",
+   "name": "wood #5",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
