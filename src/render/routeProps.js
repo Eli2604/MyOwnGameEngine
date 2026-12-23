@@ -31,7 +31,7 @@ import { worldRouteNet, showcaseKind } from '../models/routeNet.js';
 import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 import { CITY_PROP_FILES } from './cityProps.js';
 import { signalShapes, signalShapesNow } from './cityLife.js';
-import { mat } from './materials.js';
+import { mat, matUnique } from './materials.js';
 
 export const ROUTE_FILES = {
   shelter: 'props/city/bus-shelter',
@@ -105,22 +105,23 @@ export class RouteProps {
     this.built = null;
     this.split = null;
     this.trafficLights = [];
+    // (the library's materials, render/materials.js: shared, they take the rain, the dirt and the wear as every prop does)
     this.mats = {
-      metal: new THREE.MeshStandardMaterial({ color: 0x3d4246, roughness: 0.6, metalness: 0.4 }),
-      pole: new THREE.MeshStandardMaterial({ color: 0x4a4f53, roughness: 0.55, metalness: 0.5 }),
-      lamp: new THREE.MeshStandardMaterial({ color: 0xfff2c0, emissive: 0xffe08a, emissiveIntensity: 0.9, roughness: 0.3 }),
-      concrete: new THREE.MeshStandardMaterial({ color: 0xb9b5ac, roughness: 0.9, metalness: 0.05 }),
-      platform: new THREE.MeshStandardMaterial({ color: 0x8f8b84, roughness: 0.9, metalness: 0.05 }),
-      station: new THREE.MeshStandardMaterial({ color: 0xd8cfbe, roughness: 0.85, metalness: 0.05 }),
-      roof: new THREE.MeshStandardMaterial({ color: 0x9c4a3a, roughness: 0.8, metalness: 0.1 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0x9fc6d8, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.55 }),
-      wood: new THREE.MeshStandardMaterial({ color: 0x9a6f45, roughness: 0.85, metalness: 0.05 }),
-      water: new THREE.MeshStandardMaterial({ color: 0x3f8fc0, roughness: 0.2, metalness: 0.2, transparent: true, opacity: 0.8 }),
-      stone: new THREE.MeshStandardMaterial({ color: 0xa7a39a, roughness: 0.95, metalness: 0.02 }),
-      green: new THREE.MeshStandardMaterial({ color: 0x4b8a3f, roughness: 0.95, metalness: 0.02 }),
-      red: new THREE.MeshStandardMaterial({ color: 0xb83a30, roughness: 0.8, metalness: 0.05 }),
-      white: new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide }),
-      blue: new THREE.MeshStandardMaterial({ color: 0x2f6fc0, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide }),
+      metal: mat('paint', { color: 0x3d4246, rough: 0.6, metal: 0.4 }),
+      pole: mat('paint', { color: 0x4a4f53, rough: 0.55, metal: 0.5 }),
+      lamp: mat('ceramic', { color: 0xfff2c0, emissive: 0xffe08a, emissiveIntensity: 0.9, rough: 0.3 }),
+      concrete: mat('concrete', { color: 0xb9b5ac, rough: 0.9, metal: 0.05 }),
+      platform: mat('concrete', { color: 0x8f8b84, rough: 0.9, metal: 0.05 }),
+      station: mat('plaster', { color: 0xd8cfbe, rough: 0.85, metal: 0.05 }),
+      roof: mat('terracotta', { color: 0x9c4a3a, rough: 0.8, metal: 0.1 }),
+      glass: mat('glass', { color: 0x9fc6d8, rough: 0.2, metal: 0.1, opacity: 0.55 }),
+      wood: mat('wood', { color: 0x9a6f45, rough: 0.85, metal: 0.05 }),
+      water: mat('glass', { color: 0x3f8fc0, rough: 0.2, metal: 0.2, opacity: 0.8 }),
+      stone: mat('stone', { color: 0xa7a39a, rough: 0.95, metal: 0.02 }),
+      green: mat('organic', { color: 0x4b8a3f, rough: 0.95, metal: 0.02 }),
+      red: mat('fabric', { color: 0xb83a30, rough: 0.8, metal: 0.05 }),
+      white: mat('paint', { color: 0xf2f2ee, rough: 0.7, metal: 0.05, side: THREE.DoubleSide }),
+      blue: mat('paint', { color: 0x2f6fc0, rough: 0.7, metal: 0.05, side: THREE.DoubleSide }),
       // (the city's traffic signal's paint: render/cityLife.js)
       signal: mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, wear: 0.2, dirt: 0.2 }),
     };
@@ -239,8 +240,8 @@ export class RouteProps {
   label(text, w, h, opts = {}) {
     const tex = labelTexture(text, opts);
     if (!tex) return null;
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, metalness: 0.05, side: THREE.DoubleSide });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    const own = matUnique('plastic', { map: tex, rough: 0.7, metal: 0.05, side: THREE.DoubleSide });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), own);
     m.userData.ownMat = true;
     return m;
   }
@@ -416,18 +417,19 @@ export class RouteProps {
       body.position.set(c.x, y, c.z);
       this.group.add(body);
       const mkLamp = (col, k) => {
-        const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.15 });
-        const m = new THREE.Mesh(S.lamps[k], mat);
+        // (one of its own: its colour and glow change as the light changes)
+        const lit = matUnique('plastic', { color: col, emissive: col, emissiveIntensity: 0.15, maps: false });
+        const m = new THREE.Mesh(S.lamps[k], lit);
         m.position.set(c.x, y, c.z);
         this.group.add(m);
-        return { mesh: m, mat };
+        return { mesh: m, mat: lit };
       };
       const red = mkLamp(0xff2222, 0);
       const yellow = mkLamp(0xffaa00, 1);
       const green = mkLamp(0x00cc55, 2);
       let ped = null;
       if (c.pedestrian) {
-        const pmat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.15 });
+        const pmat = matUnique('plastic', { color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.15, maps: false });
         const pm = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.06), pmat);
         pm.position.set(c.x + 0.6, y + 2.6, c.z);
         this.group.add(pm);

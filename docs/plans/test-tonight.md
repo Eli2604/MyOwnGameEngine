@@ -126,7 +126,7 @@ WP-D against screenshots of before; the Rig's flyer camera.
 
 ### Water structures on paths (WP-W2, FEAT-235 W2)
 
-- Tests: `waterStructures` (7), `primFiles`, `waterPaths`, `waterForce`, `brazierFile`, `rigLayout`, `libraryFiles`, `libraryLayout`; `node scripts/makeWaterStructures.mjs --check`.
+- Tests: `waterStructures` (7), `primFiles`, `waterPaths`, `waterForce`, `brazierFile`, `rigLayout`, `libraryFiles`, `libraryLayout` (the structures' files are the source: their maker, `git e0001b44:scripts/makeWaterStructures.mjs`, was retired by WP-SCRIPTS and has no `--check` now; `waterStructures` checks the files).
 - `?scenario=waterWorks`: the pond, yard, flume, both wheels with their races, pumps, pipes, tip frame as before; the gate still surges and recloses.
 - Terrain mode › 〰 River: lay a channel, pick a waypoint, + Structure at this waypoint for each kind (sluice gate, weir, water wheel, lock, culvert): on the bed, across the flow, at the channel's width, listed in the panel. Drag the waypoint and change the width: they move and refit; Ctrl+Z / Ctrl+Y.
 - Edit world: + Add a Weir near a path: it snaps; drag away: it lets go.

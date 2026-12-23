@@ -56,6 +56,8 @@ export const INSECT_TIERS = tiersOf('insects');
 const tierOf = (w) => INSECT_TIERS[w.insectTier ?? 'medium'] ?? INSECT_TIERS.medium;
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/** The last scan's wall-clock ms, by the world's insects (not in their state: a saved game plays on the same, sim/snapshot.js). */
+const SCAN_MS = new WeakMap();
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const TAU = Math.PI * 2;
 /**
@@ -269,7 +271,7 @@ export function stepInsects(sim, dt) {
     const trails = planAnts(sim, I);
     I.none = !I.colonies.length && !I.hosts.length && !I.bees.length && !I.flies.length && !trails && !I.ants.length;
     if (!I.none) plan(sim, I, T);
-    I.scanMs = now() - t0;
+    SCAN_MS.set(I, now() - t0);
   }
   if (I.none) return;
   I.acc += dt;
@@ -290,8 +292,8 @@ export function stepInsects(sim, dt) {
   }
   antsStep(sim, I, h * n);
   buzz(sim, I);
-  const ms = now() - t0 + (I.scanMs ?? 0);
-  I.scanMs = 0;
+  const ms = now() - t0 + (SCAN_MS.get(I) ?? 0);
+  SCAN_MS.set(I, 0);
   const C = (w.insectCost ??= { last: 0, mean: 0, max: 0, n: 0 });
   C.last = ms;
   C.n++;

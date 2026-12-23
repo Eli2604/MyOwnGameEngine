@@ -1,5 +1,10 @@
 import { buildingPrims, buildingIgnite } from './buildingFile.js';
-import { HOUSE_PARAMS, houseFileFor, makeHouseFile, generateHouse } from './houseGenerator.js';
+import { HOUSE_PARAMS } from './houseParams.js';
+// (the generator imports three: loaded when a file is to be made, so the prebuild worker's graph stays three-free)
+const generator = () => import('./houseGenerator.js');
+const makeHouseFile = async (...a) => (await generator()).makeHouseFile(...a);
+const houseFileFor = async (...a) => (await generator()).houseFileFor(...a);
+const generateHouse = async (...a) => (await generator()).generateHouse(...a);
 
 /**
  * A house, read from its file (FEAT-200, PLAN3 HI): nothing builds a house at runtime. Its file

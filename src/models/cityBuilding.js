@@ -4,7 +4,10 @@ import { rng as seeded } from '../world/gen/city/layout.js';
 import { hexToRgb } from './util.js';
 import { buildingPrims, buildingRig, loadBuildingFiles } from './buildingFile.js';
 import { layoutPoints } from '../rig/rigLayout.js';
-import { CITY_WALLS, cityBuildingFileId, cityBuildingFileFor } from './cityBuildingDesign.js';
+import { CITY_WALLS, cityBuildingFileId } from './cityBuildingIds.js';
+// (the generator, cityBuildingDesign.js, imports three: loaded only when a file is to be made, so the prebuild worker's graph
+// stays three-free, sim/prebuild.worker.js)
+const cityBuildingFileFor = async (p) => (await import('./cityBuildingDesign.js')).cityBuildingFileFor(p);
 
 /**
  * A building of the city (src/world/gen/city/layout.js puts them on its blocks; src/world/gen/city/cityPlace.js

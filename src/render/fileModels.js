@@ -24,7 +24,7 @@
  * The file is the source: the user edits the object in the Objects module and the world draws the edit.
  */
 import * as THREE from 'three';
-import { readGlb } from '../objects/glb.js';
+import { readGlbMesh } from '../objects/glbRead.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 
 export const LIBRARY_PATH = 'library/objects/';
@@ -108,53 +108,8 @@ export async function fileBytes(id, name, { store = null, wait = STORE_WAIT_MS }
   }
 }
 
-const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
-const SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-
-/**
- * A .glb written by objects/glb.js read as plain arrays: { pos, nrm, col (or null), uv (or null), regions: [{ name,
- * color (hex), material (its sim material), look, image (its own map's bytes, or null), index }] }. null: not such a file.
- */
-export function readGlbMesh(bytes) {
-  const G = readGlb(bytes);
-  if (!G?.bin) return null;
-  const { json: J, bin } = G;
-  const acc = (i) => {
-    const a = J.accessors?.[i];
-    if (!a) return null;
-    const v = J.bufferViews[a.bufferView];
-    const T = ARRAY[a.componentType];
-    const n = a.count * SIZE[a.type];
-    const off = bin.byteOffset + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
-    // (copied out: the file's bytes are not kept, and a view needs its type's alignment)
-    return new T(bin.buffer.slice(off, off + n * T.BYTES_PER_ELEMENT));
-  };
-  const prims = J.meshes?.[0]?.primitives ?? [];
-  if (!prims.length) return null;
-  const A = prims[0].attributes;
-  const pos = acc(A.POSITION), nrm = A.NORMAL != null ? acc(A.NORMAL) : null, col = A.COLOR_0 != null ? acc(A.COLOR_0) : null;
-  const uv = A.TEXCOORD_0 != null ? acc(A.TEXCOORD_0) : null;
-  // (a region's own map: its image's bytes, one record per image, shared by the regions that use it)
-  const images = new Map();
-  const imageOf = (ti) => {
-    const im = J.images?.[J.textures?.[ti]?.source];
-    if (im?.bufferView == null) return null;
-    if (!images.has(im)) {
-      const v = J.bufferViews[im.bufferView], off = bin.byteOffset + (v.byteOffset ?? 0);
-      images.set(im, { data: new Uint8Array(bin.buffer.slice(off, off + v.byteLength)), mime: im.mimeType ?? 'image/png', name: im.name ?? 'texture' });
-    }
-    return images.get(im);
-  };
-  const regions = prims.map((p) => {
-    const M = J.materials?.[p.material] ?? {};
-    const f = M.pbrMetallicRoughness?.baseColorFactor;
-    const color = M.extras?.color ?? (f ? `#${new THREE.Color().setRGB(f[0], f[1], f[2], THREE.LinearSRGBColorSpace).getHexString()}` : '#999999');
-    const ix = acc(p.indices);
-    const ti = M.extras?.regionMap ? M.pbrMetallicRoughness?.baseColorTexture?.index : null;
-    return { name: M.name ?? `region ${p.material}`, color, material: M.extras?.simMaterial ?? null, look: M.extras?.look ?? null, image: uv && ti != null ? imageOf(ti) : null, index: ix instanceof Uint32Array ? ix : Uint32Array.from(ix ?? []) };
-  });
-  return { pos, nrm, col, uv, regions };
-}
+/** A .glb read as plain arrays (three-free, objects/glbRead.js: the prebuild worker reads the building files with it). */
+export { readGlbMesh };
 
 const MODELS = new Map();
 
