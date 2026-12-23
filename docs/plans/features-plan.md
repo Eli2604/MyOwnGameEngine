@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P0 critical, first to fix; P1 
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 137 items — 22 done, 19 in progress, 93 open, 3 partly done; P0 7 done + 14 in progress (none open); P1 10 done + 2 in progress + 4 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open; FEAT-165 done, FEAT-169 in progress.)
+Counts: 137 items — 23 done, 18 in progress, 93 open, 3 partly done; P0 8 done + 13 in progress (none open); P1 10 done + 2 in progress + 4 open; P2 1 done + 2 in progress + 29 open + 1 partly; P3 4 done + 1 in progress + 60 open + 1 partly. (Recomputed 2026-12-22: FEAT-211 and FEAT-213 in progress, FEAT-212 open; FEAT-165 done, FEAT-169 in progress. 2026-12-23 WP-D: FEAT-204 done.)
 
 ## Critical: first to fix (P0)
 
@@ -169,8 +169,12 @@ item and into a group.
   (e) weight and head protection from the object's parts; (f) the shields, the armour layers (gambeson, mail and its
   coif, lamellar, breastplate, plate arms and legs: fitted pieces, each named by its bone), the great helm, the gas
   mask, the belt, harness and chalk bag worn as library objects, one copy, drawn as before (their bounds against the
-  old code's: test/kitWornObjects.test.js); weapons, tools and pouches were files already. Left: cloaks, mantles,
-  surcoats, tabards and hoods (pattern cloth draped on him), the military helmet (his sculpt), the balaclava and
+  old code's: test/kitWornObjects.test.js); weapons, tools and pouches were files already; (g) WP-D (2026-12-23): the
+  cloak, mantle, surcoat, tabard and hood library garments (their patterns' drapes on the bind pose, baked by
+  scripts/bakeWornGear.mjs) worn through FEAT-204's garment fit over his armour in his kit's colour, their loose cloth
+  live close up (test/kitWornGarments.test.js: within 1 mm of the code's drape); the military helmet and the pack
+  library objects holding his sculpt at its four spacings, drawn by his own shader (operator/wornGear.js;
+  test/wornGearFiles.test.js: the sculpt's triangles at each spacing). Left: the balaclava and
   masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string; the looks' jewellery apart) · P0 · L — **What a figure wears is the library's objects, one copy**. Today the kit (ai/agentKit.js:
   weapons, shields, armour layers, cloaks, headgear, face gear, footwear, tools, accessories) is drawn by
   operator/kitGear.js from primitives in code, while the same things are library objects (kit/headgear/hat, -boots,
@@ -274,7 +278,7 @@ item and into a group.
   capsule). The same for the vehicles' and boats' cores where their shapes are code (physics/carCore.js,
   heliCore.js, boatCore.js): their bodies from the object's pieces and rig file (with FEAT-200).
 
-- **FEAT-204** · in progress (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; his own boots, legs and uniform cut where covered; his glasses, pack, headset and scarf on and off (Rig toggles, the assistant's kitItem; the headset and scarf by his head and body drawn bare); fitted to his sculpted shape (his muscle and fat, his proportions; fitted again when it changes) and its loose cloth simulated close up (LiveCloth at the close rung, skinned past it); left: the pack as a library object) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
+- **FEAT-204** · done (HD: a piece saved as a tagged garment in Objects, the soldier wearing the pirate's hat, jacket, breeches and boots: rigid at the head, cloth fitted and skinned to his bones, what they replace hidden, his weather, stains, LOD and ragdoll, the Rig and the assistant; his own boots, legs and uniform cut where covered; his glasses, pack, headset and scarf on and off (Rig toggles, the assistant's kitItem; the headset and scarf by his head and body drawn bare); fitted to his sculpted shape (his muscle and fat, his proportions; fitted again when it changes) and its loose cloth simulated close up (LiveCloth at the close rung, skinned past it); WP-D (2026-12-23): the pack a library object (kit/tools/backpack: his sculpt's, what hangs on it its pieces), the kit's cloaks, surcoats, tabards and hood worn through the fit, the military helmet a library object and a rigid garment; the browser comparison of the soldier, the knight and the kit's cloaks is left for a stronger PC) · P0 · L — **A piece taken off one figure and worn by another**. An object split into pieces
   (FEAT-181), such as the pirate made from a picture, has his hat, jacket, trousers and boots as pieces. A piece can
   already be saved as its own object (objects/library.js promotePiece), and FEAT-198 lets a figure wear any object
   at an attach point, but rigid on one bone: a jacket taken from the pirate would not fit the soldier, bend with his
