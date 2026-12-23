@@ -13,7 +13,8 @@
  */
 import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
-import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
+import { teethUniforms } from './faceTeeth.js';
+import { GARMENT_UNIFORMS, TEETH_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue } from './jiggleShader.js';
@@ -50,6 +51,10 @@ export function makeOperatorMaterial() {
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
   // his face as sculpted (sim/faceSculpt.js faceUniforms: eyes, mouth, teeth, brows, its shape): one array, all 0 the base face
   U.uFX = { value: new Float32Array(FX_N * 4) };
+  // his teeth close up (FEAT-233 T2, operator/faceTeeth.js teethUniforms: his set laid on the arch, their fade 0: folded): a
+  // human's until his face says (OperatorFigure.applyFace)
+  for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
+  teethUniforms(null, {}, U.uTE.value, U.uTP.value);
   // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
   Object.assign(U, skinUniformValues());
   // his fat and muscle swinging (jiggleShader.js; OperatorFigure.jiggleStep writes each lump's offset): all 0, nothing moves
@@ -63,7 +68,7 @@ export function makeOperatorMaterial() {
   U.cov2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v20';
+  m.customProgramCacheKey = () => 'operator-v21';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -71,7 +76,7 @@ export function makeOperatorMaterial() {
   m.userData.uSkin = U.skin;
   m.userData.uTattoo = U.tattoo;
   m.userData.tattooArt = { n: U.tatN, p: U.tatP, tex: U.tatTex };
-  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX'].map((k) => [k, U[k]]));
+  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX', ...Object.keys(TEETH_UNIFORMS)].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
   m.userData[MUS_UNIFORM] = U[MUS_UNIFORM];
@@ -96,7 +101,7 @@ export function makeOperatorLite(U) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
   m.name = 'standIn:operator';
   patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-lite-5';
+  m.customProgramCacheKey = () => 'operator-lite-6';
   m.userData.isStandIn = true;
   return m;
 }
@@ -106,6 +111,7 @@ function operatorLiteShader(sh, U) {
   sh.uniforms.uSkin = U.skin;
   for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
   sh.uniforms.uFX = U.uFX;
+  for (const k of Object.keys(TEETH_UNIFORMS)) sh.uniforms[k] = U[k];
   sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
   sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
   sh.uniforms.uCov = U.cov;
@@ -181,7 +187,7 @@ void coverCut(){if(vSk<.5)return;int cid=int(vId+.5);
 function operatorShader(sh, U) {
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>

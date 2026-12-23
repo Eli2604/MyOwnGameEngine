@@ -70,8 +70,9 @@ import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solve
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
-import { faceUniforms, faceKey } from '../sim/faceSculpt.js';
-import { teethSetReady, loadTeethSet } from '../models/teethSet.js';
+import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
+import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
+import { teethUniforms, TEETH_SHOW, TC as TEETH_TC } from './faceTeeth.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
@@ -6476,6 +6477,10 @@ export class OperatorFigure {
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
+    // (his teeth close up, FEAT-233 T2: his set laid on the arch, his sliders' missing teeth, shade and gaps over it; no set, or
+    // not read yet: a human's; operator/faceTeeth.js)
+    const G = this.mat?.userData?.garment;
+    if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     return this;
@@ -7456,6 +7461,13 @@ export class OperatorFigure {
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
+    // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums faded in over the strip where his rung and the tier allow it
+    // (figureLadder.teeth); at once with no view (a lab, a test) or held in a close-up; faceTeeth.js)
+    const TE = this.mat?.userData?.garment?.uTE?.value;
+    if (TE) {
+      const want = lv === 2 && R.allows.teeth > 0 ? 1 : 0, s = TE[TEETH_SHOW];
+      if (s !== want) TE[TEETH_SHOW] = !faceView.on || this.faceCloseUp ? want : want > s ? Math.min(1, s + dt / TEETH_TC.FADE) : Math.max(0, s - dt / TEETH_TC.FADE);
+    }
   }
   /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name. */
   setFaceState(s) {

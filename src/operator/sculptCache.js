@@ -3,8 +3,8 @@ import { openDb } from '../ui/store.js';
 /**
  * The figures' sculpted parts kept in this browser (IndexedDB 'fire-sculpt'), so the Rig, a scene's people, the bare
  * body under his clothes are not sculpted again on every visit (operator/rig.js sculptParts: a part@spacing asked for
- * is read from here first; what is sculpted is put here). Keyed by the sculpt's own code (a hash of operator/sculpt.js
- * and operator/faceRig.js as served): change the sculpt and every part is sculpted afresh. Where the sources cannot be
+ * is read from here first; what is sculpted is put here). Keyed by the sculpt's own code (a hash of operator/sculpt.js,
+ * operator/faceRig.js and operator/faceTeeth.js as served): change the sculpt and every part is sculpted afresh. Where the sources cannot be
  * read (a built page: one bundle), nothing is kept (a stale body is worse than a slow one). ?sculptCache=0: none.
  *
  *   cachedParts(keys) → [data | null]     (keys: 'name@spacing')
@@ -24,7 +24,7 @@ export function sculptVersion() {
   return (VER ??= (async () => {
     try {
       const texts = await Promise.all(
-        ['./sculpt.js', './faceRig.js'].map(async (p) => {
+        ['./sculpt.js', './faceRig.js', './faceTeeth.js'].map(async (p) => {
           const r = await fetch(new URL(p, import.meta.url));
           const t = r.ok ? await r.text() : '';
           // (a page's own HTML, a built bundle's 404: not the source)

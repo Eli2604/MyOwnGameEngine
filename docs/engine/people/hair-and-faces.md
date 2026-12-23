@@ -154,7 +154,7 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   towards the line, and the lower lip kept up with the upper whatever the jaw: m, b, p; ARKit `mouthPress`, `mouthClose`),
   and each lip **rolled in** (`mouthRollUpper` / `Lower`; the lower one up to the upper teeth: f, v). Anger and strain
   press the lips; the apes' hoot is a funnel.
-- **The mouth's inside:** a dark half-ellipsoid; no gums.
+- **The mouth's inside:** a dark half-ellipsoid; gums close up only ([teeth close up](#teeth-close-up)).
 - **Tongue** (FEAT-233 T3): a small closed lens on the inside's floor, its root behind the back wall, its tip behind
   the lower teeth (faceRig.js `addTongue`, the mouth's own id and material: no new material, no morph targets). It turns
   with the jaw and has four shapes from two numbers (`uFT.x`, `uFT.y`): **up** (the tip to the ridge behind the upper
@@ -163,7 +163,8 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   its root.
 - **Teeth:** two curved strips (the upper fixed to the skull, the lower turning with the jaw), ten teeth a row painted on
   them with a shade, gaps, a mask of missing teeth and a mask of gold ones, from his **teeth set** (below) and the
-  sliders. No tooth is a shape of its own yet (T2): fillings, chips, fangs and tusks are in the set's data, not drawn.
+  sliders. Close up (the close rung on ultra, high and medium) a mesh a tooth and the gums take over from them
+  ([teeth close up](#teeth-close-up)): fillings, chips, fangs, tusks, tilt, wear and the arch are drawn there.
 - **Lip sync:** 16 visemes (k and g now their own, `K`) and the expressions move the jaw, the mouth's width, the upper
   lip, the tongue and the lips' funnel, press and roll (operator/faceAnim.js `VISEMES`, `mouthAt`). A captured face
   (ARKit blendshapes: MediaPipe, the editor's lip-sync tracks) maps onto the same pose (`faceFromArkit`): `jawOpen`,
@@ -243,7 +244,7 @@ mouth is one base with changes.
 - **Today's strip** (`stripOfSet`): its 20 teeth are slots 3..12 and 19..28. A missing tooth or a stump is dark, a gold
   one gold (uFX[12].w, a bit a tooth, metal in garment.js). The shade is the set's colour on the white-to-stained
   line, the size is the strip teeth's mean, and the gap is the set's. Fillings, chips, fangs, tusks, tilt, wear, the
-  gums and the arch are not on the strip; they wait for T2's meshes.
+  gums and the arch are not on the strip: they are drawn close up ([teeth close up](#teeth-close-up)).
 - **For T2's shader:** `packTeethState(set)`: 32 RGBA float texels, one a slot. r is state + 8 × class, g the colour
   as 0xrrggbb, b wear, a filling (1 amalgam, 2 gold) + chip × 0.99.
 - **Read:** node reads the entry from the disk. The browser fetches it and its chain on first use
@@ -251,7 +252,7 @@ mouth is one base with changes.
 - **Use:** the **😀 Face** tab's 🦷 Teeth group has a *Teeth set* picker (it clears the teeth sliders and toggles; the
   toggles show the set's missing teeth). The assistant has `sculptFace { teeth }` and `setAgentLooks { looks: { face:
   { teeth } } }`; `listLooks` lists the sets.
-- **Still to do:** per-tooth meshes, gums and enamel at the close rung (T2); creatures' and objects' heads on the sets
+- **Still to do:** creatures' and objects' heads on the sets
   (T6: render/creatureSculpt.js's dog, ape and horse teeth as sets, `headFace.teeth`); a tooth chart and
   `makeTeethSet` (T7).
 
@@ -259,6 +260,47 @@ mouth is one base with changes.
 `src/sim/faceSculpt.js` (`faceTeeth`), `src/operator/garment.js` (the strip's gold).
 **Tests:** test/teethSet.test.js (the shipped sets, from chains, validation, the state texture, the strip, a face
 naming a set), test/sculptPanel.test.js (the picker), test/assistantScripts.test.js (`sculptFace { teeth }`).
+
+### Teeth close up
+
+[FEAT-233](../../plans/PLAN.md#feat-233) T2 (`src/operator/faceTeeth.js`): at the close rung a mesh a tooth along the
+dental arch and the gums, drawn from the face's teeth set. Beyond it the painted strip stays.
+
+- **Where:** the close rung (faceNear, the tier's closeN nearest) on **ultra, high and medium** (`figureLadder.teeth` 1;
+  low and lowest 0: the strip). The lab forces it with `faces.html?teethClose=1|0`.
+- **The mesh:** in the head's own mesh (id 22, the teeth's material and draw: no new material, no draw call), built on the
+  full and game sculpts: 32 teeth (8 columns round, 4 rings and a cap: 56 triangles each) and a gum band a row (25 × 5):
+  **1434 vertices, 2176 triangles** a head (+4.8 % of the game sculpt's vertices). Laid folded (no area: nothing drawn,
+  no shadow), so one mesh serves every set; the vertex shader shapes and opens it.
+- **The set as uniforms** (`teethUniforms`; each figure's material its own, as `uFX`): `uTE` (36 vec4s, both shaders: a
+  slot's state + 8 × class, colour, thickness, filling + chip, as `packTeethState`; the arch, wear, the gum's colour and
+  recede) and `uTP` (32 vec4s, the vertex shader's: a slot's place on the arch, half width, length, tilt). Uniforms, not
+  a texture: no sampler, no upload a frame (three compares them; they change on a new face and while fading). Packed on
+  `applyFace` (~15 µs); a face that names no set, or whose set is not read yet, gets a human's.
+- **The arch:** a parabola a row from the set's width and depth; the lower row a little narrower, behind the upper by
+  0.75 × bite (an underbite's ahead). The teeth laid from the middle by their widths (by class, × size; the row scaled to
+  the arch), the set's gaps between them; a missing tooth keeps its place (a gap) and is folded. The front teeth sit
+  where the strip had them (the upper's front at z 0.0875, the edges at the strip's heights), so the switch does not jump.
+- **A tooth by class:** an incisor a chisel (thin at its edge), a canine and a fang pointed (a fang longer, a little
+  inward), a premolar and a molar with a dipped top, a tusk a cone curved out (the ogre's lower tusks out past his lips),
+  a peg small. Length by class × `len` (worn shorter by `wear`), leant out by class and `tilt`; broken: the tip cut on a
+  slant by `chip`; a stump just out of the gum. The upper row and gum with the skull, the lower with the jaw; the face
+  sculpt's teeth size scales them as it scales the strip.
+- **Enamel** (garment.js, the operator's surface): the set's or the tooth's own colour, warmer at the neck, a translucent
+  cool biting edge (the incisors' most), worn edges yellower, a wet highlight, a little light under it, darker towards
+  the back of the mouth; fillings a metal mask on a molar's or premolar's top, on the others' front (amalgam dark, gold);
+  a gold crown all metal; a break's face rough. **Gums:** the set's colour, wet, darker towards the back; recede moves
+  their edge towards the roots.
+- **The switch:** a dithered cross-fade over 0.3 s (uTE[33].w, `OperatorFigure.updateFace`): the strip dithered out as
+  the teeth come in, then folded; at once in a lab or a held close-up.
+- **Cost:** CPU a compare and an add a frame a figure (~0.005 µs); the vertex shader ~5 evaluations of the tooth's shape
+  a tooth vertex (its normal by differences) on the close faces only (folded faces skip it); the fragments the mouth's.
+
+**Files:** `src/operator/faceTeeth.js` (layout, uniforms, mesh, GLSL), `src/operator/faceRig.js` (`addFaceParts`,
+`deformHead`, `FACE_VERT`), `src/operator/garment.js` (enamel, gums, the strip's fade), `src/operator/shader.js` (the
+uniforms), `src/operator/rig.js` (`applyFace`, `updateFace`), `src/render/quality.js` and `src/render/people.js`
+(`figureLadder.teeth`, `rungAllows().teeth`). **Tests:** test/faceTeeth.test.js (the mesh folded and opened, the arch,
+classes and states, the uniforms against `packTeethState`, the rows with the skull and jaw, the tiers).
 
 ## Face sculpt
 

@@ -31,11 +31,16 @@
  *    across it -1..1): a lens of a tongue on the mouth's floor (addTongue), turned with the jaw; its tip let go of the
  *    jaw as it rises, so it reaches the ridge with the mouth open (tongueAt).
  *
+ * and close up (FEAT-233 T2: faceTeeth.js, uTE, uTP): a mesh a tooth along the arch and the gums, from the figure's teeth
+ *   set, opened where uTE[33].w (the teeth's fade) is above 0; the painted strip folded once it is 1.
+ *
  *   FC                      the rig's measures
  *   addFaceParts(mesh, o)   the eyes (o.eyes), the mouth's cut, inside and teeth added to a sculpted head
  *   deformHead(h, id, uv, pose, out)   where a vertex goes for a pose (the vertex shader's maths, for the tests)
  *   FACE_VERT               the same in GLSL (garment.js puts it in the operator's vertex shader)
  */
+import { addTeeth, teethPartPoint, isTeethPart, teethRow, TEETH_SHOW, TEETH_VERT } from './faceTeeth.js';
+
 export const FC = {
   // the eyes: the middle of the left one (the right mirrored), the eyeball's and the lids' radii
   E: [0.031, 0.017, 0.0765],
@@ -242,7 +247,8 @@ export function lashAt(p, upper, u, t, show, X = null) {
 
 /**
  * Where a head's vertex goes for a pose: h its place at rest (head-local), id its material id, uv
- * its aUV; pose { A, B, G } (each four numbers). The vertex shader's maths (FACE_VERT), for the tests.
+ * its aUV; pose { A, B, G } (each four numbers; T, R the tongue's and lips'; TE, TP the teeth's uniforms: faceTeeth.js).
+ * The vertex shader's maths (FACE_VERT), for the tests.
  */
 export function deformHead(h, id, uv, pose, out = [], X = null) {
   const A = pose.A, B = pose.B, G = pose.G;
@@ -291,9 +297,20 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
       z += dz;
     } else {
       w = uv[0];
+      if (id === FID.teeth) {
+        // (FEAT-233 T2: a tooth or a gum, its row's jaw weight, opened by the teeth's fade; the strip folded once they are in)
+        const TE = pose.TE, sh = TE ? TE[TEETH_SHOW] : 0;
+        if (isTeethPart(uv[0])) {
+          w = teethRow(uv[1]);
+          if (sh > 0) [x, y, z] = teethPartPoint(uv[0], uv[1], TE, pose.TP, _tp);
+        } else if (sh > 0.999) {
+          y = uv[0] > 0.5 ? FC.MY - 0.012 : FC.MY + 0.009;
+          z = (uv[0] > 0.5 ? 0.086 : 0.0875) - 14 * x * x - 0.004;
+        }
+      }
       // (the teeth's size: each row from its root, sim/faceSculpt.js)
       if (id === FID.teeth && X) {
-        const y0 = uv[0] > 0.5 ? FC.MY - 0.012 : FC.MY + 0.009;
+        const y0 = w > 0.5 ? FC.MY - 0.012 : FC.MY + 0.009;
         y = y0 + (y - y0) * (1 + 0.15 * X[26]);
         x *= 1 + 0.06 * X[26];
       }
@@ -333,7 +350,7 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
   out[2] = z;
   return out;
 }
-const _em = { c: [0, 0, 0], d: [0, 0, 0], s: 1, ca: 1, sa: 0 }, _fd = [0, 0, 0], _lc = [0, 0, 0];
+const _em = { c: [0, 0, 0], d: [0, 0, 0], s: 1, ca: 1, sa: 0 }, _fd = [0, 0, 0], _lc = [0, 0, 0], _tp = [0, 0, 0];
 
 /**
  * The lips' own channels (FEAT-233 T3) at a skin vertex (x, y, z at rest, head-local; w0 its lipWeight): the funnel
@@ -500,7 +517,7 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
    if(uFT.z+uFT.w+uFR.x+uFR.y>0.){float gL=exp(-(sq(h.x/.022)+sq((h.y-(${f(FC.MY)}))/.011)))*smoothstep(.07,.085,h.z);float dl=h.y-ym,sg=1.-2.*w0,rr=uFR.x*(1.-w0)+uFR.y*w0;
     d+=vec3(-h.x*.22*uFT.z,.0022*uFT.z*sg-dl*min(.8,.4*uFT.w+.5*rr)+.0015*uFR.y*w0,.005*uFT.z-.001*uFT.w-.0035*rr)*gL;w*=1.-min(1.,uFT.w+.6*uFR.y)*gL*w0;}
    h+=d;}
-  else{w=aUV.x;if(fid==${FID.teeth}){float y0=aUV.x>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
+  else{if(fid==${FID.teeth}){${TEETH_VERT}}else w=aUV.x;if(fid==${FID.teeth}){float y0=w>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
   if(fid==${FID.mouth}&&aUV.y>2.5){float tv=aUV.y>4.5?aUV.y-5.:aUV.y-3.,op=max(uFT.y,0.),bk=max(-uFT.y,0.);
    h+=vec3(-h.x*.3*op*tv,uFT.x*(.011*tv*tv+.002*sin(3.14159265*tv))+op*.006*tv+bk*(.006*exp(-sq((tv-.35)/.3))-.002*tv),uFT.x*.003*tv*tv+op*(.012+.016*tv)-bk*.008*(.4+.6*tv));
    w=1.-uFT.x*.85*smoothstep(.35,1.,tv);}
@@ -879,6 +896,8 @@ export function addFaceParts(m, o = {}) {
   const C = cutMouth(G);
   if (C) addMouth(G, C, !!o.detail);
   if (C) addTongue(G, !!o.detail);
+  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, laid folded; faceTeeth.js)
+  if (C) addTeeth(G, FID.teeth);
   const nv = G.n();
   m.pos = new Float32Array(G.pos);
   m.nrm = new Float32Array(G.nrm);
