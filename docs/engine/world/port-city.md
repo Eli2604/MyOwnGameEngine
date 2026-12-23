@@ -17,10 +17,14 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 | Railway: the line to Eastgate | 940, 4, −125 | 600 × 16 × 60 m | 1 m |
 | Eastgate (seed 31: its station, its centre by it, 220 residents, 60 cars) | 1540, 9, −110 | 300 × 32 × 300 m (the same) | 1 m |
 
-The places' frames (origin, size, voxel) are the scene's zones' own, the one source (FEAT-205): the editor moves a place
-there. The coast file (public/examples/scenes/portCity/coast.json, `placesFrom`) keeps a copy for the code that reads
-them at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`: the coast's surface, the railway),
-written by `node scripts/scenes.mjs export`; `check` (and test/portCityPlaceFrames.test.js) says when they differ.
+The scene is the one source of the coast (FEAT-205): the places' frames (origin, size, voxel) are its zones' own (the
+editor moves a place there) and the land's data its `lands.portCoast` (the sea's level and the land's, the quay's z, the
+highway's cross-section `hw`, the interchange `cross` and `slip`, the yard and its ground `blocks`, the crane rails, the
+gate, the spur's tracks, the city's ramp, the ground's `kinds` and their `materials`; WP-F205b). The coast file
+(public/examples/scenes/portCity/coast.json, `placesFrom`, `landFrom`) is made from it, never edited, for the code that
+reads it at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`, `SEA_Y`, `HW` …: the coast's
+surface, the railway; it does not wait for the scene's 2 MB): written by `node scripts/scenes.mjs export`; `check` (and
+test/portCityPlaceFrames.test.js) says when it differs from the scene.
 
 ## The world
 
@@ -64,9 +68,10 @@ the world's clock does. Its hoists are motors of its rig file (public/examples/r
 than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-and-sound.md), "The terminal's hoists").
 
 - **Where its data is** (no list or place number in the code; checked again for FEAT-205 (e)(9): the module holds no
-  layout of its own, only the def's defaults for what the file leaves out: a block's bay gap 0.4 m, the ship's stacks
-  70 % full, the seed 5): the place's def (`zones.harbour.terminal` of
-  public/examples/scenes/portCity/portCity.scene.json) holds `vessels` (`[{ name, line }]`, called in turn), `call`
+  layout and, since WP-F205b, no defaults: a def without one of its numbers is refused, `terminalDefGaps` naming what it
+  lacks): the place's def (`zones.harbour.terminal` of
+  public/examples/scenes/portCity/portCity.scene.json) holds `shipFill` (how full her stacks come in, 0.7), `seed` (5),
+  `blocks` (`x0`, `z0`, `x1`, `z1`, `bays`, `rows`, `bayGap` 0.4 m, `rowGap`, `tiers`, `fill`), `vessels` (`[{ name, line }]`, called in turn), `call`
   (`pause` 90 s between calls, `perBay` 3 moves a bay each way), `lanes` (the lanes' z and turns' x, the queue's places
   `park`, its `entry`, the second lane's way in `entryQ`, `xOn` the furthest east a carrier drives on after an export
   drop), `gaps` (`off` the gap's lane off a block's end, `half` its lock's half-width, `top` the locks north of the
