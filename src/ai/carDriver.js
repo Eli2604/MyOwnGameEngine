@@ -33,6 +33,7 @@ import { carRot, pedals, setMode } from '../sim/carPhysics.js';
 import { initGates, gatePassable, gateSide, requestGate, gateThrough, smashGate, callsignOf, gateRadio } from '../sim/gates.js';
 import { blindSpeed } from '../sim/carWinter.js';
 import { driveGrid as navGrid, planPath, wadeDepth } from '../sim/nav.js';
+import { planRouteNet, worldRouteNet } from '../models/routeNet.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -144,8 +145,11 @@ export function stepDriver(car, dt, ctx = {}) {
   if (!D.path) {
     const G = ctx.world ? navGrid(ctx.world) : null;
     const gates = G ? initGates(ctx.world) : [];
+    // (the route network's waypoints: the routes drawn on the terrain, or the city's roads)
+    const net = ctx.routeNet ?? (ctx.world ? worldRouteNet(ctx.world) : null);
+    const viaNet = !D.direct && net ? planRouteNet(net, p, D.target, { baseY: p[1] }) : null;
     // (no map, a test's open range: the straight line from where it is, which it keeps to)
-    const planned = !D.direct && G ? planPath(G, p, D.target, { gates, avoid: D.avoid, wade: wadeDepth(car) }) : null;
+    const planned = viaNet ?? (!D.direct && G ? planPath(G, p, D.target, { gates, avoid: D.avoid, wade: wadeDepth(car) }) : null);
     // (from where it is, not its cell's centre: a lap's line over what it means to crush stays the line)
     if (planned?.length > 1) planned[0] = [p[0], planned[0][1], p[2]];
     D.path = planned || (G || D.direct || car.bk ? [D.target.slice()] : [p.slice(), D.target.slice()]);

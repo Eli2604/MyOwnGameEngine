@@ -675,3 +675,23 @@ test('the assistant draws dunes on the terrain: rows, a material and marram; on 
   assert.equal(ed.ctx.scene.objects[0].params.layer.dunes.length, 2);
   assert.ok(pickToolGroups('draw some dunes on the terrain').includes('terrain'));
 });
+
+test('the assistant grows ivy on the terrain: the Ivy brush, and placeIvy with its kind and climbable cliffs', async () => {
+  const { ed, api } = await makeApi();
+  ed.ctx.scene.objects.unshift({ type: 'terrain', params: { width: 24, depth: 24, base: 1, surface: 'grass', areas: [] }, x: 12, z: 12 });
+  const r = await api.call('placeIvy', { x: 12, z: 12, radius: 3, kind: 'ivy', density: 0.8, apply: true });
+  assert.ok(r.applied, r.error);
+  assert.match(r.summary, /ivy/i);
+  const L = () => ed.ctx.scene.objects[0].params.layer;
+  assert.equal(L().ivies.length, 1);
+  assert.equal(L().ivies[0].kind, 'ivy');
+  assert.equal(L().ivies[0].density, 0.8);
+  assert.ok(L().ivies[0].cells > 5);
+  // (the Terrain mode's brush, through paintTerrain: a creeper, its cliff not climbable)
+  const p = await api.call('paintTerrain', { tool: 'ivy', points: [[15, 12]], radius: 3, kind: 'creeper', climb: false, apply: true });
+  assert.ok(p.applied, p.error);
+  assert.equal(L().ivies.length, 2);
+  assert.equal(L().ivies[1].kind, 'creeper');
+  assert.equal(L().ivies[1].climb, false);
+  assert.ok(pickToolGroups('grow ivy up the cliff').includes('terrain'));
+});

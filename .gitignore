@@ -8,3 +8,9 @@ src/render/models/*/
 src/render/photo/
 public/examples/scenes/*/*.bake
 .continue/handoff.md
+
+# local scratch and helper scripts
+.scratchpad/
+public/scratchpad/
+test/run-*.cmd
+.claude/worktrees/

@@ -58,6 +58,7 @@ import { openSaveStore, slotLabel } from './ui/saveStore.js';
 import { t, setLang, getLang } from './ui/i18n.js';
 import { LoadingScreen } from './ui/loading.js';
 import { Subtitles } from './ui/subtitles.js';
+import { RouteMinimap } from './ui/routeMinimap.js';
 import { ProfilerView } from './ui/profiler.js';
 import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
@@ -1019,6 +1020,8 @@ function scheduleRestart() {
 // ---------------------------------------------------------------------------
 // GUI
 const gui = new GUI({ title: 'Play' });
+// the HUD's route mini map (ui/routeMinimap.js): the city's roads and the routes drawn on a terrain
+const minimap = new RouteMinimap();
 // (the game menu's scenes: its own list, the game's; the editor lists none: PLAN3 EP)
 // (the scenes of their own in the examples' index: the variants, places of a world, are opened by their keys)
 const scenarioNames = Object.fromEntries(SCENE_LIST.map((e) => [e.title, e.id]));
@@ -1442,6 +1445,15 @@ function updateHud(dt) {
   ];
   solverNow.now = sim.airSolver.label;
   $('stats').innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  // the HUD's mini map (the city's roads, the terrain's routes), in Play only
+  if (minimap) {
+    const md = document.body.dataset.mode;
+    if (md && md !== 'play') minimap.el.hidden = true;
+    else {
+      const cp = view.camera.position, tg = view.controls?.target;
+      minimap.update(sim.world, { x: cp.x, z: cp.z, yaw: tg ? Math.atan2(tg.x - cp.x, tg.z - cp.z) : 0 });
+    }
+  }
   if (inspected >= 0 || inspectedCloth || inspectedThing) showInspect();
 }
 

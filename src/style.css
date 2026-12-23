@@ -1526,6 +1526,16 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 #vfxPanel .vfxKey {
   justify-content: space-between;
 }
+/* the HUD's route mini map (ui/routeMinimap.js): the routes and city roads in a small canvas */
+#routeMinimap {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+
 /* the Terrain mode (editor/terrainMode.js): a roomy panel on the left, the view from above beside it */
 #terrainMode {
   position: fixed;
@@ -1574,6 +1584,26 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 }
 #terrainMode .tools button {
   flex: 1 0 28%;
+}
+#terrainMode .toolgroups {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0;
+}
+#terrainMode .toolgroup {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  padding: 2px 4px 4px;
+}
+#terrainMode .toolgroup > summary {
+  cursor: pointer;
+  padding: 3px 2px;
+  font-weight: 600;
+  user-select: none;
+}
+#terrainMode .toolgroup .tools {
+  margin-top: 3px;
 }
 #terrainMode button {
   font: inherit;

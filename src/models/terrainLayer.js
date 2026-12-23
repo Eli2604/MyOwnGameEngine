@@ -3,6 +3,8 @@ import { reefCell, REEF_DEFAULTS, REEF_SURFACES } from './reef.js';
 import { duneField } from './dunes.js';
 import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } from './dunePaint.js';
 import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
+// (the ivy's kinds and defaults are the ivy model's own, models/ivyPaint.js: one place for both)
+import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
 
 /**
  * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
@@ -34,7 +36,7 @@ import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint
  * box, area, near }; fish only under water; laid out when the terrain builds, spawned near the eye).
  */
 
-export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche', 'swarm'];
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'ivy', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche', 'swarm'];
 /** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
 export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
@@ -59,24 +61,36 @@ export function riverSpeed(r) {
 }
 /** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
  *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel). */
-export const ROUTE_KINDS = ['highway', 'rail', 'path', 'canal'];
+export const ROUTE_KINDS = ['road', 'railway', 'path', 'river'];
 /** Each route kind's defaults: width (m), shoulder (m, blending in), surface, depth (canal, m). */
 export const ROUTE_DEFAULTS = {
-  highway: { width: 12, shoulder: 2, surface: 'paving', depth: 0.8 },
-  rail: { width: 4, shoulder: 1.5, surface: 'gravel', depth: 0.8 },
-  path: { width: 1.5, shoulder: 1, surface: 'soil', depth: 0.8 },
-  canal: { width: 6, shoulder: 1, surface: 'water', depth: 1.2 },
+  road: { width: 12, shoulder: 2, surface: 'paving', depth: 0.8, lanes: 4 },
+  railway: { width: 4, shoulder: 1.5, surface: 'gravel', depth: 0.8, lanes: 2 },
+  path: { width: 1.5, shoulder: 1, surface: 'soil', depth: 0.8, lanes: 1 },
+  river: { width: 6, shoulder: 1, surface: 'water', depth: 1.2, lanes: 1 },
 };
-/** A route's limits: width (m), shoulder (m), depth of a canal's bed under the water (m). */
-export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 6] };
+/** A route's limits: width (m), shoulder (m), depth of a canal's bed under the water (m), lanes, height (m). */
+export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 6], lanes: [1, 8], height: [-30, 60] };
+/** The route's waypoint features (the Terrain editor's Route and Railway tools; models/routeNet.js). */
+export const ROUTE_STATIONS = ['none', 'bus', 'train'];
+export const ROUTE_LIGHTS = ['none', 'right', 'middle'];
 const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand'];
-/** One route kept clean: { id, name, kind, points: [[x, z], …], width, shoulder, surface, depth }. */
+/** One route kept clean: { id, name, kind, points: [[x, z], …], width, shoulder, surface, depth,
+ *  lanes, height, station, roundabout, crossing, streetlight, waypoints, showcase }. The fields
+ *  after depth are the route's waypoint features: lanes (how many lanes it has), height (m above
+ *  the base: a bridge over what crosses under it; below 0: an underground way), station (none |
+ *  bus | train), roundabout and crossing (procedurally generated at its waypoint: models/routeNet.js),
+ *  streetlight (none | right | middle: lights along it), waypoints (waypoints for AI routing),
+ *  showcase (a showcase object's name at its waypoint). */
 export function normalizeRoute(r = {}, k = 0) {
-  const kind = ROUTE_KINDS.includes(r.kind) ? r.kind : 'highway';
+  const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
+  const raw = legacy[r.kind] ?? r.kind;
+  const kind = ROUTE_KINDS.includes(raw) ? raw : 'road';
   const def = ROUTE_DEFAULTS[kind];
   const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
   const label = kind[0].toUpperCase() + kind.slice(1);
   const name = String(r.name ?? `${label} ${k + 1}`).trim().slice(0, 60) || `${label} ${k + 1}`;
+  const bool = (v) => v === true || v === 'true' || v === 1 || v === '1';
   return {
     id: String(r.id ?? '').trim() || `route-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
     name,
@@ -86,6 +100,16 @@ export function normalizeRoute(r = {}, k = 0) {
     shoulder: clamp(r.shoulder, ROUTE_LIMITS.shoulder, def.shoulder),
     surface: ROUTE_SURFACES.includes(r.surface) ? r.surface : def.surface,
     depth: clamp(r.depth, ROUTE_LIMITS.depth, def.depth),
+    lanes: Math.round(clamp(r.lanes ?? def.lanes, ROUTE_LIMITS.lanes, def.lanes ?? 2)),
+    height: clamp(r.height, ROUTE_LIMITS.height, 0),
+    station: ROUTE_STATIONS.includes(r.station) ? r.station : 'none',
+    roundabout: bool(r.roundabout),
+    crossing: bool(r.crossing),
+    trafficLights: bool(r.trafficLights ?? r.trafficLight),
+    trafficLight: bool(r.trafficLights ?? r.trafficLight),
+    streetlight: ROUTE_LIGHTS.includes(r.streetlight) ? r.streetlight : 'none',
+    waypoints: bool(r.waypoints),
+    showcase: String(r.showcase ?? '').trim().slice(0, 40),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */
@@ -157,7 +181,7 @@ export function emptyLayer(p, cell = layerCell(p)) {
   const hx = Math.ceil((p.width ?? 30) / 2 / cell);
   const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
   const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
-  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [], lavaStreams: [], swarms: [] };
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), ivy: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2, rivers: [], routes: [], reefs: [], dunes: [], ivies: [], lavaStreams: [], swarms: [] };
 }
 
 let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
@@ -165,28 +189,28 @@ let cache = null; // (the last decoded: a terrain is built, then sampled, many t
 export function decodeLayer(L) {
   if (!L || !(L.cell > 0) || !(L.nx > 0) || !(L.nz > 0)) return null;
   if (cache && cache.L === L) return cache.D;
-  if (cache && cache.h === L.h && cache.s === L.s && cache.v === L.v && cache.meta === meta(L)) return cache.D;
+  if (cache && cache.h === L.h && cache.s === L.s && cache.v === L.v && cache.i === L.i && cache.meta === meta(L)) return cache.D;
   const N = L.nx * L.nz;
   const cm = decodeRle(L.h, N, Int32Array);
   const dh = new Float32Array(N);
   for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
-  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune), lavaStreams: (L.lavaStreams ?? []).map((r, k) => normalizeLavaStream(r, k)), swarms: (L.swarms ?? []).map((r, k) => normalizeSwarm(r, k)) };
-  cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), ivy: decodeRle(L.i, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2, rivers: (L.rivers ?? []).map((r, k) => normalizeRiver(r, k)), routes: (L.routes ?? []).map((r, k) => normalizeRoute(r, k)), reefs: (L.reefs ?? []).map(copyReef), dunes: (L.dunes ?? []).map(copyDune), ivies: (L.ivies ?? []).map(copyIvy), lavaStreams: (L.lavaStreams ?? []).map((r, k) => normalizeLavaStream(r, k)), swarms: (L.swarms ?? []).map((r, k) => normalizeSwarm(r, k)) };
+  cache = { L, h: L.h, s: L.s, v: L.v, i: L.i, meta: meta(L), D };
   return D;
 }
-const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}|${JSON.stringify(L.lavaStreams ?? [])}|${JSON.stringify(L.swarms ?? [])}`;
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}|${JSON.stringify(L.rivers ?? [])}|${JSON.stringify(L.routes ?? [])}|${JSON.stringify(L.reefs ?? [])}|${JSON.stringify(L.dunes ?? [])}|${JSON.stringify(L.ivies ?? [])}|${JSON.stringify(L.lavaStreams ?? [])}|${JSON.stringify(L.swarms ?? [])}`;
 
 /** A working layer as it is saved (the terrain's params.layer). */
 export function encodeLayer(D) {
   const N = D.nx * D.nz;
   const cm = new Int32Array(N);
   for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
-  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}), ...(D.lavaStreams?.length ? { lavaStreams: D.lavaStreams.map(copyLavaStream) } : {}), ...(D.swarms?.length ? { swarms: D.swarms.map(copySwarm) } : {}) };
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water, ...(D.rivers?.length ? { rivers: D.rivers.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.routes?.length ? { routes: D.routes.map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })) } : {}), ...(D.reefs?.length ? { reefs: D.reefs.map(copyReef) } : {}), ...(D.dunes?.length ? { dunes: D.dunes.map(copyDune) } : {}), ...(D.ivies?.length ? { i: encodeRle(D.ivy), ivies: D.ivies.map(copyIvy) } : {}), ...(D.lavaStreams?.length ? { lavaStreams: D.lavaStreams.map(copyLavaStream) } : {}), ...(D.swarms?.length ? { swarms: D.swarms.map(copySwarm) } : {}) };
 }
 
 /** Nothing on it? */
 export function layerEmpty(D) {
-  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length && !D.lavaStreams?.length && !D.swarms?.length);
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v) && (D.ivy ?? []).every((v) => !v) && !D.rivers?.length && !D.routes?.length && !D.reefs?.length && !D.dunes?.length && !D.ivies?.length && !D.lavaStreams?.length && !D.swarms?.length);
 }
 
 /**
@@ -196,14 +220,14 @@ export function layerEmpty(D) {
 export function layerFor(p) {
   const old = decodeLayer(p.layer);
   if (!old) return emptyLayer(p);
-  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune), lavaStreams: (old.lavaStreams ?? []).map(copyLavaStream), swarms: (old.swarms ?? []).map(copySwarm) };
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), ivy: old.ivy.slice(), ivies: (old.ivies ?? []).map(copyIvy), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })), rivers: (old.rivers ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), routes: (old.routes ?? []).map((r) => ({ ...r, points: r.points.map((P) => P.slice()) })), reefs: (old.reefs ?? []).map(copyReef), dunes: (old.dunes ?? []).map(copyDune), lavaStreams: (old.lavaStreams ?? []).map(copyLavaStream), swarms: (old.swarms ?? []).map(copySwarm) };
   const want = emptyLayer(p, D.cell);
   if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
   // (larger: a grid round both, the old cells copied in at their place)
   const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
   const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
   const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
-  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes, lavaStreams: D.lavaStreams, swarms: D.swarms };
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz), ivy: new Uint8Array(nx * nz), rivers: D.rivers, routes: D.routes, reefs: D.reefs, dunes: D.dunes, ivies: D.ivies, lavaStreams: D.lavaStreams, swarms: D.swarms };
   const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
   for (let k = 0; k < D.nz; k++)
     for (let i = 0; i < D.nx; i++) {
@@ -211,6 +235,7 @@ export function layerFor(p) {
       G.dh[b] = D.dh[a];
       G.surf[b] = D.surf[a];
       G.veg[b] = D.veg[a];
+      G.ivy[b] = D.ivy[a];
     }
   return G;
 }
@@ -400,6 +425,7 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'reef') return applyReef(D, s, ground, water);
   if (s.tool === 'dune') return applyDunes(D, s, ground);
   if (s.tool === 'swarm') return applySwarm(D, s, ground, water);
+  if (s.tool === 'ivy') return applyIvy(D, s, ground);
   if (s.tool === 'lava' || s.tool === 'lavaStream' || s.tool === 'lavaRiver') return applyLavaStream(D, s, ground);
   if (s.tool === 'snow' || s.tool === 'avalanche' || s.tool === 'snowAvalanche') { s.tool = 'paint'; s.surface = 'snow'; }
   const pts = s.points ?? [];
@@ -456,7 +482,7 @@ export function applyStroke(D, stroke, ground, water = null) {
         break;
       case 'erase':
         D.dh[c] *= 1 - w;
-        if (w >= PAINT_AT) D.surf[c] = D.veg[c] = 0;
+        if (w >= PAINT_AT) D.surf[c] = D.veg[c] = D.ivy[c] = 0;
         break;
     }
   }
@@ -464,6 +490,7 @@ export function applyStroke(D, stroke, ground, water = null) {
   if (s.tool === 'erase') {
     if (D.reefs?.length) recountReefs(D);
     if (D.dunes?.length) recountDunes(D);
+    if (D.ivies?.length) recountIvies(D);
     if (D.lavaStreams?.length) recountLavaStreams(D);
     if (D.swarms?.length) eraseSwarms(D, pts, s.radius ?? 2);
   }
@@ -617,7 +644,9 @@ export function applyRoad(D, s, ground) {
  * stroke: { points, kind, width, shoulder, surface, depth, base, id, name }.
  */
 export function applyRoute(D, s, ground) {
-  const kind = ROUTE_KINDS.includes(s.kind) ? s.kind : 'highway';
+  const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
+  const raw = legacy[s.kind] ?? s.kind;
+  const kind = ROUTE_KINDS.includes(raw) ? raw : 'road';
   const def = ROUTE_DEFAULTS[kind];
   const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
   const cells = new Map();
@@ -625,7 +654,7 @@ export function applyRoute(D, s, ground) {
   const R0 = normalizeRoute({ ...s, kind, points: P }, (D.routes ?? []).length);
   const half = Math.max(0.25, R0.width / 2);
   const route = { ...R0, id: String(s.id ?? '').trim() || R0.id };
-  if (kind === 'canal') {
+  if (kind === 'river') {
     const base = Number.isFinite(+s.base) ? +s.base : 1;
     const bank = Math.max(0, Math.min(2, route.shoulder));
     const sid = surfaceId(D, 'water');
@@ -658,9 +687,32 @@ export function applyRoute(D, s, ground) {
           cells.set(c, smooth);
         }
       }
+  } else if (route.height >= 0.5) {
+    // (a bridge: its deck is drawn above the ground by render/routeProps.js, so the ground under it is left untouched and the lower route keeps its own level. Only the vegetation under the bridge is cleared.)
+    const half = Math.max(0.25, route.width / 2);
+    const shoulder = Math.max(0, route.shoulder ?? 1.5);
+    const R = half + shoulder;
+    let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+    for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+    const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+    const vid = vegId(D, BARE);
+    for (let k = k0; k <= k1; k++)
+      for (let i = i0; i <= i1; i++) {
+        const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+        const { d } = polylineNearest(P, x, z);
+        if (d >= R) continue;
+        const c = i + D.nx * k;
+        const t = d <= half ? 1 : shoulder > 0 ? 1 - (d - half) / shoulder : 0;
+        const w = t * t * (3 - 2 * t);
+        D.veg[c] = vid;
+        cells.set(c, w);
+      }
   } else {
     // (a dry route: the road's flattening, with its own width, shoulder and surface)
     const dry = applyRoad(D, { points: P, width: route.width, shoulder: route.shoulder, surface: route.surface }, ground);
+    // (its height: an underground way cut below the ground)
+    if (route.height) for (const [c, w] of dry) D.dh[c] += route.height * w;
     for (const [c, w] of dry) cells.set(c, w);
   }
   D.routes ??= [];
@@ -917,4 +969,91 @@ export function applyLavaStream(D, s, ground) {
   if (at >= 0) D.lavaStreams[at] = stream;
   else D.lavaStreams.push(stream);
   return cells;
+}
+
+/* ---------------- ivy (climbing plants, models/ivyPaint.js) ---------------- */
+const copyIvy = (r) => ({ ...r, points: (r.points ?? []).map((P) => P.slice()), box: (r.box ?? [0, 0, 0, 0]).slice() });
+/** One ivy stroke kept clean: { id, name, points, radius, falloff, kind, density, climb, seed, box, cells }. */
+export function normalizeIvy(r = {}, k = 0) {
+  const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
+  const name = String(r.name ?? `Ivy ${k + 1}`).trim().slice(0, 60) || `Ivy ${k + 1}`;
+  return {
+    id: String(r.id ?? '').trim() || `ivy-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
+    name,
+    points: pts,
+    radius: r2v(clamp(r.radius, [0.3, 40], 3)),
+    falloff: clamp(r.falloff, [0, 1], 0.6),
+    kind: IVY_KINDS.includes(r.kind) ? r.kind : IVY_DEFAULTS.kind,
+    density: clamp(r.density, [0.05, 1], IVY_DEFAULTS.density),
+    climb: !(r.climb === false || r.climb === 0 || r.climb === 'false'),
+    seed: ((r.seed ?? 1) | 0) || 1,
+    box: (r.box ?? [0, 0, 0, 0]).map(r2v),
+    cells: r.cells ?? 0,
+  };
+}
+/** Each ivy's painted cells counted again (in its box); those with none left dropped, the others' ids moved down to match. */
+export function recountIvies(D) {
+  if (!D.ivies?.length) return;
+  const keep = [], remap = new Map();
+  D.ivies.forEach((r, j) => {
+    const [x0, z0, x1, z1] = r.box ?? [0, 0, 0, 0];
+    let n = 0;
+    const i0 = Math.max(0, Math.floor((x0 - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((z0 - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (D.ivy[i + D.nx * k] === j + 1) n++;
+    r.cells = Math.round(n * D.cell * D.cell * 100) / 100;
+    if (n > 0) (remap.set(j + 1, keep.length + 1), keep.push(r));
+  });
+  if (keep.length !== D.ivies.length) {
+    for (let c = 0; c < D.ivy.length; c++) {
+      const v = D.ivy[c];
+      if (v) D.ivy[c] = remap.get(v) ?? 0;
+    }
+  }
+  D.ivies = keep;
+}
+
+/**
+ * Ivy (the Terrain mode's Ivy brush): along the stroke's points, the painted cells take the ivy
+ * (models/ivyPaint.js grows vines over them, leaves and, on a steep cliff face, a climbable rock
+ * face there, when the terrain builds). Kept in D.ivies, a new one per stroke; painted cells of
+ * another ivy it covers become its own. stroke: { points, radius, falloff, kind, density, climb,
+ * seed, id, name }. → the cells it changed (Map cell → weight).
+ */
+export function applyIvy(D, s, ground) {
+  const pts = s.points ?? [];
+  const out = new Map();
+  if (!pts.length) return out;
+  const radius = clamp(s.radius, [0.3, 40], 3);
+  const falloff = clamp(s.falloff, [0, 1], 0.6);
+  const cells = strokeCells(D, pts, radius, falloff);
+  const seed = ((s.seed ?? 1) | 0) || 1;
+  D.ivies ??= [];
+  D.ivy ??= new Uint8Array(D.nx * D.nz);
+  const ivy = normalizeIvy({ id: s.id, name: s.name ?? `Ivy ${D.ivies.length + 1}`, points: pts, radius, falloff, kind: s.kind, density: s.density, climb: s.climb, seed }, D.ivies.length);
+  const at = D.ivies.findIndex((r) => r.id === ivy.id || (s.name && r.name === s.name));
+  const old = at >= 0 ? D.ivies[at] : null;
+  if (old) D.ivies[at] = { ...old, ...ivy, id: old.id, name: old.name, box: old.box, points: old.points };
+  else D.ivies.push(ivy);
+  const idx = at >= 0 ? at : D.ivies.length - 1;
+  const vid = idx + 1;
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [c, w] of cells) {
+    if (w < PAINT_AT) continue;
+    const [x, z] = cellCentre(D, c);
+    if (!Number.isFinite(ground(x, z))) continue;
+    D.ivy[c] = vid;
+    (box[0] = Math.min(box[0], x - D.cell / 2)), (box[1] = Math.min(box[1], z - D.cell / 2)), (box[2] = Math.max(box[2], x + D.cell / 2)), (box[3] = Math.max(box[3], z + D.cell / 2));
+    out.set(c, w);
+  }
+  if (!out.size) {
+    if (!old) D.ivies.pop();
+    return out;
+  }
+  const R = D.ivies[idx];
+  const B = box.map(r2v);
+  R.box = R.box && R.box[2] > R.box[0] ? [Math.min(R.box[0], B[0]), Math.min(R.box[1], B[1]), Math.max(R.box[2], B[2]), Math.max(R.box[3], B[3])] : B;
+  R.points = [...R.points, ...pts.map((p) => [r2v(p[0]), r2v(p[1])])].slice(-200);
+  recountIvies(D);
+  return out;
 }

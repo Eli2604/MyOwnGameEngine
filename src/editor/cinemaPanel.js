@@ -162,8 +162,9 @@ export class CinemaEditing {
     if (m !== 'edit' && this.director.active && this.director.kind !== 'movie') this.director.stop();
     if (m !== 'edit') this.stopPicking();
     this.group.visible = m === 'edit';
-    if (m === 'rig' || m === 'camp') (this.panel.hidden = true), this.pane.toggle(false);
-    this.btn.hidden = m === 'rig' || m === 'camp';
+    // (the Terrain mode edits the ground: the movie's timeline and the film pane do not apply there)
+    if (m === 'rig' || m === 'camp' || m === 'terrain') (this.panel.hidden = true), this.pane.toggle(false);
+    this.btn.hidden = m === 'rig' || m === 'camp' || m === 'terrain';
     this.btn.classList.toggle('on', !this.panel.hidden);
     if (!this.panel.hidden) this.renderMovie();
     this.draw();

@@ -323,6 +323,7 @@ These are authoring tools. They run on a workstation. They are not browser libra
 
 | Tool | Licence | What it does | Fit for this engine |
 |---|---|---|---|
+| [Pascal Editor](https://github.com/pascalorg/editor) | MIT | 3D building editor (walls, slabs, roofs, levels, rooms, furniture) | Draw and edit buildings in the browser; export GLB (materials, glass, structure as glTF extras), USDZ, STL, OBJ, IFC; import IFC | Make or edit a building outside the editor, export GLB, import as an object |
 | [FreeCAD](https://www.freecad.org/) | LGPL-2.1+ | Parametric 3D CAD | Make hard-surface props outside the editor, export GLB/STL, import as objects |
 | [OpenSCAD](https://openscad.org/) | GPL-2.0 | Code-based solid modelling | Same: external authoring, then import GLB/STL |
 | [CadQuery](https://github.com/CadQuery/cadquery) | Apache-2.0 | Python CAD on OpenCASCADE | Good for helper scripts that make parametric parts and export STEP/GLTF |
