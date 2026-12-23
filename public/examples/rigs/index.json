@@ -43,7 +43,12 @@
     "bat",
     "boats",
     "volcano",
-    "feast"
+    "feast",
+    "catapult",
+    "naval-launcher",
+    "smithy",
+    "cenote",
+    "climb-gym"
   ],
   "items": {
     "dragon": "dragon#dragon",

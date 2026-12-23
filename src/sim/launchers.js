@@ -4,9 +4,11 @@ import { ballisticSolution, stepTankRounds, ROUNDS, lineClear } from './tankGun.
 import { MAT } from './materials.js';
 import { stepTankCrew } from '../ai/tankCrew.js';
 import { stepProjectile } from './projectiles.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /** m: a range's danger area round the line of fire (either side of it, and round the point of aim: the burst's fragments). */
-const DANGER = { side: 6, aim: 20, ahead: 2 };
+export const RANGE_DANGER = tuned('tank#tank', {}, { group: 'range' }); // (public/examples/rigs/tank.rig.json, PLAN3 HH, FEAT-206 WP-3; live)
+const DANGER = RANGE_DANGER;
 /**
  * A range's check fire (its own sector shots, not a crew's at war): any other vehicle in the danger area, round the
  * line of fire out past the target (where a round that goes through or over it flies on) or round the point of aim
@@ -39,8 +41,10 @@ function rangeClear(sim, c, p) {
  * rounds fly in sim/tankGun.js (stepped here). The rockets are the simulation's (sim.fireRocket:
  * a motor, a blast where they hit); the pod is laid by their flight (rocketRange), not a guess.
  */
-export const POD = { rockets: 6, rate: 0.6, traverse: 0.35, elevate: 0.18, reload: 60, muzzle: 30 };
-export const NAVAL = { canisters: 4, angle: 35, boost: 45, burn: 6, energy: 2.2e6 };
+// its numbers: public/examples/rigs/rocket-truck.rig.json, rig rocketTruck's tuning 'pod.*' (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+export const POD = tuned('rocket-truck#rocketTruck', {}, { group: 'pod' });
+// its numbers: public/examples/rigs/naval-launcher.rig.json, rig navalLauncher's tuning (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+export const NAVAL = tuned('naval-launcher#navalLauncher');
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -174,7 +178,8 @@ const DEG = Math.PI / 180;
  * s before a shot the gunner lays on the target; a crewed tank looks for a target every
  * `lookEvery` s and stays laid on it for `lookFor` s.
  */
-export const WATCH = { rate: 15 * DEG, pause: 1.5, arc: 50 * DEG, lay: 4.5, lookEvery: 16, lookFor: 6 };
+// its numbers: public/examples/rigs/tank.rig.json, rig tank's tuning 'watch.*' (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+export const WATCH = tuned('tank#tank', {}, { group: 'watch' });
 
 /** The turret ring's centre (world x, z) and the gun's trunnions' height. */
 function ringOf(c) {

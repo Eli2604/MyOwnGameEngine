@@ -9,6 +9,7 @@ import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { stopEngine } from './carPhysics.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A tank gun's rounds (PLAN2 I; the 120 mm smoothbore of the Leopard 2 class, sim/tankDynamics.js),
@@ -316,7 +317,8 @@ function strike(sim, ctx, g, hit, d) {
  * armour by the side it is struck on (ARMOUR: its front stops most of what the rod and the HE
  * do, its sides less, its back least); anything else takes it whole.
  */
-export const ARMOUR = { apfsds: { front: 0.2, side: 1, rear: 1.4 }, he: { front: 0.08, side: 0.2, rear: 0.35 } };
+// its numbers: public/examples/rigs/tank.rig.json, rig tank's tuning 'armour.*' (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+export const ARMOUR = tuned('tank#tank', {}, { group: 'armour' });
 function armourHit(ctx, g, car, p, d, zone = null) {
   if (!car) return;
   const k = zone ?? carRayHit(car, along(p, d, -3), d, 8)?.k ?? 'cabin';

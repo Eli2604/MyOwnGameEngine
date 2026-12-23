@@ -2,6 +2,7 @@ import { applyKit } from '../ai/loadout.js';
 import { startAct } from './acts.js';
 import { emitSound } from '../ai/perception.js';
 import { impact } from './impact.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The catapult and its crew (PLAN2 H, models/catapult.js), a shot after another:
@@ -18,7 +19,8 @@ import { impact } from './impact.js';
  * The arm's angle: from the vertical, forward positive (0 straight up; wound down it is ~-110°).
  * C: { state, theta, omega, t, shots, loaded, lit, ... } on world.catapults[k].
  */
-export const CATAPULT = { armKg: 60, boltKg: 6, cocked: -110, stop: 30, overSpring: 20, wind: 8 };
+// its numbers: public/examples/rigs/catapult.rig.json, rig catapult's tuning (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning): armKg, boltKg, cocked (°), stop (°), overSpring (°), wind (s)
+export const CATAPULT = tuned('catapult#catapult');
 const D2R = Math.PI / 180;
 
 /** A point of the catapult's frame: local (across, up, forward) from its pivot, in the world. */

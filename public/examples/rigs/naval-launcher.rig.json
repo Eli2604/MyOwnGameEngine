@@ -1,0 +1,46 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The naval canister launcher (a deck rack of four canisters: sim/launchers.js fires a missile out of the next one, its booster, its long burn): its numbers as its tuning (PLAN3 HH, FEAT-206 WP-3; what was NAVAL in sim/launchers.js).",
+  "rigs": {
+    "navalLauncher": {
+      "id": "navalLauncher",
+      "label": "Naval missile launcher",
+      "object": null,
+      "driver": "sim/launchers.js",
+      "tuning": {
+        "canisters": {
+          "value": 4,
+          "min": 0,
+          "note": "Canisters on the deck rack"
+        },
+        "angle": {
+          "value": 35,
+          "unit": "°",
+          "min": 0,
+          "note": "Their angle up"
+        },
+        "boost": {
+          "value": 45,
+          "unit": "m/s",
+          "min": 0,
+          "note": "A missile out of its canister (the booster)"
+        },
+        "burn": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "Its motor's burn"
+        },
+        "energy": {
+          "value": 2200000,
+          "unit": "J",
+          "min": 0,
+          "note": "Its warhead"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

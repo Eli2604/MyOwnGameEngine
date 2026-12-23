@@ -759,5 +759,213 @@
   "dragon": 2,
   "target": 0.5
  },
- "src/sim/tankCrush.js#BLOCK_R": 0.4
+ "src/sim/tankCrush.js#BLOCK_R": 0.4,
+ "src/sim/smithy.js#FORGE": {
+  "draught": 0.0025,
+  "stroke": 0.012,
+  "blastMax": 0.015,
+  "jet": 0.004,
+  "restock": 0.85
+ },
+ "src/sim/smithy.js#HEATS": {
+  "forging": 1000,
+  "working": 760,
+  "hardening": 830,
+  "austenite": 780,
+  "pumpForge": 1250,
+  "pumpHarden": 1050,
+  "cold": 60,
+  "burning": 1250
+ },
+ "src/sim/smithy.js#CONTACT": {
+  "press": 3000,
+  "gap": 120,
+  "rest": 500,
+  "spot": 1,
+  "blowsPerSpot": 3
+ },
+ "src/sim/smithy.js#SMITH_HEAT": {
+  "air": 70,
+  "rate": 0.12,
+  "flame": 60,
+  "run": 3.2,
+  "away": 9,
+  "calm": 8
+ },
+ "src/sim/cenote.js#CENOTE_WX": {
+  "hz": 10,
+  "reach": 2.5,
+  "hold": 6,
+  "take": 0.6,
+  "drain": 240,
+  "dripShare": 0.6,
+  "wetIn": 45,
+  "dry": 900,
+  "mistT": 40,
+  "rings": 8,
+  "sites": 40,
+  "streams": 8
+ },
+ "src/sim/climbGym.js#GYM": {
+  "cap": 22,
+  "open": 7,
+  "close": 23,
+  "walk": [
+   1.15,
+   1.45
+  ],
+  "arriveEvery": 9,
+  "stay": [
+   420,
+   1000
+  ],
+  "checkin": 4,
+  "change": 24,
+  "warm": [
+   18,
+   34
+  ],
+  "chalk": 2.2,
+  "read": 10,
+  "climbMax": 150,
+  "rest": [
+   14,
+   38
+  ],
+  "hang": [
+   7,
+   10
+  ],
+  "campus": 6,
+  "drinkFor": [
+   40,
+   110
+  ],
+  "collectAt": 2
+ },
+ "src/sim/climbGym.js#DRINKS": {
+  "coffee": {
+   "label": "a flat white",
+   "at": "coffee",
+   "make": 16,
+   "price": 3.4
+  },
+  "tea": {
+   "label": "a mint tea",
+   "at": "coffee",
+   "make": 8,
+   "price": 2.8
+  },
+  "beer": {
+   "label": "a pint of lager",
+   "at": "tap",
+   "make": 9,
+   "price": 5.5
+  },
+  "soda": {
+   "label": "a bottle of lemonade",
+   "at": "fridge",
+   "make": 4,
+   "price": 3
+  },
+  "water": {
+   "label": "a bottle of water",
+   "at": "fridge",
+   "make": 3,
+   "price": 2
+  }
+ },
+ "src/sim/smithy.js#SMITH_WORK": {
+  "work": 0.35,
+  "walk": 1,
+  "blow": 0.6,
+  "heatBlows": 9.5,
+  "stroke": 1.1
+ },
+ "src/sim/climbGym.js#GYM_DAY": {
+  "drinkMix": [
+   [
+    "coffee",
+    4
+   ],
+   [
+    "beer",
+    3
+   ],
+   [
+    "soda",
+    2
+   ],
+   [
+    "water",
+    1.5
+   ],
+   [
+    "tea",
+    1
+   ]
+  ],
+  "busy": [
+   [
+    0,
+    0
+   ],
+   [
+    6.9,
+    0
+   ],
+   [
+    7,
+    0.15
+   ],
+   [
+    9,
+    0.25
+   ],
+   [
+    11,
+    0.3
+   ],
+   [
+    12.5,
+    0.5
+   ],
+   [
+    14,
+    0.3
+   ],
+   [
+    16,
+    0.45
+   ],
+   [
+    17.5,
+    0.85
+   ],
+   [
+    18.5,
+    1
+   ],
+   [
+    20.5,
+    0.95
+   ],
+   [
+    21.5,
+    0.6
+   ],
+   [
+    22.5,
+    0.25
+   ],
+   [
+    23,
+    0
+   ],
+   [
+    24,
+    0
+   ]
+  ]
+ }
 }

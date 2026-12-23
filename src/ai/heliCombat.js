@@ -32,6 +32,7 @@ import { hostile } from './sides.js';
 import { MISSILES, ROCKETS, aimSolution, turretBears, podsOff, fireGun, fireRockets, fireMissile, dropFlares, missileWarning, contactState, hasOffence, MOUNT } from './heliArms.js';
 import { heliToWorld } from './helicopter.js';
 import { vehicleKind } from './vehicleSides.js';
+import { tuned } from '../rig/rigTuning.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -44,21 +45,11 @@ const norm = (a) => {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** The numbers of its tactics. */
-export const COMBAT = {
-  engageR: 2600, // m: what it goes for
-  dogfightGunR: 1000, // m: the gun against a helicopter
-  gunR: 1300, // m: the gun against the ground
-  breakR: 320, // m: a gun or rocket run breaks off this short of its target
-  extendR: 900, // m: and runs out this far before it comes round again
-  standoff: { atgm: 2400, gun: 1100, rockets: 1300, vsMounted: 1550 },
-  maskAgl: 6, // m over the ground, masked
-  popAgl: 22, // m: up to here at least to fire
-  burst: 8, // rounds a burst
-  burstPause: 0.6, // s
-  hurt: 0.5, // integrity under which it goes home
-};
+export const COMBAT = tuned('heli#heli', {}, { group: 'combat' }); // (public/examples/rigs/heli.rig.json, 'combat.*'; PLAN3 HH, FEAT-206 WP-3; live)
 
-const W_KIND = { heli: 3, car: 1.6, boat: 1.4, player: 1.3, human: 0.7, soldier: 0.7, dragon: 2, target: 0.5 };
+/** A target's weight by its kind: the heli rig's tuning 'targets.*' (public/examples/rigs/heli.rig.json; PLAN3 HH, FEAT-206 WP-3; live). */
+export const KIND_WEIGHT = tuned('heli#heli', {}, { group: 'targets' });
+const W_KIND = KIND_WEIGHT;
 const mounted = (c) => !!(c.ref?.gun || c.ref?.mountedGun || c.ref?.params?.mountedGun && c.ref.params.mountedGun !== 'none');
 
 /** The identified hostile it goes for (or keeps on): { c, score } or null. */
