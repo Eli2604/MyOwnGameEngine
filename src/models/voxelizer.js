@@ -1,6 +1,6 @@
 import { spotsOf } from './furniturePieces.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
-import { areaInside, resolveArea, areaRadius } from './terrain.js';
+import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
 import { boulderField } from './terrainCharacter.js';
 import { MAT, materialId } from '../sim/materials.js';
@@ -266,11 +266,70 @@ export function expandVegetation(objects = [], h = 0.25) {
   return extra.length ? [...objects, ...extra] : objects;
 }
 
+/**
+ * The world's top is the one real limit on a tree's height (a crown past it is cut there, anchorCutTrees).
+ * TREE_ROOM: how far the world is raised for its trees (FEAT-217): to the tallest tree's top and
+ * `pad` m over it, but to at most `maxTop` m and `maxAdd` voxels more than the scene asked for (each
+ * voxel, air too, is ~95 bytes of the world's fields: 2.5 M ~240 MB). What is still past it:
+ * world.treeRoom.cut. `world.fitTrees: false` in a scene: its size as it is.
+ */
+export const TREE_ROOM = { pad: 1, maxTop: 64, maxAdd: 2.5e6 };
+
+/**
+ * The world's size for a scene's objects (expandVegetation's: its trees too): its own, raised so that
+ * its trees stand whole (TREE_ROOM). A tree's foot: its numeric y over the ground layer, or ('auto') the
+ * terrains' surface under it (models/terrain.js terrainAt: the highest of them there). → { size, need,
+ * cut } (need: the top the tallest tree asks, m; cut: whether a tree still reaches past the top).
+ */
+export function treeRoom(ws, objects = []) {
+  const h = ws.h, size = ws.size.slice();
+  const trees = objects.filter((o) => o?.type === 'tree');
+  if (!trees.length) return { size, need: 0, cut: false };
+  // (the terrains' surfaces: for the trees put on them, y 'auto')
+  const grounds = [];
+  for (const o of objects) {
+    if (o?.type !== 'terrain') continue;
+    // (a ground taken over from a scene built in code, models/groundTakeover.js: counted as the generator's ground
+    // it stands for is, not at all, so that the world it builds is the generator's voxel for voxel)
+    if (o.params?.heightmap) continue;
+    const p = resolveParams(MODELS.terrain, o.params);
+    const F = terrainField(p, h);
+    const oy = h + (typeof o.y === 'number' ? o.y : 0);
+    const turned = (o.rotation ?? 0) % 360 || o.tiltX || o.tiltZ;
+    let top = -Infinity;
+    if (turned) for (let c = 0; c < F.ground.length; c++) top = Math.max(top, F.ground[c]);
+    const ox = (Math.floor((o.x ?? size[0] / 2) / h) + 0.5) * h, oz = (Math.floor((o.z ?? size[2] / 2) / h) + 0.5) * h;
+    grounds.push((x, z) => {
+      const lx = x - ox, lz = z - oz;
+      if (Math.abs(lx) > p.width / 2 + h || Math.abs(lz) > p.depth / 2 + h) return -Infinity;
+      return oy + (turned ? top : terrainAt(p, h, lx, lz, F).y);
+    });
+  }
+  let need = 0;
+  for (const t of trees) {
+    const x = t.x ?? size[0] / 2, z = t.z ?? size[2] / 2;
+    let foot = h + (typeof t.y === 'number' ? t.y : 0);
+    if (t.y === 'auto') for (const g of grounds) foot = Math.max(foot, g(x, z));
+    need = Math.max(need, foot + (t.params?.height ?? MODELS.tree.params.height.value));
+  }
+  const want = Math.ceil((need + TREE_ROOM.pad) / h) * h;
+  if (ws.fitTrees !== false && want > size[1]) {
+    const cols = Math.ceil(size[0] / h) * Math.ceil(size[2] / h);
+    const byAdd = size[1] + Math.floor(TREE_ROOM.maxAdd / cols) * h;
+    size[1] = Math.max(size[1], Math.min(want, TREE_ROOM.maxTop, byAdd));
+  }
+  return { size, need, cut: need > size[1] };
+}
+
 export function buildScene(scene) {
   const ws = scene.world;
   // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
   followPaths(scene.objects ?? [], ws.h);
-  const world = new World({ size: ws.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
+  const objects = expandVegetation(scene.objects, ws.h);
+  // (raised for its trees, FEAT-217: a crown that reached past the world's top was cut flat there)
+  const room = treeRoom(ws, objects);
+  const world = new World({ size: room.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
+  world.treeRoom = { asked: ws.size[1], top: world.size[1], need: +room.need.toFixed(2), cut: room.need > world.size[1] };
   const { nx, nz } = world;
   // a ground layer (soil, concrete...), or none for a ship floating at sea
   if (ws.ground !== 'none') {
@@ -295,7 +354,7 @@ export function buildScene(scene) {
       if (obj.ignite && res.ignite) ignitions.push(res.ignite);
     }
   };
-  const tree = resolveTree(expandVegetation(scene.objects, ws.h), {
+  const tree = resolveTree(objects, {
     h: ws.h,
     size: ws.size,
     placed: (oi, obj) => {
@@ -388,7 +447,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const trees = nt ? world.treeOwnerSet.set : null;
     let lowestTree = -1; // (a tree's voxels put where the ground was: it stands on what was under them)
     let found = false;
-    for (let y = world.ny - 1; y > 0; y--) {
+    // (down to the ground layer, y 0, too: a tree under another's crown on a scene's flat ground (no terrain
+    // over it) found only the crown and stood on its underside, metres up in the air: FEAT-217, the wildlife copse)
+    for (let y = world.ny - 1; y >= 0; y--) {
       const i = world.idx(cx, y, cz);
       const m = world.mat[i];
       if (!m || m === MAT.water) continue;

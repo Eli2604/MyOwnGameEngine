@@ -28,9 +28,11 @@ export default {
   label: 'Tree',
   params: {
     species: { value: 'oak', options: Object.keys(TREE_KINDS), label: 'Kind' },
-    height: { value: 7, min: 2, max: 16, step: 0.1, label: 'Height (m)' },
-    trunkRadius: { value: 0.22, min: 0.05, max: 0.8, step: 0.01, label: 'Trunk radius (m)' },
-    crownRadius: { value: 2.6, min: 0.5, max: 6, step: 0.05, label: 'Crown radius (m)' },
+    // (up to the tallest kind's full height, models/treeKinds.js GROWTH: a slider that stopped at 16 m held a
+    // grown spruce, beech or kapok (35–50 m) at 16; FEAT-217. The world's top is the one real limit: voxelizer.js treeRoom)
+    height: { value: 7, min: 0.4, max: 60, step: 0.1, label: 'Height (m)' },
+    trunkRadius: { value: 0.22, min: 0.02, max: 2.5, step: 0.01, label: 'Trunk radius (m)' },
+    crownRadius: { value: 2.6, min: 0.25, max: 20, step: 0.05, label: 'Crown radius (m)' },
     foliageDensity: { value: 0.6, min: 0.1, max: 1, step: 0.05, label: 'Foliage density' },
     foliageMoisture: { value: 1.0, min: 0.1, max: 2, step: 0.05, label: 'Foliage moisture (kg/kg)' },
     trunkMoisture: { value: 0.5, min: 0.1, max: 1, step: 0.05, label: 'Wood moisture (kg/kg)' },

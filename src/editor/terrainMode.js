@@ -714,6 +714,8 @@ export class TerrainMode {
     if (relaySeaSpawns(w, ed.sel) || this.tool === 'reef') C.view?.undersea?.setWorld?.(w);
     // (its water paths' running water, laid again with the ground: drawn again, FEAT-235 W1)
     if (this.tool === 'river') C.view?.waterworks?.setWorld?.(w);
+    // (the trees on it put down on the ground as it is now, models/treeFoot.js: drawn again where they stand, FEAT-217)
+    if (r.trees?.some((t) => t.dy || t.removed)) C.view?.trees?.setWorld?.(w);
     this.lastReground = r;
     if (r.box) this.hint(`Ground laid again in ${r.box[2] - r.box[0] + 1} × ${r.box[3] - r.box[1] + 1} columns (${r.changed} voxels) in ${r.ms.toFixed(0)} ms.`);
     ed.select(ed.sel);
