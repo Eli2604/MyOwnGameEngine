@@ -404,7 +404,8 @@ push kept), the wind and gusts against what their flight holds (a storm blows th
 them; the camera follows, see [View](#view)), a push, a hit,
 a tow; on the ground their feet's or skids' friction. The readout gives offset, speed, roll, pitch, the wind and, afloat,
 the draft; for flyers how it flies (holds its line, blown, sinks, down; the lift it needs and gives). View › Forces draws
-each wing's or the rotor's lift through the beat, the wind on it and its weight.
+each wing's or the rotor's lift through the beat, the wind on it and its weight. The world's own dragons, phoenixes
+and helicopters fly in the same physics, with the world's wind ([Forces from a rig › the flyers' lift](../physics/rig-forces.md#the-flyers-lift)).
 
 Aloft a flyer ignores the environment's buoyancy: its lift is its flight model's, so a buoyancy of 0 does not drop it
 (sim/flightEnv.js `flightAir`). Its mass has one source, the rig file's flight mass (the dragon's scaled by its size,

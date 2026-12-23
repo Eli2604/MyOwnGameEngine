@@ -35,6 +35,8 @@ import { resolveImpact } from './ballistics.js';
  *   pressure = force / area               (Pa) on each contact
  *   answerBody(F, body, out)              the other body's answer by its mass and friction: held, slid, lifted
  *   answerSolid(pressure, cls)            crushed or not: the pressure against the stuff's strength (CRUSH)
+ *   answerSheet(F, rim, strength)         a sheet (a sail, a cloth, a skin) torn or not: the force over the rim it
+ *                                          presses round (contactRim), N/m, against the sheet's strength (N/m)
  *   answerMotor(track, load, ω, out)      a joint motor against its load: driven at its speed, slowed, or stalled
  *   strikeOutcome(sample, cls, d, n)      a strike through the one impact model (ballistics.js resolveImpact)
  *   stepRigForces(R, clip, t0, t1, world) the loop: each active contact posed, what it touches found, the answer applied
@@ -273,6 +275,26 @@ export function answerBody(F, body, out = { state: 'held', a: [0, 0, 0], N: 0, g
   out.a[0] = F[0] * k;
   out.a[2] = F[2] * k;
   return out;
+}
+
+/**
+ * The rim a contact presses round on a sheet (m): a sphere's or a disc's circle 2πr, a box's, a patch's or a
+ * capsule's face round its width and height (at scale k). A sheet pressed by it carries its force out across
+ * that rim (a membrane under a punch: its tension per metre there F / rim).
+ */
+export function contactRim(c, k = 1) {
+  const C = contactAt(c, k);
+  return c.shape === 'sphere' || c.shape === 'disc' ? 2 * Math.PI * C.r : 2 * (C.width + C.height);
+}
+
+/**
+ * Does a contact's force tear a sheet it presses on (a sail, a cloth, a soft body's skin)? Its line load F / rim
+ * (N/m) against the sheet's strength (N/m: sim/lines.js CLOTHS strength, a skin's tear). → { tears, q (N/m),
+ * strength, over (q / strength) }. (sim/rigForceSinks.js rigTear lands it on a net's own threads.)
+ */
+export function answerSheet(F, rim, strength) {
+  const q = F / Math.max(1e-6, rim);
+  return { tears: q > strength, q, strength, over: q / Math.max(1e-9, strength) };
 }
 
 /** Does a contact's pressure (Pa) break into a stuff (its ballistic class)? → { crush, strength, over (pressure / strength) }. */
