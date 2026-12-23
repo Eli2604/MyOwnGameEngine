@@ -132,7 +132,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'submarine') {
-      // a vessel, not voxels: a 'submarine' prop the simulation makes the boat of (src/vehicles/water/subWorld.js)
+      // a vessel, not voxels: a 'submarine' prop the simulation makes the boat of (src/vehicles/sub/world.js)
       assert.ok((world.props ?? []).some((pr) => pr.type === 'submarine'), 'a submarine is its prop, not voxels');
       continue;
     }

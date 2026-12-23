@@ -2596,7 +2596,7 @@ export class Walkthrough {
     if (!s || w.vacuum) return false;
     const [x0, z0, x1, z1] = s.box;
     if (x > x0 && x < x1 && z > z0 && z < z1) return false; // inside the hull
-    if (w.dryAt?.(x, y, z)) return false; // inside a submarine's pressure hull, however deep she is (src/vehicles/water/subWorld.js)
+    if (w.dryAt?.(x, y, z)) return false; // inside a submarine's pressure hull, however deep she is (src/vehicles/sub/world.js)
     if (y >= this.seaSurface(x, z)) return false;
     const i = w.voxelAt(x, y, z);
     if (w.ice?.seaBears(w, x, y, z, 40)) return false; // (in the ice, not the sea)

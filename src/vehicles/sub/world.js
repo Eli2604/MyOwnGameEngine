@@ -1,8 +1,8 @@
-import { Submarine } from './subSim.js';
+import { Submarine } from './sim.js';
 import { SubCrew } from '../../ai/crews/subCrew.js';
-import { subDeckBoxes, SUB } from './subLayout.js';
+import { subDeckBoxes, SUB } from './layout.js';
 import { stepCaptain } from '../../ai/commanders/subCaptain.js';
-import { launchTorpedo, stepTorpedoes } from '../../weapons/torpedo.js';
+import { launchTorpedo, stepTorpedoes } from './torpedo.js';
 import { seaWaves } from '../../sim/waveSpray.js';
 import { pushSpray } from '../../sim/hullSpray.js';
 import { floorAt } from '../ship/frigateWorld.js';
@@ -10,18 +10,18 @@ import { emitSound } from '../../ai/perception.js';
 import { mulv } from '../../physics/floating/subDynamics.js';
 
 /**
- * Submarines in the simulation's world (src/vehicles/water/subSim.js): every 'submarine' prop
+ * Submarines in the simulation's world (src/vehicles/sub/sim.js): every 'submarine' prop
  * (models/submarine.js) gets a boat, stepped with the world's sea (its waves: sim/waveSpray.js
  * seaWaves; the bed under her: the voxels, deep water off the place), her crew (src/ai/crews/subCrew.js)
  * and her captain (src/ai/commanders/subCaptain.js: his orders, the sound room's contacts, the attack). On
  * w.subs: [{ pr, sub, crew, ai, contacts, body }]; the drawing follows them (render/submarine.js).
  *
- *  - Her decks are a walk body (sim/walkBodies.js: src/vehicles/water/subLayout.js subDeckBoxes, her whole
+ *  - Her decks are a walk body (sim/walkBodies.js: src/vehicles/sub/layout.js subDeckBoxes, her whole
  *    rotation each step: she pitches as she dives, the walk-through stands on her decks and rides
  *    with her, player/trainRide.js rideBody), her hatches' covers doors in it (open as they are).
  *  - Inside her pressure hull is dry (w.dryAt: the walk-through is not in the sea there, however
  *    deep she is; flooded, the water is in her).
- *  - The torpedoes she fires (src/weapons/torpedo.js) on w.torpedoes, stepped here.
+ *  - The torpedoes she fires (src/vehicles/sub/torpedo.js) on w.torpedoes, stepped here.
  *  - The sea round her: her bow wave and wake surfaced (sim/hullSpray.js events: the spray's
  *    renderer), the swirl over her running shallow, the vents' plumes as she dives, the sea pouring
  *    off her casing as she surfaces.

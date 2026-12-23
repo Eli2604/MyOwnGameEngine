@@ -10,7 +10,7 @@
     "only files/ imports public/: src/sim/groomPresets.js -> public/library/grooms/species.groom.json",
     "only files/ imports public/: src/world/gen/railPlan.js -> public/examples/scenes/portCity/railway.json",
     "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/hullDynamics.js -> src/vehicles/ship/frigateLayout.js",
-    "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/subDynamics.js -> src/vehicles/water/subLayout.js",
+    "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/subDynamics.js -> src/vehicles/sub/layout.js",
     "runtime never imports editor/: src/cinema/filmRuns.js -> src/editor/sceneKeys.js",
     "runtime never imports editor/: src/cinema/filmStage.js -> src/editor/sceneKeys.js",
     "runtime never imports editor/: src/main.js -> src/editor/editor.js",

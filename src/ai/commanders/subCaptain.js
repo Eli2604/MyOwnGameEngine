@@ -1,11 +1,11 @@
 import { friends, nationOf, NATIONS } from '../nations.js';
 import { visibility } from './battle.js';
-import { vesselState, TORPEDO } from '../../weapons/torpedo.js';
-import { SUB_SIM } from '../../vehicles/water/subSim.js';
+import { vesselState, TORPEDO } from '../../vehicles/sub/torpedo.js';
+import { SUB_SIM } from '../../vehicles/sub/sim.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * A submarine's captain and her sound room (src/vehicles/water/subSim.js her helmsman takes his orders).
+ * A submarine's captain and her sound room (src/vehicles/sub/sim.js her helmsman takes his orders).
  *
  * Sonar (passive, every second): what is heard, by its noise over hers (dB): a frigate under sail
  * (135 + 15·log₁₀ of her speed), a motor boat (135), a rowing boat (110), a submarine (on her

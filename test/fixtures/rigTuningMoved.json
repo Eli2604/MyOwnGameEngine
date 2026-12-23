@@ -1,5 +1,5 @@
 {
- "src/vehicles/water/subSim.js#SUB_SIM": {
+ "src/vehicles/sub/sim.js#SUB_SIM": {
   "vent": 20,
   "ventCrash": 12,
   "blowFree": 10,
@@ -79,7 +79,7 @@
   "spread": 0.035,
   "track": 15
  },
- "src/weapons/torpedo.js#TORPEDO": {
+ "src/vehicles/sub/torpedo.js#TORPEDO": {
   "length": 7.2,
   "radius": 0.27,
   "speed": 20,
