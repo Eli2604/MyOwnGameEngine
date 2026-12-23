@@ -10,6 +10,7 @@ export const PRIM_FILES = [
   "generated/castle/6366e2f1-h35",
   "generated/castle/cd4c5d92-h35",
   "generated/catacombs/ec54bede-h20",
+  "generated/catapult/5465b825-h25",
   "generated/causeway/12e85627-h50",
   "generated/causeway/30003fbe-h50",
   "generated/cryptChapel/10865d57-h20",

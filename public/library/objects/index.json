@@ -1011,6 +1011,15 @@
    ]
   },
   {
+   "id": "generated/catapult/5465b825-h25",
+   "name": "Catapult (a mangonel, with its crew) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:42:39.913Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/siege/catapult-arm",
    "name": "Catapult arm",
    "rev": 4,

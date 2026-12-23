@@ -10,6 +10,7 @@
  * flies (burning: it sets what it hits alight). It faces +z: it throws that way.
  */
 import brazierModel from './brazier.js';
+import { primModel } from './primFile.js';
 
 /** A model's parts moved by d (its prims' points, its heaters; a file's prim, its bounds and tests: the brazier's). */
 function moved(built, d) {
@@ -29,7 +30,10 @@ function moved(built, d) {
   };
 }
 
-export default {
+// (its frame's shape is a file now: FEAT-200, WP-E; what its builder laid at 24d18cbb (the brazier left out: its own
+// file), generated/catapult/<hash>-h<cm>: scripts/makeCatapultFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js.
+// Drawn from 📦 vehicles/siege/catapult-frame over its voxels, hidden, as before: render/catapult.js)
+export default primModel('catapult', {
   label: 'Catapult (a mangonel, with its crew)',
   params: {
     arm: { value: 4.2, min: 2.5, max: 7, step: 0.1, label: 'Arm length (m)' },
@@ -40,39 +44,14 @@ export default {
     crew: { value: true, label: 'Its crew (5 men)' },
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side' },
   },
-  build(p, ctx = {}) {
-    const oak = { material: 'oak', color: [0.42, 0.3, 0.18], density: 0.8 };
-    const dark = { material: 'oak', color: [0.3, 0.21, 0.12], density: 0.8 };
-    const iron = { material: 'steel', color: [0.22, 0.22, 0.23] };
+  // (its arm, spring, release, rate, bolts, crew and side do not shape its frame: its file the same for all; its crew,
+  // its brazier (its own file, models/brazier.js) and what sim/catapult.js works it by are put in here)
+  free: ['arm', 'power', 'release', 'interval', 'burning', 'crew', 'side'],
+  pass(out, p, { h }) {
     const W = 0.8, L = 2.4, AX = 1.5; // half width, half length, the axle's height
-    const prims = [
-      // the base frame: two long beams, cross beams
-      { shape: 'box', min: [-W, 0.3, -L], max: [-W + 0.25, 0.55, L], ...oak },
-      { shape: 'box', min: [W - 0.25, 0.3, -L], max: [W, 0.55, L], ...oak },
-      { shape: 'box', min: [-W, 0.3, -L], max: [W, 0.55, -L + 0.25], ...oak },
-      { shape: 'box', min: [-W, 0.3, L - 0.25], max: [W, 0.55, L], ...oak },
-      { shape: 'box', min: [-W, 0.3, 0.3], max: [W, 0.55, 0.55], ...oak },
-      // the wheels
-      ...[-1, 1].flatMap((s) => [-1, 1].map((f) => ({ shape: 'box', min: [s * (W + 0.02) - (s > 0 ? 0 : 0.12), 0, f * 1.7 - 0.3], max: [s * (W + 0.02) + (s > 0 ? 0.12 : 0), 0.6, f * 1.7 + 0.3], ...dark }))),
-      // the uprights and the crossbar (the stop, padded)
-      { shape: 'box', min: [-W, 0.55, 0.3], max: [-W + 0.22, AX + 1.6, 0.55], ...oak },
-      { shape: 'box', min: [W - 0.22, 0.55, 0.3], max: [W, AX + 1.6, 0.55], ...oak },
-      { shape: 'box', min: [-W, AX + 1.4, 0.3], max: [W, AX + 1.62, 0.55], ...oak },
-      { shape: 'box', min: [-W + 0.22, AX + 1.36, 0.25], max: [W - 0.22, AX + 1.46, 0.3], material: 'fabric', color: [0.5, 0.42, 0.3] },
-      // the axle bearers, the windlass at the back
-      { shape: 'box', min: [-W, AX - 0.15, -0.6], max: [W, AX + 0.05, -0.4], ...dark },
-      { shape: 'box', min: [-W - 0.1, 0.55, -L + 0.3], max: [-W + 0.12, 1.2, -L + 0.5], ...oak },
-      { shape: 'box', min: [W - 0.12, 0.55, -L + 0.3], max: [W + 0.1, 1.2, -L + 0.5], ...oak },
-      { shape: 'box', min: [-W - 0.4, 0.95, -L + 0.33], max: [W + 0.4, 1.1, -L + 0.47], ...iron },
-      // the bolt pile behind it, the brazier beside it
-      { shape: 'box', min: [-0.7, 0, -L - 3.2], max: [0.7, 0.35, -L - 2.4], material: 'oak', color: [0.5, 0.36, 0.22], density: 0.4 },
-    ];
-    // (drawn from its file, 📦 vehicles/siege/catapult-frame, render/catapult.js: its voxels hidden under it, simulated still;
-    // where they burn or are blown away the file gives way to them. The pile drawn as bolts, render/catapult.js)
-    for (const q of prims) q.hidden = true;
     // the crew: two at the windlass, the loader at the pile, the torch at the brazier, the commander
     // to the side, the release man by the arm
-    const crew = p.crew
+    out.enemies = p.crew
       ? [
           { role: 'winder', p: [-W - 0.7, 0, -L + 0.4] },
           { role: 'winder', p: [W + 0.7, 0, -L + 0.4] },
@@ -83,12 +62,10 @@ export default {
         ].map((c, k) => ({ p: c.p, catapultCrew: { role: c.role, k }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, side: p.side }))
       : [];
     // the brazier the bolts are lit at (models/brazier.js, a hot charcoal fire)
-    const br = moved(brazierModel.build({ height: 0.9, radius: 0.3, lit: true, smoke: 0.2 }, { h: ctx.h }), [2.4, 0, -2.6]);
-    return {
-      prims: [...prims, ...br.prims],
-      enemies: crew,
-      heaters: br.heaters,
-      catapult: { pivot: [0, AX, -0.5], arm: p.arm, power: p.power, release: p.release, interval: p.interval, burning: p.burning, side: p.side, pile: [0, 0.35, -L - 2.8], brazier: [2.4, 0.9, -2.6], windlass: [0, 1.02, -L + 0.4] },
-    };
+    const br = moved(brazierModel.build({ height: 0.9, radius: 0.3, lit: true, smoke: 0.2 }, { h }), [2.4, 0, -2.6]);
+    out.prims.push(...br.prims);
+    out.heaters = br.heaters;
+    out.catapult = { pivot: [0, AX, -0.5], arm: p.arm, power: p.power, release: p.release, interval: p.interval, burning: p.burning, side: p.side, pile: [0, 0.35, -L - 2.8], brazier: [2.4, 0.9, -2.6], windlass: [0, 1.02, -L + 0.4] };
+    return out;
   },
-};
+});

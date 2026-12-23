@@ -320,7 +320,10 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }
 /** One placement's file: made from the old builder's output, written; → { id, entry, report }. */
 export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, y = 0, tags = [], category = 'From the code: places' }) {
   const { primFileId, yPhase } = await import('../src/models/primFile.js');
-  const { M, P, built } = await runOld(model, rev, { params, h, owner, def });
+  const { M, P, built: all } = await runOld(model, rev, { params, h, owner, def });
+  // (def.strip: what of the old output is another file's, put in by the model's pass (the catapult's brazier, its own
+  // file): left out of this one)
+  const built = def.strip ? def.strip(all) : all;
   const id = primFileId(model, P, { ...def, params: M.params }, h, y);
   const { prims = [], ...rest } = built;
   PHASE = yPhase(y, h) / 1000;

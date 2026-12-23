@@ -155,6 +155,10 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     test/frigate.test.js's; unfurnished); her flag, sails, looks, course, land, crew, gear, load and boat's way `free`
     (her pass makes the prop that carries them and the entry port's portal); at sea (`hull` off: the kraken's, the sea
     battle's, the submarine's, the crew groups' frigate) she lays nothing: `bare`, no file. 0 voxels differ in 11 cases.
+  - **catapult** (`makeCatapultFiles.mjs`, from 24d18cbb): its frame's hidden voxels (drawn over by 📦
+    vehicles/siege/catapult-frame), no parameter shapes it: 1 file. Its brazier is left out of it (`strip`: it is the
+    brazier's own file, models/brazier.js), put beside it by its pass with its crew and its sim's numbers: no geometry
+    twice. 0 voxels differ in three cases.
 
   What a model lays under its own floor (a camp's piles into the river, a castle's foundations into its hill, a pond's
   floor) is in its file too: on the ground the voxelizer leaves it to the ground layer as before; put up off the
@@ -184,8 +188,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
   parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
-  treeKinds 16 and climbRock (procedural by the user's decision), catapult 15 (its file drawn
-  over them), motorcycle 14, furniture 14, island 13 (its rng by its place in the scene: not a file a parameter set), couch 11 (a furniture kind
+  treeKinds 16 and climbRock (procedural by the user's decision), motorcycle 14, furniture 14, island 13 (its rng by its place in the scene: not a file a parameter set), couch 11 (a furniture kind
   any colour and width), … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
