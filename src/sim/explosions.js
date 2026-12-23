@@ -314,7 +314,7 @@ export function stepGasPipes(sim) {
 /**
  * A flashbang going off at p (thrown by the team `by`): everyone within ~10 m who has it in
  * view is blinded and stunned for a few seconds (less further away); the bang is heard far.
- * The player's view whites out (walk/walk.js); the renderer flashes a light.
+ * The player's view whites out (player/walk.js); the renderer flashes a light.
  */
 export function flashbang(sim, p, by = null) {
   const w = sim.world;

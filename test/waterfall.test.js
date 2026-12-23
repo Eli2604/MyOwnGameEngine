@@ -159,7 +159,7 @@ test('the walkway behind the fall: reachable on foot from the plateau, under the
   assert.ok(vb * tHead > 0.4, `the sheet passes ${(vb * tHead).toFixed(2)} m out from the cliff at head height`);
   // walk there: the walk-through's own rules (step up 0.42 m at most, room for the body,
   // no swimming), from the plateau south of the river
-  const { Walkthrough } = await import('../src/walk/walk.js');
+  const { Walkthrough } = await import('../src/player/walk.js');
   const P = Walkthrough.prototype;
   const me = { hooks: { getSim: () => sim } };
   me.solidAt = P.solidAt.bind(me);

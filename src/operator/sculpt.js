@@ -9,7 +9,7 @@
  * Coordinates: the figure stands at the origin facing +z, 1.8 m tall. The head and the rifle
  * are sculpted in their own frames (P.H, P.R) and placed by the rig.
  *
- * The bare variant (a seaman, src/ship/crew.js; operator/rig.js loadSailorAssets): 'personBare'
+ * The bare variant (a seaman, src/ai/crews/crew.js; operator/rig.js loadSailorAssets): 'personBare'
  * is the person without the shemagh (the shirt's neck open, the head's neck going down into it),
  * 'faceBare' the head without the headset's ear cups, the glasses and the beard: his own ears,
  * eyes in their sockets (id 16), shaven. Both are sculpted from the same fields, so they are as

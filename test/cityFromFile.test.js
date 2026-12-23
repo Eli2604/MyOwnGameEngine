@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { diskScene } from '../src/editor/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
-import { cityOfZone } from '../src/city/cityMake.js';
-import { cityLife } from '../src/city/life.js';
-import { GENERATOR_RUNS, floorPlan } from '../src/city/plan.js';
+import { cityOfZone } from '../src/world/gen/city/cityMake.js';
+import { cityLife } from '../src/world/life/life.js';
+import { GENERATOR_RUNS, floorPlan } from '../src/world/gen/city/plan.js';
 import { cityPlanOf } from '../src/models/cityBuilding.js';
 
 /**
  * The Port city opened from its file (FEAT-205 (e) 8, PLAN3 HI): its streets, plots, buildings, their furniture and
- * its people's plans read, nothing generated; and what it holds what the generator (src/city/cityMake.js, written by
+ * its people's plans read, nothing generated; and what it holds what the generator (src/world/gen/city/cityMake.js, written by
  * scripts/makeCity.mjs scene) makes from the seed and the rules: the zones the same, the worlds built from them the
  * same (voxels by material, doors, furniture, seats, ways in and out, where one starts), its people the same.
  */

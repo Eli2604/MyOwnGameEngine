@@ -1,7 +1,7 @@
 /**
  * Soldiers in the water: wading, swimming, treading water, struggling under a load, ditching gear
  * to stay up, going under and drowning. Pure logic (no three.js), used by the squad AI (ai/squad.js
- * move: every man each step) and by the player's walk (walk/walk.js: the same load rule).
+ * move: every man each step) and by the player's walk (player/walk.js: the same load rule).
  *
  *  - Depth (of water standing over the ground where he is): under WADE he walks as on land; up to
  *    SWIM_DEPTH he wades (slower, splashing: louder footsteps); deeper he swims, head out, the
@@ -17,7 +17,7 @@
  *    arms hit (or m.noDitch) he cannot get out of it.
  *  - Spent (no wind left) or sinking he goes under: he holds his breath (ai/dive.js breathHoldCap; less
  *    working hard), then drowns (DROWN_HP a second, as the player's underwater breathing in
- *    walk/walk.js), unless he got rid of enough in time and comes up again.
+ *    player/walk.js), unless he got rid of enough in time and comes up again.
  *  - Out again, the water has to come out of his weapon before it fires (DRAIN_T, a quick
  *    function check: m.weaponWet), and his kit stays soaked a while (m.gearWet).
  *  - Diving (ai/dive.js; m.diving, set by the squad AI): he ducks under and swims at a depth, on a
@@ -332,7 +332,7 @@ export function waterCost(depth, cls = 'swims') {
 }
 
 /**
- * The player's gear (walk/walk.js), as a soldier's (an object ditchGear and swimAbility take):
+ * The player's gear (player/walk.js), as a soldier's (an object ditchGear and swimAbility take):
  * the scene's loadout for him (kit), else a firefighter's: the rifle with three spare magazines,
  * two frag grenades, a helmet, a handheld radio, the knife and the hand torch; the breathing set
  * counted about neutral in the water. A fit man (fitness 0.8): that much he swims with.

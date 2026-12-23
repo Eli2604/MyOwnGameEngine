@@ -61,7 +61,7 @@ test('the torpedo as data (R5): the submarine rig\'s munition, what the run read
   assert.deepEqual(checkMunition(m), []);
   assert.equal(m.kind, 'torpedo');
   assert.equal(m.seeker.type, 'acoustic');
-  const { TORPEDO, torpedoOfMunition } = await import('../src/sub/torpedo.js');
+  const { TORPEDO, torpedoOfMunition } = await import('../src/weapons/torpedo.js');
   assert.deepEqual(torpedoOfMunition(m), { length: 7.2, radius: 0.27, speed: 20, range: 4500, homeRange: 450, homeCone: (70 * Math.PI) / 360, E: 280 * 4.184e6 });
   for (const k of ['length', 'radius', 'speed', 'range', 'homeRange', 'homeCone', 'E']) assert.equal(TORPEDO[k], torpedoOfMunition(m)[k], k);
   assert.equal(tuningTable('submarine#submarine')['torpedo.speed'], undefined, 'its speed is its munition\'s, not twice');

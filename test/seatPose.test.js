@@ -80,7 +80,7 @@ test('a man on a sofa body is drawn sitting: the sculpted figure and the plain o
 });
 
 test('a resident asleep on a bed body is drawn lying on it, along it', async () => {
-  const { onFurniture } = await import('../src/city/life.js');
+  const { onFurniture } = await import('../src/world/life/life.js');
   const sim = room([{ type: 'furniturePiece', params: { kind: 'bed' }, x: 3, z: 3, y: 'auto', rotation: 90 }]);
   const w = sim.world, bed = w.furniture[0];
   const e = { p: [bed.body.pos[0] + 0.4, bed.body.aabb[1] + 0.45, bed.body.pos[2]], anim: 'sleep', yaw: 0 };

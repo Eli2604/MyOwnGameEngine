@@ -5,7 +5,7 @@ import { CityLifeRenderer } from '../src/render/cityLife.js';
 import { CrowdFigures, figureLook, FIG_FLAG } from '../src/render/crowdFigures.js';
 import { FigurePool, FIGURE_BUILD } from '../src/render/figurePool.js';
 import { resetFigure } from '../src/render/enemies.js';
-import { OUTFITS } from '../src/city/crowd.js';
+import { OUTFITS } from '../src/world/life/crowd.js';
 
 /** A city with nothing but its people (no streets, no cars): what render/cityLife.js draws of them. */
 function city() {

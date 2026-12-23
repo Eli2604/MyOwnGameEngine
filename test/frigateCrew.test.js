@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Crew, crewNav, deckOf, inRecoilPath, aloftRoute, CREW } from '../src/ship/crew.js';
-import { CREW_CLIPS, CLIP, customClipDefs } from '../src/ship/crewClips.js';
-import { GUN, ventOf } from '../src/ship/guns.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Crew, crewNav, deckOf, inRecoilPath, aloftRoute, CREW } from '../src/ai/crews/crew.js';
+import { CREW_CLIPS, CLIP, customClipDefs } from '../src/ai/crews/crewClips.js';
+import { GUN, ventOf } from '../src/weapons/cannon.js';
 
 const DT = 1 / 30;
 const ENV = { wind: { speed: 6, dir: 180 }, floor: () => -10, near: false };

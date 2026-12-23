@@ -1,6 +1,6 @@
 /**
  * Car dynamics (pure: numbers in, numbers out; no world, no three.js). The world layer
- * (sim/cars.js) gives it the ground and the collisions; the driver (you: walk/carDrive.js; an AI:
+ * (sim/cars.js) gives it the ground and the collisions; the driver (you: player/carDrive.js; an AI:
  * ai/carDriver.js) gives it the pedals and the wheel.
  *
  * Frame: the model's (models/car.js): x forward, y up, z to the right; its origin on the ground

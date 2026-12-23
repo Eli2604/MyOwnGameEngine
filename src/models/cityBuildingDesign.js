@@ -1,6 +1,6 @@
 /**
  * The city's buildings as files (FEAT-200, PLAN3 HI group 5): a generator that writes one file per parameter set
- * (kind, width, depth, floors, floor height, shops below; the floor plan they make: src/city/plan.js floorPlan), its
+ * (kind, width, depth, floors, floor height, shops below; the floor plan they make: src/world/gen/city/plan.js floorPlan), its
  * repeated modules stored once as pieces and placed by its layout (src/rig/rigLayout.js):
  *
  *   - a storey's facade (its outer walls round its windows and its doors out, 30 cm): one piece for every storey that
@@ -32,10 +32,10 @@
  */
 import * as THREE from 'three';
 import { Building, bakeBuilding } from './buildingDesign.js';
-import { floorPlan, WT, IW, CORE_W } from '../city/plan.js';
-import RULES from '../data/cityRules.json' with { type: 'json' };
+import { floorPlan, WT, IW, CORE_W } from '../world/gen/city/plan.js';
+import RULES from '../files/rules/cityRules.json' with { type: 'json' };
 
-/** The walls by kind: [material, palette] (src/data/cityRules.json's walls). */
+/** The walls by kind: [material, palette] (src/files/rules/cityRules.json's walls). */
 export const CITY_WALLS = Object.fromEntries(Object.entries(RULES.walls).filter(([k]) => k !== 'note'));
 
 const ST = 0.2; // a floor slab
@@ -51,7 +51,7 @@ export function cityFabric(p = {}) {
   return { kind: q.kind, width: +q.width, depth: +q.depth, floors: Math.max(1, Math.round(q.floors)), floorH: +q.floorH, mixed: !!q.mixed, seed: q.seed };
 }
 
-/** Its plan (src/city/plan.js), as its parameters make it. */
+/** Its plan (src/world/gen/city/plan.js), as its parameters make it. */
 const planOf = (f) => floorPlan({ id: 'b', width: f.width, depth: f.depth, floors: f.floors, floorH: f.floorH, kind: f.kind, mixed: f.mixed, seed: f.seed });
 
 const hash = (s) => {
@@ -417,15 +417,15 @@ export function cityBuildingDesign(p = {}, id = null) {
     tags: ['city', 'building', f.kind],
     generator: { model: 'cityBuilding', params: { kind: f.kind, width: f.width, depth: f.depth, floors: f.floors, floorH: f.floorH, mixed: f.mixed, seed: f.seed } },
     // (its plan: its storeys' rooms and doors, its units, its stair core, its entrances: what its model furnishes and
-    // where its portals are, what the city's people walk, src/city/indoor.js; read from here, not made again)
+    // where its portals are, what the city's people walk, src/world/gen/city/indoor.js; read from here, not made again)
     plan: planData(P),
     levels: false,
-    notes: `A city building from its plan (models/cityBuildingDesign.js; src/city/plan.js): its storeys' facades, slabs, insides and stairs pieces (${pieces.size} for ${F} storeys, in ${CITY_PARTS}, shared with the other sets), its windows the library's pane and frames a row a wall, its doors' leaves; its band of floors, its detail and its colour the scene's (models/cityBuilding.js).`,
+    notes: `A city building from its plan (models/cityBuildingDesign.js; src/world/gen/city/plan.js): its storeys' facades, slabs, insides and stairs pieces (${pieces.size} for ${F} storeys, in ${CITY_PARTS}, shared with the other sets), its windows the library's pane and frames a row a wall, its doors' leaves; its band of floors, its detail and its colour the scene's (models/cityBuilding.js).`,
   };
   return { main, pieces: [...pieces.values()] };
 }
 
-/** A plan as its file keeps it (src/city/plan.js floorPlan's, less what is made again from it: the rooms' desks' grid). */
+/** A plan as its file keeps it (src/world/gen/city/plan.js floorPlan's, less what is made again from it: the rooms' desks' grid). */
 export function planData(P) {
   return {
     W: P.W, D: P.D, floorH: P.floorH, floors: P.floors, plan: P.plan, core: P.core, entrances: P.entrances,

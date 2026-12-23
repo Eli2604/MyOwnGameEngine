@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, parseStops, formatStops, pilotLeg, legOf } from '../src/voyage/route.js';
+import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, parseStops, formatStops, pilotLeg, legOf } from '../src/world/routes/sea.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { fireAt } from '../src/voyage/ashore.js';
-import { voyageLog, makeVoyageService, attachVoyages } from '../src/voyage/voyages.js';
+import { fireAt } from '../src/world/services/ashore.js';
+import { voyageLog, makeVoyageService, attachVoyages } from '../src/world/services/voyages.js';
 import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
 
 /**
- * Voyages (PLAN3 BK; src/voyage/): a boat from harbour to harbour, its crew ashore at each (camp
+ * Voyages (PLAN3 BK; src/world/services/voyages.js): a boat from harbour to harbour, its crew ashore at each (camp
  * or tavern), back aboard and on. A sound of its own (a strip of sea between two shores: a tavern
  * on the west one, a camp site on the east), its boat and crew real (the float on the sea, the men
  * walking the voxels, the camp's fire real fire); and the Fantasy world's routes planned round its
@@ -214,12 +214,12 @@ test('a world of places: out of the place that runs the boat goes on as arithmet
 });
 
 test('a frigate on a route: its legs given to her pilot (goTo) one after another in the place frame; a fight takes her course until she has run it out', async () => {
-  const { stepShipRoutes } = await import('../src/voyage/ships.js');
+  const { stepShipRoutes } = await import('../src/world/services/ships.js');
   const { SCENARIOS } = await import('./scenes.js');
   const SHIP_ROUTES = JSON.parse(JSON.stringify(SCENARIOS.fantasy.shipRoutes));
   const depthAt = (x, z) => -dragonIsleHeight(x, z);
   const svc = { ships: SHIP_ROUTES.map((r) => ({ ...r })), depthAt, origin: [14, 0, 84], box: [14, 84, 67, 101] };
-  // her pilot as src/ship/frigatePilot.js has it: phase, route (marks), mark, goTo
+  // her pilot as src/ai/commanders/sailingMaster.js has it: phase, route (marks), mark, goTo
   const P = { phase: 'sail', route: [[1e4, 0]], mark: 0, goTo(m) { this.route = m.map((q) => q.slice()); this.mark = 0; this.calls = (this.calls ?? 0) + 1; return this; } };
   const pos = [-6800 - 14, 0, 300 - 84];
   const F = { nation: 'britain', voyage: P, ship: { state: { position: pos } } };
@@ -245,8 +245,8 @@ test('a frigate on a route: its legs given to her pilot (goTo) one after another
 });
 
 test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tavern people as villagers, all on the bare body (no soldier kit)', async () => {
-  const { seamanOutfit } = await import('../src/voyage/dress.js');
-  const { PERIOD, CREW_KIT } = await import('../src/voyage/ashore.js');
+  const { seamanOutfit } = await import('../src/world/services/dress.js');
+  const { PERIOD, CREW_KIT } = await import('../src/world/services/ashore.js');
   const looks = new Set();
   for (let k = 0; k < 8; k++) {
     const o = seamanOutfit(k);
@@ -262,8 +262,8 @@ test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tav
 });
 
 test('on stage its boat has voxels of its own (they burn, a blast breaks them); the crew climb out onto the shore and in again with a clip, not a hop; at the tavern a mug and a plate in their hands; their talk a conversation of the dialogue system', { timeout: 600000 }, async () => {
-  const { VOYAGE } = await import('../src/voyage/voyages.js');
-  const { chatNear } = await import('../src/ship/yardTalk.js');
+  const { VOYAGE } = await import('../src/world/services/voyages.js');
+  const { chatNear } = await import('../src/story/yardTalk.js');
   const { F_BURNING } = await import('../src/sim/world.js');
   const sim = sound();
   const w = sim.world;
@@ -309,7 +309,7 @@ test('on stage its boat has voxels of its own (they burn, a blast breaks them); 
 });
 
 test('a sailing boat off stage goes by the wind: best on a reach, slower running, beating to windward it makes good little; becalmed it is rowed slowly; a row boat its cruise', async () => {
-  const { offStageSpeed } = await import('../src/voyage/voyages.js');
+  const { offStageSpeed } = await import('../src/world/services/voyages.js');
   const svc = { sim: { weather: { windSpeed: 7, windDir: 0 } } };
   // (the wind blows to +x: from −x)
   const V = { kind: 'sail', cruise: 2.2 };
@@ -325,7 +325,7 @@ test('a sailing boat off stage goes by the wind: best on a reach, slower running
 });
 
 test('a boat whose berth is taken lies off it till the other has gone; then it comes in', async () => {
-  const { stepVoyages } = await import('../src/voyage/voyages.js');
+  const { stepVoyages } = await import('../src/world/services/voyages.js');
   const sim = createSimulation({ world: { size: [8, 3, 8], h: 0.5, ground: 'soil' }, weather: { windSpeed: 0 } });
   const stopA = { name: 'Out', p: [0, 0], yaw: 0 }, stopB = { name: 'Quay', p: [120, 0], yaw: 0 }, stopC = { name: 'Far', p: [0, 140], yaw: 0 };
   const svc = makeVoyageService([
@@ -352,8 +352,8 @@ test('a boat whose berth is taken lies off it till the other has gone; then it c
 });
 
 test('a frigate on a route anchors at an `anchor` stop with a landing and sends her boat ashore with a party; back aboard, she weighs and sails on', async () => {
-  const { stepShipRoutes } = await import('../src/voyage/ships.js');
-  const { stepVoyages } = await import('../src/voyage/voyages.js');
+  const { stepShipRoutes } = await import('../src/world/services/ships.js');
+  const { stepVoyages } = await import('../src/world/services/voyages.js');
   const sim = createSimulation({ world: { size: [8, 3, 8], h: 0.5, ground: 'soil' }, weather: { windSpeed: 0 } });
   const landing = { name: 'Beach', kind: 'beach', p: [160, 0], yaw: 0, land: [163, null, 0], stay: 30, ashore: 'camp' };
   const svc = makeVoyageService([], { depthAt: () => 30, ships: [{ nation: 'britain', route: { name: 'r', stops: [{ name: 'A', p: [0, 0] }, { name: 'off the beach', p: [100, 0], landing, party: 3 }], keepOff: [] } }] });

@@ -15,7 +15,7 @@ import { GEAR_MUNITIONS, HAND_WEAPONS_RIGS } from '../ai/gearRigs.js';
  *    target at another range the round lands above or below the point of aim: holdAt(range).
  *  - chordDir: the direction from the muzzle to where the flight is at the range of what is hit
  *    along the line of sight, so a hitscan along it lands where the curved round would (used for
- *    the marksman's long shots: walk/arms.js, ai/soldier.js aimPoint).
+ *    the marksman's long shots: player/arms.js, ai/soldier.js aimPoint).
  *  - flyRound: the path itself, sampled in time (the bullet cam follows a visible round along it:
  *    cinema/followCam.js; the hit is still the hitscan's).
  *  - The world's wind: sim/weather.js windSpeed (m/s), windDir (degrees, towards: 0 +x, 90 +z).

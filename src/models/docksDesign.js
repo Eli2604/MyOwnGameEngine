@@ -23,7 +23,7 @@ import { Building, standBuilding } from './buildingDesign.js';
 import { partsDesign } from './villageHouseDesign.js';
 import { buildDockPiece, browShapes } from '../render/docks.js';
 import { DOCKS_FILE, DOCK_PIECE_FILES, BROW_FILE, SLIP } from './docks.js';
-import { DECK_Y, halfBreadth, innerHalf } from '../ship/frigateLayout.js';
+import { DECK_Y, halfBreadth, innerHalf } from '../vehicles/water/frigateLayout.js';
 
 /** The quay's bollards along its face (x; z −0.55), and the frigate's hawsers (her point's name: her rig file's, the bollard). */
 const BOLLARDS = [2, 8, 14, 20, 31, 37, 43, 49];

@@ -5,7 +5,7 @@
  *  - Expertise (m.skill): recruit, regular, veteran, elite. It sets how far his rounds
  *    scatter (worse when he is moving, wounded in an arm, or the target is far) and how
  *    fast he reloads and switches weapons.
- *  - Ammunition is limited, for everyone (the player too, walk/walk.js): rounds in the
+ *  - Ammunition is limited, for everyone (the player too, player/walk.js): rounds in the
  *    magazine and spare magazines (the gunner a belt). Empty: he reloads (the animation,
  *    faster for a veteran); no magazines left: he switches to the compact secondary; that
  *    empty too: the knife. "Last magazine" and "out of ammo" go on the radio.

@@ -1,0 +1,9 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/camp/stage.js",
+      "to": "src/editor/camp/stage.js"
+    }
+  ]
+}

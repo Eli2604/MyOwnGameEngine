@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CROSS_W } from '../city/streets.js';
+import { CROSS_W } from '../world/gen/city/streets.js';
 import { material } from './pbr.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
@@ -7,7 +7,7 @@ import { matUnique } from './materials.js';
 /**
  * A city's road markings as decals (phase AV): the city's grid is a metre, far too coarse for
  * a line 12 cm wide (models/cityStreets.js draws its markings as voxels only on a fine grid), so
- * they are drawn here over the carriageways from the streets (src/city/streets.js, world.city.S):
+ * they are drawn here over the carriageways from the streets (src/world/gen/city/streets.js, world.city.S):
  * the centre line (dashed on a street, a double solid one on an avenue), the lane lines between
  * lanes going the same way (dashed), the edge lines, a stop line across each lane coming into a
  * junction, and a zebra at each crossing. Thin quads just over the road (its height from the

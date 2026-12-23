@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLayout, ROADS } from '../src/city/layout.js';
-import { floorPlan, WT } from '../src/city/plan.js';
-import { cityPlace, interiorPlaces, interiorsNear, INTERIOR_MAX_CELLS } from '../src/city/cityPlace.js';
+import { cityLayout, ROADS } from '../src/world/gen/city/layout.js';
+import { floorPlan, WT } from '../src/world/gen/city/plan.js';
+import { cityPlace, interiorPlaces, interiorsNear, INTERIOR_MAX_CELLS } from '../src/world/gen/city/cityPlace.js';
 import { MODELS } from '../src/models/index.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { liftPlaces } from '../src/models/composite.js';
@@ -291,7 +291,7 @@ test('a tall building inside: bands of floors, their stairs portals up and down'
 
 test('the city builder loads in sync (a require: the Port city world was written with it) and takes its call', async () => {
   const { createRequire } = await import('node:module');
-  const req = createRequire(new URL('../src/city/', import.meta.url));
+  const req = createRequire(new URL('../src/world/gen/city/', import.meta.url));
   const f = req('./cityPlace.js').cityPlace;
   const C = f({ seed: 7, size: [300, 300], origin: [0, 0, 0], entry: { p: [0, 150] }, h: 1 });
   assert.deepEqual(C.layout.entry.p, [0, 150]);

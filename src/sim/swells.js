@@ -1,7 +1,7 @@
 /**
  * What lifts the sea locally over something big coming up under it (the kraken's swell, sim/kraken.js
  * K.swell { x, z, r, h }): its height at a point, as render/ocean.js draws it (h·exp(−d²/r²)), so that
- * what floats rides it (ships: src/ship/hullDynamics.js hullForces env.swell; boats: sim/buoyancy.js
+ * what floats rides it (ships: src/physics/floating/hullDynamics.js hullForces env.swell; boats: sim/buoyancy.js
  * stepFloats, their surface).
  *
  *   swellAt(w, x, z)   m over the sea's level there (0: none)

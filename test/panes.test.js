@@ -1,6 +1,6 @@
 // PLAN3 FY: panes hidden and reinstated (ui/panes.js), the View menu, Tab; folding in lists and
 // hierarchies (ui/tree.js); the shared context menu (ui/contextMenu.js); the Story board's actions
-// (story/boardOps.js); the Groups' members dragged in and out (groups/panel.js)
+// (story/boardOps.js); the Groups' members dragged in and out (editor/groups/panel.js)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installFakeDom } from './fakeDom.js';
@@ -271,7 +271,7 @@ test('the Story board’s actions: connect, copy and paste, duplicate, delete (t
 });
 
 test('the Groups’ members: a tile dragged onto the stage lands at the nearest place of the formation; dragged out or Delete: taken out; ×n; one undo step each', async () => {
-  const { mountGroupsPanel } = await import('../src/groups/panel.js');
+  const { mountGroupsPanel } = await import('../src/editor/groups/panel.js');
   const { ensureGroups, loadGroups, saveGroups, placeMembers } = await import('../src/ai/groups.js');
   const store = {};
   const S = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)), removeItem: (k) => delete store[k] };
@@ -475,7 +475,7 @@ test('GA: the Story board’s view: fitted, zoomed about the mouse (that point k
 });
 
 test('GA: the Groups’ members change places (a figure dragged on the stage onto another’s, the list’s menu): one undo step; the same kind: nothing', async () => {
-  const { mountGroupsPanel } = await import('../src/groups/panel.js');
+  const { mountGroupsPanel } = await import('../src/editor/groups/panel.js');
   const { ensureGroups, loadGroups, saveGroups } = await import('../src/ai/groups.js');
   const { normalizeAgent } = await import('../src/ai/agents.js');
   const store = {};

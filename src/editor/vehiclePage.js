@@ -1,4 +1,4 @@
-import { RIDE_GROUPS, RIDES, rideConfig, setRideHud, setRideKey, resetRide, hudCss, HUD_PLACES, keysetLine } from '../walk/rideHud.js';
+import { RIDE_GROUPS, RIDES, rideConfig, setRideHud, setRideKey, resetRide, hudCss, HUD_PLACES, keysetLine } from '../player/rideHud.js';
 
 const CSS = `
 .vehst{position:absolute;inset:0;display:grid;grid-template-columns:220px 1fr 320px;gap:12px;padding:12px;box-sizing:border-box;background:#15181a;color:#eceae6;font:13px/1.4 system-ui,sans-serif}

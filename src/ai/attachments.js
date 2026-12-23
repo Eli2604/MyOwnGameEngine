@@ -1,7 +1,7 @@
 /**
  * Attachments on a weapon (user, 2026-11-28: "some gear can have sub-items such as grenade launcher,
  * zoom, silencer on it"). Pure logic (no three.js): the weapon state (ai/weaponState.js), the
- * loadout's weight (ai/loadout.js kitMass), the player's arms (walk/arms.js), the AI (ai/soldier.js),
+ * loadout's weight (ai/loadout.js kitMass), the player's arms (player/arms.js), the AI (ai/soldier.js),
  * the shot (sim/wounds.js: its loudness, the report's sound), the Rig's Attachments panel
  * (rig/attachPanel.js) and the meshes on the weapon (operator/attachMeshes.js) all read this.
  *

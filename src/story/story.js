@@ -44,7 +44,7 @@
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
  *    place?, message?, riot?, drawbridge? } what the game does (main.js: the next scene loaded, a message shown;
- *    riot: { size, at? } a riot breaks out in the city, src/city/riot.js; drawbridge: 'up' | 'down' |
+ *    riot: { size, at? } a riot breaks out in the city, src/world/life/riot.js; drawbridge: 'up' | 'down' |
  *    'toggle', the castle's, sim/castleCourt.js; feast: 'start' | 'stop', the king's feast, sim/feast.js;
  *    spawnObject: an object of the 📦 Objects library (its id or name) put into the running world, at
  *    [x, y, z] | [x, z] | 'player', rot (degrees), tag?; removeObject: those of an id, name or tag taken
@@ -100,7 +100,7 @@ export const EVENTS = {
   said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended', injured: 'someone hurt (his injuries by body part)', killed: 'someone killed (by his injuries)',
   // training at a place (ai/training.js: the action { train: { place, nodes?, … } })
   skillLearnt: 'a skill learnt (match: node, discipline, who)', trainingDone: 'training at a place done',
-  // the city's police and riots (src/city/police.js, src/city/riot.js)
+  // the city's police and riots (src/world/life/police.js, src/world/life/riot.js)
   riotStarted: 'a riot broke out', riotDispersed: 'the riot dispersed', policeLine: 'the riot police formed a line', arrest: 'someone arrested (suspect: player, you)',
   burglary: 'a flat broken into', callPolice: 'the police called', shopLooted: 'a shop looted', shopSmashed: 'a shop window smashed', tearGas: 'tear gas thrown',
 };

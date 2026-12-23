@@ -11,7 +11,7 @@
  *    troop behind its silverback), its fish (sim/seaLife.js: a school, each fish a boid);
  *  - its vehicles: objects beside it (its children), crewed by its men;
  *  - a ship's crew (behaviour.vessel: PLAN3 GO): the vessel its child (a frigate at sea), its men
- *    aboard her at her stations with their orders (src/ship/crewGroups.js), none of them on the ground;
+ *    aboard her at her stations with their orders (src/ai/crews/crewGroups.js), none of them on the ground;
  *  - a cohort or a troop of horse in its drill (behaviour 'drill' on a historic formation: ai/formations.js):
  *    a formation (models/formation.js, sim/formations.js) of its men as they were designed, its first
  *    order, the next after a while, on the threat (horse archers: their horses with them).
@@ -39,7 +39,7 @@ export function expandGroup(p) {
   const name = p.name || G.name;
   const L = placeMembers(G, []);
   const out = { prims: [], enemies: [], dogs: [], animals: [], props: [], seaLife: [] };
-  // a ship's crew: its men aboard her (the vessel its child, src/ship/crewGroups.js crewFromGroup at her stations), none on the ground
+  // a ship's crew: its men aboard her (the vessel its child, src/ai/crews/crewGroups.js crewFromGroup at her stations), none on the ground
   if (G.behaviour.vessel) return out;
   // a formation in its drill: its men (their own kit, looks, trees) in its ranks, run by sim/formations.js
   if (G.behaviour.mode === 'drill' && DRILLS[G.formation.shape]) {

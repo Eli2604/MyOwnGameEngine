@@ -13,7 +13,7 @@ import { cursor } from '../sim/events.js';
  * guns, radios, engines, outdoors, birds (outdoors, by day, something growing, no shot or blast
  * for a while, no songbirds of its own: sim/forestLife.js), crowd (the people near the listener:
  * the murmur of a street, a market), city }. Cheap (a pass over the men, the cars, the city's
- * agents near): the walk recomputes it every couple of seconds (walk/walk.js).
+ * agents near): the walk recomputes it every couple of seconds (player/walk.js).
  * sceneKit(w): 'civilian' for a place of a time before the firefighter's kit, else null (the
  * scene's own walkKit decides).
  */

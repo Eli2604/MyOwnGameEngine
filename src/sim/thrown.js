@@ -116,7 +116,7 @@ export function stepPlunges(sim, dt) {
 }
 
 /**
- * What a point body's event does (a man's, or your stand-in's: walk/walk.js), by sim/flung.js
+ * What a point body's event does (a man's, or your stand-in's: player/walk.js), by sim/flung.js
  * flungHit (the one rule: the anatomy and the bruising): into a wall, his shoulder and chest on what
  * it is built of (his body's breadth, over a tenth of a second); onto the ground, on the part he
  * comes down on by his tilt (flat on his back or front his chest, spread; feet first his legs; head

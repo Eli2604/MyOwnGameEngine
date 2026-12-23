@@ -962,7 +962,7 @@ function biteStep(sim, a, S, m, dir, dt) {
     if (now >= (a.biteT ?? -9)) {
       a.biteT = now + 0.7;
       (w.playerHits ??= []).push({ zone: simRandom() < 0.4 ? 'head' : 'torso', time: now, from: a.p.slice(), weapon: 'bite' });
-      w.playerBitten = now + 1; // (held: walk/walk.js slows you; not w.playerHeld, a dragon's jaws)
+      w.playerBitten = now + 1; // (held: player/walk.js slows you; not w.playerHeld, a dragon's jaws)
     }
   } else {
     if (sim.ai?.damage) sim.ai.damage(m, (S.bite ?? 30) * dt);
@@ -1206,7 +1206,7 @@ function strikeStep(sim, a, S, dt) {
       a.bites = (a.bites ?? 0) + 1;
       if (m.isPlayer) {
         (w.playerHits ??= []).push({ zone: 'legs', time: now, from: a.p.slice(), weapon: 'bite', venom: !!S.venom });
-        w.playerBitten = now + 0.8; // (it slows you: walk/walk.js; not w.playerHeld, a dragon's jaws)
+        w.playerBitten = now + 0.8; // (it slows you: player/walk.js; not w.playerHeld, a dragon's jaws)
       } else {
         if (sim.ai?.damage) sim.ai.damage(m, S.venom ?? 5);
         else m.health = (m.health ?? 100) - (S.venom ?? 5);

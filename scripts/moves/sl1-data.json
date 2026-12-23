@@ -1,0 +1,21 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/data/publicFiles.js",
+      "to": "src/files/publicFiles.js"
+    },
+    {
+      "from": "src/data/clips.js",
+      "to": "src/files/clips.js"
+    },
+    {
+      "from": "src/data/cityRules.json",
+      "to": "src/files/rules/cityRules.json"
+    },
+    {
+      "from": "src/data/weathers.json",
+      "to": "src/files/rules/weathers.json"
+    }
+  ]
+}

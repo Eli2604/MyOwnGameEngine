@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rockSpec, extractHolds } from '../src/models/climbRock.js';
 import { surfaceNets, rockFaceMesh } from '../src/render/climbRock.js';
-import { startHolds, nextMove, climbLevel, handAllows, rockFrame } from '../src/walk/rockClimb.js';
+import { startHolds, nextMove, climbLevel, handAllows, rockFrame } from '../src/player/climb.js';
 import { newClimber, settle } from '../src/ai/climb.js';
 
 test('surface nets: a sphere meshed closely, its triangles facing out', () => {
@@ -81,7 +81,7 @@ test('your fall off the rock: pushed off the face, limp (a ragdoll on the rock a
   const { operatorClips, OperatorFigure, solve, pose0, weaponKit } = await import('../src/operator/rig.js');
   const { FigureRagdoll } = await import('../src/operator/ragdoll.js');
   const { PhysicsWorld, VoxelGridCollider } = await import('../src/physics/index.js');
-  const { fallStart, fallHurt } = await import('../src/walk/rockClimb.js');
+  const { fallStart, fallHurt } = await import('../src/player/climb.js');
   const sim = createSimulation({ world: { size: [16, 8, 22], h: 0.2, ground: 'grass' }, objects: [{ type: 'climbRock', params: { kind: 'cliff', width: 10, height: 5, depth: 4, grade: 'easy', seed: 4 }, x: 8, z: 10 }], noFire: true });
   sim.step(sim.dt);
   const rec = sim.world.climbRocks[0];
@@ -102,7 +102,7 @@ test('your fall off the rock: pushed off the face, limp (a ragdoll on the rock a
   assert.ok(F.v[0] * out[0] + F.v[2] * out[2] > 0.8 && F.v[1] > 0, 'pushed off the face, a little up');
   assert.equal(fallHurt(1.5), 0);
   assert.ok(fallHurt(6) > 40 && fallHurt(30) === 150);
-  // the figure there, limp on the voxels (as walk/rockClimb.js does it)
+  // the figure there, limp on the voxels (as player/climb.js does it)
   const geo = () => new THREE.BoxGeometry(0.05, 0.05, 0.05);
   const mat = new THREE.MeshStandardMaterial();
   const sl = solve(Object.assign(pose0(), { sling: 1 })), sl2 = solve(Object.assign(pose0(), { sling2: 1 }));
@@ -133,7 +133,7 @@ test('your fall off the rock: pushed off the face, limp (a ragdoll on the rock a
 test('your own climb: your route read from where you get on (shown with the routes), W up it move by move with each hold’s grip; off it, read again', async () => {
   const THREE = await import('three');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { RockClimb } = await import('../src/walk/rockClimb.js');
+  const { RockClimb } = await import('../src/player/climb.js');
   const { LIMBS } = await import('../src/ai/climb.js');
   globalThis.document ??= { createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} } };
   const sim = createSimulation({ world: { size: [16, 8, 22], h: 0.2, ground: 'grass' }, objects: [{ type: 'climbRock', params: { kind: 'cliff', width: 10, height: 5, depth: 4, grade: 'easy', seed: 4 }, x: 8, z: 10 }], noFire: true });

@@ -95,7 +95,7 @@ export class ClimbRouteView {
     this.group.visible = on;
     if (!on) return;
     const live = new Set();
-    // (yours too, on the rock yourself: walk/rockClimb.js world.playerClimbPlan; no ghosts of you)
+    // (yours too, on the rock yourself: player/climb.js world.playerClimbPlan; no ghosts of you)
     const you = world?.playerClimbPlan ? [{ climbPlan: world.playerClimbPlan, you: true }] : [];
     if (you.length && this.you?.climbPlan?.res === you[0].climbPlan.res) you[0] = Object.assign(this.you, { climbPlan: world.playerClimbPlan });
     this.you = you[0] ?? null;

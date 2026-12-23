@@ -47,7 +47,7 @@
  * speed measured from the animation where the stage can, else v); target: 'opponent' | 'ground' |
  * 'object' | 'wall'. The world events: { type: 'impact', pos, energy, force, impulse, materials,
  * mass, speed, size, db, loudness_dB, knock, damage, name } and, for a big one, { type: 'shockwave',
- * pos, radius, energy, loudness_dB } (audio/sound.js plays them; walk/walk.js shakes the camera:
+ * pos, radius, energy, loudness_dB } (audio/sound.js plays them; player/walk.js shakes the camera:
  * shakeAt()). loudness_dB (= db, also r.sound.db) is the physical loudness at the source: the
  * radiated sound energy in dB re 1 pJ (10·log10 of the impact energy × the materials' acoustic
  * efficiency), for AI hearing to take up (e.g. emitSound(world, { pos, loudness_dB, kind, source })).
@@ -226,7 +226,7 @@ function launchLoose(w, o, v, time) {
 
 /**
  * A big impact on the ground: a ring of dust and clods kicked up, people near it staggered (close
- * in, knocked down), loose things jumping; walk/walk.js shakes the camera (shakeAt).
+ * in, knocked down), loose things jumping; player/walk.js shakes the camera (shakeAt).
  */
 export function shockwave(sim, w, pos, E, R, o = {}) {
   const time = w.time ?? 0;

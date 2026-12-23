@@ -1,13 +1,13 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The frigate's layout (PLAN3 GW, FEAT-206 R3): her hull's lines as offset tables, in her frame (x forward, y up from the waterline, z to port; metres). ship/frigateLayout.js reads them (stemX, sternX, railY, halfBreadth) in place of the formulas it had; everything that shapes her (the hull drawn, her voxels, decks, ports, rigging's chains, the sea at her side) goes through them. halfBreadth is by the share of the way from the stern to the stem at each waterline, so the ends stay sharp; 0 outside them and under the keel. joints (FEAT-176): her moving parts, driven by her simulation (render/frigate.js, handed her state by render/frigateSail.js): the wheel (rad about x), the capstan (about y), the rudder with its tiller about its stock (its line: stock; within her rudder’s 35°), each yard braced about its mast, the boom and the gaff swung about the mizzen (the gaff 0.8 of the boom), each gun elevated on its trunnions: each its axis, drive (her state’s value), scale, offset, limits and pivot (the wheel and the capstan placed at theirs). The Rig’s Skeleton & IK edits them (the 📦 frigate) and saves them here.",
+  "note": "The frigate's layout (PLAN3 GW, FEAT-206 R3): her hull's lines as offset tables, in her frame (x forward, y up from the waterline, z to port; metres). vehicles/water/frigateLayout.js reads them (stemX, sternX, railY, halfBreadth) in place of the formulas it had; everything that shapes her (the hull drawn, her voxels, decks, ports, rigging's chains, the sea at her side) goes through them. halfBreadth is by the share of the way from the stern to the stem at each waterline, so the ends stay sharp; 0 outside them and under the keel. joints (FEAT-176): her moving parts, driven by her simulation (render/frigate.js, handed her state by render/frigateSail.js): the wheel (rad about x), the capstan (about y), the rudder with its tiller about its stock (its line: stock; within her rudder’s 35°), each yard braced about its mast, the boom and the gaff swung about the mizzen (the gaff 0.8 of the boom), each gun elevated on its trunnions: each its axis, drive (her state’s value), scale, offset, limits and pivot (the wheel and the capstan placed at theirs). The Rig’s Skeleton & IK edits them (the 📦 frigate) and saves them here.",
   "rigs": {
     "frigate": {
       "id": "frigate",
       "label": "Frigate",
       "object": "ships/ships/frigate",
-      "driver": "ship/frigateLayout.js",
+      "driver": "vehicles/water/frigateLayout.js",
       "joints": {
         "wheel": {
           "label": "The wheel",

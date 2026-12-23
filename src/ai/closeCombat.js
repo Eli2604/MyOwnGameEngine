@@ -9,7 +9,7 @@ import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, in
  * Close combat beyond the blow (PLAN3 ES): disarms, kicks, takedowns and the ground
  * game, and the counters to them, for the agents and the player alike. Pure logic (no three.js):
  * ai/soldier.js handFight and sim/closeCombat.js fightPairs pick and land them for the men,
- * walk/walk.js for you (Shift+G, V, Shift+V, B, Shift+B); operator/rig.js has a clip for each (the
+ * player/walk.js for you (Shift+G, V, Shift+V, B, Shift+B); operator/rig.js has a clip for each (the
  * paired ones with the other man's, `<move>_d`); sim/closeCombat.js does what touches the world
  * (the body flung, the anatomy's injuries, the weapon on the floor).
  *

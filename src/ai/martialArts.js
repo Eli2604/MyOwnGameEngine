@@ -125,7 +125,7 @@ export function pickMartial(m, foe, d, ctx = {}) {
   if ((k = any(['rasteira', 'dragonSweep', 'meiaLua', 'butterflyKick'], 0.25))) return k;
   return null;
 }
-/** The player's move for a key of the arts (walk/walk.js: T + G the hand, T + V the kick, T + B the sweep or the aú), by what he has learnt and the distance. */
+/** The player's move for a key of the arts (player/walk.js: T + G the hand, T + V the kick, T + B the sweep or the aú), by what he has learnt and the distance. */
 export function playerMartial(what, d, knowsFn, o = {}) {
   const ok = (k) => knowsFn(k) && (o.anyReach || (d >= MARTIAL[k].reach[0] && d <= MARTIAL[k].reach[1]));
   const first = (L) => L.find(ok) ?? L.find(knowsFn) ?? null;

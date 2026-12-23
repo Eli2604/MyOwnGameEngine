@@ -374,7 +374,7 @@ function stepLock(h, dt) {
 }
 
 /**
- * Flown by you (h.armsInput from walk/heliFlight.js): the gun held (Space): the turret onto the
+ * Flown by you (h.armsInput from player/heliFlight.js): the gun held (Space): the turret onto the
  * hostile the crew have identified nearest the nose (within 25°), else along the nose, at its range;
  * rockets (a click): a pair along the nose; a missile (T): at the contact nearest the nose once
  * locked (a heat seeker at a helicopter, the anti-tank missile at a vehicle); flares (F).

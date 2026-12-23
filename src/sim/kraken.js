@@ -13,7 +13,7 @@ import { tuned } from '../rig/rigTuning.js';
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
  * struck, her damage), getting her under way, the sea's floor under her, her crew abandoning her.
- * Given by the ship's module when it is loaded (src/ship/worldSteps.js).
+ * Given by the ship's module when it is loaded (src/vehicles/water/register.js).
  */
 export const PREY = {};
 
@@ -82,23 +82,23 @@ export const PREY = {};
  * In her rig and in each other's way: an arm's free points are kept out of her masts, yards and
  * shrouds (capsules in her frame: `rigCapsules`, the yards as they are braced, a lost mast's stump)
  * and out of each other (`armsApart`: the points of different arms, by their thickness, a grid of
- * cells). The sea's bottom (src/ship/frigateWorld.js floorAt, given in PREY: the voxels, else the open sea's 30 m)
+ * cells). The sea's bottom (src/vehicles/water/frigateWorld.js floorAt, given in PREY: the voxels, else the open sea's 30 m)
  * is under it: it lurks no deeper than its belly on it, it lies on it, its arms on it.
  *
  * Its prey (`snatching`, while it crushes and drags her): now and then one of its free arms reaches
  * for a man on her open deck (or in a boat in the water by her), takes him round the chest and
- * lifts him, his body swinging (src/ship/deckRagdoll.js snatchMan: a ragdoll held to the arm's tip),
+ * lifts him, his body swinging (src/vehicles/core/deckRagdoll.js snatchMan: a ragdoll held to the arm's tip),
  * and drags him under (dead: m.taken 'kraken'); KRAKEN.snatchEvery s apart, KRAKEN.snatchMax at most.
  *
  * Its voice: a 'roar' event (src/audio/sound.js roar: the dragon's, lower in a kraken's own to come)
  * as it breaks the surface, takes her, takes a man and flees.
  *
- * Her sinking is the ship's own (src/ship/shipDamage.js stepDamage: holed past foundering she
+ * Her sinking is the ship's own (src/vehicles/core/shipDamage.js stepDamage: holed past foundering she
  * fills through her ports and hatches and goes down, drawn going down, lying on the bottom: F.wreck);
  * the kraken only holes her and pulls. Foundering in its arms, her crew abandon her
- * (src/ship/tactics.js abandonShip, given in PREY: the boats, the swimmers). A lookout sights it through
+ * (src/ai/commanders/naval.js abandonShip, given in PREY: the boats, the swimmers). A lookout sights it through
  * world.seaMonsters (its contact K.contact { kind: 'monster', p, kraken, gone }: there while
- * anything of it shows over the sea; src/ship/battle.js lookout, tactics.js flee).
+ * anything of it shows over the sea; src/ai/commanders/battle.js lookout, tactics.js flee).
  *
  *   spawnKraken(world, { at: [x, z], depth, size, roam, seed }) → Kraken
  *   K.attack(ship, { side })   ship: a frigate (an entry of w.frigates) or a boat (of w.floats)
@@ -195,7 +195,7 @@ export const krakenSqueezeEvery = (r) => SQUEEZE.every * (1 - SQUEEZE.jitter + 2
 
 const G = 9.81;
 const UP = [0, 1, 0];
-const MASTS = { fore: 15.5, main: 1, mizzen: -14 }; // (src/ship/shipDamage.js: where her masts stand)
+const MASTS = { fore: 15.5, main: 1, mizzen: -14 }; // (src/vehicles/core/shipDamage.js: where her masts stand)
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
@@ -634,9 +634,9 @@ export class Kraken {
     this.masts = [];
     this.boilT = 0;
     this.F = [0, 0, 0]; // the arms' pull back on its body this step
-    this.taken = []; // the men its arms took (src/ship/deckRagdoll.js)
+    this.taken = []; // the men its arms took (src/vehicles/core/deckRagdoll.js)
     this.snatchT = 4;
-    // what a lookout sights (world.seaMonsters: src/ship/battle.js): there while it shows
+    // what a lookout sights (world.seaMonsters: src/ai/commanders/battle.js): there while it shows
     this.contact = { kind: 'monster', p: this.p, kraken: this, gone: true };
     (world.seaMonsters ??= []).push(this.contact);
     this.arms = [];
@@ -1036,7 +1036,7 @@ export class Kraken {
             const F = T.ref;
             if (T.frigate) {
               F.seizedBy = this;
-              // (at her berth her voxels are her decks: she is taken off them as she is, src/ship/frigateWorld.js)
+              // (at her berth her voxels are her decks: she is taken off them as she is, src/vehicles/water/frigateWorld.js)
               if (F.mode === 'berth' && F.ship.hold) PREY.getUnderWay(sim, F);
             }
             this.emit('seized', { arms: holding, name: `the kraken has her: ${holding} arms round her` });
@@ -1147,7 +1147,7 @@ export class Kraken {
       const at = T.toWorld([xr, T.rail(xr), this.side * T.half(xr, T.rail(xr) - 0.3)]);
       T.ref.ship.impulse(at, [L[0] * dt, L[1] * dt, L[2] * dt]);
     }
-    // foundering in its arms: her people leave her (the boats, the swimmers: src/ship/tactics.js)
+    // foundering in its arms: her people leave her (the boats, the swimmers: src/ai/commanders/naval.js)
     if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) PREY.abandonShip(sim, T.ref);
     // her timbers giving way under the hull arms
     this.crackT -= dt;
@@ -1806,7 +1806,7 @@ export class Kraken {
 
   /**
    * Its free arms after her men: now and then one reaches for a man on her open deck (or in her boats
-   * in the water), takes him and lifts him (his body held to its tip: src/ship/deckRagdoll.js), and
+   * in the water), takes him and lifts him (his body held to its tip: src/vehicles/core/deckRagdoll.js), and
    * drags him under.
    */
   snatching(sim, dt) {

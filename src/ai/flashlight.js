@@ -1,6 +1,6 @@
 /**
  * Flashlights: a light on the weapon, or a hand torch from the belt. Pure logic (no three.js),
- * for the squad and guard AIs (ai/squad.js), the player (walk/walk.js), the rig (operator/rig.js
+ * for the squad and guard AIs (ai/squad.js), the player (player/walk.js), the rig (operator/rig.js
  * draws the torch in the left hand and the weapon light's glow; render/flashlights.js lights them).
  *
  *  - Weapon light: an attachment on the weapon (a rail light under or beside the barrel). The rifle,

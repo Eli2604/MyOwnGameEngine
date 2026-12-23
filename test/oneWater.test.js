@@ -182,7 +182,7 @@ test('a man thrown by a blast off the bank falls into the water, not onto its be
   assert.ok(!m.plunge && m.p[1] > surface - 2, `up again and afloat (feet ${(surface - m.p[1]).toFixed(2)} m under)`);
 });
 
-test('falling from a height: through the air first, then in with the splash (you off a ledge, walk/walk.js)', () => {
+test('falling from a height: through the air first, then in with the splash (you off a ledge, player/walk.js)', () => {
   const { w, surface } = pool(3);
   w.time = 0;
   const P = startPlunge(w, { p: [10, surface + 4 + 0.875, 10], v: [0, 0, 0], mass: 80 });

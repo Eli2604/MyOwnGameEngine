@@ -443,7 +443,7 @@ export function shoot(sim, from, dir, opts = {}) {
   const tB = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t + w.h : range;
   const bo = w.floats?.length ? boatShot(sim, from, d, tB, weapon) : null;
   if (bo) best = { boat: bo.boat, zone: 'hull', p: bo.p, holes: bo.holes };
-  // a frigate's hull under way nearer still (src/ship/frigateWorld.js shipShot: her voxels are stashed, not the wall)
+  // a frigate's hull under way nearer still (src/vehicles/water/frigateWorld.js shipShot: her voxels are stashed, not the wall)
   const tF = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
   const fr = sim.shipShot && w.frigates?.length ? sim.shipShot(from, d, tF, weapon) : null;
   if (fr) best = { ship: fr.F, zone: 'hull', p: fr.p };

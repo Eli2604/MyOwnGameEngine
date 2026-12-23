@@ -1,7 +1,7 @@
 {
  "format": "fireSim.data",
  "kind": "railway",
- "about": "The Port city railway as data (PLAN3 HE, FEAT-205 (e)(5)): the plan (the tracks, a station in its city's frame, the railway place's length and profile, the river, its bridge, the ridge, the level crossing), the line (its stations, speeds, signals) and the train (an electric multiple unit). Read by src/rail/plan.js, line.js and trainData.js; the simulation stays code.",
+ "about": "The Port city railway as data (PLAN3 HE, FEAT-205 (e)(5)): the plan (the tracks, a station in its city's frame, the railway place's length and profile, the river, its bridge, the ridge, the level crossing), the line (its stations, speeds, signals) and the train (an electric multiple unit). Read by src/world/gen/railPlan.js, line.js and trainData.js; the simulation stays code.",
  "track": { "spacing": 5, "railTop": 0.2, "gauge": 1.435, "sleeper": 0.6 },
  "station": {
   "zA": 12.5,

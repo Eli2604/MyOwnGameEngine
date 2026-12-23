@@ -1,5 +1,5 @@
 /**
- * The city generator as a tool that writes files (FEAT-205 (e) 8, PLAN3 HI): what src/city/ makes from a seed (the
+ * The city generator as a tool that writes files (FEAT-205 (e) 8, PLAN3 HI): what src/world/gen/city/ makes from a seed (the
  * streets, the plots, which building stands where, the buildings' plans) written once, so the scenes read it and
  * nothing is generated when they open.
  *
@@ -10,8 +10,8 @@
  *                                           the scenes given its file's id (`file`: read as it is, no plan made)
  *
  *   node scripts/makeCity.mjs scene         each city place of the scenes (its zone with a `city` and a cityStreets) made
- *                                           again from its seed and the rules (src/data/cityRules.json;
- *                                           src/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
+ *                                           again from its seed and the rules (src/files/rules/cityRules.json;
+ *                                           src/world/gen/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
  *                                           crowd, traffic, police and people read), its streets' layout, its buildings
  *                                           (each its file), their furniture where it stands, its insides as places
  *                                           of their own; written into the scene's file (the buildings' files first)
@@ -23,7 +23,7 @@ import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../src/models/cityBuilding.js';
-import { cityOfZone } from '../src/city/cityMake.js';
+import { cityOfZone } from '../src/world/gen/city/cityMake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from './devObjects.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');

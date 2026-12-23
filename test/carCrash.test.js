@@ -93,7 +93,7 @@ test('a light bump: dented, still drivable (slower, pulling)', LONG, () => {
   assert.ok(k && k.dv < CRASH_HARM.engine, `a crash, a light one (${k?.dv?.toFixed(1)})`);
   assert.ok(c.wreck && !c.wreck.engine && !c.dead, 'the engine lives');
   assert.ok(c.seats[0].who === m, 'he stays in');
-  // backed off it under its own power (your hands on it: walk/carDrive.js sets c.input so)
+  // backed off it under its own power (your hands on it: player/carDrive.js sets c.input so)
   const x0 = c.x;
   c.player = true;
   setMode(c, 'R');

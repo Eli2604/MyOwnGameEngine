@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { frigateLayout, halfBreadth, innerHalf, inOutline, outlineArea, DECK_Y, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH } from '../src/ship/frigateLayout.js';
+import { frigateLayout, halfBreadth, innerHalf, inOutline, outlineArea, DECK_Y, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH } from '../src/vehicles/water/frigateLayout.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { FrigateDrawing, FRIGATE_LOD } from '../src/render/frigate.js';
 import { MATERIALS } from '../src/sim/materials.js';
@@ -9,7 +9,7 @@ import { F_HIDDEN } from '../src/sim/world.js';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene } from './scenes.js';
 import { FRIGATE, FRIGATE_AT, SEA_Y, dragonIsleHeight } from '../src/models/fantasyIsland.js';
 
-// The frigate (src/ship/frigateLayout.js: the contract the model, its drawing, the simulation of
+// The frigate (src/vehicles/water/frigateLayout.js: the contract the model, its drawing, the simulation of
 // her sails, rigging, anchors and guns and her crew build on; models/frigate.js her voxels;
 // render/frigate.js, render/frigateHull.js her drawing).
 

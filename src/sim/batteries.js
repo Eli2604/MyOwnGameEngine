@@ -25,7 +25,7 @@ import { F_BURNING, O2_AIR } from './world.js';
  *    CH4) and toxic HF (~90 mg per Wh): out of the pack's nearest open face, a jet flame some cells
  *    long where there is oxygen (vent × its charge of heat, a hot radiating flame: sim/air.js's
  *    flames); where there is none it goes as unburnt gas into the smoke, whitish-grey and thick
- *    (the air's smoke: what you breathe: walk/walk.js). w.batteryGas keeps the HF and the gas let
+ *    (the air's smoke: what you breathe: player/walk.js). w.batteryGas keeps the HF and the gas let
  *    out (kg).
  *  - Water: the pack is sealed (IP67) and under the floor: of the water on it only waterReach (8 %)
  *    reaches the cells (sim/simulation.js douse and the water pass take it so). It cools the cells

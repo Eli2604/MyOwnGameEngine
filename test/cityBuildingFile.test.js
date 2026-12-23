@@ -10,7 +10,7 @@ import { MODELS } from '../src/models/index.js';
 import { cityBuildingDesign, cityBuildingFileFor, cityBuildingFileId, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
 import { cityFileOf } from '../src/models/cityBuilding.js';
 import { buildingRig } from '../src/models/buildingFile.js';
-import { floorPlan } from '../src/city/plan.js';
+import { floorPlan } from '../src/world/gen/city/plan.js';
 
 const DEF = Object.fromEntries(Object.entries(MODELS.cityBuilding.params).map(([k, v]) => [k, v.value]));
 const build = (p, h) => {

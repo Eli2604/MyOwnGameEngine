@@ -1,12 +1,12 @@
 /**
- * The frigate's orders (src/ship/crew.js Crew.order): a small panel at the bottom left while the
+ * The frigate's orders (src/ai/crews/crew.js Crew.order): a small panel at the bottom left while the
  * camera is near her. \ opens it; then a number key gives the order (or click it):
  *   1 set all sail   2 furl all   3 brace to the wind   4 let go the anchor   5 weigh
  *   6 / 7 beat to quarters, port / starboard   8 / 9 fire a broadside, port / starboard
  *   0 secure the guns   - the scene's routine on or off
- *   = the sailing master's turn round the bay (src/ship/frigateWorld.js sailDemo: his orders
- *     through the crew, src/ship/frigatePilot.js crewHands); again: home now (warped to her berth)
- *   the captain's (src/ship/battle.js captainOrder, at her enemy: F.captain.enemy()):
+ *   = the sailing master's turn round the bay (src/vehicles/water/frigateWorld.js sailDemo: his orders
+ *     through the crew, src/ai/commanders/sailingMaster.js crewHands); again: home now (warped to her berth)
+ *   the captain's (src/ai/commanders/battle.js captainOrder, at her enemy: F.captain.enemy()):
  *   B board him   R ram him   F flee from him   X abandon ship
  * Under them: what the crew is about (their tasks, the guns' drill) and the last orders.
  */

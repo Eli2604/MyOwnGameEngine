@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Pilot, headToWind } from '../src/ship/frigatePilot.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Pilot, headToWind } from '../src/ai/commanders/sailingMaster.js';
 
 test('a circuit of the bay: weighed, cast off the wind by her boats, all plain sail, across the wind and back (wearing), home to the anchorage’s line, rounded up head to wind and anchored', () => {
   const s = new Frigate({ heading: 0 });
@@ -33,7 +33,7 @@ test('a circuit of the bay: weighed, cast off the wind by her boats, all plain s
 });
 
 test('the circuit with her crew: the master’s orders through crew.order (let go, weigh, make sail, brace, furl), the men acting them out; a sail moves only while its gang hauls; anchored again', async () => {
-  const { Crew } = await import('../src/ship/crew.js');
+  const { Crew } = await import('../src/ai/crews/crew.js');
   const s = new Frigate({ heading: 0 });
   const crew = new Crew(s, { size: 50, seed: 3 });
   const env = { wind: { speed: 9, dir: 180 }, floor: () => -12, near: false };
@@ -74,8 +74,8 @@ test('the circuit with her crew: the master’s orders through crew.order (let g
 });
 
 test('the master’s hands: a sail ordered the other way while it is being worked is countermanded first; an order in hand is not given twice', async () => {
-  const { Crew } = await import('../src/ship/crew.js');
-  const { crewHands } = await import('../src/ship/frigatePilot.js');
+  const { Crew } = await import('../src/ai/crews/crew.js');
+  const { crewHands } = await import('../src/ai/commanders/sailingMaster.js');
   const s = new Frigate({ heading: 0 });
   const crew = new Crew(s, { size: 50, seed: 3 });
   const H = crewHands(crew);
@@ -109,7 +109,7 @@ test('a new course given under way (goTo / steerFor: a route’s next waypoint, 
 });
 
 test('her way off her at a crawl: from 1.2 m/s on a calm sea, sails furled, under 0.3 m/s within 5 minutes (the quadratic drag alone: still ~1 m/s)', async () => {
-  const { HULL_DYN } = await import('../src/ship/hullDynamics.js');
+  const { HULL_DYN } = await import('../src/physics/floating/hullDynamics.js');
   const coast = () => {
     const s = new Frigate({ heading: 0 });
     s.body.vx = 1.2;
@@ -128,7 +128,7 @@ test('her way off her at a crawl: from 1.2 m/s on a calm sea, sails furled, unde
   }
 });
 
-test('wearing in a beam sea (9 m/s, its sea): she pays off by her rudder and headsails alone, no boats towing her round; never hanging 40 s in the wind (her pitching damped on the level, src/ship/hullDynamics.js)', async () => {
+test('wearing in a beam sea (9 m/s, its sea): she pays off by her rudder and headsails alone, no boats towing her round; never hanging 40 s in the wind (her pitching damped on the level, src/physics/floating/hullDynamics.js)', async () => {
   const { waveSpectrum } = await import('../src/sim/buoyancy.js');
   const spec = waveSpectrum({ windSpeed: 9, windDir: 180 });
   let wears = 0, hang = 0, towed = 0, worst = 0;

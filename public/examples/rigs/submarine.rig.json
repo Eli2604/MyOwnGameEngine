@@ -1,13 +1,13 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The submarine's layout (PLAN3 GW, FEAT-206 R3): her lines as offset tables, in her frame (x forward, y up from her waterline surfaced, z to port; metres). sub/subLayout.js reads them (outerHalf, outerTop, outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf) in place of the formulas it had; her cells and tanks (sub/subDynamics.js), her decks and walk boxes, and her drawing (render/submarine.js) go through them. The outer hull is the beam, top and keel at each station and one section shape scaled to them (section, by the share of the way from the axis to the top or the keel); pressureR, casingHalf and sailHalf are 0 past the ends of their stations.",
+  "note": "The submarine's layout (PLAN3 GW, FEAT-206 R3): her lines as offset tables, in her frame (x forward, y up from her waterline surfaced, z to port; metres). vehicles/water/subLayout.js reads them (outerHalf, outerTop, outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf) in place of the formulas it had; her cells and tanks (physics/floating/subDynamics.js), her decks and walk boxes, and her drawing (render/submarine.js) go through them. The outer hull is the beam, top and keel at each station and one section shape scaled to them (section, by the share of the way from the axis to the top or the keel); pressureR, casingHalf and sailHalf are 0 past the ends of their stations.",
   "rigs": {
     "submarine": {
       "id": "submarine",
       "label": "Submarine",
       "object": "ships/ships/submarine",
-      "driver": "sub/subLayout.js",
+      "driver": "vehicles/water/subLayout.js",
       "tuning": {
         "sim.vent": {
           "value": 20,
@@ -328,7 +328,7 @@
             "range": 450,
             "fov": 70
           },
-          "note": "sub/torpedo.js runs it: out of the tube on the air's push (v0), its motor started after its tuning's torpedo.start, up to its speed for its range; a homing one turns for the loudest thing in its seeker's cone (its seeker's fov, the whole cone ahead: 70°, ±35°); its warhead's energy tnt × 4.184 MJ; its magnetic pistol fires within a metre and a half of a submarine"
+          "note": "weapons/torpedo.js runs it: out of the tube on the air's push (v0), its motor started after its tuning's torpedo.start, up to its speed for its range; a homing one turns for the loudest thing in its seeker's cone (its seeker's fov, the whole cone ahead: 70°, ±35°); its warhead's energy tnt × 4.184 MJ; its magnetic pistol fires within a metre and a half of a submarine"
         }
       },
       "layout": {

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { flightRange, sphereCd, GUN } from '../src/ship/guns.js';
-import { worldHooks, breakEnergy } from '../src/ship/frigateWorld.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { flightRange, sphereCd, GUN } from '../src/weapons/cannon.js';
+import { worldHooks, breakEnergy } from '../src/vehicles/water/frigateWorld.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MAT, MATERIALS } from '../src/sim/materials.js';
 

@@ -26,7 +26,7 @@
  *   places   [place …]: the places it watches all at once (the world's events of each, sim/events.js), else the
  *            running one's from now on
  *   ships    { ours: { nation }, pirates: { nation, place } }: the film's ship (carried with the film from place to
- *            place, src/ship/frigateWorld.js) and her enemy; their subjects 'ours', 'pirates'
+ *            place, src/vehicles/water/frigateWorld.js) and her enemy; their subjects 'ours', 'pirates'
  *   clock    'after': a jump's setup marks at the clock it was at (the intro's, as its golden recordings have it)
  *   magic    the adopted cast are left to the zones of magic and telekinesis (afloat, pinned, held), walk at their time's
  *            rate and through a fluid wall slowed, a man casting plays his clip out, one left loose is the world's
@@ -36,7 +36,7 @@ import { evalCamera, smoothTowards } from './rig.js';
 import { ease } from './keyframes.js';
 import { lookOf } from './filmLook.js';
 import { stepBeat, isSpot, spotPoint } from './filmScript.js';
-import { carryFrigate, getUnderWay } from '../ship/frigateWorld.js';
+import { carryFrigate, getUnderWay } from '../vehicles/water/frigateWorld.js';
 import { carToWorld } from '../sim/carPhysics.js';
 import { shoot } from '../sim/wounds.js';
 import { startMelee, resolveMelee, applyMelee, MELEE } from '../ai/melee.js';
@@ -214,7 +214,7 @@ export class FilmDirector {
     const s = (this.w.helis ?? []).find((h) => h.film);
     return s?.ai ?? null;
   }
-  /** The yard's captain of the film's ship (src/ship/shipyard.js: its own figure): { p (place), yaw }. */
+  /** The yard's captain of the film's ship (src/world/services/shipyard.js: its own figure): { p (place), yaw }. */
   captainMan() {
     const F = this.ours();
     const pl = F ? this.whereShipyard() : null;

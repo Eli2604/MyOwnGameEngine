@@ -127,7 +127,7 @@ test('golden: the train put together from its rig’s layout, every mesh where i
   const S = seedRandom(5);
   try {
     const R = await import('../src/render/railTrain.js');
-    const { TRAIN } = await import('../src/rail/trainData.js');
+    const { TRAIN } = await import('../src/vehicles/rail/trainData.js');
     // (the table's numbers are trainData's, until the train's numbers move to its tuning: WP-3)
     const leaf = readParts(rigOf('train', 'emu').layout.parts).find((E) => E.id === 'doorLeaf');
     assert.deepEqual(leaf.repeat.at, TRAIN.doors);

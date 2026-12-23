@@ -380,7 +380,7 @@ const SENSES = {
       // dust: a sandy haze, the colours flattened
       float g = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(c, mix(vec3(g), vec3(0.62, 0.52, 0.38) * (0.6 + 0.5 * g), 0.6), clamp(uDust * 0.45, 0.0, 0.6));
-      // blinded: the picture washed out and blurred (the white itself: walk/walk.js's visor overlay)
+      // blinded: the picture washed out and blurred (the white itself: player/walk.js's visor overlay)
       c = c * (1.0 - 0.3 * uBlind) + vec3(0.3) * uBlind;
       gl_FragColor = vec4(c, 1.0);
     }`,

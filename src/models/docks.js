@@ -3,7 +3,7 @@
  * its ground is the land's: models/fantasyIsland.js DOCKS). One layout (`docksLayout`) shared by
  * the voxels (here), the drawing (render/docks.js: the quay's walls and paving, bollards, cranes,
  * the slip with a hull in frame on the stocks, the sawpit, timber, the steam box, the rope walk,
- * the workshop, the tar pots) and the yard's people (src/ship/shipyard.js: the shipwrights' stations, their ways
+ * the workshop, the tar pots) and the yard's people (src/world/services/shipyard.js: the shipwrights' stations, their ways
  * about the yard, the brow up to the ship, the master's place).
  *
  * Its frame: x along the quay (east), z across it (0: the quay's face on the berth, the yard at
@@ -20,7 +20,7 @@
  *                     the frigate alongside, her entry port at the brow's head
  */
 import { buildingPoints, buildingRig } from './buildingFile.js';
-import { frigatePoints } from '../ship/frigateLayout.js';
+import { frigatePoints } from '../vehicles/water/frigateLayout.js';
 
 export const DOCKS_SIZE = { length: 51, depth: 15 };
 
@@ -42,7 +42,7 @@ const r6 = (v) => Math.round(v * 1e6) / 1e6;
 /**
  * The quay's points from its file, for a level and a berth: { bollards: [[x, z]], moorings: [{ at, line, ship, bollard }],
  * browFoot, frames }. A mooring's `line` names the point of the frigate's it is made fast to (her rig file's
- * layout.points: ship/frigateLayout.js frigatePoints), `ship` that point in her frame; `frames` the hull on the
+ * layout.points: vehicles/water/frigateLayout.js frigatePoints), `ship` that point in her frame; `frames` the hull on the
  * stocks' (its table `slipFrames`: [{ x, y, b, h }], y over the sea).
  */
 export function docksPoints(lv = 1.25, shipX = 24) {
@@ -145,7 +145,7 @@ export function docksPaved(lx, lz) {
  * to her entry port), the hull on the stocks (its keel and frames), timber, the workshop's walls,
  * posts, the steam box, the bollards, the cranes' posts. Burns as what it is made of (dry oak
  * and pine, pitch in the pots). Its props: the drawing ('village', kind 'docks') and the yard
- * itself ('shipyard': its people, src/ship/shipyard.js).
+ * itself ('shipyard': its people, src/world/services/shipyard.js).
  */
 export default {
   label: 'Docks and shipyard (a quay, a slip with a hull on the stocks, sawpit, rope walk, workshop)',

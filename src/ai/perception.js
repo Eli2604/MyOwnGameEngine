@@ -41,7 +41,7 @@
  *    pad), less through walls (each wall between takes WALL_DB off), and where it came from is
  *    uncertain: the further and fainter, the further off his guess (the place to investigate).
  *  - Footsteps (stepNoise): one rule for the soldiers (ai/squad.js footfall, each stride) and the
- *    player (walk/walk.js): the pace (crawl, sneak, walk, run, sprint), the ground (hard rings, soft
+ *    player (player/walk.js): the pace (crawl, sneak, walk, run, sprint), the ground (hard rings, soft
  *    deadens, wading splashes), the rattle of what he carries (ai/loadout.js noiseDb) and his care
  *    (stealth): a loaded squad running is heard far further off than a light one crawling.
  *

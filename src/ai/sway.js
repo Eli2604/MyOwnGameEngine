@@ -1,7 +1,7 @@
 /**
  * The sway of a sight picture and breath control (user, 2026-11-28: "Zooming in, keeping steady
  * breathing to have better performing shot"). Pure logic (test/sway.test.js): the player's scope
- * (walk/arms.js) and the AI's marksmen (ai/soldier.js sniperReady) use the same model.
+ * (player/arms.js) and the AI's marksmen (ai/soldier.js sniperReady) use the same model.
  *
  *  - The reticle wanders (milliradians: 1 mrad is 10 cm at 100 m) on a slow figure of two
  *    sines and a breathing swing, its size from the heart rate (× (hr / 70)^1.3), the stance

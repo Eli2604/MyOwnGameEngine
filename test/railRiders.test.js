@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/rail/trains.js';
-import { railTrip } from '../src/rail/riders.js';
-import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, riderReadout } from '../src/walk/trainRide.js';
+import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/world/services/trains.js';
+import { railTrip } from '../src/world/services/riders.js';
+import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, riderReadout } from '../src/player/trainRide.js';
 import { bodyFloorAt, toBody } from '../src/sim/walkBodies.js';
 import { CITY, RAILWAY } from '../src/models/portCoast.js';
-import { cityPlace } from '../src/city/cityPlace.js';
-import { cityLife, advanceCity, setCityTime } from '../src/city/life.js';
-import { TRAIN } from '../src/rail/trainData.js';
+import { cityPlace } from '../src/world/gen/city/cityPlace.js';
+import { cityLife, advanceCity, setCityTime } from '../src/world/life/life.js';
+import { TRAIN } from '../src/vehicles/rail/trainData.js';
 
 const DAY = 86400;
 
@@ -15,7 +15,7 @@ const DAY = 86400;
 function placeSim(P, time = 10 + 55 / 60) {
   return { world: { size: P.size.slice(), h: 1, walkBodies: [], seats: [], enemies: [], time: 0 }, weather: { time, day: 280, clock: 'fixed' }, ai: { player: null } };
 }
-/** You, as the walk-through keeps you (walk/walk.js): where you stand, the way you look; floors from the walk bodies. */
+/** You, as the walk-through keeps you (player/walk.js): where you stand, the way you look; floors from the walk bodies. */
 function you(sim, p) {
   const pos = { x: p[0], y: p[1], z: p[2], set(x, y, z) { this.x = x; this.y = y; this.z = z; } };
   return { pos, yaw: 0, onBody: null, floorAt: (x, z, from) => Math.max(0, bodyFloorAt(sim.world, x, z, from)), hooks: { getSim: () => sim } };
@@ -133,7 +133,7 @@ test('you board, the train moves, you go with it sitting on a seat; into the nex
   assert.ok(u.x - x0 > 100, `it moved (${u.x - x0} m)`);
   assert.ok(maxDev < 1e-6, `you stayed where you were in the car (${maxDev})`);
   assert.ok(sim2, 'it ran into the railway place');
-  // the passenger's readout (no firefighter's kit: walk/walk.js civilian): the train, its speed, the next stop
+  // the passenger's readout (no firefighter's kit: player/walk.js civilian): the train, its speed, the next stop
   assert.match(riderReadout(me, sim2.world), /^TRAIN \d+ TO EASTGATE · \d+ km\/h · next stop Eastgate, platform [12] · \d\d:\d\d$/);
   const d = Math.hypot(...switched.before.map((v, k) => v - switched.after[k]));
   assert.ok(d < 1e-6, `the same spot in the world (${d})`);

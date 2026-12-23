@@ -1,5 +1,5 @@
 /**
- * The frigates of the intro movie (models/frigate.js; her layout src/ship/frigateLayout.js, drawn by render/frigate.js)
+ * The frigates of the intro movie (models/frigate.js; her layout src/vehicles/water/frigateLayout.js, drawn by render/frigate.js)
  * as objects of the 📦 Objects library, their moving parts named and rigged on pivots (objects/rigFit.js 'pivots'):
  * one frigate, her flags her looks: the Spanish (her default), the British, the French, the Dutch and the pirates' (nations.js).
  *
@@ -25,9 +25,9 @@
  *                       each look's flags a PNG file of it (flag-<nation>-ensign.png, …); her default's in her .glb too
  */
 import * as THREE from 'three';
-import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../ship/frigateLayout.js';
+import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../vehicles/water/frigateLayout.js';
 import { hullPoint } from '../render/frigateHull.js';
-import { NATIONS } from '../ship/nations.js';
+import { NATIONS } from '../ai/nations.js';
 import { MeshBuild, bar, block, hexOf, centreOnBase } from './meshBuild.js';
 
 /** The flags' images' sizes (px): the ensign 3.6 by 2.4 m, the pennant 9 by 0.4 m. */
@@ -72,7 +72,7 @@ export async function frigateObject() {
   }
   const img = (part) => files.find((f) => f.name === variants.spain.maps[part]);
   const B = shipMesh({ nation: 'spain', flags: { Ensign: img('Ensign'), Pennant: img('Pennant') } });
-  const looks = { default: 'spain', note: 'Her flags (src/ship/nations.js): a look each, its ensign and pennant the parts\' maps (files of hers); \'ships/ships/frigate#<look>\' places her under it.', variants };
+  const looks = { default: 'spain', note: 'Her flags (src/ai/nations.js): a look each, its ensign and pennant the parts\' maps (files of hers); \'ships/ships/frigate#<look>\' places her under it.', variants };
   return { ...B, looks, files };
 }
 

@@ -22,7 +22,7 @@ import { cullDynamic } from './culling.js';
  *    cometTail: the straight blue ion tail and the broader, curved yellow-white dust tail), shown
  *    as the sky darkens;
  *  - the orbit camera shaken by the ground's tremble (a quake, a blast: sim/shake.js cameraShake;
- *    walk/walk.js shakes the walking one).
+ *    player/walk.js shakes the walking one).
  *
  * Cost: nothing without them; the flood's mesh (a vertex a column, or one in every few) rewritten
  * when the flood changes, a few hundred points for the sky.

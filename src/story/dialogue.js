@@ -19,7 +19,7 @@ import { voiceOf, vocalState } from '../audio/voice.js';
  *  - its effects: `set` { flags: { bribed: true }, add: { gold: -5 } } (into the story's run, for its
  *    edges to test); `attitude` (ATTITUDES: what he does then); `give` an item he hands you (an item,
  *    and the flag has_<item>); `tell` a place he tells you of (the flag knows_<place>); `crew` an
- *    order to a voyage's crew (src/voyage/crewTalk.js applyCrewReply: sail, stay, trade, passage).
+ *    order to a voyage's crew (src/story/crewTalk.js applyCrewReply: sail, stay, trade, passage).
  * A talk (one going on): where it is, its flags, counters and items (the run's, with what was said
  * so far), the replies said, the log; choose() returns the world events it makes: 'said' (each reply:
  * the conversation, the node, the choice, its effects: story/story.js feed applies them) and

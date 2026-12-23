@@ -1,0 +1,9 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/groups",
+      "to": "src/editor/groups"
+    }
+  ]
+}

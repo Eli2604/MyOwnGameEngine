@@ -6,10 +6,10 @@ import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
 import { sculptStatus } from './operator/rig.js';
-import { Walkthrough } from './walk/walk.js';
-import { attachRail } from './rail/trains.js';
-import { attachVoyages, sceneVoyages, resetSceneVoyages } from './voyage/voyages.js';
-import { carryFrigate, shipPlaceAt } from './ship/frigateWorld.js';
+import { Walkthrough } from './player/walk.js';
+import { attachRail } from './world/services/trains.js';
+import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/services/voyages.js';
+import { carryFrigate, shipPlaceAt } from './vehicles/water/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -51,7 +51,7 @@ import { Editor } from './editor/editor.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
-import { viewModeOf } from './walk/viewMode.js';
+import { viewModeOf } from './player/view/viewMode.js';
 import { seedSim, setRandomState } from './sim/rng.js';
 import { saveSnapshot, restoreGraph, readMeta, gunzip } from './sim/snapshot.js';
 import { openSaveStore, slotLabel } from './ui/saveStore.js';
@@ -69,16 +69,16 @@ import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
 import { LogicRunner } from './logic/logicRunner.js';
 import { DialogueBox } from './story/dialogueBox.js';
-import { YardTalkUI } from './ship/yardTalk.js';
-import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
+import { YardTalkUI } from './story/yardTalk.js';
+import { crewNear, crewConversation, applyCrewReply } from './story/crewTalk.js';
 import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
 import { AIR_BACKEND_MODES } from './sim/solverBackend.js';
 import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
-import { interiorsNear } from './city/cityPlace.js';
-import { startRiot } from './city/riot.js';
+import { interiorsNear } from './world/gen/city/cityPlace.js';
+import { startRiot } from './world/life/riot.js';
 import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { anatReady } from './operator/clothFigure.js';
@@ -105,13 +105,13 @@ import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
-// (and the frigate crew's: src/ship/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
+// (and the frigate crew's: src/ai/crews/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
 installCrewClips();
 // the simulation's random stream seeded (sim/rng.js): a saved game keeps where it is, and plays on as it would have
 seedSim((Math.random() * 2 ** 32) >>> 0); // (the simulation's own stream: render and audio keep the browser's Math.random, sim/rng.js)
 // the loading screen (ui/loading.js): over the page from the start (index.html) till the first scene is built and its materials baked
 const loading = new LoadingScreen();
-/** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
+/** A riot to start once the city is loaded (src/world/life/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
 const shipCam = { on: false }; // ("follow the battle": src/render/followShips.js)
 
@@ -356,8 +356,8 @@ function activateZone(name, keepView = false, soft = false) {
 }
 
 /**
- * Riding a train (walk/trainRide.js: you stand or sit in one of its cars): when the car you are
- * in runs out of the place you are in into the next one along the line (src/rail/route.js
+ * Riding a train (player/trainRide.js: you stand or sit in one of its cars): when the car you are
+ * in runs out of the place you are in into the next one along the line (src/world/routes/railRoute.js
  * places), the world changes place with it, the train carried across (its cars' bodies the same,
  * in the new place's frame: you are where you were in it); the place ahead built in the
  * background before the train gets there.
@@ -379,8 +379,8 @@ function followTrain() {
 }
 
 /**
- * Aboard the frigate under way (walk/trainRide.js: you stand on her deck body): when she sails out
- * of the place you are in into another place in the open (src/ship/frigateWorld.js shipPlaceAt),
+ * Aboard the frigate under way (player/trainRide.js: you stand on her deck body): when she sails out
+ * of the place you are in into another place in the open (src/vehicles/water/frigateWorld.js shipPlaceAt),
  * the world changes place with her as with a train (followTrain): she is carried across
  * (carryFrigate: the same ship, crew and deck body, in the new place's frame; you where you were
  * on her deck); the places she is coming up to built in the background first.
@@ -440,7 +440,7 @@ function wantArea(name, priority = 1e6) {
  * What lies past the edge of the area you are in at (x, z) (its frame): { name, world, d } (d: that
  * area's origin less this one's), or null: the edge of the world, or an area not built yet (asked
  * for: the edge holds until it is). The world's w.beyond while it is the one that runs: the ground
- * (sim/ground.js), the cars' collisions (sim/cars.js hardIn) and the walk (walk/walk.js blocked) go on into it.
+ * (sim/ground.js), the cars' collisions (sim/cars.js hardIn) and the walk (player/walk.js blocked) go on into it.
  * from: past the edge of another area (a neighbour near, its frame: what flies out of it back into the one
  * you are in or on into a third, PLAN3 GF; nearBeyond).
  */
@@ -472,7 +472,7 @@ function walkerAhead() {
   const C = walk.flight?.c;
   const p = C ? [C.x, C.y, C.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
   const yaw = C ? C.yaw : walk.yaw;
-  // (the walk's forward is -z turned by yaw: walk/walk.js; a car's +x turned by its yaw: sim/carPhysics.js)
+  // (the walk's forward is -z turned by yaw: player/walk.js; a car's +x turned by its yaw: sim/carPhysics.js)
   const v = C ? Math.hypot(C.vx, C.vz) : 0;
   const f = C ? (v > 1 ? [C.vx / v, C.vz / v] : [Math.cos(yaw), -Math.sin(yaw)]) : [-Math.sin(yaw), -Math.cos(yaw)];
   return [p[0] + here[0] + 3 * f[0], p[1] + here[1], p[2] + here[2] + 3 * f[1]];
@@ -489,7 +489,7 @@ function cameraInWorld() {
  * border, sim/areas.js borderCrossing): that area becomes the one that runs (activateZone, the
  * camera kept where it is in the world), you and your car carried into its frame with your motion
  * (sim/areas.js shiftPoint, carryCar). Called every frame after the walk's step. On a train, a ship,
- * in the jet: theirs (followTrain, followShip, walk/flight.js followZone).
+ * in the jet: theirs (followTrain, followShip, player/flight.js followZone).
  */
 function followBorder() {
   if (!scene.zones || !walk.active || walk.onBody?.b) return;
@@ -500,7 +500,7 @@ function followBorder() {
   const here = A.find((a) => a.name === scene.zone);
   if (!here) return;
   const lp = car ? [car.x, car.y, car.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
-  // (at the wheel, an area ahead not built yet: the car held back gently (walk/carDrive.js holdEdge), not
+  // (at the wheel, an area ahead not built yet: the car held back gently (player/carDrive.js holdEdge), not
   // stopped by its edge as by a wall: a car driven up to it at speed had its front stove in and its engine
   // dead there (FU's test car "took no throttle"); PLAN3 GF)
   if (car) {
@@ -765,7 +765,7 @@ function updateProxies(now = false, light = false) {
   }
   view.proxies.update(list);
   if (light) return;
-  // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/city/cityPlace.js)
+  // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/world/gen/city/cityPlace.js)
   for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) wantPlace(name, 1000 - d);
 }
 
@@ -1794,7 +1794,7 @@ function frame(now) {
     sim.patches?.update(view.cameraLocal(), overloaded ? PATCH.work / 4 : PATCH.work);
   } else speed *= 0.9;
   lap('places, proxies, trains, ships');
-  // (the follow cam put where its round is after the step: walk/walk.js reframeFollow)
+  // (the follow cam put where its round is after the step: player/walk.js reframeFollow)
   if (walk.active && walk.follow) walk.reframeFollow?.();
   if (scene.zones) updateProxies();
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
@@ -1897,7 +1897,7 @@ const walk = new Walkthrough(view, {
     view.voxels.mode = on ? 'thermal' : state.mode;
     view.smoke.enabled = on ? false : state.smoke;
   },
-  // H / F6: first or third person, kept as the game's setting (walk/viewMode.js)
+  // H / F6: first or third person, kept as the game's setting (player/view/viewMode.js)
   onView: (v) => {
     settings.game = { ...(settings.game ?? {}), view: v };
     saveSettings(settings);
@@ -2030,7 +2030,7 @@ function applySettings(s) {
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;
-  walk.setView?.(viewModeOf(s)); // (first or third person: walk/viewMode.js)
+  walk.setView?.(viewModeOf(s)); // (first or third person: player/view/viewMode.js)
   input.refresh();
 }
 const gameMenu = new GameMenu({
@@ -2069,7 +2069,7 @@ input.install();
 walk.menu = gameMenu;
 // conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
 const dialogueBox = new DialogueBox({ walk, input });
-// the shipyard's captain and master talking (src/ship/yardTalk.js): their lines in it while you stand by
+// the shipyard's captain and master talking (src/story/yardTalk.js): their lines in it while you stand by
 const yardTalk = new YardTalkUI({ box: dialogueBox, speak: (p) => talkTo(p, 6) });
 function talkTo(p, reach = undefined) {
   if (dialogueBox.isOpen) return false;
@@ -2078,7 +2078,7 @@ function talkTo(p, reach = undefined) {
     dialogueBox.open(story.open(near));
     return true;
   }
-  // a voyage's crew (src/voyage/crewTalk.js): ashore or in their boat at a stop, your replies change what they do
+  // a voyage's crew (src/story/crewTalk.js): ashore or in their boat at a stop, your replies change what they do
   const crew = crewNear(sim, p, reach);
   if (!crew) return false;
   dialogueBox.open(story.open({ agent: crew.e, conv: crewConversation(crew) }));
@@ -2120,7 +2120,7 @@ function reboard(ride) {
       st.who = null;
       if (v.load) v.load = Math.max(0, v.load - 85);
     }
-  // (back in at once: not by the getting-in clip, walk/boardClip.js)
+  // (back in at once: not by the getting-in clip, vehicles/core/boardClip.js)
   if (ride.kind === 'car') walk.boardCarNow(v);
   else if (ride.kind === 'boat') walk.boardBoatNow(v);
   else if (ride.kind === 'heli') walk.boardHeliNow(v);
@@ -2373,7 +2373,7 @@ if (qs.get('blast') && !(Number(qs.get('advance')) > 0)) {
   if ([bx, by, bz].every(Number.isFinite)) setTimeout(() => import('./sim/explosions.js').then(({ explode }) => explode(sim, [bx, by, bz], Number.isFinite(be) ? be : 6e5)), 1000);
 }
 // ...&erupt=1: the volcano erupts straight away (without waiting for the dragon to pass)
-// ...&riot=60: a riot of that many breaks out in the city (src/city/riot.js), near you (or the camera)
+// ...&riot=60: a riot of that many breaks out in the city (src/world/life/riot.js), near you (or the camera)
 if (Number(qs.get('riot')) > 0) pendingRiot = { size: Number(qs.get('riot')) };
 if (qs.get('erupt')) import('./sim/volcano.js').then(({ erupt }) => sim.world.volcanoes.forEach((v) => erupt(sim, v)));
 if (qs.get('shot')) {

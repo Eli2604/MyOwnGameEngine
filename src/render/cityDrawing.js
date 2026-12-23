@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { VillageDrawing, villageMaterial } from './villageDrawing.js';
 import { partsFromDrawing } from './villageKit.js';
 import { assembledDrawing } from '../models/buildingFile.js';
-import { cityDoorPose } from '../city/cityRig.js';
+import { cityDoorPose } from '../world/gen/city/cityRig.js';
 
 /**
  * A city building drawn as a model over its hidden voxels (render/villageDrawing.js: its parts follow the
@@ -37,7 +37,7 @@ export class CityDrawing extends VillageDrawing {
     if (D) for (const q of D.pieces) q.key = KEY[q.key] ?? q.key;
     super({ ...pr, kind: 'cityBuilding' }, world, D ? { parts: partsFromDrawing(D) } : null);
     this.group.name = `city:${pr.params?.file ?? 'building'}`;
-    // (its doors' leaves: a panel each, posed by the hinge the physics engine drives, src/city/cityRig.js)
+    // (its doors' leaves: a panel each, posed by the hinge the physics engine drives, src/world/gen/city/cityRig.js)
     this.leaves = [];
     const wood = villageMaterial('wood', false, (pr.p?.[1] ?? 0) + 0.02);
     for (const d of cityDoorPose(world?.cityRig, pr)) {
@@ -50,7 +50,7 @@ export class CityDrawing extends VillageDrawing {
     }
   }
 
-  /** Its leaves at their hinges' poses (src/city/cityRig.js: the door's body). */
+  /** Its leaves at their hinges' poses (src/world/gen/city/cityRig.js: the door's body). */
   update(dt = 0) {
     super.update(dt);
     if (!this.leaves.length) return;

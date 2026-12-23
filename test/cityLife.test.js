@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife, cityInterior, stepCity, setCityTime, weekday, describe, posNow } from '../src/city/life.js';
+import { cityLife, cityInterior, stepCity, setCityTime, weekday, describe, posNow } from '../src/world/life/life.js';
 import { hourOfDay as hourOf } from '../src/sim/clock.js';
-import { addCar, driveCar, stepTraffic, carPose } from '../src/city/traffic.js';
-import { lightOf, walkOf, lanePos, CYCLE } from '../src/city/streets.js';
-import { cityLayout } from '../src/city/layout.js';
+import { addCar, driveCar, stepTraffic, carPose } from '../src/world/life/traffic.js';
+import { lightOf, walkOf, lanePos, CYCLE } from '../src/world/gen/city/streets.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
 import { stepCars } from '../src/sim/cars.js';
 
 /**
- * A town as small as the city layout's contract allows (src/city/layout.js cityLayout's shape):
+ * A town as small as the city layout's contract allows (src/world/gen/city/layout.js cityLayout's shape):
  * a crossroads of an avenue (west–east) and a street (north–south) with lights; a block of flats
  * north-west of it, its door on the avenue; an office block south-east, its door on the avenue.
  */

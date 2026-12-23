@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadSailorAssets, OperatorFigure, LABELS, MOVING, operatorStub, limbIK, PALM } from '../operator/rig.js';
 import { CUSTOM } from '../ai/customReg.js';
 import { normalizeClip } from '../ai/customAnims.js';
-import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
+import { customClipDefs, CREW_CLIPS } from '../ai/crews/crewClips.js';
 import { CrowdFigures, FIG_FLAG, seedOf, CROWD_FIG } from './crowdFigures.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
@@ -13,7 +13,7 @@ import { alwaysDrawn, figureCulled } from './culling.js';
 import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
+ * The frigate's crew drawn (src/ai/crews/crew.js: F.crew, stepped with her in src/vehicles/water/frigateWorld.js),
  * in her own frame (a group under her drawing's: they ride her heave and roll, and go where she
  * goes), each frame from render/frigate.js FrigateDrawing.update:
  *
@@ -22,7 +22,7 @@ import { fileShape, drawsShapesFrom } from './fileShapes.js';
  *    shemagh, ear defenders and glasses: his bare head, ears and eyes, shaven, his neck open, his
  *    hands bare) dressed as a seaman (its 'sailor' outfit: the shirt, striped or plain,
  *    knee breeches, a kerchief, a knitted cap or a tarred hat, bare feet), playing his clip (a
- *    walk, the ladders, or one of the Ship clips: src/ship/crewClips.js, installed here as custom
+ *    walk, the ladders, or one of the Ship clips: src/ai/crews/crewClips.js, installed here as custom
  *    clips, held at the phase the crew's logic has them at) with his hands and feet laid on what
  *    he works (the IK pose: the line, the capstan bar, the rungs, the sponge's staff, the vent),
  *    his body leant and lowered as the logic has it. Built a couple a frame;
@@ -31,10 +31,10 @@ import { fileShape, drawsShapesFrom } from './fileShapes.js';
  *    or the tarred hat's brim) in his colours (a striped shirt as the mix of its two at a
  *    distance; his own skin; his hair under no hat): walking, climbing, leaning back on a line or
  *    into a bar, down when struck;
- *  - a man down (src/ship/deckRagdoll.js m.body): as his body lies (the ragdoll's bones, in the
+ *  - a man down (src/vehicles/core/deckRagdoll.js m.body): as his body lies (the ragdoll's bones, in the
  *    frame of the ship he lies on, or the world's held in the kraken's arm), the full figure's bones
  *    set from them (operator/ragdoll.js applyBones), the stand-in lying along his torso;
- *  - a pirate crew (src/ship/crew.js pirateLook) in the 'pirate' outfit: rough mixed clothes,
+ *  - a pirate crew (src/ai/crews/crew.js pirateLook) in the 'pirate' outfit: rough mixed clothes,
  *    bandanas, sashes, no coats; their stand-ins in its colours (the bandana, the sash);
  *  - beyond CREW_LOD.far: nobody.
  *  - what they hold: the sponge and rammer on their staves (in the bore), the linstock with its
@@ -359,7 +359,7 @@ export class CrewDrawing {
   }
 
   /**
-   * A body's bones (src/ship/deckRagdoll.js m.body: in the frame of the ship it lies on, body.on; the
+   * A body's bones (src/vehicles/core/deckRagdoll.js m.body: in the frame of the ship it lies on, body.on; the
    * world's when on is null) in the world: Map bone → { position, quaternion } (operator/ragdoll.js applyBones).
    */
   bodyWorld(m) {
@@ -644,7 +644,7 @@ const KIND = {
   bow: { r: 0.006, mat: 'wood' },
   fiddle: { r: 0.08, mat: 'wood' },
   line: { r: 0.014, mat: 'rope' },
-  // the shipwrights' (src/ship/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
+  // the shipwrights' (src/world/services/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
   adze: { r: 0.018, mat: 'wood', end: ['Adze blade', 'iron'] },
   mallet: { r: 0.016, mat: 'wood', end: ['Mallet head', 'pale'] },
   iron: { r: 0.008, mat: 'iron' },
@@ -661,7 +661,7 @@ const POINT = {
   wad: ['Wad', 'rope'],
   horn: ['Powder horn', 'horn'],
   coil: ['Coil', 'rope'],
-  // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
+  // (boarders' cutlasses: src/ai/commanders/naval.js; a curved blade's straight stand-in, up from the hand)
   cutlass: ['Cutlass', 'iron'],
   // (a boarding pistol: its long barrel forward from the hand, the butt under it)
   pistol: ['Pistol', 'iron'],

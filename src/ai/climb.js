@@ -40,7 +40,7 @@ import { GRIPS, gripFor, flagOptions, footEdges, supportOf } from './climbTech.j
  *    top of the foot, under a hold above) pulls, holding his hips in and stopping the barn door.
  *  - Flagging: a foot with no hold put out to the side on the face as a counterweight (drawn).
  *  - Hips before hands: he moves his hips over to the side of the next hold first, then reaches
- *    (ai/climbAI.js poseOf, walk/rockClimb.js: the body eased over before the hand goes).
+ *    (ai/climbAI.js poseOf, player/climb.js: the body eased over before the hand goes).
  *  - Feet off (cutting loose, campusing): when no stance holds him with his feet on, they come off
  *    and he hangs straight below his hands, swinging under them; an overhang slopes away below,
  *    so the rock does not touch him. All his weight is on his arms then: the pump runs fast, so
@@ -651,7 +651,7 @@ export function moveLimb(cl, limb, hold) {
   return settle(cl);
 }
 
-/* ------------------------------------------------------------------ on a rock (walk/rockClimb.js, ai/climbAI.js) */
+/* ------------------------------------------------------------------ on a rock (player/climb.js, ai/climbAI.js) */
 /** The rock's frame: local ↔ world (models/voxelizer.js climbRocks: origin, R). */
 export function rockFrame(rec) {
   const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];

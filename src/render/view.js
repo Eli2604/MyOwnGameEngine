@@ -402,17 +402,17 @@ export class View {
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.waterForceR = new WaterForceRenderer(this.root, this.waterworks); // buckets, butts and troughs with their water, spouts' streams, sluice gates (sim/waterForce.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
-    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
+    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/world/services/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cars.reflections = this.reflections; // (their mirrors' glass: render/carMirrors.js)
     this.tyresR = new TyreRenderer(this.root); // the tyres squashed close up, a rim's sparks, the spike strips (render/tyres.js, sim/tyres.js)
     this.tyresR.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
-    this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
+    this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/world/life/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
-    this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
-    this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/city/terminal.js)
+    this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/services/trains.js), the level crossing's lane cars
+    this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/services/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
     this.brass = new BrassRenderer(this.root); // spent cases and dropped magazines, the bullet cam's round (sim/brass.js, sim/camRound.js)
@@ -1855,7 +1855,7 @@ export class View {
     this.coverR?.setQuality(P); // (the grass's levels of detail: render/coverLod.js, PLAN3 HG)
     this.undersea?.setQuality(P); // (the sea's plants' and its bed's: the same)
     this.apes?.setQuality?.(P);
-    this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
+    this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; player/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     setMaterialQuality(P); // (the material library: the detail now, the maps of what is made from here on: render/materials.js)

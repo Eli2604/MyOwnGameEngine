@@ -9,12 +9,12 @@ import { vehicleOf, assignSeats } from '../src/ai/vehicles.js';
 import { startBoarding, arcSlots } from '../src/ai/squadVehicle.js';
 import { newStory, addNode, addEdge } from '../src/story/story.js';
 import { StoryRunner } from '../src/story/runner.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Crew } from '../src/ship/crew.js';
-import { DECK_Y } from '../src/ship/frigateLayout.js';
-import { damageOf, rigStruck, hullStruck, stepDamage, repair } from '../src/ship/shipDamage.js';
-import { stepShipFire } from '../src/ship/shipFire.js';
-import { stepShipParts, partsState, mastLoads, cutLine, igniteSail, arrowAboard, blastAboard, lowSide, dropMast, PARTS } from '../src/ship/shipParts.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Crew } from '../src/ai/crews/crew.js';
+import { DECK_Y } from '../src/vehicles/water/frigateLayout.js';
+import { damageOf, rigStruck, hullStruck, stepDamage, repair } from '../src/vehicles/core/shipDamage.js';
+import { stepShipFire } from '../src/vehicles/water/shipFire.js';
+import { stepShipParts, partsState, mastLoads, cutLine, igniteSail, arrowAboard, blastAboard, lowSide, dropMast, PARTS } from '../src/vehicles/water/shipParts.js';
 import { partAt, vehiclePartHit, partsOf } from '../src/sim/vehicleParts.js';
 import { wreckInput } from '../src/sim/suvParts.js';
 import { makeTank, tankSpec, stepTank } from '../src/sim/tankDynamics.js';
@@ -411,7 +411,7 @@ test('her gear and load: a cargo weighs her down; each gun fired takes its powde
   sail(A, 25, 4);
   sail(B, 25, 4);
   assert.ok(A.s.toWorld([0, 0, 0])[1] < B.s.toWorld([0, 0, 0])[1] - 0.15, `deeper laden (${A.s.toWorld([0, 0, 0])[1].toFixed(2)} vs ${B.s.toWorld([0, 0, 0])[1].toFixed(2)})`);
-  // a gun fired (her fx: what src/ship/frigateWorld.js hears)
+  // a gun fired (her fx: what src/vehicles/water/frigateWorld.js hears)
   A.s.emit('muzzle', A.s.toWorld([0, 2, 5.5]), { gun: Object.keys(A.s.guns)[0], dir: [0, 0, 1] });
   sail(A, 0.2, 4);
   assert.ok(A.F.load.powder < 6000 && A.F.load.shot < 30000);

@@ -223,7 +223,7 @@ test('ship: the fuel line bursts as an explosion that holes the hull; the sea fi
 
 test('walk-through: water is no floor; deep water with air above it floats you, full to the ceiling it does not', async () => {
   globalThis.document ??= { createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
-  const { Walkthrough } = await import('../src/walk/walk.js');
+  const { Walkthrough } = await import('../src/player/walk.js');
   const sim = createSimulation(cloneScene(HALLWAY));
   const w = sim.world;
   const P = Walkthrough.prototype;

@@ -183,7 +183,7 @@ test('random: the stream is saved and restored; seedRandom seeds both and restor
 });
 
 test('random: the shared generators give the numbers the local copies gave', () => {
-  // (mulberry32, as ai/flight.js, ship/crew.js, city/layout.js... had it)
+  // (mulberry32, as ai/flight.js, ai/crews/crew.js, world/gen/city/layout.js... had it)
   const mul = (seed) => {
     let s = seed >>> 0 || 1;
     return () => {

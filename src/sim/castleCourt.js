@@ -29,7 +29,7 @@ import { tuned } from '../rig/rigTuning.js';
  * 'drawbridge raised': it shuts the way, as a door shut does); between, out of the grid, a walk
  * body (sim/walkBodies.js, its rotation R) turning on the hinge: you stand on it, it lifts you,
  * stops you. Raised and lowered:
- *  - by hand: E at the windlass (walk/walk.js useDrawbridge);
+ *  - by hand: E at the windlass (player/walk.js useDrawbridge);
  *  - by a story's edge (story/runner.js: action { drawbridge: 'up' | 'down' | 'toggle' }) or the
  *    director (cinema/director.js drawbridge(up));
  *  - by the guards on an alarm: an alarm sounding, a guard's shout (he has seen an enemy), within

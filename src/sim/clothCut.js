@@ -8,7 +8,7 @@ import { PRIMARY } from '../ai/loadout.js';
  *
  *  - A blade's stroke (bladeStroke): a sword's cut or thrust (ai/soldier.js swordFight →
  *    sim/simulation.js slash), a knife's stab (sim/closeCombat.js, the soldiers' knife), a shard's
- *    slash, your own (walk/walk.js G): the surface its edge sweeps, from where he stands and faces,
+ *    slash, your own (player/walk.js G): the surface its edge sweeps, from where he stands and faces,
  *    slits every cloth it passes through (sim/lines.js strokeThroughLines), and the clothes of a man
  *    it lands on (his clothCuts: strokes in his own frame, taken by operator/clothFigure.js into his
  *    garments' nets: sim/clothDrape.js LiveCloth.cut).
@@ -98,7 +98,7 @@ export function bladeStroke(sim, m, move = 'cut', o = {}) {
     b1 = at(m, yaw, -0.42, 0.62, 0.45 + len);
   }
   const out = w.lines?.length ? strokeThroughLines(w, a0, b0, a1, b1, tool, !!o.quiet) : { cut: 0, nets: [] };
-  // (a ship's sails in its way: their nets in her own frame, src/ship/sails.js; a slit there runs on in a gale: PLAN3 GD)
+  // (a ship's sails in its way: their nets in her own frame, src/vehicles/water/sails.js; a slit there runs on in a gale: PLAN3 GD)
   out.sails = 0;
   for (const F of w.frigates ?? []) {
     const s = F.ship;

@@ -7,7 +7,7 @@ import { docksLayout, DOCK_PIECE_FILES, BROW_FILE } from '../src/models/docks.js
 import { buildingDrawing, buildingPrims } from '../src/models/buildingFile.js';
 import { partsFromDrawing } from '../src/render/villageKit.js';
 import { buildDockPiece, layBrow, shapesOf } from '../src/render/docks.js';
-import { frigatePoints } from '../src/ship/frigateLayout.js';
+import { frigatePoints } from '../src/vehicles/water/frigateLayout.js';
 import { DOCK_PIECES } from '../src/models/docksDesign.js';
 
 test('the quay file: its bollards, the hawsers’ ends and the brow’s foot for the quay’s level and the berth', () => {

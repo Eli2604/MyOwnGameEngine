@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { halfBreadth, railY, stemX, KEEL_Y } from '../ship/frigateLayout.js';
+import { halfBreadth, railY, stemX, KEEL_Y } from '../vehicles/water/frigateLayout.js';
 import { villageMaterial } from './villageDrawing.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
@@ -9,8 +9,8 @@ import { cullDynamic } from './culling.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
- * src/ship/shipDamage.js, `damage.marks`, the sails' `torn` and `shotAway`; the boats:
- * src/ship/tactics.js abandonShip), in her own frame, batched:
+ * src/vehicles/core/shipDamage.js, `damage.marks`, the sails' `torn` and `shotAway`; the boats:
+ * src/ai/commanders/naval.js abandonShip), in her own frame, batched:
  *
  *  - shot holes in her side where the balls struck (a mark each: its place, the shot's way): a
  *    ragged black hole with the splinters of her planking standing out round it, bright fresh wood
@@ -24,7 +24,7 @@ import { cullDynamic } from './culling.js';
  *    greyed), so still one draw call and no square cells; the shreds below a hole flapping; a sail
  *    shot away (`shotAway`) hangs from its yard in tatters (its cells dropped from the shared
  *    index), ribbons streaming down the wind;
- *  - the grapnels' lines (world.shipLinks, kind 'grapnel': src/ship/tactics.js lash), drawn by the
+ *  - the grapnels' lines (world.shipLinks, kind 'grapnel': src/ai/commanders/naval.js lash), drawn by the
  *    ship they were thrown from: each a hemp rope from her rail to his, sagging when slack and
  *    straight when it takes the strain; just thrown, the grapnel flies across the gap on its line
  *    (an arc over a second) before it bites (one mesh for all her lines);

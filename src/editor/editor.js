@@ -20,7 +20,7 @@
  * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
  * version history. The
  * drone camp, a world of another scale (a swarm over kilometres of hills), opens as a stage of its
- * own (camp/stage.js).
+ * own (editor/camp/stage.js).
  *
  * main.js gives the context (ctx): the view, the scene and the simulation, load / restart, the
  * Play GUI, and the walk-through.
@@ -38,7 +38,7 @@ import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { TopBar, moduleOf } from './topBar.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
-// the 👥 Groups module (ai/groups.js, src/groups/): named groups of agents, placed as one object (models/agentGroup.js)
+// the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
 import { ensureGroups, saveGroups, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
@@ -108,7 +108,7 @@ export const GROUPS = [
   ['Characters', ['squad', 'enemy', 'dragon']],
   ['Fire & fuel', ['woodPile', 'candle', 'candelabra', 'torch', 'burner', 'metalBar', 'gasCylinder']],
   ['Vehicles', ['car', 'motorcycle', 'helicopter', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe']],
-  // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/voyage/)
+  // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/world/services/voyages.js)
   ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
   // cloth placed in scenes (models/clothWorks.js; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
@@ -128,7 +128,7 @@ export const GROUPS = [
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (models/port.js, models/portCoast.js: the Port city's file)
   ['Port & highway', ['containerBlock', 'containerShip', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
-  // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
+  // the railway between the Port city and Eastgate (models/rail.js: src/world/routes/railLine.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
 
@@ -583,7 +583,7 @@ export class Editor {
         : m === 'vehicles'
         ? (await import('../editor/vehiclePage.js')).mountVehicles(box, this.vehiclesOpts())
         : m === 'groups'
-        ? (await import('../groups/stage.js')).mountGroups(box, this.groupsOpts())
+        ? (await import('./groups/stage.js')).mountGroups(box, this.groupsOpts())
         : m === 'story'
         ? (async () => {
             const { mountStory } = await import('../story/storyPage.js');
@@ -625,7 +625,7 @@ export class Editor {
             onKind: (k) => this.setRigKind(k, true),
             onAgent: (A) => this.onRigAgent(A),
           })
-        : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
+        : (await import('./camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     // (its second row filled by the stage: the item's actions put back at its head)
     this.libActs(m);
@@ -830,7 +830,7 @@ export class Editor {
     void st;
   }
 
-  /* ---------------- the 👥 Groups module (ai/groups.js, src/groups/) ---------------- */
+  /* ---------------- the 👥 Groups module (ai/groups.js, src/editor/groups/) ---------------- */
 
   /** The Groups' selection in the bar: the group's name. */
   showGroupSelection() {
@@ -839,7 +839,7 @@ export class Editor {
     this.libActs('groups');
   }
 
-  /** The Groups stage's options (src/groups/stage.js): the libraries, the group shown, placing, files. */
+  /** The Groups stage's options (src/editor/groups/stage.js): the libraries, the group shown, placing, files. */
   groupsOpts() {
     return {
       toolbar: this.topBar.tools('groups'),
@@ -916,9 +916,9 @@ export class Editor {
     return this.selectGroup(n.id);
   }
 
-  /** + New group… (src/groups/panel.js openNewGroup): then picked. */
+  /** + New group… (src/editor/groups/panel.js openNewGroup): then picked. */
   async newGroup(lib) {
-    const { openNewGroup } = await import('../groups/panel.js');
+    const { openNewGroup } = await import('./groups/panel.js');
     openNewGroup(lib, { save: (L) => saveGroups(L), onCreate: (G) => this.selectGroup(G.id) });
   }
 

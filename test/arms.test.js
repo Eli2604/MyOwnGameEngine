@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PlayerArms } from '../src/walk/arms.js';
-import { viewModeOf, VIEW_MODES, nextView } from '../src/walk/viewMode.js';
+import { PlayerArms } from '../src/player/arms.js';
+import { viewModeOf, VIEW_MODES, nextView } from '../src/player/view/viewMode.js';
 import { defaults, load, ACTIONS } from '../src/ui/settings.js';
 
 /** A seeded random, the same in both runs. */

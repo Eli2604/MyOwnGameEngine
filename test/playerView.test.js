@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
-import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS, VM_HOLD, SUPPORT, TRIGGER, moveGrip, fingerLines, ELBOW_PISTOL, PISTOL_LIFT } from '../src/walk/viewModel.js';
+import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS, VM_HOLD, SUPPORT, TRIGGER, moveGrip, fingerLines, ELBOW_PISTOL, PISTOL_LIFT } from '../src/player/view/viewModel.js';
 import { reloadPlan } from '../src/ai/weaponState.js';
 
 /**
@@ -49,7 +49,7 @@ function assets() {
 
 test('third person: your figure is the operator, with the rifle in your hands and your loadout on, drawn with its lit material', async () => {
   globalThis.document ??= { createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} }, getElementById: () => null, querySelector: () => null };
-  const { Walkthrough, ME_STAND } = await import('../src/walk/walk.js');
+  const { Walkthrough, ME_STAND } = await import('../src/player/walk.js');
   const scene = new THREE.Scene();
   const me = Object.create(Walkthrough.prototype);
   Object.assign(me, {

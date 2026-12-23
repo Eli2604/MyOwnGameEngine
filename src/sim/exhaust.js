@@ -22,7 +22,7 @@ import { carToWorld } from './carPhysics.js';
  *    a petrol's next to none.
  *
  *   stepExhaust(sim, dt, D)   each thermo step: the world's cars (w.cars), the city traffic's
- *                             (w.trafficExhaust: [{ x, z, yaw, v, a, kind }], src/city/life.js)
+ *                             (w.trafficExhaust: [{ x, z, yaw, v, a, kind }], src/world/life/life.js)
  *   exhaustOf(c, Tamb)        what car c gives off now: { fuel, water, heat, soot, dark, Tex, puff }
  *   plumeMist(T, RH, o)       how much of its gas condenses (0..1)
  *   tailpipe(c)               its pipe's end in the car's frame, and the way it points
@@ -219,7 +219,7 @@ export function stepExhaust(sim, dt, D = {}, o = {}) {
       v: [c.vx ?? 0, 0, c.vz ?? 0],
     };
   }
-  // the city's traffic further off (only lane positions: src/city/traffic.js), stepped by the city
+  // the city's traffic further off (only lane positions: src/world/life/traffic.js), stepped by the city
   const far = w.trafficExhaust;
   if (air && far?.length) {
     const X = { fuel: 0, water: 0, heat: 0, soot: 0 };

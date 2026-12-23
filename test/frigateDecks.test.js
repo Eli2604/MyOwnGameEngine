@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { deckBoxes } from '../src/ship/frigateDecks.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { deckBoxes } from '../src/vehicles/water/frigateDecks.js';
 import { bodyFloorAt, bodySolidAt, bodyAt, toBody, fromBody } from '../src/sim/walkBodies.js';
 
 /** Row-major rotation: heading `yaw` about y, then heeled `heel` about her fore-and-aft axis (x). */

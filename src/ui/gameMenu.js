@@ -394,7 +394,7 @@ export class GameMenu {
     this.h(body, t('tab.controls'));
     this.slider(body, t('c.sensitivity'), C, 'sensitivity', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
     this.check(body, t('c.invertY'), C, 'invertY');
-    // first or third person (walk/viewMode.js): the same weapon handling, gear and use either way
+    // first or third person (player/view/viewMode.js): the same weapon handling, gear and use either way
     this.s.game ??= { view: 'first' };
     this.select(body, t('c.view'), this.s.game, 'view', VIEWS.map((v) => [v, { first: 'First person', third: 'Third person' }[v]]));
     this.slider(body, t('c.padLook'), C, 'padLook', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);

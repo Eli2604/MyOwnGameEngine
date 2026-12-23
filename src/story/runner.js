@@ -15,7 +15,7 @@ import { cursor, eventsOf } from '../sim/events.js';
  * playthrough is kept in the browser when it reaches an ending (the Story mode lists them).
  *
  * Conversations (story/dialogue.js): while the story is at a 'talk' node (or for a conversation
- * that is open anytime), the agent it is with, walked up to, is talked to (E: walk/walk.js asks
+ * that is open anytime), the agent it is with, walked up to, is talked to (E: player/walk.js asks
  * talkNear); while the talk goes on he stands facing you; each reply's events go into the world's
  * (so the story takes them as any other), his attitude into his AI.
  *
@@ -116,7 +116,7 @@ export class StoryRunner {
   spoke(ev, t) {
     const w = this.h.getSim()?.world;
     if (w) (w.events ??= []).push(...ev);
-    // (a reply's order to a voyage's crew: src/voyage/crewTalk.js applyCrewReply, main.js)
+    // (a reply's order to a voyage's crew: src/story/crewTalk.js applyCrewReply, main.js)
     for (const e of ev) if (e.crew && t.agent?.voyageCrew) this.h.crewReply?.(t.agent, e.crew);
     const att = ev.find((e) => e.type === 'talkEnded')?.attitude ?? ev.find((e) => e.attitude)?.attitude;
     if (t.state.done) {
@@ -197,7 +197,7 @@ export function doAction(a, w, h) {
   if (!a) return;
   if (a.message) h.say?.(a.message);
   if (a.load || a.place) h.load?.(a.load ?? null, a.place ?? null);
-  // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
+  // (a riot breaks out in the city: src/world/life/riot.js startRiot, once the city is there: main.js)
   if (a.riot) h.riot?.(a.riot);
   // (the castle's drawbridge raised or let down: sim/castleCourt.js)
   if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');

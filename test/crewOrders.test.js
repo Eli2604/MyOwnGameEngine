@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { CREW_ORDERS } from '../src/ship/crew.js';
-import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ship/crewGroups.js';
-import { startFire, stepShipFire } from '../src/ship/shipFire.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { CREW_ORDERS } from '../src/ai/crews/crew.js';
+import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
+import { startFire, stepShipFire } from '../src/vehicles/water/shipFire.js';
 import { normalizeOrder, normalizeOrders, mergeOrders, pickMembers, driveRate, preemptBelow, whenHolds } from '../src/ai/orders.js';
 import { normalizeGroup } from '../src/ai/groups.js';
-import { DECK_Y } from '../src/ship/frigateLayout.js';
+import { DECK_Y } from '../src/vehicles/water/frigateLayout.js';
 
 const DT = 1 / 30;
 const ENV = { wind: { speed: 6, dir: 180 }, floor: () => -10, near: false };

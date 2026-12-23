@@ -1,7 +1,7 @@
 /**
  * The hit parts of the vehicles (car, jet, boat): where a hit lands on each and what it does there.
  * The rig's Car / Jet / Boat objects (rig/vehicles.js) show and edit these tables; the simulation
- * does not use them yet (a car burns from its voxels, the jet's flight model in walk/flight.js keeps
+ * does not use them yet (a car burns from its voxels, the jet's flight model in player/flight.js keeps
  * its own five parts: `sim` names the one each zone stands for), so they are here for it to take up.
  *
  * Frame of each vehicle (as its model / mesh): front towards +x, left -z, up +y; the car and jet

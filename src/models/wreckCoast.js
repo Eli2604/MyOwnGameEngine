@@ -7,7 +7,7 @@
  *    rising to a low hill, and on the west end a headland of bare rock, its seaward face a cliff;
  *  - the reef: a row of rock stacks across the bay's mouth (`reefX`, `reefZ`), sheer-sided, and
  *    between and round them a ledge of rock `ledge` m under the still sea (a frigate draws ~5.4 m:
- *    her keel strikes it, src/ship/tactics.js stepGrounding);
+ *    her keel strikes it, src/ai/commanders/naval.js stepGrounding);
  *  - inside the reef a sandy lagoon a few metres deep, outside it the bed falling to `deep` m.
  *
  * wreckCoastAt(p, x, z) → { bed, top, kind } (kind: sand, soil, rock) for the tests and the movie.

@@ -1,6 +1,6 @@
 /**
  * Members operating a machine (PLAN3 GO, FEAT-192): a clip's acts (its events at their phases:
- * src/ship/crewClips.js acts, the custom clips' events) drive an object's rig pivots and controls by
+ * src/ai/crews/crewClips.js acts, the custom clips' events) drive an object's rig pivots and controls by
  * name, so a gun's drill, the capstan's pawls, a brace, and later a crane's axes or a turret's
  * traverse are worked the same way: the man's clip passes its act, the binding says what it does
  * to the machine. Pure logic, no three.js.

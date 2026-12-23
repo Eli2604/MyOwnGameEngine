@@ -7,7 +7,7 @@ import { BIKES } from '../sim/bikeDynamics.js';
  * voxel, so a coarse world has it too); on the move (and parked: it is narrower than its voxels)
  * it is drawn by its mesh (rig/motorcycleMesh.js) and driven by its own dynamics
  * (sim/bikeDynamics.js: the lean, the foot down, wheelies, jumps). E by it to get on (W/S, A/D,
- * Space: walk/bikeRide.js). Its rider and pillion (crewMen) are soldiers of its side; the rider
+ * Space: player/bikeRide.js). Its rider and pillion (crewMen) are soldiers of its side; the rider
  * rides its route (Route; lap) if he has learnt to (ai/skills.js 'vehicles').
  */
 export default {

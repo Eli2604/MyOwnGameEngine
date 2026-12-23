@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS } from './scenes.js';
-import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/city/terminal.js';
+import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/world/services/terminal.js';
 import { FT40, CH } from '../src/models/port.js';
 
-// the harbour's container terminal at work (src/city/terminal.js), on its own: no voxels needed
+// the harbour's container terminal at work (src/world/services/terminal.js), on its own: no voxels needed
 const def = SCENARIOS.portCity.zones.harbour.terminal;
 function run(seconds, each = null) {
   const sim = { world: { events: [] } };

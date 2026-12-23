@@ -2,15 +2,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Crew, pirateLook } from '../src/ship/crew.js';
-import { CLIP, CREW_CLIPS, customClipDefs } from '../src/ship/crewClips.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Crew, pirateLook } from '../src/ai/crews/crew.js';
+import { CLIP, CREW_CLIPS, customClipDefs } from '../src/ai/crews/crewClips.js';
 import { normalizeClip } from '../src/ai/customAnims.js';
-import { SWORD } from '../src/ship/tactics.js';
-import { fallOnDeck, stepDeckBodies, deckBodiesOf } from '../src/ship/deckRagdoll.js';
-import { DECK_Y, innerHalf } from '../src/ship/frigateLayout.js';
+import { SWORD } from '../src/ai/commanders/naval.js';
+import { fallOnDeck, stepDeckBodies, deckBodiesOf } from '../src/vehicles/core/deckRagdoll.js';
+import { DECK_Y, innerHalf } from '../src/vehicles/water/frigateLayout.js';
 import { rot } from '../src/sim/buoyancy.js';
-import { damageOf } from '../src/ship/shipDamage.js';
+import { damageOf } from '../src/vehicles/core/shipDamage.js';
 
 /** The seaBattle scene, the camera far off, the two ships placed. */
 function battle(setup) {

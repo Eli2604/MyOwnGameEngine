@@ -25,7 +25,7 @@
  *
  * Flown on it: sim/ordnance.js stepOrdnance (rounds, rockets, missiles, flares), sim/explosions.js
  * stepProjectiles (grenades, arrows, rockets, stones, spears), sim/fragments.js stepFragments,
- * ship/guns.js stepBall (round shot), sim/tankGun.js (its rounds, dropAt), sim/bulletFlight.js
+ * weapons/cannon.js stepBall (round shot), sim/tankGun.js (its rounds, dropAt), sim/bulletFlight.js
  * flyRound (the rifle's curve: G1), sim/launchers.js rocketRange.
  */
 export const RHO_AIR = 1.2, C_SOUND = 343, GRAV = 9.81;

@@ -15,9 +15,9 @@ import { startFlung } from './thrown.js';
  *    instant push, gone as soon as it has pushed.
  *  - shield — a bubble of force round the caster for a while (m.shield: { t0, until, hp }):
  *    harm that comes at him is taken by the bubble first (sim/flung.js applyHarm, ai/enemies.js
- *    damage and walk/walk.js hurt all ask shieldAbsorb); at none left the bubble breaks and
+ *    damage and player/walk.js hurt all ask shieldAbsorb); at none left the bubble breaks and
  *    the rest gets through. The player's bubble is on his playerMage (he is the caster) and
- *    read by walk/walk.js hurt.
+ *    read by player/walk.js hurt.
  *
  *   BOOK_SPELLS
  *   castBook(host, m, spell, o)   → { ok, why, ... }  (o: { dir, at })
@@ -46,7 +46,7 @@ const aimOf = (m, o = {}) => o.dir ?? m.aimDir ?? [Math.sin(m.yaw ?? 0) * Math.c
 const skillOf = (m) => (m.magicSkill ?? proficiency(m, 'magic'));
 const dist3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/** His shield: on him; for the player caster, on playerMage (walk/walk.js reads it there). */
+/** His shield: on him; for the player caster, on playerMage (player/walk.js reads it there). */
 export function shieldOf(host, m) {
   if (!m) return null;
   const S = m.shield;

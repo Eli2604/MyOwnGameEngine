@@ -1,0 +1,33 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/voyage/voyages.js",
+      "to": "src/world/services/voyages.js"
+    },
+    {
+      "from": "src/voyage/route.js",
+      "to": "src/world/routes/sea.js"
+    },
+    {
+      "from": "src/voyage/ships.js",
+      "to": "src/world/services/ships.js"
+    },
+    {
+      "from": "src/voyage/ashore.js",
+      "to": "src/world/services/ashore.js"
+    },
+    {
+      "from": "src/voyage/crewTalk.js",
+      "to": "src/story/crewTalk.js"
+    },
+    {
+      "from": "src/voyage/dress.js",
+      "to": "src/world/services/dress.js"
+    },
+    {
+      "from": "src/voyage/spots.js",
+      "to": "src/world/services/spots.js"
+    }
+  ]
+}

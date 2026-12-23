@@ -147,7 +147,7 @@ export const DISCIPLINES = {
       slide: { label: 'Slide into cover', tier: 2, acts: ['slideCover'] },
       climbJump: { label: 'Jump and climb', tier: 3, acts: ['climbJump'], requires: ['mantle'] },
       rockClimb: { label: 'Rock climbing', tier: 3, acts: ['rockClimb'], requires: ['climbJump'] },
-      // (on the rock: ai/climb.js, walk/rockClimb.js)
+      // (on the rock: ai/climb.js, player/climb.js)
       crimping: { label: 'Crimps and pockets', tier: 3, acts: ['crimp'], requires: ['rockClimb'] },
       overhangs: { label: 'Overhangs', tier: 4, acts: ['overhangClimb'], requires: ['rockClimb'] },
       dyno: { label: 'Dyno (a jump for a hold)', tier: 4, acts: ['dyno'], requires: ['rockClimb'] },
@@ -275,7 +275,7 @@ export const DISCIPLINES = {
       rescueCommand: { label: 'Leading a rescue team: the search split, the way out kept, the radio', tier: 3, acts: ['leadRescue'], requires: ['searchRubble', 'radio'] },
     },
   },
-  // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/ship/shipParts.js)
+  // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/vehicles/water/shipParts.js)
   archery: {
     label: 'Archery',
     icon: '🏹',

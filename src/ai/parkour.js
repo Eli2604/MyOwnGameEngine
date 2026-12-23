@@ -2,7 +2,7 @@
  * Parkour: getting over, up and down obstacles on foot (vaulting a low wall, jump-climbing or
  * mantling onto higher ground, dropping off a ledge, sliding into cover). Pure logic, no
  * three.js: the squad AI (ai/squad.js) routes and moves its men with it, the player's walk
- * (walk/walk.js) does the same moves on Space, and the operator rig (operator/rig.js) bakes
+ * (player/walk.js) does the same moves on Space, and the operator rig (operator/rig.js) bakes
  * its clips round the very same root paths, so the body and the point that moves (m.p, the
  * figure's root) always agree.
  *

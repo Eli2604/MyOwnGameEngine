@@ -1,5 +1,5 @@
 // Homes, furniture, the train station and traffic lights that the code builds (models/furnishedHouse.js,
-// models/furniturePieces.js, render/rail.js, render/cityLife.js, city/streets.js) extracted into actual
+// models/furniturePieces.js, render/rail.js, render/cityLife.js, world/gen/city/streets.js) extracted into actual
 // 📦 Objects with pieces (their files the source now: objects/fileObjects.js), and the Terrain editor's routes (models/terrainLayer.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

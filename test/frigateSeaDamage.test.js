@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { damageOf, damageState, repair, rigStruck, hullStruck, hullRammed } from '../src/ship/shipDamage.js';
-import { abandonShip, BOATS } from '../src/ship/tactics.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { damageOf, damageState, repair, rigStruck, hullStruck, hullRammed } from '../src/vehicles/core/shipDamage.js';
+import { abandonShip, BOATS } from '../src/ai/commanders/naval.js';
 import { FrigateDrawing, frigateParts } from '../src/render/frigate.js';
 import { setHoles, setTorn, onHull, tearsOf, grapnelLines, HOLES, TEARS, ROPE } from '../src/render/frigateDamage.js';
-import { halfBreadth } from '../src/ship/frigateLayout.js';
+import { halfBreadth } from '../src/vehicles/water/frigateLayout.js';
 
 /** A frigate's damage on her own (no world): her ship and an F for shipDamage. */
 function ship() {

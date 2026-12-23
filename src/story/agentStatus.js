@@ -9,8 +9,8 @@
  *  - down:     out of action but not dead: wounded down (e.down: ai/casualty.js), thrown (e.thrown),
  *              crawling hurt (e.crawling), or knocked out till a time (e.knockedUntil > now:
  *              ai/closeCombat.js isDown, the same list). now is the world's time (w.time).
- *  - asleep:   a man asleep (e.anim 'sleep': the city's residents, city/life.js, a voyage's crew,
- *              voyage/ashore.js; a resident not yet drawn: e.cur.kind 'sleep'), a dog or an animal
+ *  - asleep:   a man asleep (e.anim 'sleep': the city's residents, world/life/life.js, a voyage's crew,
+ *              world/services/ashore.js; a resident not yet drawn: e.cur.kind 'sleep'), a dog or an animal
  *              asleep (e.asleep: sim/animalLife.js, sim/dogs.js), or e.state/e.sleeping 'sleep'/true.
  *  - alerted:  has seen you (or been frightened): e.alerted, e.alarm, e.alert, e.fear, in a panic,
  *              investigating, attacking, luring or stalking. Not while asleep.

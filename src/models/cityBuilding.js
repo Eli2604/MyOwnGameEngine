@@ -1,15 +1,15 @@
-import { WT, CORE_W } from '../city/plan.js';
-import { furnishRoom, furnishFrom, roomRng } from '../city/furnish.js';
-import { rng as seeded } from '../city/layout.js';
+import { WT, CORE_W } from '../world/gen/city/plan.js';
+import { furnishRoom, furnishFrom, roomRng } from '../world/gen/city/furnish.js';
+import { rng as seeded } from '../world/gen/city/layout.js';
 import { hexToRgb } from './util.js';
 import { buildingPrims, buildingRig, loadBuildingFiles } from './buildingFile.js';
 import { layoutPoints } from '../rig/rigLayout.js';
 import { CITY_WALLS, cityBuildingFileId, cityBuildingFileFor } from './cityBuildingDesign.js';
 
 /**
- * A building of the city (src/city/layout.js puts them on its blocks; src/city/cityPlace.js
+ * A building of the city (src/world/gen/city/layout.js puts them on its blocks; src/world/gen/city/cityPlace.js
  * builds the city of them): apartments, offices, a shop, a terraced house, a school, a hospital,
- * a police or a fire station, of so many floors, built from its floor plan (src/city/plan.js),
+ * a police or a fire station, of so many floors, built from its floor plan (src/world/gen/city/plan.js),
  * in one of three details:
  *
  *  - 'full': every floor as it is: the floor slabs, the stair core (a dog-leg stair a storey,
@@ -17,7 +17,7 @@ import { CITY_WALLS, cityBuildingFileId, cityBuildingFileFor } from './cityBuild
  *    corridor, the units' walls (masonry between units and onto the corridor, plasterboard inside
  *    a flat), the doors (sim/doors.js: a flat's front door shut, the doors inside it open), the
  *    windows in the outer walls with their panes and frames and curtains, and the rooms furnished
- *    by their kind (src/city/furnish.js: beds, sofas, bookshelves of books, kitchens, bathrooms,
+ *    by their kind (src/world/gen/city/furnish.js: beds, sofas, bookshelves of books, kitchens, bathrooms,
  *    desks, shelves of goods), their chairs and sofas seats (world.seats); what can be moved
  *    rigid bodies (bodies: sim/furniture.js, asleep until touched). Its interior is meant
  *    for a place of its own on a fine grid (0.2 m: the stairs' steps; cityPlace makes one a
@@ -70,7 +70,7 @@ export function cityFileOf(p) {
 
 /**
  * A layout's building's plan from its file (its `file`: scripts/makeCity.mjs), its units named as the layout names them
- * (`<id>-f<k>-u<n>`): what its people walk (src/city/indoor.js). null: no file.
+ * (`<id>-f<k>-u<n>`): what its people walk (src/world/gen/city/indoor.js). null: no file.
  */
 const plans = new Map();
 export function cityPlanOf(b) {

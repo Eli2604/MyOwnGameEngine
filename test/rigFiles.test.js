@@ -150,7 +150,7 @@ test('FEAT-175: a skeleton made and adapted: bones added, renamed, re-parented, 
 });
 
 test('the terminal’s cranes and carriers and the film camera are their rig files', async () => {
-  const { TERMINAL, CRANE_JOINTS } = await import('../src/city/terminal.js');
+  const { TERMINAL, CRANE_JOINTS } = await import('../src/world/services/terminal.js');
   const C = rigOf('cranes', 'stsCrane');
   assert.equal(TERMINAL.crane.gantry, C.joints.gantry.motion);
   // (the hoists' speeds are their motor tracks' now, FEAT-201: test/terminalLifts.test.js)
@@ -232,7 +232,7 @@ test('the Rig events panel opens a rig file, saves it back, imports one, and res
 });
 
 test('walk: a placed 📦 object operated through its rig file (the door swings, the crate is picked up, the glass door wants its key)', async () => {
-  const { initRigObjects, rigObjectNear, operateRigObject, stepRigObjects } = await import('../src/walk/rigOperate.js');
+  const { initRigObjects, rigObjectNear, operateRigObject, stepRigObjects } = await import('../src/player/rigOperate.js');
   const at = (id, x, z) => ({ rec: { type: 'imported', params: { id }, x, z } });
   const w = { h: 0.25, objectTree: [at('buildings/parts/door', 5, 5), at('props/pickups/health-crate', 20, 5), at('buildings/parts/glass-door', 40, 5), { rec: { type: 'wall', x: 0, z: 0 } }] };
   const L = initRigObjects(w);

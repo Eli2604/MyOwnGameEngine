@@ -2,7 +2,7 @@
  * Peeking: a look over a low wall or round a corner from cover, to find an enemy he has lost
  * sight of, exposing as little of himself for as short a time as he can. Pure logic (no three.js),
  * for the squad AI (ai/squad.js: its covering men), the rig (operator/rig.js has the clips:
- * peekWall, leanLeft, leanRight, sliceLeft, sliceRight) and the player (walk/walk.js leans).
+ * peekWall, leanLeft, leanRight, sliceLeft, sliceRight) and the player (player/walk.js leans).
  *
  *  - Over a low wall (peekWall): crouched behind it, he rises just enough for his eyes to clear its
  *    top, looks, and drops back.

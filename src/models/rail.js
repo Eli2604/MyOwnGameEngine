@@ -1,10 +1,10 @@
-import { railLine, STATIONS, TRACK_Z, pointAt } from '../rail/line.js';
-import { STATION, TRACK, CROSSING, BRIDGE, RIVER, RAILWAY_LEN } from '../rail/plan.js';
-import { TRAIN, trainColliders, carPose } from '../rail/trainData.js';
+import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/routes/railLine.js';
+import { STATION, TRACK, CROSSING, BRIDGE, RIVER, RAILWAY_LEN } from '../world/gen/railPlan.js';
+import { TRAIN, trainColliders, carPose } from '../vehicles/rail/trainData.js';
 import { CITY, CITY2, RAILWAY, SEA_Y, LAND } from './portCoast.js';
 
 /**
- * The railway's models (src/rail/plan.js, line.js): what the line, its stations and its train
+ * The railway's models (src/world/gen/railPlan.js, line.js): what the line, its stations and its train
  * are in a place. They are drawn by render/rail.js (a prop of type 'rail', its `part`) as
  * modelled meshes in the AAA style (render/pbr.js materials); what they are to the simulation is
  * little: the cities' tracks lie on the ground itself (models/cityStreets.js leaves their trough
@@ -20,8 +20,8 @@ import { CITY, CITY2, RAILWAY, SEA_Y, LAND } from './portCoast.js';
  *  - levelCrossing (the lane over the line): its barriers and lights, drawn (the line's
  *    `crossings` say where; world.rail.crossings[id].down lowers the barriers, render/rail.js);
  *  - railTrain (a unit standing at a platform): drawn (render/railTrain.js), its cars walk bodies
- *    (src/rail/trainData.js carColliders: floor, walls, doors open on the platform's side, seats,
- *    the cabs), its seats sat on. The trains that run are the simulation's (src/rail/line.js).
+ *    (src/vehicles/rail/trainData.js carColliders: floor, walls, doors open on the platform's side, seats,
+ *    the cabs), its seats sat on. The trains that run are the simulation's (src/world/routes/railLine.js).
  *
  * Each is put at (0.5, 0, 0.5) of its place (a voxel's middle: models/voxelizer.js snaps the
  * origin there, h = 1) and works in the place's own frame (metres from its corner, the place's
@@ -191,7 +191,7 @@ export const levelCrossing = {
 export const railTrain = {
   label: 'Railway train (an EMU standing at a platform)',
   params: {
-    track: { value: 'A@city', label: 'Its track (src/rail/line.js)' },
+    track: { value: 'A@city', label: 'Its track (src/world/routes/railLine.js)' },
     head: { value: 78, min: 0, max: 1000, step: 0.5, label: 'Its head along the track (m)' },
     cars: { value: 3, min: 2, max: 4, step: 1, label: 'Cars' },
     doors: { value: 'left', label: "Doors open on ('left', 'right', '' none)" },

@@ -1,6 +1,6 @@
 import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
 import { parentFrameOf } from './rigSkeleton.js';
-import { readPublicJson, servedBase } from '../data/publicFiles.js';
+import { readPublicJson, servedBase } from '../files/publicFiles.js';
 /**
  * The rigs as files (PLAN3 GR, `rigFiles`): each item's rig — what it does (its acts), its moving parts
  * and their pivots, its clips, its tunables, its animations and the events that trigger them — is a rig
@@ -48,9 +48,9 @@ export const RIG_FILES_DIR = 'examples/rigs/';
 export const RIG_INDEX_FILE = 'index.json';
 export const RIG_INDEX_KIND = 'fireSim.rigIndex';
 
-// (where the page is served from, for a module worker: data/publicFiles.js, kept here for its importers)
+// (where the page is served from, for a module worker: files/publicFiles.js, kept here for its importers)
 export { servedBase };
-/** A file of the rigs' folder read as JSON: from the disk in node (tests, scripts), else fetched (data/publicFiles.js). */
+/** A file of the rigs' folder read as JSON: from the disk in node (tests, scripts), else fetched (files/publicFiles.js). */
 const readRigJson = (name) => readPublicJson(`${RIG_FILES_DIR}${name}`);
 /** The index read and checked: → { files: [name], items: { id: [file, rig] } }. Throws with the reason. */
 export function readRigIndex(d) {

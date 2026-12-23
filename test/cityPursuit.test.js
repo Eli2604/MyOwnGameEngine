@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife, stepCity, setCityTime, weekday } from '../src/city/life.js';
-import { cityLayout } from '../src/city/layout.js';
-import { commitCrime, policeCall, launchUnit, dispatchTo, policeReport } from '../src/city/police.js';
-import { carOnRoad, driveCar, removeCar } from '../src/city/traffic.js';
-import { freeSlot } from '../src/city/streets.js';
-import { PURSUIT } from '../src/city/pursuit.js';
+import { cityLife, stepCity, setCityTime, weekday } from '../src/world/life/life.js';
+import { cityLayout } from '../src/world/gen/city/layout.js';
+import { commitCrime, policeCall, launchUnit, dispatchTo, policeReport } from '../src/world/life/police.js';
+import { carOnRoad, driveCar, removeCar } from '../src/world/life/traffic.js';
+import { freeSlot } from '../src/world/gen/city/streets.js';
+import { PURSUIT } from '../src/ai/commanders/pursuit.js';
 
 /**
- * A stolen car chased on the road (PLAN3 AJ, src/city/pursuit.js): the theft called in while the
+ * A stolen car chased on the road (PLAN3 AJ, src/ai/commanders/pursuit.js): the theft called in while the
  * thief drives it, a patrol car goes after the car itself, closes on it and stops it (boxed in, at a
  * roadblock, or by the PIT); the thief out of it on foot, chased and arrested. The Port city's city.
  */

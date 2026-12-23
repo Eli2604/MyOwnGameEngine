@@ -1,5 +1,5 @@
 import { LANDS } from './fantasyIsland.js';
-import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
+import { RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../world/gen/railPlan.js';
 import COAST from '../../public/examples/scenes/portCity/coast.json' with { type: 'json' };
 
 /**
@@ -24,7 +24,7 @@ import COAST from '../../public/examples/scenes/portCity/coast.json' with { type
  *    interchange half way: a crossroad on a bridge over it (its embankments steep, scenery), the
  *    slip roads leaving and joining the carriageways and meeting it where it is down at the
  *    land's level again;
- *  - the city: a place for the city (src/city/cityPlace.js builds what is in it), its ground at
+ *  - the city: a place for the city (src/world/gen/city/cityPlace.js builds what is in it), its ground at
  *    the land's level, its waterfront in the south.
  *
  * One surface function for all of it (portSurface: the ground's height above the sea and what it
@@ -43,7 +43,7 @@ export const HARBOUR = COAST.places.harbour;
 export const HIGHWAY = COAST.places.highway;
 export const CITY = COAST.places.city;
 /**
- * The railway east of the city (src/rail/plan.js, line.js): a place of its own, long and narrow
+ * The railway east of the city (src/world/gen/railPlan.js, line.js): a place of its own, long and narrow
  * round the line (from the city's east edge to Eastgate's west edge), and Eastgate, the second
  * city, further along the coast. The line runs along the cities' north edges (their stations).
  * The railway's floor is low enough for the river's bed under its bridge.
@@ -135,7 +135,7 @@ function harbourSurface(x, z) {
 
 /**
  * The way up from the highway to the city (its streets a metre over the land: the railway's stations are
- * laid by that level, src/rail/line.js; PLAN3 FU): the highway's last metres (from u1 on, its frame) a voxel
+ * laid by that level, src/world/routes/railLine.js; PLAN3 FU): the highway's last metres (from u1 on, its frame) a voxel
  * higher, level with the city's edge, driven up as the slope it is (sim/cars.js smoothGround); walked up a ramp
  * of shallow steps before them (u0 to u1: walk boxes, sim/walkBodies.js; the voxels' metre is no step).
  */
@@ -196,7 +196,7 @@ function citySurface() {
 
 /**
  * The railway's ground (world x, z): the polder with the river across it and the low ridge, the
- * line's bed through it (src/rail/plan.js): on the land, up on its embankment to the bridge over
+ * line's bed through it (src/world/gen/railPlan.js): on the land, up on its embankment to the bridge over
  * the river and down again (its sides at 1 : 1.5, grass), through the ridge in a cutting; the
  * lane across it at the level crossing. The bed's top (ballast) is the rails' less 0.2 m, a little
  * under it where it is not on whole metres (the voxels; the ballast drawn over them: render/rail.js).

@@ -444,7 +444,7 @@ test('two cars: they push each other, not through', () => {
 test('drawn on the move: its shaped body in its pose, the front wheels steered, the wheels turning; at rest still its shaped body (its voxels hidden)', async () => {
   const THREE = await import('three');
   const { CarRenderer } = await import('../src/render/cars.js');
-  const { CarDrive } = await import('../src/walk/carDrive.js');
+  const { CarDrive } = await import('../src/player/carDrive.js');
   const { sim, w, c } = street();
   const R = new CarRenderer(new THREE.Group());
   R.setWorld(w);

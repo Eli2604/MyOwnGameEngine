@@ -4,7 +4,7 @@ import { placeRowBoat } from '../models/rowBoat.js';
 import { mat } from './materials.js';
 
 /**
- * What of the voyages (src/voyage/voyages.js) is not a float or a person of the place that runs:
+ * What of the voyages (src/world/services/voyages.js) is not a float or a person of the place that runs:
  *  - the boats off stage (under way out of the place's box, or lying at a stop of another place):
  *    each drawn where the voyage's arithmetic has it (its leg's point and heading, at its draft on
  *    the sea, rocking a little with the waves drawn), seen from the place you are in;

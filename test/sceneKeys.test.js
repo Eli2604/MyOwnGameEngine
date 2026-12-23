@@ -42,7 +42,7 @@ test('a key over a table: resolveKey and openKey as scenarios.js had them', () =
   assert.deepEqual(openKey('riverPatrol', SCENARIOS).zones.greatForest.walkStart, { p: [64, null, 33], yaw: -2.29 });
 });
 
-test('the named weathers are a data file (src/data/weathers.json), as the code made them', () => {
+test('the named weathers are a data file (src/files/rules/weathers.json), as the code made them', () => {
   assert.deepEqual(Object.keys(WEATHERS), ['LAKESIDE_AUTUMN', 'LAKESIDE_WINTER', 'LAKESIDE_RAIN', 'CAMP_NIGHT', 'RIVER_DAWN']);
   assert.deepEqual(WEATHERS.CAMP_NIGHT, { ...defaultWeather(), ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
 });

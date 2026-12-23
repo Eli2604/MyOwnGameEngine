@@ -497,7 +497,7 @@
    },
    "summary": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a…",
    "showcase": "pasture",
-   "bytes": 6791
+   "bytes": 6795
   },
   {
    "id": "beeMeadow",
@@ -741,7 +741,7 @@
    },
    "summary": "Two frigates of the 1780s, one under the Spanish flag, one under the British, cruising in the open sea on opposite courses a mile apart in a fresh breeze. Their lookouts sight each other: the crews…",
    "showcase": "seaBattle",
-   "bytes": 3502
+   "bytes": 3534
   },
   {
    "id": "spiderForest",
@@ -773,7 +773,7 @@
    },
    "summary": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle…",
    "showcase": "kraken",
-   "bytes": 3658
+   "bytes": 3676
   },
   {
    "id": "krakenStorm",
@@ -805,7 +805,7 @@
    },
    "summary": "A small, fast open sea (45 m deep in the place, deep water off it) in a fresh breeze. Our submarine (a WW2-style diesel-electric boat, 68 m: British) lies surfaced in the middle of it, her watch on…",
    "showcase": "submarine",
-   "bytes": 5237
+   "bytes": 5277
   },
   {
    "id": "dragonSiege",

@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/ship/frigateSim.js';
-import { Crew } from '../src/ship/crew.js';
-import { damageOf } from '../src/ship/shipDamage.js';
-import { wadFire, startFire, stepShipFire, SHIPFIRE } from '../src/ship/shipFire.js';
-import { aimFor, rollRight, springTo, BATTLE, captainOrder } from '../src/ship/battle.js';
+import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Crew } from '../src/ai/crews/crew.js';
+import { damageOf } from '../src/vehicles/core/shipDamage.js';
+import { wadFire, startFire, stepShipFire, SHIPFIRE } from '../src/vehicles/water/shipFire.js';
+import { aimFor, rollRight, springTo, BATTLE, captainOrder } from '../src/ai/commanders/battle.js';
 import { rot } from '../src/sim/buoyancy.js';
-import { DECK_Y } from '../src/ship/frigateLayout.js';
+import { DECK_Y } from '../src/vehicles/water/frigateLayout.js';
 
 /** A frigate on her own at sea (her crew, no world), and a sim of nothing but the time and its events. */
 function alone(o = {}) {

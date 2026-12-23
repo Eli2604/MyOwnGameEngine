@@ -1,0 +1,45 @@
+{
+  "package": "FEAT-234 SL-1",
+  "moves": [
+    {
+      "from": "src/rail/dynamics.js",
+      "to": "src/vehicles/rail/dynamics.js"
+    },
+    {
+      "from": "src/rail/trainData.js",
+      "to": "src/vehicles/rail/trainData.js"
+    },
+    {
+      "from": "src/rail/train.js",
+      "to": "src/vehicles/rail/train.js"
+    },
+    {
+      "from": "src/rail/aboard.js",
+      "to": "src/vehicles/rail/aboard.js"
+    },
+    {
+      "from": "src/rail/plan.js",
+      "to": "src/world/gen/railPlan.js"
+    },
+    {
+      "from": "src/rail/line.js",
+      "to": "src/world/routes/railLine.js"
+    },
+    {
+      "from": "src/rail/route.js",
+      "to": "src/world/routes/railRoute.js"
+    },
+    {
+      "from": "src/rail/timetable.js",
+      "to": "src/world/services/timetable.js"
+    },
+    {
+      "from": "src/rail/trains.js",
+      "to": "src/world/services/trains.js"
+    },
+    {
+      "from": "src/rail/riders.js",
+      "to": "src/world/services/riders.js"
+    }
+  ]
+}

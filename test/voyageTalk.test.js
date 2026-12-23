@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { voyageLog, makeVoyageService } from '../src/voyage/voyages.js';
-import { crewNear, crewConversation, applyCrewReply, holdForPassenger, CREW_TALK } from '../src/voyage/crewTalk.js';
+import { voyageLog, makeVoyageService } from '../src/world/services/voyages.js';
+import { crewNear, crewConversation, applyCrewReply, holdForPassenger, CREW_TALK } from '../src/story/crewTalk.js';
 import { startTalk, repliesNow, choose, lineNow } from '../src/story/dialogue.js';
 import { boardSeat } from '../src/sim/boats.js';
 
 /**
- * Answering a voyage's crew (PLAN3 BK, src/voyage/crewTalk.js): a conversation of the dialogue
+ * Answering a voyage's crew (PLAN3 BK, src/story/crewTalk.js): a conversation of the dialogue
  * system made from where the voyage is; your replies' orders change what the crew does (they sail
  * now, stay longer, sell you provisions, take you with them).
  */

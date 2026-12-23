@@ -24,7 +24,7 @@ import { lyingGrid, lyingNear } from './windows.js';
  *  - **A shard as a mirror.** A man trained to look round a corner with a mirror (ai/skills.js
  *    mirrorPeek) and without one picks up a float shard a hand across lying by him (m.mirror =
  *    'shard': ai/peek.js then holds it out at the corner); you pick one up with the action key
- *    (walk/walk.js: pickShard).
+ *    (player/walk.js: pickShard).
  *
  *   stepGlassHurt(sim, dt)          every step: the falling shards on the people, the lying under their feet
  *   glassGuard(e, zone)             J his clothing takes off a cut there
@@ -226,7 +226,7 @@ export function shardStab(sim, e, h, o = {}) {
   const rand = o.rand ?? (() => sim.rand());
   const out = { hit: false, snapped: false, selfCut: false, zone: null };
   if (!holdsShard(e) || !h || h.dead) return out;
-  // (you, with yours: walk/walk.js shardStrike)
+  // (you, with yours: player/walk.js shardStrike)
   if (e === sim.ai?.player) PLAYER.e = e;
   const S = e.mirrorShard;
   const r = rand();

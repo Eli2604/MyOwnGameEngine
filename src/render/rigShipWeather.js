@@ -3,13 +3,13 @@
  * Rig's stage with her sails, flags and cords on the world's own solvers, in the Rig's wind (rig/weatherPanel.js
  * rigWeather): as render/frigateSail.js drives her in the world, here on a stand-in.
  *
- *  - Her simulation (src/ship/frigateSim.js Frigate, all sail set, held as in a dock: `hold`) stepped in the Rig's
+ *  - Her simulation (src/vehicles/water/frigateSim.js Frigate, all sail set, held as in a dock: `hold`) stepped in the Rig's
  *    wind, turned into the figure's frame (the stand-in may be turned on the stage); her yards trimmed to it once a
  *    second, or braced as the figure's 'brace' clip swings them; the rain wets her canvas (env.rain).
- *  - Her sails: each sail's net (ship/sails.js, the one line simulation's cloth) drawn by the world's hanging-cloth
+ *  - Her sails: each sail's net (vehicles/water/sails.js, the one line simulation's cloth) drawn by the world's hanging-cloth
  *    drawing (render/hangingCloth.js ClothSheets), in her frame under the figure's root (its scale); the baked sails and
  *    flags of the library's mesh hidden meanwhile (shown again when the wind drops).
- *  - Her cords: every line of her rigging along its leads as they are now (ship/rigging.js linePointsNow), sagging by
+ *  - Her cords: every line of her rigging along its leads as they are now (vehicles/water/rigging.js linePointsNow), sagging by
  *    its tension (sagLine: sim/lines.js's catenary), ten times a second; one line mesh.
  *  - Her flags: the world's (render/frigate.js buildFlags, waveFlags: the ensign at the gaff's peak, the pennant from
  *    the main truck), streaming down the apparent wind.
@@ -24,16 +24,16 @@
  *   shipWeather(F, E, weather, o) → layer { ship, group, sheets, active, wet, update(anim, t, dt), dispose() } | null
  *   wetStep(wet, rain (mm/h), wind (m/s), dt) → how wet her deck, spars and cords are now (0..1)
  *
- * The rain on her (FEAT-169, WP-A): her canvas wets in her simulation (env.rain: heavier, ship/sails.js s.wet → the
+ * The rain on her (FEAT-169, WP-A): her canvas wets in her simulation (env.rain: heavier, vehicles/water/sails.js s.wet → the
  * net's wetNow) and takes the rain where it falls on it (FEAT-197's trace maps, render/surfaceTraceFx.js: wet darker
  * and glossier texel by texel, runs down the cloth as it hangs, heavier where wet; on a quality with no trace maps, each
  * sail darkened by its wet as a whole); her deck, hull, spars and cords darker and glossier as the rain wets them
  * (wetStep), drying again in the wind when it stops (the layer stays on till she is dry).
  */
 import * as THREE from 'three';
-import { Frigate } from '../ship/frigateSim.js';
-import { linePointsNow, sagLine } from '../ship/rigging.js';
-import { frigateLayout } from '../ship/frigateLayout.js';
+import { Frigate } from '../vehicles/water/frigateSim.js';
+import { linePointsNow, sagLine } from '../vehicles/water/rigging.js';
+import { frigateLayout } from '../vehicles/water/frigateLayout.js';
 import { normalizePhys } from '../objects/partPhysics.js';
 import { ClothSheets } from './hangingCloth.js';
 import { SurfaceTraceFx } from './surfaceTraceFx.js';
@@ -91,7 +91,7 @@ export function isFrigateEntry(E, rigs = null) {
   if (!E) return false;
   if (resolveObjectId(E.id) === FRIGATE_ID) return true;
   try {
-    return !!rigs?.rigsOfObject?.(E.id)?.some((r) => r.rig?.driver === 'ship/frigateLayout.js');
+    return !!rigs?.rigsOfObject?.(E.id)?.some((r) => r.rig?.driver === 'vehicles/water/frigateLayout.js');
   } catch {
     return false;
   }
@@ -237,7 +237,7 @@ export async function shipWeather(F, E, weather, o = {}) {
       else if ((L.trimT -= dt) <= 0) (L.trimT = 1), ship.trim(0.4);
       // her simulation (at most a tenth of a second a frame, in steps of 1/30 s)
       L.acc += Math.min(0.1, Math.max(0, dt));
-      // (rain in mm/h, her canvas's 0..1 as the world's: src/ship/frigateWorld.js)
+      // (rain in mm/h, her canvas's 0..1 as the world's: src/vehicles/water/frigateWorld.js)
       const env = { wind: { speed: W.speed, dir: W.dirDeg }, near: true, rain: Math.min(1, Math.max(0, W.rain) / 10) };
       while (L.acc >= 1 / 30) {
         L.acc -= 1 / 30;

@@ -33,7 +33,7 @@ import { stepWaterFx } from './waterWake.js';
 import { stepBloodWater } from './bloodWater.js';
 import { runWorldSteps } from './worldSteps.js';
 import { stepKrakens } from './kraken.js';
-import { stepSubs } from '../sub/subWorld.js';
+import { stepSubs } from '../vehicles/water/subWorld.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
@@ -45,7 +45,7 @@ import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepAnimalLife, stepMoods } from './animalLife.js';
 import { stepBoatPatrols } from './boatPatrol.js';
-import { stepVoyages } from '../voyage/voyages.js';
+import { stepVoyages } from '../world/services/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
@@ -83,8 +83,8 @@ import { stepGeothermal } from './geothermal.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
-import { stepCity } from '../city/life.js';
-import { stepRail } from '../rail/trains.js';
+import { stepCity } from '../world/life/life.js';
+import { stepRail } from '../world/services/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
@@ -149,8 +149,8 @@ import { stepGroundCover } from './groundCover.js';
 import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
-import { stepTerminal } from '../city/terminal.js';
-import { stepCityRig } from '../city/cityRig.js';
+import { stepTerminal } from '../world/services/terminal.js';
+import { stepCityRig } from '../world/gen/city/cityRig.js';
 import { simRandom } from './rng.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -614,26 +614,26 @@ export class Simulation {
     stepFlood(this, dt);
     lap('boats, ships, kraken');
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
-    if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/voyage/voyages.js)
+    if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/services/voyages.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
     if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
     if (w.bubbles?.n) stepBubbles(w, dt); // the air let go under water rising, bursting at the surface (sim/waterBody.js)
     if (w.bubblePlumes?.length || w.bubblePatches?.length) stepBubblePatches(w, dt, this.weather); // a breath's plume boiling up as a patch of foam rings (sim/waterBody.js, PLAN3 EO)
-    runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js, registered: sim/worldSteps.js)
+    runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/vehicles/water/frigateWorld.js, registered: sim/worldSteps.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
-    if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
-    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js, registered: sim/worldSteps.js)
+    if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/vehicles/water/subWorld.js)
+    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/services/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
-    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
-    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/city/terminal.js)
-    if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/city/cityRig.js)
-    if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
+    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/services/trains.js)
+    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/services/terminal.js)
+    if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
+    if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
@@ -2473,7 +2473,7 @@ export class Simulation {
         const P = portOf(muzzle, [dir[0] / L, dir[1] / L, dir[2] / L]);
         ejectCase(w, P.port, P.right, GUN[gunKey(gun)]?.case ?? 'c556', { back: P.back, rand: () => this.rand() });
         const opts = { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon, ...(fx?.suppressed ? { suppressed: true, dB: fx.dB, velK: fx.velK } : {}) };
-        // the bullet cam on a sniper's shot (cinema/followCam.js; walk/walk.js Shift+F7): a visible round, the hitscan when it arrives
+        // the bullet cam on a sniper's shot (cinema/followCam.js; player/walk.js Shift+F7): a visible round, the hitscan when it arrives
         if (w.followSnipers && weapon === 'marksman') {
           const r = spawnCamRound(this, muzzle, dir, opts);
           w.camWanted = r.id;
@@ -2737,11 +2737,11 @@ export class Simulation {
       // (you: an invisibility on yourself or your circle, ai/magic.js castInvisibility)
       player: () => this.ai?.player ?? null,
       playerMage: () => this.playerMage ?? null,
-      // (one caught in a wall made fluid when it is broken: sim/passThrough.js; you: your own damage, walk/walk.js)
+      // (one caught in a wall made fluid when it is broken: sim/passThrough.js; you: your own damage, player/walk.js)
       hurt: (b, hp) => (b === this.ai?.player ? (this.world.playerHits ??= []).push({ zone: 'torso', time: this.world.time, weapon: 'crush', dmgK: hp / 30 }) : applyHarm(this, b, hp)),
     });
   }
-  /** A spell cast by m (a man of the world, or the player's mage: walk/walk.js): ai/magic.js. */
+  /** A spell cast by m (a man of the world, or the player's mage: player/walk.js): ai/magic.js. */
   castSpell(m, spell, o = {}) {
     return castSpell(this.magicHost(), m, spell, o);
   }

@@ -88,7 +88,7 @@ export function stepVault(m, dt, board) {
 
 /**
  * Riding a horse (models/animal.js, a horse with its tack; sim/herds.js its own days, sim/animals.js
- * think() leaves it to its rider). Pure logic: walk/horseRide.js gives it your orders.
+ * think() leaves it to its rider). Pure logic: player/horseRide.js gives it your orders.
  *
  *  - mayRideHorse(m): a man rides only if he has learnt to (ai/skills.js 'rideHorse'); you (the
  *    player) always may, but unskilled you are thrown more easily.

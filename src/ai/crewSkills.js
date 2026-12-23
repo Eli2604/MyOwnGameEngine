@@ -155,7 +155,7 @@ const rng = (seed) => mulberry32(seed >>> 0 || 1);
 const LEVELS = ['recruit', 'regular', 'veteran', 'elite'];
 
 /**
- * A ship's crew given skills (src/ship/crew.js Crew: their trees, m.skills, and levels, m.skill):
+ * A ship's crew given skills (src/ai/crews/crew.js Crew: their trees, m.skills, and levels, m.skill):
  * o.level the crew's (recruit … elite: most men there, a few a level either side), o.seed. Every
  * man a seaman (seamanship, loading, the fire party); one in eight a gunner (gunlaying); two
  * helmsmen (the helm); the carpenter and his mates (damage control); the boys only loading.

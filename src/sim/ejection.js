@@ -1,5 +1,5 @@
 /**
- * Ejection and the parachute, for any jet's pilot (the player: walk/flight.js; a flight's pilots:
+ * Ejection and the parachute, for any jet's pilot (the player: player/flight.js; a flight's pilots:
  * ai/flight.js; the rig: rig/vehicles.js, rig/pilot.js). Pure: plain arrays, no three.js, no
  * Math.random.
  *

@@ -149,7 +149,7 @@ export const HOLD = {
 const holdOf = (h = {}) => (h.bipod ? HOLD.bipod : h.hip ? HOLD.hip : HOLD.aimed);
 /** The muzzle's rise (rad) a round gives in that hold (the AI's climb; your view's kick is VIEW_SHARE of it). */
 export const riseFor = (R, hold = {}) => R.rise * holdOf(hold).rise;
-/** Your view takes this share of the gun's rise (the rest is the gun turning in your hands, drawn: walk/arms.js). */
+/** Your view takes this share of the gun's rise (the rest is the gun turning in your hands, drawn: player/arms.js). */
 export const VIEW_SHARE = 0.096;
 /**
  * A round's reaction on the man (Newton's third law): the free recoil impulse I (N·s), the gun's

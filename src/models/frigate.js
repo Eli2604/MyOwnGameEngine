@@ -1,10 +1,10 @@
-import { NATION_IDS } from '../ship/nations.js';
-import '../ship/worldSteps.js'; // (her world steps registered with the simulation: sim/worldSteps.js)
-import { frigateLayout, DECK_Y } from '../ship/frigateLayout.js';
+import { NATION_IDS } from '../ai/nations.js';
+import '../vehicles/water/register.js'; // (her world steps registered with the simulation: sim/worldSteps.js)
+import { frigateLayout, DECK_Y } from '../vehicles/water/frigateLayout.js';
 import { primModel } from './primFile.js';
 
 /**
- * The frigate (src/ship/frigateLayout.js: a Spanish frigate of the 1780s, 46 m on deck) as
+ * The frigate (src/vehicles/water/frigateLayout.js: a Spanish frigate of the 1780s, 46 m on deck) as
  * voxels, at anchor: its hull, the decks you walk (the gun deck under the upper deck, the
  * quarterdeck and forecastle, the gangways along the waist), the companion ladders between them,
  * its masts' feet, the capstan, the bitts, the guns on their carriages, the galley's stove, the
@@ -25,7 +25,7 @@ function gearParams(p) {
   if (p.cargo && p.cargo !== 'none') (o.cargo = p.cargo), (o.cargoKg = p.cargoKg ?? 0), (o.cargoSecured = p.cargoSecured !== false);
   if (p.powder != null && p.powder !== 6000) o.powder = p.powder;
   if (p.shot != null && p.shot !== 30000) o.shot = p.shot;
-  // (her crew as a group of the 👥 Groups: its men at her stations with their orders, src/ship/crewGroups.js)
+  // (her crew as a group of the 👥 Groups: its men at her stations with their orders, src/ai/crews/crewGroups.js)
   if (p.crewGroup) o.crewGroup = p.crewGroup;
   return o;
 }
@@ -39,7 +39,7 @@ export const frigate = primModel('frigate', {
   free: ['sails', 'boatTo', 'boatLabel', 'seed', 'nation', 'cruise', 'way', 'land', 'landX', 'landZ', 'crewLevel', 'cargo', 'cargoKg', 'cargoSecured', 'powder', 'shot', 'crewGroup'],
   bare: (p) => p.hull === false,
   pass(out, p) {
-    // (a ship at sea: no voxels, only her simulation and drawing: src/ship/frigateWorld.js frees her)
+    // (a ship at sea: no voxels, only her simulation and drawing: src/vehicles/water/frigateWorld.js frees her)
     const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1, way: p.way ?? 0, land: p.land || '', landX: p.landX ?? 0, landZ: p.landZ ?? 0, ...gearParams(p) }, p: [0, 0, 0] };
     if (p.hull === false) return { prims: [], portals: [], props: [prop] };
     // where you come aboard (walking in, or up the side from a boat): on the starboard gangway at the entry port,
@@ -56,14 +56,14 @@ export const frigate = primModel('frigate', {
     boatTo: { value: '', label: 'Place the boat alongside takes you to (down the side at the entry port)' },
     boatLabel: { value: 'Boat', label: 'What the boat is (its hint)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed (its looks)' },
-    nation: { value: 'spain', options: NATION_IDS, label: 'Her flag (ships of different flags fight when they meet: src/ship/battle.js)' },
+    nation: { value: 'spain', options: NATION_IDS, label: 'Her flag (ships of different flags fight when they meet: src/ai/commanders/battle.js)' },
     hull: { value: true, label: 'Her hull as voxels (decks to walk at her berth); off: a ship at sea, under way from the start' },
     cruise: { value: -1, min: -1, max: 359, step: 1, label: 'At sea: the course she cruises on (degrees, as the wind: −1 none)' },
     way: { value: 0, min: -1, max: 6, step: 0.5, label: 'Cruising: her way at the start (m/s; −1 her way for the wind, 0 from rest)' },
     land: { value: '', label: 'The land round her place (models/fantasyIsland.js LANDS: her bed off its grid)' },
     landX: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: x (m)' },
     landZ: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: z (m)' },
-    // her crew by their skills and her gear and load (PLAN3 DG: ai/crewSkills.js, src/ship/shipParts.js)
+    // her crew by their skills and her gear and load (PLAN3 DG: ai/crewSkills.js, src/vehicles/water/shipParts.js)
     crewLevel: { value: 'unrated', options: ['unrated', 'recruit', 'regular', 'veteran', 'elite'], label: 'Her crew’s skill (rated: each man a tree; who takes the helm, the guns, the carpenter’s party by it; unrated: as before)' },
     cargo: { value: 'none', options: ['none', 'grain', 'rum', 'timber', 'cloth', 'oil'], label: 'Her cargo (it weighs her down; rum, oil and cloth burn hard)' },
     cargoKg: { value: 0, min: 0, max: 200000, step: 1000, label: 'Her cargo’s weight (kg)' },

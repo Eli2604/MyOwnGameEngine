@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/city/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers). The hoists are motors (FEAT-201, sim/rigForces.js): a clip's motor track on the hoist joint drives its drum (arm, the drum's radius) at its keyed speed (rad/s: the rope's m/s over the arm) up to its maxTorque; a box heavier than that (its kg and the spreader's, the machine's spreaderKg) stalls it under the hook (city/terminal.js).",
+  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/world/services/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers). The hoists are motors (FEAT-201, sim/rigForces.js): a clip's motor track on the hoist joint drives its drum (arm, the drum's radius) at its keyed speed (rad/s: the rope's m/s over the arm) up to its maxTorque; a box heavier than that (its kg and the spreader's, the machine's spreaderKg) stalls it under the hook (world/services/terminal.js).",
   "rigs": {
     "stsCrane": {
       "id": "stsCrane",
@@ -12,7 +12,7 @@
         0,
         -11.8
       ],
-      "driver": "city/terminal.js",
+      "driver": "world/services/terminal.js",
       "joints": {
         "gantry": {
           "label": "Gantry (along its rails)",
@@ -216,7 +216,7 @@
         0,
         -0.45
       ],
-      "driver": "city/terminal.js",
+      "driver": "world/services/terminal.js",
       "joints": {
         "travelX": {
           "label": "Travel (x)",

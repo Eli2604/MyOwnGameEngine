@@ -6,14 +6,14 @@
 //  - what they did in the scenes (the frigate's attack, ?scenario=kraken, and a boat's): the states it went through,
 //    the masts it broke, her timbers stove in, she foundered and went under (`frigate`, `boat`).
 // Each scene runs on a seeded stream (sim/rng.js seedRandom(1) … restore(): simRandom() is otherwise seeded from
-// Math.random when the module loads, so each process drew a different one, ship/battle.js and frigateWorld.js among
+// Math.random when the module loads, so each process drew a different one, ai/commanders/battle.js and frigateWorld.js among
 // its users), so it is the same bit for bit from run to run, and compared exactly: its track (every 25 steps the
 // kraken's state, place and arms' pulls, her roll, the cracks) and what happened. test/krakenForces.test.js runs both
 // on the rig file's contacts and force tracks (public/examples/rigs/kraken.rig.json, sim/rigForces.js).
 import { writeFileSync } from 'node:fs';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { damageOf } from '../src/ship/shipDamage.js';
+import { damageOf } from '../src/vehicles/core/shipDamage.js';
 import { seedRandom } from '../src/sim/rng.js';
 
 /** fn run on the simulation's stream seeded (and Math.random), given back after. */

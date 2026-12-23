@@ -17,7 +17,7 @@ import { REGION_GEO, BW_REGIONS } from '../sim/bodyWeather.js';
  *  - **the unseen** (e.invisible): his figure hidden, and his place on the screen handed to the
  *    post's senses pass (render/post.js SENSES: the light bent round him, more as he moves); the 4
  *    nearest within 80 m. Without the post pass (the low tiers) he shows while he runs, else not;
- *  - **your senses** (walk/walk.js view.playerSenses) into the same pass.
+ *  - **your senses** (player/walk.js view.playerSenses) into the same pass.
  *
  *   update(dt, { world, enemies (render/enemies.js), camera, post, root, flames, playerSenses })
  *   stats: { parts, stumps, crushed, burning, flames, unseen, ms }

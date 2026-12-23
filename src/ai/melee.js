@@ -1,7 +1,7 @@
 /**
  * Hand-to-hand: a man without a weapon (or out of ammunition, his knife gone) fights with his
  * fists and feet, boxing style, and throws, judo style. Pure logic (no three.js): the squad AI
- * (ai/soldier.js handFight) and the player's walk (walk/walk.js: G punch, V kick, B throw) use it;
+ * (ai/soldier.js handFight) and the player's walk (player/walk.js: G punch, V kick, B throw) use it;
  * the operator rig (operator/rig.js) has a clip for each move, the throws (and the clinch) as
  * pairs: the attacker's clip and the defender's (`<move>_d`), in step, the two facing each other
  * PAIR_D apart (as the casualty drag pairs the rescuer and the man he drags).
