@@ -115,6 +115,10 @@ free lanes.
   `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's: eight springs a figure (operator/rig.js
   `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one uniform of the one operator program; the
   other rungs keep his build's silhouette.
+- **The teeth close up** ([FEAT-233](../../plans/PLAN.md#feat-233) T2; `figureLadder.teeth`: 1 on ultra, high and medium, 0
+  on low and lowest) are the close rung's: a mesh a tooth and the gums from his teeth set, in the head's own mesh (2176
+  triangles, opened by the vertex shader; [teeth close up](../people/hair-and-faces.md#teeth-close-up)); elsewhere the
+  painted strip.
 
 ## Costs
 

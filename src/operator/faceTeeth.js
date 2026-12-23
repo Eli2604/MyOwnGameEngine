@@ -437,23 +437,24 @@ export const TEETH_VERT = `if(aUV.x>1.5){w=teethRow(aUV.y);if(uTE[33].w>0.){h=te
  * neck (the dentin through it), its biting edge translucent (a cool grey), worn edges yellower (the set's wear), a wet
  * highlight (low roughness), a little light under it (sSSS), darker towards the back of the mouth; a filling a metal mask
  * on its top (a premolar, a molar) or its front (the others): amalgam dark, gold; a gold crown all metal; a break's face
- * rough. The gums: the set's colour, wet, darker towards the back.
+ * rough. The gums: the set's colour, wet, darker towards the back. (No noise calls: each is inlined, and the program's
+ * compile on D3D is long already: shader.js vn.)
  */
 export const TEETH_FRAG = `vec3 rgb24(float g){return vec3(floor(g/65536.),mod(floor(g/256.),256.),mod(g,256.))/255.;}`;
 export const TEETH_FRAG_SURF = `{float td=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uTE[33].w<=td)discard;
  sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
  if(vUV.x<3.5){float ci=vUV.x-2.,s=vUV.y-80.-(vUV.y>83.5?5.:1.);
-  sc=lin(rgb24(uTE[34].y))*(.86+.2*vn(vec3(s*40.,ci*5.,vUV.y)))*mix(1.,.5,smoothstep(.4,.95,abs(s)))*mix(1.12,.9,abs(ci-.5)*2.);sr=.3;sSSS=1.;}
+  sc=lin(rgb24(uTE[34].y))*(.92+.08*sin(s*90.+ci*7.))*mix(1.,.5,smoothstep(.4,.95,abs(s)))*mix(1.12,.9,abs(ci-.5)*2.);sr=.3;sSSS=1.;}
  else{int k=int((vUV.y-8.)*.5+1e-4);float t=clamp(vUV.y-8.-2.*float(k),0.,1.);vec4 E=uTE[k];int st=int(mod(E.x+.5,8.));int c=int(E.x/8.+1e-4);
   float fl=floor(E.w+1e-4),fr=E.w-fl,ch=fr>0.?fr/.99:0.,wr=uTE[34].x;float j=float(k<16?k:k-16),back=smoothstep(2.5,7.,abs(j-7.5));
   vec3 tc=lin(rgb24(E.y));
   tc=mix(tc*vec3(.9,.82,.66),tc,smoothstep(.05,.45,t));
   tc=mix(tc,tc*vec3(.74,.8,.9),smoothstep(.72,1.,t)*(c==0?.7:.3));
   tc=mix(tc,lin(vec3(.74,.6,.38)),wr*.6*smoothstep(.8,1.,t));
-  tc*=.93+.1*vn(vec3(vUV.x*7.,t*9.,float(k)));tc*=mix(1.,.42,back);
+  tc*=.94+.1*fract(sin(float(k)*12.9898)*43758.5453);tc*=mix(1.,.42,back);
   sc=tc;sr=mix(.12,.26,wr);sSSS=.45;
   if(st==2){sm=.9;sr=.24;sSSS=0.;}
   if(fl>.5){float ph=vUV.x>5.25?1.57:fract(vUV.x-4.)*6.2831853;
-   float mk=(c==2||c==3)?smoothstep(.8,.92,t)*smoothstep(.35,.6,vn(vec3(vUV.x*9.,t*6.,float(k)*3.))+.25):(1.-smoothstep(.12,.2,abs(t-.6)))*smoothstep(.55,.85,sin(ph));
+   float mk=(c==2||c==3)?smoothstep(.8,.92,t)*smoothstep(-.2,.4,sin(vUV.x*25.+float(k))):(1.-smoothstep(.12,.2,abs(t-.6)))*smoothstep(.55,.85,sin(ph));
    vec3 fc=fl>1.5?lin(vec3(.83,.63,.26)):lin(vec3(.34,.34,.36));sc=mix(sc,fc,mk);sm=mix(sm,.9,mk);sr=mix(sr,fl>1.5?.24:.36,mk);sSSS*=1.-mk;}
   if((ch>0.||st==5)&&t>.82){float bk=smoothstep(.82,.95,t)*(st==5?1.:.8);sc=mix(sc,lin(vec3(.72,.6,.42))*.9,bk*.6);sr=mix(sr,.55,bk);}}}`;
