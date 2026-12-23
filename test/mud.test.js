@@ -57,9 +57,9 @@ test('the mud on a man: boots first, trousers in deep mud, all of him crawling; 
   assert.ok(b.mud.boots > 0.6, `boots (${b.mud.boots.toFixed(2)})`);
   assert.ok(b.mud.legs > 0.05 && b.mud.legs < b.mud.boots, `trousers (${b.mud.legs.toFixed(2)})`);
   assert.equal(b.mud.body, 0, 'not crawling: clean above');
-  assert.ok(w.footprints.length >= 9 && w.footprints.length <= 12, `prints a stride apart (${w.footprints.length})`);
-  // left, right
-  assert.ok(Math.sign(w.footprints[0].p[2] - 5) === -Math.sign(w.footprints[1].p[2] - 5));
+  // a squelch a stride apart; the prints are the ground marks' (the walker's footfall), no list of its own (FEAT-218)
+  assert.ok(b.mud.steps >= 9 && b.mud.steps <= 12, `steps a stride apart (${b.mud.steps})`);
+  assert.equal(w.footprints, undefined, 'no second list of prints');
   const c = {};
   for (let x = 1; x < 4; x += 0.05) c.mud = stepIn(w, { ...c, crawl: true }, [x, 0.5, 5], Math.PI / 2, 0.05, 0.05);
   assert.ok(c.mud.body > 0.3, 'crawling: all of him');

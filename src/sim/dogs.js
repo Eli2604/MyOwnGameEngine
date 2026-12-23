@@ -100,7 +100,7 @@ export function stepDogs(sim, dt) {
     squadOrders(sim, d);
     think(sim, d, ddt);
     // its bare paws on soft ground and in snow (sim/snow.js): the breed's build and its size, pressed by its weight
-    trackFeet(w, d, ddt, { weight: d.kg ?? 32, legs: 4, foot: dogFoot(d), gauge: 0.11 * (d.size ?? 1), pace: 0.3 * (d.size ?? 1) });
+    trackFeet(w, d, ddt, { by: 'dog', weight: d.kg ?? 32, legs: 4, foot: dogFoot(d), gauge: 0.11 * (d.size ?? 1), pace: 0.3 * (d.size ?? 1) });
     // sitting or lying: its body on the ground leaves a trail too
     if (d.anim === 'sit' || d.anim === 'lie') stampBody(w, { x: d.p[0], y: d.p[1], z: d.p[2], yaw: d.yaw ?? 0, weight: d.kg ?? 32, len: 0.7 * (d.size ?? 1), wid: 0.3 * (d.size ?? 1) });
   }

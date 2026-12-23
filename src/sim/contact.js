@@ -1,7 +1,7 @@
 import { MATERIALS, MAT, mechanics } from './materials.js';
 import { contact as hertz } from '../audio/physics.js';
 import { groundTop, surfaceAt } from './groundContact.js';
-import { stampStrip, soleSink, MARK_GROUND } from './groundMarks.js';
+import { stampMark, soleSink, MARK_GROUND } from './groundMarks.js';
 
 /**
  * One collision rule for every pair of things that meet (PLAN3 FD): from the two
@@ -278,7 +278,7 @@ export function markGround(w, p, r, F, crush = 0) {
   const R = Math.max(0.04, r);
   const d = soleSink(S, F / (Math.PI * R * R) / 1000, 2 * R);
   if (!(d > 0.002) && !crush) return 0;
-  stampStrip(w, { ax: p[0], az: p[2], r: R, y0: S.y, kind: S.kind, press: d, crush: crush || (MARK_GROUND[S.kind]?.crush ? 1 : 0), bermW: Math.max(0.05, R * 0.4) });
+  stampMark(w, { kind: 'scuff', by: 'contact', surface: S, ax: p[0], az: p[2], r: R, y0: S.y, press: d, crush: crush || (MARK_GROUND[S.kind]?.crush ? 1 : 0), bermW: Math.max(0.05, R * 0.4) });
   return d;
 }
 

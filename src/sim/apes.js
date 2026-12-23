@@ -785,7 +785,7 @@ export function stepApes(sim, dt) {
     for (const m of T.members) {
       const S0 = APE.species[m.species] ?? APE.species.gorilla;
       if (m.dead || m.hidden || m.up > 0.3 || m.act?.kind === 'climb' || m.act?.kind === 'down') continue;
-      trackFeet(w, m, h, { weight: m.kg ?? S0.kg, legs: 4, foot: apeFoot(m), gauge: S0.shoulder * 0.3 * m.size, pace: Math.max(0.1, S0.shoulder * 0.36 * m.size) });
+      trackFeet(w, m, h, { by: 'ape', weight: m.kg ?? S0.kg, legs: 4, foot: apeFoot(m), gauge: S0.shoulder * 0.3 * m.size, pace: Math.max(0.1, S0.shoulder * 0.36 * m.size) });
       // sitting, feeding or grooming: its body on the ground leaves a trail too
       if (m.anim === 'sit' || m.act?.kind === 'sit' || m.act?.kind === 'eat' || m.act?.kind === 'groom') stampBody(w, { x: m.p[0], y: m.p[1], z: m.p[2], yaw: m.yaw ?? 0, weight: m.kg ?? S0.kg, len: S0.shoulder * 1.2 * m.size, wid: S0.shoulder * 0.6 * m.size });
     }

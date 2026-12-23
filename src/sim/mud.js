@@ -12,15 +12,14 @@ import { emitSound } from '../ai/perception.js';
  * room for water (m), version }. What it does:
  *  - walking: slower (the feet sink and slip): × (1 − 0.45 m);
  *  - the step: a squelch and the suck of the boot pulling out (audio/footsteps.js 'mud'),
- *    louder than on firm ground; footprints left (w.footprints, render/groundMarks.js) that fill
- *    and fade as it dries;
+ *    louder than on firm ground, a stride apart; the prints themselves are the ground's marks (the
+ *    walker's footfall, sim/groundMarks.js stampMark: one list for every scene, FEAT-218), filling in;
  *  - filth (stepIn): the boots, then the trousers (deeper mud, splashing), the whole of a man who
  *    crawls or falls in it take mud on, wet and dark, drying paler; wading washes it off
  *    (operator/shader.js uMud, the player's HUD).
  */
 const GROUNDS = new Set(['soil', 'grass', 'mud']);
 export const MUD = { form: 1 / 600, dryS: 3 * 3600, slow: 0.45, printEvery: 0.75 };
-const MAX_PRINTS = 1500;
 
 function mudOf(w) {
   const P = w.puddles;
@@ -74,9 +73,6 @@ export function stepMud(sim, dt) {
     M.m[c] = m;
   }
   if (any) M.version++;
-  // the footprints filling in and fading as it dries
-  const F = w.footprints;
-  if (F?.length && (w.time ?? 0) - F[0].t > 1800) w.footprints = F.filter((f) => (w.time ?? 0) - f.t < 1800);
 }
 
 /** How muddy it is at (x, z) (0..1). */
@@ -94,7 +90,7 @@ export const mudSlow = (m) => 1 - MUD.slow * Math.min(1, Math.max(0, m));
 /**
  * A man walking dist m at p (feet), facing yaw, this step (b: { mud: his state, crawl, wading
  * depth, slide (0..1: sliding on the ground: his seat and legs drag, his cloth soils more) }):
- * his footprints in the mud, the mud on him, washed off in water, drying. Returns his state
+ * the squelch of his steps in the mud (a stride apart; the prints are his footfall's, sim/groundMarks.js), the mud on him, washed off in water, drying. Returns his state
  * { boots, legs, body, wet, stride, side }.
  */
 export function stepIn(w, b, p, yaw, dist, dt) {
@@ -126,16 +122,12 @@ export function stepIn(w, b, p, yaw, dist, dt) {
       st.body = Math.min(1, st.body + (b.crawl ? 0.2 : 0.14) * k);
     }
     st.wet = 1;
-    // footprints, left and right, a stride apart (sliding: a smear of his boots and seat)
+    // a step, left and right, a stride apart (the print itself: his footfall, sim/groundMarks.js stampMark)
     st.stride += dist;
     if (st.stride >= (b.crawl ? 0.5 : slide > 0 ? 0.3 : MUD.printEvery)) {
       st.stride = 0;
       st.side = slide > 0 ? 0 : -st.side;
-      const c = Math.cos(yaw), s = Math.sin(yaw);
-      const F = (w.footprints ??= []);
-      F.push({ p: [p[0] + c * 0.11 * st.side, p[1], p[2] - s * 0.11 * st.side], yaw, t: w.time ?? 0, depth: m, crawl: !!b.crawl, ...(slide > 0 ? { slide: 1 } : {}) });
-      if (F.length > MAX_PRINTS) F.shift();
-      w.footprintsV = (w.footprintsV ?? 0) + 1;
+      st.steps = (st.steps ?? 0) + 1;
       // the squelch (heard by the guards: louder than a step on firm soil)
       const dB = 40 + 12 * m + 8 * Math.min(1, (b.speed ?? 1) / 3);
       if (b.emit !== false) emitSound(w, { pos: [p[0], p[1], p[2]], loudness_dB: dB, kind: 'footstep', source: b.source ?? null });

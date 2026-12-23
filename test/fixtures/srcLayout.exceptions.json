@@ -82,7 +82,6 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/prebuild.worker.js -> src/models/buildingFile.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/prebuild.worker.js -> src/models/cityBuilding.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/seaLife.js -> src/models/seaLife.js",
-    "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/snow.js -> src/models/animal.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/suvParts.js -> src/models/suv.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/tankGun.js -> src/models/vehicleZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/treeDetail.js -> src/models/treeKinds.js",

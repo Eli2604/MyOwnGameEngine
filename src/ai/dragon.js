@@ -15,7 +15,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.js';
 import { simRandom } from '../sim/rng.js';
 import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
-import { beastFoot, pressFoot, stampBody } from '../sim/groundMarks.js';
+import { beastFoot, stampMark, stampBody } from '../sim/groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
 import { creatureTongueAt, creatureMotion } from '../models/tongueSet.js';
 const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
@@ -1941,7 +1941,7 @@ export class DragonAI {
       const z = P[2] + side[2] * sd * (rx + 0.5) * k;
       const y = d.cling ? P[1] : groundAt(w, x, z, P[1] + 0.5 * k).y;
       d.footfalls.push({ p: [x, y, z], t: w.time, weight: (heavy ? 2 : 0.5 + 0.5 * Math.min(1, d.speed / (4 * k))) * k * k });
-      if (!d.cling) pressFoot(w, x, z, y, d.yaw, sd, 0, d.speed, { weight: pawW, legs: 4, foot: paw, speed: d.speed });
+      if (!d.cling) stampMark(w, { kind: 'paw', by: 'dragon', x, z, y, yaw: d.yaw, side: sd, turn: 0, weight: pawW, legs: 4, foot: paw, speed: d.speed });
       // ice too thin for its weight: it breaks through
       const ice = w.ice?.at(w, x, z);
       if (ice && iceBears(ice.thick) < DRAGON_KG * k ** 3) w.ice.breakAt(w, x, z, 1.1 * k);

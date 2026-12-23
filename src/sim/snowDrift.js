@@ -124,7 +124,7 @@ export function stepSnowDrift(sim, dt, D = {}) {
       F.active = new Int32Array(0);
       F.version++;
     }
-    packUnderCars(w, S);
+    // (the snow under the cars' wheels is packed by each wheel's own stamp: sim/groundContact.js, sim/groundMarks.js stampMark)
     return;
   }
   const { depth, rho, base, cover, sx, sh, k } = S;
@@ -330,7 +330,6 @@ export function stepSnowDrift(sim, dt, D = {}) {
       if (S0.d < DRIFT.carMax) S0.d = Math.min(DRIFT.carMax, S0.d + dd * (id === 'roof' ? 0.9 : 1.1));
     }
   }
-  packUnderCars(w, S);
   S.version++;
   F.version++;
 }
@@ -350,14 +349,4 @@ function carOver(w, ci) {
     if (Math.abs(fx) <= L && Math.abs(fz) <= Wd) return c;
   }
   return null;
-}
-
-/** The cars driving: the snow under their wheels packed (tracks: it no longer blows). */
-function packUnderCars(w, S) {
-  for (const c of w.cars ?? []) {
-    if (Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5) continue;
-    const half = (c.spec?.W ?? 1.8) / 2 - 0.15;
-    const cs = Math.cos(c.yaw ?? 0), sn = Math.sin(c.yaw ?? 0);
-    for (const s of [-1, 1]) S.press(c.x + s * half * sn, c.y ?? 0, c.z + s * half * cs, 0.25, 2e5);
-  }
 }

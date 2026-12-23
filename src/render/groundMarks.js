@@ -683,9 +683,9 @@ export class GroundMarksRenderer {
     const A = this.pAttr;
     let n = 0;
     for (const [, p] of list) {
-      // (on the drawn ground: its ramp and slope, once)
+      // (on the drawn ground: its ramp and slope, once; a print in snow on the packed snow where it was made: sim/groundMarks.js stampMark)
       if (p.gv !== w.geomVersion) {
-        p.g = this.groundAt(w, p.x, p.z, p.y);
+        p.g = p.kind === 'snow' ? [p.y, 0, 0] : this.groundAt(w, p.x, p.z, p.y);
         p.gv = w.geomVersion;
       }
       const ks = shadeOf(p.kind);

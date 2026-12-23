@@ -2,7 +2,7 @@ import { MATERIALS, MAT } from './materials.js';
 import { F_ANCHOR, F_LIQUID } from './world.js';
 import { massOf, wheelPoints, G } from './carPhysics.js';
 import { iceBears } from './ice.js';
-import { marksOf, rutAt, markAt, stampStrip, stepMarks, pushSpray } from './groundMarks.js';
+import { marksOf, rutAt, markAt, stampMark, stepMarks, pushSpray } from './groundMarks.js';
 import { raiseDust, roost } from './groundDust.js';
 import { lcgOn } from './rng.js';
 import { groundAt, wheelGround } from './ground.js';
@@ -611,6 +611,9 @@ export function groundWork(w, c, dt, ctx = {}) {
   });
 }
 
+/** Who a vehicle is, for the marks' counts (sim/groundMarks.js stampMark by): a tank, a moto, a bicycle, a car. */
+export const byOf = (Sp) => (Sp?.tracked ? 'tank' : Sp?.dyn === 'bike' ? (Sp.bicycle ? 'bicycle' : 'moto') : 'car');
+
 /**
  * The tread a vehicle's tyres or tracks leave (sim/groundMarks.js treadAt): its spec's own, else a
  * tank's grousers, a trail bike's knobs, a bicycle's fine blocks, an off-roader's chevrons, a road
@@ -639,12 +642,15 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   const gyY = S.snow ? S.snow.base : S.y;
   // material thrown: by a spinning wheel (what it digs), by one sliding sideways (less)
   let thrown = 0;
-  if (S.snow) thrown = packSnow(w, wl, S, T, ds, spin, slide, dt, gc.width);
-  else if (S.bek && !S.frozen && Sp.tracked) thrown = trackGround(w, c, wl, S, T, dt);
+  // (every wheel and track marks the ground through the one stamp, sim/groundMarks.js stampMark: the surface decides the mark)
+  if (S.snow) {
+    const ax = Number.isFinite(wl.px) && ds < 2 ? wl.px : wl.x, az = Number.isFinite(wl.pz) && ds < 2 ? wl.pz : wl.z;
+    thrown = stampMark(w, { kind: Sp.tracked ? 'track' : 'tyre', by: byOf(Sp), surface: S, ax, az, bx: wl.x, bz: wl.z, r: gc.width / 2, sink: T.z, dig: digRate(S, spin, slide) * dt })?.thrown ?? 0;
+  }  else if (S.bek && !S.frozen && Sp.tracked) thrown = trackGround(w, c, wl, S, T, dt);
   else if (S.bek && !S.frozen && ds + spin * dt > 1e-4) thrown = rutGround(w, M, c, wl, S, T, ds, spin, slide, sl, dt, Sp.dyn === 'bike' ? (Sp.bicycle ? 0.05 : 0.11) : gc.width, R);
   else if (!S.bek && !S.snow && (M.rainWet ?? 0) > 0.3 && ds > 0.01 && ds < 2 && (S.kind === 'asphalt' || S.kind === 'cobbles')) {
     // a wet road: the tyre's line pressed through the film, a darker mark drying in a minute
-    stampStrip(w, { ax: wl.px, az: wl.pz, bx: wl.x, bz: wl.z, r: gc.width / 2, y0, kind: S.kind, crush: 0.7 });
+    stampMark(w, { kind: 'tyre', by: byOf(Sp), surface: S, ax: wl.px, az: wl.pz, bx: wl.x, bz: wl.z, r: gc.width / 2, y0, crush: 0.7 });
   }
   // grass: tall blades flattened, the turf worn and torn
   if (S.material === 'grass' && !S.snow && S.i >= 0) wearGrass(w, M, S.i, wl, ds, spin + slide, dt, c.u);
@@ -680,7 +686,7 @@ function deform(w, M, c, wl, sl, dt, fwd) {
 }
 
 /**
- * The rut under a wheel (sim/groundMarks.js stampStrip): pressed to its sinkage with its tread's
+ * The rut under a wheel (sim/groundMarks.js stampMark: a tyre, stampStrip on soft ground): pressed to its sinkage with its tread's
  * pattern, deeper each pass, dug by its spin, the soil pushed into berms beside it; braking hard,
  * the rut ripples (braking bumps, growing lap on lap). → m³ thrown.
  */
@@ -697,14 +703,15 @@ function rutGround(w, M, c, wl, S, T, ds, spin, slide, sl, dt, b, R) {
   const braking = sl.sv < -0.6 && (c.u ?? 0) > 2 ? Math.min(1, -sl.sv / 4) : 0;
   // (a heavier vehicle presses its tread's grooves deeper: the wheel carries its share of the mass)
   const mK = Math.min(1.6, Math.max(0.6, massOf(c) / 1400));
-  const r = stampStrip(w, {
-    ax, az, bx, bz, r: b / 2, y0: S.y, kind: S.kind,
+  const r = stampMark(w, {
+    kind: c.spec.dyn !== 'bike' && sl.lat > 1.5 ? 'skid' : 'tyre', by: byOf(c.spec), surface: S,
+    ax, az, bx, bz, r: b / 2, y0: S.y,
     // (pressed to what it sinks into fresh ground, T.z0: the rut it runs in is not pressed again by itself, only deepened each pass)
     press: (T.z0 ?? T.z) * (S.keep ?? 0.7), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * frac, dig: digRate(S, spin, slide) * dt,
     maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0)), tread: treadOf(c.spec), amp: Math.min(0.024, (0.3 * (T.z0 ?? T.z) + 0.003) * mK), fx: Math.cos(c.yaw), fz: -Math.sin(c.yaw),
     bumps: braking, loose: (S.soft ?? 0.3) >= 0.25 ? 0.35 + 0.5 * (S.soft ?? 0.3) : 0, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
   });
-  return r.thrown;
+  return r?.thrown ?? 0;
 }
 
 /**
@@ -729,58 +736,17 @@ function trackGround(w, c, wl, S, T, dt) {
   // (the heavier the tank, the deeper its grousers press into soft ground)
   const mK = Math.min(1.7, Math.max(0.55, massOf(c) / 1500));
   const base = {
-    r: b / 2, y0: S.y, kind: S.kind, press: (T.z0 ?? T.z) * (S.keep ?? 0.7) + 0.01 * (S.soft ?? 0.3), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * Math.min(1, moved / 2 / Math.max(1, L)), // (each point under it pressed once a pass: a share of it each frame)
+    kind: 'track', by: byOf(c.spec), surface: S,
+    r: b / 2, y0: S.y, press: (T.z0 ?? T.z) * (S.keep ?? 0.7) + 0.01 * (S.soft ?? 0.3), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * Math.min(1, moved / 2 / Math.max(1, L)), // (each point under it pressed once a pass: a share of it each frame)
     maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0) + 0.05), tread: 'grouser', amp: (0.02 + 0.02 * (S.soft ?? 0.3)) * mK, fx, fz, loose: 0.5 + 0.4 * (S.soft ?? 0.3), bermW: 0.35, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
   };
-  if (tear < 0.1) return stampStrip(w, { ...base, ax: wl.x, az: wl.z, bx: front.x, bz: front.z, dig: dig * 0.3 }).thrown;
+  if (tear < 0.1) return stampMark(w, { ...base, ax: wl.x, az: wl.z, bx: front.x, bz: front.z, dig: dig * 0.3 })?.thrown ?? 0;
   // a pivot: the rear half swept one way, the front the other: each heaped on its own outside
   const mx = (wl.x + front.x) / 2, mz = (wl.z + front.z) / 2;
   const s = Math.sign(wz);
-  const a = stampStrip(w, { ...base, ax: wl.x, az: wl.z, bx: mx, bz: mz, dig, side: s, sideK: tear });
-  const f = stampStrip(w, { ...base, ax: mx, az: mz, bx: front.x, bz: front.z, dig, side: -s, sideK: tear });
-  return a.thrown + f.thrown;
-}
-
-/** The snow under a wheel packed down (its mass kept) and dug out by a spinning wheel. → m³ thrown. */
-function packSnow(w, wl, S, T, ds, spin, slide, dt, b) {
-  const F = w.snow;
-  const sh = F.sh;
-  const r = b / 2 + sh * 0.3;
-  const ax = Number.isFinite(wl.px) && ds < 2 ? wl.px : wl.x, az = Number.isFinite(wl.pz) && ds < 2 ? wl.pz : wl.z;
-  const sx = wl.x - ax, sz = wl.z - az, L2 = sx * sx + sz * sz;
-  const x0 = Math.floor((Math.min(ax, wl.x) - r) / sh), x1 = Math.floor((Math.max(ax, wl.x) + r) / sh);
-  const z0 = Math.floor((Math.min(az, wl.z) - r) / sh), z1 = Math.floor((Math.max(az, wl.z) + r) / sh);
-  const dig = digRate(S, spin, slide) * dt;
-  let thrown = 0;
-  let changed = false;
-  for (let cz = z0; cz <= z1; cz++)
-    for (let cx = x0; cx <= x1; cx++) {
-      if (cx < 0 || cz < 0 || cx >= F.sx || cz >= F.sz) continue;
-      const px = (cx + 0.5) * sh, pz = (cz + 0.5) * sh;
-      const t = L2 > 1e-12 ? clamp(((px - ax) * sx + (pz - az) * sz) / L2, 0, 1) : 0;
-      if (Math.hypot(px - (ax + sx * t), pz - (az + sz * t)) > r) continue;
-      const j = cx + F.sx * cz;
-      const d = F.depth[j];
-      if (d <= 0.002 || Math.abs(F.base[j] - S.snow.base) > w.h * 1.1) continue;
-      // pressed: to the tyre's sinkage, no denser than packed snow (~550 kg/m³)
-      const rho = F.rho[j];
-      const z = Math.min(T.z, d * Math.max(0, 1 - rho / 550));
-      let nd = d - z;
-      let nr = nd > 0 ? (rho * d) / nd : rho;
-      // dug out by the spin
-      const take = Math.min(nd, dig);
-      if (take > 0) {
-        thrown += take * sh * sh;
-        nd -= take;
-      }
-      if (nd < d - 1e-5) {
-        F.depth[j] = nd;
-        F.rho[j] = Math.min(600, nr);
-        changed = true;
-      }
-    }
-  if (changed) F.version++;
-  return thrown;
+  const a = stampMark(w, { ...base, ax: wl.x, az: wl.z, bx: mx, bz: mz, dig, side: s, sideK: tear });
+  const f = stampMark(w, { ...base, ax: mx, az: mz, bx: front.x, bz: front.z, dig, side: -s, sideK: tear });
+  return (a?.thrown ?? 0) + (f?.thrown ?? 0);
 }
 
 /** A car's belly ploughs the snow over its clearance: pushed aside (gone from under it). */
@@ -998,7 +964,7 @@ function pushWake(M, p) {
 function furrow(w, x, z, fwd, width, d, S) {
   // (a keel's slice this step: across its width, a cell long, the bed pushed out to the sides)
   const h = MARK_CELL_L;
-  stampStrip(w, { ax: x - fwd[0] * h, az: z - fwd[1] * h, bx: x + fwd[0] * h, bz: z + fwd[1] * h, r: width / 2, y0: S.y, kind: S.kind, press: d, loose: 0.5, bermW: 0.15, fx: fwd[0], fz: fwd[1] });
+  stampMark(w, { kind: 'keel', by: 'boat', surface: S, ax: x - fwd[0] * h, az: z - fwd[1] * h, bx: x + fwd[0] * h, bz: z + fwd[1] * h, r: width / 2, y0: S.y, press: d, loose: 0.5, bermW: 0.15, fx: fwd[0], fz: fwd[1] });
 }
 const MARK_CELL_L = 0.05;
 

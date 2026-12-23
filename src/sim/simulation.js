@@ -37,7 +37,7 @@ import { stepSubs } from '../vehicles/water/subWorld.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
-import { footfall, slideMark, stepMarks } from './groundMarks.js';
+import { footfall, stampMark, stepMarks } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
 import { stepDust } from './groundDust.js';
 import { stepDustLayer } from './dustLayer.js';
@@ -792,10 +792,10 @@ export class Simulation {
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight });
       if (sliding) {
         // sliding: a wide drag trail pressed by his weight, smeared, grass flattened, mud thrown
-        slideMark(w, e.p, Math.atan2(dx, dz), d, dt, { weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
+        stampMark(w, { kind: 'slide', by: 'person', x: e.p[0], y: e.p[1], z: e.p[2], yaw: Math.atan2(dx, dz), dist: d, dt, weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
       } else {
         // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
-        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
+        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
       }
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);

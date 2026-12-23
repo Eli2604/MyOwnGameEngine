@@ -8,7 +8,7 @@ import { cullStatic } from './culling.js';
  * Draws the snow lying in the scene (sim/snow.js): one mesh over its cells, each vertex on
  * the surface the snow lies on and raised by the snow's depth there (read from a float
  * texture the simulation's field is copied into a few times a second). Where it is thin it
- * thins out to patches; packed snow (a trail of footprints, where a dragon lay) is greyer
+ * thins out to patches; packed snow (where feet, wheels and tracks came down: sim/groundMarks.js stampMark; where a dragon lay) is greyer
  * and smoother than fresh powder, and lies lower. Its normals come from the neighbouring
  * cells, so trails and the melted ring round a fire are seen by their light and shade.
  * Cells over a wall's edge are not joined (no curtains of snow down a wall).
