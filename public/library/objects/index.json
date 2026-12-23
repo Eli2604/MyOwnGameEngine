@@ -61,8 +61,8 @@
   {
    "id": "generated/dustyAltar/fcbcd29d-h10",
    "name": "Altar crypt under the dust (catacombs) (map true, webs true,",
-   "rev": 2,
-   "savedAt": "2026-12-23T10:25:47.230Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T10:37:24.988Z",
    "files": [
     "object.glb"
    ]
@@ -70,8 +70,8 @@
   {
    "id": "generated/dustyAltar/4f742d94-h10",
    "name": "Altar crypt under the dust (catacombs) (torches false, galle",
-   "rev": 2,
-   "savedAt": "2026-12-23T10:25:49.809Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T10:37:26.645Z",
    "files": [
     "object.glb"
    ]
@@ -430,8 +430,8 @@
   {
    "id": "generated/barracks/ab52a335-h50",
    "name": "Barracks hut (length 11, width 6)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:19:53.312Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:44.510Z",
    "files": [
     "object.glb"
    ]
@@ -748,8 +748,8 @@
   {
    "id": "generated/hallway/dffa5000-h10",
    "name": "Building hallway (gas pipe burst) (length 12, roomDepth 3, e",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:45.003Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:22.437Z",
    "files": [
     "object.glb"
    ]
@@ -757,8 +757,8 @@
   {
    "id": "generated/hallway/c4c46ff9-h10",
    "name": "Building hallway (gas pipe burst) (length 6, exitTo out, spr",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:50.647Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:33.276Z",
    "files": [
     "object.glb"
    ]
@@ -766,8 +766,8 @@
   {
    "id": "generated/hallway/a025515e-h10",
    "name": "Building hallway (gas pipe burst) (length 7, exitTo out, spr",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:46.734Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:27.264Z",
    "files": [
     "object.glb"
    ]
@@ -775,8 +775,8 @@
   {
    "id": "generated/hallway/7b9bb7e3-h10",
    "name": "Building hallway (gas pipe burst) (length 7, pipeIn wall, ce",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:48.298Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:30.525Z",
    "files": [
     "object.glb"
    ]
@@ -784,8 +784,8 @@
   {
    "id": "generated/hallway/26ccb19b-h10",
    "name": "Building hallway (gas pipe burst) (length 8, exitTo out, spr",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:53.110Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:37.478Z",
    "files": [
     "object.glb"
    ]
@@ -903,8 +903,8 @@
   {
    "id": "generated/carrierBelow/1d3ae097-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:30.714Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:01.261Z",
    "files": [
     "object.glb"
    ]
@@ -912,8 +912,8 @@
   {
    "id": "generated/carrierBelow/ba8e6a6e-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:33.992Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:34:04.322Z",
    "files": [
     "object.glb"
    ]
@@ -921,8 +921,8 @@
   {
    "id": "generated/castle/6366e2f1-h35",
    "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:46.415Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:37:07.332Z",
    "files": [
     "object.glb"
    ]
@@ -930,8 +930,8 @@
   {
    "id": "generated/castle/5c91e01e-h30",
    "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:50.577Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:37:09.844Z",
    "files": [
     "object.glb"
    ]
@@ -939,8 +939,8 @@
   {
    "id": "generated/castle/cd4c5d92-h35",
    "name": "Castle (curtain wall, towers, gatehouse and portcullis, keep",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:54.114Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:37:11.526Z",
    "files": [
     "object.glb"
    ]
@@ -993,8 +993,8 @@
   {
    "id": "generated/catacombs/ec54bede-h20",
    "name": "Catacombs (exitTo up)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:18:22.239Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:33:51.127Z",
    "files": [
     "object.glb"
    ]
@@ -1046,8 +1046,8 @@
   {
    "id": "generated/causeway/12e85627-h50",
    "name": "Causeway (stone blocks out through the sea, awash) (as made)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:46.893Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:36.444Z",
    "files": [
     "object.glb"
    ]
@@ -1055,8 +1055,8 @@
   {
    "id": "generated/causeway/30003fbe-h50",
    "name": "Causeway (stone blocks out through the sea, awash) (length 8",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:46.315Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:35.595Z",
    "files": [
     "object.glb"
    ]
@@ -4739,8 +4739,8 @@
   {
    "id": "generated/fairground/5465b825-h15",
    "name": "Fairground (balloons, darts, a ball, jelly, a water bed, san",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:24.980Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:46.778Z",
    "files": [
     "object.glb"
    ]
@@ -5032,8 +5032,8 @@
   {
    "id": "generated/frigate/f3ad4c52-h25",
    "name": "Frigate (18th-century Spanish: 36 guns, three masts) (as mad",
-   "rev": 2,
-   "savedAt": "2026-12-23T10:27:35.625Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T10:37:38.613Z",
    "files": [
     "object.glb"
    ]
@@ -5041,8 +5041,8 @@
   {
    "id": "generated/frigate/5c69a54f-h25",
    "name": "Frigate (18th-century Spanish: 36 guns, three masts) (furnis",
-   "rev": 2,
-   "savedAt": "2026-12-23T10:27:39.718Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T10:37:41.007Z",
    "files": [
     "object.glb"
    ]
@@ -5125,8 +5125,8 @@
   {
    "id": "generated/guardPost/f4065f5b-h50",
    "name": "Gate guard post (sentry booth, barrier arm) (roadWidth 6, si",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:19:53.728Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:44.930Z",
    "files": [
     "object.glb"
    ]
@@ -5260,8 +5260,8 @@
   {
    "id": "generated/guardedOffice/b5818eb0-h25",
    "name": "Guarded office (lobby, guard room, server room, corridor) (a",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:33.214Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:55.794Z",
    "files": [
     "object.glb"
    ]
@@ -5269,8 +5269,8 @@
   {
    "id": "generated/guardedOffice/b5818eb0-h20",
    "name": "Guarded office (lobby, guard room, server room, corridor) (a",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:38.947Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:37:01.915Z",
    "files": [
     "object.glb"
    ]
@@ -5278,8 +5278,8 @@
   {
    "id": "generated/guardedOffice/d2cc88ef-h25",
    "name": "Guarded office (lobby, guard room, server room, corridor) (w",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:35.764Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:57.629Z",
    "files": [
     "object.glb"
    ]
@@ -5398,8 +5398,8 @@
   {
    "id": "generated/hqBuilding/3bd316e5-h50",
    "name": "Headquarters building (its corridor a place inside) (width 1",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:19:53.003Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:44.181Z",
    "files": [
     "object.glb"
    ]
@@ -5475,8 +5475,8 @@
   {
    "id": "generated/helipad/5fee8a8d-h50",
    "name": "Helipad (its ring, the H, lights round the ring) (size 13)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:19:53.498Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:44.693Z",
    "files": [
     "object.glb"
    ]
@@ -5516,8 +5516,8 @@
   {
    "id": "generated/hoseJet/69d479b9-h25",
    "name": "Hose jet (pushes what it hits) (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:07.481Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:56.174Z",
    "files": [
     "object.glb"
    ]
@@ -5525,8 +5525,8 @@
   {
    "id": "generated/hoseJet/3a892fc4-h25",
    "name": "Hose jet (pushes what it hits) (elevation -6)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:07.407Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:56.021Z",
    "files": [
     "object.glb"
    ]
@@ -5534,8 +5534,8 @@
   {
    "id": "generated/hoseJet/33c96d64-h25",
    "name": "Hose jet (pushes what it hits) (height 1, elevation -3)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:07.108Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.775Z",
    "files": [
     "object.glb"
    ]
@@ -5543,8 +5543,8 @@
   {
    "id": "generated/hoseJet/1f8cd511-h25",
    "name": "Hose jet (pushes what it hits) (height 1.25, elevation 0)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:07.329Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.917Z",
    "files": [
     "object.glb"
    ]
@@ -6570,17 +6570,17 @@
   {
    "id": "generated/riverCamp/548ff161-h50",
    "name": "River patrol base (tents, fire ring, jetty, footbridge) (as ",
-   "rev": 2,
-   "savedAt": "2026-12-23T10:18:12.481Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T10:32:44.503Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/riverCamp/f5934b75-h50",
+   "id": "generated/riverCamp/f5934b75-h50-y400",
    "name": "River patrol base (tents, fire ring, jetty, footbridge) (gro",
    "rev": 2,
-   "savedAt": "2026-12-23T10:18:12.271Z",
+   "savedAt": "2026-12-23T10:32:44.082Z",
    "files": [
     "object.glb"
    ]
@@ -6784,8 +6784,8 @@
   {
    "id": "generated/seaColossus/5c298c83-h50",
    "name": "Sea colossus (a stone giant on a rock in the sea) (lit true)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:45.711Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:34.606Z",
    "files": [
     "object.glb"
    ]
@@ -6793,8 +6793,8 @@
   {
    "id": "generated/seaColossus/9d9cbf23-h50",
    "name": "Sea colossus (a stone giant on a rock in the sea) (sea 8.75,",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:44.619Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:33.456Z",
    "files": [
     "object.glb"
    ]
@@ -6879,8 +6879,8 @@
   {
    "id": "generated/shipSection/a3a534a2-h20",
    "name": "Ship section (decks and corridors) (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:21:53.612Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:29.532Z",
    "files": [
     "object.glb"
    ]
@@ -6888,8 +6888,8 @@
   {
    "id": "generated/shipSection/31adc88b-h20",
    "name": "Ship section (decks and corridors) (furnished false)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:22:09.014Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:37.114Z",
    "files": [
     "object.glb"
    ]
@@ -6897,8 +6897,8 @@
   {
    "id": "generated/shipSection/f7574cc5-h20",
    "name": "Ship section (decks and corridors) (length 12, beam 6)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:21:58.566Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:32.688Z",
    "files": [
     "object.glb"
    ]
@@ -7106,8 +7106,8 @@
   {
    "id": "generated/sluice/908b7286-h25",
    "name": "Sluice gate and reservoir (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.354Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:57.691Z",
    "files": [
     "object.glb"
    ]
@@ -7115,8 +7115,8 @@
   {
    "id": "generated/sluice/964ac803-h25",
    "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:07.770Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:56.742Z",
    "files": [
     "object.glb"
    ]
@@ -7124,8 +7124,8 @@
   {
    "id": "generated/sluice/4b0b7039-h25",
    "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.041Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:57.199Z",
    "files": [
     "object.glb"
    ]
@@ -7133,8 +7133,8 @@
   {
    "id": "generated/sluice/01085f2b-h25",
    "name": "Sluice gate and reservoir (refill 400, apron 6, apronWalls 0",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.207Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:57.474Z",
    "files": [
     "object.glb"
    ]
@@ -7209,8 +7209,8 @@
   {
    "id": "generated/spaceship/a6d44ce5-h20",
    "name": "Spaceship (vacuum outside) (fireAfter 40, cargo true)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:24.811Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:14.333Z",
    "files": [
     "object.glb"
    ]
@@ -7218,8 +7218,8 @@
   {
    "id": "generated/spaceship/9765ac5c-h20",
    "name": "Spaceship (vacuum outside) (length 24, fireAfter 40, cargo t",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:33.128Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:22.383Z",
    "files": [
     "object.glb"
    ]
@@ -7285,8 +7285,8 @@
   {
    "id": "generated/spout/c095b167-h25",
    "name": "Spout (a pump or a pipe pouring water) (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:06.953Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.537Z",
    "files": [
     "object.glb"
    ]
@@ -7294,8 +7294,8 @@
   {
    "id": "generated/spout/06d16900-h25",
    "name": "Spout (a pump or a pipe pouring water) (kind pipe, flow 3)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:06.889Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.442Z",
    "files": [
     "object.glb"
    ]
@@ -7303,8 +7303,8 @@
   {
    "id": "generated/spout/8f458b33-h25",
    "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 1.",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:06.751Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.244Z",
    "files": [
     "object.glb"
    ]
@@ -7312,8 +7312,8 @@
   {
    "id": "generated/spout/f45527ba-h25",
    "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 2.",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:06.823Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.354Z",
    "files": [
     "object.glb"
    ]
@@ -7321,8 +7321,8 @@
   {
    "id": "generated/spout/d53139aa-h25",
    "name": "Spout (a pump or a pipe pouring water) (kind pump, height 0.",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:06.673Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:55.101Z",
    "files": [
     "object.glb"
    ]
@@ -7749,8 +7749,8 @@
   {
    "id": "generated/tipFrame/44947607-h25",
    "name": "Tipping trough on its frame (under a spout) (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:09.021Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.615Z",
    "files": [
     "object.glb"
    ]
@@ -7758,8 +7758,8 @@
   {
    "id": "generated/tipFrame/f8332c38-h25",
    "name": "Tipping trough on its frame (under a spout) (axle 1.55, span",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.964Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.536Z",
    "files": [
     "object.glb"
    ]
@@ -7989,8 +7989,8 @@
   {
    "id": "generated/cryptChapel/adc2612a-h20",
    "name": "Underground church (crypt chapel) (as made)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:59.837Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:15.025Z",
    "files": [
     "object.glb"
    ]
@@ -7998,8 +7998,8 @@
   {
    "id": "generated/cryptChapel/10865d57-h20",
    "name": "Underground church (crypt chapel) (benches 0, passage 3)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:21:08.635Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:36:17.644Z",
    "files": [
     "object.glb"
    ]
@@ -8216,8 +8216,8 @@
   {
    "id": "generated/waterWheel/72d83ecc-h25",
    "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.527Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:57.910Z",
    "files": [
     "object.glb"
    ]
@@ -8225,8 +8225,8 @@
   {
    "id": "generated/waterWheel/e08319cc-h25",
    "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.608Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.036Z",
    "files": [
     "object.glb"
    ]
@@ -8234,8 +8234,8 @@
   {
    "id": "generated/waterWheel/9cb27a28-h25",
    "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.684Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.154Z",
    "files": [
     "object.glb"
    ]
@@ -8243,8 +8243,8 @@
   {
    "id": "generated/waterWheel/4dfb8a4c-h25",
    "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.751Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.249Z",
    "files": [
     "object.glb"
    ]
@@ -8252,8 +8252,8 @@
   {
    "id": "generated/waterWheel/4a1243e0-h25",
    "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 4,
-   "savedAt": "2026-12-23T10:20:08.824Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T10:35:58.334Z",
    "files": [
     "object.glb"
    ]
@@ -8261,8 +8261,8 @@
   {
    "id": "generated/waystone/55fa8da4-h50",
    "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:47.148Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:36.633Z",
    "files": [
     "object.glb"
    ]
@@ -8270,8 +8270,8 @@
   {
    "id": "generated/waystone/55fa8da4-h25",
    "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:19:47.233Z",
+   "rev": 8,
+   "savedAt": "2026-12-23T10:35:36.763Z",
    "files": [
     "object.glb"
    ]

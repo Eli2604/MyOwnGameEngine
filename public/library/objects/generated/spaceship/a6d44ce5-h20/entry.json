@@ -2523,8 +2523,8 @@
  "design": {
   "from": "example"
  },
- "rev": 6,
- "savedAt": "2026-12-23T10:19:24.811Z",
+ "rev": 8,
+ "savedAt": "2026-12-23T10:35:14.333Z",
  "kind": "thing",
  "layout": {
   "points": {

@@ -363,7 +363,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   };
   // (the rig it plays: the scene object's `rig`, else its model's: its tuning and layout, rig/rigFiles.js, PLAN3 HH)
   const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
-  const built = model.build(params, { h, rng, rig });
+  // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
+  // voxels' middles, models/primFile.js yPhase)
+  const built = model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 });
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
   const ox = (Math.floor((obj.x ?? world.size[0] / 2) / h) + 0.5) * h;

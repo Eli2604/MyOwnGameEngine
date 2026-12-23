@@ -33,14 +33,27 @@ export function shapeParams(params, def = {}) {
  * Its file's id for these parameters (resolved: the model's defaults filled in) at the voxel size h it was made for
  * (its thin parts, its round ones as voxels: made at the size of the world it stands in): <hash>-h<cm>.
  */
-export function primFileId(model, params, def = {}, h = 0.1) {
-  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}-h${Math.round(h * 1000) / 10}`;
+export function primFileId(model, params, def = {}, h = 0.1, y = 0) {
+  const mm = yPhase(y, h);
+  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}-h${Math.round(h * 1000) / 10}${mm ? `-y${mm}` : ''}`;
+}
+
+/**
+ * Where a placement's numeric `y` puts its frame between two voxels' middles, in mm (0: on one, as on the ground or
+ * `auto`): the voxelizer samples a model's shapes at the world's voxels' middles, a frame put up 0.4 of a voxel takes
+ * other cells of a round or sloped shape than one on the ground; a file made for that offset takes the same.
+ */
+export function yPhase(y, h) {
+  if (typeof y !== 'number' || !h) return 0;
+  const mm = Math.round((((y % h) + h) % h) * 1000);
+  return mm >= Math.round(h * 1000) ? 0 : mm;
 }
 
 /** The file for these parameters at h, else the one of them made at the nearest voxel size (null: none). */
-export function primFileNear(model, params, def, h) {
-  const id = primFileId(model, params, def, h);
+export function primFileNear(model, params, def, h, y = 0) {
+  const id = primFileId(model, params, def, h, y);
   if (PRIM_FILES.includes(id)) return id;
+  // (else at the nearest voxel size, at any offset)
   const stem = id.slice(0, id.lastIndexOf('-h') + 2);
   let best = null, d = Infinity;
   for (const f of PRIM_FILES) if (f.startsWith(stem)) {
@@ -74,13 +87,13 @@ export function primModel(model, def) {
     bake: def.bake ?? {},
     // (parameters it lays nothing by, a ship at sea: no file, its pass makes what it builds)
     bare: def.bare ?? null,
-    build(p, { h }) {
+    build(p, { h, y = 0 }) {
       if (def.bare?.(p)) return def.pass ? def.pass({ prims: [] }, p, { h }) : { prims: [] };
       // (made at another voxel size: the nearest's, its shapes voxelized again at this one)
-      const id = primFileNear(model, p, def, h);
+      const id = primFileNear(model, p, def, h, y);
       const out = id && primFileBuild(id, h);
       if (!out) {
-        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h)}: scripts/make…Files.mjs makes one)`);
+        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h, y)}: scripts/make…Files.mjs makes one)`);
         return { prims: [] };
       }
       return def.pass ? def.pass(out, p, { h }) : out;

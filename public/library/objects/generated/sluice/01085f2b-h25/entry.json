@@ -415,8 +415,8 @@
  "design": {
   "from": "example"
  },
- "rev": 4,
- "savedAt": "2026-12-23T10:20:08.207Z",
+ "rev": 6,
+ "savedAt": "2026-12-23T10:35:57.474Z",
  "kind": "thing",
  "layout": {
   "points": {

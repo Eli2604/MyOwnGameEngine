@@ -393,8 +393,8 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T10:18:12.481Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T10:32:44.503Z",
  "kind": "thing",
  "layout": {
   "points": {

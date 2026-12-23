@@ -2979,8 +2979,8 @@
  "design": {
   "from": "example"
  },
- "rev": 6,
- "savedAt": "2026-12-23T10:18:46.734Z",
+ "rev": 8,
+ "savedAt": "2026-12-23T10:34:27.264Z",
  "kind": "thing",
  "layout": {
   "points": {

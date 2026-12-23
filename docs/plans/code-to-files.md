@@ -163,7 +163,19 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   laid when raised, 0 differ).
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
-  its shapes voxelized again at its own (exact only at the size made for: the --check's).
+  its shapes voxelized again at its own (exact only at the size made for: the --check's). A placement with a numeric
+  `y` that puts its frame between two voxels' middles (the river camp at 2.4 m on 0.5 m voxels: 0.4 m over one) samples
+  a round or sloped shape at other heights than one on the ground: its file is made for that offset
+  (`<hash>-h<cm>-y<mm>`, models/primFile.js yPhase; the voxelizer hands a model its `y`), else the river camp's
+  footbridge came out a voxel off and a squad crossed to the wrong bank (test/riverPatrols.test.js). A placement turned
+  by other than a right angle samples the file's voxel boxes turned, not the old shapes: its edges may differ by a
+  voxel (none of the scenes' converted placements is).
+  The models not converted, and why: the car, the motorcycle and the jet (vehicles any colour, size, fuel, load:
+  their parameters shape them), the port's kinds and the crash barriers and light masts (any length; the container
+  blocks by their rng, which the voxelizer seeds by their place in the scene), the cloth works' curtains, banners,
+  flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the surveillance cameras, cabinets, racks,
+  monitors and mirrors (a box or two each), the furniture and the couch (kinds), the island (its rng). For kinds like
+  these a layout with parameters (the brazier's way, FEAT-205) suits better than a file a parameter set.
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes

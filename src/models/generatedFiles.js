@@ -35,7 +35,7 @@ export const PRIM_FILES = [
   "generated/hoseJet/69d479b9-h25",
   "generated/hqBuilding/3bd316e5-h50",
   "generated/riverCamp/548ff161-h50",
-  "generated/riverCamp/f5934b75-h50",
+  "generated/riverCamp/f5934b75-h50-y400",
   "generated/seaColossus/5c298c83-h50",
   "generated/seaColossus/9d9cbf23-h50",
   "generated/shipSection/31adc88b-h20",
