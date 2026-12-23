@@ -1,0 +1,315 @@
+# Hair and faces
+
+A person's hair, beard and body hair, an animal's coat, his face (its rig, its animation and its sculpt), and the one
+module every renderer asks how to draw a person and at which rung of the ladder. The body under them is in
+[body.md](body.md), the clothes over them in [clothes-and-kit.md](clothes-and-kit.md), the weather on hair and fur in
+[weather-and-harm.md](weather-and-harm.md).
+
+## Grooming: hair and a creature's coat
+
+The sculpting tool's third layer: a man's hair, beard, brows and body hair, a dog's and an animal's coat, groomed with
+brushes and drawn by tier and distance.
+
+**The groom** (sim/groom.js), kept with the agent and compact: a man's in his looks (`looks.groom`), a dog's in
+`dog.groom`, an animal's in `animal.groom` (ai/agents.js `normalizeAgent` cleans it; it goes into squads, `agentToMan`,
+and with the dogs' and animals' scene params into the world: models/dog.js, models/animal.js). Null is the base alone.
+- **The style base** (`groomBase`): a man's hairstyle and beard from his looks (`HAIR_STYLES`: none, short, long,
+  ponytail, beard; `BEARD_STYLES`: clean, stubble, full; brows, body hair), his hair's colour, grey at the tips with age;
+  a dog's breed (each part's length from models/dog.js `BREEDS`' fur as render/dogs.js builds it, the tail by its kind);
+  an animal's species and coat (a lion's mane).
+- **Per region** (a man: scalp, brows, beard, body; a creature: trunk, leg, head, tail, muzzle, mane, pale): length,
+  density, clump, curl, lie (straight out .. flat along the comb), the colour at root and tip (null: the coat's own), a
+  pattern (spots, stripes, brindle, saddle, tipped) and its colour. Only what differs from the base is kept.
+- **Per place**: the brushes' sparse grid over the bind (rest) pose (12 mm cells on a man; by its size on a creature),
+  12 byte channels (length as log2, density, clump, curl, the comb's lean, the paint's colour and weight, the pattern's
+  weight), sampled trilinearly so any mesh over the body reads it (`groomAt`). Saved sparse: each cell's key
+  delta-coded, only its non-zero channels, base64 (~10 characters a cell; a 100-cell stroke ~1 kB).
+
+**Brushes** (`GROOM_BRUSHES`, `GroomDoc`): comb (strands laid along the stroke on the surface; a dab writes the cells of
+a disc under the brush, not a ball), grow and cut, fill and thin, clump, curl and straighten, paint (a colour), pattern
+(the region's markings), reset; the mask (paint, erase, invert, clear); radius, strength, falloff; symmetry (a man's head
+mirrored in its own frame, since the head is sculpted turned to its aim: operator/hairGroom.js `mirrorGroomHit`). Undo
+and redo by stroke.
+
+**A man's hair drawn** (operator/hairGroom.js `HairRig`, attached by `OperatorFigure.setLooks`; `fig.hair`):
+- **Shells** over the skin where hair grows: the face mesh's scalp (id 19), the beard (faceRig.js `beardMask`), the brows'
+  arch (`browMask`, where garment.js paints them), and on the bare body (sculpt mode) body hair by bone (chest, forearms,
+  shins). One instanced draw of the hair-bearing triangles, the short layer up to 3 cm (`SHELL_MAX`; longer hangs as
+  cards). Each strand is a surface cell laid along the comb (as long as the strand, ~1.6 mm across), waved by curl, drawn
+  into locks by clump, thinning to its tip, coloured root to tip; the skin's painted hair (shader.js id 19, garment.js's
+  beard and brows) is the root under them.
+- **Cards** for what grows long (long hair, a ponytail, anything grown past 6 cm): locks as ribbons from scalp roots,
+  laid along the comb then hanging under gravity round an ellipsoid of the head and a column of neck and torso, waved by
+  curl; a ponytail gathered at its tie and hanging from it. 720 locks long, 420 a ponytail, in one random order: drawn as
+  a prefix (the LOD), wider when fewer.
+- **By tier and distance** (sim/groom.js `hairLod`, `HAIR_LOD`; render/quality.js `hair`, `hairNear`): within `hairNear`
+  strands mode: ultra 12 shells and every card (hairNear 6 m), high 8 shells and 60 % of the cards (4 m); out to
+  2.5 × hairNear shells mode (6 shells and ~1/3 of the cards on ultra/high; medium 4 shells and a quarter of the cards,
+  within 7.5 m: two draws at most); beyond, and on low and lowest, the painted hair alone (long hair keeps an eighth of its
+  cards for its silhouette). Distance is from the camera that draws his body (once a frame).
+- Shells and cards are skinned to his skeleton like his face (bound with his body's inverses through the bone maps). The
+  geometry is cached per face mesh and groom (16 a mesh, shared by every man of the same looks); cards are built only
+  when first drawn.
+
+**Dogs' and animals' coats** (render/furGroom.js): their merged fur (render/animals.js `mergeCreature`, one instanced draw
+of every shell) keeps each vertex's place in the creature's rest frame, its part and the part's frame;
+`applyCreatureGroom` sets per vertex the length (× the part's own: 1 where the breed's coat is kept), density, clump,
+curl, the comb's lean (in the part's frame), paint and markings (`uMarkKind`; colour the region's or the coat's).
+DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (an empty groom draws the plain coat). The
+hoofed beasts and the fox (render/beasts.js, skinned, shared per species) and the apes and monkeys (render/apes.js) keep
+their own coats (weather only).
+
+**Species presets** (sim/groomPresets.js): each species and coat a groom as data in
+public/library/grooms/species.groom.json (`fireSim.groomPresets`: 41 presets, the coat's colours at each region's root
+and tip, markings as pattern and `patCol`).
+- The Groom tab on an animal: **Use the preset** (its regions into the groom, to brush over), **Save as species preset**
+  (`keepGroomPreset`, kept in this browser) and **Forget**.
+- AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
+  (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
+  groom's six patterns only approximate their markings).
+- `groomPresetsFile` writes the project's presets with the kept ones over them; the Rig workbench's **Apply coat preset**
+  (`speciesGroomPreset`) reads the same data.
+
+**Shading** (render/furShade.js, shared): an anisotropic highlight along the strand in two lobes (Kajiya-Kay, the second
+shifted to the root and tinted, as in Marschner) per directional light, and backlight scatter at the tips.
+
+**Wind and motion**: `FUR_WIND` (the wind at the figures; `setFurWind`) and one spring per figure (`FurSpring`: the
+wind less the head's or creature's velocity, damped; it swings on when he stops) bend shells and cards by the square of
+the distance along the strand; each lock flutters with the wind's strength.
+
+**Weather**: a man's hair reads his head's weather mask (operator/sculptLayers.js `skinMasks`: the head's wet and
+snow); a creature's fur `d.wx` / `a.wx` ({ wet, snow }) or `creatureWeather(F, wet, snow)`; the shared coats
+`setCreatureWeather` (`CREATURE_WX`). Wet clumps and flattens the strands (a quarter shorter, more droop), darkens
+(× 0.55) and glosses them (highlight 3× as strong and sharper); snow sits white on the up-facing strands' outer shells
+(sim/groom.js `wetGroom` uses the same numbers). Driven by [the weather on the body](weather-and-harm.md#the-weather-on-the-body):
+his hair the wettest of his head, the face's lower half (the beard) and a sweating brow; rime (`uFurRime`, hard frost)
+whitens the tips whichever way they face; each figure's spring takes its own wind (`windLocal`).
+
+**Use:** the Rig's sculpt mode, **✂ Groom** tab (rig/groomPanel.js, beside 🗿 Body): brushes on his head and body (picked
+on the skin under the hair, in whatever pose he holds), his style (hairstyle, beard), each region's fields, a preview of
+wet, snow and wind. Each stroke is drawn at once (hair rebuilt at most every 120 ms during a stroke) and saved into his
+looks (the agent's, via agentPanel `setGroom`). For a dog's or animal's agent, **✂ Groom…** in its Looks opens the same
+tab on a stand-in of its kind on the stage (`openCreatureGroom`: built and merged as the world builds it, standing;
+picked in its rest frame, `pickCreature`), its breed or coat the base, saved with it. The first time sculpt mode opens,
+his bare body is built in workers (a few seconds): "Preparing the body…" with a spinner over the stage and in the panel,
+the figure hidden meanwhile.
+
+**Cost** (node, the 'game' meshes): a man's shells 1.7 MB of geometry once per look (17 k vertices: scalp, beard,
+brows); long hair's cards 1.4 MB (720 locks × 22 vertices), a ponytail's 0.8 MB; 80–160 ms to build the first time a
+look is drawn (a second man of the same looks < 1 ms, cached); per frame 2–6 µs a man (level, spring, mask). At medium at
+most two draws for his hair. A dog's groom applies in ~2 ms; its fur +72 kB of attributes and 81 kB of rest data, still
+one draw.
+
+**Files:** `src/sim/groom.js` (the groom, brushes, LOD), `src/sim/groomPresets.js` (species presets),
+`src/operator/hairGroom.js` (a man's shells and cards), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
+(strand shading), `src/rig/groomPanel.js` (the Groom tab), `public/library/grooms/species.groom.json`.
+**Tests:** test/groom.test.js (brush fields, symmetry, undo, save/load with the agent, LOD by tier and distance, a breed's
+default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
+the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog
+groomed on a stand-in).
+History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects)
+
+## Faces that move
+
+The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` shows a sailor and a
+soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
+
+- **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
+  gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
+  spacing) and lashes. Every head's skin is cut along the mouth line, with the lips' rims, the mouth's inside and two rows
+  of teeth; below the line the skin turns with the jaw. Brows, mouth corners and lips move by smooth fields. All of it
+  runs in the figures' vertex shader from twelve numbers (`uFA`, `uFB`, `uFG`): no morph targets, no extra bones, no
+  memory per figure. The soldier's sculpted head has eyes of its own under his worn sunglasses
+  ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)); the far and low sculpts keep the painted face. A beard
+  is a shell over the jaw's own skin (faceRig.js `beardShell`), moved by the rig.
+- **The animation.** Blinks and glances; a look target (eyes first, the head part of the way: `OperatorFigure.setLookAt`);
+  lips from a line's text (visemes from its spelling, timed to its duration: `say`); expressions from the agent's state
+  (`faceStateOf`; the full list in [faces that live](#faces-that-live)). The dialogue box's speaker and the intro's yard
+  captain speak their lines.
+- **Level of detail** by tier (render/quality.js `faceNear` / `faceFar`: 9 / 18 m on ultra, 5.5 / 10 high, 4 / 6
+  medium, 3 / 5 low, 2 / 3.5 lowest): within faceNear all of it, out to faceFar blinks only, beyond it still. A long lens
+  brings a face near; `faceCloseUp` forces it; capped by his rung of [the ladder](#one-ladder-for-a-human) (close rung
+  alive, near rung blinking, below still). The logic costs ~1.6 µs a face a frame animated, 0.3 µs blinking; a rigged
+  head is ~590 vertices more.
+- Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids, lips, corners; the
+  display's bared teeth, the pant-hoot).
+
+**Files:** `src/operator/faceRig.js` (the rig in the vertex shader), `src/operator/faceAnim.js` (blinks, gaze, speech,
+expressions, LOD), `src/render/apeFace.js`.
+History: [PLAN3 phase BV](../../plans/PLAN3.md#phase-bv--faces-that-move)
+
+## Face sculpt
+
+Sliders, presets and the body's brushes in the sculpt mode's **😀 Face** tab (sim/faceSculpt.js, rig/facePanel.js), kept in
+his looks (`looks.face`, only what differs from the base face; ai/agents.js `normalizeAgent` cleans it; it goes into
+squads with his looks, `agentToMan`).
+
+**What it holds** (`FACE_FIELDS`, each −1..1 or 0..1, 0 the base face):
+- **Eyes**: iris colour (null: his seed's, garment.js `faceOf`), pupil, sclera yellowed and bloodshot, limbal ring; the
+  eyes' size, spacing, height, tilt; upper and lower lid arc, a hood, a monolid.
+- **Mouth**: width, upper and lower lip fullness, cupid's bow, corners, lip colour.
+- **Teeth**: shade (white to stained), size, gaps, and which of the twenty are missing (0..9 the upper row from his right,
+  10..19 the lower).
+- **Brows**: arch, angle (a peak at the outer third), thickness, height, the gap between them, colour (null: his hair's).
+- **The rest**: nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out), forehead, face width, age
+  lines over his age's; and **fem**, the woman's head.
+- **Presets** (`FACE_PRESETS`): whole faces (the woman's head, delicate, rugged, broad, narrow and long, weathered, an old
+  salt; colours kept) and parts laid over his face (almond, round, hooded, monolid eyes; straight, arched, angled brows).
+
+**Drawn by one uniform array, one program** (`faceUniforms` → the operator material's `uFX`, 13 vec4s, `FX_N`): no mesh,
+no morph target and no program per man; the figure sets it (`OperatorFigure.applyFace`, from `setLooks` and `setBody`).
+- Vertex shader (operator/faceRig.js): the eyes moved and scaled about their middles (`eyeMove`: eyeball, lids, lashes
+  and a far head's painted eye all the way; the skin round them less, out to 3.4 cm, so the pit follows); the lids' arcs
+  and a monolid's fuller lid in `lidPoint`; teeth longer from their roots; then the face's shape (`faceShape`,
+  `FACE_SHAPE_GLSL`: smooth fields round each feature from the rest position; at the mouth line both lips alike, so a
+  shut mouth stays shut). The same maths runs in JS for the tests and the hair.
+- Fragment shader (operator/garment.js): the iris (fibres from the pupil, the collarette, crypts, a warm ring round the
+  pupil, the limbal ring; fine detail only where it resolves, `aF`: full near, plain far), pupil size, sclera tint and
+  veins; a far head's painted eye in the same colours; lip colour and painted shape (width, fullness, bow); teeth shade,
+  gaps, a missing tooth as the mouth's dark; the brows' line (`browY`), thickness, gap and colour; age lines.
+- **With the animation**: the pose (`uFA`, `uFB`, `uFG`: jaw, blinks, gaze, brows, lips by speech, expressions) moves the
+  head first, the sculpt's fields after; teeth show only when the jaw opens (speech, fear, a shout). The face's LOD
+  applies (rig near, painted far, faceAnim.js by distance); the sculpt's fields apply at every spacing.
+- **The woman's head** (fem): a woman's body (sim/body.js preset 'woman', the Rig's Woman build) gets it unless her face
+  says otherwise (`fem: 0` keeps a man's head): her proportions as deltas over the sliders (`FEM`: narrower jaw, smaller
+  chin, smaller nose with an upturned tip, fuller lips and a bow, higher cheekbones, larger eyes, higher, thinner, more
+  arched brows, a narrower face, a rounder forehead, smaller ears) and a softer brow ridge and rounder jaw angle in the
+  shader.
+- **His hair follows** (operator/hairGroom.js): the groom's shells are moved by the same fields (`shellGeometry` with the
+  figure's `faceFX`: brows, beard and hairline stay on his skin), the brows' region by the sculpted line
+  (`browMask(x, y, z, X)`) and colour; cached by the face's key (`faceKey`), rebuilt when it changes.
+
+**Use:** the Rig's sculpt mode, **😀 Face** tab (rig/facePanel.js, beside 🗿 Body): his face framed close when it opens;
+presets; groups (👁 Eyes with iris swatches and any colour, 👄 Mouth, 🦷 Teeth with a toggle per tooth, 〰 Brows, 👃 the
+rest); a preview (🗣 a line said: lips and teeth; the expressions; ⌖ the face); the body's brushes on his head
+(sim/bodySculpt.js, as on 🗿 Body). Each slider shows at once (uniforms only) and is saved into his looks when it ends
+(agentPanel `setGroom` carries `face`).
+
+**Cost**: 208 bytes of uniforms a figure; the vertex shader's fields ~60 ALU on head vertices only (skipped when the
+sliders are 0); a saved face is tens of bytes (`{"eyeSize":0.5,"iris":"#6a5a8c"}`).
+
+**Files:** `src/sim/faceSculpt.js` (fields, presets, uniforms), `src/rig/facePanel.js` (the Face tab),
+`src/operator/faceRig.js` (vertex shader), `src/operator/garment.js` (fragment shader).
+**Tests:** test/faceSculpt.test.js (the compact face, its slots, sliders moving the face where they should, iris colour,
+teeth hidden shut and seen open, a sculpted and the woman's face, animation on a sculpted face, the brows' mask, saving
+with the agent), test/sculptPanel.test.js *the 😀 Face tab* (live and saved, the iris, a tooth out, presets, brushes,
+speech, a woman's build giving her head).
+History: [PLAN3 phase DB](../../plans/PLAN3.md#phase-db--sculpted-faces-eyes-mouth-teeth-brows-the-womans-head)
+
+## One way of drawing people
+
+Every renderer that draws a person asks one module (render/people.js) the same three things, so a robe, a seaman's bare
+feet or a civilian's coat look the same whoever draws him, and one budget holds when a crew and a riot meet (API and
+costs: [performance: one way of drawing people](../performance-and-rendering.md#one-way-of-drawing-people-plan3-ed)).
+
+- **Which level** (`people.ask(owner, who, d, { crowd, state })`): 0 his full sculpt (within the tier's `figDetail` and
+  among its `figFull` nearest of everyone's people), 1 the full figure on its low meshes (within `figFar`: `PEOPLE_FAR`;
+  render/enemies.js `FIGURE_FAR` is the same object), 2 the instanced crowd figure (farther, or past the tier's cap of full
+  figures, `figFull × 6`, the nearest winning across all owners). An owner with no far form (a driver, a man in a boat)
+  gets 0 or 1 and counts against the cap.
+- **How often he is posed** (`people.every(d)`, `people.due(state, d)`): the tier's `animRates` by `figDetail`, `figFar`,
+  2 × `figFar`, staggered; between posings a seated man is only moved with his seat.
+- **What he wears** (`dressOf(who, world)`): his own outfit or looks with clothes; else his archetype's outfit and sculpt
+  (a magician's robe, a knight's tabard: ai/archetypes.js `SCULPTS`); else the scene's casting (`castOf`: a military
+  scene's soldier; a 1780s scene's seaman; anyone else unarmed a civilian dressed for the day by ai/archetypes.js
+  `dressedAs`, a coat and a scarf under 5 °C). `dressFigure` puts it on an operator figure (the soldier's kit off when he
+  is no soldier); `farDressOf` gives the crowd figure the same (render/crowdFigures.js `figureLook`: a robe to the ground
+  with its hood, a knight's plate and helm, a samurai's armour, a kung-fu fighter's black).
+
+**Owners**: render/enemies.js (the world's people: soldiers, townsfolk, the gym's, the spell hall's, the knights; owner
+`enemies`), render/cars.js (occupants not in the world: `cars`), render/boatCrew.js (`boats`), render/frigateCrew.js (the
+frigate's `crew`, the yard's `yard`), render/cityLife.js (the city's far crowd, counted: `city`), render/submarine.js (her
+crew, counted: `submarine`).
+
+**Pattern clothes far off.** Past the detail distance a figure keeps the garments that make his silhouette
+(operator/clothFigure.js `LOOSE`: robe, dress, coat, cloak, hood, skirt, tabard, apron, smock), baked (no per-frame work),
+over his painted low meshes; the close-fitting ones (shirt, trousers, boots) are what the painted clothes show there and
+are not drawn (each would cost a draw and its shadow's: the gym's 22 people in T-shirts and trousers would cost 300 more
+draws). The bare body is sculpted ahead with the scene's figures when anyone wears patterns (`prefetchAnat`;
+render/enemies.js `anatNeeded`), the garments' program compiled with the figures' (`warmUp`), and the scene is not ready
+until it is in (main.js `figuresStatus`: `people.anat`).
+
+**Use:** `fire.people.stats()` in the page gives last frame's levels per owner and the cap; the tier's `figDetail`,
+`figFull`, `figFar`, `animRates` in render/quality.js.
+**Files:** `src/render/people.js` (levels, posing rate, dress), `src/render/crowdFigures.js` (crowd figure looks),
+`src/ai/archetypes.js` (`SCULPTS`, `dressedAs`).
+History: [PLAN3 phase ED](../../plans/PLAN3.md#phase-ed--one-way-of-drawing-people)
+
+## One ladder for a human
+
+The further a person is from the camera, the less of him is drawn and simulated, **rung by rung, every feature by the
+same rung** (render/people.js `RUNG`, `ladderOf`; API and costs:
+[performance: the ladder](../performance-and-rendering.md#one-ladder-for-a-human-plan3-et)).
+
+| rung | who | his face | his skin | his hair | his clothes, his mantle | jewellery, small kit |
+|---|---|---|---|---|---|---|
+| 0 close | within `faceNear` and among the tier's `figureLadder.closeN` nearest of everyone's people (`people.close`) | alive: expressions by its muscles, the gaze on what he attends to, saccades, blinks, the lids, the mouth with his voice, the nostrils and ears, tears, red eyes | fine: pores, freckles, bruises and scars in relief, goosebumps | the tier's (`hair`: strands and cards) | the tier's (`cloth`: simulated within `clothNear`) | drawn |
+| 1 near | his full sculpt (`people.ask` 0: `figDetail`, `figFull`) | blinks only | baked: freckles, bruises, scars as colour | the shells | skinned (the baked drape on his bones) | not drawn |
+| 2 figure | his low meshes (`people.ask` 1: `figFar`) | painted | none | a painted cap | baked (a robe, a cloak kept: `LOOSE`) | not drawn |
+| 3 crowd | the instanced crowd figure (`people.ask` 2) | — | — | — | the colours | — |
+
+`figureLadder.closeN` by tier: ultra 8, high 5, medium 3, low 2, lowest 1.
+
+The **silhouette** stays at every rung: the helmet, the shield, the weapon, the mantle (the crowd figure's helm and
+plate, its shield, a robe to the ground with its hood, his weapon slung across his back: render/crowdFigures.js
+`FIG_FLAG.weapon`, `armedLook`). **Per-agent kit**: what the ladder draws of him is what he wears and carries (his
+looks' `jewellery`, his kit's helmet and weapon, his outfit's cloak), so the Rig's Agent tab's choices come through the
+same fields ([what an agent carries and wears](clothes-and-kit.md#what-an-agent-carries-and-wears): small kit close and
+near; shield, helm, weapon and mantle at every rung).
+
+### Faces that live
+
+His face (operator/faceAnim.js, operator/faceRig.js, the one operator program: operator/garment.js):
+- **Expressions** (`EXPRESSIONS`, `expressionOf`, `faceStateOf`): calm, strain (effort), fear, pain, anger, shout, dead,
+  **joy** (corners up and back, cheeks raised under the eyes: a true smile), **surprise** (brows up, lids wide, jaw
+  dropped), **disgust** (upper lip raised, nose wrinkled, corners down). From his state: hit or in pain, shouting, under
+  fire or fleeing (a shot passed close), startled (`e.startleAt`), disgusted (`e.disgust`), in a fight, straining
+  (firing, carrying, climbing), glad (`e.mood` 'joy', laughing, cheering); or the one a scene sets (`e.expression`).
+- **His life besides the pose** (`lifeOf(e, time)`, `OperatorFigure.setLife`; two more uniforms, `uFL`, `uFM`):
+  - **nostrils** flared by effort, anger, fear and disgust (with each hard breath); **ears** twitching now and then (a
+    surprise holds them up);
+  - **tears** (crying, tear gas `e.gasK`, grit `e.dull.eyes`, smoke: the lower lid's rim wet and a wet, glossy track from
+    the inner corner down beside the nose); **red eyes** (the same, or a blow to the head: whites and lid rims reddened);
+  - the **flush** of effort and heat (his body's warmth, sim/bodyWeather.js `heat`; pale with fear);
+  - a **blind eye** (looks' `blindEye` 'left' | 'right' | 'both'; `blindKind` 'clouded': milky over iris and pupil, or
+    'scarred': dull, a pale raised line through brow and lids);
+  - **freckles** (`looks.freckles` 0..1: over the nose and cheeks, the shoulders and arms).
+- **The gaze by what he attends to** (`attendOf(e, cam, speaking)`): what he is told to look at, his target, the one he
+  talks to, where he last saw you while he hunts you, where a noise drew him; else you while he speaks.
+- **The mouth with his voice**: a line at his voice's pace (`speak(text, dur, voice)`: its rate, the jaw opened by its
+  loudness); his vocal sounds each with its mouth and face (`vocal(kind, dur)`: shout, scream, pain, grunt, cough,
+  panting, laugh, crying, whistle; `VOCAL_FACE`), from the events that carry his voice (render/enemies.js `voiceToFace`:
+  the man whose voice it is, nearest the sound, at the close rung).
+- Anyone drawn bare under pattern clothes has eyes of his own to move.
+
+### Skin and goosebumps
+
+His skin by the rung (`uSkM.z`: 1 none, 2 baked colours, 3 the fine detail; 0, unset, all of it): pores, a scar's and a
+bruise's relief and goosebumps at the close rung only.
+- **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
+  minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
+  age). The slots are four, shared with scars.
+- **Goosebumps**: his chill (sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, wind chill and wet
+  skin colder, less his warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in
+  small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the sheen); close rung only.
+
+### Jewellery and the sitter
+
+- **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR, a bracelet, nose, brow and lip
+  piercings; `looks.metal` gold or silver): a few small meshes on his bones (operator/rig.js `jewelMeshes`), drawn at the
+  close rung only, no shadow. (The kit's worn watch, rings, necklace and earrings are library objects:
+  [worn objects](clothes-and-kit.md#worn-objects-at-attach-points).)
+- **A sitter** (models/portrait.js, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
+  facing where he is told, going through his expressions in turn, saying his lines in his own voice (events: heard, and
+  seen on his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets sitters out
+  at the ladder's distances on a cold day.
+
+**Use:** looks fields (`freckles`, `blindEye`, `blindKind`, `bruises`, `jewellery`, `metal`) in the Rig's Agent tab;
+`e.expression`, `e.mood`, `e.startleAt`, `e.disgust` from scenes and AI; the showcase `faceGallery`; tier field
+`figureLadder` in render/quality.js.
+**Files:** `src/render/people.js` (`RUNG`, the ladder), `src/operator/faceAnim.js` (expressions, life, gaze, voice),
+`src/operator/garment.js` (skin, tears, goosebumps in the fragment shader), `src/sim/bodyWeather.js` (`heat`,
+`chillOf`), `src/operator/rig.js` (`jewelMeshes`), `src/models/portrait.js` (the sitter).
+History: [PLAN3 phase ET](../../plans/PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands),
+[PLAN3 phase EN](../../plans/PLAN3.md#phase-en--a-voice-of-his-or-her-own)

@@ -1,0 +1,489 @@
+# Climbing, parkour and ropes
+
+How people get up, over and down: rock climbing (the climber's statics, his technique and his
+planned route), the parkour moves over obstacles and along walls, ropes and cables (rappelling,
+fast-roping, the zipline, the team's rope drill), and the climbing gym's people. The skill tree's
+Parkour and Rock climbing nodes are in [skills-and-gear.md](skills-and-gear.md); the weapon rules
+that rule moves out are in [combat-and-weapons.md](combat-and-weapons.md#how-each-weapon-is-held);
+the gym's building is [world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr).
+
+## Rock climbing
+
+Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.
+On foot anywhere, **H** switches to third person (you drawn as the operator figure, the camera
+behind your shoulder, pulled in where a wall is in the way) and back to your eyes.
+
+- **The rock** (*Climbing rock* model, `models/climbRock.js`): a signed distance field: a slab of
+  rock leaning at an angle (cliff, slab, overhang, boulder) with features by grade: jugs, crimps,
+  foot ledges, pockets, slopers, cracks. Simulated as stone voxels and drawn as a fine mesh of its
+  face (surface nets at 3 cm, render/climbRock.js). The crag's rock is `relief: 'natural'` (below);
+  the default `relief: 'plain'` is the tilted slab with holds in rows.
+- **Its holds** are found from the SDF in a worker as soon as the rock is drawn
+  (`models/climbHolds.js`; until then the AI does not plan up it and its climbers wait): rays at the
+  surface round each feature, grouped by which way they face and classified by depth, curvature
+  and recess (jug, ledge, crimp, pocket, sloper, undercling, crack). Each has a pull direction, a
+  friction, a strength (the share of your weight one hand can hold) and a pump rate.
+- **Statics**: your four contacts must hold your weight and turn you neither way (the barn door
+  too), each force in its hold's friction cone and within its strength (non-negative least
+  squares). Your hips go where your arms work least: out over your feet on a slab, in close on a
+  vertical face, tucked in under an overhang. With no stance you fall.
+- **Pump**: each forearm tires with the load on it, faster on crimps and slopers. A pumped hand
+  lets go.
+- **Skills** (Parkour › Rock climbing): needed to get on at all; *Crimps and pockets* for those
+  holds; *Overhangs* for a face leaning out; your level (regular, veteran, elite) sets your grip
+  strength and how fast you pump.
+- **Falling**: your own fall ends as a ragdoll, pushed off the face, limp on the rock's and the
+  ground's voxels, the camera following you down; you get up where you come to rest, hurt by the
+  height (a fall from more than 2 m hurts).
+- **Top rope** (a rock's `topRope`, `ai/topRope.js`): a climber is tied in; a fall is caught by the
+  slack and the rope's stretch (k = EA / the rope out, ~2 kN on the harness), he hangs under the
+  anchor and gets back on or is lowered; the ropes drawn from harness to anchor to belayer.
+
+**Use (you, walk/rockClimb.js):** W/A/S/D picks the next limb (going up: a hand while your hands are
+not far above your feet, else a foot) and the hold in reach that gets you furthest with the least
+arm work; hold the key to keep climbing. Your hands and feet go onto the holds by IK
+(operator/rig.js setIKPose); the camera is behind your shoulder, further out under an overhang. Q
+shakes the more pumped arm out (if you can hang without it). X lets go. E tops out at the top or
+steps off at the bottom. **The dyno** (Space, *Dyno* learnt): a jump for a hold out of reach; you
+land with your feet on what is below it; you catch a jug surely, a crimp or a sloper less so, and a
+miss is a fall.
+
+### Soldiers climb too
+
+`ai/climbAI.js`: a rock's top is ground to stand on in a squad's routes, linked from the foot of
+each lane a climber can get up (each lane tried once: its moves and time). A man who has learnt it,
+with both arms whole, is routed up the face when that is his way. He climbs a move at a time at his
+level's pace, one man at a time on a lane, pumps, falls if he loses his stance, and tops out. He is
+drawn with his hands and feet on the holds.
+
+- **How he moves**: his left is −x in the rock's frame (ai/climb.js `sideX`, as the figure draws
+  him); each limb goes to holds on its own side of its pair (the left foot never across the right,
+  the hands at most a matched hold over). Up, hand and foot by turns, the one across from the limb
+  that last moved (the right hand, then the left foot), a foot first when he is stretched out, a
+  hand when bunched up. A hand: his hips over first, then the reach. A foot: the step up first, then
+  he stands up on it (~0.9 s). His trunk stays within ~50° of the line up the face whatever his
+  hands do.
+- **The top-out** (`topOutStep`, `TOP_OUT`): his hands one after the other onto the top behind the
+  lip; the press, his hips up to the lip and his chest over the top, his feet walking up the face;
+  a knee up (his left foot on the top by his hand, the knee forward over it: render/enemies.js
+  climbIK `mantle`); standing, a step back from the edge. 2.2–3 s by his level, longer when his hips
+  have far to go (from under an overhang: no faster than ~0.8 m/s). The scene's climbers and the
+  squad's stand on the top after it (no parkour mantle clip there).
+- **Take the high ground** (the squad's strategy, `ai/strategy.js` highGround): a rock near the
+  fight whose top sees the enemy; its climbers go up a lane by the climb links while the rest are
+  the base of fire; overwatch from the top, then the others go in. A squad's high-ground plan is not
+  changed while a man is on the rock.
+
+**Files:** `src/models/climbRock.js`, `src/models/climbHolds.js`, `src/render/climbRock.js`,
+`src/ai/climb.js` (statics, pump, contacts), `src/ai/climbAI.js` (soldiers, top-out),
+`src/ai/topRope.js`, `src/ai/strategy.js` (highGround), `src/walk/rockClimb.js` (you).
+**Tests:** test/climber.test.js (by turns, never crossed, the mantle on all three faces),
+test/overhang.test.js, test/climbAI.test.js.
+
+## Climbing technique
+
+The rules the climbers follow, written down from climbing coaching sources (cited by tag, list
+below) and built into the climbers (`ai/climbTech.js`, used by ai/climb.js and ai/climbAI.js).
+
+### Footwork
+- An edge is stood on with the inside edge of the shoe, under the big toe, the weight over it; the
+  body square to the wall [V1][C1]. Built: `footEdges`, edge 'inside' by default.
+- The outside edge with the hip turned in, the knee down: a **backstep**, the default on steep rock;
+  it brings the hips to the wall and lets the hand on that side reach further [C1][V2][A1]. Built: a
+  foot across under him towards the other side on a vertical or steep face stands on its outside
+  edge, his pelvis turned in on that side (`twist` +0.3); the knee drawn in and down
+  (render/enemies.js climbIK).
+- **Smearing**: no edge, the sole pressed on the face, the heel low [V1][WB]. Built: a foot with no
+  hold (ai/climb.js contactOf: rubber's friction μ 1.1); drawn with its sole on the face, the toes
+  up (`footFrame` 'smear').
+- **Heel hook** (a hold at or above the hip, out to the side; the heel pulls with the hamstring and
+  draws the hips in) [CL1][G1]; **toe hook** (the top of the foot pulls in under a hold, on
+  overhangs, against the feet swinging off) [GL][G1][M2]. Built: ai/climb.js footTech (by where the
+  hold is beside his hips), the hook's pull a force towards the hold and in to the wall in his
+  statics; drawn heel or instep on it (`footFrame`).
+- **Drop knee**: on steep rock, a foothold out to the side at about knee height on its outside edge,
+  the knee turned down and in, that hip to the wall [G1][TFC][FL1][M2]. Built: footTech 'drop' on an
+  overhang, the pelvis turned 0.6 rad, the hips allowed closer (CLEAR.drop); its edge 'outside'.
+- **High step** (a foot above the other's knee) and **rock-over** (the weight moved over it and the
+  leg straightened) [PR1][GL][M2]. Built: `moveKind` 'highStep' / 'rockover'; the foot first, then he
+  stands up on it (ai/climbAI.js poseOf).
+- **Foot swaps** and **matching** [PR1][WB]: `moveKind` 'footSwap', 'match'.
+- **Stemming**: two feet pressing out on the opposite walls of a corner [GL][M2]: two footholds facing
+  across each other are 'stem' (`footEdges`); the natural rock's dihedral has small edges on its two
+  walls for it.
+
+### Body position and efficiency
+- **Hips close to the wall**, **straight arms**, **weight over the feet** [GR][WB][V2][G1][SE].
+  Built: ai/climb.js bodyPosition: his hips where his arms work least in equilibrium (non-negative
+  least squares over the friction cones), his chest and head clear, his hips in close under an
+  overhang.
+- **Weight shift, then reach** [WB][GR]. Built: before a hand moves, his hips go to where the other
+  three hold him (`bodyPosition` on them: `C.from.mid`), and only then the reach (ai/climbAI.js
+  poseOf: ~40 % shift, the rest the reach and the settle).
+- **The barn door** is stopped by a **flag**, a backstep or a hook [GL][CH][WB][CL1]: an **outside
+  flag** (the free leg out to its own side), a **rear flag** (behind the standing leg to the far
+  side), an **inside flag** (in front of the standing leg; rarely the best) [CH][GR][TFC]. Built: with
+  one foot on and the other free his statics try each (`flagOptions`: the leg's weight, 16 % of him,
+  its centre half-way down it, moves his centre of mass), and keep the one that holds him with the
+  least on his arms (a flag costs a little, an inside flag more); the free foot drawn there.
+- **Twisting into the wall** [99][SE]: the backstep's and the drop knee's `twist`.
+- **Three points of contact** [SE]: he moves one limb at a time, the hand-shift on the other three.
+- **Rest before the pump** [CL2][V2][TFC2]. Built: his route's rests; each arm in turn (the more
+  pumped first) off its hold, hanging straight down by his side and shaken, 1.6 s each, while he
+  hangs on the other three.
+- **Read the route first** [RR]. Built: the planned route (below).
+
+### Holds and moves
+- A **jug** wrapped by the whole hand, a rest [99][MV]. **Crimps**: open hand, half crimp, full crimp
+  (strongest, hardest on the A2 pulley) [MV][MV2][AD]. Built (`gripFor`): a beginner opens his hand
+  (×0.85 of the hold's strength), a regular climber half-crimps, a veteran or elite full-crimps
+  (×1.12, pumping ×1.15) a small edge (< 1.6 cm), at the crux or pumped (over-gripping [NI]).
+- A **sloper** open-handed on its friction, the body low under it; a **pinch**; a **pocket** with two
+  or three fingers; an **undercling** palm up, the feet high; a **side-pull** leaned away from; a
+  **gaston** thumb down, elbow out (weaker: ×0.9); a crack's **hand jam** [MV][AD][GL][99][V2][AI].
+  Built: each a grip (`gripFor`: a side-pull or a gaston by which way the hold faces from his
+  body), its strength and pump in his statics (ai/climb.js contactOf, stepPump), his hand turned to
+  it when near (`handFrame`; operator/rig.js orientBone), the elbow by it (a gaston's out and up, an
+  undercling's down).
+- A **lay-back** [GL][M2] and the **mantle** (ai/climbAI.js topOutStep) [FL2][PR1].
+- **Deadpoint**, **dyno**, **lock-off**, **campusing** [PR2][SE][GL][G1]. Built (`moveKind`, by how
+  far the hold is beyond his arm from his shoulder): static within 0.25 m, a lock-off (veteran and
+  better) 0.12–0.25 m, a deadpoint to 0.42 m (not a novice), a dyno to 0.8 m (an elite's); drawn: a
+  dip, the drive (his hips 5 cm past where they will hang, a dyno 12 cm, the other hand off a
+  moment), the hand caught at the top (0.45 s); his feet cut loose only when no stance holds him (a
+  move's cost +2 in the plan).
+
+### Timing and fatigue
+- Feet first, then the weight shift, then the reach; no more than ~5 s on a hold that is no rest
+  [WB][GR][NI]. Built: MOVE_T a move by level (0.85–1.4 s), a reach 0.6–0.7 s, a step up and
+  standing on it 0.9 s, a deadpoint 0.45 s.
+- The pump [NI][WB][V2]. Built: his forearms' pump (ai/climb.js stepPump, by the grip too), and his
+  fatigue over the climb (`stepTired`: with the load on his arms, slower for a stronger climber,
+  draining while he rests): his moves slower (×(1 + 0.6 pump + 0.5 fatigue)), a fuller crimp, and
+  now and then a foot set down a few centimetres off its spot and put right.
+- Reach: the ape index (span ÷ height) of an average man ~1.03 [AP][LT]; his reach from his own body
+  (sim/body.js through ai/climb.js climbDims).
+
+### The planned route
+
+`ai/climbPlan.js`. At the foot of the wall he reads it and plans the whole way up: a beam search (3
+stances kept a depth, one per pair of hand holds first) over his stances, a move at a time: the next
+limb by turns (a hand, then the foot across from it), the holds in its reach on its own side by a
+quick score, the best few that hold him tried in full (his statics, his body, a flag). Each move's
+cost: 1 + 1.2 × the load on his arms after it + the grip's cost for his skill + a poor hold + the
+move's kind (a lock-off 0.25, a deadpoint 0.8, a dyno 2.2) + two of a kind in a row 0.4 + feet cut
+loose 2, plus ~1.6 a 0.45 m of height left. Then gone through with his pump and fatigue: a rest
+where he is tired and the stance is good (both feet on, under 0.6 of his weight on his arms), the
+crux the dearest move.
+- Read in workers in the browser (`ai/climbPlan.worker.js`, up to three side by side: the holds by
+  their ids), so he stands reading the wall (looking up it) while the frames go on; kept on the rock
+  by lane, level and body (the scene's climbers read their wall once).
+- He climbs it (ai/climbAI.js: the planned hold and grip each move) and reads it again from where he
+  hangs when a hold breaks (`breakHold`), when a planned stance does not hold him, or when he is
+  stuck; on the rock he holds on while he reads (at most 6 s, then on greedily). A squad's man reads
+  his on his first holds.
+
+**Use:** the toggle 🧗 Routes in the editor's Scene tools and the Rig's bar (one setting kept in this
+browser, ui/routeToggle.js; Help: *Climbing routes*) shows his route as a numbered line over its
+holds (hands orange, feet blue, the crux red, R a rest, the moves done greyed) and translucent
+ghosts of him at the stances along it (every 4th move, the rests and the crux, at most 5): his own
+figure's meshes on a skeleton of their own (rig/animGhost.js), posed once per route by his IK at
+that stance (`poseGhost`). Drawn by render/climbRoute.js.
+
+### The crag's natural rock
+
+models/climbRock.js `relief: 'natural'`: an arête on one side (its last ~0.5 m turned back 38°:
+flakes for side-pulls and pinches along its edge), a dihedral on the other half (an open book
+0.2–0.26 m deep, a crack up its back in 0.6 m pieces: jams and a lay-back; small edges on its walls
+for stemming), a roof band on the overhang (underclings under it, jugs on its lip) or a bulge
+elsewhere (slopers and pockets on it), a rest ledge (a shelf 0.8–1.2 m) part-way up, the rock's low
+swell; the other holds placed by Poisson-disc darts (no two closer than ~0.7 of the spacing) by the
+grade's mix, foot ledges more often low, flakes and underflakes (side-pulls, gastons, underclings)
+among them. Each feature turned with the relief under it. The climbers' clearances and the drawn
+face follow the relief (`F.off`).
+
+### Cost
+
+Node, warm: a route read 2.4–5 s (1,100–2,800 of his statics; in a worker in the browser: no frame
+cost); the crag's three climbers (sim/climbers.js, a 0.2 s sim step) a median 0.12 ms a step, p90
+9.5 ms, p99 22 ms, at most 39 ms; his pose with the grips' and feet's frames ~7 µs a climber; the
+drawn grips and feet within 16 m of the camera only (render/enemies.js CLIMB_NEAR: further, the
+limbs on the holds only). The ghosts: built once per route, only with 🧗 Routes on.
+
+**Files:** `src/ai/climbTech.js` (grips, feet, flags, move kinds), `src/ai/climbPlan.js`,
+`src/ai/climbPlan.worker.js`, `src/ai/climb.js`, `src/ai/climbAI.js`, `src/sim/climbers.js`,
+`src/models/climbRock.js`, `src/render/climbRoute.js`, `src/rig/animGhost.js`, `src/ui/routeToggle.js`.
+**Tests:** test/climbTech.test.js (grips by hold and skill, the feet's frames, move kinds; a flag
+that takes weight off his arms, a drop knee on its outside edge; natural rock's features and holds
+not in rows; a planned route to the top within his reach and over his support; techniques on the
+crag's routes; a hold broken on his route: read again, never used, up; the ghosts' stances),
+test/climber.test.js, test/overhang.test.js, test/climbAI.test.js.
+**Limits:** the fingers are not bones (the hand turned as a whole to its grip); no lay-back or stem
+chosen as a move of its own (they arise from the holds); the squad's lanes are found greedily
+(climbLanes) and his route read on his first holds; the player's own climb (walk/rockClimb.js) keeps
+its keys and does not use the plan; the rest's shake is not below/above the heart in turn (the
+G-Tox).
+History: [PLAN3 phase DP](../../plans/PLAN3.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)
+
+### Sources
+
+Fetched 2026-12-03. [GL] Wikipedia, *Glossary of climbing terms*
+(en.wikipedia.org/wiki/Glossary_of_climbing_terms); [WB] Wikibooks, *Rock Climbing/Technique*;
+[V1] [V2] VDiff Climbing, *Footwork* and *Movement* (vdiffclimbing.com/sport-technique-footwork/,
+…-movement/); [C1] Climbing magazine, *How to improve your footwork* (Jorgeson), [CL1] *How to heel
+hook*, [CL2] *Effective resting* (climbing.com/skills/…); [GR] Gripped, *A comprehensive guide to
+climbing technique* and [G1] *10 techniques for overhangs* (gripped.com); [CH] Climbing House,
+*Flagging technique guide*; [TFC] Training for Climbing (Hörst), drop knee and flagging, [TFC2] the
+G-Tox shake; [NI] Nicros, *Slowing the pump clock*; [A1] Alpine Institute, *Outside edge, flag and
+drop knee*, [AI] *Hand jamming*; [FL1] Friction Labs, *How to dropknee*, [FL2] *The mantle*; [MV]
+[MV2] [M2] Movement Gyms, *Common holds*, *Open hand, full crimp and three-finger drag*, *7 more
+moves*; [99] 99Boulders, *Climbing holds*; [AD] Advnture, *Climbing holds*; [SE] Send Edition, *22
+climbing techniques*; [PR1] [PR2] Philadelphia Rock Gyms, *High stepping*, *Deadpointing*; [AP]
+Wikipedia, *Ape index*; [LT] Lattice Training, *Does ape index matter*; [RR] route-reading guides
+(from a search summary).
+
+## Parkour over, up and down obstacles
+
+The moves (`MOVES`): the step vault, the speed vault, the side vault, the jump climb, the mantle,
+the drop (and the drop with a landing roll), the slide into cover. `ai/parkour.js` says which one
+gets a man over what lies ahead (`probe`, `moveFor`: by the obstacle's height and thickness, his
+wounds, his load, the weapon in his hands and his skill tree) and the root's path through it
+(`rootAt`: the point the AI, the player's walk and the rig stage carry along). operator/rig.js bakes
+each move's clip from key poses laid out in the obstacle's frame (`PK_KEYS`, `pkClip`), the root
+path taken off.
+
+**The legs on the obstacle.** The poses key the hands (`lp` / `rp`) and the **feet** (`lf` / `rf`:
+the ankles, in the obstacle's frame; the knee's direction `lk` / `rk`) on points, and the solver
+(`solve` → `legIK`) puts each leg on its point with the sole level:
+- the **step vault** steps up onto the top with the right foot (the left arm out), swings the left
+  leg over it and down onto the far side, the right foot after;
+- the **side vault** is a safety vault: the left hand and the right foot on the top, the left leg
+  swung over between them;
+- the **speed vault** plants the left hand and tucks both legs over the top on the right side, clear
+  of it (the feet never touch it);
+- the **jump climb** steps on the wall's face, the feet scramble on it while the arms pull, the right
+  knee goes onto the edge, then both feet on the top; the **mantle** the same from a standstill;
+- the **drops** lift the back foot off the edge before it goes forward over it; the **slide** keeps
+  the tucked leg on the ground and the leading foot short of the cover.
+
+The vaults' root paths hold the top's height while he is over it, so a foot put on the top is on it
+whatever its height (the Obstacle slider's range, and what the AI's probe finds): the body rises and
+falls with the root.
+
+**Use:** the Rig's Obstacle slider (the obstacle's height) with the parkour clips; the AI and your
+walk pick the move by `moveFor`.
+**Files:** `src/ai/parkour.js` (MOVES, probe, moveFor, rootAt, ability), `src/operator/rig.js`
+(PK_KEYS, pkClip, legIK).
+**Tests:** test/parkourObstacles.test.js plays every move over its obstacle at its lowest, usual and
+highest height and samples the legs (knees, ankles, mid-thighs and mid-shins with a leg's
+thickness, soles, toes and heels) and the seat against the box: none in it, a foot on the top of the
+step and side vaults for a quarter of the clip, none on the speed vault's, the pelvis over the top
+while he is over it, the climbs ending on the top; test/parkour.test.js (the moves chosen, the root
+paths, the routes).
+**Limits:** where one foot is on the floor and the other on the top at once (the step up, the step
+down) the one off the top's usual height is off by a few centimetres at the slider's ends.
+
+## Parkour wall moves: wall run, wall flip, tic-tac, cat leap
+
+`ai/wallMoves.js`, beside ai/parkour.js (its `surface`, `clear`, `mono`, `ability`), pure:
+
+- `GRIP`, `gripOf(material, wet)`: a shoe's friction on a wall (brick 0.85 … glass 0.32; wet × 0.55,
+  smooth ones × 0.4). `footPush(vn, mu)`: the lift a planted foot gives (≤ `LEG` 3.4 m/s).
+  `planWallRun(v, mu, k)` → `{ len, T, steps, rise, endUp, support }`. `ticTacReach(v, mu)`,
+  `catLeapRange(v, h)`. `wallSkill(m)` (his level, fitness).
+- Probes on `solid(x, y, z)`: `sideWall`, `wallLength`, `gapAhead`, `wallAhead`, `blockedAhead`.
+- `planWall(solid, m, p, dir, speed, { mu }, { want, free })` → `{ kind, geo, dur, odds, mu, why }`
+  or null: the wall run needs a wall within 1 m beside him and (unless `free`) a gap to cross; the
+  cat leap a gap with an edge 0.5–1.7 m above his floor; the tic-tac a standable ledge above what he
+  jump-climbs (≤ 3 m) with a wall within 1.5 m beside the take-off; the flip (only when wanted) a
+  wall of 1.6 m or more. He must have learnt it (`knows`), run at its `minSpeed`, and be whole
+  (`ability`).
+- `startWall(m, P, dir, now, rand)` → `m.wallMove` (`failAt`: where it fails, decided here by
+  `P.odds`), his clip (`wallRunR` with the wall on his right); `stepWall(m, dt)` → 'go' | 'done' |
+  'fail' (then `W.v`, `W.away`); `wallRoot(kind, u, geo)` → `{ f, up, side, yaw }`; `wallEye` for the
+  player's camera.
+
+In the world (`sim/wallMoves.js`): `wallGrip(sim, x, y, z, wet)`; `failWall(sim, m)` (sim/flung.js
+`fling`, cause 'fall'); `stepWallMoves(sim, dt)` from the simulation's step (nothing without
+runners); the runners' states `wait` → `run` → `move` → `out` → `back` (`fell` after a fall).
+Events: `wallMove` `{ kind, ok (null: started or declined), odds, mu, why }`.
+
+**Use:** the model `wallRunner` (`move`, `level`, `heading`, `speed`, `up`, `every`, `delay`,
+`wet`, `dare`, `lane`, `laneSide`); the scene `?scenario=wallCourse`.
+**Files:** `src/ai/wallMoves.js`, `src/sim/wallMoves.js`, `src/sim/flung.js`.
+**Tests:** test/moves.test.js.
+History: [PLAN3 phase FB](../../plans/PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)
+
+## Ropes and cables: rappelling, fast-roping, the zipline
+
+`ai/rope.js` (pure logic) takes a man down a rope or along a cable; while he is on it (`m.rope =
+{ rope, s, phase, ... }`) it moves and poses him, and his squad AI (`host.ownMove`) and the guard AI
+leave him alone. A rope is a plain object in `world.ropes`: `{ id, kind: 'fastrope' | 'zipline' |
+'rappel', top: [x, y, z], bottom: [x, y, z], owner?, attached? }`; its `top` may move every step (a
+hovering helicopter writes it) and whoever is on it goes with it (an `attached` fast rope hangs
+straight down from its top). `startRope(sim, m, rope)` puts a man on one (false if he cannot: dead,
+both arms hit, or the rope taken too close to its top); `stepRopes(sim, dt)` moves everyone on ropes
+(the simulation's step, after the squads).
+
+- **Rappel**: at the edge he clips in and turns his back to the drop, sits back into the rope over
+  the edge (`rappelStart`), bounds down the wall, feet on it, leaning back, the brake hand letting
+  rope run in each swing out (`rappel`, at most 1.7 m a bound, the depth split into equal bounds:
+  about 1 m/s, never over 3), stands up on the ground and unclips (`rappelEnd`), and the rifle comes
+  back round off his back. A squad man whose way leads over a drop too deep to jump (a roof edge)
+  goes down a rope there, or one lowered by a man who carries one (the rope drill below; the rope
+  stays for the next man).
+- **Fast rope** (a helicopter's, or model `rope`'s gantry): he swings onto the rope, both hands on it
+  and the rope clamped between his boots (`fastRope`), slides down braking with hands and feet
+  (towards 4.5 m/s, slower with a heavy load, braking to land at 1.6 m/s), lands in a crouch and
+  runs 3 m clear, each man a different way. Men on one rope keep 3.2 m apart, and nobody comes down
+  onto a man who has not cleared the bottom.
+- **Zipline**: from the high end he hangs from a pulley on the cable (`zipline`) and runs down it
+  with the slope (g sin θ less the pulley's friction and the air's drag; a gloved hand keeps him
+  under 9 m/s), brakes in to the low end, lets go and drops to the ground. Too flat (or rising):
+  hand over hand (`zipHand`).
+- **Hit on the rope** (a wound: `sim/wounds.js`; a round the plate stops only rocks him): his hands
+  open and he falls (`ropeFall`), landing through `sim/impact.js`; a rappeller keeps the guide hand
+  on the rope and slides down it out of control. The weapon is slung all the way (its carry slot,
+  `ai/weapons.js` `HANDLING`).
+- **Drawn**: `render/ropes.js` draws every rope and cable (and the pulleys); the figure draws the
+  rope through his hands while rappelling or fast-roping (`operator/rig.js` `updateRope`).
+
+**Use:** placed ropes: model `rope` (editor group *Cover & buildings*): a fast rope from a gantry, a
+zipline between a tall and a short pole (height, span, drop), or a rappel anchor at a roof edge (with
+or without a rappel tower of its own); the voxelizer puts its rope in `world.ropes`. Player: Space at
+the top of a rope (a fast rope, a rappel anchor, a zipline's high end overhead), or at a drop too
+deep to jump (you rig your own: `rappelFrom`): down it as the soldiers go (a stand-in rider in
+`world.ropeRiders`); hit on the rope, you fall.
+**Files:** `src/ai/rope.js`, `src/render/ropes.js`, `src/operator/rig.js` (updateRope),
+`src/sim/wounds.js`, `src/sim/impact.js`.
+
+### The rope drill: overwatch on a descent, ropes as gear, the team rope-down
+
+`ai/ropeTeam.js` (pure logic, stepped by each squad AI after its senses) is what the rest of a fire
+team does round the man on the rope. A man it has (`m.ropeTask`: `watch`, `wait`, `rig`, `stack`,
+`hold`) is not the squad AI's to move (`host.ownMove`); the squad gets him back when the drill ends.
+- **Overwatch** (any descent: a helicopter's fast ropes, a gantry, a rappel off a roof): the first
+  man down goes ~4.5 m off the rope's foot (5 m under a helicopter), drops to one knee facing out
+  (`kneelAim`: his sector away from the rope), weapon up, scanning; a hostile the team has
+  identified (`ai/perception.js` through the squad's senses) in his line of sight he fires on in
+  bursts (`kneelShoot`), covering the man on the rope. Each man down after him joins and the sectors
+  are split again (off a wall: an arc of ±72° away from it; in the open: the full circle). The men
+  waiting their turn at the top kneel back from the edge, one behind the other, facing out over the
+  drop and covering the ground below, and go as soon as the rope takes them (a helicopter's troops
+  crouch in its doors, covering). All down: the perimeter holds 2 s, then each man is on his way
+  again.
+- **Rope as gear**: a man carries rope coils (`m.ropes`). At a drop too deep to jump (`host.rappel`
+  → `lowerRope`) he uses a rope already there (queueing for it), or with a coil kneels at the edge
+  and ties it off round something solid (a parapet, a post; else round the edge itself:
+  `anchorRope`), stands and throws it down (`throwRope`; "Rope!"), and goes down it; without one he
+  calls the nearest man who has one ("rope up here") and waits while he lowers it. Nobody in the
+  team has a rope: not that way (`'cannot'`: the squad drops it and looks for another).
+  `host.autoRig`: men with no coils listed rig as many as they need.
+- **Team rope-down**: up on a roof or a cliff with the objective (their goal, the threat, what they
+  investigate) more than 2.2 m below and an edge towards it within 22 m, with two or more ropes in
+  the team, the leader takes them down together. He signals it ("rope up, on my mark": a hand
+  signal, and on the radio unless they keep radio silence); each man with a rope goes to his own
+  spot along the edge, 1.7 m apart, anchors and drops his rope and kneels there ready (a man without
+  one waits behind the nearest rope). Set, one throws a flashbang down onto the landing area (the
+  room-breach flashbang: whoever is below with it in view is blinded and deafened for a few
+  seconds); on the bang ("Go, go, go!") they all go over at once, a quick assault rappel
+  (`rappelQuick`: a short sit-back, 3.2 m bounds, ~2.8 m/s), land, take kneeling cover round the foot
+  of the ropes, and the squad carries on from down there (the grid rebuilt on the new level; they do
+  not rope down from that level again).
+
+**Use:** the squad model's **Rope coils carried** (one a man, the riflemen first; default 2) and
+**Team rope-down**.
+**Files:** `src/ai/ropeTeam.js`, `src/ai/rope.js`, `src/ai/perception.js`.
+
+## The climbing gym's people: members, belayers, the bar
+
+The climbing gym in the Port city ([world-and-places.md › The climbing gym](../world-and-places.md#the-climbing-gym-the-port-city-plan3-dr))
+has a life of its own, pure logic in [sim/climbGym.js](../../../src/sim/climbGym.js), stepped with
+the world (sim/simulation.js). Its people are people of the world (`w.enemies`: civilians, nobody's
+enemy, their AI held off with `actTask 'gym'`), drawn as anyone is (render/enemies.js: the figures'
+detail by distance, the faces near); their drinks, gear and the chalk dust by render/climbGym.js.
+
+**Who comes, when.** `busyAt(hour)`: closed from 23:00 to 07:00, quiet mornings (0.15–0.3), a lunch
+bump (0.5 at 12:30), packed evenings (1.0 at 18:30–20:30), emptying by 22:30. The target is
+`cap × busyAt × members` (the model's `members` param), `cap` = `GYM.cap` (22) × the quality's
+`crowdNear` (medium and below 22, high 33, ultra 44). On the first step it is already as busy as the
+hour makes it (people mid-session); then arrivals every ~9 s at the busiest, fewer as it fills, none
+past the target; at closing everyone's stay is up.
+
+**A member** (`newMember`): a name, his own looks (ai/archetypes.js `dressedAs`: street clothes, a
+coat when it is cold; climbing clothes — light trousers, a bright T-shirt, climbing shoes — the same
+face, hair and skin), a level (regular, veteran, elite: the hardest route he tries, `MAX_D`), what
+he comes for (bouldering, ropes — most in a pair who arrive together — or training), his pace, his
+stay (7–17 minutes of the world's time), whether he is thirsty after and what he drinks.
+
+**His visit**, a list of tasks done in turn (`stepPerson`), his ways along the hall's way-points
+(`gymLayout` nodes and edges, the shortest path: `nodePath`), the floor under him the mats' tops
+where he is on them (`floorAt`):
+
+1. along the street from either end, in at the door, to the **desk**: his card scanned, a word with
+   the receptionist (a `cardPay` event);
+2. into the **changing room** (men's or women's): on the bench by the lockers, out of his street
+   clothes into his climbing ones (`dress`: his looks and outfit swapped, his gear on: shoes, a
+   chalk bag, a harness for the ropes);
+3. the **warm-up** mats: stretching (the `stretch` clip: arms up and side bends, arm circles, a
+   fold), then chalking up;
+4. **his session**, until his stay is up:
+   - a **boulder problem** (`stepClimb`): a free route not too hard for him; to its foot on the
+     mats, chalk up (`chalkUp`), read it (ai/climbPlan.js: his route's colour only — `m.route`; in a
+     worker in the browser), climb it (ai/climbAI.js: the technique rules); at the top hold
+     (`'topHold'`: a gym's wall is not topped out) matched a moment, then let go: a drop onto the
+     mats, knees bent (`matLand`); on a route near his limit he comes off now and then (`maybeFall`:
+     a foot slips — more often the nearer it is to his hardest), the climb's own fall onto the mats;
+   - **a roped pair** (`stepRopePair`, on the top-rope or the lead wall): both to the route's foot;
+     tying in (`tieIn`), the partner check ("On belay?" "Belay on." "Climbing." "Climb on."); one
+     climbs, the other belays (`belay`: looking up at him, the guide hand up the rope, the brake
+     hand low, taking in); on the lead wall he clips the quickdraws as his hands pass them
+     (`ropeClip`) and the rope runs through those he has clipped (`m.onRock.rope.via`): a fall is a
+     lead fall from the last clip, the slack and the rope's stretch (ai/topRope.js `ropeCatch`, its
+     anchor the last clip); at the top "Take!" and he is lowered off (ai/climbAI.js `lowerOff`); then
+     they swap;
+   - **an auto-belay**: alone, clipped to its strap; let down slowly at the top or after a fall;
+   - **training**: sets on a hangboard (seven seconds hanging, `hang`, a rest, `shakeOut`), ladders
+     up the campus board (`campus`), problems on the system board;
+   - **a rest** on a bench before the walls he climbs on, watching whoever climbs near him (his
+     head turned to the climber), a word with the one beside him now and then (a talk of the story's
+     dialogue, story/dialogue.js, on `w.voyageChats` for the dialogue box);
+5. **the bar** (most, after): see below;
+6. back to the changing room (his street clothes again), out by the door and away along the street.
+
+**The bar** (`stepBar`, `stepBarman`). A queue at the counter (its places `G.bar.queue`); at its
+head, when the bartender is free, he orders (a word each), pays (`payCard`: the card on the reader;
+the takings counted), and waits at the pick-up end. The bartender makes it where it is made: the
+espresso machine (`makeCoffee`: grinding, tamping, the shot, the milk steamed; 16 s for a flat
+white), the tap (`pourWine`: 9 s for a pint), the fridge (a bottle out and opened); carries it to the
+pick-up end (`carryDrink`) and sets it down. The member takes it to a free seat at a table (more
+likely one where someone sits already), sets it before him and drinks (`drinkSit`; `talkSit` when
+there are others at the table, a talk opened), its level going down; he leaves the empty on the
+table. When a few empties stand and no one waits, the bartender goes round the end of the counter,
+collects them onto his tray and washes them at the sink. Each drink's state: ordered, making,
+carried, ready, held, table, empty, tray, clean.
+
+**The climbers' detail** (`climbLod`): the climbs are the costly part (a climber's step ~1 ms in
+node: his statics, his pose). The nearest few to the focus (the player walking, else the camera:
+render/climbGym.js sets `G.focus`; `CLIMB_LOD.full` 3 × crowdNear) within 14 m every step, the rest
+within 26 m every 2nd, beyond every 3rd (the time gone by in one: their moves keep their pace, their
+drawn pose updates less often); a fall, a catch and a lowering every step.
+
+**Cost** (node, warm; the gym full at 18:36, 22 people, ~5–6 on the walls): the gym's world (0.3 m,
+1.12 M cells) a 7.3 ms step empty; full a median 14 ms, a mean 24 ms a 0.2 s step, of which the
+climbs ~14 ms (a climber's step a median 0.86 ms, p90 9.9, p99 52: the long ones are his route read
+again — in a worker in the browser, here in the step) and the rest of the people and the bar
+~0.3 ms. In the browser (headless GPU Chrome, medium): the gym's step 2.6–3.2 ms on average, a frame
+a median 34 ms, p95 64. Bounded: at most 22 people (× crowdNear: 33 high, 44 ultra), the climbs one a
+route, the far climbers stepped every 2nd or 3rd step; the gear and its meshes only within 22 m; the
+dust a few hundred points.
+
+**Clips** (operator/rig.js ACT_CLIPS): `stretch`, `chalkUp`, `tieIn`, `belay`, `hang`, `campus`,
+`shakeOut`, `payCard`, `carryDrink`, `makeCoffee`; with the bar's (`drinkBar`, `talk`, `wipeBar`,
+`pourWine`), the seated ones (`sitChair`, `drinkSit`, `talkSit`) and the climb's own.
+
+**Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
+it.
+**Files:** `src/sim/climbGym.js`, `src/render/climbGym.js`, `src/ai/climbPlan.js`, `src/ai/climbAI.js`,
+`src/ai/topRope.js`, `src/ai/archetypes.js` (dressedAs), `src/operator/rig.js` (ACT_CLIPS).
+History: [PLAN3 phase DR](../../plans/PLAN3.md#phase-dr--a-climbing-gym-in-the-city-with-its-people-and-its-bar)
