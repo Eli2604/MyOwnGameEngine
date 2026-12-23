@@ -758,6 +758,15 @@
    ]
   },
   {
+   "id": "props/signs/bus-stop",
+   "name": "Bus stop sign",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:54:38.478Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/buzzard",
    "name": "Buzzard",
    "rev": 2,

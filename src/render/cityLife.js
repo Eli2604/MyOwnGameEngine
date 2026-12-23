@@ -10,12 +10,16 @@ import { SHUTTER, shutterDown } from '../city/riot.js';
 import { carFamily, carFamilies, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 import { mat } from './materials.js';
 import { fileModel, cachedPieceGeometry } from './fileModels.js';
+import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The traffic lights are their file (FEAT-200, PLAN3 GZ): props/signs/traffic-signal's pole, back board, housing and
  * visors one instanced draw in their colours, its Red, Amber and Green Light one each, lit or dim by the junction.
  */
 export const SIGNAL_FILE = 'props/signs/traffic-signal';
+/** The buses' stops: a library file (WP-L: scripts/renderFiles/cityLife.mjs), its post and its sign (turned square to the road in the file). */
+export const BUS_STOP_FILE = 'props/signs/bus-stop';
+drawsShapesFrom(BUS_STOP_FILE);
 export const SIGNAL_LIGHTS = [['Red Light', 'red', 0xff2a20], ['Amber Light', 'amber', 0xffb020], ['Green Light', 'green', 0x20e060]];
 let SIGNAL = null, SIGNAL_P = null;
 /**
@@ -103,8 +107,14 @@ export class CityLifeRenderer {
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0x1d4fb8, rough: 0.45 }), 128);
     this.lamps = SIGNAL_LIGHTS.map(() => new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 512));
     // the buses' stops (a post with its sign) and their passengers (heads at the windows)
-    this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), mat('steel', { color: 0x8a8d90, rough: 0.4, metal: 0.6, maps: false, dirt: 0.2 }), 64);
-    this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), mat('paint', { color: 0xd8a21a, rough: 0.5, wear: 0.15 }), 64);
+    // (their shapes the file's, shared: main.js reads it before a scene opens; an empty one till then)
+    this.stopPosts = new THREE.InstancedMesh(fileShape(BUS_STOP_FILE, 'Post') ?? new THREE.BufferGeometry(), mat('steel', { color: 0x8a8d90, rough: 0.4, metal: 0.6, maps: false, dirt: 0.2 }), 64);
+    this.stopSigns = new THREE.InstancedMesh(fileShape(BUS_STOP_FILE, 'Sign') ?? new THREE.BufferGeometry(), mat('paint', { color: 0xd8a21a, rough: 0.5, wear: 0.15 }), 64);
+    if (!this.stopPosts.geometry.attributes.position)
+      loadFileShapes(BUS_STOP_FILE).then(() => {
+        this.stopPosts.geometry = fileShape(BUS_STOP_FILE, 'Post') ?? this.stopPosts.geometry;
+        this.stopSigns.geometry = fileShape(BUS_STOP_FILE, 'Sign') ?? this.stopSigns.geometry;
+      });
     this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), mat('organic', { color: 0x8a6a55, rough: 0.8 }), 512);
     // the shops' roller shutters (src/city/riot.js city.shutters): the slatted curtain, its box over the front
     this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), mat('steel', { map: slatTexture(), color: 0xb8bcc0, metal: 0.6, rough: 0.45, dirt: 0.25 }), 128);
@@ -267,8 +277,8 @@ export class CityLifeRenderer {
         if (sn >= 64) break;
         const yaw = Math.atan2(st.x - st.foot.x, st.z - st.foot.z);
         const px = st.foot.x + (st.x - st.foot.x) * 0.35, pz = st.foot.z + (st.z - st.foot.z) * 0.35;
-        this.put(this.stopPosts, sn, px, y0, pz, 0, 1, 1, 1);
-        this.put(this.stopSigns, sn, px, y0 + 2.45, pz, yaw + Math.PI / 2, 1, 1, 1);
+        this.put(this.stopPosts, sn, px, y0, pz, yaw, 1, 1, 1);
+        this.put(this.stopSigns, sn, px, y0, pz, yaw, 1, 1, 1);
         sn++;
       }
       this.stopPosts.count = this.stopSigns.count = sn;
