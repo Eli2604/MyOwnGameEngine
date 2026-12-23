@@ -410,6 +410,15 @@
    ]
   },
   {
+   "id": "generated/barracks/ab52a335-h50",
+   "name": "Barracks hut (length 11, width 6)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.415Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/village/barrel",
    "name": "Barrels",
    "rev": 5,
@@ -721,8 +730,8 @@
   {
    "id": "generated/hallway/dffa5000-h10",
    "name": "Building hallway (gas pipe burst) (length 12, roomDepth 3, e",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:52.814Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:01.869Z",
    "files": [
     "object.glb"
    ]
@@ -730,8 +739,8 @@
   {
    "id": "generated/hallway/c4c46ff9-h10",
    "name": "Building hallway (gas pipe burst) (length 6, exitTo out, spr",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:53.559Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:53.589Z",
    "files": [
     "object.glb"
    ]
@@ -739,8 +748,8 @@
   {
    "id": "generated/hallway/a025515e-h10",
    "name": "Building hallway (gas pipe burst) (length 7, exitTo out, spr",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:53.070Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:34.135Z",
    "files": [
     "object.glb"
    ]
@@ -748,8 +757,8 @@
   {
    "id": "generated/hallway/7b9bb7e3-h10",
    "name": "Building hallway (gas pipe burst) (length 7, pipeIn wall, ce",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:53.335Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:45:43.218Z",
    "files": [
     "object.glb"
    ]
@@ -757,8 +766,8 @@
   {
    "id": "generated/hallway/26ccb19b-h10",
    "name": "Building hallway (gas pipe burst) (length 8, exitTo out, spr",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:53.741Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:46:06.284Z",
    "files": [
     "object.glb"
    ]
@@ -876,8 +885,8 @@
   {
    "id": "generated/carrierBelow/1d3ae097-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:49.824Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:42:30.585Z",
    "files": [
     "object.glb"
    ]
@@ -885,8 +894,8 @@
   {
    "id": "generated/carrierBelow/ba8e6a6e-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:50.226Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:43:29.595Z",
    "files": [
     "object.glb"
    ]
@@ -939,8 +948,8 @@
   {
    "id": "generated/catacombs/ec54bede-h20",
    "name": "Catacombs (exitTo up)",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:45.394Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:41:03.516Z",
    "files": [
     "object.glb"
    ]
@@ -992,8 +1001,8 @@
   {
    "id": "generated/causeway/12e85627-h50",
    "name": "Causeway (stone blocks out through the sea, awash) (as made)",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:33:02.111Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:23.030Z",
    "files": [
     "object.glb"
    ]
@@ -1001,8 +1010,8 @@
   {
    "id": "generated/causeway/30003fbe-h50",
    "name": "Causeway (stone blocks out through the sea, awash) (length 8",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:33:01.676Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:18.293Z",
    "files": [
     "object.glb"
    ]
@@ -5042,6 +5051,15 @@
    ]
   },
   {
+   "id": "generated/guardPost/f4065f5b-h50",
+   "name": "Gate guard post (sentry booth, barrier arm) (roadWidth 6, si",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.911Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/animals/dog-shepherd",
    "name": "German shepherd",
    "rev": 2,
@@ -5279,6 +5297,15 @@
    ]
   },
   {
+   "id": "generated/hqBuilding/3bd316e5-h50",
+   "name": "Headquarters building (its corridor a place inside) (width 1",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:50.981Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/pickups/health-crate",
    "name": "Health crate",
    "rev": 2,
@@ -5344,6 +5371,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/helipad/5fee8a8d-h50",
+   "name": "Helipad (its ring, the H, lights round the ring) (size 13)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:50:51.657Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6595,8 +6631,8 @@
   {
    "id": "generated/seaColossus/5c298c83-h50",
    "name": "Sea colossus (a stone giant on a rock in the sea) (lit true)",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:33:00.966Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:08.764Z",
    "files": [
     "object.glb"
    ]
@@ -6604,8 +6640,8 @@
   {
    "id": "generated/seaColossus/9d9cbf23-h50",
    "name": "Sea colossus (a stone giant on a rock in the sea) (sea 8.75,",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:59.594Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:49:54.903Z",
    "files": [
     "object.glb"
    ]
@@ -6957,8 +6993,8 @@
   {
    "id": "generated/spaceship/a6d44ce5-h20",
    "name": "Spaceship (vacuum outside) (fireAfter 40, cargo true)",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:55.931Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:47:58.817Z",
    "files": [
     "object.glb"
    ]
@@ -6966,8 +7002,8 @@
   {
    "id": "generated/spaceship/9765ac5c-h20",
    "name": "Spaceship (vacuum outside) (length 24, fireAfter 40, cargo t",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:32:56.127Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:48:44.220Z",
    "files": [
     "object.glb"
    ]
@@ -7883,8 +7919,8 @@
   {
    "id": "generated/waystone/55fa8da4-h50",
    "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:33:02.553Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:24.239Z",
    "files": [
     "object.glb"
    ]
@@ -7892,8 +7928,8 @@
   {
    "id": "generated/waystone/55fa8da4-h25",
    "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:33:02.769Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:50:24.758Z",
    "files": [
     "object.glb"
    ]

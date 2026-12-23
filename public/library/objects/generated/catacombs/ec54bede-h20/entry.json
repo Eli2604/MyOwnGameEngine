@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 411328
+   "size": 12924132
   }
  ],
  "main": "object.glb",
@@ -857,19 +857,16 @@
    }
   },
   {
-   "name": "object / bedrock #33",
-   "color": "#807a6e",
-   "material": "bedrock",
+   "name": "object / stone #33",
+   "color": "#9e9480",
+   "material": "stone",
    "tags": [
     "physics:rigid"
    ],
    "gen": {
     "kind": "prim",
     "props": {
-     "material": "bedrock",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "fill"
+     "mode": "carve"
     }
    },
    "phys": {
@@ -933,7 +930,7 @@
   },
   {
    "name": "object / stone #36",
-   "color": "#9e9480",
+   "color": "#0f0e0d",
    "material": "stone",
    "tags": [
     "physics:rigid"
@@ -941,7 +938,15 @@
    "gen": {
     "kind": "prim",
     "props": {
-     "mode": "carve"
+     "material": "stone",
+     "color": [
+      0.06,
+      0.055,
+      0.05
+     ],
+     "variation": 0.02,
+     "anchored": true,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -989,7 +994,7 @@
   },
   {
    "name": "object / stone #38",
-   "color": "#0f0e0d",
+   "color": "#9e9480",
    "material": "stone",
    "tags": [
     "physics:rigid"
@@ -997,14 +1002,210 @@
    "gen": {
     "kind": "prim",
     "props": {
-     "material": "stone",
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #39",
+   "color": "#61452b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.25,
      "color": [
-      0.06,
-      0.055,
-      0.05
-     ],
-     "variation": 0.02,
+      0.38,
+      0.27,
+      0.17
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric #40",
+   "color": "#998c73",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.6,
+      0.55,
+      0.45
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #41",
+   "color": "#61452b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.25,
+     "color": [
+      0.38,
+      0.27,
+      0.17
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric #42",
+   "color": "#998c73",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.6,
+      0.55,
+      0.45
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / wood #43",
+   "color": "#61452b",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "wood",
+     "density": 0.25,
+     "color": [
+      0.38,
+      0.27,
+      0.17
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric #44",
+   "color": "#998c73",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.6,
+      0.55,
+      0.45
+     ]
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / ossuary #45",
+   "color": "#17120d",
+   "material": "ossuary",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "ossuary",
      "anchored": true,
+     "variation": 0.06,
      "mode": "replace"
     }
    },
@@ -1020,7 +1221,7 @@
    }
   },
   {
-   "name": "object / stone #39",
+   "name": "object / stone #46",
    "color": "#9e9480",
    "material": "stone",
    "tags": [
@@ -1029,7 +1230,10 @@
    "gen": {
     "kind": "prim",
     "props": {
-     "mode": "carve"
+     "material": "stone",
+     "anchored": true,
+     "variation": 0.02,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -1044,22 +1248,19 @@
    }
   },
   {
-   "name": "object / wood #40",
-   "color": "#61452b",
-   "material": "wood",
+   "name": "object / ossuary #47",
+   "color": "#17120d",
+   "material": "ossuary",
    "tags": [
     "physics:rigid"
    ],
    "gen": {
     "kind": "prim",
     "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
+     "material": "ossuary",
+     "anchored": true,
+     "variation": 0.06,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -1074,66 +1275,7 @@
    }
   },
   {
-   "name": "object / fabric #41",
-   "color": "#998c73",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.6,
-      0.55,
-      0.45
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #42",
-   "color": "#61452b",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #43",
+   "name": "object / stone #48",
    "color": "#9e9480",
    "material": "stone",
    "tags": [
@@ -1142,7 +1284,10 @@
    "gen": {
     "kind": "prim",
     "props": {
-     "mode": "carve"
+     "material": "stone",
+     "anchored": true,
+     "variation": 0.02,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -1157,22 +1302,19 @@
    }
   },
   {
-   "name": "object / wood #44",
-   "color": "#61452b",
-   "material": "wood",
+   "name": "object / ossuary #49",
+   "color": "#17120d",
+   "material": "ossuary",
    "tags": [
     "physics:rigid"
    ],
    "gen": {
     "kind": "prim",
     "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
+     "material": "ossuary",
+     "anchored": true,
+     "variation": 0.06,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -1187,164 +1329,19 @@
    }
   },
   {
-   "name": "object / fabric #45",
-   "color": "#998c73",
-   "material": "fabric",
+   "name": "object / ossuary #50",
+   "color": "#17120d",
+   "material": "ossuary",
    "tags": [
     "physics:rigid"
    ],
    "gen": {
     "kind": "prim",
     "props": {
-     "material": "fabric",
-     "color": [
-      0.6,
-      0.55,
-      0.45
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #46",
-   "color": "#61452b",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #47",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #48",
-   "color": "#61452b",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #49",
-   "color": "#998c73",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.6,
-      0.55,
-      0.45
-     ]
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #50",
-   "color": "#61452b",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.25,
-     "color": [
-      0.38,
-      0.27,
-      0.17
-     ]
+     "material": "ossuary",
+     "anchored": true,
+     "variation": 0.06,
+     "mode": "replace"
     }
    },
    "phys": {
@@ -1386,682 +1383,7 @@
    }
   },
   {
-   "name": "object / stone #52",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #53",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #54",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #55",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #56",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #57",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #58",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #59",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #60",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #61",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #62",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #63",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #64",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #65",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #66",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #67",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #68",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #69",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #70",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #71",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #72",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "anchored": true,
-     "variation": 0.02,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #73",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #74",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #75",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #76",
-   "color": "#17120d",
-   "material": "ossuary",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "ossuary",
-     "anchored": true,
-     "variation": 0.06,
-     "mode": "replace"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / ossuary #77",
+   "name": "object / ossuary #52",
    "color": "#17120d",
    "material": "ossuary",
    "tags": [
@@ -2087,7 +1409,7 @@
    }
   },
   {
-   "name": "object / stone #78",
+   "name": "object / stone #53",
    "color": "#9e9480",
    "material": "stone",
    "tags": [
@@ -2111,7 +1433,7 @@
    }
   },
   {
-   "name": "object / bone #79",
+   "name": "object / bone #54",
    "color": "#dbd1b8",
    "material": "bone",
    "tags": [
@@ -2138,7 +1460,7 @@
    }
   },
   {
-   "name": "object / fabric #80",
+   "name": "object / fabric #55",
    "color": "#807359",
    "material": "fabric",
    "tags": [
@@ -2169,7 +1491,7 @@
    }
   },
   {
-   "name": "object / steel #81",
+   "name": "object / steel #56",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2200,7 +1522,7 @@
    }
   },
   {
-   "name": "object / wood #82",
+   "name": "object / wood #57",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2232,7 +1554,7 @@
    }
   },
   {
-   "name": "object / wood #83",
+   "name": "object / wood #58",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2265,7 +1587,7 @@
    }
   },
   {
-   "name": "object / steel #84",
+   "name": "object / steel #59",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2296,7 +1618,7 @@
    }
   },
   {
-   "name": "object / wood #85",
+   "name": "object / wood #60",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2328,7 +1650,7 @@
    }
   },
   {
-   "name": "object / wood #86",
+   "name": "object / wood #61",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2361,7 +1683,7 @@
    }
   },
   {
-   "name": "object / steel #87",
+   "name": "object / steel #62",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2392,7 +1714,7 @@
    }
   },
   {
-   "name": "object / wood #88",
+   "name": "object / wood #63",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2424,7 +1746,7 @@
    }
   },
   {
-   "name": "object / wood #89",
+   "name": "object / wood #64",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2457,7 +1779,7 @@
    }
   },
   {
-   "name": "object / steel #90",
+   "name": "object / steel #65",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2488,7 +1810,7 @@
    }
   },
   {
-   "name": "object / wood #91",
+   "name": "object / wood #66",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2520,7 +1842,7 @@
    }
   },
   {
-   "name": "object / wood #92",
+   "name": "object / wood #67",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2553,89 +1875,7 @@
    }
   },
   {
-   "name": "object / stone #93",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #94",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #95",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #96",
+   "name": "object / steel #68",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2666,7 +1906,7 @@
    }
   },
   {
-   "name": "object / wood #97",
+   "name": "object / wood #69",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2698,7 +1938,7 @@
    }
   },
   {
-   "name": "object / wood #98",
+   "name": "object / wood #70",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2731,7 +1971,7 @@
    }
   },
   {
-   "name": "object / steel #99",
+   "name": "object / steel #71",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2762,7 +2002,7 @@
    }
   },
   {
-   "name": "object / wood #100",
+   "name": "object / wood #72",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2794,7 +2034,7 @@
    }
   },
   {
-   "name": "object / wood #101",
+   "name": "object / wood #73",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2827,7 +2067,7 @@
    }
   },
   {
-   "name": "object / steel #102",
+   "name": "object / steel #74",
    "color": "#1f1c1a",
    "material": "steel",
    "tags": [
@@ -2858,7 +2098,7 @@
    }
   },
   {
-   "name": "object / wood #103",
+   "name": "object / wood #75",
    "color": "#4d331f",
    "material": "wood",
    "tags": [
@@ -2890,7 +2130,7 @@
    }
   },
   {
-   "name": "object / wood #104",
+   "name": "object / wood #76",
    "color": "#1f120a",
    "material": "wood",
    "tags": [
@@ -2923,2761 +2163,7 @@
    }
   },
   {
-   "name": "object / steel #105",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #106",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #107",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #108",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #109",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #110",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #111",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #112",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #113",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #114",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #115",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #116",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #117",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #118",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #119",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #120",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #121",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #122",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #123",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #124",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #125",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #126",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #127",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #128",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #129",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #130",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #131",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #132",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #133",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #134",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #135",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #136",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #137",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #138",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #139",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #140",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #141",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #142",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #143",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #144",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #145",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #146",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #147",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #148",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #149",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #150",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #151",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #152",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #153",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #154",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #155",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #156",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #157",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #158",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #159",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #160",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #161",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #162",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #163",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #164",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #165",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #166",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #167",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #168",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #169",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #170",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #171",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #172",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #173",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #174",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #175",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #176",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #177",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #178",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #179",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #180",
-   "color": "#9e9480",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "mode": "carve"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / bone #181",
-   "color": "#dbd1b8",
-   "material": "bone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "bone",
-     "mode": "fill",
-     "fill": 0.6,
-     "variation": 0.2
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #182",
-   "color": "#807359",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.5,
-      0.45,
-      0.35
-     ],
-     "fill": 0.7,
-     "mode": "fill"
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #183",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #184",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #185",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #186",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #187",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #188",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #189",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #190",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #191",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / steel #192",
-   "color": "#1f1c1a",
-   "material": "steel",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "steel",
-     "color": [
-      0.12,
-      0.11,
-      0.1
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #193",
-   "color": "#4d331f",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.6,
-     "color": [
-      0.3,
-      0.2,
-      0.12
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #194",
-   "color": "#1f120a",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.9,
-     "moisture": 0,
-     "color": [
-      0.12,
-      0.07,
-      0.04
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #195",
+   "name": "object / wood #77",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5709,7 +2195,7 @@
    }
   },
   {
-   "name": "object / wood #196",
+   "name": "object / wood #78",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5741,7 +2227,7 @@
    }
   },
   {
-   "name": "object / wood #197",
+   "name": "object / wood #79",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5773,7 +2259,7 @@
    }
   },
   {
-   "name": "object / wood #198",
+   "name": "object / wood #80",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5805,7 +2291,7 @@
    }
   },
   {
-   "name": "object / wood #199",
+   "name": "object / wood #81",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5837,7 +2323,7 @@
    }
   },
   {
-   "name": "object / wood #200",
+   "name": "object / wood #82",
    "color": "#543821",
    "material": "wood",
    "tags": [
@@ -5869,7 +2355,7 @@
    }
   },
   {
-   "name": "object / bedrock #201",
+   "name": "object / bedrock #83",
    "color": "#807a6e",
    "material": "bedrock",
    "tags": [
@@ -5895,7 +2381,7 @@
    }
   },
   {
-   "name": "object / steel #202",
+   "name": "object / steel #84",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -5930,7 +2416,7 @@
    }
   },
   {
-   "name": "object / steel #203",
+   "name": "object / steel #85",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -5965,7 +2451,7 @@
    }
   },
   {
-   "name": "object / steel #204",
+   "name": "object / steel #86",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -6000,7 +2486,7 @@
    }
   },
   {
-   "name": "object / steel #205",
+   "name": "object / steel #87",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -6035,7 +2521,7 @@
    }
   },
   {
-   "name": "object / steel #206",
+   "name": "object / steel #88",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -6070,7 +2556,7 @@
    }
   },
   {
-   "name": "object / steel #207",
+   "name": "object / steel #89",
    "color": "#292624",
    "material": "steel",
    "tags": [
@@ -6105,7 +2591,7 @@
    }
   },
   {
-   "name": "object / bedrock #208",
+   "name": "object / bedrock #90",
    "color": "#807a6e",
    "material": "bedrock",
    "tags": [
@@ -6131,7 +2617,7 @@
    }
   },
   {
-   "name": "object / bedrock #209",
+   "name": "object / bedrock #91",
    "color": "#1f1a17",
    "material": "bedrock",
    "tags": [
@@ -6163,7 +2649,7 @@
    }
   },
   {
-   "name": "object / bone #210",
+   "name": "object / bone #92",
    "color": "#dbd1b8",
    "material": "bone",
    "tags": [
@@ -6203,7 +2689,7 @@
   ],
   "size": [
    23,
-   99.00000009536743,
+   99.00000000149012,
    32
   ],
   "cell": 1.546875,
@@ -6217,33 +2703,9 @@
    64,
    21
   ],
-  "cells": "AgMNAAIDDQACAw0AAgMNAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIGDQACBg0AAgYNAAIGDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACDA0AAgwNAAIMoAcAHgECFaAHAB4BogcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDAwAEA5UHAB4BCQAEA5UHAB4BCQAEA5UHAAICAQMJAgEDBAIBAwkCAQMCAgIABAMDAAQDlQcAHgECAAQDnAcAHgECAAQDnAcAAgIBAwkCAQAEAgEDCQIBAAICAgAEA5wHAB4BogcAHgGiBwAeAasHAAQhCwAEIa0HAAQhCwAEIaQHAA==",
+  "cells": "AgMNAAIDDQACAw0AAgMNAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIGDQACBg0AAgYNAAIGDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACHw0AAh8NAAIfDQACDA0AAgwNAAIMoAcAHgECFaAHAB4BogcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDnAcAHgECAAQDAwAEA5UHAB4BCQAEA5UHAB4BCQAEA5UHAAICAQMJAgEDBAIBAwkCAQMCAgIABAMDAAQDlQcAHgECAAQDnAcAHgECAAQDnAcAAgIBAwkCAQAEAgEDCQIBAAICAgAEA5wHAB4BogcAHgGiBwAeAasHAAQgCwAEIK0HAAQgCwAEIKQHAA==",
   "count": 810,
   "hull": [
-   [
-    0.97825,
-    0.20745,
-    0,
-    11.63503
-   ],
-   [
-    0.70711,
-    0,
-    -0.70711,
-    15.06137
-   ],
-   [
-    0,
-    1,
-    0,
-    99
-   ],
-   [
-    0.7657,
-    0,
-    0.64319,
-    15.72758
-   ],
    [
     0,
     -1,
@@ -6251,124 +2713,124 @@
     0
    ],
    [
-    0.73297,
-    0.31467,
-    0.60311,
-    15.79781
+    0.09054,
+    -0.99589,
+    0,
+    0.82388
    ],
    [
-    0.98058,
-    0.19612,
-    0,
-    11.62969
+    -0.9999,
+    -0.01,
+    -0.01,
+    11.45285
    ],
    [
-    0.99746,
+    0.11043,
     0,
-    -0.07125,
-    11.98375
+    -0.99388,
+    14.69843
    ],
    [
+    -0.89443,
     0,
-    -1,
-    0,
-    0.00001
+    0.44721,
+    14.8475
    ],
    [
-    0,
-    0,
-    -1,
-    16
+    0.13709,
+    -0.99009,
+    -0.03046,
+    1.56434
    ],
    [
-    0.26142,
+    0.08439,
+    -0.93505,
+    -0.34432,
+    4.34884
+   ],
+   [
+    0.25643,
     0,
-    -0.96523,
-    13.16931
+    -0.96656,
+    12.93812
    ],
    [
-    0.70318,
-    0.10526,
-    -0.70318,
-    15.27243
-   ],
-   [
-    0.07458,
-    -0.99442,
-    -0.07458,
-    1.58859
-   ],
-   [
+    0.96152,
     0,
-    0.30189,
-    0.95334,
-    16.15915
+    0.27472,
+    13.55749
+   ],
+   [
+    0.90023,
+    0.27664,
+    0.33625,
+    14.24238
+   ],
+   [
+    0.71805,
+    0.31451,
+    0.62088,
+    15.53539
+   ],
+   [
+    0.78405,
+    0,
+    0.6207,
+    15.49797
+   ],
+   [
+    0.04963,
+    0.17866,
+    -0.98266,
+    32.44054
+   ],
+   [
+    0.61707,
+    0.08274,
+    -0.78254,
+    14.79078
+   ],
+   [
+    0.97807,
+    0.20827,
+    0,
+    11.63536
+   ],
+   [
+    0.16706,
+    0.32015,
+    0.93252,
+    16.6187
+   ],
+   [
+    0.00307,
+    0.30053,
+    0.95377,
+    15.87023
+   ],
+   [
+    0.02015,
+    0.21155,
+    0.97716,
+    16.11608
+   ],
+   [
+    -0.07365,
+    0.29103,
+    0.95387,
+    15.63046
+   ],
+   [
+    0.11043,
+    0.99388,
+    0,
+    96.99196
    ],
    [
     -0.99998,
-    0.00617,
+    0.00615,
     0,
-    11.51089
-   ],
-   [
-    0.99993,
-    0,
-    0.01163,
-    11.42713
-   ],
-   [
-    1,
-    0,
-    0,
-    11.5
-   ],
-   [
-    0.98639,
-    -0.1644,
-    0,
-    11.14625
-   ],
-   [
-    -0.99994,
-    0.00426,
-    -0.01008,
-    11.48279
-   ],
-   [
-    -0.99994,
-    0,
-    -0.01087,
-    11.47324
-   ],
-   [
-    0.26155,
-    0.00112,
-    -0.96519,
-    13.17341
-   ],
-   [
-    0,
-    -1,
-    0,
-    0.00002
-   ],
-   [
-    0,
-    0,
-    1,
-    16
-   ],
-   [
-    -1,
-    0,
-    0,
-    11.5
-   ],
-   [
-    -0.29298,
-    0.25011,
-    0.92283,
-    14.66592
+    11.50716
    ],
    [
     -0.29909,
@@ -6377,28 +2839,328 @@
     14.40027
    ],
    [
-    -0.89443,
-    -0.44721,
-    0,
-    10.10705
+    -0.26994,
+    -0.43061,
+    0.86122,
+    12.82454
    ],
    [
-    -0.89443,
-    -0.44721,
-    0,
-    10.10703
+    0.17871,
+    -0.62547,
+    0.7595,
+    12.42013
    ],
    [
-    -0.99887,
-    -0.04682,
-    -0.0078,
-    11.41212
+    0,
+    0,
+    1,
+    16
+   ],
+   [
+    0.63888,
+    -0.57499,
+    0.5111,
+    12.1131
+   ],
+   [
+    0.60377,
+    -0.57693,
+    0.5501,
+    12.16527
+   ],
+   [
+    0.5105,
+    -0.68598,
+    0.51848,
+    10.82259
+   ],
+   [
+    0.12651,
+    -0.98679,
+    0.10121,
+    2.22407
+   ],
+   [
+    -0.44721,
+    0,
+    -0.89443,
+    19.18547
+   ],
+   [
+    0.13188,
+    -0.06594,
+    -0.98907,
+    14.11073
+   ],
+   [
+    -0.99779,
+    0,
+    0.06652,
+    11.98007
+   ],
+   [
+    -0.99829,
+    0.01865,
+    0.05536,
+    11.91603
    ],
    [
     -0.99998,
-    0.00637,
-    0.00106,
-    11.51483
+    0.00626,
+    0.0006,
+    11.50931
+   ],
+   [
+    -0.99994,
+    0.00428,
+    -0.00961,
+    11.4718
+   ],
+   [
+    -0.99971,
+    0.0043,
+    -0.02367,
+    11.69145
+   ],
+   [
+    -0.99995,
+    0,
+    -0.01042,
+    11.46396
+   ],
+   [
+    0.81818,
+    -0.54545,
+    -0.18182,
+    10.40911
+   ],
+   [
+    0.91037,
+    -0.33104,
+    -0.24828,
+    12.12443
+   ],
+   [
+    0.95448,
+    -0.23862,
+    -0.17897,
+    11.99065
+   ],
+   [
+    0.15162,
+    -0.07581,
+    -0.98553,
+    13.82771
+   ],
+   [
+    0.24136,
+    -0.06608,
+    -0.96818,
+    12.78379
+   ],
+   [
+    0.12753,
+    -0.82892,
+    -0.54464,
+    6.94643
+   ],
+   [
+    0.97614,
+    0.20163,
+    -0.08065,
+    12.15947
+   ],
+   [
+    0.22133,
+    0.36218,
+    -0.90545,
+    47.49577
+   ],
+   [
+    0.33099,
+    0.87614,
+    -0.35046,
+    88.42217
+   ],
+   [
+    0.96914,
+    0.19383,
+    -0.1523,
+    12.5601
+   ],
+   [
+    0.98058,
+    0.19612,
+    0,
+    11.62969
+   ],
+   [
+    0.99993,
+    0,
+    0.0119,
+    11.41586
+   ],
+   [
+    0.99228,
+    -0.12403,
+    0,
+    11.18793
+   ],
+   [
+    0.98056,
+    -0.12257,
+    -0.15321,
+    12.12833
+   ],
+   [
+    -0.30467,
+    0.24732,
+    0.91979,
+    14.32766
+   ],
+   [
+    -0.69491,
+    0.18492,
+    0.69491,
+    15.69936
+   ],
+   [
+    -0.69631,
+    0.17408,
+    0.69631,
+    15.7018
+   ],
+   [
+    -0.11929,
+    -0.88804,
+    0.44402,
+    6.40318
+   ],
+   [
+    -0.11929,
+    -0.88804,
+    0.44402,
+    6.40316
+   ],
+   [
+    0.11829,
+    -0.98111,
+    0.15308,
+    2.69909
+   ],
+   [
+    0.15962,
+    -0.9577,
+    0.23943,
+    4.10217
+   ],
+   [
+    0.15229,
+    -0.9645,
+    0.21574,
+    3.73617
+   ],
+   [
+    0.24204,
+    -0.90766,
+    0.34289,
+    6.06314
+   ],
+   [
+    -0.7868,
+    -0.12105,
+    0.60523,
+    15.35462
+   ],
+   [
+    -0.82698,
+    -0.11026,
+    0.55132,
+    15.18881
+   ],
+   [
+    -0.66667,
+    -0.33333,
+    0.66667,
+    14.73334
+   ],
+   [
+    -0.94868,
+    -0.31623,
+    0,
+    10.72012
+   ],
+   [
+    -0.99724,
+    -0.05249,
+    0.05249,
+    11.82518
+   ],
+   [
+    -1,
+    0,
+    0,
+    11.5
+   ],
+   [
+    -0.99874,
+    -0.04969,
+    -0.00745,
+    11.40051
+   ],
+   [
+    0.12549,
+    -0.56471,
+    -0.81569,
+    11.24404
+   ],
+   [
+    0.12549,
+    -0.81569,
+    -0.56471,
+    7.27846
+   ],
+   [
+    0,
+    -0.70711,
+    -0.70711,
+    10.88947
+   ],
+   [
+    0.96499,
+    0.1905,
+    -0.1803,
+    12.70235
+   ],
+   [
+    0.98034,
+    0.0387,
+    -0.19349,
+    12.69797
+   ],
+   [
+    0.77285,
+    0.12445,
+    -0.62226,
+    14.89562
+   ],
+   [
+    0.89767,
+    0.16366,
+    -0.40915,
+    14.20342
+   ],
+   [
+    -0.30943,
+    0.20628,
+    0.92828,
+    14.3677
+   ],
+   [
+    -0.65539,
+    0.16385,
+    0.73731,
+    15.71287
    ],
    [
     -0.70711,
@@ -6407,38 +3169,44 @@
     15.76848
    ],
    [
-    -0.69472,
-    0.18632,
-    0.69472,
-    16.01406
+    0.18625,
+    -0.79155,
+    0.58203,
+    9.53591
    ],
    [
-    -0.99808,
-    0.01964,
-    0.05867,
-    11.97867
-   ],
-   [
-    -0.99746,
     0,
-    0.07125,
-    12.055
+    -0.89443,
+    0.44721,
+    6.79765
    ],
    [
-    -0.07458,
-    -0.99442,
-    0.07458,
-    1.66317
+    0,
+    -0.89443,
+    0.44721,
+    6.79764
+   ],
+   [
+    0.18196,
+    -0.94015,
+    0.28811,
+    4.90697
+   ],
+   [
+    0.21532,
+    -0.9151,
+    0.34092,
+    5.84589
    ]
   ],
-  "tris": 5880
+  "tris": 378492
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:32:45.394Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T08:41:03.516Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -7660,7 +4428,7 @@
     }
    },
    {
-    "name": "bedrock #33",
+    "name": "stone #33",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7738,7 +4506,7 @@
     }
    },
    {
-    "name": "stone #39",
+    "name": "wood #39",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7751,7 +4519,7 @@
     }
    },
    {
-    "name": "wood #40",
+    "name": "fabric #40",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7764,7 +4532,7 @@
     }
    },
    {
-    "name": "fabric #41",
+    "name": "wood #41",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7777,7 +4545,7 @@
     }
    },
    {
-    "name": "wood #42",
+    "name": "fabric #42",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7790,7 +4558,7 @@
     }
    },
    {
-    "name": "stone #43",
+    "name": "wood #43",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7803,7 +4571,7 @@
     }
    },
    {
-    "name": "wood #44",
+    "name": "fabric #44",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7816,7 +4584,7 @@
     }
    },
    {
-    "name": "fabric #45",
+    "name": "ossuary #45",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7829,7 +4597,7 @@
     }
    },
    {
-    "name": "wood #46",
+    "name": "stone #46",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7842,7 +4610,7 @@
     }
    },
    {
-    "name": "stone #47",
+    "name": "ossuary #47",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7855,7 +4623,7 @@
     }
    },
    {
-    "name": "wood #48",
+    "name": "stone #48",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7868,7 +4636,7 @@
     }
    },
    {
-    "name": "fabric #49",
+    "name": "ossuary #49",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7881,7 +4649,7 @@
     }
    },
    {
-    "name": "wood #50",
+    "name": "ossuary #50",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7907,7 +4675,7 @@
     }
    },
    {
-    "name": "stone #52",
+    "name": "ossuary #52",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7920,7 +4688,7 @@
     }
    },
    {
-    "name": "ossuary #53",
+    "name": "stone #53",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7933,7 +4701,7 @@
     }
    },
    {
-    "name": "stone #54",
+    "name": "bone #54",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7946,7 +4714,7 @@
     }
    },
    {
-    "name": "ossuary #55",
+    "name": "fabric #55",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -7959,338 +4727,338 @@
     }
    },
    {
-    "name": "stone #56",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #57",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #58",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #59",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #60",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #61",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #62",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #63",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #64",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #65",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #66",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #67",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #68",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #69",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #70",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #71",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #72",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #73",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #74",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #75",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #76",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "ossuary #77",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #78",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #79",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #80",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #81",
+    "name": "steel #56",
     "phys": {
      "role": "metal part",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
      "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #57",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #58",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #59",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #60",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #61",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #62",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #63",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #64",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #65",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #66",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #67",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #68",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #69",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #70",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #71",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #72",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #73",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #74",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #75",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #76",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #77",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #78",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #79",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #80",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "wood #81",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -8310,7 +5078,7 @@
     }
    },
    {
-    "name": "wood #83",
+    "name": "bedrock #83",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -8336,26 +5104,26 @@
     }
    },
    {
-    "name": "wood #85",
+    "name": "steel #85",
     "phys": {
-     "role": "body",
+     "role": "metal part",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
-     "hit": "normal",
+     "hit": "armour",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
     }
    },
    {
-    "name": "wood #86",
+    "name": "steel #86",
     "phys": {
-     "role": "body",
+     "role": "metal part",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
-     "hit": "normal",
+     "hit": "armour",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -8375,33 +5143,7 @@
     }
    },
    {
-    "name": "wood #88",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #89",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #90",
+    "name": "steel #88",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -8414,72 +5156,7 @@
     }
    },
    {
-    "name": "wood #91",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #92",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #93",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #94",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #95",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #96",
+    "name": "steel #89",
     "phys": {
      "role": "metal part",
      "body": "rigid",
@@ -8492,7 +5169,7 @@
     }
    },
    {
-    "name": "wood #97",
+    "name": "bedrock #90",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -8505,7 +5182,7 @@
     }
    },
    {
-    "name": "wood #98",
+    "name": "bedrock #91",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -8518,1450 +5195,7 @@
     }
    },
    {
-    "name": "steel #99",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #100",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #101",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #102",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #103",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #104",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #105",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #106",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #107",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #108",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #109",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #110",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #111",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #112",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #113",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #114",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #115",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #116",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #117",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #118",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #119",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #120",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #121",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #122",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #123",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #124",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #125",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #126",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #127",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #128",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #129",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #130",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #131",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #132",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #133",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #134",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #135",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #136",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #137",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #138",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #139",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #140",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #141",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #142",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #143",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #144",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #145",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #146",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #147",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #148",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #149",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #150",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #151",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #152",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #153",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #154",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #155",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #156",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #157",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #158",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #159",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #160",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #161",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #162",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #163",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #164",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #165",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #166",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #167",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #168",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #169",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #170",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #171",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #172",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #173",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #174",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #175",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #176",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #177",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #178",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #179",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #180",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #181",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #182",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #183",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #184",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #185",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #186",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #187",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #188",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #189",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #190",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #191",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #192",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #193",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #194",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #195",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #196",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #197",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #198",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #199",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #200",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bedrock #201",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #202",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #203",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #204",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #205",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #206",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "steel #207",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bedrock #208",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bedrock #209",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "bone #210",
+    "name": "bone #92",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -10612,12 +5846,12 @@
    "tags": []
   },
   {
-   "id": "piece-bedrock-33",
-   "name": "bedrock #33",
+   "id": "piece-stone-33",
+   "name": "stone #33",
    "regions": [
     32
    ],
-   "material": "bedrock",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10726,12 +5960,12 @@
    "tags": []
   },
   {
-   "id": "piece-stone-39",
-   "name": "stone #39",
+   "id": "piece-wood-39",
+   "name": "wood #39",
    "regions": [
     38
    ],
-   "material": "stone",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10745,12 +5979,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-40",
-   "name": "wood #40",
+   "id": "piece-fabric-40",
+   "name": "fabric #40",
    "regions": [
     39
    ],
-   "material": "wood",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10764,12 +5998,12 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-41",
-   "name": "fabric #41",
+   "id": "piece-wood-41",
+   "name": "wood #41",
    "regions": [
     40
    ],
-   "material": "fabric",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10783,12 +6017,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-42",
-   "name": "wood #42",
+   "id": "piece-fabric-42",
+   "name": "fabric #42",
    "regions": [
     41
    ],
-   "material": "wood",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10802,12 +6036,12 @@
    "tags": []
   },
   {
-   "id": "piece-stone-43",
-   "name": "stone #43",
+   "id": "piece-wood-43",
+   "name": "wood #43",
    "regions": [
     42
    ],
-   "material": "stone",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10821,30 +6055,11 @@
    "tags": []
   },
   {
-   "id": "piece-wood-44",
-   "name": "wood #44",
+   "id": "piece-fabric-44",
+   "name": "fabric #44",
    "regions": [
     43
    ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-45",
-   "name": "fabric #45",
-   "regions": [
-    44
-   ],
    "material": "fabric",
    "phys": {
     "role": "body",
@@ -10859,12 +6074,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-46",
-   "name": "wood #46",
+   "id": "piece-ossuary-45",
+   "name": "ossuary #45",
    "regions": [
-    45
+    44
    ],
-   "material": "wood",
+   "material": "ossuary",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10878,10 +6093,10 @@
    "tags": []
   },
   {
-   "id": "piece-stone-47",
-   "name": "stone #47",
+   "id": "piece-stone-46",
+   "name": "stone #46",
    "regions": [
-    46
+    45
    ],
    "material": "stone",
    "phys": {
@@ -10897,12 +6112,31 @@
    "tags": []
   },
   {
-   "id": "piece-wood-48",
-   "name": "wood #48",
+   "id": "piece-ossuary-47",
+   "name": "ossuary #47",
+   "regions": [
+    46
+   ],
+   "material": "ossuary",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-48",
+   "name": "stone #48",
    "regions": [
     47
    ],
-   "material": "wood",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10916,12 +6150,12 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-49",
-   "name": "fabric #49",
+   "id": "piece-ossuary-49",
+   "name": "ossuary #49",
    "regions": [
     48
    ],
-   "material": "fabric",
+   "material": "ossuary",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10935,12 +6169,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-50",
-   "name": "wood #50",
+   "id": "piece-ossuary-50",
+   "name": "ossuary #50",
    "regions": [
     49
    ],
-   "material": "wood",
+   "material": "ossuary",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10973,12 +6207,12 @@
    "tags": []
   },
   {
-   "id": "piece-stone-52",
-   "name": "stone #52",
+   "id": "piece-ossuary-52",
+   "name": "ossuary #52",
    "regions": [
     51
    ],
-   "material": "stone",
+   "material": "ossuary",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -10992,12 +6226,12 @@
    "tags": []
   },
   {
-   "id": "piece-ossuary-53",
-   "name": "ossuary #53",
+   "id": "piece-stone-53",
+   "name": "stone #53",
    "regions": [
     52
    ],
-   "material": "ossuary",
+   "material": "stone",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -11011,485 +6245,10 @@
    "tags": []
   },
   {
-   "id": "piece-stone-54",
-   "name": "stone #54",
+   "id": "piece-bone-54",
+   "name": "bone #54",
    "regions": [
     53
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-55",
-   "name": "ossuary #55",
-   "regions": [
-    54
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-56",
-   "name": "stone #56",
-   "regions": [
-    55
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-57",
-   "name": "ossuary #57",
-   "regions": [
-    56
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-58",
-   "name": "stone #58",
-   "regions": [
-    57
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-59",
-   "name": "ossuary #59",
-   "regions": [
-    58
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-60",
-   "name": "stone #60",
-   "regions": [
-    59
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-61",
-   "name": "ossuary #61",
-   "regions": [
-    60
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-62",
-   "name": "stone #62",
-   "regions": [
-    61
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-63",
-   "name": "ossuary #63",
-   "regions": [
-    62
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-64",
-   "name": "stone #64",
-   "regions": [
-    63
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-65",
-   "name": "ossuary #65",
-   "regions": [
-    64
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-66",
-   "name": "stone #66",
-   "regions": [
-    65
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-67",
-   "name": "ossuary #67",
-   "regions": [
-    66
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-68",
-   "name": "stone #68",
-   "regions": [
-    67
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-69",
-   "name": "ossuary #69",
-   "regions": [
-    68
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-70",
-   "name": "stone #70",
-   "regions": [
-    69
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-71",
-   "name": "ossuary #71",
-   "regions": [
-    70
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-72",
-   "name": "stone #72",
-   "regions": [
-    71
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-73",
-   "name": "ossuary #73",
-   "regions": [
-    72
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-74",
-   "name": "ossuary #74",
-   "regions": [
-    73
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-75",
-   "name": "ossuary #75",
-   "regions": [
-    74
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-76",
-   "name": "ossuary #76",
-   "regions": [
-    75
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-ossuary-77",
-   "name": "ossuary #77",
-   "regions": [
-    76
-   ],
-   "material": "ossuary",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-78",
-   "name": "stone #78",
-   "regions": [
-    77
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-79",
-   "name": "bone #79",
-   "regions": [
-    78
    ],
    "material": "bone",
    "phys": {
@@ -11505,10 +6264,10 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-80",
-   "name": "fabric #80",
+   "id": "piece-fabric-55",
+   "name": "fabric #55",
    "regions": [
-    79
+    54
    ],
    "material": "fabric",
    "phys": {
@@ -11524,10 +6283,10 @@
    "tags": []
   },
   {
-   "id": "piece-steel-81",
-   "name": "steel #81",
+   "id": "piece-steel-56",
+   "name": "steel #56",
    "regions": [
-    80
+    55
    ],
    "material": "steel",
    "phys": {
@@ -11536,6 +6295,481 @@
     "wind": "none",
     "stiffness": 1,
     "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-57",
+   "name": "wood #57",
+   "regions": [
+    56
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-58",
+   "name": "wood #58",
+   "regions": [
+    57
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-59",
+   "name": "steel #59",
+   "regions": [
+    58
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-60",
+   "name": "wood #60",
+   "regions": [
+    59
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-61",
+   "name": "wood #61",
+   "regions": [
+    60
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-62",
+   "name": "steel #62",
+   "regions": [
+    61
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-63",
+   "name": "wood #63",
+   "regions": [
+    62
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-64",
+   "name": "wood #64",
+   "regions": [
+    63
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-65",
+   "name": "steel #65",
+   "regions": [
+    64
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-66",
+   "name": "wood #66",
+   "regions": [
+    65
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-67",
+   "name": "wood #67",
+   "regions": [
+    66
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-68",
+   "name": "steel #68",
+   "regions": [
+    67
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-69",
+   "name": "wood #69",
+   "regions": [
+    68
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-70",
+   "name": "wood #70",
+   "regions": [
+    69
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-71",
+   "name": "steel #71",
+   "regions": [
+    70
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-72",
+   "name": "wood #72",
+   "regions": [
+    71
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-73",
+   "name": "wood #73",
+   "regions": [
+    72
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-74",
+   "name": "steel #74",
+   "regions": [
+    73
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-75",
+   "name": "wood #75",
+   "regions": [
+    74
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-76",
+   "name": "wood #76",
+   "regions": [
+    75
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-77",
+   "name": "wood #77",
+   "regions": [
+    76
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-78",
+   "name": "wood #78",
+   "regions": [
+    77
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-79",
+   "name": "wood #79",
+   "regions": [
+    78
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-80",
+   "name": "wood #80",
+   "regions": [
+    79
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wood-81",
+   "name": "wood #81",
+   "regions": [
+    80
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11562,12 +6796,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-83",
-   "name": "wood #83",
+   "id": "piece-bedrock-83",
+   "name": "bedrock #83",
    "regions": [
     82
    ],
-   "material": "wood",
+   "material": "bedrock",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -11600,18 +6834,18 @@
    "tags": []
   },
   {
-   "id": "piece-wood-85",
-   "name": "wood #85",
+   "id": "piece-steel-85",
+   "name": "steel #85",
    "regions": [
     84
    ],
-   "material": "wood",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11619,18 +6853,18 @@
    "tags": []
   },
   {
-   "id": "piece-wood-86",
-   "name": "wood #86",
+   "id": "piece-steel-86",
+   "name": "steel #86",
    "regions": [
     85
    ],
-   "material": "wood",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11657,18 +6891,18 @@
    "tags": []
   },
   {
-   "id": "piece-wood-88",
-   "name": "wood #88",
+   "id": "piece-steel-88",
+   "name": "steel #88",
    "regions": [
     87
    ],
-   "material": "wood",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11676,18 +6910,18 @@
    "tags": []
   },
   {
-   "id": "piece-wood-89",
-   "name": "wood #89",
+   "id": "piece-steel-89",
+   "name": "steel #89",
    "regions": [
     88
    ],
-   "material": "wood",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11695,18 +6929,18 @@
    "tags": []
   },
   {
-   "id": "piece-steel-90",
-   "name": "steel #90",
+   "id": "piece-bedrock-90",
+   "name": "bedrock #90",
    "regions": [
     89
    ],
-   "material": "steel",
+   "material": "bedrock",
    "phys": {
-    "role": "metal part",
+    "role": "body",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -11714,12 +6948,12 @@
    "tags": []
   },
   {
-   "id": "piece-wood-91",
-   "name": "wood #91",
+   "id": "piece-bedrock-91",
+   "name": "bedrock #91",
    "regions": [
     90
    ],
-   "material": "wood",
+   "material": "bedrock",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -11733,2252 +6967,10 @@
    "tags": []
   },
   {
-   "id": "piece-wood-92",
-   "name": "wood #92",
+   "id": "piece-bone-92",
+   "name": "bone #92",
    "regions": [
     91
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-93",
-   "name": "stone #93",
-   "regions": [
-    92
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-94",
-   "name": "bone #94",
-   "regions": [
-    93
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-95",
-   "name": "fabric #95",
-   "regions": [
-    94
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-96",
-   "name": "steel #96",
-   "regions": [
-    95
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-97",
-   "name": "wood #97",
-   "regions": [
-    96
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-98",
-   "name": "wood #98",
-   "regions": [
-    97
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-99",
-   "name": "steel #99",
-   "regions": [
-    98
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-100",
-   "name": "wood #100",
-   "regions": [
-    99
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-101",
-   "name": "wood #101",
-   "regions": [
-    100
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-102",
-   "name": "steel #102",
-   "regions": [
-    101
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-103",
-   "name": "wood #103",
-   "regions": [
-    102
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-104",
-   "name": "wood #104",
-   "regions": [
-    103
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-105",
-   "name": "steel #105",
-   "regions": [
-    104
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-106",
-   "name": "wood #106",
-   "regions": [
-    105
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-107",
-   "name": "wood #107",
-   "regions": [
-    106
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-108",
-   "name": "steel #108",
-   "regions": [
-    107
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-109",
-   "name": "wood #109",
-   "regions": [
-    108
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-110",
-   "name": "wood #110",
-   "regions": [
-    109
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-111",
-   "name": "steel #111",
-   "regions": [
-    110
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-112",
-   "name": "wood #112",
-   "regions": [
-    111
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-113",
-   "name": "wood #113",
-   "regions": [
-    112
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-114",
-   "name": "stone #114",
-   "regions": [
-    113
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-115",
-   "name": "bone #115",
-   "regions": [
-    114
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-116",
-   "name": "fabric #116",
-   "regions": [
-    115
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-117",
-   "name": "steel #117",
-   "regions": [
-    116
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-118",
-   "name": "wood #118",
-   "regions": [
-    117
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-119",
-   "name": "wood #119",
-   "regions": [
-    118
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-120",
-   "name": "steel #120",
-   "regions": [
-    119
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-121",
-   "name": "wood #121",
-   "regions": [
-    120
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-122",
-   "name": "wood #122",
-   "regions": [
-    121
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-123",
-   "name": "steel #123",
-   "regions": [
-    122
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-124",
-   "name": "wood #124",
-   "regions": [
-    123
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-125",
-   "name": "wood #125",
-   "regions": [
-    124
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-126",
-   "name": "steel #126",
-   "regions": [
-    125
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-127",
-   "name": "wood #127",
-   "regions": [
-    126
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-128",
-   "name": "wood #128",
-   "regions": [
-    127
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-129",
-   "name": "stone #129",
-   "regions": [
-    128
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-130",
-   "name": "bone #130",
-   "regions": [
-    129
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-131",
-   "name": "fabric #131",
-   "regions": [
-    130
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-132",
-   "name": "stone #132",
-   "regions": [
-    131
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-133",
-   "name": "bone #133",
-   "regions": [
-    132
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-134",
-   "name": "fabric #134",
-   "regions": [
-    133
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-135",
-   "name": "stone #135",
-   "regions": [
-    134
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-136",
-   "name": "bone #136",
-   "regions": [
-    135
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-137",
-   "name": "fabric #137",
-   "regions": [
-    136
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-138",
-   "name": "stone #138",
-   "regions": [
-    137
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-139",
-   "name": "bone #139",
-   "regions": [
-    138
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-140",
-   "name": "fabric #140",
-   "regions": [
-    139
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-141",
-   "name": "steel #141",
-   "regions": [
-    140
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-142",
-   "name": "wood #142",
-   "regions": [
-    141
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-143",
-   "name": "wood #143",
-   "regions": [
-    142
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-144",
-   "name": "steel #144",
-   "regions": [
-    143
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-145",
-   "name": "wood #145",
-   "regions": [
-    144
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-146",
-   "name": "wood #146",
-   "regions": [
-    145
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-147",
-   "name": "steel #147",
-   "regions": [
-    146
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-148",
-   "name": "wood #148",
-   "regions": [
-    147
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-149",
-   "name": "wood #149",
-   "regions": [
-    148
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-150",
-   "name": "steel #150",
-   "regions": [
-    149
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-151",
-   "name": "wood #151",
-   "regions": [
-    150
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-152",
-   "name": "wood #152",
-   "regions": [
-    151
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-153",
-   "name": "stone #153",
-   "regions": [
-    152
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-154",
-   "name": "bone #154",
-   "regions": [
-    153
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-155",
-   "name": "fabric #155",
-   "regions": [
-    154
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-156",
-   "name": "steel #156",
-   "regions": [
-    155
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-157",
-   "name": "wood #157",
-   "regions": [
-    156
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-158",
-   "name": "wood #158",
-   "regions": [
-    157
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-159",
-   "name": "steel #159",
-   "regions": [
-    158
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-160",
-   "name": "wood #160",
-   "regions": [
-    159
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-161",
-   "name": "wood #161",
-   "regions": [
-    160
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-162",
-   "name": "steel #162",
-   "regions": [
-    161
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-163",
-   "name": "wood #163",
-   "regions": [
-    162
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-164",
-   "name": "wood #164",
-   "regions": [
-    163
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-165",
-   "name": "steel #165",
-   "regions": [
-    164
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-166",
-   "name": "wood #166",
-   "regions": [
-    165
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-167",
-   "name": "wood #167",
-   "regions": [
-    166
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-168",
-   "name": "stone #168",
-   "regions": [
-    167
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-169",
-   "name": "bone #169",
-   "regions": [
-    168
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-170",
-   "name": "fabric #170",
-   "regions": [
-    169
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-171",
-   "name": "steel #171",
-   "regions": [
-    170
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-172",
-   "name": "wood #172",
-   "regions": [
-    171
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-173",
-   "name": "wood #173",
-   "regions": [
-    172
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-174",
-   "name": "steel #174",
-   "regions": [
-    173
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-175",
-   "name": "wood #175",
-   "regions": [
-    174
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-176",
-   "name": "wood #176",
-   "regions": [
-    175
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-177",
-   "name": "stone #177",
-   "regions": [
-    176
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-178",
-   "name": "bone #178",
-   "regions": [
-    177
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-179",
-   "name": "fabric #179",
-   "regions": [
-    178
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-180",
-   "name": "stone #180",
-   "regions": [
-    179
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-181",
-   "name": "bone #181",
-   "regions": [
-    180
-   ],
-   "material": "bone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-182",
-   "name": "fabric #182",
-   "regions": [
-    181
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-183",
-   "name": "steel #183",
-   "regions": [
-    182
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-184",
-   "name": "wood #184",
-   "regions": [
-    183
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-185",
-   "name": "wood #185",
-   "regions": [
-    184
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-186",
-   "name": "steel #186",
-   "regions": [
-    185
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-187",
-   "name": "wood #187",
-   "regions": [
-    186
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-188",
-   "name": "wood #188",
-   "regions": [
-    187
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-189",
-   "name": "steel #189",
-   "regions": [
-    188
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-190",
-   "name": "wood #190",
-   "regions": [
-    189
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-191",
-   "name": "wood #191",
-   "regions": [
-    190
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-192",
-   "name": "steel #192",
-   "regions": [
-    191
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-193",
-   "name": "wood #193",
-   "regions": [
-    192
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-194",
-   "name": "wood #194",
-   "regions": [
-    193
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-195",
-   "name": "wood #195",
-   "regions": [
-    194
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-196",
-   "name": "wood #196",
-   "regions": [
-    195
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-197",
-   "name": "wood #197",
-   "regions": [
-    196
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-198",
-   "name": "wood #198",
-   "regions": [
-    197
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-199",
-   "name": "wood #199",
-   "regions": [
-    198
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-200",
-   "name": "wood #200",
-   "regions": [
-    199
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bedrock-201",
-   "name": "bedrock #201",
-   "regions": [
-    200
-   ],
-   "material": "bedrock",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-202",
-   "name": "steel #202",
-   "regions": [
-    201
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-203",
-   "name": "steel #203",
-   "regions": [
-    202
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-204",
-   "name": "steel #204",
-   "regions": [
-    203
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-205",
-   "name": "steel #205",
-   "regions": [
-    204
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-206",
-   "name": "steel #206",
-   "regions": [
-    205
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-steel-207",
-   "name": "steel #207",
-   "regions": [
-    206
-   ],
-   "material": "steel",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bedrock-208",
-   "name": "bedrock #208",
-   "regions": [
-    207
-   ],
-   "material": "bedrock",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bedrock-209",
-   "name": "bedrock #209",
-   "regions": [
-    208
-   ],
-   "material": "bedrock",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-bone-210",
-   "name": "bone #210",
-   "regions": [
-    209
    ],
    "material": "bone",
    "phys": {

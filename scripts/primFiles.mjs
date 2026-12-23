@@ -105,92 +105,160 @@ export function primGeometry(p, h) {
   }
 }
 
-/**
- * A prim of another shape as the voxels it filled at h (the model's voxels' middles: x and z on h's multiples, y at
- * half steps, as models/voxelizer.js places a model), merged into runs along x: → a geometry of boxes, or null.
- */
-export async function sampledGeometry(p, h) {
-  const { insideFn } = await import('../src/models/voxelizer.js');
-  const { bounds, test } = insideFn(p, h);
-  const [lo, hi] = bounds;
-  // (the voxels models/voxelizer.js visits: a voxel past its bounds each way (a test true outside them fills it), the
-  // model's origin on a voxel's middle across and on a voxel's bottom face (the ground layer under it); in the model's
-  // frame a voxel's middle at i h across and (j + 0.5) h up)
-  const i0 = Math.floor(lo[0] / h + 0.5) - 1, i1 = Math.ceil(hi[0] / h + 0.5) + 1;
-  const j0 = Math.max(p.inGround ? -1 : 0, Math.floor(lo[1] / h + 1) - 1 - 1), j1 = Math.ceil(hi[1] / h + 1) + 1 - 1;
-  const k0 = Math.floor(lo[2] / h + 0.5) - 1, k1 = Math.ceil(hi[2] / h + 0.5) + 1;
-  const boxes = [];
-  for (let j = j0; j <= j1; j++)
-    for (let k = k0; k <= k1; k++) {
-      let run = null;
-      for (let i = i0; i <= i1 + 1; i++) {
-        const inside = i <= i1 && test(i * h, (j + 0.5) * h, k * h);
-        if (inside && run == null) run = i;
-        if (!inside && run != null) {
-          boxes.push(new THREE.BoxGeometry((i - run) * h, h, h).translate(((run + i - 1) / 2) * h, (j + 0.5) * h, k * h));
-          run = null;
-        }
-      }
-    }
-  if (!boxes.length) return null;
-  const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
-  return mergeGeometries(boxes.map((g) => g.toNonIndexed()));
+/** The voxel range models/voxelizer.js visits for a prim's bounds (in the model's frame, cell indices: x = i h, y = (j + 0.5) h, z = k h). */
+function visitRange(p, lo, hi, h) {
+  // (a voxel past its bounds each way (a test true outside them fills it); the model's origin on a voxel's middle across
+  // and on a voxel's bottom face (the ground layer under it, which only an inGround prim takes))
+  return [
+    [Math.floor(lo[0] / h + 0.5) - 1, Math.ceil(hi[0] / h + 0.5) + 1],
+    [Math.max(p.inGround ? -1 : 0, Math.floor(lo[1] / h + 1) - 2), Math.ceil(hi[1] / h + 1)],
+    [Math.floor(lo[2] / h + 0.5) - 1, Math.ceil(hi[2] / h + 0.5) + 1],
+  ];
 }
 
 /**
- * A box as the voxels models/voxelizer.js filled with it at h: the middles it takes in (x and z on h's multiples, y at
- * half steps; a face on a middle takes it in; a box thinner than a voxel one voxel about its middle), its faces moved
- * out to those cells' faces. → a geometry, or null (no middle in it).
+ * The cells a prim fills at h, as models/voxelizer.js fills them: a box the middles it takes in (a face on a middle takes
+ * it in; thinner than a voxel, one voxel about its middle), any other shape its test at each middle it visits.
+ * → [[i, j, k], …] (x = i h, y = (j + 0.5) h, z = k h in the model's frame).
  */
-export function snappedBox(p, h) {
-  const EPS = 1e-6, off = [0, 0.5, 0];
-  const lo = [], hi = [];
-  for (let a = 0; a < 3; a++) {
-    let mn = p.min[a], mx = p.max[a];
-    if (mx - mn < h) {
-      const c = (mx + mn) / 2;
-      (mn = c - h / 2), (mx = c + h / 2);
+export async function primCells(p, h) {
+  const out = [];
+  if (p.shape === 'box') {
+    const EPS = 1e-6, off = [0, 0.5, 0], R = [];
+    for (let a = 0; a < 3; a++) {
+      let mn = p.min[a], mx = p.max[a];
+      if (mx - mn < h) {
+        const c = (mx + mn) / 2;
+        (mn = c - h / 2), (mx = c + h / 2);
+      }
+      R.push([Math.ceil((mn - EPS) / h - off[a]), Math.floor((mx + EPS) / h - off[a])]);
     }
-    const k0 = Math.ceil((mn - EPS) / h - off[a]), k1 = Math.floor((mx + EPS) / h - off[a]);
-    if (k1 < k0) return null;
-    lo.push((k0 + off[a] - 0.5) * h), hi.push((k1 + off[a] + 0.5) * h);
+    // (not under the ground layer: the voxelizer lays no model there, unless inGround)
+    R[1][0] = Math.max(R[1][0], p.inGround ? -1 : 0);
+    for (let j = R[1][0]; j <= R[1][1]; j++) for (let k = R[2][0]; k <= R[2][1]; k++) for (let i = R[0][0]; i <= R[0][1]; i++) out.push([i, j, k]);
+    return out;
   }
-  return new THREE.BoxGeometry(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]).translate((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+  const { insideFn } = await import('../src/models/voxelizer.js');
+  const { bounds, test } = insideFn(p, h);
+  const [[i0, i1], [j0, j1], [k0, k1]] = visitRange(p, bounds[0], bounds[1], h);
+  for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (test(i * h, (j + 0.5) * h, k * h)) out.push([i, j, k]);
+  return out;
 }
+
+/** Cells as one closed geometry: runs along x merged into boxes (cells touch, never overlap). → geometry, or null. */
+async function cellsGeometry(cells, h) {
+  if (!cells.length) return null;
+  const rows = new Map();
+  for (const [i, j, k] of cells) {
+    const key = `${j},${k}`;
+    if (!rows.has(key)) rows.set(key, []);
+    rows.get(key).push(i);
+  }
+  const boxes = [];
+  for (const [key, xs] of rows) {
+    const [j, k] = key.split(',').map(Number);
+    xs.sort((a, b) => a - b);
+    let s = xs[0], prev = xs[0];
+    for (let q = 1; q <= xs.length; q++) {
+      const x = xs[q];
+      if (x === prev + 1 || x === prev) {
+        prev = x;
+        continue;
+      }
+      boxes.push(new THREE.BoxGeometry((prev - s + 1) * h, h, h).translate(((s + prev) / 2) * h, (j + 0.5) * h, k * h).toNonIndexed());
+      (s = x), (prev = x);
+    }
+  }
+  const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+  return mergeGeometries(boxes);
+}
+
+/** The fields of a prim that are only what its voxels are (the rest make it a thing of the world: a door, a pipe…). */
+const PLAIN_FIELDS = new Set(['material', 'color', 'variation', 'anchored', 'hidden', 'density', 'moisture', 'temp', 'finish', 'hull', 'inGround', 'cover', 'seed', 'mode', 'fill', 'name']);
 
 /** What a prim is (its fields but its shape), as JSON (the key of its run). */
 const propsOf = (p) => Object.fromEntries(Object.entries(p).filter(([k, v]) => !SHAPE_KEYS.has(k) && v !== undefined && typeof v !== 'function'));
 
 /**
- * The builder's prims as a design (bakeBuilding's b): a part a run of prims of the same fields, in order. → { b, gens
- * (part name → its prim fields), sampled (prims voxelized at h: their shapes), dropped (fields that were functions) }.
+ * The builder's prims as a design (bakeBuilding's b): its parts in the order they are laid, each its prim fields (→ gens,
+ * the part's `gen`), its shape the cells the prims filled. A run of prims that only set (no fill, replace, carve, chance
+ * or door) is laid as the voxelizer left it, the last prim on a cell its owner: a part a kind of prim, none overlapping.
+ * Any other prim is a part of its own, or joins the latest of its kind that nothing laid since overlaps (a door's prims
+ * each its own: the world's door counts each prim's voxels). → { b, gens, sampled, dropped }.
  */
 export async function primsDesign(prims, h) {
   const b = Building(), gens = {};
-  let run = null, n = 0;
+  let n = 0;
+  const runs = [];
   const sampled = {}, dropped = new Set();
+  const newPart = (key, props) => {
+    const name = `${props.material ?? 'stone'} #${++n}`;
+    b.part(name, props.material === 'air' || !props.material ? 'stone' : props.material, Array.isArray(props.color) ? props.color : undefined, []);
+    gens[name] = props;
+    const R = { key, name, boxes: [] };
+    runs.push(R);
+    return R;
+  };
+  const add = (R, g) => {
+    g.computeBoundingBox();
+    R.boxes.push(g.boundingBox.clone().expandByScalar(-1e-4));
+    b.parts.get(R.name).g.add(new THREE.Mesh(g.index ? g.toNonIndexed() : g, b.parts.get(R.name).mat));
+  };
+  // (the block of prims that only set: each cell's last prim)
+  let block = null;
+  const flush = async () => {
+    if (!block) return;
+    const byKey = new Map();
+    for (const [cell, key] of block.owner) {
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(cell.split(',').map(Number));
+    }
+    for (const [key, cells] of byKey) {
+      const g = await cellsGeometry(cells, h);
+      if (g) add(newPart(key, block.props.get(key)), g);
+    }
+    block = null;
+  };
   for (const p of prims) {
     for (const [k, v] of Object.entries(p)) if (typeof v === 'function' && !SHAPE_KEYS.has(k)) dropped.add(k);
     const props = propsOf(p);
-    // (a door's prims each a part: the world's door counts each prim's voxels, as it did)
-    const key = props.door ? `door ${n + 1}` : JSON.stringify(props);
-    // (a box as the voxels it filled: its faces out to the cells of the middles it took in; any other shape its voxels)
-    const g = p.shape === 'box' ? snappedBox(p, h) : await sampledGeometry(p, h);
     if (p.shape !== 'box') sampled[p.shape] = (sampled[p.shape] ?? 0) + 1;
+    const cells = await primCells(p, h);
+    // (a prim with a field that makes it a thing of the world (a door, a pickup, a gas or water pipe, a vessel…) is a
+    // part of its own: the world keeps its voxels prim by prim)
+    const plainOnly = Object.keys(props).every((k) => PLAIN_FIELDS.has(k));
+    const setOnly = plainOnly && (props.mode ?? 'set') === 'set' && (props.fill ?? 1) >= 1;
+    if (setOnly) {
+      block ??= { owner: new Map(), props: new Map() };
+      const key = JSON.stringify(props);
+      block.props.set(key, props);
+      for (const c of cells) {
+        const ck = c.join(',');
+        // (the last prim on a cell its owner: deleted first, so that the cell goes to the end, after the others)
+        block.owner.delete(ck);
+        block.owner.set(ck, key);
+      }
+      continue;
+    }
+    await flush();
+    const g = await cellsGeometry(cells, h);
     if (!g) continue;
+    const key = plainOnly ? JSON.stringify(props) : `own ${n + 1}`;
     g.computeBoundingBox();
     const bb = g.boundingBox.clone().expandByScalar(-1e-4);
-    // (a new part where the fields change, or where it overlaps a shape of the run: overlapping closed meshes in one
-    // part would read as outside where they overlap, models/meshVoxels.js counting the faces crossed)
-    if (!run || run.key !== key || run.boxes.some((q) => q.intersectsBox(bb))) {
-      const name = `${props.material ?? 'stone'} #${++n}`;
-      b.part(name, props.material === 'air' || !props.material ? 'stone' : props.material, Array.isArray(props.color) ? props.color : undefined, []);
-      gens[name] = props;
-      run = { key, name, boxes: [] };
+    let run = null;
+    for (let k = runs.length - 1; k >= 0; k--) {
+      const R = runs[k];
+      const hits = R.boxes.some((q) => q.intersectsBox(bb));
+      if (R.key === key && !hits) {
+        run = R;
+        break;
+      }
+      if (hits) break;
     }
-    run.boxes.push(bb);
-    b.parts.get(run.name).g.add(new THREE.Mesh(g.index ? g.toNonIndexed() : g, b.parts.get(run.name).mat));
+    add(run ?? newPart(key, props), g);
   }
+  await flush();
   return { b, gens, sampled, dropped: [...dropped] };
 }
 

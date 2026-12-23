@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 79748
+   "size": 1641536
   }
  ],
  "main": "object.glb",
@@ -250,37 +250,6 @@
   },
   {
    "name": "object / stone #8",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #9",
    "color": "#6a6f4d",
    "material": "stone",
    "tags": [
@@ -311,7 +280,7 @@
    }
   },
   {
-   "name": "object / stone #10",
+   "name": "object / stone #9",
    "color": "#69644d",
    "material": "stone",
    "tags": [
@@ -342,7 +311,7 @@
    }
   },
   {
-   "name": "object / stone #11",
+   "name": "object / stone #10",
    "color": "#68614d",
    "material": "stone",
    "tags": [
@@ -373,38 +342,7 @@
    }
   },
   {
-   "name": "object / stone #12",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #13",
+   "name": "object / stone #11",
    "color": "#6a634d",
    "material": "stone",
    "tags": [
@@ -435,7 +373,7 @@
    }
   },
   {
-   "name": "object / stone #14",
+   "name": "object / stone #12",
    "color": "#6a634d",
    "material": "stone",
    "tags": [
@@ -466,7 +404,7 @@
    }
   },
   {
-   "name": "object / stone #15",
+   "name": "object / stone #13",
    "color": "#5f674d",
    "material": "stone",
    "tags": [
@@ -497,38 +435,7 @@
    }
   },
   {
-   "name": "object / stone #16",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #17",
+   "name": "object / stone #14",
    "color": "#69654d",
    "material": "stone",
    "tags": [
@@ -559,7 +466,7 @@
    }
   },
   {
-   "name": "object / stone #18",
+   "name": "object / stone #15",
    "color": "#6a624d",
    "material": "stone",
    "tags": [
@@ -590,7 +497,7 @@
    }
   },
   {
-   "name": "object / stone #19",
+   "name": "object / stone #16",
    "color": "#646c4d",
    "material": "stone",
    "tags": [
@@ -621,38 +528,7 @@
    }
   },
   {
-   "name": "object / stone #20",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #21",
+   "name": "object / stone #17",
    "color": "#67654d",
    "material": "stone",
    "tags": [
@@ -683,7 +559,7 @@
    }
   },
   {
-   "name": "object / stone #22",
+   "name": "object / stone #18",
    "color": "#696e4d",
    "material": "stone",
    "tags": [
@@ -714,7 +590,7 @@
    }
   },
   {
-   "name": "object / stone #23",
+   "name": "object / stone #19",
    "color": "#676f4d",
    "material": "stone",
    "tags": [
@@ -745,38 +621,7 @@
    }
   },
   {
-   "name": "object / stone #24",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #25",
+   "name": "object / stone #20",
    "color": "#63644d",
    "material": "stone",
    "tags": [
@@ -807,7 +652,7 @@
    }
   },
   {
-   "name": "object / stone #26",
+   "name": "object / stone #21",
    "color": "#666a4d",
    "material": "stone",
    "tags": [
@@ -838,7 +683,7 @@
    }
   },
   {
-   "name": "object / stone #27",
+   "name": "object / stone #22",
    "color": "#6a624d",
    "material": "stone",
    "tags": [
@@ -869,38 +714,7 @@
    }
   },
   {
-   "name": "object / stone #28",
-   "color": "#807d70",
-   "material": "stone",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "stone",
-     "color": [
-      0.5,
-      0.49,
-      0.44
-     ],
-     "variation": 0.18,
-     "anchored": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / stone #29",
+   "name": "object / stone #23",
    "color": "#5e624d",
    "material": "stone",
    "tags": [
@@ -931,7 +745,7 @@
    }
   },
   {
-   "name": "object / stone #30",
+   "name": "object / stone #24",
    "color": "#62654d",
    "material": "stone",
    "tags": [
@@ -962,7 +776,7 @@
    }
   },
   {
-   "name": "object / stone #31",
+   "name": "object / stone #25",
    "color": "#5c624d",
    "material": "stone",
    "tags": [
@@ -993,7 +807,7 @@
    }
   },
   {
-   "name": "object / stone #32",
+   "name": "object / stone #26",
    "color": "#63614d",
    "material": "stone",
    "tags": [
@@ -1024,7 +838,7 @@
    }
   },
   {
-   "name": "object / stone #33",
+   "name": "object / stone #27",
    "color": "#33421c",
    "material": "stone",
    "tags": [
@@ -1057,7 +871,7 @@
    }
   },
   {
-   "name": "object / stone #34",
+   "name": "object / stone #28",
    "color": "#7a786b",
    "material": "stone",
    "tags": [
@@ -1116,27 +930,9 @@
    9,
    5
   ],
-  "cells": "AgADAgMDAQADBQIGAwcBCAQKAQABIgMNAwADEAEiAgADEwMAAxYCFwMYAhkBIgIAAxwCHQEeASIEAAMCAwMBAAMFAgYDBwEIBAoBAAEiAw0DAAMQASICAAMTAwADFgIXAxgCGQEiAgADHAIdAR4BIgQAAwIDAwEAAwUCBgMHAQgECgEAASIDDQMAAxABIgIAAxMDAAMWAhcDGAIZASICAAMcAh0BHgEiBAADAgMDAQADBQIGAwcBCAQKAQABIgMNAwADEAEiAgADEwMAAxYCFwMYAhkBIgIAAxwCHQEeASICAAIhAwIDAwEhAwUCBgMHAQgECgIhAw0DIQMQAyEDEwMhAxYCFwMYAhkDIQMcAh0BHgUhAwIDAwEhAwUCBgMHAQgECgIhAw0DIQMQAyEDEwMhAxYCFwMYAhkDIQMcAh0BHgUhAwIDAwEhAwUCBgMHAQgECgIhAw0DIQMQAyEDEwMhAxYCFwMYAhkDIQMcAh0BHgUhAwIDAwEhAwUCBgMHAQgECgIhAw0DIQMQAyEDEwMhAxYCFwMYAhkDIQMcAh0BHkMhAwECAgMDAgQCBQIGAwcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIAMBAgIBIgIDAgQCBQIGASICBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgAwECAgEiAgMCBAIFAgYBIgIHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASADAQICASICAwIEAgUCBgEiAgcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIAMBASEBAgIhAQMCBAEhAQUBIQEGAiEBBwEIAQkCIQEKAgsBDAEhAQ0CDgIPASEBEAIRAhIBIQETAhQCFQEhARYBIQEXAiEBGAEhARkCGgIbASEBHAEhAR0BHgIfASADAQEhAQICIQEDAgQBIQEFASEBBgIhAQcBCAEJAiEBCgILAQwBIQENAg4CDwEhARACEQISASEBEwIUAhUBIQEWASEBFwIhARgBIQEZAhoCGwEhARwBIQEdAR4CHwEgAwEBIQECAiEBAwIEASEBBQEhAQYCIQEHAQgBCQIhAQoCCwEMASEBDQIOAg8BIQEQAhECEgEhARMCFAIVASEBFgEhARcCIQEYASEBGQIaAhsBIQEcASEBHQEeAh8BIAMBAgIDAwIEAgUCBgMHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASBAIQMBAgIDAwIEAgUCBgMHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASADAQICAwMCBAIFAgYDBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgAwECAgMDAgQCBQIGAwcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIAMBAgIDAwIEAgUCBgMHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASABAQEhAQEBIQECAiEBAwEhAQQBIQEFASEBBgIhAQcBCAEJAiEBCgEhAQsBDAEhAQ0BIQEOASEBDwEhARABIQERASEBEgEhARMBIQEUASEBFQEhARYBIQEXAiEBGAEhARkBIQEaASEBGwEhARwBIQEdAR4BIQEfASABAQEhAQEBIQECAiEBAwEhAQQBIQEFASEBBgIhAQcBCAEJAiEBCgEhAQsBDAEhAQ0BIQEOASEBDwEhARABIQERASEBEgEhARMBIQEUASEBFQEhARYBIQEXAiEBGAEhARkBIQEaASEBGwEhARwBIQEdAR4BIQEfASABAQEhAQEBIQECAiEBAwEhAQQBIQEFASEBBgIhAQcBCAEJAiEBCgEhAQsBDAEhAQ0BIQEOASEBDwEhARABIQERASEBEgEhARMBIQEUASEBFQEhARYBIQEXAiEBGAEhARkBIQEaASEBGwEhARwBIQEdAR4BIQEfASADAQICAwMCBAIFAgYDBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgQCEDAQICAwMCBAIFAgYDBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgAwECAgMDAgQCBQIGAwcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIAMBAgIDAwIEAgUCBgMHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASADAQICAwMCBAIFAgYDBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgAwECAgMDAgQCBQIGAwcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIAMBAgIDAwIEAgUCBgMHAQgBCQMKAgsBDAINAg4CDwIQAhECEgITAhQCFQIWAhcDGAIZAhoCGwIcAh0BHgIfASADAQICAwMCBAIFAgYDBwEIAQkDCgILAQwCDQIOAg8CEAIRAhICEwIUAhUCFgIXAxgCGQIaAhsCHAIdAR4CHwEgAwECAgMDAgQCBQIGAwcBCAEJAwoCCwEMAg0CDgIPAhACEQISAhMCFAIVAhYCFwMYAhkCGgIbAhwCHQEeAh8BIEAhgAIAwAIh",
+  "cells": "AgADAgMDAQADBQIGAgcCBAQJAQABHAMLAwADBAEcAgADEAMAAxIBEwQEAhQBHAIAAwQCFwEYARwEAAMCAwMBAAMFAgYCBwIEBAkBAAEcAwsDAAMEARwCAAMQAwADEgETBAQCFAEcAgADBAIXARgBHAQAAwIDAwEAAwUCBgIHAgQECQEAARwDCwMAAwQBHAIAAxADAAMSARMEBAIUARwCAAMEAhcBGAEcBAADAgMDAQADBQIGAgcCBAQJAQABHAMLAwADBAEcAgADEAMAAxIBEwQEAhQBHAIAAwQCFwEYARwCAAIbAwIDAwEbAwUCBgIHAgQECQIbAwsDGwMEAxsDEAMbAxIBEwQEAhQDGwMEAhcBGAUbAwIDAwEbAwUCBgIHAgQECQIbAwsDGwMEAxsDEAMbAxIBEwQEAhQDGwMEAhcBGAUbAwIDAwEbAwUCBgIHAgQECQIbAwsDGwMEAxsDEAMbAxIBEwQEAhQDGwMEAhcBGAUbAwIDAwEbAwUCBgIHAgQECQIbAwsDGwMEAxsDEAMbAxIBEwQEAhQDGwMEAhcBGEMbAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARpAGwMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaQBsDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGgMBAgIDAwIEAgUCBgIHAgQBCAMJAQoCBAILAgwBDQMEAg4CDwEQAwQCEQISARMEBAIUAhUBFgMEAhcBGAIZARoDAQICAwMCBAIFAgYCBwIEAQgDCQEKAgQCCwIMAQ0DBAIOAg8BEAMEAhECEgETBAQCFAIVARYDBAIXARgCGQEaAwECAgMDAgQCBQIGAgcCBAEIAwkBCgIEAgsCDAENAwQCDgIPARADBAIRAhIBEwQEAhQCFQEWAwQCFwEYAhkBGkAbgAIAwAIb",
   "count": 2560,
   "hull": [
-   [
-    -1,
-    0,
-    0,
-    41
-   ],
-   [
-    0,
-    0.44721,
-    -0.89443,
-    7.15542
-   ],
-   [
-    1,
-    0,
-    0,
-    41
-   ],
    [
     0,
     -1,
@@ -1145,27 +941,21 @@
    ],
    [
     0,
-    -0.26312,
-    0.96476,
-    1.44715
-   ],
-   [
-    -0.99589,
-    -0.09054,
-    0,
-    40.33367
-   ],
-   [
-    0,
     0,
     1,
     3
    ],
    [
-    -0.15206,
-    0.98837,
+    -1,
     0,
-    16.11806
+    0,
+    41
+   ],
+   [
+    1,
+    0,
+    0,
+    41
    ],
    [
     0,
@@ -1174,28 +964,28 @@
     11
    ],
    [
-    0,
-    -0.09054,
     -0.99589,
-    2.48973
+    -0.09054,
+    0,
+    40.33367
    ],
    [
-    0,
-    0,
-    -1,
-    3
+    0.26907,
+    -0.4036,
+    0.87447,
+    11.23364
    ],
    [
-    0.98387,
-    -0.17889,
-    0,
-    39.3548
+    -0.00137,
+    -0.22496,
+    0.97437,
+    1.5171
    ],
    [
-    0.42528,
-    -0.3093,
-    -0.85057,
-    18.28724
+    0.01779,
+    0.48934,
+    -0.87191,
+    7.80273
    ],
    [
     0.31623,
@@ -1204,38 +994,218 @@
     22.45217
    ],
    [
+    -0.00431,
+    0.7071,
+    0.7071,
+    9.01553
+   ],
+   [
+    0.93493,
+    -0.19683,
+    -0.29524,
+    37.84002
+   ],
+   [
+    -0.08282,
+    -0.26502,
+    -0.96068,
+    4.81997
+   ],
+   [
+    0,
+    0,
+    -1,
+    3
+   ],
+   [
+    -0.99015,
+    -0.09901,
+    0.09901,
+    40.2495
+   ],
+   [
+    -0.15475,
+    -0.33763,
+    -0.92847,
+    7.27304
+   ],
+   [
+    0,
+    -0.24254,
+    0.97014,
+    1.45521
+   ],
+   [
+    -0.15206,
+    0.98837,
+    0,
+    16.11806
+   ],
+   [
+    -0.00147,
+    0.9707,
+    0.24029,
+    10.3678
+   ],
+   [
+    0,
+    -0.09054,
+    -0.99589,
+    2.48973
+   ],
+   [
+    0.00132,
+    -0.0719,
+    -0.99741,
+    2.54285
+   ],
+   [
+    0.4264,
+    -0.6396,
+    0.6396,
+    17.05606
+   ],
+   [
+    0.90453,
+    -0.30151,
+    0.30151,
+    36.18136
+   ],
+   [
+    0.98387,
+    -0.17889,
+    0,
+    39.3548
+   ],
+   [
+    -0.00956,
+    -0.34901,
+    -0.93707,
+    2.20881
+   ],
+   [
+    -0.0134,
+    -0.30815,
+    -0.95124,
+    2.37141
+   ],
+   [
+    -0.00583,
+    -0.13407,
+    -0.99095,
+    2.47447
+   ],
+   [
+    -0.0034,
+    -0.12424,
+    -0.99225,
+    2.43296
+   ],
+   [
+    -0.00279,
+    0.11441,
+    -0.99343,
+    3.83838
+   ],
+   [
+    0,
+    0.19612,
+    -0.98058,
+    4.60873
+   ],
+   [
+    0.0115,
+    0.31621,
+    -0.94862,
+    6.00506
+   ],
+   [
+    -0.03791,
+    0.16428,
+    -0.98568,
+    5.57923
+   ],
+   [
+    -0.2199,
+    -0.36651,
+    -0.90405,
+    9.71247
+   ],
+   [
+    -0.31579,
+    -0.52632,
+    -0.78947,
+    13.18421
+   ],
+   [
+    -0.889,
+    -0.254,
+    -0.381,
+    36.19504
+   ],
+   [
+    0.02848,
+    -0.31325,
+    0.94924,
+    2.1358
+   ],
+   [
+    0.03428,
+    -0.37708,
+    0.92555,
+    2.24531
+   ],
+   [
+    0.0383,
+    -0.33032,
+    0.94309,
+    2.41757
+   ],
+   [
     0,
     0.97619,
     0.21693,
     10.41266
    ],
    [
-    0.04925,
-    -0.34922,
-    0.93574,
-    2.90573
+    0.00163,
+    0.98077,
+    0.19518,
+    10.45988
    ],
    [
-    -0.18859,
-    -0.27432,
-    -0.94296,
-    9.05246
+    0.34816,
+    -0.34816,
+    -0.87039,
+    15.23179
    ],
    [
-    -0.13697,
-    -0.24903,
-    -0.95876,
-    7.12223
+    0.14003,
+    -0.14003,
+    -0.9802,
+    7.70154
+   ],
+   [
+    0.38371,
+    -0.24557,
+    -0.8902,
+    16.68364
+   ],
+   [
+    -0.20215,
+    0.87596,
+    -0.43798,
+    17.70454
    ]
   ],
-  "tris": 1440
+  "tris": 46440
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:33:02.111Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T08:50:23.030Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -1629,84 +1599,6 @@
      "friction": 0.6,
      "damping": 0
     }
-   },
-   {
-    "name": "stone #29",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #30",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #31",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #32",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #33",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "stone #34",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
    }
   ]
  },
@@ -1718,8 +1610,8 @@
  },
  "hitZones": [
   {
-   "id": "zone-stone-33",
-   "name": "stone #33",
+   "id": "zone-stone-27",
+   "name": "stone #27",
    "shape": "box",
    "center": [
     0,
@@ -1734,7 +1626,7 @@
    "multiplier": 1,
    "hp": 400,
    "effect": "break",
-   "linkedPart": "stone #33"
+   "linkedPart": "stone #27"
   }
  ],
  "pieces": [
@@ -2256,120 +2148,6 @@
    "name": "stone #28",
    "regions": [
     27
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-29",
-   "name": "stone #29",
-   "regions": [
-    28
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-30",
-   "name": "stone #30",
-   "regions": [
-    29
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-31",
-   "name": "stone #31",
-   "regions": [
-    30
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-32",
-   "name": "stone #32",
-   "regions": [
-    31
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-33",
-   "name": "stone #33",
-   "regions": [
-    32
-   ],
-   "material": "stone",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-stone-34",
-   "name": "stone #34",
-   "regions": [
-    33
    ],
    "material": "stone",
    "phys": {

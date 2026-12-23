@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 188428
+   "size": 3075572
   }
  ],
  "main": "object.glb",
@@ -1842,34 +1842,7 @@
    }
   },
   {
-   "name": "object / aluminium #66",
-   "color": "#c7c9d1",
-   "material": "aluminium",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "aluminium",
-     "density": 0.015,
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / foam #67",
+   "name": "object / foam #66",
    "color": "#40598c",
    "material": "foam",
    "tags": [
@@ -1900,7 +1873,7 @@
    }
   },
   {
-   "name": "object / fabric #68",
+   "name": "object / fabric #67",
    "color": "#b3b8bf",
    "material": "fabric",
    "tags": [
@@ -1931,7 +1904,7 @@
    }
   },
   {
-   "name": "object / aluminium #69",
+   "name": "object / aluminium #68",
    "color": "#c7c9d1",
    "material": "aluminium",
    "tags": [
@@ -1958,425 +1931,7 @@
    }
   },
   {
-   "name": "object / foam #70",
-   "color": "#40598c",
-   "material": "foam",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "foam",
-     "color": [
-      0.25,
-      0.35,
-      0.55
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #71",
-   "color": "#b3b8bf",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.7,
-      0.72,
-      0.75
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / aluminium #72",
-   "color": "#c7c9d1",
-   "material": "aluminium",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "aluminium",
-     "density": 0.015,
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / foam #73",
-   "color": "#40598c",
-   "material": "foam",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "foam",
-     "color": [
-      0.25,
-      0.35,
-      0.55
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #74",
-   "color": "#b3b8bf",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.7,
-      0.72,
-      0.75
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / aluminium #75",
-   "color": "#c7c9d1",
-   "material": "aluminium",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "aluminium",
-     "density": 0.015,
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / foam #76",
-   "color": "#40598c",
-   "material": "foam",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "foam",
-     "color": [
-      0.25,
-      0.35,
-      0.55
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #77",
-   "color": "#b3b8bf",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.7,
-      0.72,
-      0.75
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / aluminium #78",
-   "color": "#c7c9d1",
-   "material": "aluminium",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "aluminium",
-     "density": 0.015,
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / foam #79",
-   "color": "#40598c",
-   "material": "foam",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "foam",
-     "color": [
-      0.25,
-      0.35,
-      0.55
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #80",
-   "color": "#b3b8bf",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.7,
-      0.72,
-      0.75
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / aluminium #81",
-   "color": "#c7c9d1",
-   "material": "aluminium",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "aluminium",
-     "density": 0.015,
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / foam #82",
-   "color": "#40598c",
-   "material": "foam",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "foam",
-     "color": [
-      0.25,
-      0.35,
-      0.55
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / fabric #83",
-   "color": "#b3b8bf",
-   "material": "fabric",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "fabric",
-     "color": [
-      0.7,
-      0.72,
-      0.75
-     ],
-     "anchored": true,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #84",
+   "name": "object / plastic #69",
    "color": "#ccccc7",
    "material": "plastic",
    "tags": [
@@ -2408,7 +1963,7 @@
    }
   },
   {
-   "name": "object / foam #85",
+   "name": "object / foam #70",
    "color": "#803333",
    "material": "foam",
    "tags": [
@@ -2439,7 +1994,7 @@
    }
   },
   {
-   "name": "object / wood #86",
+   "name": "object / wood #71",
    "color": "#8c734d",
    "material": "wood",
    "tags": [
@@ -2471,7 +2026,7 @@
    }
   },
   {
-   "name": "object / plastic #87",
+   "name": "object / plastic #72",
    "color": "#8c734d",
    "material": "plastic",
    "tags": [
@@ -2503,423 +2058,7 @@
    }
   },
   {
-   "name": "object / wood #88",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #89",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #90",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #91",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #92",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #93",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #94",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #95",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #96",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #97",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #98",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #99",
-   "color": "#8c734d",
-   "material": "plastic",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "plastic",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / wood #100",
-   "color": "#8c734d",
-   "material": "wood",
-   "tags": [
-    "physics:rigid"
-   ],
-   "gen": {
-    "kind": "prim",
-    "props": {
-     "material": "wood",
-     "density": 0.3,
-     "color": [
-      0.55,
-      0.45,
-      0.3
-     ],
-     "variation": 0.2,
-     "hidden": true
-    }
-   },
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   }
-  },
-  {
-   "name": "object / plastic #101",
+   "name": "object / plastic #73",
    "color": "#e6e6e6",
    "material": "plastic",
    "tags": [
@@ -2951,7 +2090,7 @@
    }
   },
   {
-   "name": "object / paper #102",
+   "name": "object / paper #74",
    "color": "#dbd1b3",
    "material": "paper",
    "tags": [
@@ -2977,7 +2116,7 @@
    }
   },
   {
-   "name": "object / glass #103",
+   "name": "object / glass #75",
    "color": "#9ec7d9",
    "material": "glass",
    "tags": [
@@ -3018,7 +2157,7 @@
   ],
   "size": [
    31.80000114440918,
-   6.000000035762788,
+   5.999999976158142,
    9.599999904632568
   ],
   "cell": 0.49687501788139343,
@@ -3032,8 +2171,8 @@
    13,
    20
   ],
-  "cells": "9wEABxg5AAcYOQAHGMUDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAAEBAQIIBwEAAQgEQgVIBE4ECAMAAgkPVQIJCQcBAQMAAQEBAggHAQABCARCBUgETgQIAwACCQ9VAgkBBwMbBQcBAQMAAQEBAggHAQABCARFBUsEUQQIAwATCQEHAxsFBwEBAwABAQECCAcBAAEIBEUFSwRRBAgDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQE7AgEBAwA9AcMBAD0BAwABAQECCAcBAAEIBEIFSAROBAgDAAIJEFUBCQYHAhkBBwEBAwABAQECCAcBAAEIBEIFSAROBAgDAAIJD1QCCQEHAxsCBwIZAQcBAQMAAQEBAggHAQABCARFBUsEUQQIAwATCQEHAxsCBwIZAQcBAQMAAQEBAggHAQABCARFBUsEUQQIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBOwIBAQMAPQHDAQA9AQMAAQEBAggHAQASCAMAEwkGBwMZAQEDAwEBAQIIBwEAEggDAAIJEFQBCQYHAxkBAQMDAQEBAggHAQASCAMAEwkGBwIZAQcBAQMDAQEBAggHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABATsCAQEDAD0BwwEAPQEDAwEBAQIIBwEAEggDAAIJD1UCCQYHAxkBAQMDAQEBAggHAQASCAMAAgkQVAEJBgcDGQEBAwMBAQECCAcBABIIAwATCQYHAhkBBwEBAwMBAQECCAcBABIIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBOwIBAQMAPQHDAQA9AQMDAQEBAgQcBAcBABIIAwACCRBVAQkGBwMZAQEDAwEBAQIEHAQHAQASCAMAAgkPVQIJBgcDGQEBAwMBAQECBBwEBwEAEggDABMJBgcCGQEHAQEDAwEBAQIEHAQHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABATsCAQEDAD0BwwEAPQEDAwEBAQIDAAQcAQcBABIIAwATCQIHAxoBBwMZAQEDAwEBAQIDAAQcAQcBABIIAwATCQIHAxoBBwMZAQEDAwEBAQIDAAQcAQcBABIIAwATCQYHAhkBBwEBAwMBAQECBxwBBwEAEggDABMJCQcBAQMAAQEBAggHAQASCAMAEwkJBwEBAwABAQECCAcBABIIAwATCQkHAQEDAAEBAQIIBwEAEggDABMJCQcBAQMAAQE7AgEBAwA9AcMBAD0BAwABAQECAwAEHCwHARoBAAIaAxkBAQMAAQEBAgMABBwsBwMaAQcDGQEBAwABAQECAwAEHDAHAhkBBwEBAwABAQECBxwzBwEBAwABAQECOgcBAQMAAQEBAjoHAQEDAAEBAQI6BwEBAwABATsCAQEDAD0BZgAEBjwABAYZAD0BAwABAQECAwAEHAIHJwgCBwEIAxoBCAMZAQEDAAEBAQIDAAQcAgcnCAIHAQgDGgEIAxkBAQMAAQEBAgMABBwCBycIAgcFCAIZAQgBAQMAAQEBAgccAgcnCAIHCAgBAQMAAQEBAjoHAQEDAAEBAQI6BwEBAwABAQECCQcnIAoHAQEDAAEBOwIBAQMAPQFlAAUGOwAFBhkAPQEDAAEBAQIDAAQcAgcnCAIHBQgDGQEBAwABAQECAwAEHAIHJwgCBwUIAxkBAQMAAQEBAgMABBwCBycIAgcFCAIZAQgBAQMAAQEBAgccAgcnCAIHCAgBAQMAAQEBAjoHAQEDAAEBAQI6BwEBAwABAQECCQcBIQIiASMBJAElASYCJwEoASkBKgErAiwBLQEuAS8CMAExATIBMwE0AjUBNgE3ATgBOQI6ATsBPAE9AT4CPwFACgcBAQMAAQE7AgEBAwA9AScAAQU9AAIGAQUCBjsABQYZAD0BAwABAQECAwAEHAkHAwsNBwMMBgcDDQcHBBoDGQEBAwABAQECAwAEHAkHAwsNBwMMBgcDDQcHAxoBBwMZAQEDAAEBAQIDAAQcCQcDCw0HAwwGBwMNCwcCGQEHAQEDAAEBAQIHHAkHAwsNBwMMBgcDDQ4HAQEDAAEBAQIQBwMLDQcDDAYHAw0OBwEBAwABAQECOgcBAQMAAQEBAgkHASECIgEjASQBJQEmAicBKAEpASoBKwIsAS0BLgEvAjABMQEyATMBNAI1ATYBNwE4ATkCOgE7ATwBPQE+Aj8BQAoHAQEDAAEBOwIBAQMAPQFlAAUGOwAFBhkAPQEDAAEBAQIDAAQcLAcEGgMZAQEDAwEBAQIDAAQcLAcDGgEHAxkBAQMDAQEBAgMABBwwBwIZAQcBAQMDAQEBAgccMwcBAQMAAQEBAjoHAQEDAAEBAQI6BwEBAwABAQECOgcBAQMAAQE7AgEBAwA9AWYAAwY9AAMGGgA9AQMDAQEBAgccAQcBABIKAwAHCwwMBgcDGQEBAwMBAQECBxwBBwEAEgoDAAcLDAwGBwMZAQEDAwEBAQIHHAEHAQASCgMABwsMDAYHAhkBBwEBAwMBAQECBxwBBwEAEgoDAAcLDAwJBwEBAwABAQECCAcBABIKAwAHCwwMCQcBAQMAAQEBAggHAQASCgMABwsMDAkHAQEDAAEBAQIIBwEAEgoDAAcLDAwJBwEBAwABATsCAQEDAD0BwwEAPQEDAwEBAQIIBwEAEgoDAAcLDAwGBwMZAQEDAwEBAQIIBwEAEgoDAAcLDAwGBwMZAQEDAwEBAQIIBwEAEgoDAAcLDAwGBwIZAQcBAQMDAQEBAggHAQASCgMABwsMDAkHAQEDAAEBAQIIBwEAEgoDAAcLDAwJBwEBAwABAQECCAcBABIKAwAHCwwMCQcBAQMAAQEBAggHAQASCgMABwsMDAkHAQEDAAEBOwIBAQMAPQHDAQA9AQMDAQEBAgMHBB4BBwEAAQoCVgFXAlgBWQJbAl4EYAJjAQoDAAcLDAwGBwMZAQEDAwEBAQIDBwQeAQcBAAEKAlYBVwJYAVkCWwJeBGACYwEKAwAHCwwMBgcDGQEBAwMBAQECAwcEHgEHAQABCgJXAgoCWQJcAl8CCgJhAmQBCgMABwsMDAYHAhkBBwEBAwMBAQECAwcEHgEHAQABCgJXAgoCWgJdAl8CCgJiAwoDAAcLDAwJBwEBAwABAQECCAcBABIKAwAHCwwMCQcBAQMAAQEBAggHAQASCgMABwsMDAkHAQEDAAEBAQIIBwEAEgoDAAcLDAwJBwEBAwABATsCAQEDAD0BwwEAPQEDAAEBAQIDBwEeAx8BBwEAAQoBAAFWAVcBAAFYAVkBAAFbAQABXgFgAQACYAEAAWMBCgMABwsMDAYHAxkBAQMAAQEBAgMHAR4DHwEHAQABCgJWAVcCWAFZAlsCXgRgAmMBCgMABwsBDAplAQwGBwMZAQEDAAEBAQIDBwEeAx8BBwEAAQoEVwJZAlwEXwJhAmQBCgMABwsMDAYHAhkBBwEBAwABAQECAwcEHgEHAQABCgJXAgoCWgJdAl8CCgJiAwoDAAcLDAwJBwEBAwABAQECCAcBABIKAwAHCwwMCQcBAQMAAQEBAggHAQASCgMABwsMDAkHAQEDAAEBAQIIBwEAEgoDAAcLDAwJBwEBAwABATsCAQEDAD0BwwEAPQEDAAEBAQIDBwEeAx8BBwEAAQoBAAFWAVcBAAFYAVkBAAFbAQABXgFgAQACYAEAAWMBCgMABwsMDAkHAQEDAAEBAQIDBwEeAx8BBwEAAQoCVgFXAlgBWQJbAl4EYAJjAQoDAAcLAQwKZQEMCQcBAQMAAQEBAgMHAR4DHwEHAQABCgRXAlkCXARfAmECZAEKAwAHCwEMA2YEDANnAQwJBwEBAwABAQECAwcEHgEHAQABCgJXAgoCWgJdAl8CCgJiAwoDAAcLDAwJBwEBAwABAQECCAcBABIKAwAHCwwMCQcBAQMAAQEBAggHAQASCgMABwsMDAkHAQEDAAEBAQIIBwEAEgoDAAcLDAwJBwEBAwABATsCAQEDAD0BwwEAPQEDAAEBOwIBAQMAAQE7AgEBAwABATsCAQEDAAEBOwIBAQMAAQE7AgEBAwABATsCAQEDAAEBOwIBAQMAAQE7AgEBAwA9AcMBAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwAEA",
-  "count": 11371,
+  "cells": "9wEABxg5AAcYOQAHGMUDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQHDAQA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AcMBAD0BAwA9AQMDPQEDAz0BAwM9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAz0BAwM9AQMDPQEDAz0BAwA9AQMAPQEDAD0BAwA9AQMAPQHDAQA9AQMDPQEDAz0BAwM9AQMDPQEDAD0BAwA9AQMAPQEDAD0BAwA9AcMBAD0BAwM9AQMDPQEDAz0BAwM9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQFmAAQGPAAEBhkAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQFlAAUGOwAFBhkAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEnAAEFPQACBgEFAgY7AAUGGQA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AWUABQY7AAUGGQA9AQMAPQEDAz0BAwM9AQMDPQEDAD0BAwA9AQMAPQEDAD0BAwA9AWYAAwY9AAMGGgA9AQMDPQEDAz0BAwM9AQMDPQEDAD0BAwA9AQMAPQEDAD0BAwA9AcMBAD0BAwM9AQMDPQEDAz0BAwM9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAz0BAwM9AQMDPQEDAz0BAwA9AQMAPQEDAD0BAwA9AQMAPQHDAQA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AcMBAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BwwEAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQHDAQA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AQMAPQEDAD0BAwA9AcABAA==",
+  "count": 11746,
   "hull": [
    [
     1,
@@ -3042,10 +2181,34 @@
     15.9
    ],
    [
-    0.01724,
+    -0.35112,
+    -0.93633,
     0,
-    0.99985,
-    4.87341
+    5.02106
+   ],
+   [
+    0.00875,
+    0.92738,
+    -0.37401,
+    5.71564
+   ],
+   [
+    -0.00129,
+    0.09752,
+    0.99523,
+    4.98663
+   ],
+   [
+    0.03161,
+    -0.31607,
+    0.94821,
+    4.61146
+   ],
+   [
+    0.00808,
+    -0.97011,
+    0.24253,
+    1.00164
    ],
    [
     0,
@@ -3054,34 +2217,46 @@
     0
    ],
    [
-    0,
-    0.21693,
-    -0.97619,
-    5.24972
-   ],
-   [
-    0.37139,
-    0,
-    -0.92848,
-    9.99042
-   ],
-   [
-    0.13216,
-    0.99123,
-    0,
-    6.46281
-   ],
-   [
-    -0.74741,
-    0,
-    -0.66436,
-    13.61115
+    0.11112,
+    0.9933,
+    -0.03175,
+    6.26436
    ],
    [
     0,
+    1,
+    0,
+    5.8
+   ],
+   [
+    0.09133,
+    0.99162,
+    0.09133,
+    6.23548
+   ],
+   [
     0.12403,
     0.99228,
-    5.11023
+    0,
+    6.33818
+   ],
+   [
+    0,
+    0,
+    1,
+    4.8
+   ],
+   [
+    0.0185,
+    -0.03701,
+    0.99914,
+    4.86065
+   ],
+   [
+    0.01724,
+    0,
+    0.99985,
+    4.87341
    ],
    [
     -0.01538,
@@ -3090,28 +2265,34 @@
     4.61945
    ],
    [
-    0,
-    -0.27472,
-    -0.96152,
-    4.2307
+    -0.01049,
+    -0.12403,
+    -0.99222,
+    4.31741
    ],
    [
-    0.04972,
-    0.97451,
-    0.21877,
-    6.08472
+    -0.75819,
+    -0.08087,
+    -0.64699,
+    13.55956
    ],
    [
+    -0.78087,
     0,
-    0.97014,
-    0.24254,
-    5.86936
+    -0.6247,
+    13.91508
    ],
    [
-    -0.08854,
-    0.99607,
-    0,
-    5.64884
+    -0.00933,
+    0.24252,
+    -0.9701,
+    5.17791
+   ],
+   [
+    0.00642,
+    -0.97012,
+    -0.24253,
+    0.92676
    ],
    [
     -1,
@@ -3120,16 +2301,16 @@
     15.9
    ],
    [
-    -0.74741,
-    0,
-    0.66436,
-    13.74403
+    0.00209,
+    0.93425,
+    0.3566,
+    5.78424
    ],
    [
-    0,
-    0,
-    1,
-    4.8
+    -0.00847,
+    0.63954,
+    0.76871,
+    6.21536
    ],
    [
     -0.01205,
@@ -3138,146 +2319,212 @@
     4.77194
    ],
    [
-    0,
-    0,
-    -1,
-    4.8
+    -0.00949,
+    0.01518,
+    0.99984,
+    4.79563
    ],
    [
     0,
-    0.93633,
-    -0.35112,
-    5.71161
+    0.09054,
+    0.99589,
+    4.97947
    ],
    [
-    0.0054,
-    0.93775,
-    -0.34727,
-    5.74001
+    0.00468,
+    -0.7071,
+    -0.7071,
+    2.90285
    ],
    [
+    -0.00633,
+    0.29224,
+    -0.95633,
+    5.27608
+   ],
+   [
+    -0.00608,
+    0.39709,
+    -0.91776,
+    5.52986
+   ],
+   [
+    0.00667,
+    0.70709,
+    -0.70709,
+    6.04563
+   ],
+   [
+    0.19612,
     0,
-    0.89443,
-    -0.44721,
-    5.90322
+    -0.98058,
+    7.4328
    ],
    [
-    0.0054,
-    0.93775,
-    0.34727,
-    5.80946
+    0.06729,
+    0.08224,
+    -0.99434,
+    5.77389
    ],
    [
+    -0.87835,
+    0.26516,
+    -0.39774,
+    15.2915
+   ],
+   [
+    -0.82956,
+    0.13544,
+    -0.54175,
+    14.67975
+   ],
+   [
+    -0.74741,
     0,
-    0.89443,
-    0.44721,
-    5.99266
+    0.66436,
+    13.74403
    ],
    [
-    -0.0308,
-    0.9732,
-    0.2279,
-    5.77081
+    -0.01813,
+    -0.07252,
+    0.9972,
+    4.70135
    ],
    [
+    -0.86712,
+    0.18499,
+    0.46247,
+    15.26717
+   ],
+   [
+    -0.83205,
+    0.5547,
     0,
-    0.93633,
-    0.35112,
-    5.78183
+    14.339
    ],
    [
-    -0.0308,
-    0.9732,
-    -0.2279,
-    5.72523
+    0.00586,
+    -0.97523,
+    0.22111,
+    0.88913
    ],
    [
-    0,
-    1,
-    0,
-    6
+    -0.02077,
+    -0.09948,
+    0.99482,
+    4.67425
    ],
    [
-    0,
-    0.97014,
-    -0.24254,
-    5.82086
-   ],
-   [
-    -0.80874,
-    0.58817,
-    0,
-    14.15288
-   ],
-   [
-    -0.35112,
-    -0.93633,
-    0,
-    5.02106
-   ],
-   [
-    -0.00594,
-    0.94146,
-    -0.33708,
-    5.71051
-   ],
-   [
-    -0.00594,
-    0.94146,
-    0.33708,
-    5.77793
-   ],
-   [
-    0.04972,
-    0.97451,
-    -0.21877,
-    6.04097
+    -0.7265,
+    -0.06838,
+    0.68376,
+    13.39744
    ],
    [
     -0.75434,
     -0.46421,
     0.46421,
-    12.92236
-   ],
-   [
-    -0.75434,
-    -0.46421,
-    -0.46421,
     12.82952
    ],
    [
-    -0.88498,
-    0.41646,
-    0.20823,
-    15.44559
+    -0.00384,
+    -0.19981,
+    -0.97983,
+    4.17022
    ],
    [
-    -0.8893,
-    0.32338,
-    0.32338,
-    15.62738
+    -0.00498,
+    -0.17731,
+    -0.98414,
+    4.20462
    ],
    [
-    -0.88498,
-    0.41646,
-    -0.20823,
-    15.40394
+    0.06238,
+    0,
+    -0.99805,
+    5.52048
    ],
    [
-    -0.8893,
-    0.32338,
-    -0.32338,
-    15.5627
+    -0.04258,
+    0.97075,
+    -0.2363,
+    5.63629
+   ],
+   [
+    -0.03972,
+    0.89372,
+    0.44686,
+    6.19845
+   ],
+   [
+    -0.03309,
+    0.9644,
+    0.26237,
+    5.71359
+   ],
+   [
+    -0.86614,
+    0.44704,
+    0.22352,
+    15.20212
+   ],
+   [
+    -0.48084,
+    -0.87598,
+    0.03809,
+    7.04356
+   ],
+   [
+    -0.88037,
+    0.33538,
+    -0.33538,
+    15.33933
+   ],
+   [
+    -0.85339,
+    0.50571,
+    -0.12643,
+    14.83315
+   ],
+   [
+    -0.04308,
+    0.96924,
+    -0.24231,
+    5.65606
+   ],
+   [
+    -0.03141,
+    0.70676,
+    -0.70676,
+    6.2446
+   ],
+   [
+    -0.08113,
+    0.9967,
+    0,
+    5.54561
+   ],
+   [
+    -0.06094,
+    0.99243,
+    -0.10664,
+    5.57936
+   ],
+   [
+    -0.05915,
+    0.99287,
+    0.10351,
+    5.6078
    ]
   ],
-  "tris": 2784
+  "tris": 87876
  },
  "category": "From the code: places",
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:32:55.931Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T08:47:58.817Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -4277,20 +3524,7 @@
     }
    },
    {
-    "name": "aluminium #66",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #67",
+    "name": "foam #66",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4303,7 +3537,7 @@
     }
    },
    {
-    "name": "fabric #68",
+    "name": "fabric #67",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4316,13 +3550,26 @@
     }
    },
    {
-    "name": "aluminium #69",
+    "name": "aluminium #68",
     "phys": {
      "role": "metal part",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
      "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "plastic #69",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -4342,7 +3589,7 @@
     }
    },
    {
-    "name": "fabric #71",
+    "name": "wood #71",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4355,20 +3602,7 @@
     }
    },
    {
-    "name": "aluminium #72",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #73",
+    "name": "plastic #72",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4381,7 +3615,7 @@
     }
    },
    {
-    "name": "fabric #74",
+    "name": "plastic #73",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4394,20 +3628,7 @@
     }
    },
    {
-    "name": "aluminium #75",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #76",
+    "name": "paper #74",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -4420,345 +3641,7 @@
     }
    },
    {
-    "name": "fabric #77",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "aluminium #78",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #79",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #80",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "aluminium #81",
-    "phys": {
-     "role": "metal part",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "armour",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #82",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "fabric #83",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #84",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "foam #85",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #86",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #87",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #88",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #89",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #90",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #91",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #92",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #93",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #94",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #95",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #96",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #97",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #98",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #99",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "wood #100",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "plastic #101",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "paper #102",
-    "phys": {
-     "role": "body",
-     "body": "rigid",
-     "wind": "none",
-     "stiffness": 1,
-     "hit": "normal",
-     "bounce": 0.1,
-     "friction": 0.6,
-     "damping": 0
-    }
-   },
-   {
-    "name": "glass #103",
+    "name": "glass #75",
     "phys": {
      "role": "glass",
      "body": "glass",
@@ -6038,29 +4921,10 @@
    "tags": []
   },
   {
-   "id": "piece-aluminium-66",
-   "name": "aluminium #66",
+   "id": "piece-foam-66",
+   "name": "foam #66",
    "regions": [
     65
-   ],
-   "material": "aluminium",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-foam-67",
-   "name": "foam #67",
-   "regions": [
-    66
    ],
    "material": "foam",
    "phys": {
@@ -6076,10 +4940,10 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-68",
-   "name": "fabric #68",
+   "id": "piece-fabric-67",
+   "name": "fabric #67",
    "regions": [
-    67
+    66
    ],
    "material": "fabric",
    "phys": {
@@ -6095,10 +4959,10 @@
    "tags": []
   },
   {
-   "id": "piece-aluminium-69",
-   "name": "aluminium #69",
+   "id": "piece-aluminium-68",
+   "name": "aluminium #68",
    "regions": [
-    68
+    67
    ],
    "material": "aluminium",
    "phys": {
@@ -6107,6 +4971,25 @@
     "wind": "none",
     "stiffness": 1,
     "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plastic-69",
+   "name": "plastic #69",
+   "regions": [
+    68
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -6133,12 +5016,12 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-71",
-   "name": "fabric #71",
+   "id": "piece-wood-71",
+   "name": "wood #71",
    "regions": [
     70
    ],
-   "material": "fabric",
+   "material": "wood",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -6152,18 +5035,18 @@
    "tags": []
   },
   {
-   "id": "piece-aluminium-72",
-   "name": "aluminium #72",
+   "id": "piece-plastic-72",
+   "name": "plastic #72",
    "regions": [
     71
    ],
-   "material": "aluminium",
+   "material": "plastic",
    "phys": {
-    "role": "metal part",
+    "role": "body",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -6171,12 +5054,12 @@
    "tags": []
   },
   {
-   "id": "piece-foam-73",
-   "name": "foam #73",
+   "id": "piece-plastic-73",
+   "name": "plastic #73",
    "regions": [
     72
    ],
-   "material": "foam",
+   "material": "plastic",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -6190,542 +5073,10 @@
    "tags": []
   },
   {
-   "id": "piece-fabric-74",
-   "name": "fabric #74",
+   "id": "piece-paper-74",
+   "name": "paper #74",
    "regions": [
     73
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-aluminium-75",
-   "name": "aluminium #75",
-   "regions": [
-    74
-   ],
-   "material": "aluminium",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-foam-76",
-   "name": "foam #76",
-   "regions": [
-    75
-   ],
-   "material": "foam",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-77",
-   "name": "fabric #77",
-   "regions": [
-    76
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-aluminium-78",
-   "name": "aluminium #78",
-   "regions": [
-    77
-   ],
-   "material": "aluminium",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-foam-79",
-   "name": "foam #79",
-   "regions": [
-    78
-   ],
-   "material": "foam",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-80",
-   "name": "fabric #80",
-   "regions": [
-    79
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-aluminium-81",
-   "name": "aluminium #81",
-   "regions": [
-    80
-   ],
-   "material": "aluminium",
-   "phys": {
-    "role": "metal part",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "armour",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-foam-82",
-   "name": "foam #82",
-   "regions": [
-    81
-   ],
-   "material": "foam",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-fabric-83",
-   "name": "fabric #83",
-   "regions": [
-    82
-   ],
-   "material": "fabric",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-84",
-   "name": "plastic #84",
-   "regions": [
-    83
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-foam-85",
-   "name": "foam #85",
-   "regions": [
-    84
-   ],
-   "material": "foam",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-86",
-   "name": "wood #86",
-   "regions": [
-    85
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-87",
-   "name": "plastic #87",
-   "regions": [
-    86
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-88",
-   "name": "wood #88",
-   "regions": [
-    87
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-89",
-   "name": "plastic #89",
-   "regions": [
-    88
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-90",
-   "name": "wood #90",
-   "regions": [
-    89
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-91",
-   "name": "plastic #91",
-   "regions": [
-    90
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-92",
-   "name": "wood #92",
-   "regions": [
-    91
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-93",
-   "name": "plastic #93",
-   "regions": [
-    92
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-94",
-   "name": "wood #94",
-   "regions": [
-    93
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-95",
-   "name": "plastic #95",
-   "regions": [
-    94
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-96",
-   "name": "wood #96",
-   "regions": [
-    95
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-97",
-   "name": "plastic #97",
-   "regions": [
-    96
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-98",
-   "name": "wood #98",
-   "regions": [
-    97
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-99",
-   "name": "plastic #99",
-   "regions": [
-    98
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-wood-100",
-   "name": "wood #100",
-   "regions": [
-    99
-   ],
-   "material": "wood",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-plastic-101",
-   "name": "plastic #101",
-   "regions": [
-    100
-   ],
-   "material": "plastic",
-   "phys": {
-    "role": "body",
-    "body": "rigid",
-    "wind": "none",
-    "stiffness": 1,
-    "hit": "normal",
-    "bounce": 0.1,
-    "friction": 0.6,
-    "damping": 0
-   },
-   "tags": []
-  },
-  {
-   "id": "piece-paper-102",
-   "name": "paper #102",
-   "regions": [
-    101
    ],
    "material": "paper",
    "phys": {
@@ -6741,10 +5092,10 @@
    "tags": []
   },
   {
-   "id": "piece-glass-103",
-   "name": "glass #103",
+   "id": "piece-glass-75",
+   "name": "glass #75",
    "regions": [
-    102
+    74
    ],
    "material": "glass",
    "phys": {

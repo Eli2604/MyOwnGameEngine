@@ -87,9 +87,13 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   files that still lay prims into library files, biggest first"): scripts/primFiles.mjs runs a model's old builder
   (from git, at the commit before its move) for each set of parameters the example scenes place it with and for its
   defaults, at the voxel size of the world it stands in and with the rng the scene builder gives it; its prims become a
-  file's parts, a part a run of prims of the same fields in their order (the fields kept whole in the part's `gen`:
-  material, colour, mode (a carve after the shell it cuts), anchored, hidden, door, density…; models/buildingFile.js
-  lays each run in turn), a box as the voxel cells it filled, any other shape as its voxels at that size; what else it
+  file's parts in the order they are laid (the fields kept whole in the part's `gen`: material, colour, mode (a carve
+  after the shell it cuts), anchored, hidden, door, density…; models/buildingFile.js lays each part in turn, each
+  voxelized on its own), a part's shape the voxel cells its prims filled at that size (a box the middles it took in,
+  any other shape its test at the voxels the voxelizer visits). A run of prims that only set (no fill, replace, carve
+  or chance) is laid as the voxelizer left it, the last prim on a cell its owner, a part a kind of prim, none
+  overlapping (a helipad's 684 cells three parts); a prim that is a thing of the world (a door, a pickup, a pipe, a
+  vessel) a part of its own; any other joins the latest part of its kind nothing laid since overlaps. What else it
   built (props, heaters, doors, portals, spawn points) is the file's layout point `built`. The file is
   `generated/<model>/<hash of the parameters that shape it>`, listed in src/models/generatedFiles.js; the model keeps
   its label and parameters and reads the file (models/primFile.js `primModel`: a parameter that does not shape it is
@@ -113,6 +117,12 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     round limbs and the rock's custom shapes as their voxels at 0.5 m (the voxels the voxelizer visits: a voxel past a
     custom shape's bounds each way); its torch, the waystone's fire, where it takes you and where you come ashore
     `free`; 0 voxels differ in eight cases.
+  - **hqBuilding, barracks, helipad, guardPost** (models/militaryBase.js; `makeMilitaryBaseFiles.mjs`, from f015e5af):
+    the headquarters' door's place, the guard post's unit, radio, remote and lockdown `free`; 0 voxels differ. (The
+    helipad's concrete cells lie under the model's floor, in the ground layer, which the voxelizer gives no model: its
+    old builder laid only its eight lights there too; to look at.) Its blast walls and roads stay code: kinds of any
+    length, a box or two each, used in 14 and 51 places at many sizes (a layout with parameters, the brazier's way,
+    would suit them, not a file a size).
 
   A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
   its shapes voxelized again at its own (exact only at the size made for: the --check's).
@@ -120,9 +130,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
-- **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most: catacombs 50,
-  carrier 49, waterWorks 46, hallway 46, spaceship 42 (drawn from its file over these voxels), seaColossus 39,
-  militaryBase 38, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
+- **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most (2026-12-23 morning; since then
+  the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
+  jet left), waterWorks 46, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)

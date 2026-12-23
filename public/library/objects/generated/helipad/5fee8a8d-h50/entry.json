@@ -1,0 +1,262 @@
+{
+ "id": "generated/helipad/5fee8a8d-h50",
+ "name": "Helipad (its ring, the H, lights round the ring) (size 13)",
+ "tags": [
+  "generated",
+  "helipad"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6912
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / glass #1",
+   "color": "#f2bf33",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "glass",
+     "color": [
+      0.95,
+      0.75,
+      0.2
+     ],
+     "density": 0.3,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -4.75,
+   0,
+   -4.75
+  ],
+  "max": [
+   4.75,
+   0.5,
+   4.75
+  ],
+  "size": [
+   9.5,
+   0.5,
+   9.5
+  ],
+  "cell": 0.25,
+  "origin": [
+   -4.75,
+   0,
+   -4.75
+  ],
+  "n": [
+   38,
+   2,
+   38
+  ],
+  "cells": "CgADAQ0AAwETAAMBDQADARMAAwENAAMBEwADAQ0AAwETAAMBDQADARMAAwENAAMBnQQAAwEhAAUBIQAFASEABQEhAAUBIQAFASEAAgHcBwADASEABQEhAAUBIQAFASEABQEhAAUBIQACAZ4EAAMBDQADARMAAwENAAMBEwADAQ0AAwETAAMBDQADAQkA",
+  "count": 120,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    0.5
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    4.75
+   ],
+   [
+    0.70711,
+    0,
+    0.70711,
+    4.94975
+   ],
+   [
+    -0.70711,
+    0,
+    0.70711,
+    4.94975
+   ],
+   [
+    -1,
+    0,
+    0,
+    4.75
+   ],
+   [
+    0,
+    0,
+    -1,
+    4.75
+   ],
+   [
+    0.70711,
+    0,
+    -0.70711,
+    4.94975
+   ],
+   [
+    1,
+    0,
+    0,
+    4.75
+   ],
+   [
+    -0.70711,
+    0,
+    -0.70711,
+    4.94975
+   ]
+  ],
+  "tris": 96
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:50:51.657Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {},
+    "h": 0.5,
+    "made": {
+     "rev": "f015e5af",
+     "owner": 29
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "glass #1",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-glass-1",
+   "name": "glass #1",
+   "shape": "box",
+   "center": [
+    0,
+    0.25,
+    0
+   ],
+   "size": [
+    9.5,
+    0.5,
+    9.5
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "glass #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-glass-1",
+   "name": "glass #1",
+   "regions": [
+    0
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ]
+}
