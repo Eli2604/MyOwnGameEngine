@@ -249,7 +249,7 @@ test("the frigate's guns, anchors and capstan from their files (FEAT-200: ships/
 
 test('the submarine against her file: each of its pivots where the drawing turns that part (one shift: the bake stands her on her keel), each naming a part the file has; the ships’ files likewise', async () => {
   const { readFile, readdir } = await import('node:fs/promises');
-  const { Submarine } = await import('../src/sub/subSim.js');
+  const { Submarine } = await import('../src/vehicles/water/subSim.js');
   const { SubmarineDrawing } = await import('../src/render/submarine.js');
   const lib = new URL('../public/library/objects/', import.meta.url);
   const E = JSON.parse(await readFile(new URL('ships/ships/submarine/entry.json', lib), 'utf8'));
@@ -277,9 +277,9 @@ test('the submarine against her file: each of its pivots where the drawing turns
 
 test('the submarine’s moving parts from her file (FEAT-200: no code builds them): empty and drawn unculled till it is in, then each where her file has it, the fins a stern plane’s foil sized', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { Submarine } = await import('../src/sub/subSim.js');
+  const { Submarine } = await import('../src/vehicles/water/subSim.js');
   const { SubmarineDrawing, subParts } = await import('../src/render/submarine.js');
-  const { SUB } = await import('../src/sub/subLayout.js');
+  const { SUB } = await import('../src/vehicles/water/subLayout.js');
   const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
   const screw = D.props[0];
   if (!screw.geometry.attributes.position) assert.equal(screw.frustumCulled, false, 'waiting: drawn so its program compiles');
@@ -317,7 +317,7 @@ test('the submarine’s moving parts from her file (FEAT-200: no code builds the
 });
 
 test('the submarine all from her file (PLAN3 GW): her hull, casing, sail, fittings, doors, periscopes and inside, a mesh by the look, the triangles the code made', async () => {
-  const { Submarine } = await import('../src/sub/subSim.js');
+  const { Submarine } = await import('../src/vehicles/water/subSim.js');
   const { SubmarineDrawing, subParts } = await import('../src/render/submarine.js');
   await subParts();
   const D = new SubmarineDrawing({ pr: { p: [0, 0, 0] }, sub: new Submarine({}), level: 0 });
@@ -386,7 +386,7 @@ test('the frigate’s hull lines from her rig file (FEAT-206 R3: offset tables, 
 test('the submarine’s lines from her rig file (FEAT-206 R3: offset tables, submarine.rig.json), as the formulas drew her to the millimetre', async () => {
   const { rigOf } = await import('../src/rig/rigFiles.js');
   const { checkLayout, layoutOf } = await import('../src/rig/rigLayout.js');
-  const S = await import('../src/sub/subLayout.js');
+  const S = await import('../src/vehicles/water/subLayout.js');
   const R = rigOf('submarine', 'submarine');
   assert.deepEqual(checkLayout(R), []);
   for (const k of ['beam', 'top', 'keel', 'section', 'pressureR', 'casingHalf', 'casingY', 'sailHalf']) assert.ok(layoutOf(R).tables[k], k);

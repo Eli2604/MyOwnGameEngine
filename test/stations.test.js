@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { Frigate } from '../src/vehicles/water/frigateSim.js';
 import { Crew, deckOf } from '../src/ai/crews/crew.js';
 import { stationsOf, stationAt, matchStations, slotStations, stationWorld, holdStation, memberWorld, isStationSlot, stationIdOf } from '../src/ai/stations.js';
-import { subLayout } from '../src/sub/subLayout.js';
-import { SubCrew, subHomeStations } from '../src/sub/subCrew.js';
+import { subLayout } from '../src/vehicles/water/subLayout.js';
+import { SubCrew, subHomeStations } from '../src/ai/crews/subCrew.js';
 import { normalizeGroup, placeMembers, formationSlots } from '../src/ai/groups.js';
 
 const D = Math.PI / 180;

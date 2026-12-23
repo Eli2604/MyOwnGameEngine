@@ -3,13 +3,13 @@ import { pushSpray } from '../sim/hullSpray.js';
 import { hullHit } from '../vehicles/water/frigateWorld.js';
 import { hullRammed, hullStruck } from '../vehicles/core/shipDamage.js';
 import { holeBoat, boatBlast, toLocal } from '../sim/boats.js';
-import { inOuterHull } from './subLayout.js';
+import { inOuterHull } from '../vehicles/water/subLayout.js';
 import { idCounter } from '../sim/ids.js';
 import { tuned } from '../rig/rigTuning.js';
 import { munition } from '../rig/munitions.js';
 
 /**
- * Torpedoes (fired from a submarine's tubes: src/sub/subSim.js fire; on w.torpedoes).
+ * Torpedoes (fired from a submarine's tubes: src/vehicles/water/subSim.js fire; on w.torpedoes).
  *
  * A WW2-type 53 cm torpedo, 7.2 m long, 1.5 t: out of the tube on the compressed air's push
  * (11 m/s, a burst of bubbles at the muzzle), its motor started after a second, up to its set
@@ -21,7 +21,7 @@ import { munition } from '../rig/munitions.js';
  *
  * It is armed 30 m from the tube. It hits what its way passes through: a frigate's hull (her
  * shape, src/vehicles/water/frigateWorld.js hullHit), a boat's (within its hull's plan and draught), a
- * submarine's (her outer hull, src/sub/subLayout.js inOuterHull, its magnetic pistol firing within
+ * submarine's (her outer hull, src/vehicles/water/subLayout.js inOuterHull, its magnetic pistol firing within
  * a metre and a half). Its warhead (280 kg of TNT, ~1.2 GJ):
  *  - a column of water (the spray's column, render/waveSpray.js; and render/submarine.js draws the
  *    blast's own: the flash, the gas bubble, the dome and the plume), the boom heard far;
@@ -33,7 +33,7 @@ import { munition } from '../rig/munitions.js';
  * Past its range it sinks (spent).
  *
  *   launchTorpedo(w, spec)   spec from Submarine.fire → the torpedo on w.torpedoes
- *   stepTorpedoes(sim, dt)   each step (src/sub/subWorld.js)
+ *   stepTorpedoes(sim, dt)   each step (src/vehicles/water/subWorld.js)
  *   TORPEDO                  its numbers
  *   TORPEDO_MUNITION         the torpedo as data (rig/munitions.js): submarine.rig.json's munitions.torpedo
  */

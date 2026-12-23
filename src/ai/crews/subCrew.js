@@ -1,8 +1,8 @@
-import { SUB, ladderAt } from './subLayout.js';
-import { registerStations } from '../ai/stations.js';
+import { SUB, ladderAt } from '../../vehicles/water/subLayout.js';
+import { registerStations } from '../stations.js';
 
 /**
- * A submarine's crew (src/sub/subSim.js), cheaply: ~40 men, each at his station below (the
+ * A submarine's crew (src/vehicles/water/subSim.js), cheaply: ~40 men, each at his station below (the
  * helmsman and the planesmen in the control room, the sound man, the torpedomen, the engine room's
  * watch, the off watch in the messes), walking the decks in her frame and climbing her ladders.
  *
@@ -17,7 +17,7 @@ import { registerStations } from '../ai/stations.js';
  * 'topside', climbing }. The drawing (render/submarine.js) puts a figure at each (instanced, in
  * her frame), climbing where he is on a ladder.
  *
- *   new SubCrew(sub, { size })   sub.crew = it; step(dt) each step (src/sub/subWorld.js)
+ *   new SubCrew(sub, { size })   sub.crew = it; step(dt) each step (src/vehicles/water/subWorld.js)
  */
 const ROLES = [
   ['helm', 1], ['planes', 2], ['periscope', 1], ['manifold', 2], ['sound', 1], ['radio', 1],

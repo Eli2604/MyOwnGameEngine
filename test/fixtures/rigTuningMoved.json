@@ -1,5 +1,5 @@
 {
- "src/sub/subSim.js#SUB_SIM": {
+ "src/vehicles/water/subSim.js#SUB_SIM": {
   "vent": 20,
   "ventCrash": 12,
   "blowFree": 10,
@@ -22,7 +22,7 @@
   "leakCd": 0.6,
   "drain": 0.05
  },
- "src/sub/subDynamics.js#SUB_DYN": {
+ "src/physics/floating/subDynamics.js#SUB_DYN": {
   "dx": 1,
   "dy": 0.5,
   "GM": 0.35,
@@ -70,7 +70,7 @@
    "pitch": 0.8
   }
  },
- "src/sub/subCaptain.js#CAPTAIN": {
+ "src/ai/commanders/subCaptain.js#CAPTAIN": {
   "every": 1,
   "evade": 40,
   "fireRange": 1500,
@@ -79,7 +79,7 @@
   "spread": 0.035,
   "track": 15
  },
- "src/sub/torpedo.js#TORPEDO": {
+ "src/weapons/torpedo.js#TORPEDO": {
   "length": 7.2,
   "radius": 0.27,
   "speed": 20,

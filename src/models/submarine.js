@@ -1,16 +1,16 @@
 import { NATION_IDS } from '../ai/nations.js';
 
 /**
- * The submarine (src/sub/subSim.js: a WW2-style ocean-going diesel-electric boat, 68 m; her shape
- * and decks src/sub/subLayout.js, drawn by render/submarine.js). No voxels: a 'submarine' prop
+ * The submarine (src/vehicles/water/subSim.js: a WW2-style ocean-going diesel-electric boat, 68 m; her shape
+ * and decks src/vehicles/water/subLayout.js, drawn by render/submarine.js). No voxels: a 'submarine' prop
  * where she is (her frame's origin on her waterline surfaced: place it at the sea's level), which
- * the simulation makes the boat of (src/sub/subWorld.js stepSubs). Her decks are a walk body that
+ * the simulation makes the boat of (src/vehicles/water/subWorld.js stepSubs). Her decks are a walk body that
  * goes with her; you come aboard from a boat alongside or the quay when she is surfaced.
  */
 export default {
   label: 'Submarine (WW2-style diesel-electric, 68 m: dives, torpedoes, decks to walk)',
   params: {
-    nation: { value: 'britain', options: NATION_IDS, label: 'Her flag (she attacks ships and boats of another: src/sub/subCaptain.js)' },
+    nation: { value: 'britain', options: NATION_IDS, label: 'Her flag (she attacks ships and boats of another: src/ai/commanders/subCaptain.js)' },
     name: { value: 'submarine', label: 'Her name' },
     depth: { value: 0, min: 0, max: 250, step: 1, label: 'At the start: her keel’s depth (0: surfaced; 14: periscope depth)' },
     ai: { value: 'hunt', options: ['hunt', 'patrol', 'hold', 'none'], label: 'Her captain: hunt (patrol and attack), patrol, hold (stopped where she is, attacking only what comes near), none' },

@@ -1,11 +1,11 @@
-import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
-import { mulv, mulvT } from '../physics/floating/hullDynamics.js';
-import { SUB, outerHalf, outerTop, outerBottom, hullFull } from './subLayout.js';
-import { tuned } from '../rig/rigTuning.js';
+import { rot, G as GRAV, RHO_SEA, waveHeight } from '../../sim/buoyancy.js';
+import { mulv, mulvT } from './hullDynamics.js';
+import { SUB, outerHalf, outerTop, outerBottom, hullFull } from '../../vehicles/water/subLayout.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
  * The submarine's hull as a rigid body in six degrees of freedom, in the sea and under it
- * (src/sub/subLayout.js her shape; src/sub/subSim.js her tanks, controls and orders on it).
+ * (src/vehicles/water/subLayout.js her shape; src/vehicles/water/subSim.js her tanks, controls and orders on it).
  *
  * Archimedes as the frigate's hull (src/physics/floating/hullDynamics.js) and the boats' (sim/buoyancy.js)
  * have it: her watertight envelope (the outer hull: pressure hull and main ballast tanks; the
@@ -17,7 +17,7 @@ import { tuned } from '../rig/rigTuning.js';
  *
  * Her weight: the boat dry (hull, machinery, battery, fuel, stores, crew: ρ·(V₀ − the trim water)
  * so that, her main ballast tanks blown, she floats on her waterline, 5 m draught) at G, and the
- * water in each tank at the tank (src/sub/subSim.js): flooding the main ballast tanks (their
+ * water in each tank at the tank (src/vehicles/water/subSim.js): flooding the main ballast tanks (their
  * volume is her reserve buoyancy, the envelope over her waterline, ~12 %) makes her neutral, the
  * regulating tank trims it, the trim tanks fore and aft level her, the negative tank makes her
  * heavy to get down fast; the sea through a hole in the pressure hull a weight where it lies. G is

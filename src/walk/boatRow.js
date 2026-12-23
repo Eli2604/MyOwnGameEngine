@@ -2,7 +2,7 @@ import { keyLevel } from '../ui/analog.js';
 import { boardSeat, leaveSeat, seatWorld, rower, row, castOff, makeFast, boatAt, startMotor, stopMotor, underPower } from '../sim/boats.js';
 import { toWorld, floatOwns } from '../sim/buoyancy.js';
 import { MAT } from '../sim/materials.js';
-import { subBoardingNear } from '../sub/subWorld.js';
+import { subBoardingNear } from '../vehicles/water/subWorld.js';
 import { KEYSETS, keysetLine, makeHud, remapKeys } from './rideHud.js';
 
 /**
@@ -196,7 +196,7 @@ export class BoatRow {
   tryExit(overSide = false) {
     const b = this.f.body;
     if (!overSide) {
-      // (alongside a surfaced submarine: up her side onto her casing, src/sub/subWorld.js)
+      // (alongside a surfaced submarine: up her side onto her casing, src/vehicles/water/subWorld.js)
       const sub = subBoardingNear(this.sim.world, toWorld(b, [0, b.hull.sheer(0), 0]), b.hull.B / 2 + 3);
       if (sub) return this.end(`You climb up her side onto ${sub.S.sub.name}'s casing`, sub.at);
       const land = this.landNear(toWorld(b, [0, b.hull.sheer(0), 0]), b.hull.B / 2 + 2.2);

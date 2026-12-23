@@ -33,7 +33,7 @@ import { stepWaterFx } from './waterWake.js';
 import { stepBloodWater } from './bloodWater.js';
 import { runWorldSteps } from './worldSteps.js';
 import { stepKrakens } from './kraken.js';
-import { stepSubs } from '../sub/subWorld.js';
+import { stepSubs } from '../vehicles/water/subWorld.js';
 
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
@@ -623,7 +623,7 @@ export class Simulation {
     if (w.bubblePlumes?.length || w.bubblePatches?.length) stepBubblePatches(w, dt, this.weather); // a breath's plume boiling up as a patch of foam rings (sim/waterBody.js, PLAN3 EO)
     runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/vehicles/water/frigateWorld.js, registered: sim/worldSteps.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
-    if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
+    if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/vehicles/water/subWorld.js)
     runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/services/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control

@@ -1,6 +1,6 @@
 /**
  * The submarine's layout: a WW2-style ocean-going diesel-electric boat, 68 m overall, one shape
- * for her simulation (src/sub/subDynamics.js: her hull's cells, her tanks), her decks to walk
+ * for her simulation (src/physics/floating/subDynamics.js: her hull's cells, her tanks), her decks to walk
  * (subDeckBoxes: a walk body, sim/walkBodies.js) and her drawing (render/submarine.js).
  *
  * Frame (as the frigate's, src/vehicles/water/frigateLayout.js): x forward (the bow +), y up, z to port;
@@ -36,8 +36,8 @@
  *   subLayout()            { decks, ladders, hatches, tubes, racks, compartments, stations, furniture, lights }
  *   subDeckBoxes(L)        her decks, sides, ladders and fittings as walk boxes (~900)
  */
-import { rigFile, builtinRigFile } from '../rig/rigFiles.js';
-import { offsetTable, layoutOf } from '../rig/rigLayout.js';
+import { rigFile, builtinRigFile } from '../../rig/rigFiles.js';
+import { offsetTable, layoutOf } from '../../rig/rigLayout.js';
 
 export const SUB = {
   L: 68,

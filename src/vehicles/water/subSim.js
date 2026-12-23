@@ -1,10 +1,10 @@
-import { G as GRAV, RHO_SEA, makeHold, holdWater, stepFlood } from '../sim/buoyancy.js';
+import { G as GRAV, RHO_SEA, makeHold, holdWater, stepFlood } from '../../sim/buoyancy.js';
 import { SUB, subLayout, insideHull } from './subLayout.js';
-import { makeSubModel, makeSubBody, stepSub, subToWorld, worldToSub, mulv, mulvT } from './subDynamics.js';
-import { tuned } from '../rig/rigTuning.js';
+import { makeSubModel, makeSubBody, stepSub, subToWorld, worldToSub, mulv, mulvT } from '../../physics/floating/subDynamics.js';
+import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * The submarine (src/sub/subLayout.js her shape and decks; src/sub/subDynamics.js her hull in the
+ * The submarine (src/vehicles/water/subLayout.js her shape and decks; src/physics/floating/subDynamics.js her hull in the
  * sea): her tanks, her screws, her planes and rudder, her helmsman, her tubes, her damage.
  *
  * The tanks (m³ of water in each; her frame's places: subDynamics makeSubModel):
@@ -44,7 +44,7 @@ import { tuned } from '../rig/rigTuning.js';
  * seconds. Holes (a torpedo, a near miss) let the sea in at Cd·A·√(2·g·depth); the pumps take
  * 0.05 m³/s; the water is a weight low in her. She goes down when it is more than she can blow.
  *
- * Her tubes: fire(id, aim) → a torpedo for the world (src/sub/torpedo.js), launched by compressed
+ * Her tubes: fire(id, aim) → a torpedo for the world (src/weapons/torpedo.js), launched by compressed
  * air (a burst of bubbles at the muzzle); reloaded from the racks by her torpedomen (40 s a tube).
  */
 // its numbers: public/examples/rigs/submarine.rig.json, rig submarine's tuning 'sim.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
@@ -89,7 +89,7 @@ export class Submarine {
     this.log = [];
     this.trimAvg = 0;
     this.plAvg = 0;
-    this.out = []; // torpedoes fired this step (the world takes them: src/sub/subWorld.js)
+    this.out = []; // torpedoes fired this step (the world takes them: src/vehicles/water/subWorld.js)
     this.u = 0;
   }
 
@@ -282,7 +282,7 @@ export class Submarine {
     if (q.kind === 'dive' || q.kind === 'crash') {
       const crash = q.kind === 'crash';
       if (q.stage === 'clear') {
-        // clear the bridge: the hatches shut (men below first: src/sub/subCrew.js)
+        // clear the bridge: the hatches shut (men below first: src/ai/crews/subCrew.js)
         for (const k of Object.keys(this.hatchWant)) this.hatchWant[k] = false;
         this.clearing = crash ? 'crash' : 'dive';
         const shut = Object.values(this.hatch).every((h) => h <= 0.01) && !this.crewTopside;

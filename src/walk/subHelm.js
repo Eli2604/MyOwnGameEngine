@@ -1,13 +1,13 @@
-import { SUB } from '../sub/subLayout.js';
-import { SUB_SIM } from '../sub/subSim.js';
-import { subBoardingNear, holdHatch, subAt } from '../sub/subWorld.js';
-import { intercept } from '../sub/subCaptain.js';
-import { TORPEDO } from '../sub/torpedo.js';
+import { SUB } from '../vehicles/water/subLayout.js';
+import { SUB_SIM } from '../vehicles/water/subSim.js';
+import { subBoardingNear, holdHatch, subAt } from '../vehicles/water/subWorld.js';
+import { intercept } from '../ai/commanders/subCaptain.js';
+import { TORPEDO } from '../weapons/torpedo.js';
 import { bodyAt } from '../sim/walkBodies.js';
 import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
- * You and a submarine (src/sub/: her simulation; walk/walk.js asks here).
+ * You and a submarine (src/vehicles/water/subSim.js, subWorld.js: her simulation; walk/walk.js asks here).
  *
  *  - Aboard: from a boat alongside (E: up her side onto the casing; walk/boatRow.js), or from the
  *    quay or the water by her side (E). Her decks are a walk body: walk them, down her hatches

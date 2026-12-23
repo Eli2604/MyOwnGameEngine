@@ -10,6 +10,7 @@
     "only files/ imports public/: src/rail/plan.js -> public/examples/scenes/portCity/railway.json",
     "only files/ imports public/: src/sim/groomPresets.js -> public/library/grooms/species.groom.json",
     "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/hullDynamics.js -> src/vehicles/water/frigateLayout.js",
+    "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/subDynamics.js -> src/vehicles/water/subLayout.js",
     "runtime never imports editor/: src/cinema/filmRuns.js -> src/editor/sceneKeys.js",
     "runtime never imports editor/: src/cinema/filmStage.js -> src/editor/sceneKeys.js",
     "runtime never imports editor/: src/main.js -> src/editor/editor.js",
@@ -97,7 +98,6 @@
     "vehicles/, world/, player/, weapons/ import nothing from models/: src/world/services/shipyard.js -> src/models/docks.js"
   ],
   "placeFoldersLeft": [
-    "sub",
     "voyage",
     "rail",
     "walk",
