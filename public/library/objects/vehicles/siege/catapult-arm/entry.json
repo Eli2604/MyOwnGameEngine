@@ -6,6 +6,7 @@
   "siege",
   "arm"
  ],
+ "notes": "The catapult’s throwing arm as the world draws it (render/catapult.js), its file its source (FEAT-200): the oak beam, the iron cup at its end and the axle, made for an arm of 4 m (the axle at the origin, the arm up +y): each catapult’s beam fitted to its length and its cup moved to its end.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

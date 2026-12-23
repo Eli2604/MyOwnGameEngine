@@ -7,6 +7,7 @@
   "steel",
   "worn:head"
  ],
+ "notes": "The soldier’s helmet, his sculpt’s (operator/sculpt.js) at the four spacings he is sculpted at (its levels), worn at the head point: Shell, Rails, Chin straps, NVG mount, Flag patch and Counterweight pouch, drawn by his own shader’s materials (operator/wornGear.js). It hides his hair and stops most cuts, arrows and pistol rounds (HEADGEAR military); a rigid garment any figure can wear.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

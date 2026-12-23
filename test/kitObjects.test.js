@@ -1,19 +1,19 @@
 // The kit as real piece objects: gear, garments, helmets and weapons extracted from
-// ai/agentKit.js + operator/kitGear.js, their files their source (FEAT-200, PLAN3 HN: public/library/objects/kit/,
-// objects/kit/index.js lists them), spread into OBJECT_EXAMPLES so they appear in the 📦 Objects picker.
+// ai/agentKit.js + operator/kitGear.js, their files their source (FEAT-200, PLAN3 HN: public/library/objects/kit/; no
+// code lists them, WP-O: the library's index.json does, objects/examples.js reads it), in the 📦 Objects picker.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAT } from '../src/sim/materials.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign } from '../src/objects/library.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
-import { KIT_EXAMPLES, KIT_CATEGORY } from '../src/objects/kit/index.js';
+const KIT_EXAMPLES = OBJECT_EXAMPLES.filter((e) => e.id.startsWith('kit/'));
 import { libraryId } from '../src/objects/libraryIds.js';
 import { readObjectDesign } from '../src/objects/fileObjects.js';
 import { HAND_WEAPONS, SHIELD_KINDS, HEADGEAR, ARMOUR_LAYERS, OVER, TOOLS } from '../src/ai/agentKit.js';
 
-test('kit examples: every kit object is one recipe, its file its source, with category and tags', async () => {
-  assert.ok(KIT_EXAMPLES.length >= 40, `kit recipes ${KIT_EXAMPLES.length}`);
+test('kit examples: every kit object is a file of the library, with its category, tags and notes in its entry', async () => {
+  assert.ok(KIT_EXAMPLES.length >= 40, `kit objects ${KIT_EXAMPLES.length}`);
   const ids = OBJECT_EXAMPLES.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length, 'no duplicate object ids');
   for (const X of KIT_EXAMPLES) {
@@ -22,7 +22,10 @@ test('kit examples: every kit object is one recipe, its file its source, with ca
     assert.equal(e.file, true, `${X.id}: its file its source (FEAT-200)`);
     assert.ok(!e.mesh, `${X.id}: no code builds it`);
     const { entry: E } = await readObjectDesign(X.id);
-    assert.equal(E.category, KIT_CATEGORY, X.id);
+    // (the ship's gun crew's tools are the frigate's, under Kit: not a figure's gear)
+    if (X.id === 'kit/tools/ship-tools') continue;
+    assert.equal(E.category, 'Kit (gear, garments, helmets, weapons)', X.id);
+    assert.ok(typeof E.notes === 'string' && E.notes.length > 20, `${X.id}: its notes in its entry`);
     // (gear or a garment: its tags; the recipes' kind 'gear' / 'garment' was never kept in an entry: normalizeKind)
     assert.ok(E.tags.includes('gear') || E.tags.includes('garment'), `${X.id} tags ${E.tags}`);
   }

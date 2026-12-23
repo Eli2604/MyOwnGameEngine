@@ -10,7 +10,8 @@ import { presetTree, closeTree, NODES } from './skills.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
-import { normalizeGear, normalizeMarks, KIT_EXAMPLES } from './agentKit.js';
+import { normalizeGear, normalizeMarks } from './agentKit.js';
+import { KIT_PRESETS } from './kitPresets.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -284,10 +285,10 @@ export const AGENT_PRESETS = [
     body: sculptBody('horseArcher'),
   },
   { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
-  // kitted in the Agent tab (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): a shield and its painted design, armour layered as
+  // kitted in the Agent tab (the kit presets' files, public/examples/kits/: ai/kitPresets.js, PLAN3 EV): a shield and its painted design, armour layered as
   // worn, a mantle, headgear, tools, a second blade
   ...['crusader', 'viking', 'samuraiPair', 'riot', 'miner'].map((k) => {
-    const X = KIT_EXAMPLES[k];
+    const X = KIT_PRESETS[k];
     return { name: X.name, kind: 'human', archetype: X.archetype, skill: 'veteran', notes: `Kitted in the Agent tab: ${X.name.toLowerCase()}.`, kit: JSON.parse(JSON.stringify(X.kit)), skills: presetTree(X.archetype, 'veteran'), looks: sculptedLooks(X.archetype === 'soldier' ? 'civilian' : X.archetype, X.looks ?? {}), body: sculptBody(X.archetype === 'soldier' ? 'civilian' : X.archetype) };
   }),
   { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },

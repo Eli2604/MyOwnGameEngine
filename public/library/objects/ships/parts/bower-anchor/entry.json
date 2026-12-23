@@ -6,6 +6,7 @@
   "frigate",
   "ship"
  ],
+ "notes": "The frigate’s bower anchor, its file its source (FEAT-200): shank, arms and palms of iron, its oak stock banded; render/frigate.js draws both of each frigate’s from it, hung from its ring (its pivot).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

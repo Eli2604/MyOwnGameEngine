@@ -6,6 +6,7 @@
   "rowlock",
   "rowing"
  ],
+ "notes": "A rowlock, its file its source (FEAT-200): render/rowBoatMesh.js sets two on the gunwale by the middle thwart.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

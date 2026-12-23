@@ -7,6 +7,7 @@
   "furniture",
   "prop"
  ],
+ "notes": "The couch of models/couch.js baked as an object: wooden frame and legs, foam upholstery (soft, burns), seat and back cushions, and a wool plaid over one arm; each a piece.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

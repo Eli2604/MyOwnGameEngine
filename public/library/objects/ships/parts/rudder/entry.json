@@ -8,6 +8,7 @@
   "helm",
   "rigged"
  ],
+ "notes": "The frigate’s rudder (copper under the waterline) and its tiller, its file its source (FEAT-200): render/frigate.js draws it turning about its stock (its pivot).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

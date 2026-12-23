@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The hardtail bicycle the world rides, its file its source (FEAT-200): drawn by rig/motorcycleMesh.js on the rider's points and moved by its rig file (public/examples/rigs/motorcycle.rig.json). Its moving groups as pieces (frame, steering, each wheel, the cranks and each pedal, the side stand) on their pivots, each part's look in its region (look.bike); its levels the near build of the lower tiers and the far build.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

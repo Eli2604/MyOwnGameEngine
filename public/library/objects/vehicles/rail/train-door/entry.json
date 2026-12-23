@@ -6,6 +6,7 @@
   "rail",
   "door"
  ],
+ "notes": "A sliding plug door leaf of the train (render/railTrain.js), its file its source (FEAT-200): in its own frame (its closing edge at x = 0, its foot at y = 0), mirrored for the other leaf of a doorway and for the other side; drawn while a door of its car is open.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

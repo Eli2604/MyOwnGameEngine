@@ -6,6 +6,7 @@
   "tool",
   "flask"
  ],
+ "notes": "A water flask (1 l) as an object of pieces: Flask body, Neck and Strap; on the belt (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

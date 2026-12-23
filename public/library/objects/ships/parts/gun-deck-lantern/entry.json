@@ -7,6 +7,7 @@
   "lantern",
   "light"
  ],
+ "notes": "A lantern of the frigate’s gun deck, its file its source (FEAT-200): its iron frame and its glass; render/frigate.js hangs one under each of her beams that has one.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

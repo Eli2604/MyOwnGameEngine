@@ -8,6 +8,7 @@
   "rigged",
   "furnished"
  ],
+ "notes": "A brick house in the manner of models/furnishedHouse.js baked as an object: brick walls, plaster skin, flat concrete roof, chimney, framed windows, hinged front door and kitchen units inside; every part a piece.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

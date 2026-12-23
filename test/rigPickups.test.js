@@ -9,7 +9,6 @@ import {
   normalizeRigDef, normalizeRigEvent, normalizeRigResult, applyRigResult, rigResultText,
   rigHealthCrateExample, rigPowerUpExample, rigEventPresets, dueRigEvents, loadRigEvents,
 } from '../src/rig/rigEvents.js';
-import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';

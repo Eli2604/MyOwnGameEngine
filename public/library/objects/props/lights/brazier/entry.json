@@ -7,6 +7,7 @@
   "iron",
   "prop"
  ],
+ "notes": "The iron brazier in code (models/brazier.js) baked as an object: bowl, coals and legs as pieces; the coals catch fire when hit.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

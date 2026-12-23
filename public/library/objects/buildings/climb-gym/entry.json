@@ -8,6 +8,7 @@
   "building",
   "rigged"
  ],
+ "notes": "The climbing gym of models/climbGym.js baked as an object: the glazed hall, a bouldering wall and a 12.5 m rope wall with holds, crash mats, belay lines and benches, and a front door on a hinge pivot; hall, glazing, roof, walls, holds, mats, lines, benches and door as pieces.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -8,6 +8,7 @@
   "light",
   "gilt"
  ],
+ "notes": "The frigate’s stern lantern, its file its source (FEAT-200): gilt, six-sided, a dome and a finial, its glass, its iron bracket; render/frigate.js draws the three on her taffrail from it (the quarters’ smaller), the bracket laid to each.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

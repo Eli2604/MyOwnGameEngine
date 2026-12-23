@@ -6,6 +6,7 @@
   "catapult",
   "fire"
  ],
+ "notes": "The torch the catapult’s torch man carries (render/catapult.js), its file its source (FEAT-200): its handle; its flame the fire’s glow.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

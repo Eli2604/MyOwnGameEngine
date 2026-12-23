@@ -6,6 +6,7 @@
   "village",
   "prop"
  ],
+ "notes": "The village’s well, its file its source (FEAT-200): its drawing part by part as render/villageProps.js drew it at seed 1, its repeated shapes stored once (props/village/parts) and placed by its layout, its voxels meshes of what models/villageProp.js voxelized; its parameters (the entry’s params) set per placement, laid out by its layout.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

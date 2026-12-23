@@ -90,19 +90,21 @@ by url).
 
 ### The files are the source
 
-No code builds the library's objects: each is its folder, edited in the Objects module and saved to the project.
-`src/objects/fileObjects.js` (`FILE_OBJECT_RECIPES`: `{ id, file: true, rig, notes }`) lists the ones that were
-once built by code (vehicles and aircraft, the train, the catapult, the frigate and her parts, buildings, props,
-trees, machines …); the kit is `src/objects/kit/`, the Poly Haven scans `objects/scanObjects.js`, all gathered by
-`objects/examples.js` (`OBJECT_EXAMPLES`, `exampleObjects`).
+No code builds the library's objects, and no code lists them (WP-O): each is its folder, edited in the Objects module
+and saved to the project; `public/library/objects/index.json` lists them all, and each `entry.json` says what it is:
+its name, category, tags and `notes` (what Objects says of it). `objects/examples.js` `OBJECT_EXAMPLES` is that index
+read (`objects/fileObjects.js` `readObjectIndex`, `readObjectFiles`, `readObjectDesign`); the 📦 Objects picker orders
+them by their folder's heading, then by name (`objects/library.js` `objectMenu`). Left in code: `objects/scanObjects.js`
+`SCANS`, which Poly Haven model (and node) is which scan's folder, for the loader (render/assets.js) and the script
+that packs them (the entries carry the same in `design.polyhaven`).
 
 The world reads an object's files with `render/fileModels.js` without three.js' loader, so node reads them too:
 `fileModel(id)` (its entry, its `.glb` and levels), `pieceGeometry(model, pieces, { level, at, only, except })` (its
 pieces' triangles with colours per vertex, about a joint; a region a level dropped taken from the level before),
 `cachedPieceGeometry` (shared by every drawing), `levelFor`. `render/objectFiles.js` draws them rigged.
 
-`node scripts/codeObjects.mjs` writes what is still made (levels by their recipes) and updates the index;
-`--check` exits 1 if anything differs, or if an object no code makes is not whole (`objects/fileCheck.js`
+`node scripts/codeObjects.mjs` checks every object of the index and takes one whose folder is gone out of it;
+`--check` exits 1 if an object is not whole (`objects/fileCheck.js`
 `checkObjectFiles`: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's
 parts real, each level's file a mesh, listed in the index; a part named as a plant's is not of wood or skin; for the
 kraken, the rig file that names it finds its body and eyes, its frame a matrix, its weight the rig file's).
@@ -444,8 +446,8 @@ Into the scene where Edit world's view looks.
   `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
 - Import: `models/meshTools.js`, `objects/scan.js`, `objects/pointCloud.js` (+ `.worker.js`), `objects/photo.js`.
 - Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
-  `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`, `objects/codeObjects.js`,
-  `objects/kit/`, `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
+  `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`,
+  `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
   `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `editor/modelStore.js`,
   `models/modelLibrary.js`, `models/imported.js`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
   `render/lod.js`, `render/importedModels.js`.

@@ -6,6 +6,7 @@
   "staff",
   "magic"
  ],
+ "notes": "A magician’s staff as an object of pieces: Staff shaft, the glowing Stone and the Stone band of split wood round it; held at its grip, the origin (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

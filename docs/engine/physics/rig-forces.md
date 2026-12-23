@@ -132,7 +132,7 @@ there); their world behaviour is not touched. test/flightEnv.test.js.
 cranes.rig.json's `stsCrane` has the clips `hoistEmpty` (2.2 m/s) and `hoistLoaded` (1.2 m/s), the
 `straddleCarrier` `hoist` (0.45 m/s): a motor track on the hoist joint each (its drum's arm 0.5 m, keyed
 rad/s, maxTorque 368 kN·m: 65 t under the spreader; 221 kN·m: 40 t), the spreader's mass the machine's
-`spreaderKg`. harbour/terminal.js `hoistSpeed` asks `answerMotor` with the box's `kg` (4 to 28 t, `boxKg`) and
+`spreaderKg`. city/terminal.js `hoistSpeed` asks `answerMotor` with the box's `kg` (4 to 28 t, `boxKg`) and
 the spreader's weight at the arm going up: a box over it is held under the hook (a `hoistStalled` event);
 lowering is free. test/terminalLifts.test.js runs an hour of the terminal against
 test/fixtures/terminalLiftsGolden.json (recorded by test/terminalLiftsGolden.mjs) and stalls 80 t boxes.

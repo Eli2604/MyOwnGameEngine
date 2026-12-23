@@ -100,7 +100,7 @@ Now in [the carrier's world: the camp island](world/carrier-world.md#the-camp-is
 
 Now in [the Port city](world/port-city.md#the-world).
 
-### The container terminal at work (src/harbour/terminal.js, render/terminal.js)
+### The container terminal at work (src/city/terminal.js, render/terminal.js)
 
 Now in [the Port city: the container terminal at work](world/port-city.md#the-container-terminal-at-work).
 

@@ -7,6 +7,7 @@
   "spear",
   "polearm"
  ],
+ "notes": "A spear as an object of pieces: Shaft and Spearhead (its socket); a thrown or two-handed polearm; what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y) (a banner spear: this with its banner, coloured by the gear).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

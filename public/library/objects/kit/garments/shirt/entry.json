@@ -6,6 +6,7 @@
   "cloth",
   "shirt"
  ],
+ "notes": "A shirt as an object of pieces: a Cloth body and two Sleeves.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

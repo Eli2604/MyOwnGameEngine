@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/harbour/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers). The hoists are motors (FEAT-201, sim/rigForces.js): a clip's motor track on the hoist joint drives its drum (arm, the drum's radius) at its keyed speed (rad/s: the rope's m/s over the arm) up to its maxTorque; a box heavier than that (its kg and the spreader's, the machine's spreaderKg) stalls it under the hook (harbour/terminal.js).",
+  "note": "Each machine's origin: where its own origin (between its rails, on the quay) is in its 📦 object's frame (render/terminal.js draws the object's file there). The container terminal's machines (src/city/terminal.js schedules them, render/terminal.js draws them): the ship-to-shore gantry crane and the straddle carrier on their 📦 objects. Each machine's joints (what moves, along or about which axis, driven by which value of the machine's state, with its speed and acceleration: the scheduler moves a joint by its own motion, trapezoidal, and the drawing poses the machine by its joints), its machine values (sizes, lock and unlock times, …) and its animations (the moves the scheduler plays, named) and events (the signals it answers). The hoists are motors (FEAT-201, sim/rigForces.js): a clip's motor track on the hoist joint drives its drum (arm, the drum's radius) at its keyed speed (rad/s: the rope's m/s over the arm) up to its maxTorque; a box heavier than that (its kg and the spreader's, the machine's spreaderKg) stalls it under the hook (city/terminal.js).",
   "rigs": {
     "stsCrane": {
       "id": "stsCrane",
@@ -12,7 +12,7 @@
         0,
         -11.8
       ],
-      "driver": "harbour/terminal.js",
+      "driver": "city/terminal.js",
       "joints": {
         "gantry": {
           "label": "Gantry (along its rails)",
@@ -75,7 +75,14 @@
         "lock": { "value": 4, "unit": "s", "min": 0, "note": "How long the spreader locks on a box" },
         "unlock": { "value": 3, "unit": "s", "min": 0, "note": "How long the spreader unlocks" },
         "maxTiers": { "value": 4, "min": 1, "max": 8, "step": 1, "note": "The highest stack the yard's blocks are filled to" },
-        "spreaderKg": { "value": 10000, "unit": "kg", "min": 0, "note": "The spreader's mass: with the box, what the hoist motor holds" }
+        "spreaderKg": { "value": 10000, "unit": "kg", "min": 0, "note": "The spreader's mass: with the box, what the hoist motor holds" },
+        "swayDamp": { "value": 0.35, "unit": "1/s", "min": 0, "max": 2, "step": 0.05, "note": "The spreader's swing on its ropes damped (a pendulum driven by the trolley's acceleration)" },
+        "settleAngle": { "value": 0.006, "unit": "rad", "min": 0, "note": "The swing the driver waits to be under before he sets a box down" },
+        "settleRate": { "value": 0.01, "unit": "rad/s", "min": 0, "note": "And its swinging slower than this" },
+        "settleMax": { "value": 8, "unit": "s", "min": 0, "note": "The longest he waits for it to settle" },
+        "lowOver": { "value": 16, "unit": "m", "min": 0, "note": "The spreader under this height over the quay, over the apron's lane: the carriers stop short of it" },
+        "laneHold": { "value": 7, "unit": "m", "min": 0, "note": "The trolley this near the apron's lane: over it (the carriers stop short of a low spreader)" },
+        "homeBack": { "value": 6, "unit": "m", "min": 0, "note": "Idle at home: the trolley this far landward of the apron's lane" }
       },
       "animations": [
         {
@@ -209,7 +216,7 @@
         0,
         -0.45
       ],
-      "driver": "harbour/terminal.js",
+      "driver": "city/terminal.js",
       "joints": {
         "travelX": {
           "label": "Travel (x)",
@@ -252,7 +259,13 @@
         "gap": 1.4,
         "height": 14,
         "bTop": 10,
-        "spreaderKg": 5000
+        "spreaderKg": 5000,
+        "laneBand": 4,
+        "clearUnder": 3,
+        "askGap": 32,
+        "yieldAfter": 20,
+        "passOn": 22,
+        "dropLift": 1.2
       },
       "animations": [
         {

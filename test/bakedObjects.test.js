@@ -1,14 +1,16 @@
 // FEAT-177: objects the world draws with its own builders, baked as example files (objects/bakedObjects.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
+import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 
-const recipe = (id) => CODE_OBJECT_EXAMPLES.find((r) => r.id === id);
+// (every object is listed by the library's index, no code list, WP-O; a recipe that builds one in code: none left)
+const recipe = (id) => OBJECT_EXAMPLES.find((r) => r.id === id && r.build);
+const listed = (id) => OBJECT_EXAMPLES.some((r) => r.id === id);
 
 test('no object is made by code any more: every example is a file’s (FEAT-200)', () => {
-  const ids = CODE_OBJECT_EXAMPLES.map((r) => r.id);
+  const ids = OBJECT_EXAMPLES.map((r) => r.id);
   assert.equal(new Set(ids).size, ids.length, 'no id twice');
-  for (const R of CODE_OBJECT_EXAMPLES) assert.equal(R.file, true, R.id);
+  for (const R of OBJECT_EXAMPLES) assert.equal(R.file, true, R.id);
 });
 
 test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps and four wheels as pieces, each wheel a spin in a steer, on the ground', async () => {
@@ -25,7 +27,7 @@ test('a shaped car (its file the source, FEAT-200): its body, glass, trim, lamps
 
 test('a village prop its file (FEAT-200, PLAN3 HN) and a creature from its figure', async () => {
   // (the village's props: their files the source, drawn and voxelized from them: models/villageProp.js)
-  assert.ok(recipe('props/village/well'), 'its file is a recipe');
+  assert.ok(listed('props/village/well'), 'its file in the library');
   const W = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../public/library/objects/props/village/well/entry.json', import.meta.url), 'utf8'));
   assert.ok(W.layout.points.drawing.pieces.some((p) => p.name === 'bucket'), 'its bucket drawn');
   assert.ok(W.parts.some((p) => p.tags.includes('hidden') && p.material === 'stone'), 'its voxels of stone');
@@ -105,7 +107,7 @@ test('the apes and monkeys (their files the source): limbs as pieces on pivots, 
 
 test('the CC0 scans: their files in the repo, each under 5 MB, an imported object of the library with its credit', async () => {
   const { stat } = await import('node:fs/promises');
-  const { SCANS, scanFileUrl, vendoredScan, SCAN_OBJECT_EXAMPLES } = await import('../src/objects/scanObjects.js');
+  const { SCANS, scanFileUrl, vendoredScan } = await import('../src/objects/scanObjects.js');
   for (const S of SCANS) assert.ok((await stat(new URL(`../public/${scanFileUrl(S)}`, import.meta.url))).size < 5e6, S.id);
   assert.equal(vendoredScan('brass_candleholders').length, 3, 'the candelabra: its three nodes');
   assert.equal(vendoredScan('gothic_statue').length, 1);
@@ -113,11 +115,10 @@ test('the CC0 scans: their files in the repo, each under 5 MB, an imported objec
   // (every scan the world loads is in the repo: models/scannedProp.js, statue.js, candelabra.js)
   const { ASSETS } = await import('../src/models/scannedProp.js');
   for (const A of Object.values(ASSETS)) assert.ok(vendoredScan(A.id), A.id);
-  const X = SCAN_OBJECT_EXAMPLES.find((x) => x.id === 'scans/gothic-statue');
-  assert.match(X.notes, /CC0.*Benny Weimer.*polyhaven\.com\/a\/gothic_statue/);
-  // (its folder its source, FEAT-200: the entry beside the .glb, its credit in its design)
-  assert.equal(X.file, true);
+  // (its folder its source, FEAT-200: the entry beside the .glb, its credit in its notes and its design)
+  assert.ok(listed('scans/gothic-statue'));
   const E = JSON.parse((await import('node:fs')).readFileSync(new URL('../public/library/objects/scans/gothic-statue/entry.json', import.meta.url), 'utf8'));
+  assert.match(E.notes, /CC0.*Benny Weimer.*polyhaven\.com\/a\/gothic_statue/);
   assert.equal(E.design?.license, 'CC0');
   const f = (await import('node:fs')).readFileSync(new URL(`../public/library/objects/scans/gothic-statue/${E.main}`, import.meta.url));
   assert.equal(new TextDecoder().decode(f.subarray(0, 4)), 'glTF');

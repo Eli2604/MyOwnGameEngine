@@ -6,6 +6,7 @@
   "rail",
   "vehicle"
  ],
+ "notes": "The body of a car of the Port city railway’s train (render/railTrain.js puts each car together from it, a cab and the pantograph), its file its source (FEAT-200): the body with its windows and doorways, the roof, the bogies and the equipment between them, its inside (the floor, lining, seats, poles, screens: no shadow), its ends to the next car (Gangway A at +x, B at −x: hidden where a cab is), its air-conditioning units (Roof units: hidden on the pantograph’s car), the traction motors (Motors: a powered car’s) and its doors shut (hidden while a door is open).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

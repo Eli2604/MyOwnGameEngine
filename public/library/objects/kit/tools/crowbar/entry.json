@@ -6,6 +6,7 @@
   "tool",
   "crowbar"
  ],
+ "notes": "A crowbar (a pry bar) as an object of pieces: Crowbar and Crowbar hook; on the belt or held (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -7,6 +7,7 @@
   "nature",
   "prop"
  ],
+ "notes": "An orb web (models/spiderWeb.js; the world draws a web from its threads, render/webs.js webGeometry), its file its source (FEAT-200): its radials and spiral; its figure.glb the garden spider the world draws in a web.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

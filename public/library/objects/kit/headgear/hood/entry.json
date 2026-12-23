@@ -6,6 +6,7 @@
   "helmet",
   "cloth"
  ],
+ "notes": "A hood, its pattern draped on his head (operator/kitGear.js kitClothPattern), worn through the garment fit as cloth (the kit’s Hood, in his kit’s colour); it hides his hair.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

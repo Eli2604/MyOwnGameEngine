@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS } from './scenes.js';
-import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/harbour/terminal.js';
+import { attachTerminal, stepTerminal, terminalCounts, makeRoute, TERMINAL } from '../src/city/terminal.js';
 import { FT40, CH } from '../src/models/port.js';
 
-// the harbour's container terminal at work (src/harbour/terminal.js), on its own: no voxels needed
+// the harbour's container terminal at work (src/city/terminal.js), on its own: no voxels needed
 const def = SCENARIOS.portCity.zones.harbour.terminal;
 function run(seconds, each = null) {
   const sim = { world: { events: [] } };
@@ -26,6 +26,10 @@ test('the terminal: three cranes over the ship at her berth, the yard’s workin
   const n = terminalCounts(T);
   assert.ok(n.ship > 120 && n.yard > 20, JSON.stringify(n));
   assert.ok(T.call && T.call.name, 'a vessel alongside');
+  // (its vessels, their calls, its gaps and merges: the place's def, the scene's file, WP-O)
+  assert.equal(T.call.name, def.vessels[0].name);
+  assert.equal(T.cranes[0].dis, def.call.perBay * T.cranes[0].bays.length);
+  assert.ok(def.merges.every((M) => T.L.zones.some((Z) => Z.id === M.id && Z.excl)));
   assert.ok(T.events.some((e) => e.type === 'vesselBerthed'));
 });
 

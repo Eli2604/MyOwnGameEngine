@@ -7,6 +7,7 @@
   "bronze",
   "hoplite"
  ],
+ "notes": "A hoplite’s aspis as an object of pieces: a broad bronze Shield face, Back, Rim, Grip and Strap (operator/kitGear.js shieldModel).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

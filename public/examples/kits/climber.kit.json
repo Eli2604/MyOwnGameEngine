@@ -1,0 +1,34 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "climber",
+  "name": "Climber",
+  "archetype": "soldier",
+  "kit": {
+    "primary": "none",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "knife": false,
+    "gear": {
+      "feet": "climbing",
+      "acc": [
+        "harness",
+        "chalkBag"
+      ],
+      "tools": [
+        {
+          "id": "rope"
+        }
+      ]
+    }
+  },
+  "looks": {
+    "freckles": 0.4,
+    "jewellery": [
+      "studs"
+    ]
+  }
+}

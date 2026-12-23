@@ -1,0 +1,22 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "halberdier",
+  "name": "Halberdier",
+  "archetype": "knight",
+  "kit": {
+    "primary": "halberd",
+    "armour": "none",
+    "helmet": false,
+    "gear": {
+      "armour": [
+        "gambeson",
+        "breastplate"
+      ],
+      "head": "nasal",
+      "over": "tabard",
+      "overColour": "#2c4a8a",
+      "feet": "combat"
+    }
+  }
+}

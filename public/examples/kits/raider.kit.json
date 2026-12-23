@@ -1,0 +1,24 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "raider",
+  "name": "Raider (dual axes)",
+  "archetype": "knight",
+  "kit": {
+    "primary": "handAxe",
+    "armour": "none",
+    "helmet": false,
+    "gear": {
+      "offhand": "handAxe",
+      "face": "balaclava",
+      "armour": [
+        "gambeson"
+      ],
+      "feet": "combat",
+      "acc": [
+        "belt",
+        "pouch"
+      ]
+    }
+  }
+}

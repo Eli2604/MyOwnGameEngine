@@ -13,7 +13,7 @@
 import { dressedAs, sculptedLooks, SCULPTS } from '../ai/archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { voiceOf } from '../audio/voice.js';
-import { KIT_EXAMPLES } from '../ai/agentKit.js';
+import { KIT_PRESETS } from '../ai/kitPresets.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { DESIGN_KEYS, designBody, randomBody } from '../sim/bodyDesign.js';
 import { THROWS } from '../sim/traceMap.js';
@@ -47,9 +47,9 @@ export default {
     moveEvery: { value: 4, min: 1, max: 60, step: 0.5, label: 'Each move for (s)' },
     skin: { value: 'seed', options: ['seed', 'light', 'medium', 'tan', 'dark'], label: 'Skin (seed: by who he is)' },
     hair: { value: 'seed', options: ['seed', 'short', 'long', 'ponytail', 'cropped'], label: 'Hair (seed: by who he is)' },
-    // kitted as one of the Agent tab's examples (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): his weapons, shield, armour,
+    // kitted as one of the Agent tab's examples (their files, public/examples/kits/: ai/kitPresets.js, PLAN3 EV): his weapons, shield, armour,
     // headgear, tools and skin as chosen there (none: dressed as above)
-    kit: { value: 'none', options: ['none', ...Object.keys(KIT_EXAMPLES)], label: 'Kitted as (the Agent tab’s examples)' },
+    kit: { value: 'none', options: ['none', ...Object.keys(KIT_PRESETS)], label: 'Kitted as (the Agent tab’s examples)' },
     // a throw at him (FEAT-197: sim/traceMap.js THROWS), replayed: first at splatAt s, then every splatEvery s (0: once)
     glasses: { value: false, label: 'Glasses (clear: what is thrown at him beads and runs on them)' },
     splat: { value: 'none', options: ['none', ...Object.keys(THROWS)], label: 'Thrown at him (wine in the face, a bucket, mud, blood…)' },
@@ -70,7 +70,7 @@ export default {
     } else if (SCULPTS[p.dress]) looks = sculptedLooks(p.dress, null);
     else looks = {};
     // (kitted as an example of the Agent tab: its kit, its archetype, its looks over his sculpt's)
-    const X = KIT_EXAMPLES[p.kit];
+    const X = KIT_PRESETS[p.kit];
     if (X) {
       // (a civilian's clothes by patterns, his outfit their colours: his low meshes and the crowd far off in them, not
       // the soldier's camouflage; an archetype's own: a knight's, a magician's)

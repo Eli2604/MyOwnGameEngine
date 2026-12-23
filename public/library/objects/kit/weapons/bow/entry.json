@@ -7,6 +7,7 @@
   "bow",
   "wood"
  ],
+ "notes": "A bow as an object of pieces: two Bow limbs, a Grip and a Bowstring; arrows fly from it (HAND_WEAPONS bow).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -8,6 +8,7 @@
   "navy",
   "rigged"
  ],
+ "notes": "The submarine the world sails, her file her source (FEAT-200, PLAN3 GW): her hull (over her waterline and under it), casing, sail and fittings outside, a region by the look each is drawn with; her bow and stern planes, rudder, screws, hatches, the tubes' outer doors and the periscopes on their pivots; her inside (regions Inside …). render/submarine.js draws all of her from it (the fins ahead of the stern planes a stern plane's foil); her crew, her ensign's cloth and the reloads are drawn apart.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

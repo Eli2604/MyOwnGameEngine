@@ -15,7 +15,7 @@ import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../city/life.js';
 import { attachRail, LINE_PLACES } from '../rail/trains.js';
 import { attachVoyages, sceneVoyages } from '../voyage/voyages.js';
-import { attachTerminal } from '../harbour/terminal.js';
+import { attachTerminal } from '../city/terminal.js';
 import { attachCityRig } from '../city/cityRig.js';
 
 const IGNITION_SECONDS = 40;
@@ -128,7 +128,7 @@ export function createSimulation(scene, prebuilt = null) {
   // running in every outdoor place of it (the place's own: zone.rail; else any of the Port city's group)
   const railPlace = zone?.rail ?? (zone?.group === 'port' && zone.origin && !zone.interior ? scene.zone ?? scene.startZone : null);
   if (railPlace) attachRail(sim, railPlace, zone.origin ?? [0, 0, 0]);
-  // a container terminal at work (src/harbour/terminal.js): the harbour's cranes and straddle carriers
+  // a container terminal at work (src/city/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
   if (term) attachTerminal(sim, term);
   // (a city's buildings on their rig: their doors on hinges, src/city/cityRig.js; none where there are none)

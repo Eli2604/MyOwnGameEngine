@@ -8,6 +8,7 @@
   "crane",
   "rigged"
  ],
+ "notes": "The shipyard of models/docks.js and models/port.js baked as an object: quay and water, twin slipways, a timber shed, a crane whose jib slews on a pivot, stacked timber and barrels; quay, slipway, shed, crane, cable, timber and barrels as pieces.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

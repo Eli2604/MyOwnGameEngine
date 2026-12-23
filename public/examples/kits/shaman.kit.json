@@ -1,0 +1,43 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "shaman",
+  "name": "Shaman",
+  "archetype": "magician",
+  "kit": {
+    "primary": "none",
+    "gear": {
+      "wand": "wand",
+      "face": "ritual",
+      "tools": [
+        {
+          "id": "torch",
+          "at": "hand"
+        }
+      ],
+      "feet": "barefoot",
+      "acc": [
+        "pouch"
+      ]
+    }
+  },
+  "looks": {
+    "marks": [
+      {
+        "at": "chest",
+        "design": "tribal",
+        "scale": 1.6
+      },
+      {
+        "at": "upperArmL",
+        "design": "tribal",
+        "scale": 1
+      },
+      {
+        "at": "upperArmR",
+        "design": "tribal",
+        "scale": 1
+      }
+    ]
+  }
+}

@@ -6,6 +6,7 @@
   "tool",
   "torch"
  ],
+ "notes": "A torch (a burning brand) as an object of pieces: Torch handle, Pitch head and the Light (its flame, casting no shadow); held up (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

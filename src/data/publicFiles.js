@@ -1,0 +1,30 @@
+/**
+ * A file of the site's public/ folder read as JSON, the same in the page, a module worker and node (WP-O: one reader
+ * for the files the code reads at start, by an index in their folder: the rig files, rig/rigFiles.js; the agent kit
+ * presets, ai/kitPresets.js). In node (tests, scripts) from the disk; in the page fetched next to it.
+ *
+ *   readPublicJson('examples/rigs/index.json')   → its JSON (throws with the reason)
+ *   servedBase(href)                             where the page is served from, for a module worker's address
+ *
+ * Pure: no three.js, no DOM.
+ */
+
+// (node, a fake DOM installed or not: tests install one; the page has no process)
+export const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
+/**
+ * Where the page is served from: the document's base; in a module worker (sim/prebuild.worker.js) its own
+ * address less /src/… (the dev server) or /assets/… (the build), the page's folder either way.
+ */
+export const servedBase = (href) => String(href ?? '').replace(/\/(src|assets)\/[^?#]*(?:[?#].*)?$/, '/');
+const pageBase = () => globalThis.document?.baseURI ?? servedBase(globalThis.location?.href);
+
+/** A file of public/ (its path there) read as JSON: from the disk in node, else fetched next to the page. */
+export async function readPublicJson(path) {
+  if (isNode) {
+    const fs = process.getBuiltinModule('node:fs');
+    return JSON.parse(fs.readFileSync(new URL(`../../public/${path}`, import.meta.url), 'utf8'));
+  }
+  const r = await fetch(new URL(path, pageBase()));
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}

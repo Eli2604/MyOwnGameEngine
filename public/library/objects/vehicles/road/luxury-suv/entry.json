@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The luxury SUV the world drives (models/suv.js: per-wheel dynamics, its parts dented, sprung open and torn off), its file its source (FEAT-200): drawn by rig/suvMesh.js and moved by its rig file (public/examples/rigs/suv.rig.json). Its lofted body, glasshouse and trim, the mirrors, headlights, tail lights and bumpers as pieces; the four doors, the bonnet and the tailgate on their hinges, the four wheels (a spin in a steer, the calliper on the steer) on theirs; what comes off drawn from its pieces; its levels of detail.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

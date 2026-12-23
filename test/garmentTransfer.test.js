@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { garmentTagFor, normalizeGarment, kindByPlace, findGarment, garmentSlot, slotOfTemplate, boxOf, GARMENT_KINDS } from '../src/objects/garmentTag.js';
 import { fitGarment, rigidFit, sourceFrame, mapPoint, sourceJoints, BIND, vertexNormals, splitFitted } from '../src/sim/garmentFit.js';
 import { bodyDistance, BONE_NAMES, LiveCloth } from '../src/sim/clothDrape.js';
-import { FIGURE_EXAMPLES } from '../src/objects/kit/index.js';
+import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { readObjectDesign } from '../src/objects/fileObjects.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { saveDesign, promotePiece, loadDesign, loadLodMesh, figureBox, GARMENT_LEVELS } from '../src/objects/library.js';
@@ -247,8 +247,8 @@ test('saved from the pirate in Objects: each piece an object tagged as a garment
   for (const c of Object.values(out)) assert.ok(Math.abs(c.garment.source.box[0][1]) < 0.01 && Math.abs(c.garment.source.box[1][1] - 1.86) < 0.02, `${c.name}: ${JSON.stringify(c.garment.source.box)}`);
   const D = await loadDesign(store, E.id);
   assert.ok(Math.abs(figureBox(D.mesh, piecesOf(await store.get(E.id), D.mesh))[1][1] - 1.86) < 0.02);
-  // the figure is an example object of the library (written to public/library by scripts/codeObjects.mjs)
-  assert.equal(FIGURE_EXAMPLES[0].id, 'creatures/humans/pirate');
+  // the figure is an object of the library (its file its source, listed by its index.json)
+  assert.ok(OBJECT_EXAMPLES.some((x) => x.id === 'creatures/humans/pirate'));
   // the parent keeps its other pieces
   assert.ok(!(await store.get(E.id)).pieces?.some((p) => p.name === 'Hat'));
 });

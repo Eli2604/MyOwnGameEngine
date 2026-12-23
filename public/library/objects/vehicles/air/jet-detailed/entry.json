@@ -6,6 +6,7 @@
   "aircraft",
   "vehicle"
  ],
+ "notes": "The fighter jet the world flies, its file its source (FEAT-200): drawn by render/jetMesh.js and moved by its rig file (public/examples/rigs/jet.rig.json). Fuselage, canopy on its hinge, wings with their flaps on theirs, tail, fins, engine, gear and eight rockets on their rails as pieces; its levels of detail.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

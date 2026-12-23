@@ -1,67 +1,17 @@
 /**
- * The 📦 Objects' examples (PLAN3 FW): designed objects made from the code (a primitive shaped,
- * cut with a boolean, its regions painted and made of a material), as the Objects module designs
- * them (objects/design.js, objects/csg.js; kept as its .glb: objects/library.js saveDesign).
- * scripts/codeObjects.mjs writes them to the project's 📦 library (public/library/objects/<folder>/<name>/, each
- * id its path: objects/libraryIds.js, PLAN3 HC); the Open dialog's Examples for 📦 Objects lists that library.
+ * The 📦 Objects' examples: every object of the project library (public/library/objects/), read from its files, no
+ * code list (WP-O). Each object is its folder (public/library/objects/<id>/: entry.json, object.glb and its levels);
+ * public/library/objects/index.json lists them all, and each entry.json says what the object is: its name, category,
+ * tags and notes (what Objects says of it). The kit (weapons, shields, headgear, armour, garments, tools, jewellery:
+ * public/library/objects/kit/**), the pirate split into pieces (creatures/humans/pirate), the vehicles, ships, props,
+ * trees and the CC0 scans are all listed here the same way. The 📦 Objects picker orders them by their folder's
+ * heading, then by name (objects/library.js objectMenu); the Open dialog's Examples list the library (objects/projectLibrary.js).
  *
- * And the intro movie's frigates (OBJECT_EXAMPLES' build: baked from the code that builds them, objects/shipObject.js)
- * under *From the intro movie (rigged)*: the frigate and the pirate with their moving parts on pivots
- * (objects/rigFit.js). The kraken is not made here: its files are the source (FEAT-200, objects/fileCheck.js
- * checks them: public/library/objects/creatures/fantasy/kraken/, rigged as an octopus, its arms in chains).
+ *   OBJECT_EXAMPLES   [{ id, name, file: true }] in the index's order: every object, its file its source (FEAT-200)
  *
- * exampleObjects(store) → [{ id, entry }] saved into store (a ModelStore: in memory for the script);
- * their ids and dates fixed (the files the same on every export).
+ * scripts/codeObjects.mjs --check checks each as a file (objects/fileCheck.js).
  */
-import { saveDesign } from './library.js';
-import { CODE_OBJECT_EXAMPLES } from './codeObjects.js';
-import { KIT_EXAMPLES, FIGURE_EXAMPLES } from './kit/index.js';
-import { SCAN_OBJECT_EXAMPLES } from './scanObjects.js';
+import { readObjectIndex } from './fileObjects.js';
 
-/** The heading of the intro movie's objects in the Open dialog and the picker. */
-export const MOVIE = 'From the intro movie (rigged)';
-
-/** The recipes: { id, name, tags, mesh() → a designed mesh }. */
-export const OBJECT_EXAMPLES = [
-  // the kit as piece objects (weapons, shields, headgear, armour, garments, tools, worn gear), their files their
-  // source (FEAT-200, PLAN3 HN: objects/kit/index.js)
-  ...KIT_EXAMPLES,
-  // a figure as a picture makes him, split into pieces: his garments another can wear (FEAT-204), its file its source
-  ...FIGURE_EXAMPLES,
-  // the frigate (ships/ships/frigate: her flags her looks, 'ships/ships/frigate#britain' …, her files the source, FEAT-200)
-  // and every other object: files the source (objects/fileObjects.js FILE_OBJECT_RECIPES)
-  ...CODE_OBJECT_EXAMPLES,
-  // the CC0 Poly Haven scans the world draws, their files in the repo their source (objects/scanObjects.js)
-  ...SCAN_OBJECT_EXAMPLES,
-];
-
-const T0 = Date.UTC(2026, 0, 1);
-
-/** The examples made and kept in store (their ids, dates fixed). → [{ id, entry, notes }]. */
-export async function exampleObjects(store) {
-  const out = [];
-  for (const X of OBJECT_EXAMPLES) {
-    // (an object whose file is its source, FEAT-200: read from the project library as it is, objects/fileObjects.js)
-    if (X.file) {
-      const { readObjectFiles } = await import('./fileObjects.js');
-      const { entry, files } = await readObjectFiles(X.id);
-      const { savedAt: _s, ...E } = entry;
-      await store.putFiles(X.id, files);
-      out.push({ id: X.id, entry: await store.save(E), notes: X.notes });
-      continue;
-    }
-    // (a recipe that builds its mesh and its rig: the movie's, rigged; its heading, kind and weight kept)
-    const B = X.build ? await X.build() : { mesh: X.mesh() };
-    const { id, name, tags, notes, build, mesh, ...meta } = X;
-    const built = Object.fromEntries(Object.entries(B).filter(([k]) => k !== 'mesh' && k !== 'files'));
-    const entry = { ...meta, ...built, id, name, tags, created: T0, rev: 0 };
-    let E = await saveDesign(store, B.mesh, { entry: { ...entry, source: 'designed', design: { from: 'example' } }, name: X.name, design: { from: 'example' } });
-    // (files of its own beside its mesh: a look's images, the frigate's flags)
-    if (B.files?.length) {
-      await store.putFiles(X.id, B.files);
-      E = await store.save({ ...E, files: [...E.files.filter((f) => !B.files.some((q) => q.name === f.name)), ...B.files.map((f) => ({ name: f.name, type: f.mime ?? 'image/png', size: f.data.length }))] });
-    }
-    out.push({ id: X.id, entry: E, notes: X.notes });
-  }
-  return out;
-}
+/** Every object of the library, its file its source: { id, name, file: true }. */
+export const OBJECT_EXAMPLES = (await readObjectIndex()).items.map((it) => ({ id: it.id, name: it.name, file: true }));

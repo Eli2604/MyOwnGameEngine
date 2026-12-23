@@ -4,8 +4,8 @@
  * props, the docks' boat and sheers, the dolphin and the whale) baked as they are built, not rewritten: the
  * builder's Object3D (or its villageKit Parts) read into a design mesh (objects/design.js' form), a region
  * per part and colour, a piece per part, its moving groups as pivots, hit zones round its biggest pieces.
- * objects/codeObjects.js adds these recipes to CODE_OBJECT_EXAMPLES; scripts/codeObjects.mjs writes them. (FEAT-200: an
- * object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank, the detailed helicopter.)
+ * (FEAT-200: an object whose builder is gone is its file, objects/fileObjects.js: the jet, the rocket truck, the tank,
+ * the detailed helicopter; the library's index.json lists them, no code list, WP-O.)
  * o.looks keeps each region's look ('mat': a textured mat() as its mat(), lookOf) (its render/materials.js kind and options), its uv and its own texture (a builder's
  * DataTexture, its map or its bump: kept by bakedTextures as the region's map, a PNG in the .glb), o.frame 'own' the
  * builder's frame.
@@ -262,6 +262,6 @@ const roleOf = (m) => ROLE[m] ?? 'body';
 // creatures/sea/sea-creatures, its object.glb the five side by side; its figure.glb each one's geometry, which
 // render/seaLife.js draws)
 
-/* the recipes: every object that was baked here is now its file (FEAT-200, objects/fileObjects.js FILE_OBJECT_RECIPES):
+/* the recipes: every object that was baked here is now its file (FEAT-200; listed by the library's index.json, WP-O):
  * the tree kinds and the boulders, the props, the buildings and the frigate (objects/bakedModels.js deleted), and the creatures,
  * vehicles and village pieces whose files were already the source. bakeObject stays for models/buildingDesign.js. */

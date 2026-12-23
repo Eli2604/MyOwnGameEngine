@@ -41,7 +41,8 @@
  * raid's; PLAN3 DO) is the file's own: export keeps it as the file has it, and the code only plays it.
  * The category of each is the showcase's section its card is in (showcase.html), its order theirs.
  *
- * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/ and rigs/ — hand-written: rig/rigEvents.js —, stories/)
+ * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, kits/ and rigs/ — hand-written: ai/kitPresets.js,
+ * rig/rigEvents.js —, stories/)
  * and its README.md: `check` says of anything else that it is not an example (the animals' groom presets are the library's:
  * public/library/grooms/, sim/groomPresets.js).
  */
@@ -191,7 +192,7 @@ export async function libraryExamples() {
   return itemExamples();
 }
 // (no objects/: the objects' examples are the 📦 library itself, public/library/objects/, PLAN3 HC)
-const KIND_DIRS = ['agents', 'groups', 'rigs', 'stories'];
+const KIND_DIRS = ['agents', 'groups', 'kits', 'rigs', 'stories'];
 
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();

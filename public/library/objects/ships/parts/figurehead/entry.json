@@ -8,6 +8,7 @@
   "lion",
   "gilt"
  ],
+ "notes": "The frigate’s figurehead, a crowned lion rampant in gilt, its file its source (FEAT-200): render/frigateHull.js sets it on the knee of the head (its mount), a part of her hull (it chars and burns with her).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

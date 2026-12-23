@@ -223,7 +223,7 @@ export const ACCESSORIES = {
 };
 /**
  * The kit's items that are 📦 library objects (FEAT-198: one copy; operator/kitGear.js places the object, its file
- * in public/library/objects its source, FEAT-200: objects/kit/index.js): by table and key,
+ * in public/library/objects/kit/ its source, FEAT-200; no code list of them, WP-O): by table and key,
  * { object (its id), at (the attach point, rig/attachPoints.js; 'body': fitted, each piece on the bone its name says,
  * operator/kitGear.js wornPiece), small (drawn close up only: the ladder) }. The shields are kitGear's SHIELD_OBJECTS,
  * the hand weapons its WEAPON_OBJECTS, the tools and wands their kit/tools and kit/weapons files; what is not listed
@@ -765,27 +765,4 @@ export function shieldStrike(m, zone, kind, dir, { v = null, E = null, rand = Ma
 export const MISSILE_V = { rifle: 900, bullet: 900, mg: 820, marksman: 800, carbine: 400, pistol: 360, shotgun: 400, arrow: 50, bolt: 60, fragment: 600, stone: 30, hail: 25, shuriken: 22 };
 export const MISSILE_E = { rifle: 1750, bullet: 1750, mg: 3300, marksman: 3400, carbine: 550, pistol: 500, shotgun: 2500, arrow: 80, bolt: 120, fragment: 150, stone: 22, hail: 3, shuriken: 36 };
 
-/* ---------------------------------------------------------------- examples */
-
-/**
- * Kitted agents to start from (the showcase `armoury`, the agent presets): a kit's primary and gear, the
- * archetype he is deployed as, a few looks.
- */
-export const KIT_EXAMPLES = {
-  crusader: { name: 'Crusader', archetype: 'knight', kit: { primary: 'longsword', armour: 'none', helmet: false, gear: { armour: ['gambeson', 'mail', 'breastplate', 'plateArms', 'plateLegs'], head: 'greatHelm', shield: 'heater', shieldMat: 'ironRim', shieldPaint: '#f2efe6', shieldPaint2: '#b3161b', shieldDesign: 'cross', over: 'surcoat', overColour: '#f2efe6', sheath: 'hip', acc: ['belt'] } }, looks: { beard: 'full' } },
-  viking: { name: 'Viking', archetype: 'knight', kit: { primary: 'battleAxe', armour: 'none', helmet: false, gear: { armour: ['gambeson', 'mail'], metal: 'iron', head: 'nasal', shield: 'round', shieldMat: 'ironRim', shieldPaint: '#1f3d7a', shieldPaint2: '#d9c27a', shieldDesign: 'quartered', over: 'cloak', overColour: '#5a3a24', tools: [{ id: 'flask' }], feet: 'riding', acc: ['belt', 'pouch'] } }, looks: { hair: 'long', beard: 'full', hairColour: '#b5651d' } },
-  samuraiPair: { name: 'Two-sword samurai', archetype: 'samurai', kit: { primary: 'katana', gear: { offhand: 'wakizashi', armour: ['lamellar'], metal: 'blackened', sheath: 'hip', feet: 'sandals' } } },
-  halberdier: { name: 'Halberdier', archetype: 'knight', kit: { primary: 'halberd', armour: 'none', helmet: false, gear: { armour: ['gambeson', 'breastplate'], head: 'nasal', over: 'tabard', overColour: '#2c4a8a', feet: 'combat' } } },
-  flemish: { name: 'Flemish militiaman', archetype: 'knight', kit: { primary: 'goedendag', armour: 'none', helmet: false, gear: { armour: ['gambeson'], head: 'cap', over: 'tabard', overColour: '#c9a227', shield: 'buckler', shieldMat: 'steel', tools: [{ id: 'pouch' }] } } },
-  crossbowman: { name: 'Crossbowman', archetype: 'knight', kit: { primary: 'crossbow', armour: 'none', helmet: false, gear: { armour: ['gambeson'], head: 'nasal', shield: 'tower', shieldMat: 'wood', shieldPaint: '#6b1f1f', shieldPaint2: '#e8d7a5', shieldDesign: 'chevron', sheath: 'hip', offhand: 'dagger', tools: [{ id: 'pouch' }] } } },
-  riot: { name: 'Riot officer', archetype: 'soldier', kit: { primary: 'pistol', sidearm: 'none', armour: 'soft', helmet: true, pack: 'none', gear: { shield: 'riot', face: 'gasMask', tools: [{ id: 'radio' }], acc: ['belt'] } } },
-  miner: { name: 'Miner', archetype: 'soldier', kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', knife: false, gear: { head: 'cap', tools: [{ id: 'pickaxe', at: 'hand' }, { id: 'lantern' }, { id: 'shovel' }, { id: 'flask' }, { id: 'rope' }], feet: 'combat', acc: ['belt'] } } },
-  wizard: { name: 'Wizard', archetype: 'magician', kit: { primary: 'none', gear: { wand: 'staff', over: 'cloak', overColour: '#2b1f4a', acc: ['pouch'], feet: 'sandals' } }, looks: { beard: 'full', age: 0.9, hairColour: '#d8d8d8', jewellery: ['ring', 'necklace'] } },
-  veteran: { name: 'Veteran (one arm, a limp)', archetype: 'soldier', kit: { primary: 'pistol', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', gear: { limbs: { armL: 'paralysed', legR: 'weak' }, crutch: true, head: 'hat', over: 'mantle', overColour: '#3d3a33' } }, looks: { age: 0.75, marks: [{ at: 'foreArmR', design: 'anchor', scale: 1.2 }, { at: 'neck', design: 'stars', scale: 0.8 }] } },
-  reveller: { name: 'Carnival reveller', archetype: 'soldier', kit: { primary: 'rapier', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', gear: { offhand: 'dagger', face: 'carnival', head: 'hat', over: 'mantle', overColour: '#7a1630', feet: 'riding' } }, looks: { jewellery: ['earrings', 'nose', 'brow', 'bracelet'], freckles: 0.6 } },
-  shaman: { name: 'Shaman', archetype: 'magician', kit: { primary: 'none', gear: { wand: 'wand', face: 'ritual', tools: [{ id: 'torch', at: 'hand' }], feet: 'barefoot', acc: ['pouch'] } }, looks: { marks: [{ at: 'chest', design: 'tribal', scale: 1.6 }, { at: 'upperArmL', design: 'tribal', scale: 1 }, { at: 'upperArmR', design: 'tribal', scale: 1 }] } },
-  raider: { name: 'Raider (dual axes)', archetype: 'knight', kit: { primary: 'handAxe', armour: 'none', helmet: false, gear: { offhand: 'handAxe', face: 'balaclava', armour: ['gambeson'], feet: 'combat', acc: ['belt', 'pouch'] } } },
-  standard: { name: 'Standard-bearer', archetype: 'knight', kit: { primary: 'bannerSpear', armour: 'none', helmet: false, gear: { banner: '#b3161b', armour: ['mail'], head: 'nasal', shield: 'kite', shieldMat: 'hide', shieldPaint: '#b3161b', shieldPaint2: '#e9c95a', shieldDesign: 'dragon', over: 'surcoat', overColour: '#b3161b' } } },
-  climber: { name: 'Climber', archetype: 'soldier', kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', knife: false, gear: { feet: 'climbing', acc: ['harness', 'chalkBag'], tools: [{ id: 'rope' }] } }, looks: { freckles: 0.4, jewellery: ['studs'] } },
-  ninja: { name: 'Ninja', archetype: 'ninja', kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'] } } },
-};
+/* the kitted agents to start from (the armoury, the agent presets) are files: public/examples/kits/ (ai/kitPresets.js, WP-O) */

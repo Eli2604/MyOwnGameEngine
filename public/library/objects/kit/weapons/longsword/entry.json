@@ -7,6 +7,7 @@
   "sword",
   "steel"
  ],
+ "notes": "A two-handed longsword as an object of pieces: Blade, Blade tip, Crossguard, Grip and Pommel. The hand-and-a-half sword of HAND_WEAPONS.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

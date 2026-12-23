@@ -6,6 +6,7 @@
   "grip",
   "sword"
  ],
+ "notes": "A sword or dagger grip as its own piece object: a wrapped Grip (Capsule) you can absorb into any sword (objects/pieces.js absorbObject pattern); its material decides what its leather does in fire and wear.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

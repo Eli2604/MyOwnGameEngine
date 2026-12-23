@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The shaped van the world drives (a plain car of its size: sim/carShape.js familyOf), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each car's size along its family's lines and moved by its rig file (public/examples/rigs/shaped-cars.rig.json, van). Its lofted body (vertex coloured: paint and trim; clear-coated, the rime and the char on it), glass, trim (lamps, grille, plates, mirrors, the seats and dash behind the glass), the lamps lit and the four wheels (a spin in a steer) on their pivots; its levels of detail the tiers' bodies.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

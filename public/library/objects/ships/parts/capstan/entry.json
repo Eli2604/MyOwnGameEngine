@@ -7,6 +7,7 @@
   "ship",
   "rigged"
  ],
+ "notes": "The frigate’s capstan, its file its source (FEAT-200): drum with its whelps and the cable’s turns, head and hoops, bars shipped, the pawls and their rim; render/frigate.js draws it, the drum, head and bars turning on its pivot.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

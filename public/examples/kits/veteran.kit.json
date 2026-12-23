@@ -1,0 +1,39 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "veteran",
+  "name": "Veteran (one arm, a limp)",
+  "archetype": "soldier",
+  "kit": {
+    "primary": "pistol",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "gear": {
+      "limbs": {
+        "armL": "paralysed",
+        "legR": "weak"
+      },
+      "crutch": true,
+      "head": "hat",
+      "over": "mantle",
+      "overColour": "#3d3a33"
+    }
+  },
+  "looks": {
+    "age": 0.75,
+    "marks": [
+      {
+        "at": "foreArmR",
+        "design": "anchor",
+        "scale": 1.2
+      },
+      {
+        "at": "neck",
+        "design": "stars",
+        "scale": 0.8
+      }
+    ]
+  }
+}

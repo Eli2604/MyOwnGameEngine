@@ -6,6 +6,7 @@
   "tool",
   "pouch"
  ],
+ "notes": "A pouch as an object of pieces: Pouch body and Flap; on the belt (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

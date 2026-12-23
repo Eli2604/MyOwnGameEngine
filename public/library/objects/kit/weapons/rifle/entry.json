@@ -8,6 +8,7 @@
   "wood",
   "steel"
  ],
+ "notes": "Gear as an object of pieces: the stock, the barrel and the magazine (each with its material and hit physics); it can be rigged as a piece of a figure (hand).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

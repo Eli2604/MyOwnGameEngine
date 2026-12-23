@@ -6,6 +6,7 @@
   "tool",
   "shovel"
  ],
+ "notes": "A shovel as an object of pieces: Handle, Grip loop and Blade; slung across the back or held (operator/kitGear.js draws it from this file: its handle’s top at the origin).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

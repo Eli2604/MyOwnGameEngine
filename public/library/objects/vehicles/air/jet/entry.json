@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "A plain fighter jet, its file its source (FEAT-200): fuselage, canopy, wings, tail and exhaust, its rudder on a pivot, and hit zones; the vehicles’ rig events use it (public/examples/rigs/vehicles.rig.json).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

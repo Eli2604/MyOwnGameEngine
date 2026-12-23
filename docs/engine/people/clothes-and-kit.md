@@ -268,7 +268,14 @@ rung; the helmet, shield, weapon, a mantle or cloak at every rung the figure dra
 helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon). The kit's pose
 (shield grip, a dead arm) is done near the camera only (`fig.detail`); far off only the blade's place.
 
-**The showcase** `armoury` (src/scenarios.js; models/portrait.js `kit`: a sitter kitted as one of `KIT_EXAMPLES`): twelve
+**The kit presets** (WP-O) are files: `public/examples/kits/<id>.kit.json` (`{ kind: 'fireSim.kitPreset', id, name,
+archetype, kit, looks }`: the crusader, viking, two-sword samurai, halberdier, Flemish militiaman, crossbowman, riot
+officer, miner, wizard, veteran, reveller, shaman, raider, standard-bearer, climber, ninja), listed in order by that
+folder's `index.json`; ai/kitPresets.js reads them at start (`KIT_PRESETS`, through data/publicFiles.js, as the rig
+files are read) for the agents' library (ai/agents.js: the kitted examples), the portrait's *Kitted as* and so the
+armoury. A new preset is a file and a line in the index, no code.
+
+**The showcase** `armoury` (its scene file; models/portrait.js `kit`: a sitter kitted as one of the kit presets): twelve
 sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
 Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
@@ -276,7 +283,7 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 **API:** ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
 `ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`, `MARK_SPOTS`,
 `SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`, `headPen`, `limbEffects`,
-`applyGear`, `shieldStrike`, `scarAt`, `KIT_EXAMPLES`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
+`applyGear`, `shieldStrike`, `scarAt`; ai/kitPresets.js `KIT_PRESETS`, `loadKitPresets`, `readKitPreset`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
 `kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`, `weaponModel`, `shieldModel`, `shieldTexture`,
 `toolModel`, `wandModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
 **Files:** `src/ai/agentKit.js` (choices, tables, effects), `src/ai/loadout.js` (`gear` in the kit, `applyKit`),
@@ -318,8 +325,9 @@ Objects is what every figure wears (a new revision of the entry: the wearers dre
     `body`); `watch` → kit/jewellery/watch (`wristL`), `ringL`, `ringR` → kit/jewellery/ring (`fingerL/R`), `necklace` →
     kit/jewellery/necklace (`neck`), `earrings` → kit/jewellery/earrings (`ears`) (small);
   - shields: `SHIELD_OBJECTS` (kit/shields/*: the face painted with his device, the rim his metal).
-  - Each object's file is its source (`public/library/objects/kit/<id>/`: entry.json, object.glb and its levels; listed in
-    src/objects/kit/index.js `KIT_EXAMPLES`; `scripts/codeObjects.mjs --check` checks the files).
+  - Each object's file is its source (`public/library/objects/kit/<id>/`: entry.json, with its name, category, tags
+    and notes, object.glb and its levels); no code lists them (WP-O): the library's index.json does, objects/examples.js
+    reads it, the 📦 Objects picker orders them by folder heading then name; `scripts/codeObjects.mjs --check` checks the files.
 - **Fitted objects** (`at: 'body'`): each piece named `"<label> @<bone>"` in bind space (`@headFrame`: the head's frame),
   `" (small)"` at the close rungs only (kitGear.js `wornPiece`); the kit's look applied at wear time (`armourDress`: mail
   rings, quilt, lamellae, plates of his metal; the coif off under a helm).
@@ -365,8 +373,8 @@ faces'), up to 214 calls.
 `DEFAULT_FACE`; operator/kitGear.js `kitAttachPoints`, `useAttachPoints`, `pointMatrix`, `wearDefaultFace`, `wornPiece`,
 `pointObject`, `SHIELD_OBJECTS`; operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`,
 `setWornLoader`.
-**Files:** `src/rig/attachPoints.js`, `src/operator/wornObjects.js`, `src/operator/kitGear.js`, `src/objects/kit/index.js`
-(the kit objects' list), `public/library/objects/kit/`, `public/examples/rigs/human.rig.json`.
+**Files:** `src/rig/attachPoints.js`, `src/operator/wornObjects.js`, `src/operator/kitGear.js`, `public/library/objects/kit/`
+(the kit objects, listed by `public/library/objects/index.json`), `public/examples/rigs/human.rig.json`.
 **Tests:** test/wornGear.test.js, test/kitWornObjects.test.js (bounds against test/kitWornGolden.json).
 
 **Limits:**
@@ -382,8 +390,8 @@ History: [PLAN3 phase GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear
 
 ## Garments of other figures
 
-A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `creatures/humans/pirate`, listed in
-src/objects/kit/index.js `FIGURE_EXAMPLES`) gives his hat, jacket and boots to another: each piece saved as an object
+A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `creatures/humans/pirate`, a file of
+the library like every object) gives his hat, jacket and boots to another: each piece saved as an object
 **tagged as a garment** (📦 Objects › Pieces › 👕, or the assistant's `promotePiece { garment: 'auto' }`), then worn by a
 human of the Rig (`kit.gear.garments`).
 
@@ -434,7 +442,7 @@ operator/garmentWear.js `wearGarment`, `garmentFrame`, `unwearGarments`, `GARMEN
 ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `setKitItem`; operator/rig.js `setBare`,
 `BARE`; objects/library.js `promotePiece` (`garment`), `figureBox`.
 **Files:** `src/objects/garmentTag.js`, `src/sim/garmentFit.js`, `src/operator/garmentWear.js`, `src/objects/library.js`,
-`src/objects/kit/index.js` (`FIGURE_EXAMPLES`: the pirate), `public/library/objects/creatures/humans/pirate/`.
+`public/library/objects/creatures/humans/pirate/` (the pirate).
 **Tests:** test/garmentTransfer.test.js.
 
 **Limits:**

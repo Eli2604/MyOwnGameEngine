@@ -6,6 +6,7 @@
   "rail",
   "vehicle"
  ],
+ "notes": "The single car (a cab at either end, the pantograph on its roof): a car of the Port city railway’s electric multiple unit (render/railTrain.js buildTrain draws the train from its car files and the door leaf), its file its source (FEAT-200): the body (its windows and doorways cut out, the stripe, the roof and its air-conditioning units, the bogies and the equipment between them), its inside (piece Inside: the floor, lining, seats, poles, screens; it throws no shadow) and its doors shut (piece Doors shut, hidden while a door is open: then each leaf is vehicles/rail/train-door); its looks the railway’s textured materials (render/pbr.js).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

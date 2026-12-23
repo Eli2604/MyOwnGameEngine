@@ -8,6 +8,7 @@
   "nature",
   "prop"
  ],
+ "notes": "A tangle web (models/spiderWeb.js; the world draws a web from its threads, render/webs.js webGeometry), its file its source (FEAT-200).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

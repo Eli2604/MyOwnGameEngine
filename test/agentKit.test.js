@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
-  HAND_WEAPONS, SHIELD_KINDS, SHIELD_MATS, TOOLS, ARMOUR_LAYERS, HEADGEAR, FACEGEAR, FOOTWEAR, OVER, WANDS, MARK_SPOTS, SPOT_GEO, KIT_EXAMPLES,
+  HAND_WEAPONS, SHIELD_KINDS, SHIELD_MATS, TOOLS, ARMOUR_LAYERS, HEADGEAR, FACEGEAR, FOOTWEAR, OVER, WANDS, MARK_SPOTS, SPOT_GEO,
   normalizeGear, normalizeMarks, gearItems, gearZones, headPen, limbEffects, applyGear, shieldStrike, dualOk, scarAt, imageOk, MAX_IMAGE,
 } from '../src/ai/agentKit.js';
+import { KIT_PRESETS as KIT_EXAMPLES } from '../src/ai/kitPresets.js';
 import { PRIMARY, fullKit, kitMass, applyKit, mobility, KIT_FIELDS } from '../src/ai/loadout.js';
 import { normalizeAgent, agentToMan, AGENT_PRESETS, squadFromAgents } from '../src/ai/agents.js';
 import { squadMen } from '../src/models/squad.js';
@@ -337,4 +338,17 @@ test('the Agent tab\'s kit section: each choice put on him at once (none allowed
   el.querySelector('[data-kit="addScar"]').dispatch('click');
   assert.equal(B.layers.skin.scars.length, 1);
   assert.ok(el.querySelector('[data-id="kitSummary"]').textContent.includes('kg'), 'the weight and what it does');
+});
+
+test('the kit presets are files (public/examples/kits/, WP-O): each read by its index, its kit a gear that normalizes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const I = JSON.parse(readFileSync(new URL('../public/examples/kits/index.json', import.meta.url), 'utf8'));
+  assert.deepEqual(Object.keys(KIT_EXAMPLES), I.files, 'in the index’s order');
+  assert.ok(I.files.length >= 16);
+  for (const id of I.files) {
+    const X = KIT_EXAMPLES[id];
+    assert.ok(X.name && X.archetype && X.kit, id);
+    assert.ok(normalizeGear(X.kit.gear ?? {}), id);
+  }
+  assert.equal(KIT_EXAMPLES.ninja.kit.primary, 'shuriken');
 });
