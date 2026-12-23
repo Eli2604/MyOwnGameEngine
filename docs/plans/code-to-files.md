@@ -110,6 +110,9 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
 - **What flies** (render/markers.js): a rocket is the helicopter's missile (`vehicles/air/heli-weapons` Missile), a
   catapult's bolt the siege engine's (`vehicles/siege/catapult-bolt`). Arrows and spears (a thin box), grenades (sized by
   the voxel), the tripwires' charges and wires (stretched to the doorway) and the marker cones and rings stay stand-ins.
+- **The railway's sleepers** (render/rail.js): `props/rail/sleeper` (the monoblock and its four clips), instanced one
+  matrix a sleeper. The rails, the ballast, the overhead line and the stations (their lengths and places the line's)
+  stay render/railKit.js's beams and shapes.
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
@@ -130,8 +133,7 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   sized by the voxel, the route or the staff). Left as they are, parametric or drawing aids: props.js (masts, radars and
   nets sized by their parameters), doors.js (the hardware sized by the door), waterworks (the mill wheel's R and W),
   campPower's leftovers, torches.js (the wall torch's handle and lean follow the wall's distance, 0.05–0.7 m; the candle
-  sized by models/candle.js), church (tied to its voxels: the building-files plan). Candidates next:
-  the rails' sleepers and clips.
+  sized by models/candle.js), church (tied to its voxels: the building-files plan). The rest of src/render is drawing aids, effects and instancing of shapes sized at runtime.
 
 ## What sets the shape of the work
 

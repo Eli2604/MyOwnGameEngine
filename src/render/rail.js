@@ -11,6 +11,7 @@ import { whenIsOn } from '../models/lightWhen.js';
 import { worldLampCtx } from '../models/pieceLightWorld.js';
 import { sagAt } from '../sim/lines.js';
 import { mat } from './materials.js';
+import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
  * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
@@ -63,25 +64,23 @@ export function railDrawing(pr, world) {
 
 /* ------------------------------------------------------------------ the line */
 
-const SLEEPER = new THREE.BoxGeometry(0.28, 0.2, 2.6);
-const CLIP = new THREE.BoxGeometry(0.14, 0.05, 0.09);
+/**
+ * The sleeper and its four clips: a library file (WP-L: scripts/renderFiles/rail.mjs), its origin the sleeper's top in
+ * the track's middle, the track along x; instanced, one matrix a sleeper for both pieces (shared, never disposed).
+ */
+export const SLEEPER_FILE = 'props/rail/sleeper';
+drawsShapesFrom(SLEEPER_FILE);
 const RAIL_H = 0.155;
 
-/** Sleepers, clips and rails along a track (its points in the place's frame). */
-function trackParts(K, t, sleepers, clips, skip = () => false) {
+/** Sleepers (with their clips) and rails along a track (its points in the place's frame). */
+function trackParts(K, t, sleepers, skip = () => false) {
   const g = TRACK.gauge;
   for (let s = 0.3; s < t.length; s += TRACK.sleeper) {
     const at = pointAt(t, s);
     if (skip(at.p)) continue;
     const yaw = Math.atan2(-at.dir[2], at.dir[0]);
     const top = at.p[1] - RAIL_H - 0.005;
-    sleepers.push(at4(at.p[0], top - 0.1, at.p[2], yaw));
-    // (across the track: its right, o metres from its middle)
-    const rz = (o) => [at.p[0] + Math.sin(yaw) * o, top + 0.025, at.p[2] + Math.cos(yaw) * o];
-    for (const o of [-g / 2 - 0.12, -g / 2 + 0.2, g / 2 - 0.2, g / 2 + 0.12]) {
-      const q = rz(o);
-      clips.push(at4(q[0], q[1], q[2], yaw));
-    }
+    sleepers.push(at4(at.p[0], top, at.p[2], yaw));
   }
   // the rails: head (bright where the wheels run), web, foot; in 5 m lengths along the points
   const P = t.points;
@@ -193,13 +192,13 @@ function drawLine(d, place) {
   const P = RAIL_PLACES[place];
   const tracks = placeTracks(place);
   const K = new Kit();
-  const sleepers = [], clips = [];
+  const sleepers = [];
   const zc = (TRACK_Z.A + TRACK_Z.B) / 2 - P.origin[2];
   const isCity = place !== 'railway';
   const lane = (p) => !isCity && Math.abs(p[0] - CROSSING.u) < CROSSING.width / 2 + 0.4;
-  for (const t of tracks) trackParts(K, t, sleepers, clips, lane);
-  K.instances('sleeper', SLEEPER, sleepers);
-  K.instances('galv', CLIP, clips, false);
+  for (const t of tracks) trackParts(K, t, sleepers, lane);
+  K.instances('sleeper', fileShape(SLEEPER_FILE, 'Sleeper') ?? new THREE.BufferGeometry(), sleepers);
+  K.instances('galv', fileShape(SLEEPER_FILE, 'Clips') ?? new THREE.BufferGeometry(), sleepers, false);
   // the ballast: the trough's full width in a city, the bed with its shoulders on the line
   const A = tracks.find((t) => t.line === 'A');
   const xs = A.points.map((q) => q[0]).sort((p, q) => p - q);

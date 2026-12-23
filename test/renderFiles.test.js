@@ -14,6 +14,8 @@ import { buildHeliMesh } from '../src/render/heliMesh.js';
 import { EnemyRenderer } from '../src/render/enemies.js';
 import { LooseRenderer, LOOSE_PIECE_FILES } from '../src/render/loose.js';
 import { MarkerRenderer, BOLT_FILE } from '../src/render/markers.js';
+import { railDrawing } from '../src/render/rail.js';
+import { railMat } from '../src/render/railKit.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -188,4 +190,26 @@ test('a rocket in flight is the helicopter’s missile, a catapult’s bolt the 
   assert.ok(rb.max.z - rb.min.z > 1.4 && rb.max.x - rb.min.x < 0.4, 'the missile along its flight');
   const bb = box(R.bolts[1]);
   assert.ok(bb.max.x > 4.1 && bb.max.x < 4.5, `the bolt's head at the front: ${bb.max.x}`);
+});
+
+test('the railway’s sleepers and clips from their file where the code laid them (the same bounds, every 0.6 m)', async () => {
+  const { railDrawing: old } = await oldModule('b624eaa5', 'src/render/rail.js', { append: 'export { trackParts as trackParts_, SLEEPER as SLEEPER_, CLIP as CLIP_, RAIL_H as RAIL_H_ };' });
+  const pr = { part: 'line', params: { place: 'railway' } };
+  const inst = (d) => {
+    const out = {};
+    d.group.updateMatrixWorld(true);
+    d.group.traverse((m) => {
+      const k = ['sleeper', 'galv'].find((q) => m.isInstancedMesh && m.material === railMat(q));
+      if (!k) return;
+      m.computeBoundingBox();
+      out[k] = { box: m.boundingBox.clone(), n: m.count };
+    });
+    return out;
+  };
+  const A = inst(railDrawing(pr, {})), B = inst(old(pr, {}));
+  assert.ok(Object.keys(B).length >= 2, `the old drawing's sleepers and clips: ${Object.keys(B)}`);
+  for (const k of Object.keys(B)) {
+    assert.ok(A[k], k);
+    for (const q of ['min', 'max']) assert.ok(A[k].box[q].distanceTo(B[k].box[q]) < 0.01, `${k} ${q}`);
+  }
 });
