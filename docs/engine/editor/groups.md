@@ -61,7 +61,9 @@ Back to the [editor index](../editor-and-tools.md).
   the group's object carries it as its `homeArea` (ai/groups.js `groupParams`); several groups may share one
   place. See [a place in the world](#a-place-in-the-world-home-and-patrol-areas).
 
-**The presets** (`GROUP_PRESETS`): a fire team (an officer, two foot soldiers, a medic in a wedge), a sniper team (a
+**The presets** (`GROUP_PRESETS`: the group example files whose id is `preset-…`, public/examples/groups/, read by
+files/exampleItems.js through the folder's index; FEAT-205, the files are the source; the ships' crews are the files'
+`ship-…` groups, ai/crews/crewGroups.js `SHIP_CREW_GROUPS`, their seamen the files' agents): a fire team (an officer, two foot soldiers, a medic in a wedge), a sniper team (a
 sniper and his spotter), a guard patrol of 3 on a square route with two posts, a jeep crew, a flock of 40
 starlings, a red deer herd, sheep with their dog, a wolf pack of 6 in file, a school of 60 sardines, a Roman cohort
 of 24 in testudo, a pike square, 8 horse archers, a gorilla troop, and a palm grove (5 rigged palms from the

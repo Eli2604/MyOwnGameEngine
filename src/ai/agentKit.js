@@ -183,9 +183,10 @@ export const ACCESSORIES = {
  * in public/library/objects/kit/ its source, FEAT-200; no code list of them, WP-O): by table and key,
  * { object (its id), at (the attach point, rig/attachPoints.js; 'body': fitted, each piece on the bone its name says,
  * operator/kitGear.js wornPiece), small (drawn close up only: the ladder) }. The shields are kitGear's SHIELD_OBJECTS,
- * the hand weapons its WEAPON_OBJECTS, the tools and wands their kit/tools and kit/weapons files; what is not listed
- * anywhere is still drawn from code (operator/kitGear.js: the cloth over him cut by a pattern, the balaclava, the
- * carnival and ritual masks, the riding and climbing footwear, the scabbard, the crutch).
+ * the hand weapons its WEAPON_OBJECTS, the tools and wands their kit/tools and kit/weapons files, the scabbard, the
+ * crutch and a spear's banner its GEAR_OBJECTS, the cloth over him and the hood KIT_GARMENTS below. jewel: his looks'
+ * jewellery (looks.jewellery, operator/kitGear.js wearJewellery: in his looks' metal), the kit's own objects where the
+ * kit has the same thing (the necklace, the earrings, the ring). Nothing he wears is drawn from code (WP-F198).
  */
 export const KIT_OBJECTS = {
   head: { hat: { object: 'kit/headgear/hat', at: 'head' }, cap: { object: 'kit/headgear/cap', at: 'head' }, nasal: { object: 'kit/headgear/nasal-helm', at: 'head' }, greatHelm: { object: 'kit/headgear/great-helm', at: 'head' } },
@@ -194,11 +195,20 @@ export const KIT_OBJECTS = {
     breastplate: { object: 'kit/armour/breastplate', at: 'body' }, plateArms: { object: 'kit/armour/plate-arms', at: 'body' }, plateLegs: { object: 'kit/armour/plate-legs', at: 'body' },
   },
   mask: { gasMask: { object: 'kit/headgear/gas-mask', at: 'face' } },
-  face: { glasses: { object: 'kit/headgear/glasses', at: 'eyes', small: true }, sunglasses: { object: 'kit/headgear/sunglasses', at: 'eyes', small: true }, reading: { object: 'kit/headgear/reading-glasses', at: 'eyes', small: true } },
+  face: {
+    glasses: { object: 'kit/headgear/glasses', at: 'eyes', small: true }, sunglasses: { object: 'kit/headgear/sunglasses', at: 'eyes', small: true }, reading: { object: 'kit/headgear/reading-glasses', at: 'eyes', small: true },
+    balaclava: { object: 'kit/headgear/balaclava', at: 'body' }, carnival: { object: 'kit/headgear/carnival-mask', at: 'body' }, ritual: { object: 'kit/headgear/ritual-mask', at: 'body' },
+  },
+  feet: { riding: { object: 'kit/garments/riding-boots', at: 'body' }, climbing: { object: 'kit/garments/climbing-shoes', at: 'body' }, sandals: { object: 'kit/garments/sandals', at: 'body' } },
   acc: {
     belt: { object: 'kit/garments/belt', at: 'body' }, harness: { object: 'kit/tools/harness', at: 'body' }, chalkBag: { object: 'kit/tools/chalk-bag', at: 'body' },
     watch: { object: 'kit/jewellery/watch', at: 'wristL', small: true }, ringL: { object: 'kit/jewellery/ring', at: 'fingerL', small: true }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR', small: true },
     necklace: { object: 'kit/jewellery/necklace', at: 'neck', small: true }, earrings: { object: 'kit/jewellery/earrings', at: 'ears', small: true },
+  },
+  jewel: {
+    necklace: { object: 'kit/jewellery/necklace', at: 'neck' }, chain: { object: 'kit/jewellery/chain', at: 'body' }, earrings: { object: 'kit/jewellery/earrings', at: 'ears' },
+    studs: { object: 'kit/jewellery/studs', at: 'body' }, bracelet: { object: 'kit/jewellery/bracelet', at: 'body' }, nose: { object: 'kit/jewellery/nose-ring', at: 'body' },
+    brow: { object: 'kit/jewellery/brow-bar', at: 'body' }, lip: { object: 'kit/jewellery/lip-ring', at: 'body' }, ring: { object: 'kit/jewellery/ring', at: 'fingerL' }, ringR: { object: 'kit/jewellery/ring', at: 'fingerR' },
   },
 };
 /**
@@ -273,7 +283,7 @@ export function scarAt(spot, size = 0.5, seed = 0) {
 }
 /** The tattoo designs drawn without a picture (operator/kitGear.js tattooTexture). */
 export const TATTOOS = { anchor: 'An anchor', rose: 'A rose', tribal: 'Tribal bands', skull: 'A skull', dragon: 'A dragon', script: 'A word', stars: 'Stars', image: 'A picture (chosen)' };
-/** Piercings and jewellery (his looks' jewellery: operator/rig.js jewelMeshes draws them at the close rung). */
+/** Piercings and jewellery (his looks' jewellery: 📦 objects, KIT_OBJECTS.jewel; operator/kitGear.js wearJewellery draws them at the close rung). */
 export const JEWELLERY = { necklace: 'Necklace', chain: 'Chain', earrings: 'Earrings (hoops)', studs: 'Studs', ring: 'Ring (left)', ringR: 'Ring (right)', bracelet: 'Bracelet', nose: 'Nose ring', brow: 'Brow bar', lip: 'Lip ring' };
 
 /**

@@ -1,24 +1,26 @@
 /**
- * The library files' examples (PLAN3 FW), made from the code: what scripts/scenes.mjs export writes
- * to public/examples/<agents|groups|stories>/ (each a .<kind>.json file, its thumbnail .svg,
- * and the kind's index.json) and what `check` compares (editor/libraryFiles.js the format).
+ * The library files' examples (PLAN3 FW): what scripts/scenes.mjs export writes to
+ * public/examples/<agents|groups|stories>/ (each a .<kind>.json file, its thumbnail .svg, and the kind's index.json)
+ * and what `check` compares (editor/libraryFiles.js the format). The groups' and the stories' files are their own
+ * source (FEAT-205: read by files/exampleItems.js through ai/groups.js, ai/crews/crewGroups.js, story/examples.js):
+ * written back as they are read, with the index's summaries and the thumbnails made from them; the agents' are made
+ * from the code.
  *
  *   agents    the presets (ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
  *             and the rescue team's people (its scene file, rescueTeam: Lena, Tom, Ines, Ravi, Kaya, Jonas)
- *   groups    the presets (ai/groups.js GROUP_PRESETS), the rescue team and the ships' crews
- *             (src/ai/crews/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
+ *   groups    the presets (ai/groups.js GROUP_PRESETS: the files' preset-…), the rescue team (its scene file) and the
+ *             ships' crews (ai/crews/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
  *   (objects: none here since PLAN3 HC. Their files were the 📦 library's entries copied, each pointing at the
  *   library's own .glb; File › Open's Objects lists the library itself, in its folders: editor/libraryFileMenu.js
  *   libraryIndex)
- *   stories   story/examples.js (the castle gate, the riots: their ids stable, as the Story seeds them)
+ *   stories   story/examples.js (the castle gate, the riots, the castaway: their files')
  *
  * itemExamples() → { [kind]: { files: Map(name → text), index: text } }. Node only (no DOM; three.js
  * for the objects' meshes).
  */
 import { AGENT_PRESETS, normalizeAgent } from '../ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup } from '../ai/groups.js';
-import { exampleStories, stableStory } from '../story/examples.js';
-export { stableStory };
+import { exampleStories } from '../story/examples.js';
 import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from './libraryFiles.js';
 
 /** The kinds with example files (the objects' examples are the 📦 library itself, PLAN3 HC). */

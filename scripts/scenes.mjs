@@ -205,6 +205,8 @@ async function exportAll(ids) {
   }
   await writeFile(join(SCENES, 'index.json'), index);
   console.log(`${n} example projects written to public/examples/scenes/ (${projects.length} in the index)`);
+  // (a project's data file that keeps its scene's places: their frames from the scene, FEAT-205)
+  for (const F of await placeFrameFiles()) if (F.want !== F.text) (await writeFile(F.path, F.want), console.log(`${F.file}: its places from ${F.from}`));
   if (ids.length) return;
   for (const [kind, K] of Object.entries(await libraryExamples())) {
     await mkdir(join(DIR, K.dir), { recursive: true });
@@ -378,8 +380,54 @@ export async function validateExamples({ root = DIR } = {}) {
   return { errors, n: index.projects.length, items };
 }
 
+/**
+ * A project's data file whose places are its scene's (FEAT-205: one source for a place's frame): a JSON file of the
+ * project (not its project or scene file) that says `"placesFrom": "<its scene file>"` keeps in its `places` each
+ * zone's frame of that scene (a zone with an origin: { origin, size: its world's, h: its voxel }), for the code that
+ * reads it at start (the Port city's coast.json: models/portCoast.js). The scene is the source (the editor moves a
+ * place there); `export` writes the frames into the file, `check` says where they differ.
+ */
+export const placeFramesOf = (scene) =>
+  Object.fromEntries(Object.entries(scene?.zones ?? {}).filter(([, z]) => Array.isArray(z?.origin) && z.world?.size).map(([k, z]) => [k, { origin: z.origin.slice(), size: z.world.size.slice(), h: z.world.h ?? 1 }]));
+/** The `"places": { … }` of a file's text put to these frames (the rest of the text as it is; its line endings kept). */
+export function withPlaceFrames(text, frames) {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const at = text.indexOf('"places": {');
+  if (at < 0) throw new Error('no "places": { … } in the file');
+  let depth = 0, end = -1;
+  for (let i = text.indexOf('{', at); i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) {
+      end = i + 1;
+      break;
+    }
+  }
+  const ind = text.slice(text.lastIndexOf('\n', at) + 1, at);
+  const row = (v) => JSON.stringify(v).replace(/,/g, ', ');
+  const body = Object.entries(frames).map(([k, F]) => `${ind} ${JSON.stringify(k)}: {${nl}${ind}  "origin": ${row(F.origin)},${nl}${ind}  "size": ${row(F.size)},${nl}${ind}  "h": ${F.h}${nl}${ind} }`).join(`,${nl}`);
+  return text.slice(0, at) + `"places": {${nl}${body}${nl}${ind}}` + text.slice(end);
+}
+/** The projects' files that keep their scene's places: [{ path, file (its name in the project), text, want (its text with the scene's frames) }]. */
+export async function placeFrameFiles({ root = DIR } = {}) {
+  const S = join(root, 'scenes');
+  const out = [];
+  for (const d of await readdir(S, { withFileTypes: true }).catch(() => [])) {
+    if (!d.isDirectory()) continue;
+    for (const name of await readdir(join(S, d.name))) {
+      if (!name.endsWith('.json') || name === 'project.json' || name.endsWith('.scene.json')) continue;
+      const text = await readFile(join(S, d.name, name), 'utf8');
+      if (!text.includes('"placesFrom"')) continue;
+      const from = JSON.parse(text).placesFrom;
+      const scene = JSON.parse(await readFile(join(S, d.name, from), 'utf8')).scene;
+      out.push({ path: join(S, d.name, name), file: `scenes/${d.name}/${name}`, from, text, want: withPlaceFrames(text, placeFramesOf(scene)) });
+    }
+  }
+  return out;
+}
+
 async function check({ drift: withDrift = true } = {}) {
   const { errors, n, items } = await validateExamples();
+  for (const F of await placeFrameFiles()) if (JSON.stringify(JSON.parse(F.text).places) !== JSON.stringify(JSON.parse(F.want).places)) errors.push(`${F.file}: its places are not ${F.from}'s zones' frames (node scripts/scenes.mjs export)`);
   for (const l of errors) console.log(l);
   console.log(errors.length ? `${errors.length} wrong in the example files` : `all ${n} example projects and ${items} library examples read as they should`);
   process.exitCode = errors.length ? 1 : 0;

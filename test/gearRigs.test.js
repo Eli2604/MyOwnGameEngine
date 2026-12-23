@@ -74,7 +74,7 @@ test('every hand weapon and shield is a rig of this driver; every munition check
 
 test('every kit weapon and shield object has its rig', () => {
   const dir = (p) => readdirSync(new URL(`../public/library/objects/kit/${p}/`, import.meta.url));
-  const notHand = new Set(['scabbard', 'staff', 'sword-grip', 'wand', 'blowdart']); // (a sheath, a grip, the magicians' WANDS, the blowpipe's dart: its munition)
+  const notHand = new Set(['scabbard', 'staff', 'sword-grip', 'wand', 'blowdart', 'banner']); // (a sheath, a grip, the magicians' WANDS, the blowpipe's dart: its munition, a spear's banner)
   for (const o of dir('weapons').filter((o) => !notHand.has(o)))
     assert.ok(rigsOfObject(`kit/weapons/${o}`).some((x) => x.rig.gear === 'weapon' || x.rig.gear === 'launcher'), `kit/weapons/${o} has its weapon rig (the blowpipe: a launcher, FEAT-239)`);
   for (const o of dir('shields')) assert.ok(rigsOfObject(`kit/shields/${o}`).some((x) => x.rig.gear === 'shield'), `kit/shields/${o} has its shield rig`);

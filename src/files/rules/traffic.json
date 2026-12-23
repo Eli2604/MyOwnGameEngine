@@ -1,0 +1,85 @@
+{
+ "format": "fireSim.roadTraffic",
+ "version": 1,
+ "note": "Traffic on the routes (FEAT-238 RT3, world/life/flow.js): the vehicle kinds a road's mix names, each a library vehicle whose size and road manners are its rig file's tuning (rig: file#rig; group: the tuning group its manners are in; its size: the tuning's length/width/height, or L/W/H (of sizeGroup, when its size is another group's), else the rig's made; object: its 📦 vehicle when not its rig's, the bicycle's: the two-wheelers share one rig); the defaults a road takes when its traffic is switched on without a curve or a mix (curve: vehicles an hour entering at each of its open ends, by hour of the day 0..23, a morning and an evening peak; mix: each kind's share); and the model's numbers (MOBIL's politeness, its threshold, the braking a lane change may ask of the one behind, how often a driver thinks of changing; the radius near the camera within which vehicles are simulated one by one and the margin before they go back to flow; how many at most; the substep; far, how many vehicles a metre a lane a road holds, and the share of a lane's capacity a lane drop lets through: its merge).",
+ "kinds": {
+  "car": {
+   "name": "Car",
+   "rig": "shaped-cars#sedan"
+  },
+  "van": {
+   "name": "Van",
+   "rig": "shaped-cars#van"
+  },
+  "truck": {
+   "name": "Truck",
+   "rig": "shaped-cars#truck"
+  },
+  "bus": {
+   "name": "Bus",
+   "rig": "bus#cityBus"
+  },
+  "motorcycle": {
+   "name": "Motorcycle",
+   "rig": "motorcycle#motorcycle",
+   "group": "motorcycleTraffic",
+   "sizeGroup": "motorcycle"
+  },
+  "bicycle": {
+   "name": "Bicycle",
+   "rig": "motorcycle#motorcycle",
+   "group": "bicycleTraffic",
+   "object": "vehicles/two-wheel/bicycle",
+   "sizeGroup": "bicycle"
+  }
+ },
+ "defaults": {
+  "curve": [
+   40,
+   25,
+   20,
+   20,
+   35,
+   110,
+   380,
+   820,
+   980,
+   640,
+   430,
+   400,
+   440,
+   430,
+   410,
+   480,
+   720,
+   900,
+   760,
+   500,
+   330,
+   230,
+   150,
+   80
+  ],
+  "mix": {
+   "car": 0.7,
+   "van": 0.1,
+   "truck": 0.07,
+   "bus": 0.03,
+   "motorcycle": 0.06,
+   "bicycle": 0.04
+  }
+ },
+ "model": {
+  "politeness": 0.3,
+  "threshold": 0.15,
+  "safeBrake": 4,
+  "mergeBrake": 6,
+  "think": 1,
+  "near": 300,
+  "margin": 40,
+  "maxNear": 600,
+  "substep": 0.5,
+  "jamDensity": 0.14,
+  "mergeCap": 0.6
+ }
+}

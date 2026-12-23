@@ -123,7 +123,8 @@ export function planRoute(route, depthAt, opts = {}) {
   return route;
 }
 
-function legFrom(k, pts, failed) {
+/** A leg from its points (from: its stop's index; failed: no way by water was found). Also drawnRoute.js's. */
+export function legFrom(k, pts, failed) {
   const s = [0];
   for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   return { from: k, pts, s, length: s[s.length - 1], failed };

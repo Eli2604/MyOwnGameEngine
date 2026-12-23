@@ -13,11 +13,17 @@
  *    (operator/sculpt.js CHUNKS helmet and pack) at each level of detail the figures are sculpted at (full, game,
  *    far, low: object.glb and lod1–3.glb), a region per operator material id ("<name> [op <id>]": drawn with his
  *    own material again, operator/wornGear.js), his ambient occlusion in its colours; what hangs on the pack (the
- *    radio's antenna, the rope coil and its strap, the bedroll, the manpack and its whip) its pieces.
+ *    radio's antenna, the rope coil and its strap, the bedroll, the manpack and its whip) its pieces;
+ *  - the rest of what kitGear and the looks drew in code (WP-F198): the balaclava, the carnival and ritual masks, the
+ *    riding boots, climbing shoes and sandals, the scabbard, the crutch, a spear's banner, the crossbow's string (added
+ *    to the crossbow's own file) and the looks' chain, studs, bracelet and piercings, their builders' code kept here.
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
  *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
- *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate)
+ *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate;
+ *                                             balaclava, carnival-mask, ritual-mask, riding-boots, climbing-shoes,
+ *                                             sandals, scabbard, crutch, banner, crossbow, chain, studs, bracelet,
+ *                                             nose-ring, brow-bar, lip-ring)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -52,13 +58,14 @@ async function entryOf(id, name, tags, kg) {
     category: had?.category ?? KIT_CATEGORY,
     source: 'designed',
     created: had?.created ?? 1767225600000,
+    rev: had?.rev ?? 0,
     ...(had?.notes ? { notes: had.notes } : {}),
     kg: had?.kg ?? kg,
     transform: { scale: 1, height: null, up: 'y', rot: [0, 0, 0], pivot: 'origin' },
   };
 }
 /** The object saved in the store written into the project's library (its folder's old files gone) and the index. */
-async function writeOut(id) {
+async function writeOut(id, extra = {}) {
   const E = await store.get(id);
   const files = await store.files(id);
   const dir = base(id);
@@ -67,7 +74,7 @@ async function writeOut(id) {
   for (const f of files) await writeFile(join(dir, f.name), Buffer.from(f.data));
   const when = new Date().toISOString();
   const { thumb: _t, ...body } = E;
-  await writeFile(join(dir, 'entry.json'), JSON.stringify({ ...body, savedAt: when }, null, 1) + '\n');
+  await writeFile(join(dir, 'entry.json'), JSON.stringify({ ...body, ...extra, savedAt: when }, null, 1) + '\n');
   const item = { id, name: E.name, rev: E.rev ?? 0, savedAt: when, files: files.map((f) => f.name) };
   index.items = [...index.items.filter((x) => x.id !== id), item].sort((a, b) => a.name.localeCompare(b.name));
   console.log(`bakeWornGear: ${id} (${files.map((f) => `${f.name} ${Math.round(f.data.length / 1024)} kB`).join(', ')})`);
@@ -168,6 +175,254 @@ if (want('helmet') || want('pack')) {
     await saveDesign(store, meshes[k][0], { entry: E, name: C.name, design: { crease: 180 } });
     for (let l = 1; l < meshes[k].length; l++) await saveLevel(store, C.id, l, meshes[k][l], { frame: 'file' });
     await writeOut(C.id);
+  }
+}
+
+/* ---------------------------------------------------------------- the rest of the kit once drawn in code (WP-F198) */
+// The balaclava and the masks, the riding boots, climbing shoes and sandals, the scabbard, the crutch, the banner on a
+// spear, the crossbow's string and the looks' small jewellery (the chain, studs, a bracelet, the piercings) as
+// operator/kitGear.js and operator/rig.js jewelMeshes built them (their code as it was, here: the files are the
+// source now), each mesh in its piece (objects/bakedObjects.js bakeObject: a region per piece and look, the look the
+// render/materials.js material it was drawn with, so a figure draws it with the same shared material). A fitted
+// piece is named "<label> @<bone>" and authored in the bind pose (figure space; @headFrame: the head's frame at the
+// head bone's rest), as the belt and the armour are (operator/kitGear.js wornPiece).
+const REST_KEYS = ['balaclava', 'carnival-mask', 'ritual-mask', 'riding-boots', 'climbing-shoes', 'sandals', 'scabbard', 'crutch', 'banner', 'crossbow', 'chain', 'studs', 'bracelet', 'nose-ring', 'brow-bar', 'lip-ring'];
+if (REST_KEYS.some(want)) {
+  const THREE = await import('three');
+  const { REST, P: OP } = await import('../src/operator/rig.js');
+  const { mat } = await import('../src/render/materials.js');
+  const { bakeObject, bakedTextures } = await import('../src/objects/bakedObjects.js');
+  const { saveLod } = await import('../src/objects/library.js');
+  const { exampleLevelsOf } = await import('../src/objects/exampleLevels.js');
+  const { readGlbMesh } = await import('../src/render/fileModels.js');
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const H0 = REST.head;
+  /** A mesh at a place (figure space, or a headFrame place: + the head bone's rest), turned and sized. */
+  const at = (geo, m, p, { rot = null, scale = null, q = null } = {}) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(p[0], p[1], p[2]);
+    if (rot) o.rotation.set(rot[0], rot[1], rot[2]);
+    if (q) o.quaternion.copy(q);
+    if (scale) o.scale.set(scale[0], scale[1], scale[2]);
+    return o;
+  };
+  const inHead = (p) => [p[0] + H0.x, p[1] + H0.y, p[2] + H0.z];
+  const C = (rt, rb, h, n = 20, open = true) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
+  /** The figure's head frame (operator/sculpt.js P.H: x his left, y up, z forward) into figure space. */
+  const headToFig = (x, y, z) => [0, 1, 2].map((k) => OP.H.o[k] + OP.H.x[k] * x + OP.H.y[k] * y + OP.H.z[k] * z);
+  const leg = (s) => ({ kn: REST['shin' + s].toArray(), an: REST['foot' + s].toArray() });
+  const SIM_OF = { fabric: 'fabric', leather: 'fabric', paint: 'plastic', gold: 'brass', brass: 'brass', wood: 'wood', bone: 'ceramic', aluminium: 'aluminium', plastic: 'plastic', rubber: 'rubber' };
+  const RIGID = { role: 'body', body: 'rigid', wind: 'none', stiffness: 1, hit: 'weak', bounce: 0.1, friction: 0.6, damping: 0 };
+
+  const knit = mat('fabric', { color: '#141516', rough: 0.98 });
+  const brownLea = mat('leather', { color: '#2a1a10', rough: 0.5 });
+  const blueLea = mat('leather', { color: '#2a5aa8', rough: 0.5 });
+  const brass = mat('brass', { color: '#9a7a3a' });
+  const gold = mat('gold');
+  /** Each: its id, name, tags, kg, notes, and its pieces [[name, [meshes]]]; levels: a solid object's (not worn on a bone). */
+  const REST_GEAR = {
+    balaclava: {
+      id: 'kit/headgear/balaclava', name: 'Balaclava', kg: 0.1, tags: ['garment', 'cloth', 'mask', 'worn:body'],
+      notes: 'A knitted balaclava (FACEGEAR balaclava): the crown and back, a band below the eyes, the face below them and the neck, fitted on the head’s frame (Balaclava @headFrame). It hides his hair and his face; kitGear drew it in code until WP-F198.',
+      pieces: () => [['Balaclava @headFrame', [
+        at(new THREE.SphereGeometry(0.124, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), knit, inHead([0, 0.03, -0.004]), { scale: [1, 1.12, 1.06] }),
+        at(new THREE.SphereGeometry(0.124, 22, 12, Math.PI * 0.85, Math.PI * 1.3, Math.PI * 0.38, Math.PI * 0.2), knit, inHead([0, 0.03, -0.004]), { scale: [1, 1.12, 1.06] }),
+        at(new THREE.SphereGeometry(0.124, 22, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.36), knit, inHead([0, 0.03, -0.002]), { scale: [1, 1.16, 1.1] }),
+        at(C(0.1, 0.12, 0.12, 20, true), knit, inHead([0, -0.13, -0.01])),
+      ]]],
+    },
+    'carnival-mask': {
+      id: 'kit/headgear/carnival-mask', name: 'Carnival mask', kg: 0.15, tags: ['garment', 'mask', 'worn:body'],
+      notes: 'A Venetian carnival mask over the eyes (FACEGEAR carnival): its band round the eyes (Mask @headFrame: its uv the band’s own, the face painted by the kit in its colour, gilt arcs and the eyes cut out) and five gilt feathers fanned up from its side (small: close up only).',
+      pieces: () => [
+        ['Mask @headFrame', [at(new THREE.CylinderGeometry(0.138, 0.138, 0.075, 24, 1, true, -1.05, 2.1), mat('paint', { color: '#7a1630' }), inHead([0, 0.07, 0]), { scale: [1, 1, 1.03] })]],
+        ['Feathers @headFrame (small)', [0, 1, 2, 3, 4].map((k) => at(new THREE.ConeGeometry(0.012, 0.16, 5), gold, inHead([0.1, 0.17 + k * 0.005, 0.07 - k * 0.012]), { rot: [-0.3 + k * 0.12, 0, -0.35] }))],
+      ],
+    },
+    'ritual-mask': {
+      id: 'kit/headgear/ritual-mask', name: 'Ritual mask', kg: 0.6, tags: ['garment', 'mask', 'wood', 'worn:body'],
+      notes: 'A carved wooden ritual mask over the whole face (FACEGEAR ritual): the Mask @headFrame (its uv across the face: the kit paints the wood, its stripes and dark holes) and two bone Horns. It hides his face and narrows his view.',
+      pieces: () => {
+        const geo = new THREE.SphereGeometry(0.15, 24, 16, Math.PI / 2 - 0.95, 1.9, Math.PI * 0.22, Math.PI * 0.58);
+        const P = geo.attributes.position, UV = geo.attributes.uv;
+        for (let i = 0; i < P.count; i++) UV.setXY(i, 0.5 + P.getX(i) / 0.24, 0.5 + P.getY(i) / 0.2);
+        return [
+          ['Mask @headFrame', [at(geo, mat('wood', { color: '#8a5a32', rough: 0.7 }), inHead([0, 0.03, 0.02]), { scale: [1, 1.2, 0.95] })]],
+          ['Horns @headFrame', [-1, 1].map((s) => at(new THREE.ConeGeometry(0.02, 0.14, 6), mat('bone', { color: '#e8e0cc' }), inHead([s * 0.09, 0.2, 0.06]), { rot: [0.2, 0, -s * 0.5] }))],
+        ];
+      },
+    },
+    'riding-boots': {
+      id: 'kit/garments/riding-boots', name: 'Riding boots', kg: 2, tags: ['garment', 'boots', 'footwear', 'worn:body'],
+      notes: 'Riding boots to the knee over his own (FOOTWEAR riding): a leather shaft on each shin (Boot L @shinL, Boot R @shinR).',
+      pieces: () => ['L', 'R'].map((s) => {
+        const L = leg(s);
+        const A = V(...L.kn).lerp(V(...L.an), 0.05), B = V(...L.an).add(V(0, 0.04, 0));
+        const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), A.clone().sub(B).normalize());
+        return [`Boot ${s} @shin${s}`, [at(C(0.058, 0.05, A.distanceTo(B) * 1.02, 16, true), brownLea, A.clone().lerp(B, 0.5).toArray(), { q })]];
+      }),
+    },
+    'climbing-shoes': {
+      id: 'kit/garments/climbing-shoes', name: 'Climbing shoes', kg: 0.5, tags: ['garment', 'shoes', 'footwear', 'worn:body'],
+      notes: 'Climbing shoes over his feet (FOOTWEAR climbing: a better grip on rock): a blue leather shoe on each foot (Shoe L @footL, Shoe R @footR).',
+      pieces: () => ['L', 'R'].map((s) => [`Shoe ${s} @foot${s}`, [at(new THREE.BoxGeometry(0.095, 0.07, 0.25), blueLea, V(...leg(s).an).add(V(0, -0.055, 0.055)).toArray())]]),
+    },
+    sandals: {
+      id: 'kit/garments/sandals', name: 'Sandals', kg: 0.5, tags: ['garment', 'sandals', 'footwear', 'worn:body'],
+      notes: 'Sandals (FOOTWEAR sandals: quiet and light): two leather straps over each foot (Straps L @footL, Straps R @footR; small: drawn close up only).',
+      pieces: () => ['L', 'R'].map((s) => [`Straps ${s} @foot${s} (small)`, [0, 0.07].map((dz) => at(new THREE.BoxGeometry(0.1, 0.012, 0.014), brownLea, V(...leg(s).an).add(V(0, -0.05, 0.04 + dz)).toArray()))]),
+    },
+    scabbard: {
+      id: 'kit/weapons/scabbard', name: 'Scabbard', kg: 0.4, tags: ['gear', 'scabbard', 'sword'], levels: true,
+      notes: 'A blade’s scabbard (a leather sheath, its brass chape and locket), made for a longsword (0.9 m): its mouth at the origin, the blade’s way up +y. A sheathed blade rides in it on the hip, back or thigh (gear.sheath); the kit draws it for each blade’s length (its Scabbard stretched, its Chape moved to the end; a katana’s and a wakizashi’s black lacquer).',
+      pieces: () => {
+        const L = 0.9;
+        const lea = mat('leather', { color: '#3a2416', rough: 0.55 });
+        return [
+          ['Scabbard', [at(new THREE.CylinderGeometry(0.02, 0.014, L, 10), lea, [0, L / 2 + 0.05, 0], { scale: [1, 1, 0.45] })]],
+          ['Chape', [at(new THREE.CylinderGeometry(0.016, 0.012, 0.05, 10), brass, [0, L + 0.04, 0], { scale: [1, 1, 0.5] })]],
+          ['Locket', [at(new THREE.CylinderGeometry(0.022, 0.022, 0.04, 10), brass, [0, 0.07, 0], { scale: [1, 1, 0.5] })]],
+        ];
+      },
+    },
+    crutch: {
+      id: 'kit/tools/crutch', name: 'Crutch', kg: 1.2, tags: ['gear', 'crutch', 'tool'], levels: true,
+      notes: 'An elbow crutch (a lame leg’s: gear.crutch) held at its handle (the origin, in the hand): the aluminium Tube down to its rubber Tip, the Cuff round the forearm on its Cuff arm.',
+      pieces: () => {
+        const al = mat('aluminium', { color: '#b8bcc2' });
+        return [
+          ['Tube', [at(new THREE.CylinderGeometry(0.012, 0.012, 1.0, 8), al, [0, -0.5, 0])]],
+          ['Cuff', [at(new THREE.TorusGeometry(0.035, 0.008, 5, 12, Math.PI * 1.3), mat('plastic', { color: '#333' }), [0, 0.2, 0])]],
+          ['Cuff arm', [at(new THREE.CylinderGeometry(0.01, 0.01, 0.2, 6), al, [0, 0.1, 0])]],
+          ['Tip', [at(new THREE.CylinderGeometry(0.018, 0.016, 0.04, 8), mat('rubber'), [0, -1.0, 0])]],
+        ];
+      },
+    },
+    banner: {
+      id: 'kit/weapons/banner', name: 'Spear banner', kg: 0.3, tags: ['gear', 'banner', 'cloth', 'flag'], levels: true,
+      notes: 'A swallow-tailed banner on its bar, hung below a spear’s head (the spear with a banner, HAND_WEAPONS bannerSpear): in the spear’s grip frame (the fist at the origin, the head up +y). Its cloth (Banner) in the colour the kit chooses (gear.banner), stiff with a little wave; its Bar of ash.',
+      pieces: () => {
+        const geo = new THREE.PlaneGeometry(0.55, 0.36, 8, 2);
+        const P = geo.attributes.position;
+        for (let i = 0; i < P.count; i++) {
+          const x = P.getX(i) + 0.275, y = P.getY(i);
+          P.setZ(i, 0.04 * Math.sin(x * 9) * (x / 0.55));
+          if (x > 0.5) P.setX(i, P.getX(i) - (Math.abs(y) < 0.05 ? 0.12 : 0));
+        }
+        geo.computeVertexNormals();
+        return [
+          ['Banner', [at(geo, mat('fabric', { color: '#b3161b', side: THREE.DoubleSide }), [0.29, 1.3, 0])]],
+          ['Bar', [at(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 4), mat('wood', { color: '#8a6a44', rough: 0.8 }), [0.29, 1.48, 0], { rot: [0, 0, Math.PI / 2] })]],
+        ];
+      },
+    },
+    chain: {
+      id: 'kit/jewellery/chain', name: 'Chain', kg: 0.02, tags: ['garment', 'jewellery', 'chain', 'worn:body'],
+      notes: 'A thin chain round the neck’s base, its front lower, lying on the collarbones (his looks’ jewellery: chain), fitted on the chest (Chain @chest (small)); in his looks’ metal.',
+      pieces: () => {
+        const g = new THREE.TorusGeometry(0.064, 0.0012, 6, 44);
+        g.scale(1, 0.86, 1);
+        return [['Chain @chest (small)', [at(g, gold, [0, 1.442, 0.018], { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(0, 0.94, 0.34).normalize()) })]]];
+      },
+    },
+    studs: {
+      id: 'kit/jewellery/studs', name: 'Ear studs', kg: 0.005, tags: ['garment', 'jewellery', 'earrings', 'worn:body'],
+      notes: 'A stud in each ear lobe (his looks’ jewellery: studs), on the head (Studs @head (small)); in his looks’ metal.',
+      pieces: () => [['Studs @head (small)', [1, -1].map((s) => at(new THREE.SphereGeometry(0.0028, 8, 6), gold, headToFig(s * 0.079, -0.016, -0.004)))]],
+    },
+    bracelet: {
+      id: 'kit/jewellery/bracelet', name: 'Bracelet', kg: 0.03, tags: ['garment', 'jewellery', 'bracelet', 'worn:body'],
+      notes: 'A bangle round his left wrist, along the forearm’s way (his looks’ jewellery: bracelet), on the forearm (Bracelet @foreArmL (small)); in his looks’ metal.',
+      pieces: () => {
+        const a = REST.foreArmL, b = REST.handL;
+        const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), b.clone().sub(a).normalize());
+        return [['Bracelet @foreArmL (small)', [at(new THREE.TorusGeometry(0.036, 0.0035, 6, 28), gold, a.clone().lerp(b, 0.9).toArray(), { q })]]];
+      },
+    },
+    'nose-ring': {
+      id: 'kit/jewellery/nose-ring', name: 'Nose ring', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
+      notes: 'A ring through the left nostril (his looks’ piercings: nose), on the head (Nose ring @head (small)); in his looks’ metal.',
+      pieces: () => [['Nose ring @head (small)', [at(new THREE.TorusGeometry(0.0055, 0.001, 5, 16), gold, headToFig(0.014, -0.034, 0.104), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
+    },
+    'brow-bar': {
+      id: 'kit/jewellery/brow-bar', name: 'Brow bar', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
+      notes: 'A bar through the right brow, its two balls showing (his looks’ piercings: brow), on the head (Brow bar @head (small)); in his looks’ metal.',
+      pieces: () => [['Brow bar @head (small)', [headToFig(-0.04, 0.038, 0.088), headToFig(-0.046, 0.026, 0.087)].map((p) => at(new THREE.SphereGeometry(0.0022, 8, 6), gold, p))]],
+    },
+    'lip-ring': {
+      id: 'kit/jewellery/lip-ring', name: 'Lip ring', kg: 0.002, tags: ['garment', 'jewellery', 'piercing', 'worn:body'],
+      notes: 'A ring at the lip’s left corner (his looks’ piercings: lip), on the head (Lip ring @head (small)); in his looks’ metal.',
+      pieces: () => [['Lip ring @head (small)', [at(new THREE.TorusGeometry(0.005, 0.001, 5, 16), gold, headToFig(0.017, -0.062, 0.092), { q: new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), V(...OP.H.x).normalize()) })]]],
+    },
+  };
+  for (const [k, D] of Object.entries(REST_GEAR)) {
+    if (!want(k)) continue;
+    const root = new THREE.Group();
+    const parts = D.pieces().map(([name, list]) => {
+      const g = new THREE.Group();
+      g.name = name;
+      for (const m of list) g.add(m);
+      root.add(g);
+      return [name, g];
+    });
+    // (each piece's simulation material by the look it is drawn with)
+    const material = Object.fromEntries(parts.map(([name, g]) => [name, SIM_OF[g.children[0]?.material?.userData?.matSrc?.kind] ?? 'fabric']));
+    const B = await bakedTextures(bakeObject(root, parts, { looks: 'mat', frame: 'own', material }));
+    // (rigid pieces: what the old code drew stood still on his bones; the banner's cloth stiff, a little wave)
+    for (const r of B.mesh.regions) r.phys = { ...RIGID, role: r.phys?.role ?? 'body' };
+    const E0 = await entryOf(D.id, D.name, D.tags, D.kg);
+    const E = { ...E0, name: D.name, tags: [...new Set(D.tags)], kg: D.kg, notes: D.notes, pieces: B.pieces.map((p) => ({ ...p, phys: { ...RIGID, role: p.phys?.role ?? 'body' } })), physics: B.physics, design: { from: 'kitGear' } };
+    await store.save(E, { register: false });
+    await saveDesign(store, B.mesh, { entry: E, name: D.name, design: { from: 'kitGear' } });
+    if (D.levels) {
+      const L = exampleLevelsOf(D.id, E);
+      if (L) await saveLod(store, D.id, { levels: L.levels, thresholds: L.thresholds });
+    }
+    await writeOut(D.id, { notes: D.notes, category: E.category });
+  }
+
+  /* the crossbow's string: a part of the crossbow's own file (it was a line drawn by kitGear over it) */
+  if (want('crossbow')) {
+    const id = 'kit/weapons/crossbow';
+    const E = JSON.parse(await readFile(base(id, 'entry.json'), 'utf8'));
+    const M = readGlbMesh(new Uint8Array(await readFile(base(id, E.main ?? 'object.glb'))));
+    if (M.regions.some((r) => r.name === 'String')) console.log('bakeWornGear: the crossbow has its string already');
+    else {
+    // (the string drawn back to the nut: the line's two runs as thin cords)
+    const pts = [V(-0.29, 0.52, 0), V(0, 0.2, 0.03), V(0.29, 0.52, 0)];
+    const cord = (a, b) => {
+      const g = new THREE.CylinderGeometry(0.0012, 0.0012, a.distanceTo(b), 5, 1, true);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()));
+      g.translate(...a.clone().lerp(b, 0.5).toArray());
+      return g;
+    };
+    const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+    const S = mergeGeometries([cord(pts[0], pts[1]), cord(pts[1], pts[2])]);
+    const n0 = M.pos.length / 3, ns = S.attributes.position.count;
+    const cat = (a, b) => { const o = new Float32Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+    const sc = new THREE.Color('#e8e2d0');
+    const col = M.col ? cat(M.col, Float32Array.from({ length: ns * 3 }, (_, i) => [sc.r, sc.g, sc.b][i % 3])) : null;
+    const idx = [], reg = [];
+    M.regions.forEach((r, k) => { for (let i = 0; i < r.index.length; i++) idx.push(r.index[i]); for (let t = 0; t < r.index.length / 3; t++) reg.push(k); });
+    for (let i = 0; i < S.index.count; i++) idx.push(S.index.getX(i) + n0);
+    for (let t = 0; t < S.index.count / 3; t++) reg.push(M.regions.length);
+    const byName = new Map(E.parts.map((p) => [p.name.replace(/^object \/ /, ''), p]));
+    const regions = M.regions.map((r) => {
+      const p = byName.get(r.name) ?? {};
+      return { name: r.name, color: p.color ?? r.color, material: p.material ?? r.material, ...(p.look ? { look: p.look } : {}), ...(p.phys ? { phys: p.phys } : {}) };
+    });
+    regions.push({ name: 'String', color: '#e8e2d0', material: 'fabric', look: { name: 'rope', kind: 'rope', color: '#e8e2d0', draw: { color: '#e8e2d0' } }, phys: { ...RIGID } });
+    // (the file's uv turned back as a design mesh has it: readGlbMesh gives three.js's)
+    const mesh = { pos: cat(M.pos, S.attributes.position.array), nrm: cat(M.nrm, S.attributes.normal.array), col, uv: M.uv ? cat(Float32Array.from(M.uv, (x, i) => (i % 2 ? 1 - x : x)), new Float32Array(ns * 2)) : null, idx: Uint32Array.from(idx), reg: Uint8Array.from(reg), regions, texture: null };
+    const pieces = [...(E.pieces ?? []), { id: 'piece-string', name: 'String', regions: [regions.length - 1], material: 'fabric', phys: regions.at(-1).phys, tags: [] }];
+    const { lod, files: _f, shape: _s, ...keep } = E;
+    const entry = { ...keep, pieces, notes: 'A crossbow as an object of pieces: Stock, Prod, Trigger, its String drawn back to the nut and a Bolt laid (Bolt, Bolt head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y).' };
+    await store.save(entry, { register: false });
+    await saveDesign(store, mesh, { entry, name: entry.name, design: E.design });
+    const L = lod ? { levels: lod.levels, thresholds: lod.thresholds } : exampleLevelsOf(id, entry);
+    if (L) await saveLod(store, id, { levels: L.levels, thresholds: L.thresholds });
+    await writeOut(id, { notes: entry.notes, category: entry.category });
+    }
   }
 }
 
