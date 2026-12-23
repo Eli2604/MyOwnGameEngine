@@ -5,6 +5,7 @@ import { placeObject } from './voxelizer.js';
 import { decodeLayer } from './terrainLayer.js';
 import { terrainSwarmLayouts, swarmsToWorld } from './swarmPaint.js';
 import { pathRivers, pathRiversToWorld } from './waterPaths.js';
+import { liftTrees, setTreesDown } from './treeFoot.js';
 
 /**
  * A terrain built again only where it changed (the Terrain mode's brush strokes, roads and undo on
@@ -20,6 +21,9 @@ import { pathRivers, pathRiversToWorld } from './waterPaths.js';
  *     prims laid again in those columns only (voxelizer.js placeObject with `clip`). What else
  *     stands there was never the terrain's, and stays; the cells it fills are the empty ones, as
  *     in the full build, so the box comes out voxel for voxel as a whole rebuild lays it.
+ *  2b. The scene's own trees put down with y 'auto' whose trunk stands in those columns: taken up
+ *     before and put down after on the ground as it is now (models/treeFoot.js: lowered, they hung in
+ *     the air; raised, they were buried; nothing left under one: it is taken away), FEAT-217.
  *  3. The world's lists and derived fields brought up to date; the renderers re-mesh by their
  *     chunks' hashes (render/worldSurface.js), so only the chunks the box touches are meshed again.
  *
@@ -142,12 +146,20 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   const cx = Math.floor((rec.x ?? world.size[0] / 2) / h) - B.hx;
   const cz = Math.floor((rec.z ?? world.size[2] / 2) / h) - B.hz;
   const box = [cx + B.i0, cz + B.k0, cx + B.i1, cz + B.k1];
+  // (the trees on it taken up first, put down on the ground laid again: FEAT-217)
+  const recOf = (k) => world.objectTree?.[k]?.rec;
+  const lifted = liftTrees(world, box, (t) => t.owner !== oi && t.owner < nOwn && recOf(t.owner)?.y === 'auto');
   const changed = relayColumns(world, rec, oi, box, nOwn);
-  if (changed < 0) return { ok: false, why: 'vegetation planted there' };
+  if (changed < 0) {
+    setTreesDown(world, lifted, { stay: true });
+    world.rebuildLists();
+    return { ok: false, why: 'vegetation planted there' };
+  }
+  const trees = setTreesDown(world, lifted);
   world.rebuildLists();
   // (the columns' tops and the air's view of the solids now, not at the simulation's next step: the
   // editor's world is not running, and the picking and the snow read them)
   if (world.derivedDirty) world.updateDerived();
   relayRivers();
-  return { ok: true, box, changed, ms: now() };
+  return { ok: true, box, changed, trees, ms: now() };
 }

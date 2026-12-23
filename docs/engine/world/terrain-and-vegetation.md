@@ -229,6 +229,33 @@ ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTI
 Tests: test/treeDetail.test.js. Phase:
 [PLAN3 FJ](../../plans/history/plan3-fa-fn.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants).
 
+## A tree's height and its foot
+
+- **Its height**: a vegetation setting's trees grow with their `treeAge` towards their kind's full height
+  (models/treeKinds.js `GROWTH` / `grownSize`: an oak 25 m, a spruce or beech 35 m, a kapok 45 m, a jungle giant
+  50 m); a `tree`'s own `height` goes to 60 m (it stopped at 16 m), its crown radius to 20 m, its trunk's to 2.5 m.
+  The one real limit is the world's top: a crown past it is cut there (and anchored, `anchorCutTrees`). So that
+  it is not, the world is built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
+  tallest tree's top (its foot: its numeric `y`, or for `'auto'` the terrains' surface under it; a ground
+  built in code, or taken over from one, not counted: the taken-over world stays the generator's voxel for voxel) and `pad` 1 m
+  over it, at most to `maxTop` 64 m and `maxAdd` 2.5 M voxels more than the scene asked for (each voxel, air
+  too, is ~95 bytes of the world's fields: ~240 MB). The scene's own `world.size` is left as it is (the built
+  world's `size` is the taller one); `world.treeRoom` says `{ asked, top, need, cut }` (`cut`: a tree still past
+  the top: raise the scene's height). `"fitTrees": false` in a scene's `world` keeps its size.
+- **Its foot** (`y: 'auto'`, models/voxelizer.js `placeObject`): the first ground under the sky in its trunk's
+  column, past other trees' voxels and water, down to the world's ground layer (y 0). (That layer was not looked at:
+  a tree under another's crown on a scene's flat ground found only the crown and stood on its underside, metres up:
+  the wildlife scene's copse.)
+- **The ground changed under it** (a Terrain-mode stroke laid in part, models/terrainRebuild.js `regroundTerrain`;
+  models/treeFoot.js): the scene's own trees put down with `'auto'` whose trunk stands in the stroke's columns are
+  taken up before the ground is laid again and put down after on the ground as it is now, by whole voxels (their
+  voxels with their whole state, their skeleton, their origin; a new tree record, so what grows on it is made again
+  where it stands): as a whole rebuild puts them. One with no ground left under it at all is taken away. The trees
+  drawn again (`view.trees.setWorld`) only when one moved. In the running world a tree whose ground is blasted or
+  dug away lets go and falls (sim/simulation.js `checkSupport`). Nothing is looked at while nothing changes.
+
+Tests: test/treeFoot.test.js (FEAT-217).
+
 ## Limits
 
 - **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
@@ -237,3 +264,8 @@ Tests: test/treeDetail.test.js. Phase:
   not rebuilt by their spiders after tearing; the scenery seen from afar (render/scenery.js) leaves the ground cover
   out; the great forest's webs and wildflowers have only been checked in node, not seen in the browser.
 - **Trees close up**: `?treeDetail=0` did not take together with `?project=…` in the one load that tried it.
+- **A tree's height and its foot**: the world raised for its trees within its budget only (a 400 × 400 m world at
+  0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.5 m): past that the crowns are cut at the top as before (`world.treeRoom.cut`); a tree inside a
+  composite object is not counted. A tree stands on what its trunk's middle column finds (on a steep slope its
+  downhill side is a voxel or two above the ground); on tall grass voxels it may stand on the grass. A tree put down at a
+  numeric `y` stays there when the ground under it changes. Checked in node only (FEAT-217).
