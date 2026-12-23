@@ -46,6 +46,7 @@ import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.
 import { regroundTerrain } from '../models/terrainRebuild.js';
 import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
 import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
+import { placeStation, stationPanel } from './transitTools.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -84,6 +85,7 @@ export const TOOLS = [
     ['river', '〰 River', 'Click the points of a water path (a stream, a mill race, a channel, a canal), Enter lays it: its channel, its water and its current; drag a kept one\'s waypoints (Esc: drop it)'],
   ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
   ['railway', '🛤 Railway', 'Click the points of a railway line, Enter lays it: a ballast strip for tracks (Esc: drop it)'],
+  ['station', '🚏 Station', 'Click beside a drawn route to put a station on it (a railway or metro station, a bus or tram stop, a port, a pier, an airport): it snaps to the route, named, with its platforms and dwell; make lines through the stations with their timetables (editor/transitTools.js)'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
   ['dune', '🏜 Dunes', 'Paint the Dunes scene’s dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand)'],
   ['ivy', '🌿 Ivy', 'Paint climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; where the ground is a steep cliff the ivy makes a climbable rock face there'],
@@ -95,7 +97,7 @@ export const TOOLS = [
 const PREVIEW = { swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, ivy: 0x3f7d2a, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d, railway: 0x9a8a6a };
 
 /** The tools grouped under the panel's Brushes and Polyline menus: [key]. */
-const POLYLINE = new Set(['road', 'river', 'route', 'railway']);
+const POLYLINE = new Set(['road', 'river', 'route', 'railway', 'station']);
 export const TOOL_GROUPS = [
   ['brushes', 'Brushes', TOOLS.filter(([k]) => !POLYLINE.has(k)).map(([k]) => k)],
   ['polyline', 'Polyline', TOOLS.filter(([k]) => POLYLINE.has(k)).map(([k]) => k)],
@@ -598,6 +600,8 @@ export class TerrainMode {
     if (this.tool === 'areas') return this.areaDown(e, T, q);
     if (this.tool === 'river' && !this.riverPts?.length && this.waypointDown(e, T)) return;
     if (!q) return;
+    // (a station put on the nearest drawn route: editor/transitTools.js, FEAT-238 RT1)
+    if (this.tool === 'station') return void placeStation(this, q);
     if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
       const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' || this.tool === 'railway' ? (this.routePts ??= []) : (this.lavaPts ??= []);
       pts.push([r2(q[0]), r2(q[1])]);
@@ -1394,6 +1398,8 @@ export class TerrainMode {
       }
       box.append(sp);
       this.hint('Click the points of a water path · Enter or double click lays it · Backspace: its last point · Esc: drop it · a kept path: drag its waypoints, pick one for its own width, depth, level · arrows: the flow');
+    } else if (this.tool === 'station') {
+      stationPanel(this, gui, P);
     } else if (this.tool === 'lava') {
       gui.add(this.lava, 'width', 0.5, 60, 0.1).name('Width (m)').onChange(redraw);
       gui.add(this.lava, 'depth', 0.2, 6, 0.05).name('Depth (m)');
@@ -1440,7 +1446,7 @@ export class TerrainMode {
           uf.add(view, 'waypoints').name('Waypoints for the AI').onChange((v) => this.setRouteProp('waypoints', v));
           uf.add(view, 'showcase').name('Showcase object (bus stop, streetlight, sign…)').onFinishChange((v) => this.setRouteProp('showcase', v));
           uf.add({ remove: () => this.removeRoute() }, 'remove').name('Remove this route');
-          const info = el('p', { class: 'muted small' }, `${cur.name} (${cur.kind}): ${cur.points.length} points · ${cur.width} m wide · ${cur.surface}`);
+          const info = el('p', { class: 'muted small' }, `${cur.name} (${cur.kind}): ${cur.points.length} points · ${cur.width} m wide · ${cur.surface}${cur.stops?.length ? ` · stations: ${cur.stops.map((q) => q.name).join(', ')} (🚏 Station)` : ''}`);
           P.append(info);
         }
       }

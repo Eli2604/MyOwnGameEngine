@@ -4,6 +4,9 @@ import { driveTo } from '../../ai/carDriver.js';
 import { routePathEdges } from '../../models/routeNet.js';
 import { surfaceGrip } from '../../sim/groundContact.js';
 import { windHeading } from '../../sim/wind.js';
+// (a bus on a timetable keeps to it the service's way: FEAT-238, world/transport/cityBus.js)
+import { busDue, BUS_DWELL } from '../transport/cityBus.js';
+import { keepToTime } from '../transport/schedule.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
@@ -490,7 +493,7 @@ function arrived(city, c, t) {
     if (st && c.v < 0.3 && !c.dwellDone.has(st)) {
       c.state = 'stop';
       c.stopAt = st;
-      c.wait = t + 20;
+      c.wait = keepToTime(busDue(c, st, t), t, BUS_DWELL);
       c.log.push('stop');
     }
     if (c.dwellDone.size > 0 && !st) c.dwellDone.clear();

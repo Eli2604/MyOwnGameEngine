@@ -26,6 +26,7 @@
  *   showcase       a named showcase object at its first waypoint
  */
 import { normalizeRoute, decodeLayer } from './terrainLayer.js';
+import { stopPlace } from '../world/transport/routes.js';
 
 const hyp = Math.hypot;
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -150,7 +151,8 @@ export function routeNet(routes = [], o = {}) {
   };
   for (const route of R) {
     const P = route.points;
-    if (P.length < 2) continue;
+    // (a sea or an air route is no way for the cars: world/transport/routes.js, its services run it)
+    if (P.length < 2 || route.kind === 'sea' || route.kind === 'air') continue;
     const N = P.map(([x, z]) => findNode(x, z, route.height));
     for (const n of N) if (!n.routes.includes(route.id)) n.routes.push(route.id);
     // (roundabout at its waypoints; a station at its ends; the showcase object at its first)
@@ -160,6 +162,14 @@ export function routeNet(routes = [], o = {}) {
     }
     if (route.station !== 'none') {
       for (const n of [N[0], N[N.length - 1]]) markStation(route, n);
+    }
+    // (its stations placed on it, FEAT-238 RT1: a bus or tram stop drawn as a bus stop, a railway or metro station as a
+    // train station, at the node of the route nearest each; world/transport/routes.js)
+    for (const q of route.mode === 'road' || route.mode === 'rail' ? route.stops ?? [] : []) {
+      const at = stopPlace(route, q);
+      let n = N[0];
+      for (const m of N) if (hyp(m.x - at.x, m.z - at.z) < hyp(n.x - at.x, n.z - at.z)) n = m;
+      stations.push({ kind: q.kind === 'railStation' || q.kind === 'metroStation' ? 'train' : 'bus', stop: q.id, stopKind: q.kind, route: route.id, name: q.name, node: n.id, x: at.x, z: at.z, y: r2(route.height) });
     }
     if (route.showcase) {
       const n = N[0];

@@ -22,6 +22,7 @@ import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
 import { linkPlaces } from '../ai/placeAreas.js';
 import { followPaths } from './pathStructures.js';
+import { transitOf } from './transitRoutes.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -375,6 +376,8 @@ export function buildScene(scene) {
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
   linkPlaces(world);
+  // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/service.js)
+  world.transit = transitOf(scene, world);
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };
