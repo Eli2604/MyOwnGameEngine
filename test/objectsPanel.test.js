@@ -28,7 +28,7 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   await P.ready;
   T.own('objects', P.el.list, P.el.props);
   assert.deepEqual(T.tools('objects').querySelectorAll('[data-section]').map((b) => b.textContent), ['Model', 'Materials', 'Hair', 'Head', 'Textures & UV', 'Physics', 'LOD', 'Import/Export', 'Place']);
-  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'materials', 'groom', 'head', 'uv', 'physics', 'lod', 'io', 'place']);
+  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'modifiers', 'materials', 'groom', 'head', 'uv', 'physics', 'lod', 'io', 'place']);
   assert.equal(P.doc().entry.name, 'Block');
   assert.ok(P.doc().mesh, 'its mesh read');
   assert.equal(P.el.list.querySelectorAll('[data-region]').length, 1, 'its regions in the left dock');
