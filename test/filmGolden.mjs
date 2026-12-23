@@ -2,7 +2,12 @@
 // (cinema/filmScript.js): each beat of the intro and of the office raid jumped to and played to its end
 // (headless: cinema/filmRuns.js), its marks, and every 5 s the cast, the camera
 // and the ships recorded. test/filmGolden.test.js plays them again and compares with test/fixtures/filmGolden.json,
-// recorded from the old code (`node test/filmGolden.mjs --write [intro|office] [beat …]` before a move).
+// recorded from the old code (`node test/filmGolden.mjs --write [intro|office] [beat …]` before a move). Ten beats
+// re-recorded 2026-12-23 (WP-219) after two deliberate changes, the films' marks the same apart from the creaks and
+// spills: the frigate's hull lines as offset tables to the millimetre (GW, 1e79b647: the intro's ships a few cm
+// apart, the kraken's and the wreck's ends 0.2–0.4 s) and the office block from its file with a timber floor of
+// boards upstairs (HI, 65cb0567: the office's upstairs creaks, the car park's spills); motorway, arrival, heliCall
+// and roof came out the same.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);

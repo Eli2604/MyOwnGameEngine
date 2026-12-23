@@ -235,16 +235,26 @@ test('the magician in a fight: fire bolts at a man in sight; a man at arm\'s len
   run(2.5);
   assert.ok(w.events.some((e) => e.type === 'magicAI') || mageM.tk || foe.thrown, 'he acts');
   assert.ok(foe.thrown?.phase === 'air' && foe.thrown.v[2] > 3, 'lifted and flung away from him');
-  // hurt, the enemy close: fog round him and away
+  // hurt, the enemy close: fog round him and away (the foe with thermals on: unseen is no use, PLAN3 DF; a shield
+  // first, the book's, when he is pressed)
   foe.thrown = null;
   foe.limp = null;
+  foe.thermal = true;
   foe.p = [0, 0, 8];
   mageM.health = 30;
   mageM.focus = 100;
   mageM.spellReady = {};
   run(5);
-  assert.ok(casts.includes('fogCall') && w.weatherZones?.length, 'fog round him');
+  assert.ok(casts.includes('fogCall') && w.weatherZones?.length, `fog round him (${casts})`);
+  assert.ok(!casts.includes('invisibility'), 'not unseen: he has thermals on');
   assert.ok(casts.includes('blink') && mageM.p[2] < -1, `and away (${mageM.p[2].toFixed(1)})`);
+  // …and when the foe has no thermals on: unseen first
+  foe.thermal = false;
+  foe.p = [0, 0, 8];
+  Object.assign(mageM, { p: [0, 0, 0], health: 30, focus: 100, spellReady: {}, fogged: null, invisible: false });
+  casts.length = 0;
+  run(3);
+  assert.ok(casts.includes('invisibility'), `unseen (${casts})`);
   // the clips
   assert.ok(castPose('castSky', 1.5).lTW[1] > 1.8, 'the arms to the sky');
   assert.ok(castPose('castSpell', 0.3).rTW[2] > 0.4, 'the staff thrust out');

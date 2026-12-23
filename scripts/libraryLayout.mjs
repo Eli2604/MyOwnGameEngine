@@ -47,6 +47,8 @@ const KEEP_FILES = new Set(['public/library/layout.json', 'src/objects/libraryAl
 const TEXT = /\.(js|mjs|cjs|json|md|html|css|txt|svg|yml|yaml)$/i;
 const WALK = ['src', 'scripts', 'test', 'docs', 'public'];
 const SKIP_DIRS = new Set(['node_modules', 'vendor', '.git', 'dist']);
+/** Folders not the repo's own (gitignored caches): the old sources fetched from git by scripts/creatureFigures/lib.mjs oldModule. */
+const SKIP_PATHS = new Set(['scripts/creatureFigures/old']);
 
 /* ------------------------------------------------------------------ where an object goes */
 
@@ -172,7 +174,7 @@ async function textFiles() {
     for (const d of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
       if (SKIP_DIRS.has(d.name)) continue;
       const p = join(dir, d.name);
-      if (d.isDirectory()) await walk(p);
+      if (d.isDirectory()) { if (!SKIP_PATHS.has(posix(relative(ROOT, p)))) await walk(p); }
       else if (TEXT.test(d.name)) out.push(posix(relative(ROOT, p)));
     }
   };

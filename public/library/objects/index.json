@@ -416,6 +416,15 @@
    ]
   },
   {
+   "id": "kit/headgear/balaclava",
+   "name": "Balaclava",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.328Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "nature/trees/bamboo",
    "name": "Bamboo (a clump of culms)",
    "rev": 2,
@@ -653,6 +662,15 @@
    ]
   },
   {
+   "id": "kit/jewellery/bracelet",
+   "name": "Bracelet",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.462Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "scans/brass-candelabrum",
    "name": "Brass candelabrum, seven arms (scan)",
    "rev": 0,
@@ -780,6 +798,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/brow-bar",
+   "name": "Brow bar",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.471Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -964,6 +991,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/headgear/carnival-mask",
+   "name": "Carnival mask",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.350Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -1164,6 +1200,15 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/chain",
+   "name": "Chain",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.449Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -4458,6 +4503,15 @@
    ]
   },
   {
+   "id": "kit/garments/climbing-shoes",
+   "name": "Climbing shoes",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.388Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/garments/cloak",
    "name": "Cloak",
    "rev": 1,
@@ -4574,8 +4628,8 @@
   {
    "id": "kit/weapons/crossbow",
    "name": "Crossbow",
-   "rev": 4,
-   "savedAt": "2026-12-18T20:59:09.274Z",
+   "rev": 6,
+   "savedAt": "2026-12-23T18:03:02.490Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4599,6 +4653,17 @@
    "name": "Crowbar",
    "rev": 4,
    "savedAt": "2026-12-18T20:54:25.788Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/tools/crutch",
+   "name": "Crutch",
+   "rev": 4,
+   "savedAt": "2026-12-23T18:03:02.430Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -4818,6 +4883,15 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/studs",
+   "name": "Ear studs",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.455Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5969,6 +6043,15 @@
    ]
   },
   {
+   "id": "kit/jewellery/lip-ring",
+   "name": "Lip ring",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.477Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/city/litter-bin",
    "name": "Litter bin",
    "rev": 8,
@@ -6239,6 +6322,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/jewellery/nose-ring",
+   "name": "Nose ring",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.466Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6753,6 +6845,15 @@
    ]
   },
   {
+   "id": "kit/garments/riding-boots",
+   "name": "Riding boots",
+   "rev": 2,
+   "savedAt": "2026-12-23T18:03:02.382Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/rifle",
    "name": "Rifle",
    "rev": 2,
@@ -6788,12 +6889,10 @@
   {
    "id": "kit/headgear/ritual-mask",
    "name": "Ritual mask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.081Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T18:03:02.366Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -6965,12 +7064,10 @@
   {
    "id": "kit/garments/sandals",
    "name": "Sandals",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.126Z",
+   "rev": 3,
+   "savedAt": "2026-12-23T18:03:02.394Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -6985,8 +7082,8 @@
   {
    "id": "kit/weapons/scabbard",
    "name": "Scabbard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.175Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T18:03:02.417Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7485,6 +7582,17 @@
    "name": "Spear",
    "rev": 4,
    "savedAt": "2026-12-18T20:59:09.214Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/weapons/banner",
+   "name": "Spear banner",
+   "rev": 4,
+   "savedAt": "2026-12-23T18:03:02.440Z",
    "files": [
     "object.glb",
     "lod1.glb",

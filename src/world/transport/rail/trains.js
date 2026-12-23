@@ -1,6 +1,7 @@
 import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from './route.js';
 import { stepMotion, EMU, PLAN_B } from '../../../vehicles/train/dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
+import { keepToTime } from '../schedule.js';
 import { railLine } from './line.js';
 import { yearSeconds, timeOf } from '../../../sim/clock.js';
 import { syncWorld } from '../../../vehicles/train/aboard.js';
@@ -395,7 +396,7 @@ function arrive(svc, u, t) {
   u.x = svc.routes[u.route].dep;
   u.flip = !u.flip;
   u.phase = 'dwell';
-  u.dep = Math.max(depAt(u.g), t + DWELL_MIN);
+  u.dep = keepToTime(depAt(u.g), t, DWELL_MIN);
   u.delay = u.dep - depAt(u.g);
   u.doors.state = 'closed';
   u.doors.k = 0;
@@ -662,7 +663,7 @@ export function board(svc, city, n = 5) {
       else if (t >= u.dep - RAIL.chimeBefore) status = 'Doors closing';
     } else if (u.g < d.g) {
       // (its unit still on its way in: its turn round from when it will be in)
-      if (u.g === d.g - 1) exp = Math.max(d.time, expectedIn(svc, u) + DWELL_MIN);
+      if (u.g === d.g - 1) exp = keepToTime(d.time, expectedIn(svc, u), DWELL_MIN);
     }
     const late = Math.round((exp - d.time) / 60);
     if (late >= 1 && status !== 'Departed') status = `Exp ${hm(exp)} (+${late})`;

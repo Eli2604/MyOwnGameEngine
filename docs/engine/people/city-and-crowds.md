@@ -96,6 +96,85 @@ machine).
 
 History: [PLAN3 phase AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 
+## Traffic on the routes
+
+Roads drawn in the Terrain editor (Terrain › Polyline › ⛙ Route: their route network, `models/routeNet.js`
+`routeNet`) carry traffic of their own ([FEAT-238](../../plans/PLAN.md#feat-238) RT3): each road a **density
+curve over the day** and a **mix** of vehicles, the vehicles coming in at the network's open ends and driving to
+the others by the quickest way, jams forming at a lane drop, a light or an incident and clearing by themselves.
+A city's own streets keep the city's traffic above (`world/life/traffic.js`); the two do not run on one net.
+
+- **A road's traffic** is its route's `traffic` field, saved with the scene in its terrain layer
+  (`params.layer.routes[i].traffic`; `models/terrainLayer.js` `normalizeRoute` keeps it):
+  `{ on, curve: [24 values: vehicles an hour coming in at each of its open ends, by hour 0..23], mix: { car,
+  van, truck, bus, motorcycle, bicycle: shares }, limit: km/h (optional) }`. What is not set takes the defaults
+  of `src/files/rules/traffic.json` (a morning peak at 08:00 and an evening one at 17:00, ~70 % cars);
+  `traffic: true` is all defaults. A road without `traffic` has none (the world's `roadTrafficDefaults: true`
+  puts the defaults on every road). Between the hours the curve is read linearly (`curveAt`).
+- **The kinds** are library vehicles, their numbers their rig files' (`world/life/flowSpec.js` `trafficKinds`;
+  the rules file names the rig and the tuning group): the car, van and truck `shaped-cars.rig.json` (their size
+  its `made`, their manners its `cruise`, `accel`, `decel`, `headway`, `gap`), the bus `bus.rig.json` (`cityBus`,
+  📦 vehicles/road/city-bus), the motorcycle and the bicycle `motorcycle.rig.json` (their sizes `motorcycle.L/W/H`,
+  `bicycle.L/W/H`; their manners the groups `motorcycleTraffic`, `bicycleTraffic`). A bus here is through
+  traffic; a timetabled bus line is a transport service's.
+- **The links**: each road edge of the net (kinds road, highway, street, avenue) as one link a way, its lanes
+  halved between the ways (one lane: one way), each lane's place right of the road's middle; a link goes on into
+  the links leaving its end node (not back along its own road). Not a second road graph: a directed view of the
+  net's edges, rebuilt when the net is.
+- **Demand**: at each open end of a road with traffic (a node no other road meets; a road with none: its first
+  node) a Poisson stream at its curve's rate over its open ends; the kind the one furthest behind its share (the
+  mix kept to within a vehicle). A vehicle that finds no room waits at the entry (`waiting`). Its way: Dijkstra
+  over the links (length / limit) to a sink chosen at random (another open end; a closed net: any node).
+- **Near** (within `near` = 300 m of the camera, out again past `near + margin`; at most `maxNear` = 600
+  vehicles, the nearest links first): one by one. The intelligent driver model (IDM, as the city's cars: its
+  kind's cruise capped by the road's limit, a, b, T, s0); lane changes by MOBIL (politeness 0.3, a threshold of
+  0.15 m/s², at most 4 m/s² of braking asked of the new one behind; thought of about once a second); a lane that
+  ends at a lane drop is left as soon as there is a gap (6 m/s² allowed), its drivers let in turn (the one in the
+  lane that goes on lets in the head of the ending lane when it is wholly ahead: a zip); a red light, or an amber
+  one it can stop for; at a junction without lights the narrower road gives way (to anyone on the wider within
+  4 s, and for 2 s after another has gone through); an incident (`addIncident`: a lane or the road blocked at s
+  for a time) a stopped obstacle. Lights: at a crossing with lights vehicles stop 19 s of 60 for the people
+  crossing; at a junction of three roads or more where a road has lights, two phases by the roads' axes (27 s
+  green, 3 s amber each).
+- **Far**: the same vehicle records as flow. No lanes; each one's speed from the room to the one ahead times the
+  lanes, less its length and gap, over its time gap (the triangular fundamental diagram one vehicle at a time),
+  at most its cruise and the limit; out of a link at most at its capacity (1 / (T + (length + gap) / v) a lane;
+  at a lane drop the lanes out × `mergeCap` 0.6, about what the drivers near manage) and only into room (a link
+  holds `jamDensity` 0.14 vehicles a metre a lane). A link's density and speed are its vehicles' (`flowCounts`).
+- **The swap**: a link goes near or far as a whole; no vehicle is added, dropped or moved (going near, each takes
+  the lane with the most room ahead of it, front to back; its drawn place eases across, `lat`). Near and far
+  give about the same throughput at a lane drop (~1050 and ~1100 an hour through a two-into-one drop at 50 km/h).
+- **In a scene**: `render/routeTraffic.js` makes the world's traffic for its net (`attachRoadTraffic(world,
+  net)`: once a net; none when no road has traffic), sets its focus to the camera and draws the vehicles near
+  and the far ones within 900 m, one instanced draw a kind (its 📦 object's coarsest level fitted to the kind's
+  size, a paint colour each). The simulation steps it in the world step `roads` (`sim/worldSteps.js`) on the
+  sim's clock (the weather's time of day when it runs: a jump of the clock sets the traffic's time).
+
+**The API** (for the routing panel and the assistant, RT4; `world/life/flow.js`, `world/life/flowSpec.js`):
+
+| call | what |
+|---|---|
+| `createFlow(net, { specs, defaults, lod, seed, hour, focus, model })` | the traffic of a net (lod `auto` \| `near` \| `far`) |
+| `stepFlow(T, dt)` | dt s of the clock on (substeps of 0.5 s, at most 60 a call) |
+| `T.focus = [x, z]` | where the camera is |
+| `setRouteTraffic(T, routeId, spec)` / `routeTraffic(T, routeId)` | a road's curve and mix now (null: off) / its spec |
+| `flowCounts(T)` | `{ hour, vehicles, near, far, waiting, avgSpeed, byKind, spawned, exited, spawnedByKind, routes: { id: { name, vehicles, speed, queue (m), queued, waiting, on } }, queues: [{ route, link, length, vehicles, at }], links: [{ id, route, lanes, near, vehicles, density (/km/lane), speed, queue }] }` |
+| `addIncident(T, { link \| route, dir, s, lane, duration })` / `clearIncident(T, id)` | a lane (−1: all) blocked |
+| `vehiclePose(T, c)` | `{ x, z, y, yaw }` of a vehicle |
+| `attachRoadTraffic(world, net, o)` | `world.roadTraffic` for the net |
+| `normalizeTrafficSpec(spec)`, `curveAt(curve, hour)`, `trafficKinds()` | a spec kept clean, the curve's rate, the kinds |
+| `layerRouteTraffic(layer, routeId)` / `layerWithRouteTraffic(layer, routeId, spec)` | a saved terrain layer's road traffic / a copy with it set (the editor saves that layer) |
+
+**Cost** (node, `test/routeTraffic.test.js`): ~2000 vehicles on ten 4 km roads, 556 of them near, ~0.17 ms a
+step of 0.5 s on the dev machine (all far: ~0.05 ms; the budget the test holds: 6 ms, for a loaded machine). A 6 × 6 grid
+of signalled two-lane roads at the default curve's peak is over its capacity (queues at the entries grow): the
+default curve is for a road, not a whole grid's every street.
+
+**Files:** `src/world/life/flow.js` (links, demand, IDM and MOBIL, flow, LOD, counts, the world step),
+`src/world/life/flowSpec.js` (kinds, specs, the layer), `src/files/rules/traffic.json` (kinds, defaults, the
+model's numbers), `render/routeTraffic.js` (drawn), `public/examples/rigs/bus.rig.json`; tests
+`test/routeTraffic.test.js`.
+
 ## The city's police and riots
 
 Police and crime (`src/world/life/police.js`) and riots (`src/world/life/riot.js`) run in the city's step

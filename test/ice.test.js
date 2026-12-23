@@ -25,6 +25,8 @@ function pond(T = -10, weather = {}) {
         const i = w.idx(x, y, z);
         w.mat[i] = inside ? M('water') : M('soil');
         w.dens[i] = 1;
+        // (a water voxel's fill: a full one, as setVoxel makes it; an empty one evaporates at once, sim/openWater.js takeWater)
+        w.fuel[i] = 1;
         w.temp[i] = w.skin[i] = inside ? 1 : T;
       }
   w.listDirty = true;

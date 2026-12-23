@@ -1,10 +1,13 @@
 """Task actions: health, models, submit, feedback, status, history, cancel."""
 from __future__ import annotations
 
+import re
+
 import sqlite3
 import uuid
 from typing import Any
 
+import memory
 import ollama_api
 import worker
 from db import ActionError, db, db_path, dumps, loads, now
@@ -89,6 +92,7 @@ def health(p: dict[str, Any]) -> dict[str, Any]:
         "installed_models": [m.get("name") for m in tags.get("models", [])],
         "database": str(db_path()),
         "queue": {r["status"]: r["n"] for r in queued},
+        "memory": memory.report(),
     }
 
 
@@ -144,6 +148,7 @@ def status(p: dict[str, Any]) -> dict[str, Any]:
         "cancel_requested": bool(row["cancel_requested"]),
         "queue_position": position,
         "last_metrics": _metrics(last),
+        "files": extract_files(row["last_response"]),
     }
 
 
@@ -181,3 +186,25 @@ def cancel(p: dict[str, Any]) -> dict[str, Any]:
                     "message": "The model call cannot be interrupted; its result will be "
                                "discarded and the task marked cancelled when it returns."}
     raise ActionError(f"task already finished (status={row['status']}); nothing to cancel")
+
+
+FILE_BLOCK = re.compile(
+    r"(?:^|\n)[ \t>*#`_]*(?:FILE|File|file)\s*:\s*`?([^\s`*]+)`?[^\n]*\n+```[^\n]*\n(.*?)\n```",
+    re.S)
+
+
+def extract_files(text: str | None) -> list[dict[str, str]]:
+    """The code blocks of an answer that name their file (`FILE: path` before the fence), as
+    [{path, code}]: for the reviewer to apply. Nothing is written here."""
+    if not text:
+        return []
+    return [{"path": m.group(1).strip(), "code": m.group(2)} for m in FILE_BLOCK.finditer(text)]
+
+
+def memory_report(p: dict[str, Any]) -> dict[str, Any]:
+    return {"ok": True, **memory.report()}
+
+
+def unload(p: dict[str, Any]) -> dict[str, Any]:
+    return {"ok": True, **memory.unload(p.get("model"))}
+

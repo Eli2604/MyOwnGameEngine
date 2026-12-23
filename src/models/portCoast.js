@@ -38,7 +38,11 @@ import COAST from '../../public/examples/scenes/portCity/coast.json' with { type
 /** The sea's level in the world; the land's height above it (flat: a polder). */
 export const SEA_Y = COAST.seaY;
 export const LAND = COAST.land;
-/** The places (world frame): origin, size, voxel. Their ground's top is at the land's level. */
+/**
+ * The places (world frame): origin, size, voxel. Their ground's top is at the land's level. The scene's zones' own
+ * frames (portCity.scene.json: the one source, the editor moves a place there), kept in the coast file for this
+ * module's start by node scripts/scenes.mjs export (its `placesFrom`; `check` says when they differ: FEAT-205).
+ */
 export const HARBOUR = COAST.places.harbour;
 export const HIGHWAY = COAST.places.highway;
 export const CITY = COAST.places.city;

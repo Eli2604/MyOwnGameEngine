@@ -1,0 +1,30 @@
+{
+ "format": "fireSim.airports",
+ "version": 1,
+ "note": "Airports and flights (FEAT-238 RT5, src/world/transport/air/): the aircraft a flight line's vehicle kind flies (its numbers are its rig file's tuning: rig file#rig, group the tuning group they are in; vtol: it goes straight up from its pad and down onto the other, no runway); the runway's rules (one aircraft on a runway at a time: separation between two movements, the longest a landing holds at the approach fix before it goes around instead, the time a go-around takes; the approach fix's distance out on the runway's line and its height); and the layout an airport placed by its parameters gets (the runway's length and width, its centre line this far to the right of the airport's place, the parallel taxiway, the apron's taxilane, the gates' spacing along the apron and how far they push back).",
+ "aircraft": {
+  "plane": { "rig": "jet#jet", "group": "flight", "object": "vehicles/air/jet" },
+  "helicopter": { "rig": "heli#heli", "group": "heli", "vtol": true, "object": "vehicles/air/helicopter",
+   "keys": { "cruise": "cruise", "climbRate": "climb", "descentRate": "sink", "takeoffAccel": "vAccel", "landingDecel": "decel", "departAlt": "hoverAlt" } }
+ },
+ "runway": {
+  "separation": 60,
+  "maxHold": 240,
+  "goAround": 360,
+  "clear": 20
+ },
+ "approach": {
+  "fixDistance": 10000,
+  "fixHeight": 450
+ },
+ "layout": {
+  "length": 2500,
+  "width": 45,
+  "offset": 220,
+  "taxiway": 110,
+  "apron": 45,
+  "gateSpacing": 70,
+  "pushback": 45,
+  "exits": 4
+ }
+}

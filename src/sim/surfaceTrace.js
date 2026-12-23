@@ -16,6 +16,8 @@ import { TraceMap, FLUIDS, FLUID_KEYS } from './traceMap.js';
  *    normal of the triangle under its middle); texels apart in the uv but together on the surface (a uv
  *    seam) are joined by where they are (a run goes on over the seam). `L.overlap`: the share of texels
  *    two triangles wanted (a uv that repeats or mirrors: such an object needs its own unwrap first).
+ *  - **pointLayout(N, pts, nrm)**: points gathered into cells, a texel a cell, its neighbours the cells round it
+ *    (a creature's coat: its fur's vertices, a bird's feathers' roots; render/coatTraceFx.js, sim/coatTrace.js).
  *  - **relink(L, M)**: which way is down now (M: the object's matrixWorld elements, column-major as three.js
  *    has them): each texel's lowest neighbour (its run's way), its height in the world (washed below a water
  *    line), its normal in the world (the rain's and the snow's side); where nothing is lower: off the edge
@@ -173,6 +175,87 @@ export function meshLayout(N, m, o = {}) {
   return L;
 }
 
+/**
+ * A layout from points (a creature's coat, FEAT-197: its merged fur's vertices in its rest frame, a bird's
+ * feathers' roots): pts (xyz), nrm (xyz; null: outward from their middle), the points gathered into cells as
+ * many as the N × N map holds (a texel a cell: its points' middle and normal); a texel's neighbours the cells
+ * round it (the lowest, the highest and the two nearest of the others: the runs' way and the wicking's). The
+ * map's texels are not next to each other (L.free: a run goes by the neighbours only; the shader reads the
+ * map by vertex). L.cellOf: each point's texel. o: { kind (fur), twoSided (false) }.
+ */
+export function pointLayout(N, pts, nrm = null, o = {}) {
+  const L = blank(N, o.kind ?? 'fur', o.twoSided ?? false);
+  L.free = true;
+  const n = (pts.length / 3) | 0;
+  L.cellOf = new Int32Array(n).fill(-1);
+  if (!n) return L;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) (lo[q] = Math.min(lo[q], pts[i * 3 + q])), (hi[q] = Math.max(hi[q], pts[i * 3 + q]));
+  const ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]];
+  const mid = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+  // (the cells' size: from the box's surface, grown till its cells fit the map)
+  let cs = Math.max(1e-3, Math.sqrt((2 * (ext[0] * ext[1] + ext[1] * ext[2] + ext[0] * ext[2]) + 1e-6) / (L.NN * 1.6)));
+  let cells;
+  const key = (i) => `${Math.floor((pts[i * 3] - lo[0]) / cs)},${Math.floor((pts[i * 3 + 1] - lo[1]) / cs)},${Math.floor((pts[i * 3 + 2] - lo[2]) / cs)}`;
+  for (let k = 0; k < 40; k++) {
+    cells = new Map();
+    for (let i = 0; i < n && cells.size <= L.NN; i++) {
+      const c = key(i);
+      if (!cells.has(c)) cells.set(c, cells.size);
+    }
+    if (cells.size <= L.NN) break;
+    cs *= 1.12;
+  }
+  const P = L.P, n0 = L.n0, cnt = new Float32Array(L.NN);
+  for (let i = 0; i < n; i++) {
+    const t = cells.get(key(i));
+    L.cellOf[i] = t;
+    cnt[t]++;
+    for (let q = 0; q < 3; q++) {
+      P[t * 3 + q] += pts[i * 3 + q];
+      n0[t * 3 + q] += nrm ? nrm[i * 3 + q] : 0;
+    }
+  }
+  for (const [c, t] of cells) {
+    L.mask[t] = 1;
+    L.reg[t] = 0;
+    L.list.push(t);
+    for (let q = 0; q < 3; q++) P[t * 3 + q] /= cnt[t];
+    let l = Math.hypot(n0[t * 3], n0[t * 3 + 1], n0[t * 3 + 2]);
+    // (no normal, or its points facing every way (a thin ear's two sides): outward from the middle)
+    if (l < 0.2 * cnt[t]) for (let q = 0; q < 3; q++) n0[t * 3 + q] = P[t * 3 + q] - mid[q];
+    l = Math.hypot(n0[t * 3], n0[t * 3 + 1], n0[t * 3 + 2]) || 1;
+    for (let q = 0; q < 3; q++) n0[t * 3 + q] /= l;
+    L.cells = L.cells ?? new Map();
+    L.cells.set(c, t);
+  }
+  // its neighbours: the cells round it
+  for (const [c, t] of cells) {
+    const [x, y, z] = c.split(',').map(Number);
+    const round = [];
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dz = -1; dz <= 1; dz++) {
+          if (!dx && !dy && !dz) continue;
+          const s = cells.get(`${x + dx},${y + dy},${z + dz}`);
+          if (s != null) round.push(s);
+        }
+    if (round.length < 6) L.edge[t] = 1;
+    if (!round.length) continue;
+    const dist = (s) => (P[s * 3] - P[t * 3]) ** 2 + (P[s * 3 + 1] - P[t * 3 + 1]) ** 2 + (P[s * 3 + 2] - P[t * 3 + 2]) ** 2;
+    round.sort((a, b) => P[a * 3 + 1] - P[b * 3 + 1]);
+    const pick = [round[0]];
+    if (round.length > 1) pick.push(round[round.length - 1]);
+    for (const s of round.slice(1, -1).sort((a, b) => dist(a) - dist(b))) if (pick.length < 4) pick.push(s);
+    for (let k = 0; k < pick.length; k++) L.grid[t * 4 + k] = pick[k];
+  }
+  L.texel = cs;
+  L.cellSize = cs;
+  L.lo = lo;
+  relink(L);
+  return L;
+}
+
 /** The uv's seams: an edge texel's missing neighbours found where they are on the surface (the nearest texel near enough that is not already its neighbour). */
 function joinSeams(L) {
   const { P, grid, N } = L;
@@ -239,6 +322,8 @@ export function relink(L, M = null) {
     // its run's way: the lowest round it (the grid's eight and its seam's neighbours)
     let best = -1, bh = H[t] - eps;
     const tx = t % N, ty = (t / N) | 0;
+    // (a layout from points: its texels are not next to each other in the map, only its neighbours count)
+    if (!L.free)
     for (let dy = -1; dy <= 1; dy++)
       for (let dx = -1; dx <= 1; dx++) {
         if (!dx && !dy) continue;
@@ -249,7 +334,8 @@ export function relink(L, M = null) {
         if (mask[n] && H[n] + (dx && dy ? eps * 0.5 : 0) < bh) (bh = H[n] + (dx && dy ? eps * 0.5 : 0)), (best = n);
       }
     for (const n of g) if (H[n] < bh) (bh = H[n]), (best = n);
-    link[t] = best >= 0 ? best : L.edge[t] && edgeFalls(L, t) ? -1 : -2;
+    // (a coat: nothing lower round it, its belly, chin, a leg's foot: it drips off, unless it faces up (its back's hollow))
+    link[t] = best >= 0 ? best : L.free ? (L.Ny[t] > 0.7 ? -2 : -1) : L.edge[t] && edgeFalls(L, t) ? -1 : -2;
     share[t] = best >= 0 ? 0 : 1;
   }
   L.relinked = (L.relinked ?? 0) + 1;
@@ -278,6 +364,15 @@ export class SurfaceTrace extends TraceMap {
       if (d < bd) (bd = d), (best = t);
     }
     return best;
+  }
+  /** A point's texel (a coat's cell by where it is; else the nearest). */
+  texelAt(p) {
+    const L = this.L;
+    if (L.cells) {
+      const t = L.cells.get(`${Math.floor((p[0] - L.lo[0]) / L.cellSize)},${Math.floor((p[1] - L.lo[1]) / L.cellSize)},${Math.floor((p[2] - L.lo[2]) / L.cellSize)}`);
+      if (t != null) return t;
+    }
+    return this.nearest(p);
   }
   /**
    * A splat at a point of the surface (its frame): fluid, amount, radius (m), colour (paint). Every texel

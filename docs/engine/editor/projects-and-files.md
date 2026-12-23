@@ -232,11 +232,14 @@ reads it too (as agents, the clips with them).
 
 `public/examples/<agents|groups|stories>/`: each a `<id>.<kind>.json`, its `<id>.svg` (drawn from it: an agent standing
 in his clothes' colour, a group's formation from above, a story's graph) and the kind's `index.json`
-(`fireSim.itemExamples`: kind, categories, items: id, title, category, thumbnail, file, summary, size). Made from the
-code (`editor/libraryExamples.js`, `EXAMPLE_KINDS`) by `node scripts/scenes.mjs export`, compared by `check` /
-`drift`: the agents' presets (Foot soldier … Jeep) and the rescue team's people (Lena, Tom, Ines, Ravi, Kaya the dog,
-Jonas), the groups' presets and the rescue team's two groups (Rescue team, Casualty), and the two stories of
-`story/examples.js` (their generated ids made stable). Objects have no example files: the 📦 library is their example
+(`fireSim.itemExamples`: kind, categories, items: id, title, category, thumbnail, file, summary, size). Written by
+`node scripts/scenes.mjs export` (`editor/libraryExamples.js`, `EXAMPLE_KINDS`), compared by `check` / `drift`. The
+groups' and the stories' files are their own source (FEAT-205: read by files/exampleItems.js through the folder's index:
+ai/groups.js `GROUP_PRESETS`, ai/crews/crewGroups.js `SHIP_CREW_GROUPS`, story/examples.js; export writes them back as
+read, the index's summaries and the thumbnails from them; a new one is its file and its entry in the index): the groups'
+presets, the rescue team's two groups (Rescue team, Casualty: from its scene file) and the ships' crews, and the three
+stories (the castle gate, the riots, the castaway). The agents' are made from the code: the agents' presets (Foot
+soldier … Jeep) and the rescue team's people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas). Objects have no example files: the 📦 library is their example
 set, so Open › Examples for objects lists the library.
 
 ## Scene version history

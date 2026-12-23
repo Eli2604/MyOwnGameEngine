@@ -1,11 +1,15 @@
-import { compileRigForces, sampleRigForces, answerBody, answerSolid, answerMotor, strikeOutcome, sampleText, normalizeContact, normalizeTrack, FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
+import { compileRigForces, sampleRigForces, answerBody, answerSolid, answerSheet, contactRim, answerMotor, strikeOutcome, sampleText, normalizeContact, normalizeTrack, FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
+import { CLOTHS } from '../sim/lines.js';
+import { SOFT_KINDS } from '../sim/softBodies.js';
 
 /**
  * The Rig's force test (FEAT-201, PLAN3 GV): a rig's force clip played against a test object, as Hit it does
  * (rig/rigWorkbenchPanel.js: Hit it › Forces; rig/rigBench.js draws the arrows and the object). Pure: no
  * three.js, no DOM.
  *
- *   FORCE_TESTS                          the test objects: a crate, a container, a man, a brick wall, a steel plate
+ *   FORCE_TESTS                          the test objects: a crate, a container, a man, a brick wall, a steel plate;
+ *                                        sheets (a sail, a cotton sheet, a balloon: torn or not by the force over
+ *                                        the contact's rim, answerSheet; their strength their cloth's, their skin's)
  *   startForcePreview(rig, clip, test)   → a preview (its compiled forces, the object's state)
  *   stepForcePreview(P, dt)              on by dt: the tracks at the time, each answered by the object (pushed,
  *                                        held, lifted; crushed or not; a strike through resolveImpact; a motor
@@ -22,7 +26,12 @@ export const FORCE_TESTS = {
   man: { label: 'A man (80 kg, μ 0.8)', kind: 'body', mass: 80, mu: 0.8, size: [0.5, 1.8, 0.3], cls: 'flesh' },
   brickWall: { label: 'Brick wall', kind: 'solid', cls: 'brick', size: [3, 2.4, 0.3] },
   steelPlate: { label: 'Steel plate', kind: 'solid', cls: 'steel', size: [2, 2, 0.02] },
+  sail: { label: 'A sail (sailcloth)', kind: 'sheet', cloth: 'sailcloth', size: [3, 3, 0.002] },
+  sheet: { label: 'A cotton sheet', kind: 'sheet', cloth: 'cotton', size: [2, 2, 0.001] },
+  balloon: { label: 'A balloon (its skin)', kind: 'sheet', skin: 'balloon', size: [0.28, 0.28, 0.28] },
 };
+/** A test sheet's strength (N/m): its cloth's (sim/lines.js CLOTHS), its skin's tear (sim/softBodies.js SOFT_KINDS). */
+export const sheetOf = (O) => (O.skin ? SOFT_KINDS[O.skin]?.skin.tear : CLOTHS[O.cloth]?.strength) ?? 0;
 export const FORCE_TEST_KEYS = Object.keys(FORCE_TESTS);
 
 /** A preview of a rig's force clip against a test object (at the rig's scale k). */
@@ -31,7 +40,7 @@ export function startForcePreview(rig, clip, test = 'crate', { k = 1 } = {}) {
   const C = R.clips[clip];
   if (!C) throw new Error(`No force clip “${clip}” (${Object.keys(R.clips).join(', ') || 'none'})`);
   const O = FORCE_TESTS[test] ?? FORCE_TESTS.crate;
-  return { R, clip, test: FORCE_TESTS[test] ? test : 'crate', O, t: 0, length: C.length, loop: C.loop, playing: true, p: [0, 0, 0], v: [0, 0, 0], frame: null, peak: { F: 0, pressure: 0 } };
+  return { R, clip, test: FORCE_TESTS[test] ? test : 'crate', O, t: 0, length: C.length, loop: C.loop, playing: true, p: [0, 0, 0], v: [0, 0, 0], frame: null, peak: { F: 0, pressure: 0 }, torn: false };
 }
 
 const ANS = { state: 'held', a: [0, 0, 0], N: 0, grip: 0 };
@@ -82,6 +91,11 @@ export function stepForcePreview(P, dt) {
       fy += S.dir[1] * S.F * sgn;
       fz += S.dir[2] * S.F * sgn;
     }
+    if (O.kind === 'sheet' && S.contact && S.kind !== 'motor' && S.kind !== 'ram' && S.kind !== 'lift') {
+      const s = answerSheet(S.F, contactRim(S.contact, P.R.k), sheetOf(O));
+      what += `${what ? '; ' : ''}${s.tears ? (O.skin ? 'it bursts' : 'it tears') : 'it holds'} (${(s.q / 1000).toFixed(1)} kN/m round the contact, ${(s.over * 100).toFixed(0)}% of its strength)`;
+      if (s.tears) P.torn = true;
+    }
     if (O.kind === 'solid' && S.kind !== 'motor' && S.kind !== 'ram') {
       const s = answerSolid(S.pressure, O.cls);
       what += `${what ? '; ' : ''}${s.crush ? 'it breaks in' : 'it holds'} (${(s.over * 100).toFixed(s.over < 0.01 ? 2 : 0)}% of its strength)`;
@@ -110,7 +124,7 @@ export function stepForcePreview(P, dt) {
     if (P.p[1] < 0) P.p[1] = 0;
     if (n && (fx || fy || fz)) lines.push(`${O.label}: ${ANS.state}${ANS.state === 'held' ? ` (its grip ${kN(ANS.grip)} against ${kN(Math.hypot(fx, fz))})` : ''}, at ${Math.hypot(...P.v).toFixed(2)} m/s`);
   }
-  P.frame = { t: P.t, arrows, lines, object: { test: P.test, p: P.p.slice(), v: P.v.slice(), state: O.kind === 'body' ? ANS.state : 'fixed', size: O.size }, peak: { ...P.peak } };
+  P.frame = { t: P.t, arrows, lines, object: { test: P.test, p: P.p.slice(), v: P.v.slice(), state: O.kind === 'body' ? ANS.state : P.torn ? 'torn' : 'fixed', size: O.size }, peak: { ...P.peak } };
   return P.frame;
 }
 

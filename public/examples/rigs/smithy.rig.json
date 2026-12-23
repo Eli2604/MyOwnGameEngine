@@ -170,6 +170,22 @@
           "unit": "s",
           "min": 0,
           "note": "The air cool again this long, he goes back to work"
+        },
+        "make.sword": {
+          "value": { "label": "sword", "heats": 8, "temper": 290 },
+          "note": "What he makes: the sword (heats: a journeyman's heats to shape it from its blank; temper: its tempering heat, °C); the first is the one he forges here (its voxels), the rest stock the shop"
+        },
+        "make.axe": {
+          "value": { "label": "axe", "heats": 6, "temper": 250 },
+          "note": "What he makes: the axe (heats: a journeyman's heats to shape it from its blank; temper: its tempering heat, °C)"
+        },
+        "make.spear": {
+          "value": { "label": "spear", "heats": 5, "temper": 270 },
+          "note": "What he makes: the spear (heats: a journeyman's heats to shape it from its blank; temper: its tempering heat, °C)"
+        },
+        "make.dagger": {
+          "value": { "label": "dagger", "heats": 4, "temper": 240 },
+          "note": "What he makes: the dagger (heats: a journeyman's heats to shape it from its blank; temper: its tempering heat, °C)"
         }
       },
       "animations": [],

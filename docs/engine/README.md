@@ -73,8 +73,10 @@ src/vehicles/   one folder per vehicle, all that is its own (no three.js): ship/
                 way, fire, machines, parts, damage, the cannon); sub/ the submarine (layout, sim, world, the torpedo); train/ train
                 dynamics, the train, boarding; core/ what every vehicle shares (deck ragdolls, boarding clips)
 src/world/      the world's systems (no three.js): gen/city/ the generated city (layout, floor plans, furniture, streets);
+                transport/ the one route and service model (routes.js, schedule.js, service.js: world/transport.md);
                 transport/<system>/ what the vehicles run on, network + service + passengers: rail/ (line, route, plan, timetable,
-                trains, riders), sea/ (route, voyages, ships, ashore, spots, the shipyard), port/ (the terminal);
+                trains, riders), sea/ (route, voyages, ships, ashore, spots, the shipyard), port/ (the terminal),
+                air/ (airports' layouts, flights' phases, the runway's bookings: world/transport.md);
                 life/ (residents' life, crowds, traffic, police, riots)
 src/ai/commanders/  the sea battle, the sailing master, naval tactics, the sub's captain, the pursuit; src/ai/crews/ the crews and their clips
 src/physics/floating/  the frigate's and the submarine's hulls in the sea; src/people/kit/ outfits read from the library; src/files/ the project's files

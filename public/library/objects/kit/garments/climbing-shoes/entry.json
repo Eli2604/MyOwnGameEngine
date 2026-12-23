@@ -1,0 +1,246 @@
+{
+ "id": "kit/garments/climbing-shoes",
+ "name": "Climbing shoes",
+ "tags": [
+  "garment",
+  "shoes",
+  "footwear",
+  "worn:body"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 3892
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Shoe L @footL",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a5aa8",
+    "draw": {
+     "color": "#2a5aa8",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Shoe R @footR",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a5aa8",
+    "draw": {
+     "color": "#2a5aa8",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.5,
+ "shape": {
+  "min": [
+   -0.17249999940395355,
+   0.009999999776482582,
+   -0.07000000029802322
+  ],
+  "max": [
+   0.17249999940395355,
+   0.07999999821186066,
+   0.18000000715255737
+  ],
+  "size": [
+   0.3449999988079071,
+   0.06999999843537807,
+   0.2500000074505806
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.17500000000000002,
+   0.009999998994171616,
+   -0.07499999657273293
+  ],
+  "n": [
+   35,
+   7,
+   26
+  ],
+  "cells": "CgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoBCgIPAAoB",
+  "count": 3640,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.18
+   ],
+   [
+    0,
+    -1,
+    0,
+    -0.01
+   ],
+   [
+    1,
+    0,
+    0,
+    0.1725
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.07
+   ],
+   [
+    0,
+    1,
+    0,
+    0.08
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.1725
+   ]
+  ],
+  "tris": 24
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Shoe L @footL",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Shoe R @footR",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-shoe-l-footl",
+   "name": "Shoe L @footL",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-shoe-r-footr",
+   "name": "Shoe R @footR",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "Climbing shoes over his feet (FOOTWEAR climbing: a better grip on rock): a blue leather shoe on each foot (Shoe L @footL, Shoe R @footR).",
+ "savedAt": "2026-12-23T18:03:02.388Z"
+}

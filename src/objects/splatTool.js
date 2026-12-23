@@ -21,6 +21,8 @@ import { toGeometry } from './design.js';
  *   T.wants()     a click on the object throws (the stage gives it the left button)
  *   T.click(h)    the stage's hit ({ world }): thrown from the camera's side at it
  *   T.tick(dt)    each frame: stepped (time × 0, 1, 10, 60), the readout
+ *   T.throwAt(world, side)  a throw (side: from that side at its middle: the assistant's `splat { object }`)
+ *   T.advance(s)  s seconds on it at once (the assistant's wait)
  */
 export const SPLAT_KINDS = { hard: 'Hard (wood, metal, glass, paint)', cloth: 'Cloth (soaks, spreads)', skin: 'Skin (a film)', fur: 'Fur (soaks a little)' };
 const EXTRA = { bucket: 'A bucket of water over it', rainShower: 'Rain on it (10 s)' };
@@ -121,29 +123,50 @@ export function objectSplat(ctx) {
   }
 
   const opts = () => ({ fluid: S.what, amount: S.amount, colour: S.what === 'paint' ? new THREE.Color(S.colour).toArray() : undefined });
-  /** A throw from the camera's side at a world point (or at its middle). */
-  function throwAt(world) {
+  /**
+   * A throw from the camera's side at a world point (or at its middle); side ([x, y, z] in the world, the
+   * assistant's): thrown from that side of it at its middle instead. → the hits (a list; none: nothing to throw at).
+   */
+  function throwAt(world, side = null) {
     const M = ensure();
-    if (!M) return say('Nothing to throw at: make or load an object first.');
+    if (!M) return void say('Nothing to throw at: make or load an object first.');
     const map = M.map;
     stand.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(stand);
     const mid = bb.getCenter(new THREE.Vector3());
     if (S.what === 'rainShower') {
       S.rainLeft = 10;
-      return say('Rain on it for 10 s.');
+      say('Rain on it for 10 s.');
+      return [];
     }
     if (S.what === 'bucket') {
       const top = new THREE.Vector3(mid.x, bb.max.y + 1, mid.z);
-      map.throwFluid({ fluid: 'water', amount: 1, spread: 0.35, from: stand.worldToLocal(top.clone()).toArray(), at: stand.worldToLocal(mid.clone()).toArray() });
-      return say('A bucket of water over it.');
+      const hits = map.throwFluid({ fluid: 'water', amount: 1, spread: 0.35, from: stand.worldToLocal(top.clone()).toArray(), at: stand.worldToLocal(mid.clone()).toArray() });
+      say('A bucket of water over it.');
+      return hits;
     }
     const at = world ? world.clone() : mid.clone();
-    const dir = at.clone().sub(ctx.camera.position).normalize();
-    const from = at.clone().addScaledVector(dir, -0.7);
-    const spread = Math.atan(S.radius / 0.7);
-    map.throwFluid({ ...opts(), spread, from: stand.worldToLocal(from).toArray(), at: stand.worldToLocal(at.clone()).toArray() });
-    say(`${FLUIDS[S.what]?.label ?? S.what}: thrown${world ? ' where you clicked' : ' at its middle'}.`);
+    let dist = 0.7, dir;
+    if (side) {
+      // (from that side, out past its box)
+      dir = new THREE.Vector3(...side).normalize().negate();
+      dist += bb.getSize(new THREE.Vector3()).length() * 0.5;
+    } else dir = at.clone().sub(ctx.camera.position).normalize();
+    const from = at.clone().addScaledVector(dir, -dist);
+    const spread = Math.atan(S.radius / dist);
+    const hits = map.throwFluid({ ...opts(), spread, from: stand.worldToLocal(from).toArray(), at: stand.worldToLocal(at.clone()).toArray() });
+    say(`${FLUIDS[S.what]?.label ?? S.what}: thrown${world ? ' where you clicked' : side ? ' at it from that side' : ' at its middle'}.`);
+    return hits;
+  }
+  /** Time on it at once (s: the assistant's wait; a second a step, at most ten minutes), the rain shower too. → the map. */
+  function advance(s) {
+    if (!T) return null;
+    for (let rem = Math.min(600, Math.max(0, s)); rem > 1e-6; rem -= 1) {
+      const k = Math.min(1, rem);
+      if (S.rainLeft > 0) (S.rainLeft -= k), T.map.rain(25 * S.amount, [0, 0], k);
+      stepSurface(T, k);
+    }
+    return T.map;
   }
 
   function section() {
@@ -207,8 +230,11 @@ export function objectSplat(ctx) {
     wants: () => S.pick,
     click: (h) => (h?.world ? throwAt(h.world) : null),
     throwAt,
+    advance,
     tick,
     off,
+    /** The stand-in made now (the assistant: Reset before a throw). → the map, or null. */
+    ensure: () => ensure()?.map ?? null,
     map: () => T?.map ?? null,
   };
 }

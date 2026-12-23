@@ -1401,6 +1401,23 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
   color: var(--text);
 }
 #logicPanel[hidden] { display: none; }
+/* the routing pane (editor/routingPanel.js, FEAT-238 RT4): the logic pane's look */
+#routingPanel { position: fixed; top: 84px; right: 320px; width: 460px; max-height: calc(100vh - 100px); overflow: auto; background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; padding: 8px 10px; z-index: 30; font-size: 12px; box-sizing: border-box; color: var(--text); }
+#routingPanel[hidden] { display: none; }
+#routingPanel h3 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
+#routingPanel h4 { margin: 10px 0 4px; font-size: 12px; }
+#routingPanel .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 3px 0; }
+#routingPanel .grow { flex: 1; min-width: 0; }
+#routingPanel select, #routingPanel button { font: inherit; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 4px; padding: 1px 5px; cursor: pointer; }
+#routingPanel button:disabled { opacity: 0.4; cursor: default; }
+#routingPanel table { border-collapse: collapse; margin: 3px 0; }
+#routingPanel th, #routingPanel td { padding: 1px 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; white-space: nowrap; }
+#routingPanel .muted { color: var(--muted); }
+#routingPanel .small { font-size: 11px; }
+#routingPanel .bad { color: #ff7a6b; }
+#routingPanel .good { color: #7fd69a; }
+#routingPanel .warn { color: #e8c05a; }
+#routingPanel .routingGraph { overflow-x: auto; color: var(--muted); }
 #logicPanel h3 { margin: 0 0 6px; font-size: 14px; color: var(--accent); display: flex; align-items: baseline; gap: 6px; }
 #logicPanel h4 { margin: 10px 0 4px; font-size: 12px; }
 #logicPanel .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 3px 0; }

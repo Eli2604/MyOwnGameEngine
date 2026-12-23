@@ -29,6 +29,10 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
     "help": (lambda p: {}, [], [], "list actions and their fields"),
     "health": (tasks.health, [], [], "check Ollama, installed models, queue"),
     "models": (tasks.models, [], [], "list locally installed models"),
+    "memory": (tasks.memory_report, [], [],
+               "free RAM, the loaded models and the memory guard's fallbacks"),
+    "unload": (tasks.unload, [], ["model"],
+               "unload a model (or every loaded one) from Ollama's memory"),
     "submit": (tasks.submit, ["prompt"], OPTS, "queue a free-form task for the local model"),
     "feedback": (tasks.feedback, ["task_id", "feedback"], OPTS[1:],
                  "append feedback to a finished task and run another iteration"),
@@ -141,7 +145,7 @@ def ollama_manage(
 ) -> dict[str, Any]:
     """The sole Ollama orchestration tool. Call action="help" for every action and its fields.
 
-    Tasks:  health, models, submit(prompt), status(task_id), history(task_id),
+    Tasks:  health, models, memory, unload([model]), submit(prompt), status(task_id), history(task_id),
             feedback(task_id, feedback), cancel(task_id).
             Optional per task: model, num_predict, temperature, num_ctx.
     Plans:  plan_create(title, goal, [context, chunks, auto_accept, model]), plan_list, plan_get,
@@ -157,6 +161,9 @@ def ollama_manage(
     Fields: null or empty means "not given". To empty a field, plan_update/chunk_update take
             clear=[...]: notes, context, model (plan); notes, instructions, acceptance,
             result_summary, model (chunk).
+    Memory: before a task runs, a model that does not fit in free RAM is swapped for the first
+            fitting one of OLLAMA_FALLBACK_MODELS (noted on the chunk; status shows the model
+            used). status also returns `files`: the answer's `FILE: path` code blocks.
     Planner loop: plan_create -> plan_propose (or chunk_add) -> plan_accept -> chunk_next ->
             chunk_run -> status (poll) -> chunk_review -> plan_report.
 

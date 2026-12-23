@@ -13,6 +13,7 @@
  * (design.js weldExact). Pure JS, so node writes and reads them in the tests.
  */
 import { toGeometry, creasedMesh, CREASE_DEFAULT } from './design.js';
+import { readGlb } from './glbRead.js';
 import { animFileName, animMetaOf } from './animTexture.js';
 
 const enc = new TextEncoder();
@@ -266,21 +267,8 @@ export function glbRegionMaterials(bytes) {
   }
 }
 
-/** A .glb's parts: { json (its glTF), bin (its binary chunk, or null) }, or null (not a .glb). */
-export function readGlb(bytes) {
-  try {
-    const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    if (dv.getUint32(0, true) !== 0x46546c67) return null;
-    const jl = dv.getUint32(12, true);
-    const json = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + jl)));
-    const o = 20 + jl;
-    const bin = o + 8 <= b.length ? b.subarray(o + 8, o + 8 + dv.getUint32(o, true)) : null;
-    return { json, bin };
-  } catch {
-    return null;
-  }
-}
+/** A .glb's parts (three-free, objects/glbRead.js; kept here for its importers). */
+export { readGlb };
 
 /** The engine's own data a .glb carries in its scene's extras (objects/riggedGlb.js: a rigged object's), or null. */
 export function glbEngineExtras(bytes) {

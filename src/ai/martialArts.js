@@ -21,32 +21,88 @@
  * blow, sim/flung.js flungHit); down (the chance a clean hit drops a man square on his feet; more
  * off balance); air ([from, to] s in the air); spin (turns); low (hands on the floor: a wide base);
  * open (s open after a miss); hits (s: the blows of a chain); move (m sideways: the aú).
+ *
+ * A struck move's (a kick, a strike, a sweep with a limb) moment and speed are not here: its force clip
+ * in the human's rig file (public/examples/rigs/human.rig.json `forces.<move>`, FEAT-201) has them, read
+ * when first asked for (the rig files load after this table is spread into ai/closeCombat.js CLOSE):
+ * dur (the clip's length), hit (its strike track's first key), hits (its keys, a chain's), v (m/s, the
+ * key's speed). A rig file edited and kept in the browser is read again (rigTimed).
  */
+import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
+
 export const ARTS = { tricking: 'Tricking', capoeira: 'Capoeira', kungfu: 'Kung fu' };
 
 export const MARTIAL = {
   // tricking
-  tornadoKick: { label: 'Tornado kick (360 round kick)', art: 'tricking', kind: 'kick', limb: 'foot', dur: 0.95, hit: 0.52, reach: [0.85, 1.55], dmg: 17, stun: 1.1, zone: 'head', v: 7.5, down: 0.45, base: 0.62, node: 'tricking', air: [0.3, 0.62], spin: 1, open: 0.7 },
-  kick540: { label: '540 kick', art: 'tricking', kind: 'kick', limb: 'foot', dur: 1.15, hit: 0.6, reach: [0.9, 1.6], dmg: 22, stun: 1.5, zone: 'head', v: 8.5, down: 0.6, base: 0.55, node: 'tricking', air: [0.3, 0.82], spin: 1.5, open: 0.9 },
-  butterflyKick: { label: 'Butterfly kick', art: 'tricking', kind: 'kick', limb: 'foot', dur: 1.0, hit: 0.5, reach: [0.8, 1.5], dmg: 13, stun: 0.9, zone: 'torso', v: 7, down: 0.3, base: 0.6, node: 'tricking', air: [0.28, 0.7], spin: 1, open: 0.7 },
-  hook360: { label: '360 hook kick', art: 'tricking', kind: 'kick', limb: 'foot', dur: 0.9, hit: 0.5, reach: [0.85, 1.55], dmg: 16, stun: 1.1, zone: 'head', v: 7.5, down: 0.45, base: 0.6, node: 'tricking', air: [0.32, 0.56], spin: 1, open: 0.7 },
+  tornadoKick: { label: 'Tornado kick (360 round kick)', art: 'tricking', kind: 'kick', limb: 'foot', reach: [0.85, 1.55], dmg: 17, stun: 1.1, zone: 'head', down: 0.45, base: 0.62, node: 'tricking', air: [0.3, 0.62], spin: 1, open: 0.7 },
+  kick540: { label: '540 kick', art: 'tricking', kind: 'kick', limb: 'foot', reach: [0.9, 1.6], dmg: 22, stun: 1.5, zone: 'head', down: 0.6, base: 0.55, node: 'tricking', air: [0.3, 0.82], spin: 1.5, open: 0.9 },
+  butterflyKick: { label: 'Butterfly kick', art: 'tricking', kind: 'kick', limb: 'foot', reach: [0.8, 1.5], dmg: 13, stun: 0.9, zone: 'torso', down: 0.3, base: 0.6, node: 'tricking', air: [0.28, 0.7], spin: 1, open: 0.7 },
+  hook360: { label: '360 hook kick', art: 'tricking', kind: 'kick', limb: 'foot', reach: [0.85, 1.55], dmg: 16, stun: 1.1, zone: 'head', down: 0.45, base: 0.6, node: 'tricking', air: [0.32, 0.56], spin: 1, open: 0.7 },
   // capoeira
   ginga: { label: 'Ginga (capoeira: the sway)', art: 'capoeira', kind: 'stance', dur: 1.4, node: 'ginga' },
   au: { label: 'Aú (cartwheel off the line)', art: 'capoeira', kind: 'evade', dur: 0.9, move: 1.5, evade: [0.12, 0.75], node: 'au' },
   esquiva: { label: 'Esquiva (under the blow)', art: 'capoeira', kind: 'counter', dur: 0.7, against: ['jab', 'cross', 'hook', 'roundKick', 'martelo', 'armada', 'meiaLua', 'tornadoKick', 'kick540', 'hook360', 'crescentKick', 'chainPunch'], node: 'esquiva' },
-  martelo: { label: 'Martelo (capoeira: the hammer kick)', art: 'capoeira', kind: 'kick', limb: 'foot', dur: 0.6, hit: 0.28, reach: [0.8, 1.4], dmg: 11, stun: 0.6, zone: 'head', v: 6.5, down: 0.2, base: 0.78, node: 'capoeiraKicks', oneLeg: true, open: 0.3 },
-  armada: { label: 'Armada (capoeira: the spinning crescent)', art: 'capoeira', kind: 'kick', limb: 'foot', dur: 0.85, hit: 0.46, reach: [0.85, 1.5], dmg: 13, stun: 0.8, zone: 'head', v: 7, down: 0.3, base: 0.68, node: 'capoeiraKicks', oneLeg: true, spin: 1, open: 0.5 },
-  meiaLua: { label: 'Meia lua de compasso', art: 'capoeira', kind: 'kick', limb: 'foot', dur: 1.0, hit: 0.56, reach: [0.9, 1.7], dmg: 20, stun: 1.4, zone: 'head', v: 8.2, down: 0.55, base: 0.58, node: 'compasso', low: true, spin: 1, open: 0.6 },
-  rasteira: { label: 'Rasteira (capoeira: the sweep)', art: 'capoeira', kind: 'sweep', limb: 'foot', dur: 0.8, hit: 0.4, reach: [0.6, 1.45], dmg: 4, stun: 2.2, zone: 'legs', v: 5, base: 0.45, node: 'rasteira', low: true, open: 0.5 },
+  martelo: { label: 'Martelo (capoeira: the hammer kick)', art: 'capoeira', kind: 'kick', limb: 'foot', reach: [0.8, 1.4], dmg: 11, stun: 0.6, zone: 'head', down: 0.2, base: 0.78, node: 'capoeiraKicks', oneLeg: true, open: 0.3 },
+  armada: { label: 'Armada (capoeira: the spinning crescent)', art: 'capoeira', kind: 'kick', limb: 'foot', reach: [0.85, 1.5], dmg: 13, stun: 0.8, zone: 'head', down: 0.3, base: 0.68, node: 'capoeiraKicks', oneLeg: true, spin: 1, open: 0.5 },
+  meiaLua: { label: 'Meia lua de compasso', art: 'capoeira', kind: 'kick', limb: 'foot', reach: [0.9, 1.7], dmg: 20, stun: 1.4, zone: 'head', down: 0.55, base: 0.58, node: 'compasso', low: true, spin: 1, open: 0.6 },
+  rasteira: { label: 'Rasteira (capoeira: the sweep)', art: 'capoeira', kind: 'sweep', limb: 'foot', reach: [0.6, 1.45], dmg: 4, stun: 2.2, zone: 'legs', base: 0.45, node: 'rasteira', low: true, open: 0.5 },
   // kung fu
   horseStance: { label: 'Horse stance (ma bu)', art: 'kungfu', kind: 'stance', dur: 1.6, node: 'horseStance' },
-  palmStrike: { label: 'Palm strike', art: 'kungfu', kind: 'strike', limb: 'hand', dur: 0.55, hit: 0.24, reach: [0.4, 1.05], dmg: 10, stun: 0.7, zone: 'torso', v: 6, push: 0.9, base: 0.82, node: 'palmStrikes', open: 0.25 },
-  chainPunch: { label: 'Chain punches', art: 'kungfu', kind: 'strike', limb: 'hand', dur: 0.9, hit: 0.5, hits: [0.2, 0.35, 0.5], reach: [0.35, 0.95], dmg: 13, stun: 0.9, zone: 'head', v: 4.6, down: 0.15, base: 0.8, node: 'palmStrikes', open: 0.3 },
-  sideKick: { label: 'Side kick', art: 'kungfu', kind: 'kick', limb: 'foot', dur: 0.7, hit: 0.32, reach: [0.9, 1.6], dmg: 13, stun: 0.7, zone: 'torso', v: 7, push: 1.1, base: 0.75, node: 'kungfuKicks', oneLeg: true, open: 0.4 },
-  crescentKick: { label: 'Crescent kick', art: 'kungfu', kind: 'kick', limb: 'foot', dur: 0.75, hit: 0.36, reach: [0.8, 1.4], dmg: 10, stun: 0.6, zone: 'head', v: 6, down: 0.15, base: 0.72, node: 'kungfuKicks', oneLeg: true, open: 0.4 },
-  dragonSweep: { label: 'Low spinning sweep (sao tui)', art: 'kungfu', kind: 'sweep', limb: 'foot', dur: 0.9, hit: 0.46, reach: [0.7, 1.6], dmg: 5, stun: 2.4, zone: 'legs', v: 6, base: 0.5, node: 'kungfuSweeps', low: true, spin: 1, open: 0.6 },
+  palmStrike: { label: 'Palm strike', art: 'kungfu', kind: 'strike', limb: 'hand', reach: [0.4, 1.05], dmg: 10, stun: 0.7, zone: 'torso', push: 0.9, base: 0.82, node: 'palmStrikes', open: 0.25 },
+  chainPunch: { label: 'Chain punches', art: 'kungfu', kind: 'strike', limb: 'hand', reach: [0.35, 0.95], dmg: 13, stun: 0.9, zone: 'head', down: 0.15, base: 0.8, node: 'palmStrikes', open: 0.3 },
+  sideKick: { label: 'Side kick', art: 'kungfu', kind: 'kick', limb: 'foot', reach: [0.9, 1.6], dmg: 13, stun: 0.7, zone: 'torso', push: 1.1, base: 0.75, node: 'kungfuKicks', oneLeg: true, open: 0.4 },
+  crescentKick: { label: 'Crescent kick', art: 'kungfu', kind: 'kick', limb: 'foot', reach: [0.8, 1.4], dmg: 10, stun: 0.6, zone: 'head', down: 0.15, base: 0.72, node: 'kungfuKicks', oneLeg: true, open: 0.4 },
+  dragonSweep: { label: 'Low spinning sweep (sao tui)', art: 'kungfu', kind: 'sweep', limb: 'foot', reach: [0.7, 1.6], dmg: 5, stun: 2.4, zone: 'legs', base: 0.5, node: 'kungfuSweeps', low: true, spin: 1, open: 0.6 },
   tanSao: { label: 'Deflecting block (tan sao)', art: 'kungfu', kind: 'counter', dur: 0.6, against: ['jab', 'cross', 'hook', 'uppercut', 'palmStrike', 'chainPunch'], node: 'kungfuBlocks' },
 };
+
+/* ---------------- their moments and speeds: the human's rig file (FEAT-201) ---------------- */
+
+/**
+ * A force clip's strike timing ({ length, tracks: [{ kind, keys: [[t s, v m/s]] }] }): → { dur (its
+ * length), hit (its first strike key's moment), hits (every key's, when more than one: a chain), v (the
+ * first key's speed) }, or null (no clip, no strike track with keys).
+ */
+export function clipTiming(clip) {
+  if (!clip || !clip.tracks) return null;
+  const T = clip.tracks.find((t) => t.kind === 'strike' && t.keys?.length > 0);
+  if (!T) return null;
+  const { keys } = T;
+  return { dur: clip.length, hit: keys[0][0], hits: keys.length > 1 ? keys.map((k) => k[0]) : undefined, v: keys[0][1] };
+}
+
+let timingRig = null, timingFile = null, timingOf = {};
+/** The human's force clips as timings by move ({ id: clipTiming }), read again when his rig file is another (kept, edited). */
+export function humanTimings() {
+  const r = rigOf('human');
+  if (r !== timingRig) {
+    timingRig = r;
+    timingFile ??= builtinRigFile('human')?.rigs?.human ?? null;
+    timingOf = {};
+    for (const F of [timingFile?.forces, r.forces]) for (const [id, c] of Object.entries(F ?? {})) timingOf[id] = clipTiming(c) ?? timingOf[id];
+  }
+  return timingOf;
+}
+/**
+ * The fields of move M (table entry `id`) read from its clip in human.rig.json when asked for, not
+ * written in code: a getter each (enumerable, so a spread copy or a { ...M } has them). Throws when the
+ * file has no strike clip for it (the file is the source: say which).
+ */
+export function rigTimed(M, id, fields = ['dur', 'hit', 'hits', 'v']) {
+  for (const f of fields)
+    Object.defineProperty(M, f, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const T = humanTimings()[id];
+        if (!T) throw new Error(`human.rig.json has no strike clip “${id}” (forces.${id}: its moment and speed)`);
+        return T[f];
+      },
+    });
+  return M;
+}
+// (the struck moves: a kick, a strike, a sweep with a limb)
+for (const [id, M] of Object.entries(MARTIAL)) if (M.limb && (M.kind === 'kick' || M.kind === 'strike' || M.kind === 'sweep')) rigTimed(M, id);
 /** The node each belongs to → its discipline in the tree (ai/skills.js). */
 export const MARTIAL_NODE_DISC = { tricking: 'kungfu', horseStance: 'kungfu', palmStrikes: 'kungfu', kungfuKicks: 'kungfu', kungfuSweeps: 'kungfu', kungfuBlocks: 'kungfu', ginga: 'capoeira', au: 'capoeira', esquiva: 'capoeira', capoeiraKicks: 'capoeira', compasso: 'capoeira', rasteira: 'capoeira' };
 /** What the counters of the arts do to the man whose blow they beat (ai/closeCombat.js BACK). */

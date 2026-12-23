@@ -89,7 +89,7 @@ const PICK_ITEM = Object.fromEntries(Object.entries(ITEM_PICK).map(([i, p]) => [
 const GROUP_NAME = { 'Vehicles (stand-in)': 'Vehicles', 'Creatures (to key)': 'Creatures' };
 /** The group of what a rig is, by its file (and, for a file of several kinds, by the rig). */
 const FILE_GROUP = {
-  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
+  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', bus: 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
   parts: 'Vehicle parts & boarding', vehicle: 'Vehicle parts & boarding',
   boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
   doors: 'Doors & gates', door: 'Doors & gates',
@@ -97,7 +97,7 @@ const FILE_GROUP = {
   // (the hand weapons and shields, WP-W: ai/gearRigs.js)
   blades: 'Weapons', axes: 'Weapons', polearms: 'Weapons', maces: 'Weapons', bows: 'Weapons', firearms: 'Weapons', shields: 'Weapons',
   cranes: 'Machines & props', 'film-camera': 'Machines & props', 'health-crate': 'Machines & props', 'power-up': 'Machines & props', tea: 'Machines & props',
-  volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', 'city-building': 'Places & routines',
+  volcano: 'Places & routines', feast: 'Places & routines', smithy: 'Places & routines', cenote: 'Places & routines', 'climb-gym': 'Places & routines', fairground: 'Places & routines', 'city-building': 'Places & routines',
   kraken: 'Creatures', fish: 'Creatures', animals: 'Creatures', 'sea-creatures': 'Creatures', bat: 'Creatures', cetaceans: 'Creatures', primates: 'Creatures', 'giant-spider': 'Creatures', beasts: 'Creatures', horse: 'Creatures', dragon: 'Creatures', phoenix: 'Creatures',
   'palm-tree': 'Plants', human: 'People',
 };

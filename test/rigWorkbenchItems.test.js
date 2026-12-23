@@ -106,8 +106,8 @@ test('what the Rig shows for a rig item: its own kind, a stand-in of its kind, i
   assert.equal(F.standIn.kind, 'rigged');
   assert.equal(F.bench, 'frigate');
   assert.equal(rigTargetForRigItem('no-such-item', o), null);
-  assert.equal(rigItemOf('smithy').groups.join(','), 'forge,heats,contact,work,danger');
-  assert.ok(rigItemRows({ item: 'smithy' }).some((r) => r.label === 'Tuning' && /29 values in 5 groups/.test(r.value)));
+  assert.equal(rigItemOf('smithy').groups.join(','), 'forge,heats,contact,work,danger,make');
+  assert.ok(rigItemRows({ item: 'smithy' }).some((r) => r.label === 'Tuning' && /33 values in 6 groups/.test(r.value)));
 });
 
 test('a rig item’s stand-in: its key, its clip on the spot, its sections and its clips', async () => {
@@ -158,7 +158,7 @@ test('the workbench on every rig item: the same sections; the smithy’s tuning 
   P.setItem('smithy');
   P.openSection('tuning', { quiet: true });
   const heads = findAll(P.panel, 'data-tuning-group').map((n) => n.getAttribute('data-tuning-group'));
-  assert.deepEqual(heads, ['forge', 'heats', 'contact', 'work', 'danger']);
+  assert.deepEqual(heads, ['forge', 'heats', 'contact', 'work', 'danger', 'make']);
   const key = Object.keys(tuningTable(rigFile('smithy').rigs.smithy)).find((k) => k.startsWith('heats.'));
   const row = findAttr(P.panel, 'data-tuning', key);
   assert.ok(row, 'its row under Heats');

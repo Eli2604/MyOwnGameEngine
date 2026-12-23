@@ -60,7 +60,7 @@
  *   buildingDrawing(id, ctx)           its drawing part by part (its `drawing` point's pieces, its instances): the village's
  */
 import { meshParts } from './meshVoxels.js';
-import { readGlbMesh } from '../render/fileModels.js';
+import { readGlbMesh } from '../objects/glbRead.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
 import { layoutParts, layoutPoints, readParts, layoutHolds, layoutShapes } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';

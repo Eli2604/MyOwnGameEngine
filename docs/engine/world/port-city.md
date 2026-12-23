@@ -13,9 +13,14 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 |---|---|---|---|
 | Harbour: the container terminal | 0, 2, 0 | 240 × 46 × 140 m | 1 m |
 | Highway: harbour to city | 240, 8, 0 | 400 × 16 × 80 m | 1 m |
-| City (seed 7: its station on its north edge, 300 residents, 90 cars) | 640, 9, −110 | 300 × 35 × 300 m (its height its tallest building's and 4 m) | 1 m |
+| City (seed 7: its station on its north edge, 300 residents, 90 cars) | 640, 9, −110 | 300 × 29 × 300 m (raised for its trees as it is built: FEAT-217) | 1 m |
 | Railway: the line to Eastgate | 940, 4, −125 | 600 × 16 × 60 m | 1 m |
-| Eastgate (seed 31: its station, its centre by it, 220 residents, 60 cars) | 1540, 9, −110 | 300 × 41 × 300 m | 1 m |
+| Eastgate (seed 31: its station, its centre by it, 220 residents, 60 cars) | 1540, 9, −110 | 300 × 32 × 300 m (the same) | 1 m |
+
+The places' frames (origin, size, voxel) are the scene's zones' own, the one source (FEAT-205): the editor moves a place
+there. The coast file (public/examples/scenes/portCity/coast.json, `placesFrom`) keeps a copy for the code that reads
+them at start (models/portCoast.js `HARBOUR`, `HIGHWAY`, `CITY`, `RAILWAY`, `CITY2`: the coast's surface, the railway),
+written by `node scripts/scenes.mjs export`; `check` (and test/portCityPlaceFrames.test.js) says when they differ.
 
 ## The world
 
@@ -58,7 +63,9 @@ sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multip
 the world's clock does. Its hoists are motors of its rig file (public/examples/rigs/cranes.rig.json): a box heavier
 than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-and-sound.md), "The terminal's hoists").
 
-- **Where its data is** (no list or place number in the code): the place's def (`zones.harbour.terminal` of
+- **Where its data is** (no list or place number in the code; checked again for FEAT-205 (e)(9): the module holds no
+  layout of its own, only the def's defaults for what the file leaves out: a block's bay gap 0.4 m, the ship's stacks
+  70 % full, the seed 5): the place's def (`zones.harbour.terminal` of
   public/examples/scenes/portCity/portCity.scene.json) holds `vessels` (`[{ name, line }]`, called in turn), `call`
   (`pause` 90 s between calls, `perBay` 3 moves a bay each way), `lanes` (the lanes' z and turns' x, the queue's places
   `park`, its `entry`, the second lane's way in `entryQ`, `xOn` the furthest east a carrier drives on after an export

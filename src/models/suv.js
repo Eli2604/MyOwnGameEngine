@@ -1,4 +1,10 @@
 import car from './car.js';
+import { tuningTable } from '../rig/rigTuning.js';
+
+// its size and tank: the placement's defaults are its rig file's (public/examples/rigs/suv.rig.json, tuning 'body.*';
+// FEAT-206: sim/suvDynamics.js reads the same)
+const BODY = tuningTable('suv#suv');
+const body = (k) => BODY[`body.${k}`].value;
 
 /**
  * A large luxury SUV (docs/plans/history/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo
@@ -34,11 +40,11 @@ export default {
     belts: { value: 'on', options: ['on', 'off'], label: 'Seat belts (off: in a hard crash they go through the windscreen)' },
     crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     ...car.params,
-    length: { ...car.params.length, value: 4.93 },
-    width: { ...car.params.width, value: 1.98 },
-    height: { ...car.params.height, value: 1.7 },
+    length: { ...car.params.length, value: body('length') },
+    width: { ...car.params.width, value: body('width') },
+    height: { ...car.params.height, value: body('height') },
     bodyColor: { ...car.params.bodyColor, value: '#3a3f45' },
-    fuelLiters: { ...car.params.fuelLiters, value: 75 },
+    fuelLiters: { ...car.params.fuelLiters, value: body('tank') },
     powertrain: { ...car.params.powertrain, value: 'petrol', options: ['petrol'] },
     drivetrain: { ...car.params.drivetrain, value: 'awd', options: ['awd'] },
     esp: { value: true, label: 'Stability and traction control (ESP, TC)' },

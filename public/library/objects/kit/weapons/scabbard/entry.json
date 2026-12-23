@@ -6,24 +6,23 @@
   "scabbard",
   "sword"
  ],
- "notes": "A blade’s scabbard as an object of pieces: Scabbard and Throat; a sheathed sword rides in it on the hip, back or thigh (gear.sheath).",
  "source": "designed",
  "created": 1767225600000,
  "files": [
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 8844
+   "size": 9196
   },
   {
    "name": "lod1.glb",
    "type": "model/gltf-binary",
-   "size": 5252
+   "size": 6288
   },
   {
    "name": "lod2.glb",
    "type": "model/gltf-binary",
-   "size": 3328
+   "size": 3984
   }
  ],
  "main": "object.glb",
@@ -36,20 +35,29 @@
    0,
    0
   ],
-  "pivot": "base"
+  "pivot": "origin"
  },
  "collision": {
   "mode": "voxels",
-  "cell": 0.02
+  "cell": 0.03
  },
  "parts": [
   {
    "name": "object / Scabbard",
-   "color": "#4a3220",
-   "material": "wood",
+   "color": "#ffffff",
+   "material": "fabric",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#3a2416",
+    "draw": {
+     "color": "#3a2416",
+     "rough": 0.55
+    }
+   },
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -62,18 +70,52 @@
    }
   },
   {
-   "name": "object / Throat",
-   "color": "#c9a24a",
+   "name": "object / Chape",
+   "color": "#9a7a3a",
    "material": "brass",
    "tags": [
     "physics:rigid"
    ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
    "phys": {
     "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Locket",
+   "color": "#9a7a3a",
+   "material": "brass",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "brass",
+    "kind": "brass",
+    "color": "#9a7a3a",
+    "draw": {
+     "color": "#9a7a3a"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -83,103 +125,330 @@
  "kg": 0.4,
  "shape": {
   "min": [
-   -0.3400000035762787,
-   0,
-   -0.014999999664723873
+   -0.020923243835568428,
+   0.05000000074505806,
+   -0.010999999940395355
   ],
   "max": [
-   0.3400000035762787,
-   0.07000000029802322,
-   0.014999999664723873
+   0.020923243835568428,
+   0.9649999737739563,
+   0.010999999940395355
   ],
   "size": [
-   0.6800000071525574,
-   0.07000000029802322,
-   0.029999999329447746
+   0.041846487671136856,
+   0.9149999730288982,
+   0.02199999988079071
   ],
-  "cell": 0.02,
+  "cell": 0.03,
   "origin": [
-   -0.35000000000000003,
-   -0.004999999850988389,
-   -0.02
+   -0.03,
+   0.04249998725950721,
+   -0.015
   ],
   "n": [
-   35,
-   4,
-   2
+   2,
+   31,
+   1
   ],
-  "cells": "AwIgAQMCIAEDAiABAwIgAQMCIAEDAiABAwIgAQMCIAE=",
-  "count": 280,
+  "cells": "PgE=",
+  "count": 62,
   "hull": [
    [
+    0,
+    -1,
+    0,
+    -0.05
+   ],
+   [
     1,
     0,
     0,
-    0.34
+    0.02092
+   ],
+   [
+    0.14436,
+    0.06582,
+    0.98733,
+    0.07142
+   ],
+   [
+    -0.14436,
+    0.06582,
+    0.98733,
+    0.07142
+   ],
+   [
+    0.15987,
+    0.07813,
+    0.98404,
+    0.08327
+   ],
+   [
+    0.52227,
+    0.12734,
+    0.84322,
+    0.13325
+   ],
+   [
+    0.56692,
+    0,
+    0.82378,
+    0.01466
+   ],
+   [
+    -0.52655,
+    0.00232,
+    0.85014,
+    0.01458
+   ],
+   [
+    0.14468,
+    0.0023,
+    0.98948,
+    0.01109
+   ],
+   [
+    -0.14468,
+    0.0023,
+    0.98948,
+    0.01109
+   ],
+   [
+    -0.16036,
+    0.00208,
+    0.98706,
+    0.01104
+   ],
+   [
+    -0.16036,
+    0,
+    0.98706,
+    0.01086
+   ],
+   [
+    0.16036,
+    0,
+    0.98706,
+    0.01086
+   ],
+   [
+    0,
+    1,
+    0,
+    0.965
+   ],
+   [
+    0.55973,
+    0.15871,
+    0.81333,
+    0.16368
+   ],
+   [
+    0.52655,
+    0.00232,
+    0.85014,
+    0.01458
+   ],
+   [
+    0.16036,
+    0.00208,
+    0.98706,
+    0.01104
+   ],
+   [
+    0.56691,
+    0.00185,
+    0.82377,
+    0.01483
+   ],
+   [
+    -0.96931,
+    0.24583,
+    0,
+    0.25198
+   ],
+   [
+    0.16036,
+    0,
+    -0.98706,
+    0.01086
+   ],
+   [
+    0.56692,
+    0,
+    -0.82378,
+    0.01466
+   ],
+   [
+    1,
+    0.00221,
+    0,
+    0.02112
+   ],
+   [
+    -0.56692,
+    0,
+    0.82378,
+    0.01466
+   ],
+   [
+    -0.56691,
+    0.00185,
+    0.82377,
+    0.01483
+   ],
+   [
+    -1,
+    0.00221,
+    0,
+    0.02112
    ],
    [
     -1,
     0,
     0,
-    0.34
+    0.02092
    ],
    [
-    0.00833,
-    -0.99997,
+    0.96931,
+    0.24583,
     0,
-    -0.00217
+    0.25198
    ],
    [
-    0.00833,
-    0,
-    0.99997,
-    0.01283
+    0.56691,
+    0.00185,
+    -0.82377,
+    0.01483
    ],
    [
+    -0.16036,
     0,
-    0,
-    1,
-    0.015
+    -0.98706,
+    0.01086
    ],
    [
+    -0.56692,
     0,
-    -1,
-    0,
-    0
+    -0.82378,
+    0.01466
    ],
    [
-    0,
-    1,
-    0,
-    0.07
+    -0.56691,
+    0.00185,
+    -0.82377,
+    0.01483
    ],
    [
-    0.00833,
-    0.99997,
-    0,
-    0.06783
+    -0.15987,
+    0.07813,
+    0.98404,
+    0.08327
    ],
    [
-    0.00833,
-    0,
-    -0.99997,
-    0.01283
+    -0.55973,
+    0.15871,
+    0.81333,
+    0.16368
    ],
    [
-    0,
-    0,
-    -1,
-    0.015
+    -0.52227,
+    0.12734,
+    0.84322,
+    0.13325
+   ],
+   [
+    -0.14436,
+    0.06582,
+    -0.98733,
+    0.07142
+   ],
+   [
+    -0.14468,
+    0.0023,
+    -0.98948,
+    0.01109
+   ],
+   [
+    -0.16036,
+    0.00208,
+    -0.98706,
+    0.01104
+   ],
+   [
+    -0.52655,
+    0.00232,
+    -0.85014,
+    0.01458
+   ],
+   [
+    0.14436,
+    0.06582,
+    -0.98733,
+    0.07142
+   ],
+   [
+    0.52655,
+    0.00232,
+    -0.85014,
+    0.01458
+   ],
+   [
+    0.16036,
+    0.00208,
+    -0.98706,
+    0.01104
+   ],
+   [
+    0.14468,
+    0.0023,
+    -0.98948,
+    0.01109
+   ],
+   [
+    -0.15987,
+    0.07813,
+    -0.98404,
+    0.08327
+   ],
+   [
+    -0.52227,
+    0.12734,
+    -0.84322,
+    0.13325
+   ],
+   [
+    -0.55973,
+    0.15871,
+    -0.81333,
+    0.16368
+   ],
+   [
+    0.55973,
+    0.15871,
+    -0.81333,
+    0.16368
+   ],
+   [
+    0.52227,
+    0.12734,
+    -0.84322,
+    0.13325
+   ],
+   [
+    0.15987,
+    0.07813,
+    -0.98404,
+    0.08327
    ]
   ],
-  "tris": 216
+  "tris": 120
  },
- "thumb": null,
  "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
-  "from": "example"
+  "from": "kitGear"
  },
- "rev": 2,
+ "rev": 4,
  "motion": {
   "model": "rigid",
   "parts": [
@@ -197,19 +466,38 @@
     }
    },
    {
-    "name": "Throat",
+    "name": "Chape",
     "phys": {
      "role": "metal part",
      "body": "rigid",
      "wind": "none",
      "stiffness": 1,
-     "hit": "armour",
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Locket",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
     }
    }
   ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
  },
  "hitZones": [],
  "lod": {
@@ -220,8 +508,8 @@
   "levels": [
    {
     "file": "lod1.glb",
-    "triangles": 86,
-    "vertices": 47,
+    "triangles": 48,
+    "vertices": 64,
     "method": "decimate",
     "params": {
      "ratio": 0.4
@@ -233,8 +521,8 @@
    },
    {
     "file": "lod2.glb",
-    "triangles": 26,
-    "vertices": 17,
+    "triangles": 14,
+    "vertices": 23,
     "method": "decimate",
     "params": {
      "ratio": 0.3
@@ -248,12 +536,12 @@
  },
  "pieces": [
   {
-   "id": "piece-0",
+   "id": "piece-scabbard",
    "name": "Scabbard",
    "regions": [
     0
    ],
-   "material": "steel",
+   "material": "fabric",
    "phys": {
     "role": "body",
     "body": "rigid",
@@ -264,13 +552,11 @@
     "friction": 0.6,
     "damping": 0
    },
-   "tags": [
-    "gear"
-   ]
+   "tags": []
   },
   {
-   "id": "piece-1",
-   "name": "Throat",
+   "id": "piece-chape",
+   "name": "Chape",
    "regions": [
     1
    ],
@@ -280,7 +566,26 @@
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "armour",
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-locket",
+   "name": "Locket",
+   "regions": [
+    2
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -288,5 +593,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-17T07:09:53.175Z"
+ "notes": "A blade’s scabbard (a leather sheath, its brass chape and locket), made for a longsword (0.9 m): its mouth at the origin, the blade’s way up +y. A sheathed blade rides in it on the hip, back or thigh (gear.sheath); the kit draws it for each blade’s length (its Scabbard stretched, its Chape moved to the end; a katana’s and a wakizashi’s black lacquer).",
+ "savedAt": "2026-12-23T18:03:02.417Z"
 }

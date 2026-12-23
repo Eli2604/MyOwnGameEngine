@@ -336,6 +336,11 @@ load along its foot: 60 kg holds; torn across in 10.9 s under 220 kg, 1.8 s unde
 garment's net) widens the same way. The fronts cost nothing while a cloth has no tear; 0.5–1 µs a torn net
 a step (all fourteen sails of a frigate, six of them slit: 7–16 µs a step).
 
+A rig's contact pressing on a cloth, a sail or a soft body's skin (a fist, a foot, a claw: its force over the rim it
+presses round, N/m, against the cloth's strength) parts the threads under it the same way (sim/rigForceSinks.js
+`rigTear`: [Forces from a rig's animation](rig-forces.md#where-they-land-simrigforcesinksjs)); a tear started so runs on
+by its front.
+
 ## Soft bodies: closed skins in the line solver (sim/softBodies.js)
 
 A soft body is a net of type `soft`: a closed triangle skin of points, its edges and bends the solver's
@@ -384,7 +389,9 @@ Kinds (`SOFT_KINDS`): balloon (latex, rubber's pair, 400 N/m, bursts at γ 1400 
 (rubber, 0.6 bar), beachBall, jelly (no skin of its own, its shape matched), waterBed (vinyl over ~650 kg
 of water), sandbag (fabric that only pulls, 3/4 full of sand, plastic). The showcase `fairground`
 (models/fairground.js, sim/fairground.js): a balloon seller's bunch, a darts stall, a ball, jelly, a water
-bed.
+bed. Its run's times and sizes (the darts, the shots, a balloon let go, the balls, the table knocked, the hand on the
+bed, the sandbags, the man's balloon) are its rig file's, public/examples/rigs/fairground.rig.json
+([rig files](../editor/rig-files.md#tuning-a-kinds-numbers)).
 
 `jiggle(J, a, dt)`: a lump of fat or muscle as one point's spring against its bone's acceleration (the
 shape match's cheapest rung). On the figures: eight lumps a figure at the ladder's close rung

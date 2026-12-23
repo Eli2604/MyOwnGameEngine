@@ -1,6 +1,6 @@
 import { buildingPrims, buildingFurniture, buildingPoints, buildingRig } from './buildingFile.js';
 import { layoutSpaces, layoutBoxes } from '../rig/rigLayout.js';
-import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from './officeBlockDesign.js';
+import { OFFICE_BLOCK_FILE, OFFICE_PLAN, partitionsOf, officeWindows, planDoors } from './officeBlockPlan.js';
 
 export { OFFICE_BLOCK_FILE, partitionsOf };
 
