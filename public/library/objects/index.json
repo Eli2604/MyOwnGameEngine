@@ -6683,6 +6683,15 @@
    ]
   },
   {
+   "id": "kit/tools/ship-tools",
+   "name": "Ship’s tools",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:24:34.261Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "ships/parts/ship-wheel",
    "name": "Ship’s wheel",
    "rev": 2,

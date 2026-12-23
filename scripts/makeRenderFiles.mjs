@@ -5,7 +5,8 @@
  * in, each piece's look the material it was drawn with; the renderer then reads the file (render/fileShapes.js) and
  * the code that made it is gone. One object for one kind of thing: what several renderers made alike is one file.
  *
- * The recipes, a file a source: scripts/renderFiles/<source>.mjs → { source, rev, objects: [{ id, name, tags,
+ * The recipes, a file a source: scripts/renderFiles/<source>.mjs → { source, rev, append (source added to the old
+ * module: an export of what it kept to itself), objects: [{ id, name, tags,
  * category, kind, kg, notes, crease (degrees: the normals split at sharper edges; left out, the one whose normals are
  * nearest the code's three.js ones: bestCrease), physics, pieces: (old) → [[name, geometry,
  * material (three.js), sim material]], pivots: (old) → [{ name, at, parts, parent }] (the joints it is posed by) }] };
@@ -42,7 +43,7 @@ export async function renderRecipes(only = []) {
 
 /** An object of a recipe, made from the old code: { mesh, pieces, hitZones, physics }. */
 export async function makeRenderObject(src, O) {
-  const mod = await oldModule(src.rev, src.source, { siblings: src.siblings ?? [] });
+  const mod = await oldModule(src.rev, src.source, { siblings: src.siblings ?? [], append: src.append ?? '' });
   const list = await O.pieces({ mod, THREE });
   const root = new THREE.Group();
   const parts = [], material = {};
