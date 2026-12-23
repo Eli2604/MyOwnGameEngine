@@ -235,4 +235,6 @@ export const ROUND = [
   '**WP-DEER · The deer drawn twice** ([FEAT-215](#feat-215), P0 · M), started 2026-12-23: the cause found and fixed in the creature\'s rig or figure.',
   '**WP-BOW · The archer takes the bow and draws the string** ([FEAT-216](#feat-216), P0 · M), started 2026-12-23: grip, nock, draw, release, the arrow from the string; its numbers in the bow\'s rig file.',
   '**WP-TREES · Trees grow to their height and stay on the ground** ([FEAT-217](#feat-217), P0 · M), started 2026-12-23: no cap, the base on the terrain as it grows and after edits.',
+  '**WP-W3 · The path\'s water drives its structures** ([FEAT-235](#feat-235) W3, P2 · S–M), started 2026-12-23: gates and weirs hold the path\'s water, wheels turned by its flow, the lock\'s cycle, the waterWorks scene from paths.',
+  '**WP-MARKS · One ground-marks system for everything that moves** ([FEAT-218](#feat-218), P0 · M), started 2026-12-23: feet, paws, hooves, tyres and tracks stamp the one system; roost and spray stay effects.',
 ];
