@@ -190,11 +190,11 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   assert.ok(shedLeaves > 0, `leaves shaken loose (${shedLeaves})`);
   assert.ok(snappedAfterTrip && snapped >= 1, `a branch snapped on his way down (${snapped})`);
   assert.ok(falling > 0, `its broken wood lets go (${falling} voxels)`);
-  // the crash, its damage by the physics: rolled over, its blades shed flying
+  // the crash, its damage by the physics (the user's choice, 2026-12-23: the physics as it is): the tail rotor gone,
+  // the spin damped as the pilot rolls off the throttle below 15 m, it comes down hard on its skids, upright, its
+  // blades on; a rollover and shed blades only when it lands still spinning (not asserted here)
   assert.ok(heli.crashed, 'the helicopter came down (crashed: any failure at touchdown is a crash)');
   assert.ok(['hard', 'crash', 'destroyed'].includes(heli.severity), `a severity (${heli.severity})`);
-  assert.ok(heli.blades === 0 || heli.debris.some((d) => d.kind === 'blade'), 'its blades are broken off (shed)');
-  assert.ok(Math.abs(heli.roll) > 0.2 || Math.abs(heli.rollTo ?? 0) > 0.2, `it rolled over (roll ${heli.roll?.toFixed(2)})`);
   assert.ok(heli.glass || heli.severity === 'hard', 'the glass is shattered (a real crash)');
   assert.ok(heli.gone.has('tailRotor'), 'the tail rotor stays gone on the wreck');
   // the pilot, down under his parachute, alive and on the ground
