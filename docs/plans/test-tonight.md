@@ -143,3 +143,15 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - Timing-sensitive under load, pass alone: `shipyard`, `rigFiles`.
 - `camp.test` needs the vendor/drones submodule checked out.
 - Browser: portCity, frigate, railway, submarine loaded here after the move (see the coordinator's note in the commit); also try the walk-through (the player's walk, the car, the boat, the heli) and the Groups panel.
+
+### The deer drawn twice (WP-DEER, FEAT-215)
+
+- Tests: `beastRigFrame` (3), `beastFigures`, `riggedGlb`, `objectMotion`, `objectMotionRig`, `riggedObjects`, `skinWeights`, `creatureStandIns`, `objectCreatures`; `node scripts/codeObjects.mjs --check` now runs `rigOffMesh`.
+- Browser (not checked here): `?project=pasture` (or any open ground), Edit world › 📦 Red deer placed, then walk, trot, gallop: one deer, whole legs moving. The same with 📦 Horse (the worst shift, 32 cm). Or open Red deer in the 🦴 Rig and play its gait. A browser that cached the old entries picks up rev 3; if it still looks doubled, the old copy is in the browser's object store.
+- Known: the elephant still tears about 1.3 % of its edges (its fitted front feet); a placed boar walks as a sheep, an elephant as cattle.
+
+### The archer's bow (WP-BOW, FEAT-216)
+
+- Tests: `archery` (3), `acts`, `agentKit`, `animations`, `gearRigs`, `munitions`, `ballistics`, `formations`, `rigFiles`, `rigTuning`, `animAdjust`, `customAnims`, `clipOverride`.
+- Seen here (`?scenario=petYard`, the archer at x 34, z 29.5; `fire.state.timeScale` cut to 0.8 to follow it): the bow on his back, taken over the shoulder, the arrow nocked toward the target, the string starting a V to the hand. Not seen: the string hand reaching the anchor under the jaw (the full draw). Watch a full cycle closely and tune `bowDrawPose` in operator/rig.js if the draw stays short; check the handle in the left fist, the bow on the back, the side-on turn.
+- Also: Rig › Animate `bowTake` and `bowDraw` with a bow; a volley line (bows on their backs between volleys); horse archers (`horseBow`).
