@@ -4518,6 +4518,24 @@
    ]
   },
   {
+   "id": "props/military/launch-pad",
+   "name": "Drone launch pad",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.651Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/military/ops-desk",
+   "name": "Drone operations desk",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.415Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "machines/comms/operator-desk",
    "name": "Drone operator desk",
    "rev": 2,
@@ -4769,6 +4787,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/lamp-pole",
+   "name": "Floodlight pole",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.489Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5335,6 +5362,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/jammer-case",
+   "name": "Jammer case",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:45.864Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6062,6 +6098,15 @@
    ]
   },
   {
+   "id": "props/military/power-panel",
+   "name": "Power panel",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.140Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/air/drone",
    "name": "Quadcopter drone",
    "rev": 2,
@@ -6115,6 +6160,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/mast-foot",
+   "name": "Radio mast foot",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.306Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6382,6 +6436,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/sandbag-wall",
+   "name": "Sandbags (a block of three courses)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:04:46.629Z",
+   "files": [
+    "object.glb"
    ]
   },
   {

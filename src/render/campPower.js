@@ -416,8 +416,7 @@ export class CampDrawing extends Drawing {
     this.lights = [];
     const lampOn = std(0xfff4d8, 0.3, 0, { emissive: 0xfff1d0, emissiveIntensity: 2 }, 'plastic');
     pr.lamps.forEach((q, k) => {
-      const pole = strut(this.group, [q[0], 0, q[2]], [q[0], q[1], q[2]], 0.07, metal);
-      void pole;
+      // (its pole the camp's file, props/military/lamp-pole: drawn by render/villageDrawing.js over its voxels)
       const head = mesh(new THREE.BoxGeometry(0.45, 0.22, 0.3), lampOn.clone(), this.group, q[0], q[1] + 0.1, q[2]);
       head.rotation.z = 0.35 * Math.sign(-q[0] || 1);
       this.lamps.push(head);

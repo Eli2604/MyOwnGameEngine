@@ -64,7 +64,17 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   render/villageDrawing.js (kind `camp`: one instanced draw a piece's part, 16 draws and ~32k triangles for the camp, each
   copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/camp/stage.js) draws the
   same files, instanced. The crews' tents now stand inside the ring (they crossed the bastions before); the power panel
-  and two floodlights moved clear of them.
+  and two floodlights moved clear of them. Open check (the user, 2026-12-23: "to be verified later"): the tents' sizes
+  (6 × 5 and 5 × 3.6 m, walls 1.9 m) and the crew tents' new places.
+- **The drone camp's small pieces** (the user's "yes", 2026-12-23): `props/military/ops-desk` (the desk's top, its steel
+  end frames, the electronics rack), `launch-pad` (the slab, a painted H), `mast-foot` (the concrete foot, the mast's
+  steel tube to 9 m as voxels: its lattice stays machines/comms/radio-mast), `jammer-case`, `power-panel`, `lamp-pole`
+  (its pole no longer drawn by render/campPower.js: the file's) and `sandbag-wall` (three courses of bags). Each its
+  maker's origin as the layout point `origin`, laid by models/droneCamp.js `campSpots` where the prims stood; the camp
+  lays no prims of its own now. `scripts/makeCampFiles.mjs --check` compares their voxels' volume against the old prims'
+  (commit b624eaa5) at 0.1 m: wood and sand 0 %, plastic 9 %, concrete 17 % (the pads' 12 cm over the ground on a 10 cm
+  grid); the thin steel reported (the code's `thin(0.004)` changed with the voxel size, the files' 4 mm plates and tubes
+  do not). The camp is 30 draws (16 before).
 - **The Rig's motor launch**: `ships/boats/motor-launch` (made by `scripts/makeMotorLaunchFile.mjs` from the old
   buildBoatMesh, `--check` the same triangles, pieces and pivots), named by its rig file (boats.rig.json `motorBoat`:
   `object`, `paint`, `glass`); rig/vehicleMeshes.js buildBoatMesh draws it from the file (its hull's paint the boat's
@@ -76,14 +86,11 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
   and muzzle flash, the motion overlays). Every object of the 📦 Objects list and every rig of the Rig list is a file.
-- **The drone camp's small prims**: the desk and its racks, the launch pads, the mast's foot, the jammers' cases, the power
-  panel, the lamp poles and the sandbags are still prims in models/droneCamp.js (the desk, jammer and mast are files for
-  their drawing already: render/campPower.js); the sandbags could be a file of their own next.
 - **src/models**: 176 files; 25 read a file; 80 still lay shape prims in code (`shape: '…'`). The most: catacombs 50,
   carrier 49, waterWorks 46, hallway 46, spaceship 42 (drawn from its file over these voxels), seaColossus 39,
   militaryBase 38, car 35, clothWorks 25, cryptChapel 22, shipSection 21, port 21, fairground 21, surveillance 20,
   frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), riverCamp 16, catapult 15 (its file drawn
-  over them), motorcycle 14, furniture 14, island 13, castle 12, droneCamp 11 (the small prims above), dustyAltar 11,
+  over them), motorcycle 14, furniture 14, island 13, castle 12, dustyAltar 11,
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
