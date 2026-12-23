@@ -8,9 +8,10 @@ import { renderRecipes, checkRenderObject } from '../scripts/makeRenderFiles.mjs
 import { fileShapes, fileShapesReady, fileShapesSettled } from '../src/render/fileShapes.js';
 import { CityProps, CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { RouteProps, ROUTE_FILES } from '../src/render/routeProps.js';
-import { signalShapes } from '../src/render/cityLife.js';
+import { signalShapes, CityLifeRenderer, BUS_STOP_FILE } from '../src/render/cityLife.js';
 import { PilotFigure } from '../src/render/pilotFigure.js';
 import { buildHeliMesh } from '../src/render/heliMesh.js';
+import { EnemyRenderer } from '../src/render/enemies.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -109,4 +110,43 @@ test('the armed helicopter’s guns and weapons from their file where the code p
   }
   A.dispose();
   B.dispose();
+});
+
+test('the guard from his file posed as the code posed him (patrol, look, lure, down: the same bounds)', async () => {
+  const { EnemyRenderer: Old } = await oldModule('b624eaa5', 'src/render/enemies.js');
+  const make = (R) => {
+    const r = new R(new THREE.Scene(), { spawn() {} });
+    const e = { p: [1, 0, 1], yaw: 0.4, state: 'patrol', moving: true, walkPhase: 0.7 };
+    return { r, e, world: { enemies: [e] } };
+  };
+  const A = make(EnemyRenderer), B = make(Old);
+  const box = ({ r }) => {
+    const f = r.figures[0];
+    f.g.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    // (his torch is the library's now: left out)
+    f.g.traverseVisible((m) => m.isMesh && !isIn(m, f.torch) && b.expandByObject(m, true));
+    return b;
+  };
+  const isIn = (m, t) => { for (let o = m; o; o = o.parent) if (o === t) return true; return false; };
+  const steps = [['patrol', {}], ['look', { state: 'investigate' }], ['lure', { state: 'lure' }], ['down', { dead: true }]];
+  for (const [k, set] of steps.entries()) {
+    for (const X of [A, B]) Object.assign(X.e, set[1]), X.r.update(X.world, 0.1 * (k + 1));
+    const a = box(A), b = box(B);
+    for (const q of ['min', 'max']) assert.ok(a[q].distanceTo(b[q]) < 0.01, `${set[0]}: ${q} ${a[q].toArray()} vs ${b[q].toArray()}`);
+  }
+  assert.ok(A.r.figures[0].torch.children.length, 'his torch the library’s');
+});
+
+test('the city’s bus stops from their file where the code put them (post and sign, any way the kerb runs)', () => {
+  const R = new CityLifeRenderer(new THREE.Group());
+  assert.equal(R.stopPosts.geometry, fileShapes(BUS_STOP_FILE).get('Post'));
+  assert.equal(R.stopSigns.geometry, fileShapes(BUS_STOP_FILE).get('Sign'));
+  const at = (g, yaw, y = 0) => g.clone().applyMatrix4(new THREE.Matrix4().makeRotationY(yaw).setPosition(0, y, 0));
+  const box = (gs) => gs.reduce((b, g) => (g.computeBoundingBox(), b.union(g.boundingBox)), new THREE.Box3());
+  for (const yaw of [0, 0.7, 2]) {
+    const a = box([at(R.stopPosts.geometry, yaw), at(R.stopSigns.geometry, yaw)]);
+    const b = box([new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), at(new THREE.BoxGeometry(0.5, 0.5, 0.04), yaw + Math.PI / 2, 2.45)]);
+    for (const q of ['min', 'max']) assert.ok(a[q].distanceTo(b[q]) < 0.02, `${yaw}: ${q} ${a[q].toArray()} vs ${b[q].toArray()}`);
+  }
 });

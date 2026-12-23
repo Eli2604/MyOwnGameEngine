@@ -1,0 +1,360 @@
+{
+ "id": "props/signs/bus-stop",
+ "name": "Bus stop sign",
+ "tags": [
+  "bus stop",
+  "sign",
+  "post",
+  "street",
+  "city"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 4080
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.08
+ },
+ "parts": [
+  {
+   "name": "object / Post",
+   "color": "#8a8d90",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "steel",
+    "kind": "steel",
+    "color": "#8a8d90",
+    "draw": {
+     "color": "#8a8d90",
+     "rough": 0.4,
+     "metal": 0.6,
+     "maps": false,
+     "dirt": 0.2
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sign",
+   "color": "#d8a21a",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#d8a21a",
+    "draw": {
+     "color": "#d8a21a",
+     "rough": 0.5,
+     "wear": 0.15
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 30,
+ "shape": {
+  "min": [
+   -0.03464101627469063,
+   0,
+   -0.25
+  ],
+  "max": [
+   0.03464101627469063,
+   2.700000047683716,
+   0.25
+  ],
+  "size": [
+   0.06928203254938126,
+   2.6999999999999993,
+   0.5
+  ],
+  "cell": 0.08,
+  "origin": [
+   -0.04,
+   -0.009999976158142188,
+   -0.28
+  ],
+  "n": [
+   1,
+   34,
+   7
+  ],
+  "cells": "GwAHAhsABwIbAAcCIQEBAhsABwIbAAcCGwAHAg==",
+  "count": 76,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    2.7
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.25
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.25
+   ],
+   [
+    0.99798,
+    0,
+    -0.06353,
+    0.03584
+   ],
+   [
+    0.98945,
+    0.14487,
+    0,
+    0.41093
+   ],
+   [
+    -0.99798,
+    0,
+    -0.06353,
+    0.03584
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.03464
+   ],
+   [
+    -0.99798,
+    0,
+    0.06353,
+    0.03584
+   ],
+   [
+    -0.98945,
+    0.14487,
+    0,
+    0.41093
+   ],
+   [
+    1,
+    0,
+    0,
+    0.03464
+   ],
+   [
+    0.99798,
+    0,
+    0.06353,
+    0.03584
+   ],
+   [
+    0.49811,
+    -0.08688,
+    0.86275,
+    0.03451
+   ],
+   [
+    -0.49811,
+    -0.08688,
+    0.86275,
+    0.03451
+   ],
+   [
+    0,
+    -0.09502,
+    0.99548,
+    0.03982
+   ],
+   [
+    -0.49811,
+    -0.08688,
+    -0.86275,
+    0.03451
+   ],
+   [
+    0,
+    -0.09502,
+    -0.99548,
+    0.03982
+   ],
+   [
+    0.49811,
+    -0.08688,
+    -0.86275,
+    0.03451
+   ]
+  ],
+  "tris": 36
+ },
+ "category": "Props",
+ "design": {
+  "crease": 61
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:54:38.478Z",
+ "motion": {
+  "parts": [
+   {
+    "name": "Post",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sign",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-post",
+   "name": "Post",
+   "shape": "box",
+   "center": [
+    0,
+    1.3,
+    0
+   ],
+   "size": [
+    0.069,
+    2.6,
+    0.08
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Post"
+  },
+  {
+   "id": "zone-sign",
+   "name": "Sign",
+   "shape": "box",
+   "center": [
+    0,
+    2.45,
+    0
+   ],
+   "size": [
+    0.05,
+    0.5,
+    0.5
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Sign"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-post",
+   "name": "Post",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sign",
+   "name": "Sign",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -6,7 +6,7 @@ import { outfitFor } from '../ai/agents.js';
 import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { drawsFrom, objectModel } from './objectFiles.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
 import { loadOperatorAssets, loadAnatAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
 import { prefetchAnat, anatReady, applyClothCuts } from '../operator/clothFigure.js';
@@ -428,6 +428,18 @@ function lodAfter(f) {
  *  - A bullpup rifle (a proper outline: stock, grip, magazine, optic, barrel),
  *    held at low ready, raised to look; a torch when they set a lure fire.
  */
+/**
+ * His shapes are a library file (WP-L): creatures/humans/guard, made by scripts/makeRenderFiles.mjs from the code that
+ * built him here (scripts/renderFiles/enemies.mjs): a piece a part of him in one stuff ('Torso plate', 'Head light' …),
+ * on the pivots he is posed by (hips, torso, head, shoulders, thighL/R, shinL/R, footL/R, upperArmL/R, forearmL/R,
+ * handL/R, rifle), each drawn in his kit's material for that stuff (GUARD_LOOK); his hand torch the library's
+ * (kit/tools/torch, as the operator's). main.js reads both before a scene opens (render/objectFiles.js drawsFrom).
+ */
+export const GUARD_OBJECT = 'creatures/humans/guard';
+export const GUARD_TORCH = 'kit/tools/torch';
+drawsFrom(GUARD_OBJECT, GUARD_TORCH);
+/** A piece's stuff (the end of its name) → his kit's material (this.mats; light: his own status light). */
+const GUARD_LOOK = { cloth: 'fatigue', 'dark cloth': 'fatigueDark', plate: 'plate', 'dark plate': 'plateDark', webbing: 'webbing', rubber: 'rubber', metal: 'metal', gun: 'gun', visor: 'glass' };
 const C = {
   fatigue: 0x4b5240, // olive
   fatigueDark: 0x353a2e,
@@ -438,94 +450,6 @@ const C = {
   metal: 0x808589,
   gun: 0x222427,
 };
-
-function rbox(w, h, d, r = 0.02) {
-  return new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.2, h / 2.2, d / 2.2));
-}
-
-/** A tapered limb segment along -y, length len, radius r0 at the top and r1 at the bottom. */
-function segment(r0, r1, len) {
-  const g = new THREE.CylinderGeometry(r1, r0, len, 14, 1, false);
-  g.translate(0, -len / 2, 0);
-  return g;
-}
-
-/** A curved armour plate: part of a cylinder shell, thickness t, around +z. */
-function curvedPlate(r, h, arc, t = 0.012) {
-  const pts = [];
-  const n = 12;
-  for (let k = 0; k <= n; k++) {
-    const a = -arc / 2 + (arc * k) / n;
-    pts.push(new THREE.Vector2(Math.sin(a) * (r + t), Math.cos(a) * (r + t)));
-  }
-  for (let k = n; k >= 0; k--) {
-    const a = -arc / 2 + (arc * k) / n;
-    pts.push(new THREE.Vector2(Math.sin(a) * r, Math.cos(a) * r));
-  }
-  const shape = new THREE.Shape(pts);
-  const g = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 4 });
-  g.rotateX(Math.PI / 2); // the arc's front (shape +y) to +z; the extrusion runs downwards
-  g.translate(0, h / 2, 0);
-  return g;
-}
-
-/** The torso: a lathe from the waist to the shoulders, flattened front to back. */
-function torsoGeometry() {
-  const prof = [
-    [0.0, 0.0],
-    [0.135, 0.0],
-    [0.14, 0.06],
-    [0.15, 0.16],
-    [0.175, 0.28],
-    [0.19, 0.36],
-    [0.185, 0.42],
-    [0.15, 0.47],
-    [0.07, 0.5],
-    [0.0, 0.5],
-  ].map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(prof, 24);
-  g.scale(1, 1, 0.66);
-  return g;
-}
-
-/** A boot from its side profile, extruded to its width. */
-function bootGeometry() {
-  const s = new THREE.Shape();
-  s.moveTo(-0.055, 0.0);
-  s.lineTo(0.17, 0.0);
-  s.quadraticCurveTo(0.2, 0.0, 0.2, 0.035);
-  s.quadraticCurveTo(0.19, 0.075, 0.1, 0.085);
-  s.lineTo(0.05, 0.14);
-  s.lineTo(0.05, 0.2);
-  s.lineTo(-0.05, 0.2);
-  s.lineTo(-0.06, 0.06);
-  s.lineTo(-0.055, 0.0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 6 });
-  g.translate(0, 0, -0.05);
-  g.rotateY(-Math.PI / 2); // toes towards +z
-  return g;
-}
-
-/** The rifle from its side outline (x along the barrel → +z after rotation). */
-function rifleBodyGeometry() {
-  const s = new THREE.Shape();
-  s.moveTo(-0.3, 0.02); // butt
-  s.lineTo(-0.3, -0.1);
-  s.lineTo(-0.2, -0.09);
-  s.lineTo(-0.05, -0.04);
-  s.lineTo(0.02, -0.04); // grip in front of the magazine
-  s.lineTo(0.05, -0.13);
-  s.lineTo(0.09, -0.13);
-  s.lineTo(0.08, -0.04);
-  s.lineTo(0.3, -0.035); // handguard
-  s.lineTo(0.3, 0.035);
-  s.lineTo(-0.2, 0.04);
-  s.lineTo(-0.3, 0.02);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 });
-  g.translate(0, 0, -0.0275);
-  g.rotateY(-Math.PI / 2);
-  return g;
-}
 
 export class EnemyRenderer {
   constructor(scene, flames) {
@@ -550,83 +474,7 @@ export class EnemyRenderer {
       metal: std('steel', C.metal, 0.35),
       gun: std('gunmetal', C.gun, 0.45, 0.6),
       glass: mat('glass', { color: 0x0b1014, rough: 0.08, metal: 0.9, transparent: false, opacity: 1 }),
-      torch: std('wood', 0x5a3a20, 0.9),
     };
-    this.geo = {
-      torso: torsoGeometry(),
-      boot: bootGeometry(),
-      rifle: rifleBodyGeometry(),
-    };
-  }
-
-  mesh(geo, mat, parent, x = 0, y = 0, z = 0) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    parent.add(m);
-    return m;
-  }
-
-  /** A leg: thigh, knee, shin, boot. */
-  leg(parent, x) {
-    const M = this.mats;
-    const upper = new THREE.Group();
-    upper.position.set(x, 0, 0);
-    parent.add(upper);
-    this.mesh(new THREE.SphereGeometry(0.085, 14, 10), M.fatigue, upper); // hip
-    this.mesh(segment(0.085, 0.06, 0.44), M.fatigue, upper);
-    // thigh armour on the front, a pocket on the side
-    const tp = this.mesh(curvedPlate(0.085, 0.2, 1.6, 0.01), M.plate, upper, 0, -0.18, 0);
-    tp.scale.set(1, 1, 1);
-    this.mesh(rbox(0.035, 0.12, 0.09, 0.015), M.fatigueDark, upper, x > 0 ? 0.085 : -0.085, -0.22, 0);
-    const lower = new THREE.Group();
-    lower.position.set(0, -0.44, 0);
-    upper.add(lower);
-    this.mesh(new THREE.SphereGeometry(0.06, 12, 10), M.fatigue, lower);
-    this.mesh(segment(0.058, 0.042, 0.4), M.fatigue, lower);
-    // knee pad and shin guard
-    const kp = this.mesh(new THREE.SphereGeometry(0.06, 12, 8, -Math.PI / 2, Math.PI, 0, Math.PI), M.plateDark, lower, 0, -0.01, 0.022);
-    kp.scale.set(1.05, 1.2, 0.8);
-    this.mesh(curvedPlate(0.05, 0.22, 1.7, 0.009), M.plate, lower, 0, -0.2, 0);
-    // boot
-    const foot = new THREE.Group();
-    foot.position.set(0, -0.4, 0);
-    lower.add(foot);
-    this.mesh(this.geo.boot, M.rubber, foot, 0, -0.07, -0.02);
-    return { upper, lower, foot };
-  }
-
-  /** An arm: shoulder plates, upper arm, elbow pad, forearm, glove. */
-  arm(parent, x) {
-    const M = this.mats;
-    const s = Math.sign(x);
-    const upper = new THREE.Group();
-    upper.position.set(x, 0, 0);
-    parent.add(upper);
-    this.mesh(new THREE.SphereGeometry(0.06, 12, 10), M.fatigue, upper);
-    this.mesh(segment(0.055, 0.044, 0.3), M.fatigue, upper);
-    // layered shoulder plates
-    for (let k = 0; k < 2; k++) {
-      const pl = this.mesh(curvedPlate(0.058 + k * 0.004, 0.055, 2.2, 0.007), M.plate, upper, 0, -0.01 - k * 0.045, 0);
-      pl.rotation.y = s * Math.PI / 2;
-    }
-    const lower = new THREE.Group();
-    lower.position.set(0, -0.3, 0);
-    upper.add(lower);
-    this.mesh(new THREE.SphereGeometry(0.045, 12, 8), M.fatigue, lower);
-    const ep = this.mesh(new THREE.SphereGeometry(0.045, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.plateDark, lower, 0, 0, -0.018);
-    ep.rotation.x = -Math.PI / 2;
-    this.mesh(segment(0.043, 0.033, 0.26), M.fatigue, lower);
-    this.mesh(curvedPlate(0.042, 0.12, 2.0, 0.008), M.plateDark, lower, 0, -0.15, 0).rotation.y = Math.PI; // bracer on the outside
-    // glove: palm and curled fingers
-    const hand = new THREE.Group();
-    hand.position.set(0, -0.27, 0);
-    lower.add(hand);
-    this.mesh(rbox(0.07, 0.085, 0.035, 0.012), M.rubber, hand, 0, -0.045, 0);
-    this.mesh(rbox(0.07, 0.04, 0.05, 0.015), M.rubber, hand, 0, -0.095, 0.01);
-    this.mesh(rbox(0.022, 0.05, 0.022, 0.009), M.rubber, hand, -s * 0.04, -0.05, 0.02); // thumb
-    return { upper, lower, hand };
   }
 
   /**
@@ -643,99 +491,35 @@ export class EnemyRenderer {
     const g = new THREE.Group();
     // own lights: their colour shows the guard's state
     const glow = matUnique('plastic', { color: 0x061014, emissive: 0x30d8ff, emissiveIntensity: 2.5, rough: 0.3 });
-    // --- hips
-    const hips = new THREE.Group();
-    hips.position.y = 0.93;
-    g.add(hips);
-    const pelvis = this.mesh(new THREE.SphereGeometry(0.15, 18, 12), M.fatigue, hips, 0, 0.03, 0);
-    pelvis.scale.set(1.05, 0.62, 0.72);
-    // belt with buckle, holster, pouches
-    this.mesh(new THREE.TorusGeometry(0.15, 0.022, 6, 24), M.webbing, hips, 0, 0.09, 0).scale.set(1.0, 0.7, 1);
-    hips.children[hips.children.length - 1].rotation.x = Math.PI / 2;
-    this.mesh(rbox(0.06, 0.04, 0.02, 0.006), M.metal, hips, 0, 0.09, 0.115);
-    for (const sx of [-0.1, 0.1]) this.mesh(rbox(0.06, 0.08, 0.05, 0.012), M.fatigueDark, hips, sx, 0.05, 0.09);
-    this.mesh(rbox(0.045, 0.16, 0.08, 0.015), M.webbing, hips, 0.16, -0.02, 0); // holster
-    // --- torso
-    const torso = new THREE.Group();
-    torso.position.y = 0.1;
-    hips.add(torso);
-    this.mesh(this.geo.torso, M.fatigue, torso);
-    // plate carrier: front and back plates, side panels, shoulder straps
-    const front = this.mesh(curvedPlate(0.13, 0.3, 1.9, 0.016), M.plate, torso, 0, 0.3, 0);
-    front.scale.set(1.25, 1, 1);
-    const back = this.mesh(curvedPlate(0.13, 0.31, 1.9, 0.016), M.plate, torso, 0, 0.3, 0);
-    back.scale.set(1.25, 1, 1);
-    back.rotation.y = Math.PI;
-    for (const sx of [-1, 1]) {
-      const side = this.mesh(curvedPlate(0.135, 0.17, 0.9, 0.01), M.plateDark, torso, 0, 0.22, 0);
-      side.rotation.y = (sx * Math.PI) / 2;
-      side.scale.set(0.75, 1, 1.2);
-      this.mesh(rbox(0.06, 0.03, 0.26, 0.01), M.webbing, torso, sx * 0.1, 0.455, 0); // strap over the shoulder
+    const F = objectModel(GUARD_OBJECT);
+    if (!F) throw new Error(`EnemyRenderer: ${GUARD_OBJECT}'s files are not read yet (render/objectFiles.js loadObjectFiles)`);
+    g.add(F.group);
+    // (each piece in his kit's material by its stuff: the file's geometry, shared, never disposed)
+    for (const p of F.pieces.keys()) {
+      const stuff = Object.keys(GUARD_LOOK).concat('light').find((k) => p.endsWith(` ${k}`) && !(k === 'cloth' && p.endsWith(' dark cloth')) && !(k === 'plate' && p.endsWith(' dark plate')));
+      for (const m of F.meshesOf(p)) {
+        m.material = stuff === 'light' ? glow : M[GUARD_LOOK[stuff]] ?? M.fatigue;
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
     }
-    // pouches on the front: magazines, a radio with an antenna
-    // webbing strips across the front plate, and pouches on them
-    for (let k = 0; k < 3; k++) this.mesh(rbox(0.26, 0.018, 0.01, 0.004), M.webbing, torso, 0, 0.36 - k * 0.05, 0.158);
-    for (let k = 0; k < 3; k++) this.mesh(rbox(0.065, 0.1, 0.045, 0.012), M.webbing, torso, -0.08 + k * 0.08, 0.2, 0.175);
-    this.mesh(rbox(0.05, 0.06, 0.03, 0.01), M.fatigueDark, torso, 0.07, 0.36, 0.172); // admin pouch
-    this.mesh(rbox(0.06, 0.1, 0.05, 0.012), M.fatigueDark, torso, -0.2, 0.26, 0.04);
-    this.mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.22, 5), M.rubber, torso, -0.2, 0.42, 0.04);
-    this.mesh(rbox(0.035, 0.012, 0.006, 0.003), glow, torso, 0.07, 0.38, 0.165); // status light
-    // power pack on the back
-    this.mesh(rbox(0.22, 0.24, 0.08, 0.025), M.plateDark, torso, 0, 0.3, -0.17);
-    this.mesh(rbox(0.012, 0.18, 0.012, 0.004), glow, torso, 0.08, 0.3, -0.212);
-    this.mesh(new THREE.TorusGeometry(0.06, 0.008, 6, 12, Math.PI), M.rubber, torso, -0.06, 0.43, -0.14).rotation.y = Math.PI / 2; // cable
-    // --- head and helmet
-    const head = new THREE.Group();
-    head.position.y = 0.5;
-    torso.add(head);
-    this.mesh(segment(0.05, 0.055, 0.09), M.fatigueDark, head, 0, 0.08, 0); // neck
-    this.mesh(new THREE.TorusGeometry(0.075, 0.025, 8, 20), M.plateDark, head, 0, 0.0, 0).rotation.x = Math.PI / 2; // collar
-    const skull = this.mesh(new THREE.SphereGeometry(0.105, 18, 14), M.fatigueDark, head, 0, 0.14, 0.005); // balaclava
-    skull.scale.set(0.9, 1.05, 1);
-    const shell = this.mesh(new THREE.SphereGeometry(0.128, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), M.plate, head, 0, 0.15, -0.01);
-    shell.scale.set(1.0, 1.0, 1.08);
-    this.mesh(new THREE.TorusGeometry(0.124, 0.008, 6, 28, Math.PI * 1.25), M.plateDark, head, 0, 0.16, -0.01).rotation.set(Math.PI / 2, 0, Math.PI * 0.62); // rim
-    for (const sx of [-1, 1]) {
-      const ear = this.mesh(rbox(0.03, 0.08, 0.09, 0.012), M.plateDark, head, sx * 0.118, 0.12, 0); // ear guards
-      ear.rotation.z = sx * 0.08;
-    }
-    // the visor: dark glass over the face, a light strip under it
-    const visor = this.mesh(new THREE.SphereGeometry(0.112, 22, 10, -Math.PI * 0.38, Math.PI * 0.76, Math.PI * 0.4, Math.PI * 0.25), M.glass, head, 0, 0.14, 0.012);
-    visor.scale.set(1, 1, 1.12);
-    const strip = this.mesh(new THREE.TorusGeometry(0.108, 0.003, 4, 24, Math.PI * 0.62), glow, head, 0, 0.105, 0.012);
-    strip.rotation.set(Math.PI / 2, 0, Math.PI * 0.19 + Math.PI * 0.0);
-    strip.rotation.z = -Math.PI * 0.81;
-    this.mesh(rbox(0.08, 0.05, 0.05, 0.015), M.rubber, head, 0, 0.065, 0.085); // breathing filter
-    this.mesh(new THREE.CylinderGeometry(0.018, 0.02, 0.03, 12), M.metal, head, 0, 0.06, 0.115).rotation.x = Math.PI / 2;
-    this.mesh(rbox(0.03, 0.03, 0.05, 0.008), M.rubber, head, 0.1, 0.22, 0.04); // helmet lamp mount
-    // --- legs and arms
-    const legL = this.leg(hips, -0.095);
-    const legR = this.leg(hips, 0.095);
-    const shoulders = new THREE.Group();
-    shoulders.position.y = 0.42;
-    torso.add(shoulders);
-    const armL = this.arm(shoulders, -0.215);
-    const armR = this.arm(shoulders, 0.215);
-    // --- rifle (on the torso, so it follows the body; the arms are posed to it)
-    const rifle = new THREE.Group();
-    rifle.position.set(0.05, 0.27, 0.22);
-    torso.add(rifle);
-    this.mesh(this.geo.rifle, M.gun, rifle);
-    this.mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.2, 10), M.metal, rifle, 0, 0.0, 0.4).rotation.x = Math.PI / 2; // barrel
-    this.mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 10), M.gun, rifle, 0, 0, 0.5).rotation.x = Math.PI / 2; // muzzle brake
-    this.mesh(rbox(0.035, 0.12, 0.05, 0.01), M.gun, rifle, 0, -0.1, -0.12).rotation.x = 0.2; // magazine (behind the grip)
-    this.mesh(rbox(0.04, 0.045, 0.11, 0.012), M.plateDark, rifle, 0, 0.07, 0.05); // optic
-    this.mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.004, 10), glow, rifle, 0, 0.075, 0.106).rotation.x = Math.PI / 2;
-    this.mesh(rbox(0.016, 0.01, 0.4, 0.003), M.metal, rifle, 0, 0.045, 0.08); // rail
+    const N = (n) => F.nodes.get(n);
+    const hips = N('hips'), torso = N('torso'), head = N('head'), rifle = N('rifle');
+    const limb = (a, b, c) => ({ upper: N(a), lower: N(b), [c.startsWith('hand') ? 'hand' : 'foot']: N(c) });
+    const legL = limb('thighL', 'shinL', 'footL'), legR = limb('thighR', 'shinR', 'footR');
+    const armL = limb('upperArmL', 'forearmL', 'handL'), armR = limb('upperArmR', 'forearmR', 'handR');
     const flash = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     flash.rotation.x = Math.PI / 2;
     flash.position.set(0, 0, 0.64);
     flash.visible = false;
     rifle.add(flash);
-    // --- torch (for setting lure fires), in the left hand
-    const torch = this.mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.42, 8), M.torch, armL.hand, 0, -0.08, 0.12);
+    // --- torch (for setting lure fires), in the left hand: the library's
+    const T = objectModel(GUARD_TORCH);
+    const torch = T ? T.group : new THREE.Group();
+    torch.position.set(0, -0.08, 0.05);
     torch.rotation.x = 1.2;
     torch.visible = false;
+    armL.hand.add(torch);
     this.scene.add(g);
     return { g, hips, torso, head, legL, legR, armL, armR, rifle, torch, glow, visorMat: glow, state: '', flash, stains: 0 };
   }
