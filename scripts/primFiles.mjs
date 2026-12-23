@@ -454,6 +454,8 @@ const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 
 export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40], tolerance = 0.1, extra = [] }) {
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
+  // (the models' index first: a model's module read first may come round to it half made, the frigate's by her world steps)
+  await import('../src/models/index.js');
   const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../${W.path}`));
   const def = { free: now.free ?? [], flags: now.flags ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
@@ -465,6 +467,8 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (one file a set of parameters: the first placement's h and owner)
   const seen = new Map();
   for (const c of cases) {
+    // (a set it lays nothing by, models/primFile.js `bare`: no file)
+    if (now.bare?.(resolveParams(M, c.params))) continue;
     const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h);
     if (!seen.has(id)) seen.set(id, c);
   }

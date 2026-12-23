@@ -5030,6 +5030,24 @@
    ]
   },
   {
+   "id": "generated/frigate/f3ad4c52-h25",
+   "name": "Frigate (18th-century Spanish: 36 guns, three masts) (as mad",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:27:35.625Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/frigate/5c69a54f-h25",
+   "name": "Frigate (18th-century Spanish: 36 guns, three masts) (furnis",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:27:39.718Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/furnished-house",
    "name": "Furnished house",
    "rev": 15,

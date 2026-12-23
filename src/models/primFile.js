@@ -72,7 +72,10 @@ export function primModel(model, def) {
     flags: def.flags ?? [],
     // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
     bake: def.bake ?? {},
+    // (parameters it lays nothing by, a ship at sea: no file, its pass makes what it builds)
+    bare: def.bare ?? null,
     build(p, { h }) {
+      if (def.bare?.(p)) return def.pass ? def.pass({ prims: [] }, p, { h }) : { prims: [] };
       // (made at another voxel size: the nearest's, its shapes voxelized again at this one)
       const id = primFileNear(model, p, def, h);
       const out = id && primFileBuild(id, h);

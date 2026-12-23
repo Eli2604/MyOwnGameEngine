@@ -151,6 +151,10 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **dustyAltar** (`makeDustyAltarFiles.mjs`, from 16f1383c): 2 files (the catacomb altar scene's, which is its
     defaults, and one without torches and a short gallery); its dust, the map under it and its cobwebs `free` (made
     with them all, its pass drops or sets them); 0 voxels differ in three cases.
+  - **frigate** (`makeFrigateFiles.mjs`, from ba9d7d29): 2 files (her berth's, furnished, which is her defaults and
+    test/frigate.test.js's; unfurnished); her flag, sails, looks, course, land, crew, gear, load and boat's way `free`
+    (her pass makes the prop that carries them and the entry port's portal); at sea (`hull` off: the kraken's, the sea
+    battle's, the submarine's, the crew groups' frigate) she lays nothing: `bare`, no file. 0 voxels differ in 11 cases.
 
   What a model lays under its own floor (a camp's piles into the river, a castle's foundations into its hill, a pond's
   floor) is in its file too: on the ground the voxelizer leaves it to the ground layer as before; put up off the
@@ -168,7 +172,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   the catacombs, carrierBelow, hallway, spaceship, sea colossus and four of the base's moved, above): carrier 49 (its
   jet left), car 35 (a vehicle any colour, size, fuel and battery: its parameters shape it; a layout with
   parameters, not a file a set, would suit it), clothWorks 25, port 21, surveillance 20 (its cameras' and racks' boxes left),
-  frigate 17, treeKinds 16 and climbRock (procedural by the user's decision), catapult 15 (its file drawn
+  treeKinds 16 and climbRock (procedural by the user's decision), catapult 15 (its file drawn
   over them), motorcycle 14, furniture 14, island 13 (its rng by its place in the scene: not a file a parameter set), couch 11 (a furniture kind
   any colour and width), … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
