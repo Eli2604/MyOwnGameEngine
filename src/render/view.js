@@ -87,6 +87,7 @@ import { CityLifeRenderer } from './cityLife.js';
 import { CityMarks } from './cityMarks.js';
 import { CityProps } from './cityProps.js';
 import { RouteProps } from './routeProps.js';
+import { TransitRenderer } from './transit.js';
 import { TrainsRenderer } from './trains.js';
 import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
@@ -411,6 +412,7 @@ export class View {
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
+    this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/service.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/transport/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/transport/port/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
@@ -2281,6 +2283,7 @@ export class View {
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
     this.routeProps.update(this.world);
+    this.transit.update();
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);
