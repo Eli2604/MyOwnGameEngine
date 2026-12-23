@@ -8,7 +8,7 @@ import { alive, copiesOf } from '../../../sim/movingBody.js';
 import { clockHours, timeOf } from '../../../sim/clock.js';
 import { windHeading } from '../../../sim/wind.js';
 import { LANDS } from '../../../models/fantasyIsland.js';
-import { seamanOutfit } from '../../services/dress.js';
+import { seamanOutfit } from '../../../people/kit/outfits.js';
 import { stepShipRoutes } from './ships.js';
 import { holdForPassenger, passengerArrived } from '../../../story/crewTalk.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';

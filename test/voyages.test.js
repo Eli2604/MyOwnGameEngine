@@ -245,7 +245,7 @@ test('a frigate on a route: its legs given to her pilot (goTo) one after another
 });
 
 test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tavern people as villagers, all on the bare body (no soldier kit)', async () => {
-  const { seamanOutfit } = await import('../src/world/services/dress.js');
+  const { seamanOutfit } = await import('../src/people/kit/outfits.js');
   const { PERIOD, CREW_KIT } = await import('../src/world/transport/sea/ashore.js');
   const looks = new Set();
   for (let k = 0; k < 8; k++) {

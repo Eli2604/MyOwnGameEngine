@@ -1,0 +1,166 @@
+{
+ "id": "kit/outfits/seaman",
+ "name": "Outfit: seaman (shirt, breeches, kerchief, cap or tarred hat)",
+ "tags": [
+  "outfit",
+  "kit",
+  "seaman",
+  "sailor",
+  "period"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A seaman's clothes for the bare body (src/people/kit/outfits.js seamanOutfit; the figure's 'sailor' outfit, operator/rig.js): the garments it is made of and the colours a seed chooses among. Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "sailor",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "cloth": "kit/garments/shirt",
+   "stripe": "kit/garments/shirt",
+   "breeches": "kit/garments/trousers",
+   "kerchief": "kit/garments/scarf",
+   "hat": {
+    "knit": "kit/headgear/cap",
+    "tarred": "kit/headgear/hat",
+    "none": null
+   }
+  },
+  "choices": {
+   "cloth": {
+    "of": [
+     [
+      0.88,
+      0.85,
+      0.78
+     ],
+     [
+      0.78,
+      0.74,
+      0.66
+     ],
+     [
+      0.62,
+      0.66,
+      0.74
+     ],
+     [
+      0.92,
+      0.9,
+      0.86
+     ]
+    ],
+    "shift": 0,
+    "add": 0
+   },
+   "stripe": {
+    "of": [
+     null,
+     [
+      0.16,
+      0.2,
+      0.42
+     ],
+     null,
+     [
+      0.55,
+      0.12,
+      0.1
+     ]
+    ],
+    "shift": 1,
+    "add": 0
+   },
+   "breeches": {
+    "of": [
+     [
+      0.85,
+      0.82,
+      0.74
+     ],
+     [
+      0.25,
+      0.27,
+      0.36
+     ],
+     [
+      0.4,
+      0.33,
+      0.25
+     ],
+     [
+      0.55,
+      0.52,
+      0.46
+     ]
+    ],
+    "shift": 0,
+    "add": 1
+   },
+   "kerchief": {
+    "of": [
+     [
+      0.7,
+      0.1,
+      0.1
+     ],
+     [
+      0.15,
+      0.2,
+      0.45
+     ],
+     [
+      0.85,
+      0.75,
+      0.3
+     ],
+     [
+      0.2,
+      0.35,
+      0.2
+     ]
+    ],
+    "shift": 0,
+    "add": 2
+   },
+   "hat": {
+    "of": [
+     "knit",
+     "tarred",
+     "none",
+     "knit"
+    ],
+    "shift": 0,
+    "add": 3
+   }
+  }
+ }
+}

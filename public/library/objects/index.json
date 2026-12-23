@@ -6348,6 +6348,13 @@
    ]
   },
   {
+   "id": "kit/outfits/seaman",
+   "name": "Outfit: seaman (shirt, breeches, kerchief, cap or tarred hat)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "creatures/birds/owl",
    "name": "Owl",
    "rev": 2,
