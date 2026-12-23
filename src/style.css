@@ -861,7 +861,7 @@ body[data-mode='edit'] #toolhint {
 #stageRoot > .stage[hidden] {
   display: none !important;
 }
-/* the rig and camp stages (rig/stage.js, camp/stage.js) under the mode bar, not over it */
+/* the rig and camp stages (rig/stage.js, editor/camp/stage.js) under the mode bar, not over it */
 #stageRoot > .stage.rigst,
 #stageRoot > .stage.campst {
   position: absolute;

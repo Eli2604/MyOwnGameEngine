@@ -20,7 +20,7 @@
  * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
  * version history. The
  * drone camp, a world of another scale (a swarm over kilometres of hills), opens as a stage of its
- * own (camp/stage.js).
+ * own (editor/camp/stage.js).
  *
  * main.js gives the context (ctx): the view, the scene and the simulation, load / restart, the
  * Play GUI, and the walk-through.
@@ -624,7 +624,7 @@ export class Editor {
             onKind: (k) => this.setRigKind(k, true),
             onAgent: (A) => this.onRigAgent(A),
           })
-        : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
+        : (await import('./camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     // (its second row filled by the stage: the item's actions put back at its head)
     this.libActs(m);

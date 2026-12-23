@@ -18,7 +18,7 @@ const srcFiles = (dir = 'src') => {
   return out;
 };
 // the editor's views and the labs: drawn by the stage
-const STAGES = ['src/rig/stage.js', 'src/objects/stage.js', 'src/editor/groups/stage.js', 'src/camp/stage.js', 'src/editor/modelLibraryUi.js', 'faces.html', 'creatures.html'];
+const STAGES = ['src/rig/stage.js', 'src/objects/stage.js', 'src/editor/groups/stage.js', 'src/editor/camp/stage.js', 'src/editor/modelLibraryUi.js', 'faces.html', 'creatures.html'];
 
 test('two WebGLRenderers in src/: the world\'s (render/view.js) and the editor\'s stage (render/stage.js); the labs make none', () => {
   const made = srcFiles().filter((f) => /new THREE\.WebGLRenderer\(/.test(read(f)));

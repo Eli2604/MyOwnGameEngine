@@ -20,11 +20,11 @@
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { OperatorFigure, loadOperatorAssets } from '../operator/rig.js';
-import { Simulation } from '../../vendor/drones/src/core/sim.js';
-import { ensureStageFonts } from '../stageFonts.js';
-import { editorStage } from '../render/stage.js';
-import { objectModel, wantObjectFile } from '../render/objectFiles.js';
+import { OperatorFigure, loadOperatorAssets } from '../../operator/rig.js';
+import { Simulation } from '../../../vendor/drones/src/core/sim.js';
+import { ensureStageFonts } from '../../stageFonts.js';
+import { editorStage } from '../../render/stage.js';
+import { objectModel, wantObjectFile } from '../../render/objectFiles.js';
 
 /* Layout: full-bleed camp; a field panel docked left with views, speed, jammer, and the EW log */
 const CSS = `

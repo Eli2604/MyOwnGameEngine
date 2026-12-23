@@ -1,5 +1,5 @@
 /**
- * A drone camp in the world (the props of the Military camp page, src/camp/stage.js, as objects of
+ * A drone camp in the world (the props of the Military camp page, src/editor/camp/stage.js, as objects of
  * the voxel world): a ring of HESCO bastions (earth-filled wire baskets) with a gate, the command
  * tent with the drone operations desk (a monitor per drone and the tactical map), two tents for
  * the crews, launch pads with quadcopters parked on them, a radio mast, jammers (electronic
