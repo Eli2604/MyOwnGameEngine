@@ -150,6 +150,15 @@ export class SandboxHost {
   spawn() {
     const port = (this.o.spawn ?? defaultSpawn)();
     port.onmessage = (e) => this.receive(port, e?.data);
+    // (a worker that cannot start, its module not loaded: the scripts in this thread, without the time limit)
+    port.onerror = (e) => {
+      if (port !== this.port) return;
+      e?.preventDefault?.();
+      this.report('*', `the script worker failed (${e?.message ?? 'not loaded'}): the scripts run in the page, without a time limit`, 'host');
+      this.o = { ...this.o, spawn: inlinePort };
+      this.port = null;
+      this.busy = null;
+    };
     this.port = port;
     this.sent = null;
     this.workers++;

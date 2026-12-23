@@ -236,3 +236,16 @@ test('sandbox: a real worker thread with an endless loop is stopped and reported
     for (const wk of made) await wk.terminate();
   }
 });
+
+test('sandbox: a worker that cannot start: reported, the scripts run in the page instead', () => {
+  const S = newLogicState();
+  const errs = [];
+  let bad = null;
+  const host = new SandboxHost(S, { spawn: () => (bad = { onmessage: null, onerror: null, postMessage() {}, terminate() {} }), onError: (X, m) => errs.push(m) });
+  host.sync([{ id: 'a', source: `on('x', () => add('n'));` }]);
+  hstep(host, [ev('x')]);
+  bad.onerror({ message: 'module not found' });
+  assert.match(errs[0], /worker failed \(module not found\)/);
+  hstep(host, [ev('x')]);
+  assert.equal(S.counters.n, 1);
+});

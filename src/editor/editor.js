@@ -47,6 +47,7 @@ import { TerrainMode } from './terrainMode.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
+import { LogicPanel } from './logicPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
 import { buildingRig } from '../models/buildingFile.js';
@@ -338,6 +339,8 @@ export class Editor {
     this.sceneTools.append(routeToggleButton());
     // scene animation keys: the scene's lights and cameras as a timeline (editor/sceneAnimPanel.js)
     this.sceneAnim = new SceneAnimPanel(this);
+    // the scene's game logic: its rules and scripts, and what they do while it plays (editor/logicPanel.js, FEAT-152)
+    this.logicPanel = new LogicPanel(this);
     this.sceneBtn = T.mods.scene.pick;
     this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
     this.storyId = remembered(STORY_KEY, null);
@@ -506,6 +509,8 @@ export class Editor {
     if (prev === 'terrain') this.terrainMode.leave();
     // (the scene's animation pane: away outside Edit world and the Terrain mode)
     if (!editing && m !== 'terrain') this.sceneAnim?.hide?.();
+    // (the game logic pane: in Edit world and in Play, where it shows the rules firing)
+    if (!editing && m !== 'play') this.logicPanel?.hide?.();
     this.patrol.setMode(m);
     this.cinema.setMode(m);
     this.box.visible = editing && this.sel >= 0;
