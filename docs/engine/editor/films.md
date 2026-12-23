@@ -146,14 +146,20 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   `strike` (a blow at a man: `move`, `power`, `damage`), `vessel` (a ship placed aboard or beside another
   with `heading`, `speed`; sailed; her crew drilled; a captain's order, a broadside, stand down), `damage`
   (refit, batter, dismast, lean), `creature` (the kraken raised at a vessel), `rig` (a car's or ship's rig
-  control set, a signal sent), and `spell` (`cinema/spellFilm.js`, `cinema/spellActions.js`: `op` reset —
-  the hall put back —, prep, cast, then — a second act: throw, toss or a pass-through —, handOver with
-  `at` [x, z] and `yaw`; `spell` names the skill tree's node). Action kinds are registered with
+  control set, a signal sent), `adopt` (`named`: the cast taken by their names, `loose` left to the zones of
+  magic, `side`), `restore` (the place put back as it was the first time a film did this: its weather, voxels,
+  bodies, men and zones, `cinema/hallReset.js`), `cast` (a spell of `ai/magic.js` at a Spot with `r`, or
+  `self`, `dir`, `to`, `power`), `grab` (a `person` or a piece of `furniture` taken hold of by telekinesis),
+  `fling` (what he holds thrown at a Spot), `toss` (pieces of furniture thrown up), `shoot` (a round with no
+  shooter) and `throwStone` (FEAT-244: the spell hall's, any film's; each with an optional `mark`). `put`
+  takes a `yaw`. Action kinds are registered with
   `registerFilmActions` (`cinema/filmScript.js`).
 - **Spots** (a point as data wherever a walk, a put, a shot's `pos` / `look` / `at` take one): `[x, y, z]`
   in the place; `{ spot: 'aboard', vessel, at }` (a ship's frame: x forward, y up from her waterline, z to
   port); `{ spot: 'near', of }` (a cast member, a named point, a vehicle); `{ spot: 'car', of }`;
-  `{ spot: 'between', of: [a, b] }`; with `set` (fixes some axes), `add` (an offset) and `or` (the
+  `{ spot: 'between', of: [a, b] }`; `{ spot: 'floor', x, z, from, up }` (the lowest ground in a small cross
+  round x, z, water too, looked for down from `from`); `{ spot: 'furniture', of: kind }`; `{ spot: 'middle',
+  of: [cast ids] }`; `{ spot: 'cast', of, live }`; with `set` (fixes some axes), `add` (an offset) and `or` (the
   fallback when the subject is gone).
 - **Shots** (a film of places: `{ at, cam, …, lens }`): `'static'` (`pos`, `look`; `fix: true` stands it
   where `pos` is when the shot starts); `'ship'` (`pos` and `look` in a ship's frame: ours, or
@@ -181,8 +187,10 @@ the captions, the sound `audio/introSound.js`, Esc / skip, and the hand-over to 
 `cinema/filmStage.js` `makeFilmStage` / `runFilm` and `cinema/filmRuns.js` (`runIntro`, `runOffice`,
 `runSpellHall`) play them headless in node. main.js plays the scene's own `film` when it has one (an
 edited and saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a
-file's `film` as the file has it; `check` compares the rest. The spell hall's film is made from the skill
-tree (`cinema/spellFilm.js`), one beat per spell.
+file's `film` as the file has it; `check` compares the rest. The spell hall's film is its scene file's too
+(FEAT-244: one beat per node of the skill tree's Magic branch, in the tree's order; a spell added to the tree
+gets its beat there, `test/spellHall.test.js` says when one is missing). `test/filmGolden.test.js` holds the
+three films to recordings made from the code they were before they became data.
 
 **Jumps and holds** (stills, the console): `fire.intro.jump('kraken', 20)` starts at a beat, that many
 seconds in (or at a shot's key: `fire.intro.jump('roof', 'breaker')`); `fire.intro.playTo('swing')` plays
@@ -367,8 +375,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - Cameras and the movie: `src/models/camera.js`, `src/cinema/` (`lens.js`, `look.js`, `aim.js`, `rig.js`,
   `path.js`, `keyframes.js`, `followCam.js`, `timeline.js`, `sequence.js`, `cameraGizmo.js`, `director.js`),
   `src/editor/cinemaPanel.js`, `src/render/cinePost.js`.
-- Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `spellActions.js`,
-  `spellFilm.js`, `spellRules.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,
+- Scripts and films: `src/cinema/filmScript.js`, `worldActions.js`, `vesselActions.js`, `hallReset.js`, `scriptPlayer.js`, `films.js`, `filmDirector.js`,
   `filmPlayer.js`, `filmHold.js`, `filmStage.js`, `filmRuns.js`; `src/editor/filmPane.js`; `src/audio/introSound.js`.
 - Looks: `src/cinema/filmLook.js`, `src/cinema/filmStyles.js`, `src/render/filmStylePass.js`,
   `src/render/quality.js` (`FILM_LOOK_TIERS`).

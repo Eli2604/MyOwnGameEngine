@@ -51,7 +51,7 @@ export async function playBeat(film, beat) {
   const log = R.I.log.map((e) => ({ t: r2(e.t), beat: e.beat, kind: e.kind, who: e.who ?? null, text: e.text ?? null }));
   const out = { log, samples: S.samples, ms: Math.round(performance.now() - t0) };
   // (what the magician cast: each spell, its beat, when, whether it was)
-  if (R.I.casts) out.casts = R.I.casts.map((c) => ({ spell: c.spell, beat: c.beat, t: r2(c.t), ok: c.ok, why: c.why }));
+  if (film === 'spellHall') out.casts = (R.I.casts ?? []).map((c) => ({ spell: c.spell, beat: c.beat, t: r2(c.t), ok: c.ok, why: c.why }));
   return out;
 }
 

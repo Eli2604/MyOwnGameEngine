@@ -5,7 +5,7 @@
     "only files/ imports public/: src/cinema/filmRuns.js -> public/examples/scenes/spellHall/spellHall.scene.json",
     "only files/ imports public/: src/cinema/films.js -> public/examples/scenes/intro/intro.scene.json",
     "only files/ imports public/: src/cinema/films.js -> public/examples/scenes/officeMovie/officeMovie.scene.json",
-    "only files/ imports public/: src/cinema/spellRules.js -> public/examples/scenes/spellHall/spellHall.scene.json",
+    "only files/ imports public/: src/cinema/films.js -> public/examples/scenes/spellHall/spellHall.scene.json",
     "only files/ imports public/: src/models/portCoast.js -> public/examples/scenes/portCity/coast.json",
     "only files/ imports public/: src/sim/groomPresets.js -> public/library/grooms/species.groom.json",
     "only files/ imports public/: src/world/transport/rail/plan.js -> public/examples/scenes/portCity/railway.json",

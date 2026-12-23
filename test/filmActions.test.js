@@ -102,9 +102,9 @@ test('the films by kind: one path for the intro, the office raid and the spell h
   assert.equal(filmEndTitle(office), 'The lab');
 });
 
-test("no film's code left: the intro's and the office raid's films name no hook, all of them data", () => {
+test("no film's code left: the intro's, the office raid's and the spell hall's films name no hook, all of them data", () => {
   const read = (p) => JSON.parse(readFileSync(new URL(`../public/examples/scenes/${p}`, import.meta.url), 'utf8')).scene.film;
-  for (const f of ['intro/intro.scene.json', 'officeMovie/officeMovie.scene.json']) {
+  for (const f of ['intro/intro.scene.json', 'officeMovie/officeMovie.scene.json', 'spellHall/spellHall.scene.json']) {
     const F = read(f);
     assert.deepEqual(missingHooks(F, {}), [], `${f}: no hook named`);
     assert.ok(!/"act":"hook"/.test(JSON.stringify(F)), `${f}: no hook action`);

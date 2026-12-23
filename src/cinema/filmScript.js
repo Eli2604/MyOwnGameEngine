@@ -2,7 +2,7 @@
  * Films scripted as data (PLAN3 DO): the script track of a scene file, without three.js
  * (test/filmScript.test.js). The same data drives a place's 🎬 Movie (a sequence's `script`, beside
  * its camera clips: cinema/scriptPlayer.js plays it) and a whole film of places (the scene's `film`:
- * the intro, the office raid: the director plays it, cinema/filmDirector.js).
+ * the intro, the office raid, the spell hall: the director plays it, cinema/filmDirector.js).
  *
  *  script: { look?, beats: [Beat], marks?: [EventMark], setup?: Ref, handOver?: Ref, hooks?: 'office' }
  *  Beat:   { id, title, place?, dur (s), fadeIn?, fadeOut?, blackIn?, black?: [[from, to, fade]],
@@ -21,10 +21,10 @@
  *          { hook: '<name>', …args }    a named piece of a film's own code (its hooks)
  *  Action: { act, … } (ACTIONS below: say, caption, walk, run, put, pose, board, leave, fire, kill, strike,
  *          play, spawn, remove, effect, weather, time, sound, music, wait, later, flag, mark, if, vessel, damage,
- *          creature, rig, hook). The vessels' and creatures' (vessel, damage, creature, effect 'lightning',
+ *          creature, rig, cast, grab, fling, restore, hook). The vessels' and creatures' (vessel, damage, creature, effect 'lightning',
  *          the { vessel, is } condition) are cinema/vesselActions.js's, the place's people, cars, helicopter and
  *          building's (drive, adopt, stations, heli, ropeEntry, laser, power, charge, gas, flare, …: the office
- *          raid's) cinema/worldActions.js's, registered here by registerFilmActions (PLAN3 HE: what were the
+ *          raid's; the place's magic: restore, cast, grab, fling, toss, shoot, throwStone: the spell hall's) cinema/worldActions.js's, registered here by registerFilmActions (PLAN3 HE: what were the
  *          films' hooks). { act: 'if', cond, do, else }: one branch by a condition now.
  *  Spot:   a point a film names as data where it needs one (a shot's pos, look, from, to, light; an
  *          action's at, to): { spot: 'aboard', vessel, at: [x, y, z] (her frame) } | { spot: 'near', of:
@@ -50,7 +50,7 @@ export const ACTIONS = {
   caption: { label: '🔤 Caption', fields: ['text'] },
   walk: { label: '🚶 Walks to', fields: ['who', 'to', 'speed', 'anim', 'face', 'delay'] },
   run: { label: '🏃 Runs to', fields: ['who', 'to', 'speed', 'face', 'delay'] },
-  put: { label: '📍 Stands at', fields: ['who', 'at', 'anim', 'face'] },
+  put: { label: '📍 Stands at', fields: ['who', 'at', 'anim', 'face', 'yaw'] },
   board: { label: '🚗 Boards a vehicle', fields: ['who', 'vehicle', 'seat'] },
   leave: { label: '🚪 Leaves the vehicle', fields: ['who'] },
   fire: { label: '🔫 Fires at', fields: ['who', 'at', 'rounds'] },
@@ -73,7 +73,10 @@ export const ACTIONS = {
   damage: { label: '🪓 Damages a vessel', fields: ['vessel', 'batter', 'dismast', 'refit', 'lean'] },
   creature: { label: '🐙 Raises a creature', fields: ['kind', 'prey', 'from', 'dist', 'flag'] },
   rig: { label: '🎛 Sets a rig control or event', fields: ['object', 'control', 'value', 'signal'] },
-  spell: { label: '✨ The spell hall (put back, set up, cast, its second act, hand over)', fields: ['op', 'spell', 'then', 'at', 'yaw'] },
+  cast: { label: '✨ Casts a spell', fields: ['who', 'spell', 'at', 'r', 'self', 'to', 'power', 'dir', 'mark'] },
+  grab: { label: '🫴 Takes hold by telekinesis', fields: ['who', 'spell', 'person', 'furniture', 'at', 'aimUp', 'mark'] },
+  fling: { label: '🫳 Throws what he holds', fields: ['who', 'at', 'speed', 'mark'] },
+  restore: { label: '⏪ The place put back', fields: [] },
   if: { label: '❓ If…', fields: ['cond', 'do', 'else'] },
   hook: { label: '⚙ The film’s code', fields: ['name'] },
 };
@@ -124,7 +127,7 @@ export function newCue(o = {}) {
 export function newAction(act) {
   const d = {
     say: { who: '', name: '', text: '…' }, caption: { text: '…' }, walk: { who: '', to: [[0, 0, 0]], speed: 1.4 }, run: { who: '', to: [[0, 0, 0]], speed: 3.6 },
-    put: { who: '', at: [0, 0, 0] }, board: { who: '', vehicle: '' }, leave: { who: '' }, fire: { who: '', at: '', rounds: 3 }, play: { who: '', clip: 'wave', dur: 2 },
+    put: { who: '', at: [0, 0, 0] }, cast: { who: '', spell: 'gust', at: [0, 1, 0] }, grab: { who: '', spell: 'telekinesis', furniture: 'chair' }, fling: { who: '', at: [0, 1, 0], speed: 14 }, board: { who: '', vehicle: '' }, leave: { who: '' }, fire: { who: '', at: '', rounds: 3 }, play: { who: '', clip: 'wave', dur: 2 },
     spawn: { object: '', at: [0, 0, 0] }, remove: { what: '' }, effect: { kind: 'explosion', at: [0, 1, 0] }, weather: { rain: 0 }, time: { hour: 12 },
     sound: { sound: 'thump', volume: 1 }, music: { sound: 'musicTension', volume: 0.8 }, wait: { until: { after: '', wait: 0 }, do: [] }, later: { after: 1, do: [] },
     flag: { name: 'flag', is: true }, mark: { kind: 'mark' }, hook: { name: '' },
@@ -395,7 +398,7 @@ export function runAction(I, a, hooks = {}, beat = null) {
     case 'run':
       return I.walk(a.who, (a.to ?? []).map((p) => placeOf(I, p)), { speed: a.speed ?? (a.act === 'run' ? 3.6 : 1.4), anim: a.anim ?? 'idle', face: faceOf(I, a.face), delay: a.delay ?? 0, ...(a.gait ? { gait: a.gait } : {}) });
     case 'put':
-      return I.put(a.who, placeOf(I, a.at), { anim: a.anim ?? 'idle', face: faceOf(I, a.face) });
+      return I.put(a.who, placeOf(I, a.at), { anim: a.anim ?? 'idle', face: faceOf(I, a.face), ...(a.yaw != null ? { yaw: a.yaw } : {}) });
     case 'if':
       // (the actions of one branch: its condition now)
       return runActions(I, holdsCond(I, a.cond, hooks) ? a.do : a.else, hooks, beat);

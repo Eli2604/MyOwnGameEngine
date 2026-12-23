@@ -241,8 +241,8 @@ import { passDrag, planThrough, breakPass } from './sim/passThrough.js';
 mage.passGoal = [x, y, z];   // ai/magicAI.js: through the wall if the way round is long or none
 ```
 
-**Showcase**: the spell hall's beat `spell:passThrough` (src/spellHall/: spellRules.js `stoneWall`,
-spellFilm.js `PASS_ACTS`): from in front of the stone wall he casts it, walks in and out of its far face, a
+**Showcase**: the spell hall's beat `spell:passThrough` (its scene file's film: cast at the stone wall's south
+face, then a walk, a `shoot` and a `throwStone`): from in front of the stone wall he casts it, walks in and out of its far face, a
 rifle round and a thrown stone go through it from the court, and it sets again; filmed over his shoulder, from
 the side, from the far side, and as it sets.
 
@@ -252,7 +252,7 @@ man in it ~11 µs a step (0.9 without); `groundAt` 0.15 → 0.24 µs a call whil
 slab an area (~2,000 vertices on medium), its update a few µs a frame.
 
 **Files:** `src/sim/passThrough.js` (`PASS`, planning, the world, passing, end), `src/render/passThrough.js`,
-`src/ai/magicAI.js`, `src/spellHall/spellRules.js`, `src/spellHall/spellFilm.js`.
+`src/ai/magicAI.js`, `public/examples/scenes/spellHall/spellHall.scene.json` (its film).
 
 History: [PLAN3 phase ER](../../plans/history/plan3-eo-ez.md#phase-er--the-pass-through-spell-a-wall-made-fluid)
 
@@ -261,20 +261,21 @@ History: [PLAN3 phase ER](../../plans/history/plan3-eo-ez.md#phase-er--the-pass-
 `?scenario=spellHall` (src/spellHall/): every spell seen one by one. A courtyard (walls of stone, brick, wood
 and steel, a house with its door, a pond, straw training dummies, three brutes, two apprentices, a dog, a
 brazier, things to lift) where a magician steps through the Magic branch's nodes in the tree's order, a film
-beat each (cinema/filmScript.js data, made from ai/skills.js when it plays: a node added later gets a beat by
-itself, cast at the brutes by the default rule until spellRules.js gives it a target).
-- Each beat: the hall put back as it was (spellHall/hallReset.js: a snapshot of the weather, the spells' zones
+beat each: its scene file's `film` (FEAT-244: data, played by the one film director through generic actions of
+cinema/worldActions.js; a node added to the tree needs its beat in the file, test/spellHall.test.js says so).
+- Each beat: the cast taken by name (`adopt`), the hall put back as it was (`restore`, cinema/hallReset.js: a snapshot of the weather, the spells' zones
   and areas, the solid voxels and the air, the rigid bodies, the men and the dog, restored), a caption with the
   spell and its node, its setup (a grey sky to clear, a zone to dispel, men walking into a zone, things tossed
-  up), the cast at its target (spellRules.js: a point and a circle, `self`, a way, the hour; telekinesis takes
-  the chair or a brute and throws it), time to watch it end, the camera over his shoulder at the target and
+  up), the cast at its target (`cast`: a Spot and a circle, `self`, a way, the hour; `grab` and `fling`: telekinesis
+  takes the chair or a brute and throws it), time to watch it end, the camera over his shoulder at the target and
   then on it.
 - The magician has no tree of his own (every act); the film holds him from the magic AI (magicAI skips a
   film's man).
 
 **Use:** the film pane lists one beat per spell (a click plays from it); Esc hands the hall to you, everyone in
 it on your side.
-**Files:** `src/spellHall/` (hallReset.js, spellRules.js, spellFilm.js), `src/cinema/filmScript.js`.
+**Files:** `public/examples/scenes/spellHall/spellHall.scene.json` (`spellHall`: where everything stands; `film`),
+`src/cinema/worldActions.js`, `src/cinema/hallReset.js`, `src/cinema/filmScript.js`.
 
 History: [PLAN3 phase DW](../../plans/history/plan3-do-dz.md#phase-dw--the-spell-hall)
 
