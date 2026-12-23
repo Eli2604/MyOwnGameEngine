@@ -154,7 +154,7 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   towards the line, and the lower lip kept up with the upper whatever the jaw: m, b, p; ARKit `mouthPress`, `mouthClose`),
   and each lip **rolled in** (`mouthRollUpper` / `Lower`; the lower one up to the upper teeth: f, v). Anger and strain
   press the lips; the apes' hoot is a funnel.
-- **The mouth's inside:** a dark half-ellipsoid; gums close up only ([teeth close up](#teeth-close-up)).
+- **The mouth's inside:** a half-ellipsoid, dark red-pink (darker towards the back, a little of the light through the lips); gums close up only ([teeth close up](#teeth-close-up)).
 - **Tongue** (FEAT-233 T3): a small closed lens on the inside's floor, its root behind the back wall, its tip behind
   the lower teeth (faceRig.js `addTongue`, the mouth's own id and material: no new material, no morph targets). It turns
   with the jaw and has four shapes from two numbers (`uFT.x`, `uFT.y`): **up** (the tip to the ridge behind the upper
@@ -278,9 +278,12 @@ dental arch and the gums, drawn from the face's teeth set. Beyond it the painted
   a texture: no sampler, no upload a frame (three compares them; they change on a new face and while fading). Packed on
   `applyFace` (~15 µs); a face that names no set, or whose set is not read yet, gets a human's.
 - **The arch:** a parabola a row from the set's width and depth; the lower row a little narrower, behind the upper by
-  0.75 × bite (an underbite's ahead). The teeth laid from the middle by their widths (by class, × size; the row scaled to
-  the arch), the set's gaps between them; a missing tooth keeps its place (a gap) and is folded. The front teeth sit
-  where the strip had them (the upper's front at z 0.0875, the edges at the strip's heights), so the switch does not jump.
+  the bite (an underbite's ahead by half of it, at most 1 mm: the chin's skin is in front of it). The teeth laid from the middle by their widths (by class, × size; the row scaled to
+  the arch), the set's gaps between them; a missing tooth keeps its place (a gap) and is folded. The upper incisors'
+  edge sits 3.5 mm under the mouth's line (under the upper lip's edge, so they show in an open mouth), the lower ones'
+  1 mm over it behind them (the overbite); their fronts 1 mm ahead of the strip's, so the switch hardly moves them. The
+  gums' outer side leans in towards the roots; every set's teeth and gums stay 1 mm inside the skin, the jaw shut or
+  open (a tusk's crown excepted: it is meant to stand out).
 - **A tooth by class:** an incisor a chisel (thin at its edge), a canine and a fang pointed (a fang longer, a little
   inward), a premolar and a molar with a dipped top, a tusk a cone curved out (the ogre's lower tusks out past his lips),
   a peg small. Length by class × `len` (worn shorter by `wear`), leant out by class and `tilt`; broken: the tip cut on a
@@ -290,7 +293,7 @@ dental arch and the gums, drawn from the face's teeth set. Beyond it the painted
   cool biting edge (the incisors' most), worn edges yellower, a wet highlight, a little light under it, darker towards
   the back of the mouth; fillings a metal mask on a molar's or premolar's top, on the others' front (amalgam dark, gold);
   a gold crown all metal; a break's face rough. **Gums:** the set's colour, wet, darker towards the back; recede moves
-  their edge towards the roots.
+  their edge towards the roots. Both get a little of the light through the lips, as the mouth's inside does.
 - **The switch:** a dithered cross-fade over 0.3 s (uTE[33].w, `OperatorFigure.updateFace`): the strip dithered out as
   the teeth come in, then folded; at once in a lab or a held close-up.
 - **Cost:** CPU a compare and an add a frame a figure (~0.005 µs); the vertex shader ~5 evaluations of the tooth's shape
@@ -300,7 +303,9 @@ dental arch and the gums, drawn from the face's teeth set. Beyond it the painted
 `deformHead`, `FACE_VERT`), `src/operator/garment.js` (enamel, gums, the strip's fade), `src/operator/shader.js` (the
 uniforms), `src/operator/rig.js` (`applyFace`, `updateFace`), `src/render/quality.js` and `src/render/people.js`
 (`figureLadder.teeth`, `rungAllows().teeth`). **Tests:** test/faceTeeth.test.js (the mesh folded and opened, the arch,
-classes and states, the uniforms against `packTeethState`, the rows with the skull and jaw, the tiers).
+classes and states, the uniforms against `packTeethState`, the rows with the skull and jaw, the tiers; every set inside
+the skin at jaw 0, 0.8 and 1, the mouth's inside too; the upper edge 3.5 mm under the upper lip and the lower edge at the
+lower lip's top with the jaw open).
 
 ## Face sculpt
 

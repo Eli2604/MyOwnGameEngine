@@ -444,7 +444,10 @@ export const GARMENT_FRAG = `
    // ball's sharp reflections dulled there (as the lids hide the sky from it), a little colour taken out of it
    if(uFG.w>1.5){float oc=(1.-.42*(1.-smoothstep(0.,.38,ed-ph)))*(1.-.22*(1.-smoothstep(0.,.22,ph-lo)))*(1.-.3*(1.-smoothstep(.12,.6,k)));
     sc=mix(vec3(dot(sc,vec3(.3333))),sc,.75+.25*oc)*oc;sr=mix(.35,sr,oc*oc);}}}
- else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
+ // (the mouth's inside: dark red-pink, not black (FEAT-233 T2's browser check: the teeth read against it), darker towards the
+ // back (its depth at rest, fd), its floor pinker; a little of the light through the lips (sEm), most at the front)
+ else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);float fd=smoothstep(.06,.088,headL(p).z);vec3 mc=lin(vec3(.5,.17,.17));
+  sc=mc*mix(.1,.55,fd)*mix(1.,1.3,tg);sr=.55;sm=0.;sSheen=vec3(0.);sEm=mc*.06*fd;sh=0.;
   // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker)
   if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;sc=lin(vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=.38;}}
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)
