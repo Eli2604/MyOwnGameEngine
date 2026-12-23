@@ -1,0 +1,59 @@
+{
+  "id": "anatomy/tongues/frog",
+  "name": "Tongue: frog (short, sticky; shot)",
+  "tags": [
+    "tongue",
+    "anatomy",
+    "frog",
+    "sticky",
+    "amphibian"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: tongues",
+  "design": {
+    "from": "tongueSet"
+  },
+  "rev": 0,
+  "about": "A tongue set (PLAN FEAT-233 T9, src/models/tongueSet.js): a face, creature or object head names it (looks.face.tongue, headFace.tongue); data only, no model.",
+  "tongueSet": {
+    "v": 1,
+    "from": "anatomy/tongues/chameleon",
+    "base": "frog",
+    "shape": {
+      "length": 3,
+      "width": 1.4,
+      "thickness": 0.6
+    },
+    "colour": "#d77d86",
+    "motions": {
+      "shot": {
+        "fire": 0.05,
+        "hold": 0.02,
+        "back": 0.12,
+        "jaw": 0.5
+      }
+    }
+  }
+}

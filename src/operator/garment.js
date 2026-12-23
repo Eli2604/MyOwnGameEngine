@@ -121,7 +121,7 @@ const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=
 const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR;uniform vec4 uFX[${FX_N}];uniform vec4 uTE[${TEETH_TC.NTE}];`;
 // (PLAN3 ET, operator/faceAnim.js FaceAnim L, M: uFL the nostrils' flare, the ears' twitch, tears, red eyes; uFM a blind
 // eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles; FEAT-233 T3: uFT the tongue (up, out) and the
-// lips' funnel and press, uFR the lips rolled in (upper, lower): faceRig.js)
+// lips' funnel and press, uFR the lips rolled in (upper, lower) and the tongue's side and flicker (FEAT-233 T9): faceRig.js)
 /** The face's sculpt's uniform (an array of FX_N vec4s: sim/faceSculpt.js faceUniforms). */
 export const FACE_FX_UNIFORM = 'uFX';
 /**
@@ -472,8 +472,9 @@ export const GARMENT_FRAG = `
  // back (its depth at rest, fd), its floor pinker; a little of the light through the lips (sEm), most at the front)
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);float fd=smoothstep(${MOUTH_IN.z[0]},${MOUTH_IN.z[1]},headL(p).z);vec3 mc=lin(vec3(${MOUTH_IN.rgb.join(',')}));
   sc=mc*mix(${MOUTH_IN.back},${MOUTH_IN.front},fd)*mix(1.,${MOUTH_IN.floor},tg);sr=.55;sm=0.;sSheen=vec3(0.);sEm=mc*${MOUTH_IN.em}*fd;sh=0.;
-  // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker)
-  if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;sc=lin(vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=.38;}}
+  // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker;
+  // its set's colour and wetness, FEAT-233 T9: uTE[37] (0: a human's), models/tongueSet.js packTongue)
+  if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;bool ts=uTE[37].x>0.;sc=lin(ts?rgb24(uTE[37].x):vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=ts?.6-.35*uTE[37].y:.38;}}
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)
  else if(id==22&&vUV.x>1.5)${TEETH_FRAG_SURF}
  // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark, a gold one gold;

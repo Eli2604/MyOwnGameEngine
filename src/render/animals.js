@@ -18,6 +18,8 @@ import { CREATURE_WX } from './furShade.js';
 import { bonesOf, clipOf, clipFor, playClip, footLock } from '../rig/beastClips.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld } from './boneRig.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts, lin } from './partFigures.js';
+import { creatureTongueAt, motionLength, tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
+const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -968,11 +970,14 @@ function poseSnake(F, a, t, dt) {
     const sgn = j ? 1 : -1;
     e.position.set(hd[0] + fz * R * 0.75 * sgn + fx * R * 0.2, hd[1] + R * 0.35, hd[2] - fx * R * 0.75 * sgn + fz * R * 0.2);
   });
+  // (its flick: the snake's tongue set's, FEAT-233 T9, models/tongueSet.js: out and in over its time, a pause, again while it
+  // tastes the air; the forked tip's flicker wagging it)
   const tip = C[0];
-  F.tongue.visible = !!a.tongue && Math.sin(t * 20) > -0.2;
+  const fl = creatureTongueAt('snake', 'flick', t % (motionLength(tongueSet(CREATURE_TONGUES.snake), 'flick') || 0.21), _tmo);
+  F.tongue.visible = !!a.tongue && fl.out > 0.05;
   F.tongue.position.set(tip[0], tip[1] - R * 0.1, tip[2]);
-  F.tongue.rotation.set(0.15 * Math.sin(t * 31), Math.atan2(fx, fz), 0, 'YXZ');
-  F.tongue.scale.setScalar(0.6 + 0.4 * Math.abs(Math.sin(t * 20)));
+  F.tongue.rotation.set(0.3 * (fl.flicker - 0.3), Math.atan2(fx, fz), 0, 'YXZ');
+  F.tongue.scale.setScalar(0.4 + 0.6 * fl.out);
 }
 
 /* ─────────────────────────────── the birds ─────────────────────────────── */

@@ -115,8 +115,9 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
 The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` shows a sailor and a
 soldier close up (`hair=beard`, `clay=1|2`, `cy=`; `quality=ultra|high|...` the tier's numbers for people as the game's
 view sets them, none given: medium's; `eyes=2|1` the close eye forced; `jaw=0.8`, `teeth=pirate`, `tongue=up,out` the mouth
-held open with a teeth set; `faceLab.pose({ jaw, tUp, tOut, press, ... })` lets the lips' press and rolls go unless given,
-so a held jaw opens the lips; `faceLab.teeth(id)`).
+held open with a teeth set; `tongueSet=snake&tongueMotion=flick` a tongue set and one of its motions looped;
+`faceLab.pose({ jaw, tUp, tOut, press, ... })` lets the lips' press and rolls go unless given, so a held jaw opens the
+lips; `faceLab.teeth(id)`, `faceLab.tongueSet(id)`, `faceLab.tongueMotion(name)`).
 
 - **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
   gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
@@ -175,11 +176,12 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   tip, and MediaPipe never gives `tongueOut`: from a video the tongue stays down. All of it only within faceNear
   (level 2); blinking and still faces keep the tongue and the lips at rest.
 - **Objects' heads** ([FEAT-213](../../plans/PLAN.md#feat-213)): a teeth piece is found by its name; a simple jaw and
-  eyes, no lashes, lip mask or mouth inside. **Creatures** have teeth and gums of their own, in code
-  (render/creatureSculpt.js), apart from the humans'.
-- **Tongues:** one human tongue (T3) for every head; creatures' tongues are drawn in their own code. Tongue sets (a
-  forked snake's, a dog's, a chameleon's, a dragon's) with motions of their own (a flick, panting, a lick) are planned:
-  [FEAT-233](../../plans/PLAN.md#feat-233) T9.
+  eyes, no lashes, lip mask or mouth inside; the head names a teeth and a tongue set (`headFace.teeth`, `headFace.tongue`:
+  [creatures' teeth and tongues](#creatures-teeth-and-tongues)). **Creatures** draw their teeth and gums in their own
+  code (render/creatureSculpt.js), laid out from a teeth set since T6.
+- **Tongues:** a face names its **tongue set** (FEAT-233 T9: a human's, a snake's forked one, a dog's, a chameleon's
+  sticky club…), which shapes and colours the T3 tongue and times its own motions (a flick, a pant, a lick, a shot, a
+  curl): [tongue sets](#tongue-sets). The creatures' tongues are their own meshes; their motions read their sets.
 - All of the mouth is built only on the full and game sculpts, and animated within faceNear: new close detail belongs there.
 
 ### The close eye: lash cards, tear line, caruncle, occlusion
@@ -229,7 +231,8 @@ mouth is one base with changes.
 
 - **Shipped:** `human-adult` (the base, all 32 slots), `pirate` (amalgam and gold fillings, a gold canine, four gone, a
   chip, a stump, stained), `gap-toothed`, `old` (worn, several gone, receded gums), `vampire` (upper fangs), `ogre`
-  (lower tusks, an underbite, wide arch).
+  (lower tusks, an underbite, wide arch), `ape` (a human-adult's under another name: the apes' and monkeys' own,
+  [creatures' teeth](#creatures-teeth-and-tongues)).
 - **Schema** (`teethSet` v1): `base`, `arch {width, depth, bite}` (m; a negative bite an underbite), `gum {colour,
   recede}`, `shade` (#rrggbb), `wear` and `gap` (0..1), `slots[32]`: `i` (0..15 the upper row from his right third
   molar to his left, 16..31 the lower, also from his right), `row`, `class` (incisor, canine, premolar, molar, fang,
@@ -253,9 +256,8 @@ mouth is one base with changes.
 - **Use:** the **😀 Face** tab's 🦷 Teeth group has a *Teeth set* picker (it clears the teeth sliders and toggles; the
   toggles show the set's missing teeth). The assistant has `sculptFace { teeth }` and `setAgentLooks { looks: { face:
   { teeth } } }`; `listLooks` lists the sets.
-- **Still to do:** creatures' and objects' heads on the sets
-  (T6: render/creatureSculpt.js's dog, ape and horse teeth as sets, `headFace.teeth`); a tooth chart and
-  `makeTeethSet` (T7).
+- **Still to do:** a tooth chart and `makeTeethSet` (T7). Creatures' and objects' heads read the sets (T6, done):
+  [creatures' teeth and tongues](#creatures-teeth-and-tongues).
 
 **Files:** `src/models/teethSet.js` (load, resolve, validate, pack), `public/library/objects/anatomy/teeth/`,
 `src/sim/faceSculpt.js` (`faceTeeth`), `src/operator/garment.js` (the strip's gold).
@@ -309,6 +311,79 @@ classes and states, the uniforms against `packTeethState`, the rows with the sku
 the skin at jaw 0, 0.8 and 1, the mouth's inside too; the ogre's tusks over 10 mm seen by the mouth's corners; the
 inside's front dark red, not black (`mouthInside`, the shader's numbers); the upper edge 3.5 mm under the upper lip and the lower edge at the
 lower lip's top with the jaw open).
+
+### Tongue sets
+
+A tongue as data ([FEAT-233](../../plans/PLAN.md#feat-233) T9, `src/models/tongueSet.js`), as the teeth sets are: a 📦
+library object of data only, `public/library/objects/anatomy/tongues/<id>/entry.json` (its `tongueSet`), one base with
+changes.
+
+- **Shipped:** `human` (the base: today's T3 tongue, round; a lick and a curl), `snake` (3 × long, thin, forked 0.4 deep,
+  near black; a quick flick, 0.16 s, the tines flickering), `lizard` (from the snake: shorter, a shallow fork, pink;
+  a slower flick), `dragon` (from the snake: 4 × long, the dragon's purple; its flick 0.6 s), `dog` (from the human:
+  long and flat, pink; a pant, a quick lick), `chameleon` (from the human: 8 × long, a sticky club; the shot), `frog`
+  (from the chameleon: shorter, wider; a quicker shot).
+- **Schema** (`tongueSet` v1): `base`, `shape { length, width, thickness }` (× a human's; length is its reach out of the
+  mouth: at rest every tongue lies in the mouth, a long one folded back), `shape.tip` (round, pointed, forked, club),
+  `shape.fork` (0..0.6 of its length split), `colour` (#rrggbb), `wet` (0..1, its gloss), `rest { out, up }`, and
+  `motions { <name>: { …timing } }`:
+  - **flick**: out and in on a half sine in `dur` s to `out` of its reach, then `pause`; a forked tip's tines apart and
+    wagging (`flicker`, at `rate` Hz); the jaw at least `jaw`.
+  - **pant**: out over the lower teeth and hanging down (`out`, `down`), in and out by `depth` with each breath of
+    `period` s, the jaw with it; it loops.
+  - **lick**: the tip up (`up`) and swept from one corner of the mouth to the other (`sweep`) over `dur`.
+  - **shot**: a chameleon's: out to its full reach in `fire` s (fast at first, as from a spring), held `hold`, pulled
+    back over `back`.
+  - **curl**: the tip up and back over `dur`.
+- **`from`:** a set names the set it extends and gives only what differs (a shape's or rest's field, the colour, the
+  wetness, a motion's fields). A field that repeats its from's is an error; a base gives every field.
+  `resolveTongueSet` lays the chain (a loop, a missing set and bad fields reported); a set without a motion plays it
+  by the motion's defaults.
+- **A face names one:** `looks.face.tongue = 'anatomy/tongues/snake'` (or `'snake'`). **Use:** the **😀 Face** tab's
+  🦷 Teeth group has a *Tongue set* picker beside the teeth's; the assistant's `sculptFace { tongue }` and
+  `setAgentLooks { looks: { face: { tongue } } }`; `listLooks` lists the sets.
+- **The shape on a figure:** packed into the teeth's uniform (`packTongue` → `uTE[36]`, `uTE[37]`: length − 1, width − 1,
+  thickness − 1, the tip's code + the fork; the colour as 0xrrggbb and the wetness; all 0 a human's, so a face with no
+  set draws the tongue as before). The vertex shader widens, thins and tips the T3 tongue (a fork split back from the tip
+  by its depth, the tines a little apart; a club a bulb behind the tip; a point narrowed) and, as it goes out, carries a
+  long tongue's rest of its length out after it; the fragment its colour and gloss. The speech visemes are as before.
+- **Its motions:** `OperatorFigure.tongueMotion('lick')` (or `'flick'`, `'pant'`, `'shot'`, `'curl'`; `{ loop: true }`;
+  `null` stops), timed by his set (`FaceAnim.tongueMotion`, `tongueMotionAt`): the tongue out past speech's, its tip up
+  or down, to the side (`uFR.z`) and a forked tip's flicker (`uFR.w`: the two lips' channels T3 left free), the jaw
+  opened at least as it needs. Close up only (the face's level 2), as speech is; further out it waits.
+- **Cost** (measured 2026-12-23, test/tongueSet.test.js): no vertex, material, draw call or uniform more than the
+  two vec4s of `uTE` (36 → 38); a face's frame 0.67 µs → 0.83 µs of logic with a motion playing (`FaceAnim.update`, a
+  bench of means; none playing: unchanged); the shape a few multiplies on the tongue's 144 (or 84) vertices, skipped
+  for a human's (all 0).
+
+**Files:** `src/models/tongueSet.js` (read, resolve, validate, the motions, `packTongue`),
+`public/library/objects/anatomy/tongues/`, `src/operator/faceRig.js` (`tongueShape`, `tongueAt`, `FACE_VERT`),
+`src/operator/faceTeeth.js` (`TONGUE_TE`), `src/operator/garment.js` (the colour), `src/operator/faceAnim.js`
+(`tongueMotion`), `src/operator/rig.js` (`applyFace`, `tongueMotion`). **Tests:** test/tongueSet.test.js.
+
+### Creatures' teeth and tongues
+
+[FEAT-233](../../plans/PLAN.md#feat-233) T6: the creatures and objects' heads on the same sets as the humans'.
+
+- **Apes' and monkeys' teeth** (render/creatureSculpt.js `faceParts`): 12 a row, each a slot of a teeth set
+  (`creatureSlot`: the incisors 7, 8 and 6, 9, the canines 5 and 10, the cheek teeth 4..2 and 11..13, +16 below; the
+  third molars not drawn). Each tooth's class shapes it (a canine, fang or tusk long and pointed, a premolar or molar low
+  and square), its `len` × the figure's own length (`T.canine`, `T.len`), its `size` × its width; missing not drawn (its
+  gum kept), a stump short, a broken one shorter by its chip; its colour (its own, gold's or the set's shade) tints the
+  ivory by its ratio to a human-adult's. The figures name `anatomy/teeth/ape` (`CREATURE_TEETH`) unless their variant's
+  `face.teeth.set` names another; `sculptData` resolves it for the worker (not read yet: today's teeth). The default
+  sets give today's teeth exactly (test/tongueSet.test.js).
+- **Creatures' tongues** (their own meshes in their figures): the **snake** (render/animals.js) flicks by the snake's
+  set's flick whenever it tastes the air (alert, or standing its ground: sim/animals.js `a.tongue`), its reach and the
+  tines' wag by the curve; the **dog** (render/dogs.js) pants after a run by the dog's set's pant (its jaw, breath and
+  depth: as before); the **dragon** (ai/dragon.js) flicks by its set's flick (as before) and its tongue's material takes
+  the set's colour and wetness (`CREATURE_TONGUES`, `creatureTongueAt`). Not read yet in the browser: the motion's
+  defaults for the first moment.
+- **Objects' heads** (src/objects/headFace.js): `headFace.teeth` and `headFace.tongue` name sets; `resolveObjectHead`
+  gives them resolved (`teethSet`, `tongueSet`) for the Objects stage.
+- **Not yet:** a horse, a big cat or a dog's teeth from a set (theirs are meshes in their figures, not built in code);
+  the creatures' tongue meshes' shapes from their sets (only the motions, and the dragon's colour); a chameleon or
+  frog creature (the sets are there for one).
 
 ## Face sculpt
 

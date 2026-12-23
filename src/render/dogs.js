@@ -8,6 +8,7 @@ import { bonesOf, clipOf, playClip, footLock } from '../rig/beastClips.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
+import { creatureMotion } from '../models/tongueSet.js';
 import { cullStatic } from './culling.js';
 import { partFigure, partFiguresReady, partFigureSettled, buildParts } from './partFigures.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -265,7 +266,9 @@ function poseDogBy(F, d, t, dt) {
       // standing, waiting: panting when it has been running
       F.heat = Math.max(0, (F.heat ?? 0) + dt * ((v > 4 ? 0.3 : 0) - 0.03));
       if (!gait && F.heat > 0.2) {
-        jaw.rotation.x = 0.3 + 0.08 * Math.sin(t * 16);
+        // (its pant: the dog's tongue set's, FEAT-233 T9, models/tongueSet.js: the jaw's opening, a breath's period and depth)
+        const P = creatureMotion('dog', 'pant');
+        jaw.rotation.x = P.jaw + 0.32 * P.depth * Math.sin((2 * Math.PI * t) / P.period);
         tongue.visible = true;
       }
   }

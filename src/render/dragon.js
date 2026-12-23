@@ -8,6 +8,7 @@ import { cullDynamic, cullSkinned } from './culling.js';
 import { partFigure, partFigureSettled, buildParts } from './partFigures.js';
 import { rigBone, bonesLocal, bonesFromLocal, bonesWorld, skinParts } from './boneRig.js';
 import { clipOf, clipFor, playClip, applyPose, sampleClip } from '../rig/beastClips.js';
+import { tongueSet, CREATURE_TONGUES } from '../models/tongueSet.js';
 
 /** The dragon's figure (FEAT-200, PLAN3 GY): its parts' shapes and the body's fixed data (scripts/creatureFigures/makeDragon.mjs). */
 export const DRAGON_FIGURE = 'creatures/fantasy/dragon';
@@ -265,7 +266,9 @@ export class DragonRenderer {
     const tooth = new THREE.MeshPhysicalMaterial({ color: 0xf2ead2, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     const claw = new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: 0.35, metalness: 0.1 });
     const horn = new THREE.MeshStandardMaterial({ color: 0x2a221a, roughness: 0.55 });
-    const tongue = new THREE.MeshStandardMaterial({ color: 0x4a2f52, roughness: 0.25, side: THREE.DoubleSide });
+    // (its colour and wetness: the dragon's tongue set's, FEAT-233 T9, models/tongueSet.js; not read yet: the same numbers)
+    const TS = tongueSet(CREATURE_TONGUES.dragon);
+    const tongue = new THREE.MeshStandardMaterial({ color: TS?.colour ?? 0x4a2f52, roughness: TS ? 1 - TS.wet : 0.25, side: THREE.DoubleSide });
     const eyeTex = eyeTexture(pal.iris);
     const eye = new THREE.MeshPhysicalMaterial({ map: eyeTex, emissiveMap: eyeTex, emissive: 0x6a4a10, emissiveIntensity: 0.6, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 });
     return (this.mats[name] = { pal, skin, body, fin, mouth, tooth, claw, horn, tongue, eye });

@@ -1,5 +1,6 @@
 import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
 import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
+import { TONGUE_SET_IDS, BASE_TONGUE, loadTongueSet } from '../models/tongueSet.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
@@ -96,6 +97,21 @@ export function faceTab(env) {
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
+  // (a tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and motions; drawn again once it is read)
+  const tonguePick = () => {
+    const s = el('select');
+    s.dataset.id = 'faceTongueSet';
+    s.add(new Option('Human (base)', ''));
+    for (const id of TONGUE_SET_IDS) if (id !== BASE_TONGUE) s.add(new Option(id.split('/').pop(), id));
+    s.value = face?.tongue ?? '';
+    s.addEventListener('change', () => {
+      const { tongue: _t, ...rest } = face ?? {};
+      const next = s.value ? { ...rest, tongue: s.value } : rest;
+      if (s.value) loadTongueSet(s.value).then(() => set(next, true, true), () => {});
+      else set(next, true, true);
+    });
+    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Tongue set' }), s);
+  };
   function draw(b = box) {
     if (!b) return;
     box = b;
@@ -127,7 +143,7 @@ export function faceTab(env) {
       if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES));
       if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
       if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
-      if (g === 'teeth') d.append(teethPick());
+      if (g === 'teeth') d.append(teethPick(), tonguePick());
       for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
       if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth());
       b.append(d);

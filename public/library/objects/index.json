@@ -7896,6 +7896,13 @@
    ]
   },
   {
+   "id": "anatomy/teeth/ape",
+   "name": "Teeth: ape (a great ape's or a monkey's; its canines by its figure)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "anatomy/teeth/gap-toothed",
    "name": "Teeth: gap-toothed",
    "rev": 0,
@@ -8094,6 +8101,55 @@
    "files": [
     "object.glb"
    ]
+  },
+  {
+   "id": "anatomy/tongues/chameleon",
+   "name": "Tongue: chameleon (a sticky club; shot out and pulled back)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/dog",
+   "name": "Tongue: dog (long, flat; pants and licks)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/dragon",
+   "name": "Tongue: dragon (long, forked; flicks to taste the air)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/frog",
+   "name": "Tongue: frog (short, sticky; shot)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/human",
+   "name": "Tongue: human",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/lizard",
+   "name": "Tongue: lizard (short, forked; flicks)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/tongues/snake",
+   "name": "Tongue: snake (long, thin, forked; flicks)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
   },
   {
    "id": "kit/tools/torch",

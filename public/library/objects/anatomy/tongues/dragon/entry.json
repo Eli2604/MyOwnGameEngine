@@ -1,0 +1,61 @@
+{
+  "id": "anatomy/tongues/dragon",
+  "name": "Tongue: dragon (long, forked; flicks to taste the air)",
+  "tags": [
+    "tongue",
+    "anatomy",
+    "dragon",
+    "forked",
+    "fantasy"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: tongues",
+  "design": {
+    "from": "tongueSet"
+  },
+  "rev": 0,
+  "about": "A tongue set (PLAN FEAT-233 T9, src/models/tongueSet.js): a face, creature or object head names it (looks.face.tongue, headFace.tongue); data only, no model.",
+  "tongueSet": {
+    "v": 1,
+    "from": "anatomy/tongues/snake",
+    "base": "dragon",
+    "shape": {
+      "length": 4,
+      "width": 0.6,
+      "thickness": 0.6,
+      "fork": 0.3
+    },
+    "colour": "#4a2f52",
+    "wet": 0.75,
+    "motions": {
+      "flick": {
+        "dur": 0.6,
+        "pause": 0,
+        "flicker": 0.4,
+        "rate": 8
+      }
+    }
+  }
+}

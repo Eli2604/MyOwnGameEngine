@@ -71,12 +71,15 @@ export const TC = {
   TRING: [0, 0.4, 0.75, 1],
   NG: 25,
   NC: 5,
-  // the uniforms: TE 36 vec4s (the slots' 32, the arch, the gum's), TP 32 (each slot's place)
-  NTE: 36,
+  // the uniforms: TE 38 vec4s (the slots' 32, the arch, the gum's; 36, 37 the tongue set's: FEAT-233 T9, models/tongueSet.js
+  // packTongue, kept by teethUniforms), TP 32 (each slot's place)
+  NTE: 38,
   NTP: 32,
 };
 /** Where in TE the teeth's fade is (uTE[33].w: 0 the strip .. 1 the teeth). */
 export const TEETH_SHOW = 33 * 4 + 3;
+/** Where in TE the tongue set's 8 numbers are (uTE[36], uTE[37]: FEAT-233 T9, tongueSet.js packTongue; all 0 a human's). */
+export const TONGUE_TE = 36 * 4;
 
 // by class (TEETH_CLASSES' order: incisor, canine, premolar, molar, fang, tusk, peg), [upper, lower]: the width (mm, a
 // tooth across the arch; an incisor beside the middle two LATERAL's), the thickness (× the width), the crown's length (m),
@@ -178,7 +181,7 @@ export function teethUniforms(set0 = null, over = {}, TE = new Float32Array(TC.N
   const miss = new Set((over?.missing ?? []).map((k) => STRIP_SLOTS[k]).filter((k) => k != null));
   if (miss.size || Number.isFinite(over?.gap)) set = { ...set, gap: Number.isFinite(over?.gap) ? over.gap : set.gap, slots: set.slots.map((s) => (miss.has(s.i) ? { ...s, state: 'missing' } : s)) };
   const show = TE[TEETH_SHOW];
-  TE.fill(0);
+  TE.fill(0, 0, TONGUE_TE);
   TP.fill(0);
   const Ly = teethLayout(set);
   let shade = rgb24(set.shade) ?? rgb24(HUMAN_TEETH.shade);

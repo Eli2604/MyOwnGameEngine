@@ -29,6 +29,7 @@
  *   faceTeeth(f)               his teeth on the painted strip: his teeth set's under his sliders
  */
 import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
+import { tongueSetId } from '../models/tongueSet.js';
 
 export const FX_N = 14;
 
@@ -138,7 +139,7 @@ const lin = (hex) => {
   return [16, 8, 0].map((b) => Math.pow(((v >> b) & 255) / 255, 2.2));
 };
 
-/** A face made whole: the sliders in range (2 decimals), the colours hex, its teeth set's id, the missing teeth sorted; only what is set. null: the base. */
+/** A face made whole: the sliders in range (2 decimals), the colours hex, its teeth and tongue sets' ids, the missing teeth sorted; only what is set. null: the base. */
 export function normalizeFace(f) {
   if (!f || typeof f !== 'object') return null;
   const o = {};
@@ -156,6 +157,9 @@ export function normalizeFace(f) {
   }
   const t = teethSetId(f.teeth);
   if (t) o.teeth = t;
+  // (his tongue set, FEAT-233 T9: models/tongueSet.js)
+  const tg = tongueSetId(f.tongue);
+  if (tg) o.tongue = tg;
   if (Array.isArray(f.missing)) {
     const m = [...new Set(f.missing.filter((i) => Number.isInteger(i) && i >= 0 && i < TEETH))].sort((a, b) => a - b);
     // (with a set: [] kept, every tooth there in place of the set's missing ones)

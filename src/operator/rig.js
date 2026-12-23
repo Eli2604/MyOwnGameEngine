@@ -72,7 +72,8 @@ import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
-import { teethUniforms, TEETH_SHOW, TC as TEETH_TC } from './faceTeeth.js';
+import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
+import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
@@ -6483,6 +6484,12 @@ export class OperatorFigure {
     if (G?.uTE) teethUniforms(f?.teeth ? teethSet(f.teeth) : null, { missing: Array.isArray(f?.missing) ? f.missing : null, shade: Number.isFinite(f?.teethShade) ? faceValue(f, 'teethShade') : null, gap: Number.isFinite(f?.teethGap) ? faceValue(f, 'teethGap') : null }, G.uTE.value, G.uTP.value);
     // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
     if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
+    // (his tongue set, FEAT-233 T9, models/tongueSet.js: its shape, colour and wetness in uTE[36..37] (none: a human's, all 0); its
+    // motions' timing for tongueMotion; not read yet: a human's, his face again once it is)
+    this.tongueSetNow = f?.tongue ? tongueSet(f.tongue) : null;
+    if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
+    if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
+    if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
     return this;
   }
   setLooks(L) {
@@ -7477,6 +7484,15 @@ export class OperatorFigure {
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
   say(text, dur = null, voice = null) {
     this.face.speak(text, dur, voice);
+    return this;
+  }
+  /**
+   * His tongue's own motion (FEAT-233 T9: 'flick', 'pant', 'lick', 'shot', 'curl'; models/tongueSet.js), timed by his face's
+   * tongue set (looks.face.tongue; none: a human's, whose lick and curl it has, the rest by their defaults); once, or
+   * { loop: true } (a pant loops); null: stopped. Seen close up only (his face's level 2), as speech.
+   */
+  tongueMotion(name, o = {}) {
+    this.face.tongueMotion(name, this.tongueSetNow ?? HUMAN_TONGUE, o);
     return this;
   }
   /** A captured face over his own (ARKit blendshapes by name: a lip-sync track's frame, faceAnim.js faceFromArkit) or null. */
