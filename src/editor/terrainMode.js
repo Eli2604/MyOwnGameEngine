@@ -59,6 +59,7 @@ import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { relaySeaSpawns } from '../sim/seaLife.js';
 import { el } from '../ui/dom.js';
+import { SeaRouteTool } from './seaRouteTool.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 import { askConfirm, notify } from '../ui/dialogs.js';
@@ -86,6 +87,7 @@ export const TOOLS = [
   ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
   ['railway', '🛤 Railway', 'Click the points of a railway line, Enter lays it: a ballast strip for tracks (Esc: drop it)'],
   ['station', '🚏 Station', 'Click beside a drawn route to put a station on it (a railway or metro station, a bus or tram stop, a port, a pier, an airport): it snaps to the route, named, with its platforms and dwell; make lines through the stations with their timetables (editor/transitTools.js)'],
+  ['seaRoute', '⛴ Sea route', 'Click the points of a boats\' route over the water (snapped off the shallows for the vessel\'s draught; red: land or too shallow), Enter lays it (Esc: drop it): a voyage sails it by its name'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
   ['dune', '🏜 Dunes', 'Paint the Dunes scene’s dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand)'],
   ['ivy', '🌿 Ivy', 'Paint climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; where the ground is a steep cliff the ivy makes a climbable rock face there'],
@@ -94,10 +96,10 @@ export const TOOLS = [
   ['avalanche', '❄ Avalanche slope', 'A snow-covered slope with an avalanche (lawine) potential'],
   ['swarm', '🦋 Swarm', 'Paint a region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water): its density and species mix; they come near the eye, posed in the GPU'],
 ];
-const PREVIEW = { swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, ivy: 0x3f7d2a, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d, railway: 0x9a8a6a };
+const PREVIEW = { swarm: 0xffd84d, reef: 0xff7a8a, dune: 0xe0b060, ivy: 0x3f7d2a, lava: 0xff4020, lavaStream: 0xff4020, snow: 0xffffff, avalanche: 0xffffff, raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3, river: 0x4db8ff, route: 0xff9a3d, railway: 0x9a8a6a, seaRoute: 0x4dff7a };
 
 /** The tools grouped under the panel's Brushes and Polyline menus: [key]. */
-const POLYLINE = new Set(['road', 'river', 'route', 'railway', 'station']);
+const POLYLINE = new Set(['road', 'river', 'route', 'railway', 'station', 'seaRoute']);
 export const TOOL_GROUPS = [
   ['brushes', 'Brushes', TOOLS.filter(([k]) => !POLYLINE.has(k)).map(([k]) => k)],
   ['polyline', 'Polyline', TOOLS.filter(([k]) => POLYLINE.has(k)).map(([k]) => k)],
@@ -266,6 +268,8 @@ export class TerrainMode {
     this.roadLine = line(0xffd27a);
     this.riverLine = line(0x4db8ff);
     this.routeLine = line(0xff9a3d);
+    // (the ⛴ Sea route tool: its line, checked as it is drawn, and the routes kept; editor/seaRouteTool.js)
+    this.sea = new SeaRouteTool(this, { groundSampler, waterSampler });
     this.flowSegs = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: 0.95 }));
     this.flowSegs.renderOrder = 8;
     cullDynamic(this.flowSegs, { pad: 1 });
@@ -302,7 +306,7 @@ export class TerrainMode {
     window.addEventListener('pointermove', (e) => this.move(e), true);
     window.addEventListener('pointerup', (e) => this.up(e), true);
     this.cv.addEventListener('dblclick', (e) => {
-      if (this.on() && (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway')) this.layPolyline();
+      if (this.on() && POLYLINE.has(this.tool)) this.layPolyline();
       void e;
     });
   }
@@ -602,6 +606,7 @@ export class TerrainMode {
     if (!q) return;
     // (a station put on the nearest drawn route: editor/transitTools.js, FEAT-238 RT1)
     if (this.tool === 'station') return void placeStation(this, q);
+    if (this.tool === 'seaRoute') return void this.sea.down(T, q);
     if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
       const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' || this.tool === 'railway' ? (this.routePts ??= []) : (this.lavaPts ??= []);
       pts.push([r2(q[0]), r2(q[1])]);
@@ -766,6 +771,7 @@ export class TerrainMode {
   layPolyline() {
     if (this.tool === 'river') return void this.layRiver();
     if (this.tool === 'route' || this.tool === 'railway') return void this.layRoute();
+    if (this.tool === 'seaRoute') return void this.sea.lay();
     if (this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') return void this.layLava();
     return void this.layRoad();
   }
@@ -1097,7 +1103,7 @@ export class TerrainMode {
       g.setFromPoints([]);
       return;
     }
-    let r = this.tool === 'road' ? this.road.width / 2 : this.tool === 'river' ? this.river.width / 2 : this.tool === 'route' || this.tool === 'railway' ? this.route.width / 2 : this.brush.radius;
+    let r = this.tool === 'road' ? this.road.width / 2 : this.tool === 'river' ? this.river.width / 2 : this.tool === 'route' || this.tool === 'railway' ? this.route.width / 2 : this.tool === 'seaRoute' ? 1 : this.brush.radius;
     // (the brush paints at least a cell, so the ring shows the effective radius, not a smaller one)
     if (this.tool !== 'road' && this.tool !== 'river' && this.tool !== 'route' && this.tool !== 'railway') {
       const cell = layerFor(T.p).cell;
@@ -1112,6 +1118,7 @@ export class TerrainMode {
     g.setFromPoints(pts);
     this.ring.material.color.set(PREVIEW[this.tool] ?? 0xffffff);
     if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway') this.drawRoad(T);
+    if (this.tool === 'seaRoute') this.sea.draw(T);
   }
   drawPreview(T, D, cells) {
     const n = cells.size;
@@ -1210,6 +1217,7 @@ export class TerrainMode {
       if (T) this.drawRing(T);
       return;
     }
+    if (this.tool === 'seaRoute' && this.sea.key(e)) return;
     if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
       const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' || this.tool === 'railway' ? (this.routePts ??= []) : (this.lavaPts ??= []);
       if (e.code === 'Enter') return void (e.preventDefault(), this.layPolyline());
@@ -1222,6 +1230,7 @@ export class TerrainMode {
 
   setTool(t) {
     if (this.tool === 'road' && t !== 'road') this.roadPts = [];
+    if (this.tool === 'seaRoute' && t !== 'seaRoute') this.sea.clear();
     if ((this.tool === 'route' || this.tool === 'railway') && t !== 'route' && t !== 'railway') this.routePts = [];
     if (t === 'railway' && this.route.kind !== 'railway') Object.assign(this.route, { ...ROUTE_DEFAULTS.railway, kind: 'railway' });
     if (this.tool === 'river' && t !== 'river') { this.riverPts = []; this.drawFlow(this.cur()); }
@@ -1406,6 +1415,8 @@ export class TerrainMode {
       gui.add(this.lava, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)');
       gui.add({ lay: () => this.layLava() }, 'lay').name('Lay the lava stream (Enter)');
       this.hint('Click the points of the lava stream · Enter or double click lays it · Backspace: its last point · Esc: drop it');
+    } else if (this.tool === 'seaRoute') {
+      this.sea.panel(gui, T, P);
     } else if (this.tool === 'route' || this.tool === 'railway') {
       const R = this.route;
       if (this.tool === 'railway' && R.kind !== 'railway') Object.assign(R, { ...ROUTE_DEFAULTS.railway, kind: 'railway' });

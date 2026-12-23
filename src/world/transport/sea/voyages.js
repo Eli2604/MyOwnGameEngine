@@ -11,6 +11,7 @@ import { windHeading } from '../../../sim/wind.js';
 import { LANDS } from '../../../models/fantasyIsland.js';
 import { seamanOutfit } from '../../../people/kit/outfits.js';
 import { stepShipRoutes } from './ships.js';
+import { drawnVoyageRoute, planDrawnRoute, withSeaRoutes } from './drawnRoute.js';
 import { holdForPassenger, passengerArrived } from '../../../story/crewTalk.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
@@ -44,7 +45,9 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  *
  *   makeVoyageService(specs, { depthAt, level })   specs: [{ name, route (route.js makeRoute's),
  *                           boat (rowBoat params: kind 'row' | 'motor' | 'sail' | 'canoe'),
- *                           crew: [{ name, role, cloth, looks }], start (stop index), wait (s) }]
+ *                           crew: [{ name, role, cloth, looks }], start (stop index), wait (s),
+ *                           seaRoute (a route drawn with Terrain › ⛴ Sea route, or its name in a world:
+ *                           its line the way between the stops; drawnRoute.js) }]
  *   attachVoyages(sim, svc, place, origin)   the service in that place's simulation
  *   stepVoyages(sim, dt)                     (sim/simulation.js, each step, while world.voyages is there)
  *   voyageLog(V)                             what it did: [{ t, what, stop }] (the tests)
@@ -89,7 +92,8 @@ export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships
 }
 
 function makeVoyage(svc, s, k) {
-  const route = s.route?.stops?.[0]?.p ? (s.route.legs?.length ? s.route : makeRoute(s.route)) : makeRoute({ name: s.name, stops: s.stops ?? [], keepOff: s.keepOff ?? [] });
+  // (a sea route drawn in the terrain editor, FEAT-236 SR1: its line the way between the stops; drawnRoute.js)
+  const route = s.seaRoute?.points ? drawnVoyageRoute(s.seaRoute, { stops: s.route?.stops ?? s.stops, name: s.name, keepOff: s.keepOff ?? [] }) : s.route?.stops?.[0]?.p ? (s.route.legs?.length ? s.route : makeRoute(s.route)) : makeRoute({ name: s.name, stops: s.stops ?? [], keepOff: s.keepOff ?? [] });
   const kind = s.boat?.kind ?? 'row';
   const boat = { ...(BOAT_PRESETS[kind] ?? {}), ...(s.boat ?? {}), kind, moored: false };
   const crew = (s.crew?.length ? s.crew : [{ name: `${s.name} skipper`, role: 'skipper' }, { name: `${s.name} hand`, role: 'hand' }]).map((c, j) => ({
@@ -197,7 +201,9 @@ function plan(svc, V, sim) {
     const own = (i) => (w.floats ?? []).some((f) => floatOwns(f, i));
     depthAt = voxelDepth(w, level, (i) => w.mat[i] && !wat.has(w.mat[i]) && !own(i));
   }
-  planRoute(V.route, depthAt ?? (() => 5), { depth: Math.max(0.45, (V.boat.depth ?? 0.6) * 0.6 + 0.2) });
+  const depth = Math.max(0.45, (V.boat.depth ?? 0.6) * 0.6 + 0.2);
+  if (V.route.drawn) return void planDrawnRoute(V.route, depthAt ?? (() => 5), { depth });
+  planRoute(V.route, depthAt ?? (() => 5), { depth });
 }
 
 /* ------------------------------------------------------------------ the place */
@@ -427,7 +433,7 @@ function seatCrew(V) {
 export function stepVoyages(sim, dt) {
   const w = sim.world;
   // (a scene of its own: its voyage models' and spots' service, made the first time)
-  if (!w.voyages && (w.voyageSpecs?.length || w.voyageSpots?.length)) attachVoyages(sim, makeVoyageService(w.voyageSpecs ?? []), null, [0, 0, 0]);
+  if (!w.voyages && (w.voyageSpecs?.length || w.voyageSpots?.length)) attachVoyages(sim, makeVoyageService(withSeaRoutes(w.voyageSpecs ?? [], w)), null, [0, 0, 0]);
   const R = w.voyages;
   if (!R || !(dt > 0)) return;
   // (a place left, stepped as a neighbour near while another runs the voyages (main.js activateZone): not theirs
