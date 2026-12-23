@@ -124,10 +124,11 @@ an error that lists them; fields an action does not use are reported under `warn
 
 | Action | Required | Optional |
 |---|---|---|
-| `health`, `models`, `help` | – | – |
+| `health`, `models`, `help`, `memory` | – | – |
+| `unload` | – | `model` (default: every loaded model) |
 | `submit` | `prompt` | `model`, `num_predict`, `temperature`, `num_ctx` |
 | `feedback` | `task_id`, `feedback` | `num_predict`, `temperature`, `num_ctx` |
-| `status`, `history`, `cancel` | `task_id` | – |
+| `status`, `history`, `cancel` | `task_id` | – (`status` also returns `files`: the answer's `FILE: path` code blocks as `[{path, code}]`) |
 | `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept`, `model` (the plan's default), `notes` |
 | `plan_list` | – | `status`, `limit` |
 | `plan_get`, `plan_report` | `plan_id` | – |
@@ -226,6 +227,12 @@ Other optional environment variables:
 - `OLLAMA_TEMPERATURE` — default `0.2`
 - `OLLAMA_NUM_CTX` — default unset (the model's own context size)
 - `OLLAMA_TIMEOUT` — seconds per model call, default `900`
+- `OLLAMA_MEMORY_GUARD` — default on; `0` turns it off. Before a task runs, a model that is
+  not loaded and whose size × `OLLAMA_MEM_FACTOR` (default `1.15`) + `OLLAMA_MEM_RESERVE_GB`
+  (default `1.0`) does not fit in free RAM is swapped for the first fitting model of
+  `OLLAMA_FALLBACK_MODELS` (default `qwen2.5-coder:3b,qwen2.5-coder:1.5b`); if none fits, the
+  smallest installed one. The chunk's notes say so, and `status` shows the model used.
+  `memory` reports free RAM and the loaded models; `unload` frees a model's memory.
 
 The schema is migrated in place on first use (`PRAGMA user_version`); old tasks and turns
 are kept. Tables: `tasks` (+ kind, options, plan/chunk link, cancel flag), `turns`
