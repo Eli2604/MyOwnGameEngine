@@ -191,8 +191,11 @@ test('the routing pane: the network, a board, a line’s stations reordered (one
   tod.dispatch('change');
   assert.equal(ui.state.tod, 20 * H);
   assert.match(q('[data-role="timetable"]').querySelectorAll('th')[1].textContent, /^(19|20):/);
-  // the traffic hook: nothing till WP-RT3 registers it, then a road's curve and mix, and its counts in Play
-  assert.match(q('[data-role="traffic"]').textContent, /WP-RT3/);
+  // the traffic hook: WP-RT3's registered (world/life/roadTrafficHook.js: a road with no traffic shows none), then a
+  // stand-in's road curve and mix, and its counts in Play
+  const real = roadTraffic();
+  assert.ok(real?.read && real?.write && real?.counts);
+  assert.ok(!q('[data-role="density"]'));
   registerRoadTraffic({ read: () => ({ density: Array.from({ length: 24 }, (_, h) => 100 + h), mix: { car: 0.8, bus: 0.2 } }), counts: () => ({ avgSpeed: 12, queues: [{ route: 'r', name: 'High Street', length: 85 }] }) });
   try {
     assert.ok(roadTraffic());
@@ -209,7 +212,7 @@ test('the routing pane: the network, a board, a line’s stations reordered (one
     ui.tick();
     assert.ok(q('[data-role="counts"]'));
   } finally {
-    registerRoadTraffic(null);
+    registerRoadTraffic(real);
   }
   // no route: what to do
   const empty = document.createElement('div');
