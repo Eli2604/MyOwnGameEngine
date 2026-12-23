@@ -6,6 +6,7 @@ import { terrainSwarmLayouts, SWARM_SPECIES, SWARM_DEFAULTS } from './swarmPaint
 import { duneField, marramCover } from './dunes.js';
 import { duneFieldOptions } from './dunePaint.js';
 import { terrainIvy } from './ivyPaint.js';
+import { pathRivers } from './waterPaths.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
@@ -74,6 +75,11 @@ export const SURFACES = {
   hotGround: { label: 'Hot volcanic ground (steaming)', top: 'tephra', under: 'basalt', thick: 2, heat: 160 },
   // (a reef's flat, PLAN3 HG: coral sand of broken shells and coral; its rubble and shells dressed on it, render/underseaDressing.js)
   reefSand: { label: 'Reef sand (under water: coral sand, rubble and shells)', top: 'whiteSand', under: 'whiteSand', fluid: 'water' },
+  // (a water path's linings, FEAT-235 W1, models/waterPaths.js: its bed under the water, its walls and towpath)
+  channelStone: { label: 'Water in a stone-lined channel (dressed stone bed)', top: 'ashlar', under: 'hillRock', thick: 2, fluid: 'water' },
+  channelTimber: { label: 'Water in a timber-lined race (plank bed)', top: 'oak', under: 'soil', fluid: 'water' },
+  masonry: { label: 'Masonry (dressed stone: a channel\'s wall, a quay)', top: 'ashlar', under: 'soil', thick: 2 },
+  planking: { label: 'Planking (timber: a race\'s sides, a walkway)', top: 'oak', under: 'soil' },
 };
 /** The coral's colours (a reef in its living colours, a voxel column each). */
 const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];
@@ -647,6 +653,8 @@ export default {
     // rock faces the steep painted cliffs make (climbRocks: placed at their point of the terrain)
     const iD = decodeLayer(p.layer);
     const ivy = iD?.ivies?.length ? terrainIvy(iD, F) : { vines: [], climbs: [] };
-    return { prims, ignite, ...(swarms.length ? { swarms } : {}), ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}), ...(marram.length ? { shore: { marram } } : {}), ...(ivy.vines.length ? { ivy: { vines: ivy.vines } } : {}), ...(ivy.climbs.length ? { climbRocks: ivy.climbs } : {}) };
+    // its water paths (FEAT-235 W1, models/waterPaths.js): the simulation's running water along them (sim/river.js)
+    const rivers = iD?.rivers?.length ? pathRivers(iD, F, p.base ?? 1) : [];
+    return { prims, ignite, ...(swarms.length ? { swarms } : {}), ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}), ...(marram.length ? { shore: { marram } } : {}), ...(ivy.vines.length ? { ivy: { vines: ivy.vines } } : {}), ...(ivy.climbs.length ? { climbRocks: ivy.climbs } : {}), ...(rivers.length ? { rivers } : {}) };
   },
 };

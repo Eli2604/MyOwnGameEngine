@@ -4,6 +4,7 @@ import { heatBand } from './terrainCharacter.js';
 import { placeObject } from './voxelizer.js';
 import { decodeLayer } from './terrainLayer.js';
 import { terrainSwarmLayouts, swarmsToWorld } from './swarmPaint.js';
+import { pathRivers, pathRiversToWorld } from './waterPaths.js';
 
 /**
  * A terrain built again only where it changed (the Terrain mode's brush strokes, roads and undo on
@@ -119,6 +120,13 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   const pNew = resolveParams(MODELS.terrain, rec.params);
   const B = changedBox(pOld, pNew, h);
   if (B === 'all') return { ok: false, why: 'its size or kind changed' };
+  // (its water paths' running water again, FEAT-235 W1: sim/river.js; the field as the new layer lays it)
+  const relayRivers = () => {
+    const o = world.origins?.[oi];
+    const D = decodeLayer(pNew.layer);
+    if (!o || !(D?.rivers?.length || world.rivers?.some((r) => r.owner === oi))) return;
+    pathRiversToWorld(world, D?.rivers?.length ? pathRivers(D, terrainField(pNew, h), pNew.base ?? 1) : [], o, oi);
+  };
   if (!B) {
     // (no ground changed: a Swarm stroke, PLAN3 HM d; its regions laid out again, the world's for this terrain replaced)
     const o = world.origins?.[oi];
@@ -127,6 +135,7 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
       const F = terrainField(pNew, h);
       swarmsToWorld(world, terrainSwarmLayouts(terrainSwarmRegions(pNew, F), F, pNew), (x, y, z) => [o[0] + x, o[1] + y, o[2] + z], oi);
     }
+    relayRivers();
     return { ok: true, box: null, changed: 0, ms: now() };
   }
   // (the field's cell i is the world's column floor(x / h) + i − hx: the voxelizer snaps the origin to a column's centre)
@@ -139,5 +148,6 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   // (the columns' tops and the air's view of the solids now, not at the simulation's next step: the
   // editor's world is not running, and the picking and the snow read them)
   if (world.derivedDirty) world.updateDerived();
+  relayRivers();
   return { ok: true, box, changed, ms: now() };
 }

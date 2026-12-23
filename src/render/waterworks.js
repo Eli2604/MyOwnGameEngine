@@ -208,6 +208,7 @@ export class WaterworksRenderer {
     g.setAttribute('aIce', new THREE.BufferAttribute(ice, 1).setUsage(THREE.DynamicDrawUsage));
     g.setIndex(tri);
     g.computeBoundingSphere();
+    it.foam0 = flow.filter((_, i) => i % 4 === 3); // (the foam it was built with, a value a vertex: sills, the fall's foot)
     it.ribbon = new THREE.Mesh(g, this.ribbonMat);
     it.ribbon.renderOrder = 2;
     it.ribbonIdx = idx;
@@ -366,9 +367,13 @@ export class WaterworksRenderer {
           const c = Math.floor(s.p[0] / w.h) + w.nx * Math.floor(s.p[2] / w.h);
           if (c >= 0 && c < ice.thick.length && ice.top[c] !== -1) frozen = Math.min(1, ice.thick[c] / 0.01);
         }
+        // (white water where the stream meets a rock or a pier and below it: sim/river.js findObstacles, FEAT-235 W1)
+        const ob = r.foam ? r.foam[k] : 0;
         for (const v2 of [j * 2, j * 2 + 1]) {
-          if (Math.abs(fa.array[v2 * 4 + 2] - v) > 0.01 || ia.array[v2] !== frozen) changed = true;
+          const fo = Math.min(1, it.foam0[v2] + ob);
+          if (Math.abs(fa.array[v2 * 4 + 2] - v) > 0.01 || ia.array[v2] !== frozen || Math.abs(fa.array[v2 * 4 + 3] - fo) > 0.02) changed = true;
           fa.array[v2 * 4 + 2] = v;
+          fa.array[v2 * 4 + 3] = fo;
           ia.array[v2] = frozen;
         }
       });
