@@ -90,7 +90,7 @@ export function normalizeRoute(r = {}, k = 0) {
   const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
   const label = kind[0].toUpperCase() + kind.slice(1);
   const name = String(r.name ?? `${label} ${k + 1}`).trim().slice(0, 60) || `${label} ${k + 1}`;
-  const bool = (v) => v === true || v === 'true' || v === 1 || v === '1';
+  const bool = (v) => v === true || v === 'true' || v === 'yes' || v === 1 || v === '1';
   return {
     id: String(r.id ?? '').trim() || `route-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24) || k + 1}`,
     name,

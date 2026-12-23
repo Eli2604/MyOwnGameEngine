@@ -32,7 +32,9 @@ const r2 = (v) => Math.round(v * 100) / 100;
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
 
 /** How fast each route kind goes (m/s): the AI's routing cost and the city roads'. */
-export const ROUTE_SPEEDS = { highway: 13.9, street: 8.3, rail: 22.2, path: 3, canal: 1 };
+// (by the kinds models/terrainLayer.js normalizeRoute gives now, road, railway, river; and their old names, highway, rail,
+// canal, that the city layout's speeds still read: a road was routed at the fallback 10 m/s)
+export const ROUTE_SPEEDS = { road: 13.9, highway: 13.9, street: 8.3, railway: 22.2, rail: 22.2, path: 3, river: 1, canal: 1 };
 
 /** The showcase object a route's showcase name asks for (render/routeProps.js builds it, ui/routeMinimap.js
  *  draws its mark): busStop, trainStation, streetlight, sign, billboard, bench, fountain, statue, flag,
@@ -115,7 +117,7 @@ export function routeNet(routes = [], o = {}) {
   const findNode = (x, z, y) => {
     for (const n of nodes) if (hyp(n.x - x, n.z - z) <= snap) return n;
     const n = {
-      id: nodes.length, x: r2(x), z: r2(z), y: r2(y), routes: [], edges: [], degree: 0,
+      id: nodes.length, x: r2(x), z: r2(z), y: r2(y), routes: [], edges: [], neighbors: [], degree: 0,
       station: 'none', roundabout: false, crossing: false, streetlight: 'none', showcase: [], stationName: '',
     };
     nodes.push(n);
@@ -195,6 +197,8 @@ export function routeNet(routes = [], o = {}) {
             lights.push({ edge: made.id, route: route.id, x: r2(q.x + nx * off), z: r2(q.z + nz * off), y: r2(route.height), side: route.streetlight, s: q.s });
           }
           lights.push({ edge: made.id, route: route.id, x: r2(a.x + nx * off), z: r2(a.z + nz * off), y: r2(route.height), side: route.streetlight, s: 0 });
+          // (and one at its far end: each edge lights its start, the last has no next to light its end)
+          if (k === N.length - 1) lights.push({ edge: made.id, route: route.id, x: r2(b.x + nx * off), z: r2(b.z + nz * off), y: r2(route.height), side: route.streetlight, s: r2(L) });
         }
       }
     }
@@ -212,7 +216,11 @@ export function routeNet(routes = [], o = {}) {
   // the roundabouts: a ring and one arm per edge meeting there (x ways)
   const roundabouts = [];
   for (const n of nodes) {
-    if (!n.roundabout || !n.edges.length) continue;
+    // (where three ways or more meet: a route's dead end or bend is no roundabout)
+    if (!n.roundabout || n.edges.length < 3) {
+      n.roundabout = false;
+      continue;
+    }
     const arms = n.edges.map((ei) => {
       const e = edges[ei];
       const q = e.a === n.id ? e.points[1] : e.points[0];
