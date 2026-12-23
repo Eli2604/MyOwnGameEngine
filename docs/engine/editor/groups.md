@@ -1,0 +1,157 @@
+# Groups (the 👥 Groups module)
+
+The **👥 Groups: <name> ▾** module of the top bar makes **named groups of agents**: squads, patrols and crews,
+historic formations, flocks, herds and packs, schools and troops, and groups of rigged objects. A group is made,
+named and previewed here, then placed in a scene as one object that becomes its members when the world is built,
+and the Story can ask what state it is in. The user's words: *"The menu should also allow for grouping of agents and
+saving these as flocks, herds, patrols... which can be given a name and used throughout the world editor then."*
+Back to the [editor index](../editor-and-tools.md).
+
+## The library and the picker
+
+- The groups are kept in a library beside the agents' (ai/groups.js; localStorage `fireSim.groups`, normalized,
+  seeded once with the presets). The group shown is kept for the next visit (`fireSim.group`) and shown in the bar.
+- **The picker** (src/editor/editor.js `groupsMenu`) has the library's file actions (src/editor/libraryFileMenu.js,
+  as for the agents, objects and stories): **New group…** (its name, its kind, what it starts from: blank, a preset
+  of that kind, or a copy of one in the library: src/groups/panel.js `openNewGroup`), **Open…** (the examples,
+  yours, or a file of your own, by heading: Squads, patrols and crews; Flocks, herds and packs; Schools and troops;
+  Rigged objects), **Export** the group shown or all, **Import…** (names taken are asked about), and **+ Place:
+  <group>** into the scene. Duplicate, Rename and Delete of the group shown are on the second row (`libActs`). A
+  scene that holds a deleted group keeps its copy. See
+  [projects-and-files.md](projects-and-files.md) for library files.
+- **From the Rig**: an agent's **👥 New group with it…** makes a new squad with that agent as its first member and
+  opens it here (editor.js `groupWith`). On the Rig's page on its own (outside the editor) the button is the old
+  **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
+- `?mode=groups&group=<id>` opens the module on a group (main.js).
+
+## A group
+
+`normalizeGroup` in ai/groups.js:
+
+- its **name**, **kind** (`GROUP_KINDS`: squad, patrol, crew, flock, herd, pack, school, troop, cohort (foot in close
+  order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron)), **side** (friend:
+  blue, yours; enemy: red; neutral: nobody's), a call sign (Alpha … Echo), notes;
+- its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
+  (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
+  gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
+  label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader;
+- its **formation** (`FORMATIONS`, `formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
+  cloud (in the air for birds), at stations (each member at a named place of a vehicle or ship: ai/stations.js),
+  and the historic drill formations (ai/formations.js `DRILLS`: the testudo, the shield wall, the phalanx, the pike
+  square, the Cantabrian circle, archers in line); its spacing and facing. No formation keeps a member's own offset: members are placed in order;
+- its **behaviour**, a stack of **layers**, each switched on or off and ordered (↑ ↓): the locomotion layers
+  (`BEHAVIOURS`: squad tactics, patrol a route, crew a vehicle, flocking, graze and move on, follow the leader,
+  hold, drill) are tried in stack order and the first one on drives the movement; **flee** and **morale** wrap it
+  (`LAYER_ORDER`, `LAYER_PARAMS` with each layer's ranges; `behaviour.mode` is the first locomotion layer on; the
+  old fields `flock`, `graze`, `flee`, `follow`, `morale.on` are kept in step). Their settings:
+  - tactics: the squad's tree as a group (ai/squadSkills.js `SQUAD_TREE`: a node picks the ones it needs) and the
+    threat's place; a patrol: its route (points with waits; posts, where they wait and look round) and order
+    (loop, back and forth, one way); a crew: its vehicle (`SQUAD_VEHICLES`) or vessel (`VESSELS`: a frigate, a
+    submarine, its men at her stations: src/ship/crewGroups.js);
+  - flocking: separation, alignment, cohesion, wander, speed; grazing: move on after, speed; flee: alarmed at,
+    calm again at; follow, patrol, tactics, hold, crew: a speed multiplier; drill: its orders (form, advance, halt,
+    wheel, close, open, charge, retreat) and after how long;
+  - **morale** (ai/groupMorale.js): at the start, breaks and flees below, rallies at, comes back when quiet, and
+    what brings it down, each weighted (losses, the leader down, outnumbered, under fire, blasts: `MORALE_CAUSES`);
+- its **home area**: a radius or a polygon.
+
+**The presets** (`GROUP_PRESETS`): a fire team (an officer, two foot soldiers, a medic in a wedge), a sniper team (a
+sniper and his spotter), a guard patrol of 3 on a square route with two posts, a jeep crew, a flock of 40
+starlings, a red deer herd, sheep with their dog, a wolf pack of 6 in file, a school of 60 sardines, a Roman cohort
+of 24 in testudo, a pike square, 8 horse archers, a gorilla troop, and a palm grove (5 rigged palms from the
+project's object library).
+
+## The module: stage and panels
+
+src/groups/stage.js (the view) and src/groups/panel.js (the panels), laid out by the editor's layout rule
+([editor.md](editor.md)):
+
+- **left dock**: the members, one line each (★ the leader), a tree folding by kind; its right-click menu: ★ Make the
+  leader, a place forward or back, Undo, Take out;
+- **right dock**: the active section's panel; the sections in the bar's second row: **Members · Formation ·
+  Behaviour · Home area · Place**;
+- **the view**, framed between the open docks: the group on a patch of ground in its formation, drawn by the world's
+  own renderers (render/enemies.js, dogs.js, animals.js, apes.js; a school as small darts over sand under water), its
+  home area (yellow) and a patrol's route (blue, its posts orange) on the ground. The camera is the Rig's
+  (render/stageControls.js `stageOrbit`: left drag turns, right drag pans, the wheel zooms);
+- **in Behaviour**, a strip along the bottom: **▶ Preview** plays the behaviour (ai/groupBehaviour.js: boids for a
+  flock or a school; grazing a step at a time, head down, the goal moved on; the others keeping their places behind
+  a wandering or patrolling leader), **⏸**, **↺ Reset**, **⚠ Threat** (one comes near: a herd runs from it together,
+  a flock wheels away), and the morale as it goes.
+
+Every change is autosaved to the group a moment later.
+
+**Members by drag and drop**: the Members section is a palette (the library's agents by kind, the species by kind;
+searched; each kind folding). A tile dragged onto the members' list or onto the stage adds one (on the stage: at
+the nearest place of the formation, the members' order split there); a click adds one at the end. A member dragged
+out of the list, or picked and Delete, is taken out; a kind's **×n** sets the count of a big herd or flock at once.
+One undo step each (Ctrl+Z, Ctrl+Y). The MCP assistant's `editGroup` works on the same `members` data.
+
+**Members moved on the stage**: a member's figure (picked by its place on the screen, its feet or its middle, so a
+flock aloft is picked as a herd is; not while the preview plays) dragged onto another's place: the two swap places
+in the formation (`panel.swapMembers`: the members' runs split and joined again, `mergeRuns`); an orange ring at the
+one taken, a blue one where it would go; a click picks it in the list. One undo step; the list follows.
+
+**How the stage stays quick**:
+
+- A change that keeps the members only moves the figures (`relayout`); changes are laid out once a frame; the
+  members' list is redrawn only when the members change (about 11–16 ms an input event for the presets). The
+  stage's loop stops when the module is left.
+- The figures are made **a few a frame** (`BUILD_MS` 12: one of each kind the first frame, twice as many the next
+  while the frame has time; the men by their own pool), so no frame spends more than ~25 ms making them. The
+  renderers get one stable view of the preview world (`sliceOf`).
+- The preview's little world carries what the renderers read of a sim World (ai/groupBehaviour.js `emptyGround`: no
+  events, an empty voxel grid over flat ground at y = 0, the collider's floor). A renderer that fails is reported
+  once and stops neither the panel nor the view (`drawGroupMembers`).
+- The first pick of a group costs the stage's shader programs compiled the first time (the stage is the editor
+  stage's own WebGL context; no program of the world's view is shared), which depends on Chrome's program cache:
+  warm, the longest frame is 0.15–0.6 s; half warm ~5 s; an empty profile 60–75 s. A background compile
+  (render/asyncCompile.js through render/stage.js `compileAsync`) is opt-in with `?groupsAsync=1`.
+
+## Used everywhere
+
+- **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the group in the
+  scene as **one object** (models/agentGroup.js; selected at once, its properties shown) that expands into its
+  members when the world is built, in its formation: its men a squad of their own (the squad AI, its tactics, side,
+  call sign; a patrol on its route, a crew boarding its vehicle or at a ship's stations), its dogs (at a squad's
+  heel; a pack ranging round; a herd's dog guarding it), its animals one herd or flock (sim/herds.js grazing and
+  flight; birds lifting off together), its apes a troop (sim/apes.js), its fish a school (sim/seaLife.js,
+  `schoolKinds`), its vehicles and objects beside it. A patrol's route is the object's patrol path, drawn and edited
+  with **◇ Patrols** (editor/patrolPanel.js). Its properties have **👥 Open the group in Groups**.
+- **Play** runs them with the world's AIs. Every member carries the group's name (`group`).
+- **The Story** names a group: a choice's condition **A group (👥 Groups)**: `{ group: 'Guard patrol', state: 'dead' |
+  'down' | 'asleep' | 'alerted' | 'seen' | 'fled' | 'joined' | 'alive', count? }` (story/story.js `groupState`, fed
+  by story/runner.js; the statuses are story/agentStatus.js's; `down` counts the dead too and `seen` is `alerted`).
+- **Saved scenes** keep the group by its id with a copy of its definition, its agents' own in it (`params.groupId`,
+  `params.def`): the scene loads without the library.
+
+## Files
+
+- src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
+  preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
+- src/groups/panel.js, src/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
+  `groupWith`), src/editor/libraryFileMenu.js, src/editor/libraryFiles.js
+- src/models/agentGroup.js (the scene object), src/ship/crewGroups.js, src/editor/patrolPanel.js
+- src/story/story.js (`groupState`), src/story/agentStatus.js
+- Storage: localStorage `fireSim.groups`, `fireSim.group`
+- Tests: test/groups.test.js, test/groupsStage.test.js, test/topBar.test.js, test/rigAgents.test.js
+
+## Limits
+
+- The first pick of a group on a cold shader cache stalls for seconds (up to 60–75 s on an empty profile):
+  compiling ahead for real needs the stage and the world to share programs or a cache warmed at the editor's start
+  ([FEAT-71](../../plans/features-plan.md)).
+- A member's place in a formation is its order: moving one on the stage swaps two members.
+- The Story and the Groups' own panels have undo only for the members' list.
+
+## History
+
+- [Phase V](../../plans/PLAN3.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays): squads as groups.
+- [Phase CS](../../plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents): the Groups module.
+- [Phase DG](../../plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): crews and groups by their skills.
+- [Phase EM](../../plans/PLAN3.md#phase-em--historic-battle-formations): the historic formations and their drill.
+- [Phase FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does): groups as library files.
+- [Phase FY](../../plans/PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes): the stage's speed, the camera, members by drag and drop.
+- [Phase GA](../../plans/PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2): members moved on the stage, the first pick.
+- [Phase GO](../../plans/PLAN3.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups): crews as groups at stations.
+- [Phase GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects): groups of rigged objects (FEAT-181).

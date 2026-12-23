@@ -1,0 +1,98 @@
+# The model library: models from real 3D files
+
+Edit world's overlay for 3D files: import glTF / GLB, OBJ, FBX, STL or PLY models, set them up in the **object
+editor** (size, up axis, pivot, collision, each part's sim material, weight) and place them in the world, where they
+burn, melt and break as voxels under their mesh. The same objects are made, sculpted, scanned and exported in the
+[📦 Objects module](objects-editor.md) (**📦 Objects…** and a card's **📦** open it there). Part of the [editor
+documentation](../editor-and-tools.md).
+
+## The library overlay
+
+Edit world › **+ Add › 📦 Model library (3D files)…** (`editor/modelLibraryUi.js`): a grid of pictures of your
+imported models and of the project's own (every model in `models/index.js`, drawn as its voxels the first time it is
+shown and kept). Search by name, tag or a part's material; filter by source (imported, project models). **Place**
+puts one in the world: click where it goes, as with the palette. An imported model is a scene object of type
+`imported`, its params the library id (and a scale).
+
+**Import**: drop files on the library, or **⤒ Import 3D files…**: a `.glb`; a `.gltf` with its `.bin` and textures;
+an `.obj` with its `.mtl` (and textures); an `.fbx`, `.stl` or `.ply` (a PLY of points only is a point cloud: 📦
+Objects meshes it), picked or dropped together. They are read with three.js's loaders (`models/meshTools.js`
+`parseModel`: the files the model names are found among those given) and the original files kept in the browser's
+IndexedDB (`editor/modelStore.js`; localStorage is too small). A picture (128 px) is rendered by the editor's one
+stage (`render/stage.js`: its studio light, the world's exposure and grade), queued one a frame, and kept with the
+entry. A model taller than 30 m is taken to be in centimetres. A rigged `.glb` written by this engine is read back
+with its rig ([objects-rigging.md](objects-rigging.md#the-rigged-glb-export-and-import)).
+
+**Export library** writes the whole library as one JSON file (`fireSim.modelLibrary`, version 1): the entries with
+their original files inside as base64; **Import library…** reads one back (an entry of the same id is replaced).
+The **Online sources** area is empty: Poly Haven and Sketchfab need an account or an API key; until one is given,
+download a model there and drop its files in.
+
+## The object editor
+
+Opens on a new import, from the library's **Edit**, or from a placed model's **✎ Edit the model (object editor)**.
+Its preview is a view of the editor's one stage.
+
+- a 3D preview to orbit, on a grid of 10 cm (1 m under a big model), its size, triangles and cells;
+- **scale**, or its **real height** in metres (the scale follows); the file's **up axis** (y, z, x or their
+  negatives: many programs make models z up) and **quarter turns** about x, y and z; its **pivot**: its base's
+  centre, or the file's origin;
+- **collision**: what holds it in the world, shown over the model (the model see-through): a **box**, its **convex
+  hull**, or **voxelised** from the mesh at a voxel size you choose (at most 64 cells along its longest side): its
+  surface and what it closes in, each cell the part it came from;
+- each **part** (a mesh, or a material of one) and its sim **material** (wood, oak, pine, plastic, rubber,
+  upholstery, fabric, cotton, polyester, paper, wax, steel, aluminium, copper, brass, glass, ceramic, stone,
+  sandstone, concrete, brick, plaster): what burns, chars, melts, shatters or conducts. Guessed from the parts' and
+  their materials' names (glass, steel, chrome, wood, oak, cushion, tyre…; a file's oak or pine is cut wood, the
+  sim's oak and pine are living trees), then a metallic finish (steel), a see-through one (glass), then the colour
+  (brown: wood; near black: rubber; grey: stone; bright: plastic). Pointing at a part's row lights it up;
+- its **weight** (kg, optional: else its parts are solid of their materials), its **name** and **tags**. **Save to
+  library**, or **Save and place in the world**.
+
+## In the world
+
+`models/imported.js`: the object is hidden voxels of its parts' materials over its shape, its mesh drawn over them by
+`render/statue.js` as a scanned object is (`models/scannedProp.js`): it burns, chars, glows, melts, breaks and flies
+apart with its voxels, piece by piece. Voxelised, each part keeps its own material (a stool's wooden seat burns, its
+steel leg does not); a part thinner than the world's voxels still fills the voxel it is in. A box or a hull is of the
+material most of it is. A weight spreads over its voxels as their density. **Burning at start** lights it at its
+lowest cell of a part that burns. The library's entries are made known to the world when the page opens
+(`models/modelLibrary.js` `registerEntries`); a scene with imported objects is built again when they come in, or when
+one changes in the object editor. A file's own metals are drawn at most 0.4 metallic (`models/meshTools.js`: without
+an environment to reflect, a full metal would draw black).
+
+**Saved with the scene** by library id (and, for 📦 Objects, a copy of its shape: see
+[objects-editor.md](objects-editor.md#objects-used-everywhere)). Opened where that model is not in the library
+(another browser, an entry deleted), a magenta and black **missing-model cube** stands in its place, the outliner and
+its properties saying so; import the model or the library file and it is back.
+
+## The entry
+
+`models/modelLibrary.js`: id, name, tags, source, its files' names and the one read, its transform (scale or height,
+up, quarter turns, pivot), collision (mode, cell), parts (name, colour, material), weight, picture, and its
+**shape**, made from the mesh in its own frame (y up, metres, the pivot at the origin): its bounds, the cells (each a
+part's number + 1, run-length coded, base64) and the convex hull as planes. `models/imported.js` builds the object
+from that shape without the mesh, so scenes with imported models build in node too. 📦 Objects adds its own fields
+(design, regions, pieces, lod, rig, motion …).
+
+## Files
+
+`src/editor/modelLibraryUi.js` (overlay and object editor), `src/editor/modelStore.js` (IndexedDB),
+`src/models/modelLibrary.js` (entries, `searchLibrary`, `PART_MATERIALS`, `COLLISION_MODES`, `UP_AXES`,
+`registerEntries`), `src/models/meshTools.js` (`parseModel`, `computeShape`, `voxelizeTriangles`),
+`src/models/imported.js`, `src/models/scannedProp.js`, `src/render/statue.js`, `src/render/stage.js`.
+Tests: `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair.glb`, `post.obj` and `post.mtl`, made by
+`test/fixtures/makeModelFixtures.mjs`).
+
+## Limits
+
+- No online source yet (Poly Haven, Sketchfab need an account or an API key; the Online sources area waits for one).
+- A box or a hull collision is all of the one material most of the model is (voxelised keeps each part's).
+- A model is one object: its parts do not come apart as objects of their own, only as its voxels' pieces.
+- Its shape is at most 64 cells along its longest side.
+- An OBJ's textures (`.mtl` maps) load after its picture is rendered.
+
+## History
+
+- [PLAN2 phase L — models from real 3D files](../../plans/PLAN2.md#phase-l--models-from-real-3d-files).
+- The 📦 Objects module that grew from it: see [objects-editor.md](objects-editor.md#history).

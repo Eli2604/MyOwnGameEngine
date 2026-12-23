@@ -1,0 +1,283 @@
+# Projects, scene files, bakes and library files
+
+A scene is a data file, `<name>.scene.json` (`editor/sceneFile.js`), in a **project**, a folder (`editor/project.js`),
+opened, edited, saved and played as in an engine's editor. The built-in scenes are **example projects**
+(`public/examples/scenes/<id>/`). The Rig's agents, the Groups, the Objects and the Story save their items as
+**library files** the same way. This page covers both, the bake, the version history and the files handed out on a
+shared page. Back to the [index](../editor-and-tools.md).
+
+## The Scene's File menu
+
+**🌍 Scene ▾ › File**:
+
+- **New scene**: an empty piece of ground (it opens in Edit world).
+- **Open…** (Ctrl+O; also 📂 Open… in the Play panel): the **Open dialog** (`editor/openDialog.js`):
+  - *Examples*: the example projects as cards (thumbnail, title, category, description), a chip per category (the
+    showcase's sections, with how many; *Other examples* for the scenes without a card), a search (every word,
+    anywhere in the title, description, category). A card opens its project as it starts, or ▶ Play, 🚶 Walk in,
+    🎬 Movie (when it has one), ✎ Edit. (A page cannot point the system's own dialog at the files it serves, so the
+    examples are browsed here.)
+  - *On this computer*: **📁 Open a project folder…**: the browser's folder dialog (`showDirectoryPicker`, Chrome and
+    Edge; asked for read and write: Save writes back into it), else a folder input (`webkitdirectory`: read only, Save
+    goes to Save as); **📄 Open a scene file…**: a `.scene.json` alone (choose its `.bake` with it to start from that).
+    A file dropped on the page opens too.
+- **Save** (Ctrl+S): into the project folder it was opened from or saved as (project.json, the scene file,
+  library.json, models.json, its bake: written in place through the File System Access API), or into the scene file it
+  came from. An example, or a browser without that API, goes to Save as.
+- **Save as…** (Ctrl+Shift+S): a new project: the folder dialog (choose or make an empty folder; its name the project's
+  id), else the scene file downloaded (a project of one file: its library inside; `ui/saveFile.js`). An example saved
+  as becomes a project of one's own (no `showcase`, no `uses`: the whole scene in its file, a variant's base applied).
+- **Export scene file…**: the scene file alone (the save dialog, else a download).
+- **Bake / Bake every place / Save bake as…**: [below](#bake).
+- **Starts as**: how the file starts when opened: *played as a place* (Play; tick *Walking in it* to start walking),
+  *its movie played* (a film, or the place's 🎬 Movie of camera clips), *opened to edit* (Edit world). ▶ beside each
+  plays it that way now.
+- **In this browser**: *Save in this browser*, the [version history](#scene-version-history).
+
+A **•** before the scene's name in the bar means it changed since it was opened or saved. New, Open and the examples
+ask first: **Save**, **Don't save** or **Cancel**.
+
+## The project
+
+A folder (`editor/project.js`, version 1):
+
+```
+my-range/
+  project.json            { "format": "fireSim.project", "version": 1, "id": "my-range", "title": "…",
+                            "description": "…", "category": "…",
+                            "start": { "scene": "range.scene.json", "as": "environment", "walk": false },
+                            "scenes": ["range.scene.json"], "thumbnail": "thumbnail.svg",
+                            "library": "library.json", "models": "models.json", "bake": "range.bake",
+                            "uses": ["portCity"], "showcase": "crag" }
+  range.scene.json        its scene file(s) (below)
+  library.json            { "format": "fireSim.library", "version": 1, "agents": […], "groups": […],
+                            "stories": […], "clips": {…}, … }: its own agents, groups, stories, clips, sounds
+  models.json             the imported models its scenes place (models/modelLibrary.js's library file, their
+                          files inside as base64): taken into the browser's model library when it is opened
+  range.bake              its start scene's bake (below)
+  thumbnail.svg | .png    its picture in the Open dialog
+```
+
+- `start`: the scene it opens with and how (`as`, `walk`); `scenes`: its scene files (a project may hold several; one
+  is opened by `?project=<id>&scene=<a scene's id>`).
+- `uses`: the example projects its scenes build on (a variant's `base`): referenced, not copied. A variant's base is
+  looked up in the project's own folder first, then among the examples.
+- A folder without a project.json opens as a project of the scene files in it (the one named like the folder, else
+  the first, is its start). A project's library is in library.json and in its scene file too (a scene file alone
+  still opens with it; library.json's entries win).
+- `showcase` (an example's): its card in showcase.html.
+
+## The scene file
+
+Version 1:
+
+```json
+{
+  "format": "fireSim.scene", "version": 1,
+  "id": "suvTrack",
+  "name": "Test track: the luxury SUV (per-wheel dynamics)", "description": "…",
+  "start": { "as": "environment", "walk": false },
+  "scene": { "world": { "size": [130, 5, 60], "h": 0.25, "ground": "soil" }, "weather": { … },
+             "timeScale": 1, "view": { … }, "objects": [ { "type": "terrain", "params": { … }, "x": 65, "z": 30 }, … ],
+             "movie": { … } },
+  "library": { "agents": [ … ], "groups": [ … ], "stories": [ … ], "clips": { … }, "partClips": { … }, "animSets": { … } },
+  "bake": { "file": "suvtrack.bake", "version": 1, "keys": [ "1-…" ] }
+}
+```
+
+- `scene` is a scene description: the engine's models (`src/models/index.js` `MODELS`) with their parameters, a
+  terrain's areas and brush layer (its `params.layer`), the weather, a world of places (`zones`, `startZone`,
+  `places`), film cameras and the movie, a film's script (`scene.film`), groups placed with their definitions.
+  Nothing in it is code.
+- `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it a film starts as a movie,
+  anything else as a place.
+- A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:
+  the old scenario keys that are now a place of a world (`temple`: the Fantasy world, starting at the temple).
+- `library`: what of the editor's libraries the scene uses: the agents and groups it names, the stories with a node of
+  it, the clips edited (with their sound cues and imported audio). Opened, they go into the editor's libraries (one of
+  the same name replaced).
+- An older Export JSON (a bare scene description) opens as a version-1 file.
+- One file, not a folder or a zip: a scene has no assets of its own (models are the engine's; imported models are in
+  the model library, and in its project's models.json; a clip's audio is a data URL in its clip). Its bake, being
+  binary, large and made again from the file, goes beside it.
+
+## The examples
+
+`public/examples/` (its README.md says the same) holds:
+
+- `scenes/`: the example projects, one per built-in scene and per old scenario key that is now a place of a world
+  (115 in `scenes/index.json` on 2026-12-23). Each has `project.json`, `<id>.scene.json` and `thumbnail.svg` (drawn
+  from the scene by `sceneThumbnail`: its start place from above, the ground, the objects as marks coloured by kind; a
+  few kB each). `index.json` (`fireSim.examples`: the categories in the showcase's order, and per project its title,
+  category, summary, thumbnail, start, scene file, base and zone, places, movie, showcase card, size) is what the Open
+  dialog shows without reading every folder. A variant's project (`temple`, `crag`, …) holds only its variant file
+  and uses its base's project (`fantasy`, `portCity`): the large worlds are not copied.
+- `agents/`, `groups/`, `stories/`: each kind's [library examples](#the-examples-per-kind) and its `index.json`.
+- `rigs/`: the rig files ([rig files](rig-files.md)).
+
+Nothing else (`scenes.mjs check` says of anything else that it is not an example). The objects' examples are the
+project's object library itself, `public/library/objects/` ([Objects › the library in
+folders](objects-editor.md#the-library-in-folders)).
+
+Old addresses still work: an index or a file not found under `scenes/` is read from `public/examples/<id>/`, and an old
+address (`?scene=examples/<id>/<id>.scene.json`) from `scenes/` (`editor/project.js` `exampleUrls`, `movedExampleUrl`;
+`editor/fileMenu.js` `fetchFirst`).
+
+### The files are the source
+
+The page, the editor (the story's scene list), the film stages and the scripts (bench, headless, profile, trace:
+`scripts/sceneFiles.mjs` `sceneOf(key)`) open a scene from its file. `src/editor/sceneKeys.js` `sceneFiles(read)`
+gives `index()`, `entry(key)`, `file(key)`, `open(key)` → `{ key, id, scene, entry, base, zone, page }`; the page's
+`pageScenes()` fetches `examples/scenes/`, node's (`diskScene`, `diskSceneTable`) reads the folder. The scene helpers
+live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`,
+`resolveKey` / `openKey` over a table), and the named weathers are a data file (`src/data/weathers.json`, `WEATHERS`).
+There is no scene table in code any more.
+
+### Adding an example
+
+1. Write its project (`public/examples/scenes/<id>/`: project.json, the scene file, the thumbnail; or save it from the
+   editor) and list it in `scenes/index.json` (and give it a card in showcase.html: its section is its category).
+2. `node scripts/scenes.mjs check [--no-drift]` checks the files as files: the index and each project read (its
+   project file, its scene file, its thumbnail), each object of a type the engine knows, each place a start or a
+   variant names there, a variant's base an example, the index's entries as the files say (movie, places, page), no
+   folder left out of the index, the library files' examples read as their kind (exit 1 on any). Then it says the drift
+   of the library examples from the code without failing; `node scripts/scenes.mjs drift` fails on it.
+3. `node scripts/scenes.mjs export [id …]` rewrites the project files, the index and the thumbnails from the scene
+   files as it reads them, and the library examples from the code (`editor/libraryExamples.js`). A film's script is its
+   file's own: export keeps it as the file has it.
+4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
+   `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served
+   bake when it still fits. `node scripts/scenes.mjs list` lists them.
+
+## Bake
+
+**Bake** (`sim/bake.js`) builds the start place's world now (or every place of a world: *Bake every place*): its
+voxels, materials, owners, fuel and temperatures, doors, heaters, people and vehicles as they are put down, and the
+drivers' map of its ground. It keeps it in this browser (the last 6 bakes), and with *Save bake as…* as a `.bake` file
+beside the scene file.
+
+- Opened again (or restarted while nothing changed, the air temperature included: a running sky clock moves it), the
+  place starts from the bake instead of building: the world ×6 quicker in node over all the examples; the carrier's
+  flight deck 2.2 s → 0.08 s in the browser. The rest of opening a scene (shader programs, figures, textures) is not
+  shortened.
+- A bake is keyed by what the build depends on: change an object, the voxel size (the quality setting changes it too),
+  the air temperature it starts at, or update the engine past a new `BAKE_VERSION`, and it is stale: the place is
+  built as ever (re-bake to have it quick again).
+- Not baked: the renderer's meshes, the textures (they have their own cache), the fires and the air at the start.
+- **Engine developers**: bump `BAKE_VERSION` in `sim/bake.js` when what the voxelizer or a model builds changes (it is
+  2 on 2026-12-23: generated vegetation seeded by its place).
+
+## Opening a project from a link
+
+- `?project=suvTrack`: an example project, its start scene; `&scene=<id>` another of its scenes.
+- `?scene=suvTrack` (an old link): the example project that holds that scene, a project's id or a place of a world's
+  (`?scene=temple` opens the `temple` project, its base from `fantasy`'s).
+- `?scene=examples/scenes/x/my.scene.json`: an address.
+- Each with `&as=environment|movie|edit` and `&walk=1`.
+- `?scenario=<key>` opens the key's scene file (`editor/sceneKeys.js`: the index, the file, a variant's base; read once
+  each) with the link's own parameters (`&cam=`, `&beat=`, `&wind=`… : [Play › deep
+  links](play.md#deep-links-and-the-information-pane)); the films (`?scenario=intro`, `officeMovie`, `spellHall`) open
+  that way as pages of their own.
+- The showcase's cards link to the projects (`./?project=<id>`, `&walk=1`, `&as=movie|edit`), opened in its frame by
+  `ui/showcaseHost.js` as the editor opens them.
+
+## Library files: an agent, a group, an object, a story as a file
+
+The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's **File** menu at the top of their picker
+(the top bar's ▾), one code path for the four (`editor/libraryFileMenu.js`; the format `editor/libraryFiles.js`):
+
+- **New …**: the module's own + New (an agent, a group, an object, a storyline).
+- **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
+  thumbnails, a chip per category, a search), *Yours* (the library in this browser, each with ⤓ Export), *On this
+  computer* (a file imported). An example opened goes into the library (with what it needs) and is selected.
+- **Export “X”…** (Ctrl+S in the module): the one selected as `<name>.agent.json` | `.group.json` | `.object.json` |
+  `.story.json` (the save dialog, else a download); **Export all …**: the kind's whole library as one file.
+- **Import…**: a file (or several) into the library; an older file is read too.
+- A file of these kinds **dropped on the page**, in any mode (a dropped `.agent.json` goes into the agents' library),
+  or chosen in the Scene's *Open a scene file…*, is imported; a scene file opens as a scene.
+
+The modules' own buttons go through it: the Groups' ⤓ Export file / ⤓ Export all / ⤒ Import…, the Story's ⤓ Export /
+⤒ Import, the Objects' *Object file*, *Export all objects*, *Import…* (Import/Export section). The Rig's animation
+library export (the clips and agents as `fireSim.library`, in the animation editor) stays the clips' own file; Import…
+reads it too (as agents, the clips with them).
+
+**The file** (`fireSim.item`, version 1):
+
+```
+{ "format": "fireSim.item", "version": 1, "kind": "group", "name": "Rescue team", "description": "…",
+  "groups": [ { …the group as ai/groups.js keeps it; its members name their agents… } ],
+  "deps": { "agents": [ … ], "groups": [ … ],
+            "objects": [ { …a model library entry, "files": [ { "name", "type", "size", "data": base64 } ] } ],
+            "clips": { "clips": { "c_…": { … } }, "disciplines": { … } }, "animSets": { "soldier": { … } } } }
+```
+
+- The item (or every item: Export all) is under its kind's list (`agents`, `groups`, `objects`, `stories`), as its
+  library keeps it. `deps` holds what it needs that is not built in: a group's agents (its dog, its people); an
+  agent's custom clips (any clip id of the clip library named in him: his skill-tree node clips) with their
+  disciplines, his archetype's clip adjustments and the 📦 objects he carries; a story's groups (its conditions name
+  them), its people (a talk's or a conversation's `with`) and its objects (by id or name). An object carries its files
+  (its `.glb`, its photo, or the 3D files it was imported from) base64 inside. A sculpt is a built-in key; a face, a
+  groom, garments (`looks.cloth`), marks and a body are the agent's own data.
+- **Import**: an item whose name the library has, different, is a **clash**, asked in a dialog: *Keep both* (the
+  file's renamed, "Lena 2"; the file's groups and stories that name it follow; the default for the file's own items),
+  *Replace yours* (an object keeps its id: the scenes that place it find it), *Skip (keep yours)* (the default for what
+  it carries). The same item is no clash. Clips merge by id (the file's over yours); an archetype's adjustments are
+  added where yours have none. A group's or story's id taken by another gets a new one.
+- **Older files read**: the Groups' Export JSON (`{ "kind": "fireSim.groups" }`: its members' `agentDef` taken out as
+  deps), a bare story, the model library's file (`fireSim.modelLibrary`), the Rig's library export
+  (`{ "kind": "fireSim.library", agents, custom, animSets }`), a project's `library.json` (the kind asked for its
+  item), a bare agent. A scene file is refused (*File › Open… in the Scene opens it*); the wrong kind says what it is.
+
+### The examples per kind
+
+`public/examples/<agents|groups|stories>/`: each a `<id>.<kind>.json`, its `<id>.svg` (drawn from it: an agent standing
+in his clothes' colour, a group's formation from above, a story's graph) and the kind's `index.json`
+(`fireSim.itemExamples`: kind, categories, items: id, title, category, thumbnail, file, summary, size). Made from the
+code (`editor/libraryExamples.js`, `EXAMPLE_KINDS`) by `node scripts/scenes.mjs export`, compared by `check` /
+`drift`: the agents' presets (Foot soldier … Jeep) and the rescue team's people (Lena, Tom, Ines, Ravi, Kaya the dog,
+Jonas), the groups' presets and the rescue team's two groups (Rescue team, Casualty), and the two stories of
+`story/examples.js` (their generated ids made stable). Objects have no example files: the 📦 library is their example
+set, so Open › Examples for objects lists the library.
+
+## Scene version history
+
+**🌍 Scene ▾ › 🕘 Version history…** (`editor/versions.js`): the scene's versions, newest first, kept in this browser
+(IndexedDB `fireSimVersions`, by the scene's name): kept by hand (*Keep this version*, with a note), on *Save in this
+browser*, and by themselves every five minutes of editing while something changed (the last 20 automatic ones,
+`KEEP_AUTO`). *Open* puts one back as the scene (undo goes back to before it). Undo itself (↶ / ↷, Ctrl+Z) keeps the
+last 60 whole-scene states of Edit world and the Terrain mode.
+
+## Files to keep on a shared page
+
+The film recorder's video (`cinema/director.js`) and the JSON exports (the scene, a story, an animation, the library,
+library files) are handed over by `ui/saveFile.js`: on a page published on claude.ai (the editor built as one file,
+`scripts/build-rig-artifact.mjs`) through the page's `downloads` capability, which asks the viewer (publish it with
+`capabilities: { downloads: true }`); anywhere else by a download link.
+
+## Files
+
+- `src/editor/sceneFile.js`, `project.js`, `openDialog.js`, `fileMenu.js`, `sceneKeys.js`, `versions.js`
+- `src/editor/libraryFileMenu.js`, `libraryFiles.js`, `libraryExamples.js`
+- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/data/weathers.json`
+- `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
+- `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
+- Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,
+  `test/libraryFileMenu.test.js`
+
+## Limits
+
+- The folder dialog with write access is Chrome and Edge only; elsewhere a folder opens read-only and Save goes to
+  Save as (a download).
+- Bakes are not kept in git; a served bake is used only while it still fits.
+- Undo is whole-scene, 60 steps (Edit world and the Terrain mode).
+
+## History
+
+- [Phase DH — the editor's files](../../plans/PLAN3.md#phase-dh--the-editors-files-new-open-save-as-bake-scenes-as-data):
+  New, Open, Save as, the bake, scenes as data.
+- [Phase EP — example projects in a folder](../../plans/PLAN3.md#phase-ep--example-projects-in-a-folder-opened-like-any-project).
+- [Phase FW — library files](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
+- [Phase HC — the library's objects named and in folders](../../plans/PLAN3.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout):
+  the objects' example copies dropped.
+- [Phase HE — scenes from their files](../../plans/PLAN3.md#phase-he--scenes-from-their-files-scenessource): the scene
+  table in code deleted (FEAT-205); FEAT-177 moved the example projects under `scenes/`.

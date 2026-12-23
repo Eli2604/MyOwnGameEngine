@@ -1,0 +1,464 @@
+# The 📦 Objects module: designing, importing and editing objects
+
+The **📦 Objects** module is where the library's objects are made and edited: sculpted from a primitive or a
+voxel block, cut and joined with booleans, painted, imported from 3D files, scans and photos, given parts,
+physics, levels of detail and a rig, and exported. Its objects are **named** and used everywhere: placed in Edit
+world, carried and worn in the Rig, named by the Story. Part of the [editor documentation](../editor-and-tools.md).
+Rigging an object (its parts, the motion map, the rigged `.glb`) is in [objects-rigging.md](objects-rigging.md);
+the model library overlay of Edit world and the object editor for an import in [model-library.md](model-library.md).
+
+The user's words: *"for designing new objects, import, export of objects via sculpting or images/pointcloud to 3d;
+which can be given a name and used throughout the world editor then."*
+
+## What an object is
+
+An object is a library entry (`models/modelLibrary.js`) whose `source` says how it came:
+
+- **designed**: sculpted from a primitive or a voxel block, cut and joined with booleans, painted;
+- **scan**: a photogrammetry mesh or a point cloud meshed in the browser;
+- **photo**: a photo made into a relief, or its silhouette extruded or lathed;
+- **imported**: a 3D file as it came (glTF / GLB, OBJ, FBX, STL, PLY).
+
+A designed object (a scan, a photo too) is kept as a `.glb` the module writes itself (`objects/glb.js`: a
+primitive per region, its sim material in the material's `extras`, the photo as its texture and kept beside it).
+The world draws it as any imported model and builds its voxels from its shape; its mesh is read back to sculpt
+more (`objects/library.js` `loadDesign`).
+
+An **imported file can be sculpted too**: its parts become regions, each keeping its colour map and its uv
+(`objects/textures.js`: a glTF material's image, an OBJ's `map_Kd`, a file of the name the texture gives, else the
+image the loader decoded; a glTF's v turned to run up the image). The uv is carried through sculpting (each vertex
+keeps its uv, a split edge's twins their own), booleans and joins, and kept in the `.glb` written (a texture per
+region, `extras.regionMap`). It becomes designed but stays listed under *Imported files* (`design.imported`: the
+file it came from).
+
+**Sharp edges.** The object is sculpted welded (one vertex where faces meet) but drawn with its normals split at
+edges sharper than its **crease angle** (Model › Sharp edges, or the context menu's *Set sharp-edge angle…*;
+35° by default, 0–180, 180 smooth everywhere; kept as `design.crease`; `objects/design.js` `CREASE_DEFAULT`,
+`creasedMesh`: each corner takes the faces round its place turning less than the angle from its own,
+area-weighted; a corner whose normal differs gets a vertex of its own). So a box's faces are flat and a boolean's
+rim clean, on the stage, in the `.glb` and OBJ written and in the placed object. Read back to sculpt, the twins are
+welded again (`weldExact`: where they agree in place, uv, colour and base).
+
+**Pieces** (`objects/pieces.js`): a piece is a named part of an object that is not a library object of its own:
+its triangles those of its `regions` and/or `faces`, with its own sim material, physics (`phys`) and tags
+(`gear`, `garment`, …). Kept on the entry as `pieces` (none: one piece per region). A piece can be made an object of
+its own (*Make an object of it*: `promotePiece`), saved as a garment (*Save it as a garment*, below), separated into
+its connected parts, and a library object pulled in as a piece (`absorbObject`); an imported or generated model is
+proposed a split from its regions' names, materials and shape (`proposePieces`: cloth, beard, eyes, knife …).
+A region can also be split off as a submodel (*Create submodel from region*, *Split all regions*:
+`objects/library.js` `splitObject`).
+
+**Looks** (`objects/objectLooks.js`): an object may have looks (the frigate's flags: `entry.looks`, her parts' maps
+a look's files) or variants (a dog's breed, the cat's species cat/tiger/leopard/lion, an ape's build:
+`FIGURE_VARIANTS`). Either is named `'<id>#<look>'` where it is placed (`ships/ships/frigate#britain`).
+
+## The library in folders
+
+The project's library is `public/library/objects/<category>/[<subcategory>/]<name>/` (`entry.json`, its main
+`.glb`, its levels), each object's id its path there (`vehicles/road/suv`, `kit/headgear/hat`, `nature/trees/oak`,
+`creatures/animals/dog-shepherd`), two deep at most. The categories: vehicles (road, military, air, rail,
+two-wheel, siege), ships (ships, boats, parts), creatures (animals, birds, sea, insects, fantasy, humans),
+buildings (and parts: doors, gates, walls), furniture, props (lights, signs, containers, village, city, range,
+pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit (weapons, shields, armour,
+garments, headgear, jewellery, tools), scans and imported (the user's own). `public/library/objects/index.json`
+lists them; the editor loads them at start (`objects/projectLibrary.js`).
+
+`public/library/layout.json` is the one source of the folders, their names, and every old id (the flat
+`example-<thing>` ones, a user's own with its random end) with its id now. `node scripts/libraryLayout.mjs`
+(`--dry`, `--check`) places every object by it (one it does not know, by its entry's tags: `folderFor`), moves the
+folders (git mv), rewrites the old ids in the repo's text files, the entries and the index, and writes
+`src/objects/libraryAliases.js`. It does nothing when all is in place, so run it again after a merge that brings
+objects or ids of the old kind.
+
+`src/objects/libraryIds.js`: `resolveObjectId` (an old id → its id now), `libraryId(name)` (code names an object
+by its plain name: `libraryId('hat')`), `renameObjectIds` (a scene file's), `objectFolder`, `folderLabel`
+(Vehicles › Road), `objectPath`. An old id still works everywhere: the registry (`models/modelLibrary.js`
+`getEntry`), the files (`render/fileModels.js` `fileModel`), this browser's library (`editor/modelStore.js` `get`,
+`files`; `objects/projectLibrary.js` `migrateOldIds` moves objects kept under an old id before the project's are
+loaded), a scene file (`editor/sceneFile.js` `readSceneFile`) and the rig files (`rig/rigFiles.js`
+`rigsOfObject`).
+
+File › **Open…** shows the objects as a tree: a heading per top folder, folding its sub-folders' headings, a chip
+per top folder (`editor/openDialog.js`); its *Examples* are the project's library itself
+(`editor/libraryFileMenu.js` `libraryIndex`: an object opened from there is its entry as a file, its `.glb` named
+by url).
+
+### The files are the source
+
+No code builds the library's objects: each is its folder, edited in the Objects module and saved to the project.
+`src/objects/fileObjects.js` (`FILE_OBJECT_RECIPES`: `{ id, file: true, rig, notes }`) lists the ones that were
+once built by code (vehicles and aircraft, the train, the catapult, the frigate and her parts, buildings, props,
+trees, machines …); the kit is `src/objects/kit/`, the Poly Haven scans `objects/scanObjects.js`, all gathered by
+`objects/examples.js` (`OBJECT_EXAMPLES`, `exampleObjects`).
+
+The world reads an object's files with `render/fileModels.js` without three.js' loader, so node reads them too:
+`fileModel(id)` (its entry, its `.glb` and levels), `pieceGeometry(model, pieces, { level, at, only, except })` (its
+pieces' triangles with colours per vertex, about a joint; a region a level dropped taken from the level before),
+`cachedPieceGeometry` (shared by every drawing), `levelFor`. `render/objectFiles.js` draws them rigged.
+
+`node scripts/codeObjects.mjs` writes what is still made (levels by their recipes) and updates the index;
+`--check` exits 1 if anything differs, or if an object no code makes is not whole (`objects/fileCheck.js`
+`checkObjectFiles`: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's
+parts real, each level's file a mesh, listed in the index; a part named as a plant's is not of wood or skin; for the
+kraken, the rig file that names it finds its body and eyes, its frame a matrix, its weight the rig file's).
+
+## Creatures as objects
+
+File › **Open…** › *yours* (and the picker's **🐾 Creatures: dogs, animals, a human…**) lists, after your objects
+and read-only, every dog breed, animal species and a human under *Creatures: dogs / animals / people*
+(`editor/libraryFileMenu.js` `objectCreatures`, `creatureCard`; `src/objects/creatures.js`), the same ones the Rig and
+the Groups pick from.
+
+**Open** on a dog or an animal makes it an object of yours once (`saveCreatureObject`): its figure as the world
+builds it (`render/dogs.js` `buildDog`, `render/animals.js` `buildAnimal`, at rest; fur shells and hidden parts
+left out) baked into a designed `.glb` under the heading *Creatures* (`design.creature`: its pick), feet at 0, head
+towards +z, the figure's parts as regions (Body, Neck, Head, Leg LF…, Tail; skin, teeth and claws bone). A
+four-legged one is also **rigged** (`objects/rigFit.js` `fitQuadruped`, moving as a horse, cattle, a sheep or, for
+a dog, a cat, a fox, a hare, a deer: `creatureLike`), so placed it is an animal with this body. It is then an
+object like any other. Opened again, the object made from it opens (the card says *Made an object: …*); **＋ New
+copy** makes another; **↗ Open in 🦴 Rig** opens it on its stand-in (`rig/objects.js` `rigTargetForCreature`). A
+human's figure needs the Rig's sculpt assets (`operator/rig.js`), so his card opens the Rig.
+
+## The picker
+
+**📦 Objects: *name* ▾** in the top bar (after the Groups; `editor/editor.js` `objectsMenu`): a search (name,
+tags, heading, a part's material), the objects under their headings (Designed, Scans and point clouds, From
+photos, Imported files, or an entry's own *Heading* from Physics), **+ New object…** (its name, then a primitive,
+a voxel block, a 3D file, a scan or a photo: `objects/panel.js` `openNewObject`), **Duplicate**, **Rename…**,
+**Delete…** and **+ Place**. The object picked is kept for the next visit (`fireEditor.object`) and shown in the
+bar. Edit world's model library overlay has **📦 Objects…** and a **📦** on each of your models (it opens there).
+`?mode=objects` opens the module on the object kept.
+
+## The stage
+
+`src/objects/stage.js` (view, brush, gizmos; `objects/stageTools.js` the view modes and cut tools), panels
+`src/objects/panel.js`, by the editor's layout rule: the object, its size and faces, its **regions** (the one
+painted ★), pieces and levels in the left dock (the outliner), the section's panel in the right dock (properties),
+the view between: the object on a floor with a 10 cm grid. Creating and combining objects (*New primitive*,
+*Import…*, *Add shape*, *Combine / Subtract / Intersect with selected* library objects, *Subdivide mesh*, *Resize
+whole object*, regions and hit zones added, split or removed) are in the outliner's and the canvas's context menus.
+
+The bar's tabs (`OBJECT_TABS`): **Model** (its steps Model · Edit · Sculpt · Modifiers), **Materials · Hair ·
+Head · Textures & UV · Physics · LOD · Import/Export · Place**.
+
+**View** (a menu over the stage, or **Z** then **1–8**; remembered in `fireSim.objects.view`): shaded, wireframe,
+shaded + wireframe, x-ray, flat colours per region, normals, clay (a matcap), uv checker.
+
+**Mouse and keys**: the left button sculpts or paints on the object (Sculpt, Materials), picks in Edit; a left drag
+off it turns the view, the right pans, the middle and the wheel zoom; Shift smooths, Ctrl turns push into pull
+(mask into unmask, inflate into pinch); Ctrl+Z / Ctrl+Y undo and redo. The brush is a ring on the surface (its
+mirror fainter). Every change is saved a moment later (its `.glb`, its shape, its picture; `rev` bumped so the
+world's drawn mesh is read again). The view draws at the screen's pixel ratio (up to 2) and is resized with its box
+(a ResizeObserver). A module's stage is mounted once however many ask for it while it loads (`editor.js` `stage`).
+
+### Model: shape, booleans, remesh
+
+- **Start again** from a **box, sphere, cylinder, cone, torus, capsule or plane** (1 m, welded, enough faces to
+  sculpt) or a **voxel block** (8 × 8 × 8 faces a side). **Subdivide all**, **Sharp edges** (the crease angle), its
+  height.
+- **Booleans**: add, subtract or intersect another primitive of a size, its middle at x, y, z, or another library
+  object (*Combine / Subtract / Intersect with selected*). `objects/csg.js`: a BSP of both meshes' polygons after
+  Evan Wallace's csg.js; a cut's walls are a region of their own. Only the faces near the other's box enter the BSP
+  (a 7 840-face sphere is cut in 43 ms, a 45 696-face one in 158 ms); the clipping is iterative. Where a surface
+  comes nowhere near the other's box a ray decides inside or out (`insideMesh`). The result is welded within the
+  BSP's tolerance (`weldNear`) and its T-junctions split (`closeSeams`): watertight. It runs in a worker
+  (`objects/csg.worker.js`, `booleanAsync`) with its progress in the status; if the object changes meanwhile, the
+  edit is kept and the boolean dropped.
+- **The tool**: its middle, a turn (x, y, z °) and a size. With **Show it first** it is a ghost (green add, red
+  subtract, yellow intersect) that follows the mouse on the surface, turned to it (grid snap), its result computed
+  live in the worker (coarser while it moves) and drawn in the object's place; a click or Enter applies it (one
+  undo step); G / R / S its gizmo (X / Y / Z), S then X, Y or Z scales one axis only (*Even* puts it back), Esc.
+- **Remesh** (`objects/remesh.js`, in a worker: `objects/remesh.worker.js`, `remeshAsync`; nearest-surface queries
+  `objects/meshQuery.js`): a new surface for a sculpted, scanned or generated mesh, by **Method**:
+  - **Voxel** (`objects/voxelRemesh.js`) at a voxel size (m; the faces it will make shown): a signed distance on a
+    grid, its zero by marching cubes: closed and welded whatever came in (open, crossing, inside out, hollow; only
+    the outer skin kept, filled). Regions and colours from the nearest original face; a new smart uv; **Bake a
+    normal map** keeps the original's detail.
+  - **Quads** (`objects/quadRemesh.js`) at a face count: isotropic remeshing with a 4-way cross field along the sharp
+    edges (**Sharp edges kept over**) and the curvature, then triangles paired into quads (about 80–90 % quads;
+    **All quads** splits each once more). **Symmetric**: the +x half remeshed and mirrored. Regions, colours and
+    pieces carried over; a new uv with the original's look baked into it (`objects/bake.js`: the normal map by
+    default, and each slot's image).
+  - **Decimate** (`objects/decimate.js`) to a face count: quadric edge collapses, uv seams and region borders kept.
+
+  **Preview** shows it in place with its wire (light blue: the quads' edges), the counts and time in the status;
+  **Apply** makes it the object's mesh, one undo step (the pieces' faces remapped); **Cancel**, another object or
+  another section drops it.
+
+### Edit
+
+`objects/meshEdit.js` (the operations as plain data): vertices, edges, faces (**1 / 2 / 3**), picked by a click
+(Shift adds), a box, a loop (Alt+click, a double click); the gizmo (**G / R / S**, **X / Y / Z**) on what is picked,
+live, one undo step on release. Operations: extrude (**E**), inset (**I**), bevel (**B**: a face's), loop cut
+(**Ctrl+R**: slid by the mouse along an axis, X / Y / Z another, a click cuts, Esc stops: stageTools `startCut`),
+merge (**M**), delete (**X**), fill holes (**F**), mirror (both halves or not), **Bevel edges** (**Ctrl+B**: the
+sharp edges, turning 30° or more, among the faces picked or all, chamfered the distance each side; three edges
+meeting make a small corner: `bevelEdges`), the **knife** (**K**: two clicks; the faces seen between them cut along
+the line as the camera sees it: `knifeCut`), **Bridge** (two open rims joined by a band of faces: `bridgeLoops`),
+the edge loop that goes on across a sharp corner (`edgeLoop` `across`); the whole object moved, turned, scaled; its
+origin; seams marked for the smart unwrap. Each a new mesh through `MeshSculpt.replace`: one undo step, uv,
+colours and regions carried. A section with no mesh says why and offers *Import its files again…* and *Start from a
+box*.
+
+### Sculpt
+
+The body's brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab: one move for both,
+`sim/bodySculpt.js` `brushMove`), their falloffs, radius and strength, symmetry across x, a mask (painted,
+inverted, cleared), undo / redo by stroke (`objects/sculptMesh.js` `MeshSculpt`). Where a stroke stretches faces,
+their long edges are split (`objects/design.js` `splitLongEdges`, on by default), and before a dab the faces under
+it are made fine enough for the brush (`refineUnder`: edges longer than a quarter of the radius split, not below a
+quarter of the mesh's own edge; not while a mask is painted), so a coarse mesh dents smoothly.
+
+**Sculpt layers** (`objects/objectLayers.js`, as the body's sculpt has them): **+ Layers** makes the surface so far
+the base; up to 8 (`MAX_OBJECT_LAYERS`) named layers, each a strength (0 off, 1 as sculpted, 2); a stroke goes into
+the ★ layer (or the base); **+ Layer**, ✕ remove, rename, **Fold into the base**; every step undoable. Each layer
+is a sparse lattice of offsets (`Field`, `encodeField`, `SculptDoc` from `sim/bodySculpt.js`) over the object's
+frame (a cell about half the mean edge), so split faces and subdivision keep the layers. Kept as `design.layers`
+and the base as a `_BASE` attribute in the `.glb`; booleans, a new start, Subdivide all and a new height fold them
+into the base (undo brings them back).
+
+### Modifiers
+
+The modifier stack (`objects/modifiers.js`, panel `objects/modifierPanel.js`; FEAT-143): an object's operations
+kept as a list, not done to its mesh. The mesh edited and sculpted is the **base**; what is shown, saved for the
+world and made into LOD levels is the base with each modifier that is on applied in turn (`evaluateStack`; a
+boolean or a remesh may run in a worker; results cached by `meshKey`). Kinds: **mirror, array, bevel, boolean** (a
+primitive, or a library object: a live tool, read again when it changes), **subdivide** (Loop or plain),
+**solidify, decimate, remesh** (voxel), **displace** (noise, ridges, waves, or its own texture), **smooth, weld**.
+Each listed, added, reordered, turned on or off, its values edited, **applied** into the base (`applyModifier`) or
+taken out (`editStack`: add, set, remove, move, toggle; the assistant uses the same). Kept in `design.modifiers`;
+the base is saved as `base.glb` beside `object.glb`. A modifier that fails is passed over (its step says why).
+The sections that pick the mesh's own faces (Edit, Sculpt, Materials, Hair, Head, Textures & UV: `BASE_SECTIONS`)
+show the base, the others the result.
+
+### Materials
+
+Its regions, each a name, a colour, a **look** and a sim material (wood, steel, glass, …: what burns, breaks,
+conducts); **+ Region**, **🖌 Paint** the ★ region with the brush, **Fill all**. A region is a part of the object in
+the world (its voxels of that material).
+
+The **material browser** (`objects/looks.js`): the built-in looks (`render/materials.js` kinds, `render/pbr.js`
+patterns), the material library's, one plain look per sim material, each a ball rendered once by the world's
+renderer and kept; a search and headings. Hover shows it on the object (the ★ region or all), a click gives it to
+the ★ region, a drag onto a region's row or onto the object to that region (one undo step). A region keeps its look
+(`region.look`; `part.look` in the entry) apart from its sim material; a look picks the sim material it goes with
+(`simForLook`). The stage is another WebGL context than the world's: the pattern layers it uses are read back from
+the world's renderer as bytes (`render/pbr.js` `pbrLayerPixels`) into the stage's own texture arrays
+(`pbrContext`; `material(name, { context })`). In the world: `render/importedModels.js` `withLooks`.
+
+**Material layers** (`objects/materialLayers.js`, `objects/layerPanel.js`, `objects/layerTextures.js`, worker
+`objects/materialLayers.worker.js`): the ★ region's look as a **stack**: its base (the look, its pattern, or its own
+base colour map) and up to 8 layers over it, each **paint, rust, dirt, moss, dust, a decal or your own** (a preset
+each: rust at the edges, dirt in the cavities, moss and dust on what faces up), with its colours (a second for its
+grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, overlay, screen, add) and an
+**opacity**; ☑ on, ▲ ▼, ✕, a thumbnail each.
+
+- Its **mask**: procedural (all over; **edge wear**: near sharp convex edges and where the surface curves out, its
+  width; **cavities**: concave edges and hollows; **height** band; **facing up** band; **noise**; a **decal**
+  projected: a disc, square, ring, stripes or an image, placed by a click) with its amount, breakup (noise on its
+  edge), softness, noise size, inverted, another noise; and **painted** with the brush (🖌 paints, ⌫ erases, Ctrl
+  swaps them; radius, strength, symmetry). Dabs are kept as points of the object (`[x, y, z, radius, strength]`), so
+  they outlive a stroke that splits faces, a boolean, an unwrap.
+- The stack is **baked into the region's maps** in its uv (base colour, normal from the height, roughness +
+  metalness packed as glTF has them) in a worker (`bakeRegion`; the object unwrapped first if it has no uv): a quick
+  bake (256) at once while a slider moves or the brush paints, the full one (the quality's texture size: 512 at
+  medium, 1024 at high, 2048 at ultra) a moment later; every change one undo step. The bake is what the stage and
+  the world draw and what GLB and OBJ export (the OBJ's `.mtl` names base colour, normal and grey roughness and
+  metalness images); the stack is kept with the region (`region.layers`: the entry's part, the `.glb`'s extras, the
+  `.object.json`). The region's **sim material stays as it was**: a layer changes what it shows, not what burns.
+
+### Hair and Head
+
+- **Hair** (`objects/hairGroom.js`, FEAT-212): a hair piece (physics role `hair`, tag `hair`, or its name: hair,
+  beard, moustache, brow, mane, fur, whisker, eyelash) turned into a groom the Rig's brushes edit (`sim/groom.js`):
+  comb, grow, cut, clamp, curl, paint, on the object's own mesh. Its region: beard → `beard`, brow → `brows`, else
+  `scalp`. Kept on the entry as `groom`; drawn in the world by `operator/objectGroom.js` (shells and cards; hair past
+  5 cm hangs as ribbon cards).
+- **Head** (`objects/headFace.js`, FEAT-213): a head piece (role `body` with a head/face/skull/eye/teeth name, tag
+  `head` or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
+  computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes
+  from `operator/faceAnim.js`). Kept on the entry as `headFace`.
+
+### Textures & UV
+
+`objects/texturePanel.js`, `objects/uv.js`: the ★ region's slots: base colour (`region.map`), normal, roughness,
+metalness, occlusion, emissive (`region.maps`), each from an image or kept from an imported glTF / OBJ / FBX
+(`textures.js` `regionSlotMaps`), with its tint, tiling and offset (`region.tex`), and a slot's own tiling over the
+region's (`region.tex.slots`: a detail normal map tiled finer than the base colour). A separate roughness and
+metalness map is **packed into one glTF image** when written (green and blue: `layerTextures.packedRoughMetal`; the
+separate ones kept in the extras to edit). Written into the `.glb` (embedded; `extras.regionMaps`, `extras.tex`)
+and named in the OBJ's `.mtl` (`norm`, `map_Pr`, `map_Pm`, `map_Ke`, `map_ao`).
+
+**Unwrap**: smart (charts by angle and marked seams, laid flat, packed in 0..1), box, planar, cylinder, sphere;
+vertices split where the uv parts. The **uv editor**: the islands over the base colour, picked, dragged, scaled,
+turned, flipped (each one undo step). Written here, no library.
+
+### Physics
+
+Name, tags, heading; its **kind** (`objects/partPhysics.js` `OBJECT_KINDS`: thing, plant, vehicle, building,
+creature, character); collision (a box, its hull, voxels and their size), weight; its shape in cells. Each part
+(region or piece) gets a **role** (a plant's trunk, leaves, fruit; a vehicle's body, wheel, glass, door, engine, fuel
+tank …; *Guess region roles from names*: `roleOfName`) that gives its defaults; its **body type** (`BODY_TYPES`:
+rigid, soft, cloth, glass, fluid, spring), its wind response (none, bend, flutter), stiffness, and what a hit there
+does (`HIT_KINDS`: as its material, armour, weak spot, vital) with its effect (`HIT_EFFECTS`: blood, oil, fuel,
+fire, smoke, break, slow, fatal). **Hit zones** (box, sphere or cylinder: `HIT_ZONE_SHAPES`) are added, moved and
+scaled with a gizmo, and *Apply force* tests one. **How it moves** (`objects/motionEdit.js`): rigged as an animal
+or swaying in the wind (`objects/wind.js`), and the motion map: see [objects-rigging.md](objects-rigging.md).
+**Splat** (`objects/splatTool.js`, FEAT-197): water, mud, sand, blood, oil, fuel, wine, paint, snow, rain or a bucket
+thrown at the object and watched as it soaks, runs, spreads, dries and washes off (`sim/surfaceTrace.js` on the
+object's uv, on a stand-in so the object itself is untouched; time × 0, 1, 10, 60).
+
+### LOD (levels of detail)
+
+`objects/lod.js`, `objects/lodMake.js`: an object keeps simpler mesh files (`lod1.glb`, `lod2.glb`, …) with
+`entry.lod = { thresholds, levels }`; each threshold is the screen size in pixels of the object's radius where that
+level takes over. The world renderer (`render/statue.js` `applyLod`, `render/lod.js` `pickLevel`) loads a level when
+needed and switches by screen size. Collision, shape, hit zones, pieces, rig and physics stay those of the full
+model.
+
+Each level keeps its **recipe**: `method` (`LOD_METHODS`: decimate { ratio of the level it is made from }, quad
+remesh { faces }, voxel remesh { voxel m }, billboard { planes: crossed cards }, hand-made, an imported file),
+`params`, `from` (the level it is made from, 0 the full mesh), `drop` (connected bits smaller than this share of
+its size dropped: buttons, straps), `materials` (at most this many, the rest merged into the nearest in colour),
+`locked` and `stale`; an older entry reads as decimate at its old ratios (`normalizeLodSpec`). **Generate** makes
+two levels by quadric decimation (about 50 % and 20 % of the faces, regions and uv kept; vertex clustering where it
+cannot reach the count).
+
+API (`objects/library.js`): `saveLod(store, id, { levels | count, thresholds, remake })`, `remakeLod` after an edit
+of the full mesh (unlocked levels made again, locked ones kept and marked stale), `saveLevelMesh` (a level given by
+hand), `importLevelFile`, `setLevelRecipe`; `makeLevelMesh` in `lodMake.js`.
+
+In the outliner a **Levels** node lists LOD 0 (full), LOD 1, …: faces, method, screen size, an eye (shown on the
+stage) and a lock; picking a level makes it the mesh being edited (its own undo; saved to its file as hand-made,
+locked). The LOD tab sets each level's method, parameters, source, dropped bits, materials, lock, screen size,
+**Edit it**, **Import a file…**, **+ Level**, **Make again**, and **Preview**. An edit of the full mesh does not
+drop the levels: once saved, they are made again a moment later. The library objects' levels are defined in
+`objects/exampleLevels.js` (`EXAMPLE_LEVELS`), made and checked by `node scripts/codeObjects.mjs [--check]`.
+Library files carry the entry's LOD data and files.
+
+### Import/Export
+
+- **3D files** (glTF / GLB with its .bin and textures, OBJ with its .mtl, FBX, STL, PLY: `models/meshTools.js` with
+  three.js's loaders); photogrammetry meshes from Meshroom, RealityCapture or Polycam come in this way, textured.
+- **A point cloud** (PLY of points, XYZ / TXT / PTS / CSV, LAS 1.0–1.4 uncompressed; **LAZ is refused**) meshed in a
+  worker (`objects/pointCloud.worker.js`, `objects/scan.js`, `objects/pointCloud.js`) with its progress: at most 2 M
+  points (every k-th), thinned to one a half cell, normals from neighbours turned to agree (Hoppe), a signed distance
+  on a grid of *Detail* cells (32–192) along its longest side, marching cubes, specks under 2 % dropped, decimated
+  past 120 000 faces, coloured from the nearest points.
+- **A photo** (`objects/photo.js`, nothing uploaded): a **relief panel** or a **closed relief slab** from its depth,
+  by **Depth Anything V2 Small** (Apache-2.0) run in the browser by **transformers.js 3.0.2** (Apache-2.0), fetched
+  from jsDelivr / Hugging Face on first use, pinned (the model at commit
+  `4472b7362082ad9968fee890ca0f1e5aca36b93d`), cached by the browser; where it cannot load, a **luminance relief**
+  (bright = near) and the status says why. Or its **silhouette** (the background the border's colour or a click on
+  the preview, a tolerance; the biggest piece, holes filled; marching squares, simplified) **extruded** to a
+  thickness or **lathed** round its upright axis (each row's half width its radius, smoothed down the rows; the
+  photo wrapped so each side shows it as seen from the front, its colours bled past the subject's edge:
+  `bleedSubject`). A person in a photo, and 3D generation from images, are in
+  [local-3d-generation.md](../local-3d-generation.md) (`objects/generate.js`, `objects/photoPose.js`,
+  `objects/humanFit.js`).
+- **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL** (normals split at the
+  crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an imported one's original files; the whole
+  library as JSON and back (the library bundle: every object and its entry in one file). A rigged object also has
+  **⤓ Export rigged .glb**: [objects-rigging.md](objects-rigging.md#the-rigged-glb-export-and-import).
+
+### Place
+
+Into the scene where Edit world's view looks.
+
+## Objects used everywhere
+
+- **Edit world**: *+ Add › From 📦 Objects* (or *Place*, or *+ Place* in the picker) puts it in the scene as an
+  `imported` object of its library id (`models/imported.js` `importedParams`): its name and, when its shape's cells
+  are small (under 48 000 characters: `EMBED_MAX`), a **copy of what builds it** (shape, parts, collision, weight:
+  `params.def`). Its properties have **📦 Open in Objects**.
+- **Saved scenes** keep the id, the name and the copy. Opened where the library does not have it, the copy stands
+  in (its voxels shown, no mesh: `render/statue.js`; the outliner says "(its copy)"); without a copy, the magenta and
+  black **missing-object cube**, the outliner and properties naming it ("Missing: Strongbox").
+- **The Rig, carried**: *Gear & loadout › Props from 📦 Objects* lists what the selected man carries and the
+  library's objects (heading, size, materials; a click opens one in the module, **✋ Carry** gives it to him). Each
+  carried object (up to 4; `objects/carryProps.js`) has its socket (**right hand, left hand, on the back, on the
+  belt**: the hand bone, the chest, the hips), its **grip** (**one hand**; **two hands**: before his chest, each hand
+  on its side; **over the shoulder**: on the chest at the right shoulder, the right hand on its front end), an
+  offset (m), a turn (°) and a size. Drawn from its library mesh (`objects/carry.js` `carryOn`; on the chest it
+  follows his bent back with the kit, `operator/kitFollow.js`), the grip laid over the clip each frame after the pose
+  (`carryPose`, a two-bone reach; `operator/rig.js` calls it after the kit). In two hands or over the shoulder his
+  long gun is slung on his back first (`slingWeapon`). Saved with the agent (`ai/agents.js` `props`), handed to his
+  man in a squad (`models/squad.js`) and carried in the world by his full figure (`render/enemies.js`).
+- **The Rig, worn**: drag an object from that list onto a man on the stage (or **🧥 Wear**): a chooser asks at which
+  **attach point** (the one nearest the drop, else the point its `worn:<point>` tag names: `kit/headgear/glasses`
+  `worn:eyes`, `kit/jewellery/watch` `worn:wristL`); it goes into his kit's worn objects (`kit.gear.worn`: object,
+  point, offset, turn, size; up to 8), on him at once and saved with the agent. The Agent tab's Kit › **Worn
+  objects** lists them (the point changed, ✕ off) and adds any library object at a point; Head and face › **Face**
+  has *Auto* (his own), *None (bare-faced)*, clear, sun and reading glasses.
+- **A figure's piece as a garment**: the **👕** of a piece (or *Save it as a garment*) saves it as its own object
+  tagged as a garment (`objects/garmentTag.js`: its kind by its name or place: a hat headwear, a jacket a top, boots
+  footwear; the panel's 👕 Garment row changes the kind and the fit), with its levels. Dropped on a man in the Rig the
+  chooser says **👕 Wear**, and he wears it fitted to his body ([people-and-ai.md, *Garments of other
+  figures*](../people-and-ai.md#garments-of-other-figures-a-piece-worn-by-another-feat-204-plan3-hd)).
+- **The Story**: a choice's condition **An object (📦 Objects) or an item**: `{ object: 'Strongbox', state:
+  'present' | 'burning' | 'destroyed' | 'removed' | 'picked up' }` (`story/story.js` `objectState`, fed by
+  `story/runner.js`: the placed objects of that name, their voxels, those alight; destroyed when under half are left;
+  removed when taken out of the world; and the world's pickups — a key, an extinguisher, a hose reel — by id, type,
+  key or label). Its actions (`story/objectActions.js`; on a choice: *Then put an object there*, *…at x, y, z* (or
+  *player*), *…turned*, *…its tag*, *Then take objects out*): `{ spawnObject: id or name, at: [x, y, z] | [x, z] |
+  'player', rot, tag }` builds it in the running world as Edit world places it (numbered after the scene's own
+  objects, so the condition sees it; `render/props.js` draws props that come later), `{ removeObject: id, name or
+  tag }` clears its voxels and hides its mesh; events `objectSpawned`, `objectRemoved`, `objectMissing`.
+- **The assistant** has tools for the Objects module (`editor/assistantTools.js`: edit operations, the modifier
+  stack, material layers …): see [assistant.md](assistant.md).
+
+## Files
+
+- Module: `src/objects/panel.js` (sections, outliner, properties), `src/objects/stage.js`, `src/objects/stageTools.js`,
+  `src/editor/editor.js` (`objectsMenu`, `stage`), `src/editor/topBar.js`.
+- Mesh and editing: `objects/design.js`, `objects/sculptMesh.js`, `objects/meshEdit.js`, `objects/objectLayers.js`,
+  `objects/csg.js` (+ `.worker.js`), `objects/remesh.js` (+ `.worker.js`), `objects/voxelRemesh.js`,
+  `objects/quadRemesh.js`, `objects/decimate.js`, `objects/bake.js`, `objects/meshQuery.js`, `objects/weld.js`,
+  `objects/mcTables.js`, `objects/modifiers.js`, `objects/modifierPanel.js`, `objects/meshBuild.js`.
+- Looks and textures: `objects/looks.js`, `objects/objectLooks.js`, `objects/materialLayers.js` (+ `.worker.js`),
+  `objects/layerPanel.js`, `objects/layerTextures.js`, `objects/texturePanel.js`, `objects/uv.js`,
+  `objects/textures.js`.
+- Parts and physics: `objects/pieces.js`, `objects/partPhysics.js`, `objects/partMaterials.js`, `objects/wind.js`,
+  `objects/motionEdit.js`, `objects/splatTool.js`, `objects/hairGroom.js`, `objects/headFace.js`, `objects/garmentTag.js`.
+- Import: `models/meshTools.js`, `objects/scan.js`, `objects/pointCloud.js` (+ `.worker.js`), `objects/photo.js`.
+- Library and files: `objects/library.js`, `objects/glb.js`, `objects/lod.js`, `objects/lodMake.js`,
+  `objects/exampleLevels.js`, `objects/examples.js`, `objects/fileObjects.js`, `objects/codeObjects.js`,
+  `objects/kit/`, `objects/scanObjects.js`, `objects/fileCheck.js`, `objects/libraryIds.js`,
+  `objects/libraryAliases.js`, `objects/projectLibrary.js`, `objects/creatures.js`, `editor/modelStore.js`,
+  `models/modelLibrary.js`, `models/imported.js`, `render/fileModels.js`, `render/objectFiles.js`, `render/statue.js`,
+  `render/lod.js`, `render/importedModels.js`.
+- Carrying and wearing: `objects/carryProps.js`, `objects/carry.js`, `operator/kitFollow.js`.
+- Story: `story/story.js`, `story/runner.js`, `story/objectActions.js`.
+- Data: `public/library/objects/` (and `index.json`), `public/library/layout.json`.
+- Scripts: `scripts/codeObjects.mjs [--check]`, `scripts/libraryLayout.mjs [--dry|--check]`.
+- Tests: `test/objects.test.js` (primitives, library operations, picker, every brush, symmetry, mask, split faces,
+  undo, region painting, booleans by volume and with the box prefilter, GLB/OBJ/STL round trips, crease splits, sculpt
+  layers, point clouds, silhouettes, depth fallback, placing, copies, the missing sign, the Story's condition),
+  `test/objectsImport.test.js` (STL, PLY, FBX from `test/fixtures`, made by `test/fixtures/makeObjectFixtures.mjs`;
+  point clouds from PLY, XYZ, LAS, LAZ refused; a textured `.glb` made sculptable), `test/objectsPanel.test.js` (with
+  `test/fakeDom.js`: sections, the module lifecycle, booleans, autosave, regions, exports, Place, layers, crease, the
+  layout at 1280×720 and 1920×1080), `test/materialLayers.test.js`, `test/objectsEditMore.test.js` (edge bevels, knife,
+  bridge, edge loops, slot tiling, packed roughness/metalness, ghost sized on one axis), `test/assistantObjects.test.js`,
+  `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`.
+
+## Limits
+
+- A placed object is one object: its parts do not come apart as objects of their own, only as its voxels' pieces.
+- A box or hull collision is all of the one material most of the model is (voxelised keeps each part's); the shape
+  is at most 64 cells along its longest side.
+- Placed rigs other than four legs (octopus, pivots) stay still objects in the world; their moves play in the Rig.
+- LAZ point clouds are refused (no decompressor); a point cloud is capped at 2 M points.
+- The photo's depth model needs the network on first use; without it the luminance relief is a rough stand-in.
+
+## History
+
+- Objects module, views, booleans previewed, material browser, textures and uv: [PLAN3 FZ](../../plans/PLAN3.md#phase-fz--objects-views-the-join-previewed-operations-editing-a-material-browser-textures-and-uv-objectstools).
+- Material layers, edge bevels, knife, bridge, the assistant's Objects tools: [PLAN3 GE](../../plans/PLAN3.md#phase-ge--material-layers-and-the-objects-assistant-tools-objectlayers).
+- Remesh and LOD by decimation: [PLAN3 GQ](../../plans/PLAN3.md#phase-gq--retopology-and-remeshing-retopo).
+- LOD recipes, parts for rigging: [PLAN3 GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects).
+- Objects from their files: [PLAN3 GX](../../plans/PLAN3.md#phase-gx--the-vehicles-and-aircraft-from-their-files-filesvehicles), [GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures), [GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops), [HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles).
+- The library in folders: [PLAN3 HC](../../plans/PLAN3.md#phase-hc--the-librarys-objects-named-and-in-folders-librarylayout).
+- Worn gear: [PLAN3 GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear); garments from a piece: [PLAN3 HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer).
+- The look picker: [PLAN3 HL](../../plans/PLAN3.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
+- Library files (an object as a file): [PLAN3 FW](../../plans/PLAN3.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
+- Modifiers FEAT-143, hair FEAT-212, head FEAT-213: [features plan](../../plans/features-plan.md).

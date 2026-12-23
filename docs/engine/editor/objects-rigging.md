@@ -1,0 +1,173 @@
+# Rigging an object: parts, the motion map, rigs and the rigged .glb
+
+How an object of the [📦 Objects module](objects-editor.md) becomes something that moves: its parts separated and
+told what they are, a rig prepared and saved as a rig file, its motion map (wind, stiffness, mass), the kinds of rig
+an entry can carry, and the rigged `.glb` that Blender reads. Every rigged thing (a palm, a tank, a ship, a car, a
+pirate) goes the same way: object → rigged item → group. Part of the [editor documentation](../editor-and-tools.md);
+the Rig itself is in [rig.md](rig.md).
+
+## Parts for rigging
+
+`objects/rigPrep.js`, the outliner's **Pieces** and **Rig from its parts**.
+
+**Separating.** **⋔** on a piece splits it into its connected parts (`separatePiece`: the frigate's Guns into 36
+guns, her Masts into each section, her Fore sails into each sail), numbered the way they spread. **Separate plant**
+splits a plant of one merged mesh (the TRELLIS palm) by its shape (`separatePlant`: its trunk followed up from the
+ground, each height's points near the axis of the one below, until the slice widens into the crown; the crown in six
+fronds by direction, the sectors turned to cut where the fewest triangles are).
+
+**What each piece is for its rig** (its select; a piece's `rig.use`, `objects/partPhysics.js` `PART_USES`, else
+`useOfPart` from its name, role and tags): **rigid** (goes with what it is on: a hull, a gun's carriage, a tank's
+tracks), **pivot** (a wheel, a cannon, a turret, a rudder, a yard, a door), **cloth** (a sail, a flag, a cape),
+**line** (a cord, a shroud, a stay), **bend** (a trunk, a mast), **flutter** (leaves, fronds), **hang** (fruit),
+**garment** (worn), **gear** (carried). Roles include chassis, turret, gun, rudder, yard, line, garment, gear, and a
+**character** kind (body, garment, gear, hair).
+
+**Prepare rig** (`prepareRig`): a root `body` at its base; for what bends a chain of 2–4 bones up its long way with
+an IK chain to its tip (a mast's sections stacked); for each pivot a bone at its pivot by what it is — a wheel at its
+middle about its thinnest way, a turret at its ring about y (±π), a gun at its trunnions a quarter from the breech
+elevating about the level line across it (−0.15..0.35), a rudder at its fore edge, a yard braced about y — on the part
+it stands on (a gun on its turret); for what flutters a bone where it hangs from the tip of what bends (each frond
+from the trunk's top); cloth pinned to the bone nearest its head; a line's two ends tied to the nearest bones
+(`addLine`); a garment skinned, gear held. Each bone is driven by the item's pose (`pose.<bone>`: `rig/rigFiles.js`
+`jointsPose`). On a ship (masts among the parts) `standingRigging` adds two shrouds and a stay per mast as lines.
+
+**Save rig file** writes it in the Rig's format (`fireSim.rigEvents` v1, `rigFileOfObject`: its skeleton, its joints
+as the drivers read them, its parts' rig, animations by what it has — sway, wheels, traverse, elevate, steer, brace,
+cloth, drop: `prepAnimations`), keeps it in this browser (🎬 Rig events opens it, its Skeleton & IK edits it;
+`rigsOfObject` finds kept files too) and downloads `<name>.rig.json`. It also reads the rig into the motion map
+(below). **Make group** puts a group of three of it in 👥 Groups (`groupOfRig`: the kind **Rigged objects**, members
+`{ object, rig: 'file#rig', count }`, each placed in its formation's slot as an `imported` object:
+`ai/groups.js` `groupVehicles`). The example: `public/examples/rigs/palm-tree.rig.json` (the palm's 11 bones) and the
+**Palm grove** group.
+
+## The motion map, and a mapped object in the Rig
+
+`objects/motionMap.js`, `objects/mappedSkin.js`, `render/riggedObject.js` `buildMappedFigure`, `rig/mappedPanel.js`.
+
+Physics › **Motion map**: its model (`MOTION_MODELS`: rigid, plant, quadruped, humanoid, creature, soft, cloth),
+**✨ Auto-suggest** (`autoMotion`: parts mapped by their names, a plant's by its rules — `plantRules`: green is
+leaves, its top band leaves; rules by colour, height band or material, `MOTION_RULE_BYS` — and its rig file's parts
+by their use: bend a trunk or a mast, flutter leaves, hang fruit, a pivot by its name, cloth a sail, a line), its parts
+listed with their forces, and **🦴 Open in the Rig**. Saving a rig file reads the rig into the map
+(`motionFromRig`: `motion.rigFile = 'file#rig'`), so the object is mapped as soon as its rig is saved. The map also
+holds vertex groups and painted weights (`paintVertexGroup`, `paintWeight`), joint handles (`moveJoint`) and soft /
+cloth net specs per part (`softSpecOf`, `clothSpecOf`).
+
+Each part's forces are its phys: wind response (none, bends, flutters), stiffness (its natural frequency,
+0.35–2.75 Hz, and how far it gives), damping and mass (kg, else its role's: `ROLE_MASS`, a trunk 120, leaves 2).
+`stepSway` runs each part as a damped spring pushed by the wind's drag (bend ∝ (v / 25 m/s)², `SWAY_FULL_WIND`;
+gusts on top), a fluttering part fluttering over it.
+
+**In the Rig**, an object with a map that no fitted rig plays — a plant, soft, cloth, a person's map, or one a rig
+file names (`mappedInRig`; not a building) — is listed under *Rigged objects* as "mapped: plant…". Its figure: its
+rig file's skeleton (the palm's 11 bones), else one made from its shape (`mappedSkeleton`: a trunk of four bones and a
+crown; a top bone), its own mesh skinned to it (a merged plant separated by its shape again: trunk vertices on the
+trunk chain blended across each joint, each frond on its bone; the palm's 136 796 vertices in about 0.2 s in node;
+anything else by its nearest bone segment). Its clips (`MAPPED_WINDS`): still air, **In the Rig's weather** (the
+🌧 Weather tab's wind and direction: `rigWeather`), a breeze (5 m/s), a strong wind (12), a gale (24, gusting), a hit
+(a push, then back). Its section: the Rig's wind and direction, and each part's response, stiffness, damping and
+mass, changed live and kept on the entry's map a moment later. Its bones in 🦴 Bones, its trunk's IK chain dragged in
+🦴 Keys.
+
+## Kinds of rig on an entry
+
+`objects/rigFit.js` (Physics › How it moves; `RIG_KIND_LABELS`, `describeRig` says what a rig is, `RIG_CLIPS` its
+moves by code, played by `render/riggedObject.js` `poseRigged`):
+
+- **`quadruped`** — *🐪 Rig as a four-legged animal* (`fitQuadruped`; moves as its animal; see
+  [local-3d-generation.md](../local-3d-generation.md)).
+- **`human`** — a person: the Rig's (the operator's, unarmed) clips on its bones (`render/fittedPerson.js`;
+  `objects/humanFit.js`).
+- **`octopus`** — *🐙 Rig as an octopus* (`fitOctopus`, found from the vertices of a mesh lying with its arms spread
+  round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each of its 8 arms a
+  chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from; the arms are the low
+  vertices beyond the head's radius, split by their angle and followed outwards band by band, ordered round from the
+  front (`armLabel`: *Arm 1 (front left)* …). Skin weights (`rigWeights`): each vertex to its nearest bone and the
+  next one on the same chain (never two arms). *Fit again* finds them again. Moves: stand, idle, swim, grab, strike.
+- **`pivots`** — moving parts on hinges (written by code: the frigates'). `body` and `pivots`, each `{ name, label,
+  role, parent, at, axis, min, max, parts }`: `role` one of `rudder, wheel, capstan, yard, gaff, gun, hinge, boat,
+  other`; `parts` the regions it carries, whose vertices go wholly to it; every other part is the body's. Moves:
+  stand, steer, brace, guns, capstan, all.
+- **`skeleton`** — its own skeleton (its rig file's bones, IK and painted weights).
+- **`mapped`** — its motion map (above): its parts' forces, in the weather.
+
+Placed in a world, octopus and pivots rigs stay still objects (their parts and phys roles as any object's); their
+moves play in the Rig.
+
+## The rigged .glb: export and import
+
+**⤓ Export rigged .glb (with its moves)** (Import/Export, a rigged object only; also on the Rig's stand-in for a
+rigged object, beside 🦴 Keys: `exportRiggedEntry`). `objects/riggedGlb.js` `writeRiggedGlb`, written by
+`objects/glb.js` `writeGlb`'s `skin` and `animations`: one standard **glTF 2.0 binary** that Blender and any glTF
+reader load skinned and moving (the Khronos glTF validator: no errors, no warnings).
+
+- Its mesh with its materials and textures as the plain GLB writes them, turned into its bones' frame (the rig's yaw
+  and scale: head along +z, glTF's front), **skinned**: `JOINTS_0` / `WEIGHTS_0` (`rigWeights`, as
+  `render/fittedBeast.js` skins it in the world; four per vertex, summing to 1), the skin with its inverse bind
+  matrices, joints named by bone (`RIG_BONES`: body, hips, chest, neck … LF0–LF3 …, tail0–3) under a **root** joint
+  (its lift and roll).
+- Its **moves as glTF animations**: each built-in move (stand, walk, trot, canter, gallop as `run`, graze, alert,
+  lie, jump, rear, dead: `render/beasts.js` `poseBeast` as the Rig plays it on the spot, `rig/standIn.js`
+  `animalPoser`) **baked at 30 fps** (`rig/beastClips.js` `bakeClip`: a gait over one stride, an act over its own
+  time); a move saved by keys for it in the Rig (🦴 Keys, `clipsFor('entry:' + id)`) in its built-in's place, any new
+  one after them. A rotation channel per bone that turns, a translation for body and root (`clipAnimation`), linear,
+  each animation's `extras.fireSim` { id, label, loop, keyed }. A human figure's `.glb` has his 22 bones and his clips
+  sampled (one he cannot play left out).
+- **The engine's own data in extras**: each material's sim material, its part's physics and wind (`phys`, `wind`),
+  and the scene's `extras.fireSim` (`format: 'fireSim.riggedObject'`, v1): name, tags, kind, weight, wind, collision,
+  the rig in the file's frame and where it came from (forward, yaw, scale), its parts, keyed clips, moves, fps.
+
+**Imported again** (⤒ 3D files…, `editor/modelStore.js` `importFiles` → `riggedImport`): its rig (in the file's
+frame: no turn, no scale; its transform as the file is, pivot at the origin), its parts' materials, physics and wind,
+its kind, and its keyed moves saved for the new entry; its skinned mesh read as a plain one in its rest pose
+(`models/meshTools.js` `unskin`: the world skins it again from its rig). A still object is refused.
+
+## Examples: the movie's kraken and frigate
+
+File › Open… › Examples › *From the intro movie (rigged)* (`objects/examples.js` `MOVIE`). Both are files, their
+folder their source.
+
+- **Kraken** (`public/library/objects/creatures/fantasy/kraken/`, rig file `public/examples/rigs/kraken.rig.json`;
+  the game draws its body and eyes from it, `render/kraken.js`): the film's body and eyes at the film's detail (body
+  72 × 48), its mantle leaning back, eight tapered arms lying out round it, tips curled; regions Head, Mantle,
+  Underside, Eyes, Arms, Arm undersides (suckers), all of skin; about 12 600 triangles (levels 4 851 and 1 395),
+  123 × 29 × 123 m. Rigged by `fitOctopus` from its own vertices. `node scripts/codeObjects.mjs --check` checks its
+  files and that the rig file that names it finds its body and eyes in it.
+- **Frigate** (`public/library/objects/ships/ships/frigate/`; her looks are her flags, placed as
+  `ships/ships/frigate#<nation>`, e.g. `#britain`; built once by `objects/shipObject.js` `frigateObject`): the hull
+  lofted from `ship/frigateLayout.js` (`render/frigateHull.js` `hullPoint`; copper, the wales, the ochre strake, oak),
+  decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin closed
+  slabs), staysails, spanker, the ensign, 36 iron guns on carriages, rudder and tiller, the double wheel, the capstan,
+  the launch; about 8 300 triangles. Her rig of 43 pivots: each gun on its trunnions (elevation), the rudder (on its
+  raked post), the wheel, the capstan, the yards of each mast with their sails (bracing), the gaff with the spanker
+  and the ensign. Her parts (gun, anchor, capstan, wheel, rudder, lanterns, figurehead, launch) are library objects of
+  their own under `ships/parts/` and `ships/boats/`.
+
+Meshes built by code use `objects/meshBuild.js` (`MeshBuild`: triangles and three.js geometries into regions, welded;
+`centreOnBase`).
+
+## Files
+
+`src/objects/rigPrep.js`, `objects/partPhysics.js`, `objects/motionMap.js`, `objects/mappedSkin.js`,
+`objects/rigFit.js`, `objects/humanFit.js`, `objects/riggedGlb.js`, `objects/glb.js`, `objects/motionEdit.js`,
+`objects/wind.js`, `objects/shipObject.js`, `objects/meshBuild.js`, `render/riggedObject.js`, `render/fittedBeast.js`,
+`render/fittedPerson.js`, `rig/mappedPanel.js`, `rig/rigFiles.js`, `rig/beastClips.js`, `rig/standIn.js`,
+`ai/groups.js`; rig files in `public/examples/rigs/` (`palm-tree.rig.json`, `kraken.rig.json`).
+Tests: `test/riggedObjects.test.js`, `test/riggedGlb.test.js` (joints by bone, inverse binds at rest, weights summing
+to 1, head along +z, sim materials, physics and wind, every built-in and keyed move at 30 fps, unit quaternions, read by
+three.js's GLTFLoader as a SkinnedMesh, imported into another store and exported again the same, a still object
+refused, the human figure's 22 bones), `test/riggedGlbPanel.test.js` (the button for a rigged object only, the
+download).
+
+## Limits
+
+- Octopus and pivots rigs do not move in the world, only in the Rig.
+- Separate plant assumes one trunk and a crown (cut in six fronds).
+
+## History
+
+- Parts for rigging, Prepare rig, Make group: [PLAN3 GS](../../plans/PLAN3.md#phase-gs--p0-objects-parts-and-species-p0objects) (FEAT-181).
+- Rig files: [PLAN3 GR](../../plans/PLAN3.md#phase-gr--the-rigs-as-files-rigfiles).
+- The motion map and mapped objects in the Rig: FEAT-165, FEAT-169 in the [features plan](../../plans/features-plan.md).
+- The kraken and the frigate as files: [PLAN3 GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures), [GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops).
