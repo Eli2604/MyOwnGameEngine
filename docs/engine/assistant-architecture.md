@@ -6,6 +6,88 @@ for every piece: the engine's own code stays in the browser with no new npm depe
 needs a big GPU runs outside the engine as a separate service and is reached through the assistant's tool
 table, never linked into the engine.
 
+Brought up to date on 2026-12-23 (the src/ layout by subsystem, [src-layout.md](src-layout.md); the files as the
+source, [scripts.md](scripts.md)). The user's guide to the pane is [editor/assistant.md](editor/assistant.md); the
+local models measured are in [local-ai-benchmark.md](../local-ai-benchmark.md) and their Continue setup in
+[local-ai-continue.md](../local-ai-continue.md).
+
+## The assistant as it is now
+
+| Part | Where | What it does |
+|---|---|---|
+| The tool table | `src/editor/assistantTools.js` (`TOOLS`, `TOOL_GROUPS`, `pickToolGroups`, `moreToolsTool`) | 168 tools in 24 groups: what the pane's model, Continue and any MCP client all see |
+| The methods and plans behind it | `assistantApi.js` (base: read, view, preview → apply), `assistantStudio.js` (a scene, people and a movie from nothing), `assistantAuthoring.js` (face and groom brushes, garments, clip keys, groups, materials), `assistantScripts.js` (film scripts, stories, conversations), `assistantObjects.js` (📦 Objects), `assistantSceneTools.js` (rivers, lights, VFX, rig events and layouts), `assistantWorld.js` (floor plans, maps), `assistantGenerate.js` (photo → model, point cloud, mocap, house), `assistantLipsync.js`, `assistantSpeech.js`, `assistantLibrary.js` (library files), `src/logic/logicTools.js` (game logic) | Each a set of reads and plans mixed into `AssistantApi`; an edit is previewed (a ghost in the view, `assistantGhost.js`) and applied as one undo step |
+| The pane | `assistantPane.js`, `assistantOllama.js`, `assistantIntent.js` (the router), `assistantRemote.js` (the opt-in online fallback) | Chat, the router's plan tree, a card per subtask with its telemetry, local fallbacks, then an online model if allowed |
+| The bridge | `scripts/mcp-server.mjs` (stdio MCP server, 127.0.0.1 + token) and `src/editor/assistantBridge.js` (the page's end) | Any MCP client (Claude Code, Claude Desktop, ollmcp, Open WebUI, Continue) drives the open editor; resources `engine://scene`, `engine://selection`, `engine://film-script`, `engine://annotations`, `engine://help/{topic}` |
+| Helpers | `scripts/intent-router.mjs` (Continue's `/route-task`), `scripts/toolTokens.mjs` (a group's size in a model's tokens), `scripts/mcp-showcase.mjs` and `mcp-showcase-stages.mjs` (the MCP test drive), `scripts/mcp-script-check.mjs` | Routing, measuring and checking the tools outside the page |
+
+### The groups and their size (the tool-size budget)
+
+Every request carries its tools' definitions, and all 168 are ~43 800 tokens (`node scripts/mcp-server.mjs --sizes`,
+the tools/list JSON at ~4 characters a token, 2026-12-23): more than a local model's whole window. So a local model
+gets `look` plus the groups its words call for (`pickToolGroups`), and asks for more with `moreTools`; the bridge
+takes `--tools <groups>` and offers `loadTools` / `unloadTools`.
+
+| Group | Tools | ~Tokens | For |
+|---|---|---|---|
+| look | 9 | 1 040 | the scene, the selection, types, materials, help, a screenshot |
+| scene | 9 | 1 400 | place, move, change, delete; apply or discard; undo, redo |
+| lights | 3 | 1 270 | add, change, key a light |
+| world | 8 | 1 210 | weather, time, play and pause, who is there |
+| terrain | 11 | 2 950 | paint, rivers, reefs, dunes, lava, ivy, forests, a route's waypoint props |
+| vfx | 3 | 740 | the Rig's particle effects |
+| speech | 7 | 2 080 | speech lines with an emotion's voice |
+| files | 7 | 1 310 | scenes, examples, library files in and out |
+| notes | 5 | 1 050 | the annotations |
+| agents | 12 | 2 130 | the agents: kit, body, voice, skills, looks |
+| body | 6 | 2 860 | body design, body and face sculpt (with a teeth and a tongue set), groom, splats |
+| clothes | 5 | 1 660 | dress, garments, kit items |
+| animation | 10 | 2 330 | clips; a rig item's events and its detail (`getRigEvents`, `editRigDetail`) |
+| layout | 2 | 660 | a rig's or building's layout (`getRigLayout`, `editRigLayout`) |
+| groups | 4 | 1 060 | 👥 groups: make, change, place (with a home area), delete |
+| materials | 4 | 1 220 | the material library |
+| generate | 9 | 1 880 | photo → model, point cloud, mocap clip, house, wind sway |
+| worldbuild | 6 | 1 380 | a house from a floor plan, terrain from a map |
+| lipsync | 6 | 980 | face capture onto a head |
+| objects | 8 | 2 550 | 📦 Objects: mesh, booleans, UV, remesh |
+| objectParts | 9 | 3 140 | 📦 Objects: pieces, textures, layers, physics, rig role |
+| movie | 9 | 2 580 | the film script, shots, cameras, record |
+| logic | 7 | 1 180 | game rules and JavaScript game scripts |
+| scripts | 16 | 6 350 | steps and events of films, stories, conversations; play, fire an event |
+
+The scripts group is the largest; splitting it is [FEAT-161](../plans/PLAN.md#feat-161). The numbers counted by a
+real model's tokenizer are [FEAT-160](../plans/PLAN.md#feat-160).
+
+### What it authors, and where it lands
+
+The engine's content is files, not code ([FEAT-200](../plans/PLAN.md#feat-200); the one-off generators retired to
+git, [scripts.md](scripts.md)). The assistant's edits write the same files a person does:
+
+| It makes or changes | Tools | Saved in | Engine page |
+|---|---|---|---|
+| A scene: objects, weather, time, lights, terrain | `placeObject`, `setParams`, `setWeather`, `addLight`, `paintTerrain`, `placeForest`, `paintRiver`, `exportScene` | the scene file (`public/examples/scenes/<id>/`, or the project folder) | [projects and files](editor/projects-and-files.md) |
+| A library object: mesh, pieces, materials, physics | `editMesh`, `splitObject`, `setObjectPieces`, `setMaterialLayers`, `setObjectPhysics`, `modelFromPhoto` | `public/library/objects/<id>/entry.json` | [Objects editor](editor/objects-editor.md), [model library](editor/model-library.md) |
+| A rig's layout, events and detail | `editRigLayout`, `editRigEvents`, `editRigDetail` | `public/examples/rigs/*.rig.json` | [rig files](editor/rig-files.md) |
+| A person: body, face (teeth and tongue sets), groom, garments, kit, voice, skills | `designBody`, `sculptFace` (`teeth`, `tongue`), `groomBrush`, `editGarment`, `setAgentKit`, `setAgentVoice`, `setAgentSkills` | the agent file (`public/examples/agents/`) | [hair and faces](people/hair-and-faces.md), [clothes and kit](people/clothes-and-kit.md) |
+| A group with its formation, behaviour and home | `makeGroup`, `editGroup`, `placeGroup` (`home`: a terrain area) | the group file (`public/examples/groups/`), the scene | [groups](editor/groups.md) |
+| A story, a conversation, a film script | `createScript`, `addScriptStep`, `setScriptEvent`, `editFilmScript`, `addShot`, `keyCamera` | the story file, the scene's film | [story](editor/story.md), [films](editor/films.md) |
+| Game logic | the `logic` group | the scene's `logic` | [game logic](editor/game-logic.md) |
+| A clip | `makeClip`, `keyClip`, `clipFromVideo` | the clip library | [animation editor](editor/animation-editor.md) |
+
+**What it reads:** the scene (`getScene`, `describe`, `groundAt`, `screenshot`), the selection, the library's types
+and materials, the looks' options (`listLooks`: face sliders, teeth and tongue sets, garment templates), the
+annotations and what they point at, the help pages, the film script, a rig's layout and events, the examples of each
+kind. Not yet: the terrain layer's water paths and their structures (Terrain › Water paths, drawn by hand; the tool is
+[FEAT-235](../plans/PLAN.md#feat-235) W4), the drawn railways and routes as data beyond a waypoint's props.
+
+**Where to see it:** `node scripts/mcp-showcase.mjs` is the MCP test drive (a scene, a person and a team built by an
+MCP client, and their teaser); the editor's own cards on the showcase page (`showcase.html`, "The editor and the
+game") open the Files, Rig, Objects, Story and Terrain modules the tools drive; the faces lab (`faces.html?teeth=pirate&tongueSet=snake&tongueMotion=flick`)
+shows what `sculptFace`'s `teeth` and `tongue` choose.
+
+What should stay true when tools are added: a small local model's window holds `look` plus one or two groups beside
+the question, so a new group is kept to roughly 2 000 tokens and gets its own words in `GROUP_WORDS`.
+
 ## Intent routing and subtask budgets
 
 Both agents perform a cheap intent pass before a detailed agent turn. One small router model classifies
@@ -300,3 +382,27 @@ sequenceDiagram
 - **Looked at, not for this:** Nedo (Apache-2.0, a neural cloth solver, CUDA only; the engine's cloth is
   its own shared solver); Sculta / "forma" (GPL-3.0 headless modelling engine with its own MCP server:
   usable only as a separate tool beside the engine, never linked into it).
+
+## Planned
+
+From [the plan's assistant area](../plans/PLAN.md#the-assistant-local-ai-and-outside-tools), and the assistant's
+package inside other items (each new editor feature ends with its tool, so the assistant can do what a person can):
+
+| Item | What the assistant gets | Status |
+|---|---|---|
+| [FEAT-166](../plans/PLAN.md#feat-166) (P1) | A person from a picture placed as an agent in the world | partly done: the fit, the skin, the Rig's clips |
+| [FEAT-3](../plans/PLAN.md#feat-3), [FEAT-7](../plans/PLAN.md#feat-7) (P2) | Motion capture cleaned (foot contacts, smoothing); fitting a skeleton and keying a clip as tools | partly done |
+| [FEAT-6](../plans/PLAN.md#feat-6) (P2) | The MCP test drive's gaps (the Rig's backdrop, a garment's fabric) | open |
+| [FEAT-140](../plans/PLAN.md#feat-140), [FEAT-141](../plans/PLAN.md#feat-141), [FEAT-142](../plans/PLAN.md#feat-142) | A shot to Blender; Blender driven through a bridge of its own; imports from Blender | open |
+| [FEAT-163](../plans/PLAN.md#feat-163), [FEAT-164](../plans/PLAN.md#feat-164) | A Gaea terrain in; a scene to D5 Render | open |
+| [FEAT-4](../plans/PLAN.md#feat-4) (P3) | A model from text (a text-to-image model before TRELLIS.2) | partly done: photo → model |
+| [FEAT-131](../plans/PLAN.md#feat-131), [FEAT-160](../plans/PLAN.md#feat-160), [FEAT-161](../plans/PLAN.md#feat-161), [FEAT-162](../plans/PLAN.md#feat-162) | Tools loaded mid-chat in Continue; the groups counted by a real tokenizer; the scripts group split; group words in other languages | open |
+| [FEAT-233](../plans/PLAN.md#feat-233) T7 | A tooth chart in the editor; `listTeethSets`, `makeTeethSet` (and a tongue-set maker) | open (sets are chosen today through `sculptFace`) |
+| [FEAT-235](../plans/PLAN.md#feat-235) W4 | Lay a water path (stream, race, channel, canal) and put a structure on it (gate, weir, lock, wheel, culvert) | open; W1–W3 done by hand in Terrain › Water paths |
+| [FEAT-236](../plans/PLAN.md#feat-236) SR3 | Lay a route of either kind (rail or sea) with its stops, and assign a service | open |
+| [FEAT-238](../plans/PLAN.md#feat-238) RT4 | Make a named line with its stations and timetable; set a road's traffic density over the day and its vehicle mix | open (P1) |
+| [FEAT-237](../plans/PLAN.md#feat-237) ST5 | Make a strategy map's unit kind, its upgrade tree, a scenario | open (P3) |
+
+What this means for the budget: water paths, routes and services, traffic and strategy add perhaps four groups, each
+kept to the size above with its own words, so a local model asking "put a lock on the canal" gets the water group and
+not the routing one.

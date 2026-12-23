@@ -5,7 +5,7 @@
 
 (The tagline, chosen by the user on 2026-12-12: the live simulation, the AI that builds, the browser and the hardware in one line.)
 
-Written 2026-12-12 from the user's direction: **integrate with Blender for film, lead as a live-world game engine, and
+Updated 2026-12-23 (where it stands now, the specialist simulators, the showcases to make). Written 2026-12-12 from the user's direction: **integrate with Blender for film, lead as a live-world game engine, and
 add what a game maker would otherwise leave for**. The items named here are in
 [the plan](plans/PLAN.md) (the editor, the assistant and outside tools, making a game, and the look). This page is a position, not a feature list: it says what we are, what the others do
 better, and what we do about it.
@@ -34,6 +34,28 @@ better, and what we do about it.
   editor's pane, Claude, or a local model over MCP (Continue + Ollama). Neither Blender nor Godot has this built in.
 - **In the browser, nothing to install**, scaled by the hardware from integrated graphics up.
 
+## Where it stands now (2026-12-23)
+
+| Capability | What is in the engine | Engine pages | Scenes that show it |
+|---|---|---|---|
+| A simulated world | One voxel simulation: fire, heat, smoke and air, water (rivers, floods, the sea, waves), destruction, sand, snow, dust, weather, quakes | [fire and air](engine/fire-and-air.md), [weather, sky, water](engine/weather-sky-water.md), [physics](engine/physics-and-sound.md) | impactLab, hailstorm, dunes, seaSpray, cenote, terrainWater |
+| Water works on the terrain | Water paths (stream, race, channel, canal) with gates, weirs, locks, wheels and culverts on them; reaches with their own levels | [terrain tools](engine/editor/terrain-tools.md), [land water](engine/weather/land-water.md) | waterWorks |
+| Ground and vegetation | Trees seated and grown to their height, forests, grass, ivy, reefs; one ground-marks stamp for every foot, hoof, tyre, track and keel | [terrain and vegetation](engine/world/terrain-and-vegetation.md), [ground marks](engine/rendering/ground-marks-and-dust.md) | wildlife, oldWood, greatForest, winterMorning, motocross, reef |
+| People | Body design, faces close up (teeth sets, tongue sets and motions, lashes, the tear line), groom, garments cut and draped, kit, skills, squads, voices, lip sync | [people](engine/people/README.md), [hair and faces](engine/people/hair-and-faces.md) | faces.html, faceGallery, bodyParade, clothMarket, dojo, martialYard, battleFormations, petYard (the archer) |
+| Creatures | Land animals, birds, sea life, dogs, apes, insects, the dragon, the kraken; their rigs fitted to their meshes | [creatures](engine/creatures/README.md) | pasture, wolfValley, aviary, reef, beeMeadow, kraken, dragonSiege |
+| Vehicles | Cars, motorbikes, tanks, aircraft, the frigate, the submarine, trains on a timetable | [vehicles](engine/vehicles.md), [rail](engine/vehicles/rail.md) | suvTrack, motocross, armourRange, frigate, seaBattle, submarine, railway |
+| Places | A generated port city with traffic and crowds, the Fantasy world, areas side by side | [world and places](engine/world-and-places.md) | portCity, city, highway, fantasy |
+| The editor | 📦 Objects (layouts with parameters), the Rig and rig files, Terrain, Edit world, 👥 Groups with home areas, Story, Game logic, Films | [editor and tools](engine/editor-and-tools.md), [the walkthrough](engine/walkthrough-architecture.md) | the showcase's editor cards, intro, officeMovie |
+| Files as the source | Scenes, library objects, rigs, agents, groups, stories are files; no models built in code; the one-off generators retired | [scripts](engine/scripts.md), [src layout](engine/src-layout.md) | every scene |
+| The assistant and local AI | 168 tools in 24 groups, the MCP bridge, local models through Ollama with a tool-size budget, photo → model on the laptop's GPU | [assistant architecture](engine/assistant-architecture.md), [local AI benchmark](local-ai-benchmark.md) | the MCP test drive (scripts/mcp-showcase.mjs) |
+| Quality by hardware | Quality tiers from integrated graphics up; per-character detail (faces, cloth) by distance | [quality tiers](engine/rendering/quality-tiers.md) | faces.html?quality=ultra |
+
+**Where the plan takes it** ([the plan](plans/PLAN.md)): the routing editor (P1, [FEAT-238](plans/PLAN.md#feat-238)):
+named stations and routes, timetables for trains, buses, metro, ships and flights at airports, traffic density and
+mix with jams; sea routes drawn in the terrain editor with one route and service model ([FEAT-236](plans/PLAN.md#feat-236));
+strategy games on a top-down map ([FEAT-237](plans/PLAN.md#feat-237), P3); game logic, packaging, multiplayer and a UI
+designer ([FEAT-152](plans/PLAN.md#feat-152)–[FEAT-155](plans/PLAN.md#feat-155)); the AAA look by hardware.
+
 ## What the others do better, and what we do about it
 
 **Blender — film and asset depth**
@@ -42,7 +64,7 @@ better, and what we do about it.
   the assistant through a bridge of its own, as a separate program (FEAT-141). Blender is installed by the user; the
   engine links nothing of it (its add-ons are GPL).
 - Modelling and editing depth: **we add it**, because a game maker should not have to leave — a modifier stack
-  (FEAT-143), retopology and remeshing with LODs for the quality tiers (FEAT-144), multiresolution and dynamic-topology
+  (FEAT-143, done), retopology and remeshing with LODs for the quality tiers (FEAT-144, done), multiresolution and dynamic-topology
   sculpting (FEAT-145), procedural modelling with nodes (FEAT-146), texture painting and bakes (FEAT-147), weight
   painting, constraints and drivers (FEAT-148), a graph editor and clip layering (FEAT-149), curves and text (FEAT-150),
   one asset browser (FEAT-151).
@@ -211,6 +233,39 @@ never ship them or their content.**
 **In one line:** Pascal Editor is where a building can be drawn and edited as data, by a person or an
 agent. FreeCAD is where a precise part can be modelled. Both end at a file; the world they feed lives
 here.
+
+## Next to the specialist simulators: traffic, city builders, strategy, flight
+
+Written 2026-12-23, because the new plans (FEAT-236, FEAT-237, FEAT-238) reach into fields that have their own
+specialist tools. The stance: **learn their models, take nothing of theirs, and stay a world where these systems
+meet** (a jam, a fire and a ferry in one scene), not a better one of each.
+
+| | What it is | Where it is strongest | Where we stand |
+|---|---|---|---|
+| **SUMO** (Eclipse; EPL-2.0) and other traffic simulators | Microscopic traffic simulation: car-following, lane changes, junctions, signals, public transport timetables, demand from origin–destination data | Validated traffic models at city scale, used for research and planning | City traffic drives cars, buses and emergency services on the road graph, queueing only; FEAT-238 RT3 adds density curves, a vehicle mix, car-following and jams that form and clear, with far traffic as flow per edge. We will not validate against real counts; SUMO's models (Krauss car-following, its timetable format) are the reference. Gap: no OD demand, no signals optimisation |
+| **City builders** (Cities: Skylines and the like) | Zoning, services, an economy, transport lines with timetables, traffic at scale | Hundreds of thousands of agents abstracted; the line editor; an economy | We have a generated city, crowds and a railway; the routing editor (RT1–RT4) is the line editor, but there is no zoning or economy, and our people are simulated in detail near the camera only |
+| **Strategy engines** (grand strategy, 4X, RTS) | A map of provinces or tiles, units, production, upgrade trees, AI opponents, turns or real time | Scale of the map and depth of the economy and the AI | FEAT-237 (P3) adds a top-down map over the same live world: towns, fleets and armies as units moved along the route graph, upgrades as data, the commanders as the opponent. Today: groups, commanders and formations, no map mode |
+| **Flight simulators** (X-Plane, FlightGear: GPL) | Flight models from aerodynamics, real airports and navigation, ATC | Fidelity of the aircraft and the world's airports | Our jets and helicopters have their own flight models for play; FEAT-238 RT5 adds airports with gates, taxiways and runways, and timetabled flights animated through their phases. We will not model real airspace or ATC |
+
+**Honest gaps.** None of these plans is built yet; the railway's timetable is still one service in code and data, the
+boats' voyages another, the buses a third (one model is FEAT-236 SR2 / FEAT-238 RT2). Large numbers of vehicles or
+units rely on a level of detail (far ones as flow or icons) that does not exist yet.
+
+## Showcases to make
+
+Capabilities with no scene to show them yet (or only a lab page). The plan item for these is being proposed.
+
+- **A lock cycling on a canal**: a boat waits, the keeper empties, opens, fills, opens; reaches at their own levels (FEAT-235 W3 is in; no scene has a lock).
+- **A mill on its race**: a weir holding a pond, a sluice let go, an overshot and an undershot wheel turned by the flow.
+- **A group at home**: a drawn home area that a squad, a herd or guards keep to, shown in the Groups stage (FEAT-232).
+- **Faces close up as a scene**: a pirate with fillings and a missing tooth, a vampire, an ogre talking in a tavern (today only the faces lab page).
+- **Game logic you can see**: a small game with rules as node graphs (a gate opens when a flag is taken), its graph beside it (FEAT-152).
+- **A commuter line with a timetable**: trains and buses every ten minutes at named stations, departure boards (FEAT-238 RT1–RT2).
+- **A jam on a highway**: a morning peak, a lane drop, the jam forming and clearing, a mix of cars, vans, trucks and motorbikes (RT3).
+- **An airport**: flights pushing back, taxiing, taking off and landing on a timetable (RT5).
+- **Sea routes**: ferries on drawn routes between the Fantasy world's islands, kept to deep water (FEAT-236).
+- **A strategy map**: the Fantasy world's islands from above, towns, fleets and armies moved and upgraded (FEAT-237).
+- **Quality by hardware side by side**: one scene at each tier.
 
 ## How to read this with the plans
 
