@@ -883,7 +883,7 @@ AssistantApi.prototype.plans = {
   async paintTerrain(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
     const r = a.radius ?? 3;
-    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.tool === 'dune' ? a.surface : a.surface ?? 'grass', ...(a.tool === 'ivy' ? { kind: a.kind, density: a.density, climb: a.climb } : {}) });
+    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? (a.tool === 'reef' ? 1 : 0.6), falloff: 0.6, surface: a.tool === 'dune' ? a.surface : a.surface ?? 'grass', ...(a.tool === 'ivy' ? { kind: a.kind, density: a.density, climb: a.climb } : {}) });
     if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (paint it where the sea or a lake is; placeReef finds the water off the beach).');
     return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}${a.tool === 'ivy' ? ` (${a.kind ?? 'ivy'}${a.climb === false ? ', not climbable' : ', climbable where steep'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
   },

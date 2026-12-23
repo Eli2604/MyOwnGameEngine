@@ -50,6 +50,9 @@ export const SWARM_SPECIES = {
   stickleback: { kind: 'fish', label: 'Sticklebacks', group: [3, 8], len: 0.05, speed: 0.3, wander: 1.5, rise: [0.15, 0.6], cloud: 0.3, flap: 5, amp: 0.12, bob: 0, day: 0.5, colors: [0x5a6a40, 0xb04030] },
   sardine: { kind: 'fish', label: 'Sardines', group: [20, 40], len: 0.15, speed: 0.8, wander: 5, rise: [0.3, 0.8], cloud: 0.9, flap: 3, amp: 0.1, bob: 0, day: 0.5, colors: [0x4a6a88, 0xd0dce8] },
   damselfish: { kind: 'fish', label: 'Damselfish', group: [3, 8], len: 0.08, speed: 0.4, wander: 1.5, rise: [0.1, 0.5], cloud: 0.4, flap: 5, amp: 0.12, bob: 0, day: 0.5, colors: [0x1060e0, 0x40a0ff] },
+  // (a reef's own, FEAT-207: a cloud of blue-green chromis hovering over the coral, orange anthias along the crest)
+  chromis: { kind: 'fish', label: 'Chromis (reef)', group: [10, 24], len: 0.07, speed: 0.3, wander: 1.2, rise: [0.12, 0.45], cloud: 0.6, flap: 6, amp: 0.12, bob: 0, day: 0.5, colors: [0x3fb8a8, 0x9ae8dc] },
+  anthias: { kind: 'fish', label: 'Anthias (reef)', group: [6, 16], len: 0.08, speed: 0.35, wander: 1.5, rise: [0.15, 0.55], cloud: 0.7, flap: 6, amp: 0.12, bob: 0, day: 0.5, colors: [0xe8603a, 0xf8b090] },
 };
 export const speciesOf = (kind) => Object.keys(SWARM_SPECIES).filter((k) => SWARM_SPECIES[k].kind === kind);
 

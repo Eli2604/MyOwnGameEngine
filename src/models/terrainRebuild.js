@@ -1,5 +1,5 @@
 import { MODELS, resolveParams } from './index.js';
-import { terrainField } from './terrain.js';
+import { terrainField, terrainSwarmRegions } from './terrain.js';
 import { heatBand } from './terrainCharacter.js';
 import { placeObject } from './voxelizer.js';
 import { decodeLayer } from './terrainLayer.js';
@@ -122,8 +122,11 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   if (!B) {
     // (no ground changed: a Swarm stroke, PLAN3 HM d; its regions laid out again, the world's for this terrain replaced)
     const o = world.origins?.[oi];
-    if (o && (decodeLayer(pNew.layer)?.swarms?.length || world.swarms?.some((q) => q.owner === oi)))
-      swarmsToWorld(world, terrainSwarmLayouts(decodeLayer(pNew.layer)?.swarms, terrainField(pNew, h), pNew), (x, y, z) => [o[0] + x, o[1] + y, o[2] + z], oi);
+    // (with its reefs' small fish: models/terrain.js terrainSwarmRegions, FEAT-207)
+    if (o && (decodeLayer(pNew.layer)?.swarms?.length || world.swarms?.some((q) => q.owner === oi))) {
+      const F = terrainField(pNew, h);
+      swarmsToWorld(world, terrainSwarmLayouts(terrainSwarmRegions(pNew, F), F, pNew), (x, y, z) => [o[0] + x, o[1] + y, o[2] + z], oi);
+    }
     return { ok: true, box: null, changed: 0, ms: now() };
   }
   // (the field's cell i is the world's column floor(x / h) + i − hx: the voxelizer snaps the origin to a column's centre)

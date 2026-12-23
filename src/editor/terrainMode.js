@@ -54,6 +54,7 @@ import { SWARM_DEFAULTS, SWARM_SPECIES, SWARM_LIMITS, speciesOf, swarmMessage } 
 import { IVY_DEFAULTS, IVY_KINDS } from '../models/ivyPaint.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
+import { relaySeaSpawns } from '../sim/seaLife.js';
 import { el } from '../ui/dom.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
@@ -227,7 +228,7 @@ export class TerrainMode {
     this.ed = ed;
     this.tool = 'raise';
     this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
-    this.reef = { depth: 2.5, crest: 1.2, life: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's)
+    this.reef = { depth: 2.5, crest: 1.2, life: 1, strength: 1 }; // (the Reef brush's own, PLAN3 HG: its radius and falloff the brush's; strength 0..1: how far the bed goes to the reef's shape in a stroke, FEAT-207)
     this.dune = { ...DUNE_DEFAULTS }; // (the Dunes brush's own: its radius and falloff the brush's)
     // (the Swarm brush's own, PLAN3 HM d: a region's kind, density, species mix and reach; models/swarmPaint.js)
     this.swarm = { kind: 'insects', density: SWARM_DEFAULTS.insects.density, near: SWARM_DEFAULTS.insects.near, mix: { ...SWARM_DEFAULTS.insects.mix }, pick: 0 };
@@ -703,6 +704,8 @@ export class TerrainMode {
     if (!r.ok) return false;
     // (the smooth surface meshes the chunks round the box again, not the whole world hashed for it)
     if (r.box) C.view?.surface?.markColumns?.(r.box, seen);
+    // (its reefs' life and their beds' dressing taken again: the areas the ground's new layout gave, FEAT-207)
+    if (relaySeaSpawns(w, ed.sel) || this.tool === 'reef') C.view?.undersea?.setWorld?.(w);
     this.lastReground = r;
     if (r.box) this.hint(`Ground laid again in ${r.box[2] - r.box[0] + 1} × ${r.box[3] - r.box[1] + 1} columns (${r.changed} voxels) in ${r.ms.toFixed(0)} ms.`);
     ed.select(ed.sel);
@@ -1286,9 +1289,10 @@ export class TerrainMode {
       if (this.tool === 'paint') gui.add(b, 'surface', SURFACE_KEYS).name('Surface');
       if (this.tool === 'reef') {
         // (PLAN3 HG, models/reef.js: only under water; its life comes with it, near the eye)
+        gui.add(this.reef, 'strength', 0.05, 1, 0.05).name('Strength (1: fully)');
         gui.add(this.reef, 'depth', 0.6, 10, 0.1).name('Its flat under the water (m)');
         gui.add(this.reef, 'crest', 0, 4, 0.05).name('Its crest, seaward (m)');
-        gui.add(this.reef, 'life', 0, 3, 0.1).name('Sea life (× a reef’s; 0: none)');
+        gui.add(this.reef, 'life', 0, 3, 0.1).name('Sea life (× a reef’s; 0: none; its small fish too)');
       }
       if (this.tool === 'swarm') {
         // (PLAN3 HM d, models/swarmPaint.js: a population in a painted region, spawned near the eye, posed in the GPU)

@@ -433,6 +433,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
   // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
+  // (a terrain laid again where a brush changed it: its earlier areas replaced, not doubled; FEAT-207)
+  if (clip && ownerIndex >= 0 && world.seaSpawns?.length) world.seaSpawns = world.seaSpawns.filter((s) => s.owner !== ownerIndex);
   for (const sl of built.seaLife ?? []) {
     const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
     (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });

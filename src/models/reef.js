@@ -116,6 +116,55 @@ export function reefLife({ box, area, life = 1, seed = 1, near = REEF_NEAR }) {
   };
 }
 
+/** A reef's small fish (models/swarmPaint.js species: their shares), the swarm it brings. */
+export const REEF_FISH = { damselfish: 1, chromis: 0.9, anthias: 0.6, sardine: 0.2 };
+/** Its groups per 100 m² of the reef (× its life). */
+export const REEF_FISH_DENSITY = 0.9;
+/** Within this of the eye (m) its small fish are spawned (render/swarms.js; gone past 1.3 ×). */
+export const REEF_FISH_NEAR = 45;
+
+/**
+ * A reef's small fish as a painted swarm region (models/swarmPaint.js, kind `fish`: posed in the GPU
+ * by render/swarms.js, one instanced draw a species, spawned in 16 m chunks near the eye), on top of
+ * its sea life (reefLife: the schools that scatter from a swimmer, the grouper, the octopus): the
+ * damselfish, chromis and anthias hovering over its coral. Made from the reef when the terrain builds,
+ * not kept in the layer: the reef erased, they go with it. r: { id, name, box, area, life, seed,
+ * points, radius } (a brush reef's points and radius: its discs; else its box tiled). → the region
+ * or null (no life).
+ */
+export function reefSwarm(r) {
+  const life = Math.max(0, Number.isFinite(+r?.life) ? +r.life : 1);
+  if (!r?.box || !(life > 0) || !(r.area > 0)) return null;
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const discs = [];
+  if (r.points?.length && r.radius > 0) {
+    // (the stroke's dabs, every half radius, as the Swarm brush lays them)
+    const R = r.radius;
+    for (const [x, z] of r.points) {
+      const last = discs[discs.length - 1];
+      if (last && Math.hypot(last[0] - x, last[1] - z) < R / 2) continue;
+      discs.push([r2(x), r2(z), r2(R)]);
+    }
+  } else {
+    // (an area's box: tiled in discs that cover it)
+    const [x0, z0, x1, z1] = r.box;
+    const step = Math.max(4, Math.min(12, Math.sqrt(Math.max(1, (x1 - x0) * (z1 - z0)) / 24)));
+    for (let z = z0 + step / 2; z < z1 + step / 2; z += step) for (let x = x0 + step / 2; x < x1 + step / 2; x += step) discs.push([r2(Math.min(x, x1)), r2(Math.min(z, z1)), r2(step * 0.72)]);
+  }
+  if (!discs.length) return null;
+  return {
+    id: `${r.id ?? 'reef-' + String(r.name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}-fish`,
+    name: `${r.name ?? 'Reef'}: its small fish`.slice(0, 60),
+    kind: 'fish',
+    discs: discs.slice(-400),
+    density: r2(REEF_FISH_DENSITY * Math.min(3, life)),
+    mix: { ...REEF_FISH },
+    seed: (((r.seed ?? 1) | 0) * 31 + 7) % 9973 || 1,
+    area: Math.round(r.area),
+    near: REEF_FISH_NEAR,
+  };
+}
+
 /**
  * A stretch of coast with a reef, as a terrain's params (models/terrain.js; what the code-built
  * `reefCoast` was, PLAN3 HG): its frame x along the shore, z from the land (−) out to the sea (+).

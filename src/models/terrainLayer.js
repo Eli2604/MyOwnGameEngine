@@ -764,6 +764,8 @@ export function applyReef(D, s, ground, water) {
   const depth = Math.max(0.6, Math.min(10, +(s.depth ?? REEF_DEFAULTS.depth) || REEF_DEFAULTS.depth));
   const crest = Math.max(0, Math.min(4, +(s.crest ?? REEF_DEFAULTS.crest) || 0));
   const life = Math.max(0, Math.min(3, Number.isFinite(+s.life) ? +s.life : REEF_DEFAULTS.life));
+  // (its strength, 0..1: how far a stroke takes the bed to the reef's shape; strokes over it again go further, FEAT-207)
+  const strength = Math.max(0.02, Math.min(1, Number.isFinite(+s.strength) ? +s.strength : 1));
   const seed = (s.seed ?? 1) | 0 || 1;
   const box = [Infinity, Infinity, -Infinity, -Infinity];
   const levels = [];
@@ -772,7 +774,7 @@ export function applyReef(D, s, ground, water) {
     const [x, z] = cellCentre(D, c);
     const g = ground(x, z);
     const lv = water ? water(x, z) : -Infinity;
-    const r = reefCell({ x, z, g, lv, w, depth, crest, seed });
+    const r = reefCell({ x, z, g, lv, w: w * strength, depth, crest, seed });
     if (!r) {
       out.land++;
       continue;
