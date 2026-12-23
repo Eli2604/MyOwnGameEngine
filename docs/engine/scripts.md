@@ -83,7 +83,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | `vendorScans.mjs` | the CC0 Poly Haven scans into the library | `node scripts/vendorScans.mjs` |
 | `mirror-assets.mjs` | a copy of the Poly Haven assets for a page that cannot reach it | `node scripts/mirror-assets.mjs <dir>` |
 | `buildStarCatalogue.mjs` | src/sim/starCatalogue.js from the Yale Bright Star Catalogue | `node scripts/buildStarCatalogue.mjs <bsc5.json>` |
-| `bakeWornGear.mjs` | the worn gear's library garments, draped from the kit's patterns | `node scripts/bakeWornGear.mjs [name …]` |
+| `bakeWornGear.mjs` | the worn gear's library objects: the garments draped from the kit's patterns, the helmet and pack from his sculpt, the rest from the code that drew it (masks, footwear, scabbard, crutch, banner, the crossbow's string, the looks' jewellery) | `node scripts/bakeWornGear.mjs [name …]` |
 | `clips.mjs` | the shipped animations (list, merge, remove) | `node scripts/clips.mjs list` |
 | `creatureFigures/` | the creatures' figure files made from their old builders and the checks against them (its README); `lib.mjs oldModule` (an old source file from git, imported) is shared with `tools/authoring/primFiles.mjs` and test/renderFiles.test.js | see its README |
 

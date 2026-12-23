@@ -82,7 +82,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
-import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject } from './kitGear.js';
+import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
@@ -5788,59 +5788,13 @@ export const BRUISE_AT = {
   legR: [-0.107, 0.74, 0.09, 0.045],
 };
 /**
- * Jewellery and small kit (setJewellery), in figure space on the bones they hang from: [{ bone, mesh }]. kinds: necklace,
- * chain (a thinner one, no pendant), earrings (hoops), studs, ring (his left hand), ringR (his right); metal gold or silver.
+ * His looks' jewellery (setJewellery) as its 📦 objects (FEAT-198, WP-F198: operator/kitGear.js jewelParts): [{ bone,
+ * mesh (in its bone's frame; bone 'headFrame': his head's frame), object }]. kinds: necklace, chain, earrings, studs,
+ * bracelet, nose, brow, lip, ring (his left hand), ringR (his right); metal gold or silver.
  */
 export function jewelMeshes(kinds, metal = 'gold') {
-  const M = mat(metal), out = [];
-  const put = (bone, geo, at, axis = null) => {
-    const m = new THREE.Mesh(geo, M);
-    m.position.set(at[0], at[1], at[2]);
-    if (axis) m.quaternion.setFromUnitVectors(_jz.set(0, 0, 1), _ja.set(axis[0], axis[1], axis[2]).normalize());
-    m.castShadow = false;
-    m.name = 'jewel';
-    out.push({ bone, mesh: m });
-    return m;
-  };
-  for (const k of new Set(kinds)) {
-    if (k === 'necklace' || k === 'chain') {
-      // (round the neck's base, its front lower: lying on the collarbones)
-      const g = new THREE.TorusGeometry(0.064, k === 'chain' ? 0.0012 : 0.0017, 6, 44);
-      g.scale(1, 0.86, 1);
-      put('chest', g, [0, 1.442, 0.018], [0, 0.94, 0.34]);
-      if (k === 'necklace') put('chest', new THREE.SphereGeometry(0.0055, 10, 8).scale(1, 1.4, 0.6), [0, 1.408, 0.084]);
-    } else if (k === 'earrings' || k === 'studs') {
-      for (const s of [1, -1]) {
-        const at = headToFig(s * 0.079, k === 'studs' ? -0.016 : -0.026, -0.004);
-        if (k === 'studs') put('head', new THREE.SphereGeometry(0.0028, 8, 6), at);
-        else put('head', new THREE.TorusGeometry(0.0075, 0.0011, 5, 20), at, P.H.x);
-      }
-    } else if (k === 'bracelet') {
-      // (round his left wrist, along the forearm's way)
-      const a = REST.foreArmL, b = REST.handL;
-      const at = a.clone().lerp(b, 0.9);
-      put('foreArmL', new THREE.TorusGeometry(0.036, 0.0035, 6, 28), at.toArray(), b.clone().sub(a).toArray());
-    } else if (k === 'nose' || k === 'brow' || k === 'lip') {
-      // piercings (the Agent tab, PLAN3 EV): a ring through the left nostril, a bar through the right brow, a ring at
-      // the lip's left corner
-      if (k === 'nose') put('head', new THREE.TorusGeometry(0.0055, 0.001, 5, 16), headToFig(0.014, -0.034, 0.104), P.H.x);
-      else if (k === 'brow') {
-        put('head', new THREE.SphereGeometry(0.0022, 8, 6), headToFig(-0.04, 0.038, 0.088));
-        put('head', new THREE.SphereGeometry(0.0022, 8, 6), headToFig(-0.046, 0.026, 0.087));
-      } else put('head', new THREE.TorusGeometry(0.005, 0.001, 5, 16), headToFig(0.017, -0.062, 0.092), P.H.x);
-    } else if (k === 'ring' || k === 'ringR') {
-      const H = SC.HANDS[k === 'ring' ? 1 : 0];
-      const R = SC.P.R;
-      const w = (q) => [0, 1, 2].map((j) => R.o[j] + R.x[j] * q[0] + R.y[j] * q[1] + R.z[j] * q[2]);
-      const W = w(H.W), K0 = w(H.knuck[0]), K1 = w(H.knuck[1]), Km = K0.map((x, j) => (x + K1[j]) / 2);
-      const along = Km.map((x, j) => x - W[j]), l = Math.hypot(...along) || 1;
-      const at = Km.map((x, j) => x + (along[j] / l) * 0.018 + (K1[j] - K0[j]) * 0.18);
-      put(k === 'ring' ? 'handL' : 'handR', new THREE.TorusGeometry(0.0095, 0.0019, 6, 20), at, along);
-    }
-  }
-  return out;
+  return jewelParts(kinds, metal);
 }
-const _jz = new THREE.Vector3(), _ja = new THREE.Vector3();
 
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
@@ -7690,29 +7644,13 @@ export class OperatorFigure {
     this.bruiseSlots = n;
   }
   /**
-   * His jewellery and small kit (his looks' jewellery: a list of 'necklace', 'earrings', 'ring', 'ringR', 'studs', 'chain'),
-   * on his bones; drawn at the close rung only (applyLadder), its silhouette nothing. One group of a few small meshes.
+   * His jewellery (his looks' jewellery: a list of 'necklace', 'chain', 'earrings', 'studs', 'bracelet', 'nose', 'brow', 'lip',
+   * 'ring', 'ringR'): their 📦 objects on his bones (operator/kitGear.js wearJewellery); drawn at the close rung only
+   * (applyLadder), its silhouette nothing.
    */
   setJewellery(list = null) {
     this.jewelKey = list;
-    if (this.jewels) {
-      for (const m of this.jewels.userData.parts) m.parent?.remove(m);
-      this.jewels = null;
-    }
-    const L = Array.isArray(list) ? list : typeof list === 'string' ? list.split(/[ ,]+/) : [];
-    if (!L.length) return this;
-    const parts = jewelMeshes(L, this.looks?.metal === 'silver' ? 'silver' : 'gold');
-    const J = { visible: true, userData: { parts: [] } };
-    for (const { bone, mesh } of parts) {
-      const b = this.bones[bone];
-      if (!b) continue;
-      mesh.position.sub(REST[bone]);
-      b.add(mesh);
-      J.userData.parts.push(mesh);
-    }
-    // (shown and hidden together)
-    Object.defineProperty(J, 'visible', { get: () => J.userData.parts[0]?.visible ?? false, set: (v) => J.userData.parts.forEach((m) => (m.visible = v)) });
-    this.jewels = J;
+    wearJewellery(this, list, this.looks?.metal === 'silver' ? 'silver' : 'gold');
     return this;
   }
 

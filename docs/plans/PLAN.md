@@ -22,7 +22,7 @@ right.
 | focus area | P0 | P1 | P2 | P3 | open |
 |---|---|---|---|---|---|
 | [What is still made in code (code to files)](#area-files) | 4 | 3 | 1 | · | 8 |
-| [People and crews](#area-people) | 4 | · | 5 | 11 | 20 |
+| [People and crews](#area-people) | 3 | · | 5 | 11 | 19 |
 | [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
 | [Vehicles, ships and aircraft](#area-vehicles) | · | · | 5 | 6 | 11 |
 | [World, terrain, water and weather](#area-world) | 2 | 1 | 3 | 4 | 10 |
@@ -34,9 +34,9 @@ right.
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | · | 1 | 5 | 6 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 12 | 20 | 71 | 91 | 194 |
+| **all** | 11 | 20 | 71 | 91 | 193 |
 
-**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-198](#feat-198) What a figure wears is the library's objects, one copy · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
+**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
 
 ## The round in progress
 
@@ -118,7 +118,6 @@ Bodies, kit, skills, close combat, crews and editor/groups. How they work now: [
 **P0**
 
 - <a id="feat-197"></a>**FEAT-197** · P0 · L · partly done ([so far](history/done-items.md#feat-197)) — **Skin and cloth that get wet, muddy, stained and sandy, and keep the traces**: **Left:** animals' fur and feathers' own maps (their coats take one wet and snow value), the assistant's `splat` on a library object, snow drawn on skin and clothes from the map (the masks show it), a browser check of the third pass.
-- <a id="feat-198"></a>**FEAT-198** · P0 · L · partly done ([so far](history/done-items.md#feat-198)) — **What a figure wears is the library's objects, one copy**: The kit is worn as library objects at the rig's attach points (GU; WP-D: cloaks, mantle, surcoat, tabard, hood, the military helmet and the pack). **Left:** the balaclava and masks, three footwear kinds, the scabbard, the crutch, the banner cloth and the crossbow string as library objects; the looks' jewellery apart from the kit.
 - <a id="feat-202"></a>**FEAT-202** · P0 · L · partly done ([so far](history/done-items.md#feat-202)) — **The human's rig by the LOD: fingers, toes, face and muscle up close**: Done for the human (HA: digits, toes and working muscles by the LOD, the grip solved on the held mesh and warmed at load; [body](../engine/people/body.md#digits-working-muscles-and-the-lod-per-joint)). **Left:** the other kinds' rigs (creatures, a three-fingered alien, a robot's gripper): their digits, muscles and per-bone `lod` in their own rig files, each in its domain.
 - <a id="feat-216"></a>**FEAT-216** · P0 · M · partly done ([so far](history/done-items.md#feat-216)) — **Shooting a bow: the bow is not taken and the string not drawn**: Done in node (WP-BOW, 2026-12-23). Seen in the pet yard here at a fifth of the speed: the bow on his back, taken over the shoulder into the left hand, the arrow nocked toward the target, the string forming a V to the draw hand. **Left:** the full draw was not seen reaching the anchor under the jaw (the string pulled only part way in the shots): tune `bowDrawPose` by eye (the anchor, the side-on turn: hips −1.1, neck 0.55, head 0.65 rad), whether the handle sits in the left fist, the bow on the back (`BOW_BACK` in operator/rig.js); a stow clip (it glides back now); a quiver drawn; the left fist closing on the grip ([FEAT-202](#feat-202)); the soldier's `shootBow` in ai/soldier.js not on the clip. *(From docs/TODO.md, 2026-12-22.)*
 
