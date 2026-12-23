@@ -88,14 +88,16 @@ moves by code, played by `render/riggedObject.js` `poseRigged`):
 - **`quadruped`** — *🐪 Rig as a four-legged animal* (`fitQuadruped`; moves as its animal; see
   [local-3d-generation.md](../local-3d-generation.md)).
 - **`human`** — a person: the Rig's (the operator's, unarmed) clips on its bones (`render/fittedPerson.js`;
-  `objects/humanFit.js`). A person from a picture: an object made by TRELLIS from a photo keeps its cut-out picture,
-  and Physics › **🧍 Rig from the photo** (`objects/panel.js` `rigFromPhoto`) runs MediaPipe's Pose Landmarker on it
-  (`objects/photoPose.js`, fetched from its CDN the first time; never by itself on import). The photo's joints are
-  lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the body's proportions
-  as the fallback), the mesh is skinned by bone segments (`humanWeights`) and the pose kept on the rig as `rig.photo`.
-  The Rig's clips (14 of the operator's, unarmed) then play on it, retargeted bone by bone; the assistant's
-  `objectMotion { rig: "person" }` does the same. *Prepare for the Rig › Human* fits any object, from a kept photo
-  pose if it has one.
+  `objects/humanFit.js`). A person is rigged by one path, only when asked: Physics › **🧍 Rig as a person** (`objects/panel.js`
+  `rigPerson`; its label says which source it will use) or the assistant's `objectMotion { rig: "person" }`. When the
+  object was made by TRELLIS from a photo in this session and a whole person is found in it, the joints come from the
+  photo's pose: MediaPipe's Pose Landmarker on the cut-out (`objects/photoPose.js`, fetched from its CDN then; never by
+  itself on import), lifted onto the mesh by its front view and its depth at each joint (`liftPhoto`, symmetry and the
+  body's proportions as the fallback). Otherwise (after a reload, or a model not made from a photo) they come from the
+  3D model's own fit. The cut-out picture is kept in memory for that session only and **never saved** with the object
+  (the user's call: reimport it, or rig from the 3D model); the lifted pose is kept on the rig as `rig.photo`. The mesh
+  is skinned by bone segments (`humanWeights`), and the Rig's clips (14 of the operator's, unarmed) then play on it,
+  retargeted bone by bone. *Prepare for the Rig › Human* fits any object the same way.
 - **`octopus`** — *🐙 Rig as an octopus* (`fitOctopus`, found from the vertices of a mesh lying with its arms spread
   round it): `body` (at the ground under the head), `head`, `mantle`, `mantle1` (its tip), and each of its 8 arms a
   chain of 6 bones (`arm<i>_<k>`) to its `tips[i]`. Forward is where the mantle leans away from; the arms are the low

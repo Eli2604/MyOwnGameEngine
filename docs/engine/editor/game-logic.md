@@ -38,9 +38,10 @@ script is stopped after 5 errors or 3 calls over 30 ms.
 **A Web Worker with a time limit** (src/logic/scriptSandbox.js `SandboxHost`, src/logic/scriptHost.worker.js): in the
 browser the scripts run in a worker, one request a frame (the changed scripts, the new events, dt, the clock, flags,
 counters, which rules are on, and the agents, groups and objects the scripts read), answered with the effects, taken
-in at the next frame (a script's effect lands one frame after a rule's). A request not answered in 1000 ms
-(`LOGIC_LIMIT_MS`: an endless loop in a load, a handler or a timer) ends that worker: the running script is stopped
-and reported ("did not finish in 1000 ms: an endless loop?"), a new worker takes the others on (their stores kept,
+in at the next frame (a script's effect lands one frame after a rule's). A request not answered within the scene's time limit
+(`scene.logic.limitMs`, 50–10000 ms, default 1000 = `LOGIC_LIMIT_MS`; src/logic/rules.js `logicLimit`; set in the
+pane's *Time limit (ms)* field or by the assistant's `setLogicLimit`; an endless loop in a load, a handler or a timer)
+ends that worker: the running script is stopped and reported ("did not finish in … ms: an endless loop?"), a new worker takes the others on (their stores kept,
 their timers anew), and the stopped one stays stopped till its code changes. The editor never waits on a script. In
 node, or where a worker cannot start, the scripts run in the page without the time limit (reported).
 
@@ -48,8 +49,15 @@ node, or where a worker cannot start, the scripts run in the page without the ti
 
 **⚙ Logic** in the scene's tools, in Edit world and Play (src/editor/logicPanel.js):
 
-- the rules in words, each with on/off, ✎ edit as JSON (checked as typed; Save refused while it does not check), ✕,
-  and **+ Rule** from a trigger;
+- the rules, each shown as a line of chips (When → If → Do) with on/off, ✕ and **+ Rule** from a trigger, and
+  edited as a **node graph** (src/logic/ruleGraph.js on the reusable widget src/ui/nodeGraph.js: DOM + SVG, no
+  dependency): a trigger node, a condition node for each `if` (one per entry of `{ all: [...] }`) and the action nodes,
+  wired in a chain; a palette (Condition, Say, Set, Emit, Wait, World); wires dragged from an out-port to an in-port
+  and removed with a click; nodes dragged and deleted (the wire through them kept); each node's fields edited in place
+  (the trigger's kind and value, a condition or action as kind + value or as JSON). The graph is only a view: the rule
+  stays the same JSON (saved unchanged it is the same key for key), the nodes' places in an optional `layout` written
+  once one is moved. ✎ JSON stays as the advanced toggle (checked as typed; Save refused while it does not check);
+- the scene's script **Time limit (ms)**;
 - the scripts with their target, on/off and state (running, handlers, errors; stopped in red with why), ✎ a code
   editor checked as typed (Tab indents), name and target, ✕, and **+ Script** from an example;
 - while playing: the flags, counters, rule fires, errors and the trace, twice a second.
@@ -59,19 +67,18 @@ Each save is one undo step of the scene.
 ## The assistant
 
 The `logic` tool group (src/logic/logicTools.js): `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`,
-`setLogicScript`, `deleteLogicScript`; each change previewed, one undo step, refused with what is wrong so the model
+`setLogicScript`, `deleteLogicScript`, `setLogicLimit` (the scene's time limit); each change previewed, one undo step, refused with what is wrong so the model
 can fix it. See [the assistant](assistant.md#the-tools-by-group).
 
 ## Files
 
-`src/logic/rules.js`, `src/logic/scriptHost.js`, `src/logic/scriptSandbox.js`, `src/logic/scriptHost.worker.js`,
+`src/logic/rules.js`, `src/logic/ruleGraph.js`, `src/ui/nodeGraph.js`, `src/logic/scriptHost.js`, `src/logic/scriptSandbox.js`, `src/logic/scriptHost.worker.js`,
 `src/logic/logicRunner.js`, `src/logic/logicTools.js`, `src/editor/logicPanel.js`. Tests: test/logic.test.js,
-test/logicTools.test.js, test/logicSandbox.test.js (a real endless loop stopped), test/logicPanel.test.js.
+test/logicTools.test.js, test/logicSandbox.test.js (a real endless loop stopped), test/logicPanel.test.js, test/nodeGraph.test.js (the widget, the rule ⇄ graph round trip).
 
 ## Limits
 
-- The rules are edited as JSON in the pane: there is no node-graph view of them yet.
-- No behaviour-tree editor and no debug view of the AI's decisions.
+- No behaviour-tree editor (it would sit on src/ui/nodeGraph.js) and no debug view of the AI's decisions.
 - Scripts live only in the scene, not on library objects (their library files).
-- Not yet checked in a browser: the pane in Edit world and Play, and an endless loop stopped and shown in red while the
+- Not yet checked in a browser: the pane in Edit world and Play, the graph (drag, wire, the palette, the field editors), and an endless loop stopped and shown in red while the
   game goes on.
