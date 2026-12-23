@@ -19,6 +19,15 @@
  *   A = jaw 0..1 open · lidL, lidR -0.3 wide .. 0 open .. 1 shut (L: his left, x > 0) · wide -1 pursed .. 1 spread
  *   B = browIn -1 drawn down and together .. 1 raised · browOut -1..1 · corner -1 down .. 1 up · lipUp 0..1 the upper lip raised
  *   G = gazeX (rad, + to his left) · gazeY (rad, + up) · squint 0..1 the lower lids raised · lashes 0 folded .. 1 shown
+ * and, close up (FEAT-233 T3: garment.js uFT, uFR; 0 at rest, so a face far off costs nothing more):
+ *   T = tongueUp 0..1 the tip to the ridge behind the upper teeth (t, d, n, l) · tongueOut -1 back (k, g) .. 1 out (th,
+ *       ARKit tongueOut) · funnel 0..1 the lips pushed out in a ring (oo, w; ARKit mouthFunnel) · press 0..1 the lips
+ *       pressed together, thinner, the lower lip kept up with the upper whatever the jaw (m, b, p; mouthPress, mouthClose)
+ *   R = rollUpper, rollLower 0..1 each lip rolled in over the teeth (mouthRollUpper/Lower; the lower one up to the upper
+ *       teeth: f, v) · 0 · 0
+ *  - Tongue (id 21 as the mouth's inside, aUV.y 3 + v its top, 5 + v its underside, v 0 its root .. 1 its tip, aUV.x
+ *    across it -1..1): a lens of a tongue on the mouth's floor (addTongue), turned with the jaw; its tip let go of the
+ *    jaw as it rises, so it reaches the ridge with the mouth open (tongueAt).
  *
  *   FC                      the rig's measures
  *   addFaceParts(mesh, o)   the eyes (o.eyes), the mouth's cut, inside and teeth added to a sculpted head
@@ -61,6 +70,13 @@ export const FC = {
   J: [0, -0.004, -0.005],
   JAW: 0.24,
   NUDGE: 4e-5,
+  // the tongue at rest (addTongue): its root's z and its length forward, its half-width at the root, its middle's height
+  // under the mouth's line at the root and its thickness there (the tip behind the lower teeth, below their edge)
+  TZ: 0.059,
+  TL: 0.0195,
+  TW: 0.016,
+  TY: 0.0075,
+  TT: 0.0065,
 };
 /**
  * How much the eyes' size slider (sim/faceSculpt.js eyeSize, −1..1) scales the eye, its lids and pit: ±8 % (AAA-1: it was
@@ -194,6 +210,8 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
       dx -= x * 0.25 * pk * gM;
       const gU = Math.exp(-(sq(x / 0.018) + sq((y - FC.MY - 0.006) / 0.008))) * front;
       dy += 0.0035 * B[3] * gU * (1 - w0);
+      const lw = lipChannels(x, y, z, w0, pose.T, pose.R, _lc);
+      if (lw !== null) (dx += _lc[0]), (dy += _lc[1]), (dz += _lc[2]), (w *= lw);
       x += dx;
       y += dy;
       z += dz;
@@ -205,6 +223,12 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
         y = y0 + (y - y0) * (1 + 0.15 * X[26]);
         x *= 1 + 0.06 * X[26];
       }
+    }
+    if (id === FID.mouth && uv[1] > 2.5) {
+      w = tongueAt(x, uv[1], pose.T, _lc);
+      x += _lc[0];
+      y += _lc[1];
+      z += _lc[2];
     }
     const a = A[0] * FC.JAW * w;
     if (a !== 0) {
@@ -235,7 +259,40 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
   out[2] = z;
   return out;
 }
-const _em = { c: [0, 0, 0], d: [0, 0, 0], s: 1, ca: 1, sa: 0 }, _fd = [0, 0, 0];
+const _em = { c: [0, 0, 0], d: [0, 0, 0], s: 1, ca: 1, sa: 0 }, _fd = [0, 0, 0], _lc = [0, 0, 0];
+
+/**
+ * The lips' own channels (FEAT-233 T3) at a skin vertex (x, y, z at rest, head-local; w0 its lipWeight): the funnel
+ * (forward, narrower, the lips apart in a ring), the press (both lips towards the line, thinner, a little back), each
+ * lip rolled in (towards the line and back over the teeth; the lower one a little up, to the upper teeth). T, R the
+ * pose's (null: none). → its move in d, and the factor on its jaw weight (the lower lip kept up by the press and the
+ * roll: mouthClose), or null when no channel is on (nothing moved).
+ */
+export function lipChannels(x, y, z, w0, T, R, d = [0, 0, 0]) {
+  const fn = T?.[2] ?? 0, pr = T?.[3] ?? 0, ru = R?.[0] ?? 0, rl = R?.[1] ?? 0;
+  if (fn + pr + ru + rl <= 0) return null;
+  const gL = Math.exp(-(sq(x / 0.022) + sq((y - FC.MY) / 0.011))) * sstep(0.07, 0.085, z);
+  const dl = y - mouthY(x), sg = 1 - 2 * w0, rr = ru * (1 - w0) + rl * w0;
+  d[0] = -x * 0.22 * fn * gL;
+  d[1] = (0.0022 * fn * sg - dl * Math.min(0.8, 0.4 * pr + 0.5 * rr) + 0.0015 * rl * w0) * gL;
+  d[2] = (0.005 * fn - 0.001 * pr - 0.0035 * rr) * gL;
+  return 1 - Math.min(1, pr + 0.6 * rl) * gL * w0;
+}
+
+/**
+ * The tongue's shapes (FEAT-233 T3) at a vertex of it: x across at rest, ty its aUV.y (3 + v its top, 5 + v its
+ * underside; v 0 its root .. 1 its tip); T the pose's (tongueUp, tongueOut -1 back .. 1 out). Up: the tip raised and a
+ * little forward to the ridge behind the upper teeth, the middle arched. Out: the whole forward, its front raised over
+ * the lower teeth and narrower. Back: drawn back, its back bunched up to the soft palate, the tip dropped. → its move
+ * in d, and its jaw weight (1; the tip let go of the jaw as it rises).
+ */
+export function tongueAt(x, ty, T, d = [0, 0, 0]) {
+  const v = ty > 4.5 ? ty - 5 : ty - 3, up = T?.[0] ?? 0, o = T?.[1] ?? 0, op = Math.max(o, 0), bk = Math.max(-o, 0);
+  d[0] = -x * 0.3 * op * v;
+  d[1] = up * (0.011 * v * v + 0.002 * Math.sin(Math.PI * v)) + op * 0.006 * v + bk * (0.006 * Math.exp(-sq((v - 0.35) / 0.3)) - 0.002 * v);
+  d[2] = up * 0.003 * v * v + op * (0.012 + 0.016 * v) - bk * 0.008 * (0.4 + 0.6 * v);
+  return 1 - up * 0.85 * sstep(0.35, 1, v);
+}
 
 /**
  * The eyes as sculpted (sim/faceSculpt.js: size, spacing, height, tilt): about each eye's middle, its
@@ -360,8 +417,13 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
    d.x+=fsx*(.0035*wd+.0015*max(uFB.z,0.))*gC;d.z-=.002*max(wd,0.)*gC;d.y+=.004*uFB.z*gC;
    float gM=exp(-(sq(h.x/.02)+sq((h.y-(${f(FC.MY)}))/.012)))*front;d.z+=.004*pk*gM;d.x-=h.x*.25*pk*gM;
    float gU=exp(-(sq(h.x/.018)+sq((h.y-(${f(FC.MY + 0.006)}))/.008)))*front;d.y+=.0035*uFB.w*gU*(1.-w0);
+   if(uFT.z+uFT.w+uFR.x+uFR.y>0.){float gL=exp(-(sq(h.x/.022)+sq((h.y-(${f(FC.MY)}))/.011)))*smoothstep(.07,.085,h.z);float dl=h.y-ym,sg=1.-2.*w0,rr=uFR.x*(1.-w0)+uFR.y*w0;
+    d+=vec3(-h.x*.22*uFT.z,.0022*uFT.z*sg-dl*min(.8,.4*uFT.w+.5*rr)+.0015*uFR.y*w0,.005*uFT.z-.001*uFT.w-.0035*rr)*gL;w*=1.-min(1.,uFT.w+.6*uFR.y)*gL*w0;}
    h+=d;}
   else{w=aUV.x;if(fid==${FID.teeth}){float y0=aUV.x>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
+  if(fid==${FID.mouth}&&aUV.y>2.5){float tv=aUV.y>4.5?aUV.y-5.:aUV.y-3.,op=max(uFT.y,0.),bk=max(-uFT.y,0.);
+   h+=vec3(-h.x*.3*op*tv,uFT.x*(.011*tv*tv+.002*sin(3.14159265*tv))+op*.006*tv+bk*(.006*exp(-sq((tv-.35)/.3))-.002*tv),uFT.x*.003*tv*tv+op*(.012+.016*tv)-bk*.008*(.4+.6*tv));
+   w=1.-uFT.x*.85*smoothstep(.35,1.,tv);}
   float a=uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
  if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+${f(EYE_SCALE)}*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
@@ -638,6 +700,40 @@ function addMouth(G, C, detail) {
 }
 
 /**
+ * The tongue at rest (FEAT-233 T3): u across it -1..1, v its root (0, behind the inside's back wall) .. its tip (1, behind
+ * the lower teeth, under their edge); its top (or underside) a lens across, both meeting along its sides and round its
+ * tip; the tip rounded (its sides further back), narrower and thinner. → [x, y, z] head-local.
+ */
+export function tonguePoint(u, v, top, out = [0, 0, 0]) {
+  const s = Math.sqrt(Math.max(0, 1 - u * u)) * Math.sqrt(Math.max(0, 1 - v ** 6)), T = FC.TT - 0.0025 * v;
+  out[0] = u * FC.TW * (1 - 0.45 * v * v);
+  out[1] = FC.MY - FC.TY + 0.001 * v + (top ? 0.5 : -0.35) * T * s;
+  out[2] = FC.TZ + FC.TL * v - 0.006 * u * u * v * v;
+  return out;
+}
+/** The tongue's mesh: a grid each for its top and its underside (aUV: u, 3 + v / 5 + v), id the mouth's inside's. */
+function addTongue(G, detail) {
+  const NU = detail ? 9 : 7, NV = detail ? 8 : 6, a = [], b = [], c = [];
+  for (const top of [true, false])
+    G.grid(NU, NV, (i, j) => {
+      const u = -1 + (2 * i) / (NU - 1), v = j / (NV - 1), e = 1e-3;
+      tonguePoint(u, v, top, a);
+      // (its normal from the surface's own slopes, taken a hair inside its edges; out from the tongue)
+      const uc = Math.max(-1 + 2 * e, Math.min(1 - 2 * e, u)), vc = Math.min(1 - 2 * e, v);
+      tonguePoint(uc + e, vc, top, b);
+      tonguePoint(uc - e, vc, top, c);
+      const du = [b[0] - c[0], b[1] - c[1], b[2] - c[2]];
+      tonguePoint(uc, vc + e, top, b);
+      tonguePoint(uc, Math.max(0, vc - e), top, c);
+      const dv = [b[0] - c[0], b[1] - c[1], b[2] - c[2]];
+      let n = [du[1] * dv[2] - du[2] * dv[1], du[2] * dv[0] - du[0] * dv[2], du[0] * dv[1] - du[1] * dv[0]];
+      if (n[0] * u + n[1] * (top ? 1 : -1) + n[2] * v * v * v < 0) n = n.map((q) => -q);
+      const k = 1 / (Math.hypot(...n) || 1);
+      return G.add([a[0], a[1], a[2]], [n[0] * k, n[1] * k, n[2] * k], FID.mouth, u, (top ? 3 : 5) + v, top ? 0.25 + 0.3 * v : 0.2);
+    });
+}
+
+/**
  * A sculpted head (sculpt.js polygonize's { pos, nrm, id, uv, ao, idx }, head-local) with the rig's
  * parts: the mouth cut and filled; with o.eyes the eyeballs and lids (a bare head's: the soldier's
  * are behind his glasses), and the skin marked (aUV.x 1: the shader paints no eyes on it).
@@ -652,6 +748,7 @@ export function addFaceParts(m, o = {}) {
   }
   const C = cutMouth(G);
   if (C) addMouth(G, C, !!o.detail);
+  if (C) addTongue(G, !!o.detail);
   const nv = G.n();
   m.pos = new Float32Array(G.pos);
   m.nrm = new Float32Array(G.nrm);

@@ -13,7 +13,9 @@
  *    beyond (nothing moves, no cost per frame). The distances come from the quality tier
  *    (render/quality.js faceNear, faceFar) and shrink with the field of view (a long lens brings
  *    a face near: a cinema close-up); a face held in a close-up is always 2.
- *  - FaceAnim: one face's state; update(dt, level) writes its pose (twelve numbers, faceRig.js).
+ *  - FaceAnim: one face's state; update(dt, level) writes its pose (twelve numbers, faceRig.js; close up four more
+ *    for the tongue and the lips' funnel and press, and two for the lips rolled in: FEAT-233 T3). setCapture lays a
+ *    captured face over it (ARKit blendshapes: faceFromArkit).
  *
  * faceView: the camera and the tier's distances, set once a frame by the view (render/view.js);
  * every figure reads its level from it (operator/rig.js OperatorFigure.update).
@@ -22,27 +24,37 @@
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
 
-/** Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. */
+/**
+ * Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. Close
+ * up (FEAT-233 T3, faceRig.js T and R) also the tongue: tUp 0..1 its tip to the ridge behind the upper teeth, tOut -1
+ * drawn back (k, g) .. 1 out between the teeth (th); and the lips: funnel 0..1 pushed out in a ring (oo, w, o), press
+ * 0..1 pressed together (m, b, p), rollU, rollL 0..1 each lip rolled in (the lower to the upper teeth: f, v). Left out: 0.
+ */
 export const VISEMES = {
   rest: { jaw: 0, wide: 0, lipUp: 0, w: 1 },
   AA: { jaw: 0.6, wide: 0.15, lipUp: 0.15, w: 1.15 }, // father, hat
-  EH: { jaw: 0.38, wide: 0.4, lipUp: 0.2, w: 1 }, // bed
-  EE: { jaw: 0.18, wide: 0.8, lipUp: 0.3, w: 1 }, // see
-  IH: { jaw: 0.26, wide: 0.45, lipUp: 0.2, w: 0.9 }, // sit
-  OH: { jaw: 0.5, wide: -0.55, lipUp: 0, w: 1.1 }, // go
-  OO: { jaw: 0.2, wide: -1, lipUp: 0, w: 1 }, // you, w
+  EH: { jaw: 0.38, wide: 0.4, lipUp: 0.2, tUp: 0.1, w: 1 }, // bed
+  EE: { jaw: 0.18, wide: 0.8, lipUp: 0.3, tUp: 0.25, w: 1 }, // see
+  IH: { jaw: 0.26, wide: 0.45, lipUp: 0.2, tUp: 0.15, w: 0.9 }, // sit
+  OH: { jaw: 0.5, wide: -0.55, lipUp: 0, funnel: 0.55, w: 1.1 }, // go
+  OO: { jaw: 0.2, wide: -1, lipUp: 0, funnel: 0.9, w: 1 }, // you, w
   UH: { jaw: 0.3, wide: -0.1, lipUp: 0.05, w: 0.85 }, // but, the
-  MBP: { jaw: 0, wide: -0.1, lipUp: 0, w: 0.7 }, // lips shut
-  FV: { jaw: 0.07, wide: 0.15, lipUp: 0.55, w: 0.65 }, // lower lip to the teeth
-  TH: { jaw: 0.16, wide: 0.2, lipUp: 0.3, w: 0.6 },
-  L: { jaw: 0.28, wide: 0.15, lipUp: 0.2, w: 0.55 },
-  S: { jaw: 0.06, wide: 0.5, lipUp: 0.4, w: 0.6 }, // s, z: teeth together
-  CH: { jaw: 0.14, wide: -0.5, lipUp: 0.3, w: 0.6 }, // sh, ch, j
-  R: { jaw: 0.18, wide: -0.35, lipUp: 0.1, w: 0.55 },
-  D: { jaw: 0.16, wide: 0.12, lipUp: 0.15, w: 0.5 }, // d, t, n, k, g, h
+  MBP: { jaw: 0, wide: -0.1, lipUp: 0, press: 0.75, rollU: 0.25, rollL: 0.3, w: 0.7 }, // lips shut, pressed
+  FV: { jaw: 0.07, wide: 0.15, lipUp: 0.55, rollL: 0.75, w: 0.65 }, // lower lip to the teeth
+  TH: { jaw: 0.16, wide: 0.2, lipUp: 0.3, tUp: 0.1, tOut: 0.5, w: 0.6 }, // the tip between the teeth
+  L: { jaw: 0.28, wide: 0.15, lipUp: 0.2, tUp: 1, w: 0.55 }, // the tip up to the ridge
+  S: { jaw: 0.06, wide: 0.5, lipUp: 0.4, tUp: 0.55, w: 0.6 }, // s, z: teeth together
+  CH: { jaw: 0.14, wide: -0.5, lipUp: 0.3, tUp: 0.45, funnel: 0.6, w: 0.6 }, // sh, ch, j
+  R: { jaw: 0.18, wide: -0.35, lipUp: 0.1, tOut: -0.4, funnel: 0.35, w: 0.55 },
+  D: { jaw: 0.16, wide: 0.12, lipUp: 0.15, tUp: 0.9, w: 0.5 }, // d, t, n, h: the tip up
+  K: { jaw: 0.2, wide: 0.1, lipUp: 0.1, tOut: -1, w: 0.5 }, // k, g, ng: the tongue's back up, drawn back
 };
-const DIGRAPH = { th: 'TH', sh: 'CH', ch: 'CH', ph: 'FV', wh: 'OO', oo: 'OO', ou: 'OH', ow: 'OH', ee: 'EE', ea: 'EE', ie: 'EE', ai: 'EH', ay: 'EH', ei: 'EH', oa: 'OH', au: 'AA', aw: 'AA', oi: 'OH', oy: 'OH', ck: 'D', ng: 'D', qu: 'OO' };
-const LETTER = { a: 'AA', e: 'EH', i: 'IH', o: 'OH', u: 'UH', y: 'IH', m: 'MBP', b: 'MBP', p: 'MBP', f: 'FV', v: 'FV', l: 'L', s: 'S', z: 'S', x: 'S', c: 'D', j: 'CH', r: 'R', w: 'OO', d: 'D', t: 'D', n: 'D', k: 'D', g: 'D', q: 'D', h: null };
+/** The mouth's channels a viseme and mouthAt carry (each viseme has all of them: 0 where it leaves one out). */
+export const MOUTH_KEYS = ['jaw', 'wide', 'lipUp', 'tUp', 'tOut', 'funnel', 'press', 'rollU', 'rollL'];
+// (each rebuilt with its keys in one order: one shape for all, so mouthAt's reads stay fast)
+for (const n in VISEMES) VISEMES[n] = Object.fromEntries([...MOUTH_KEYS, 'w'].map((k) => [k, VISEMES[n][k] ?? 0]));
+const DIGRAPH = { th: 'TH', sh: 'CH', ch: 'CH', ph: 'FV', wh: 'OO', oo: 'OO', ou: 'OH', ow: 'OH', ee: 'EE', ea: 'EE', ie: 'EE', ai: 'EH', ay: 'EH', ei: 'EH', oa: 'OH', au: 'AA', aw: 'AA', oi: 'OH', oy: 'OH', ck: 'K', ng: 'K', qu: 'OO' };
+const LETTER = { a: 'AA', e: 'EH', i: 'IH', o: 'OH', u: 'UH', y: 'IH', m: 'MBP', b: 'MBP', p: 'MBP', f: 'FV', v: 'FV', l: 'L', s: 'S', z: 'S', x: 'S', c: 'K', j: 'CH', r: 'R', w: 'OO', d: 'D', t: 'D', n: 'D', k: 'K', g: 'K', q: 'K', h: null };
 const VOWEL = { AA: 1, EH: 1, EE: 1, IH: 1, OH: 1, OO: 1, UH: 1 };
 
 /**
@@ -122,9 +134,9 @@ export function lipTrack(text, dur = null) {
 }
 
 const smooth = (t) => t * t * (3 - 2 * t);
-/** The mouth at time t of a track → out { jaw, wide, lipUp, on } (on: speaking now). */
+/** The mouth at time t of a track → out { jaw, wide, lipUp, tUp, tOut, funnel, press, rollU, rollL, on } (on: speaking now). */
 export function mouthAt(track, t, out = {}) {
-  out.jaw = out.wide = out.lipUp = 0;
+  out.jaw = out.wide = out.lipUp = out.tUp = out.tOut = out.funnel = out.press = out.rollU = out.rollL = 0;
   out.on = false;
   const K = track?.keys;
   if (!K || !K.length || t < 0 || t > track.dur) return out;
@@ -142,16 +154,23 @@ export function mouthAt(track, t, out = {}) {
   out.jaw = Math.min(1, A.jaw * la + (B.jaw * lb - A.jaw * la) * u);
   out.wide = A.wide + (B.wide - A.wide) * u;
   out.lipUp = A.lipUp + (B.lipUp - A.lipUp) * u;
+  // (the tongue and the lips' own channels: FEAT-233 T3)
+  out.tUp = A.tUp + (B.tUp - A.tUp) * u;
+  out.tOut = A.tOut + (B.tOut - A.tOut) * u;
+  out.funnel = A.funnel + (B.funnel - A.funnel) * u;
+  out.press = A.press + (B.press - A.press) * u;
+  out.rollU = A.rollU + (B.rollU - A.rollU) * u;
+  out.rollL = A.rollL + (B.rollL - A.rollL) * u;
   return out;
 }
 
-/** Expressions: a pose each (faceRig.js: lid < 0 wide-eyed). */
+/** Expressions: a pose each (faceRig.js: lid < 0 wide-eyed; close up the lips' press and funnel, FEAT-233 T3: 0 left out). */
 export const EXPRESSIONS = {
   calm: { jaw: 0, wide: 0, lipUp: 0, corner: 0, browIn: 0, browOut: 0, lid: 0, squint: 0 },
-  strain: { jaw: 0.05, wide: 0.35, lipUp: 0.3, corner: -0.25, browIn: -0.7, browOut: -0.2, lid: 0.15, squint: 0.6 },
+  strain: { jaw: 0.05, wide: 0.35, lipUp: 0.3, corner: -0.25, browIn: -0.7, browOut: -0.2, lid: 0.15, squint: 0.6, press: 0.4 },
   fear: { jaw: 0.25, wide: 0.2, lipUp: 0.1, corner: -0.45, browIn: 0.9, browOut: 0.5, lid: -0.9, squint: 0 },
   pain: { jaw: 0.32, wide: 0.6, lipUp: 0.8, corner: -0.5, browIn: -1, browOut: -0.3, lid: 0.72, squint: 1 },
-  anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4 },
+  anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4, press: 0.5 },
   shout: { jaw: 0.9, wide: 0.2, lipUp: 0.6, corner: -0.1, browIn: -0.5, browOut: 0.3, lid: -0.2, squint: 0.2 },
   dead: { jaw: 0.42, wide: 0, lipUp: 0, corner: -0.1, browIn: 0, browOut: 0, lid: 0.55, squint: 0 },
   // (asleep: the statuses' asleep (story/agentStatus.js statusOf): the lids shut, the jaw slack but shut, at rest)
@@ -167,11 +186,12 @@ export const EXPRESSIONS = {
   // bared teeth, the brows down; the pant-hoot: the lips pushed out in a funnel; alert: brows up,
   // eyes wide; content (grooming, being groomed): the lids heavy
   threat: { jaw: 0.6, wide: 0.9, lipUp: 1, corner: -0.3, browIn: -1, browOut: -0.3, lid: -0.15, squint: 0.35 },
-  hoot: { jaw: 0.35, wide: -1, lipUp: 0.1, corner: 0, browIn: 0.5, browOut: 0.4, lid: -0.1, squint: 0 },
+  hoot: { jaw: 0.35, wide: -1, lipUp: 0.1, corner: 0, browIn: 0.5, browOut: 0.4, lid: -0.1, squint: 0, funnel: 0.9 },
   alert: { jaw: 0, wide: 0, lipUp: 0, corner: 0, browIn: 0.6, browOut: 0.5, lid: -0.25, squint: 0 },
   content: { jaw: 0.02, wide: 0, lipUp: 0, corner: 0.1, browIn: 0.1, browOut: 0, lid: 0.22, squint: 0.2 },
 };
-const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint'];
+const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint', 'press', 'funnel'];
+for (const n in EXPRESSIONS) EXPRESSIONS[n] = Object.fromEntries(EKEYS.map((k) => [k, EXPRESSIONS[n][k] ?? 0]));
 
 /**
  * The expression for a state { dead, asleep, hurt, shouting, suppressed, afraid, firing, straining, angry,
@@ -331,6 +351,63 @@ export function setFaceView(x, y, z, preset = {}, fov = 50) {
   faceView.full = faceView.blinking = 0;
 }
 
+/**
+ * A captured face's ARKit blendshapes (by name, 0..1: MediaPipe Face Landmarker's, editor/assistantLipsync.js's tracks;
+ * Left and Right his own) → the rig's pose by name (faceRig.js; FEAT-233 T3): { jaw, wide, lipUp, corner, browIn, browOut,
+ * lidL, lidR, squint, gazeX, gazeY, tUp, tOut, funnel, press, rollU, rollL }. jawOpen opens the jaw; mouthFunnel the
+ * funnel; mouthPucker purses (wide < 0), mouthStretch and the smile spread it; mouthPress and mouthClose (the lips shut
+ * whatever the jaw) the press; mouthRollUpper / Lower each lip rolled in; tongueOut the tongue (MediaPipe never gives it:
+ * 0). Nothing gives tongueUp (0). Names left out are 0.
+ */
+export function faceFromArkit(bs, o = {}) {
+  const g = (k) => {
+    const v = bs?.[k];
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0;
+  };
+  const cl = (v, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+  const avg = (k) => 0.5 * (g(k + 'Left') + g(k + 'Right'));
+  const smile = avg('mouthSmile'), down = avg('browDown');
+  o.jaw = g('jawOpen');
+  o.wide = cl(avg('mouthStretch') + 0.5 * smile - g('mouthPucker'));
+  o.lipUp = avg('mouthUpperUp');
+  o.corner = cl(smile - avg('mouthFrown'));
+  o.browIn = cl(g('browInnerUp') - down);
+  o.browOut = cl(avg('browOuterUp') - 0.5 * down);
+  o.lidL = cl(g('eyeBlinkLeft') - 0.3 * g('eyeWideLeft'), -0.3, 1);
+  o.lidR = cl(g('eyeBlinkRight') - 0.3 * g('eyeWideRight'), -0.3, 1);
+  o.squint = Math.max(avg('eyeSquint'), avg('cheekSquint'));
+  // (the gaze, + to his left and up: his left eye looks out to his left, his right eye in)
+  o.gazeX = 0.3 * (g('eyeLookOutLeft') - g('eyeLookInLeft') + g('eyeLookInRight') - g('eyeLookOutRight'));
+  o.gazeY = 0.2 * (g('eyeLookUpLeft') + g('eyeLookUpRight') - g('eyeLookDownLeft') - g('eyeLookDownRight'));
+  o.tUp = 0;
+  o.tOut = g('tongueOut');
+  o.funnel = g('mouthFunnel');
+  o.press = Math.max(avg('mouthPress'), g('mouthClose'));
+  o.rollU = g('mouthRollUpper');
+  o.rollL = g('mouthRollLower');
+  return o;
+}
+
+/**
+ * A captured track's blendshapes at time t (s from its first frame): frames [{ t, blendshapes }] (editor/assistantLipsync.js,
+ * rig/faceMocapRun.js trackFaceVideo), the two frames about t blended. o.at: where the last call left off (kept on o).
+ */
+export function arkitAt(frames, t, o = {}) {
+  const bs = (o.bs ??= {});
+  for (const k in bs) bs[k] = 0;
+  if (!frames?.length) return bs;
+  const t0 = frames[0].t ?? 0, tt = t0 + t;
+  let i = o.at ?? 0;
+  if (i >= frames.length || (frames[i].t ?? 0) > tt) i = 0;
+  while (i + 1 < frames.length && frames[i + 1].t <= tt) i++;
+  o.at = i;
+  const a = frames[i], b = frames[Math.min(i + 1, frames.length - 1)];
+  const u = b.t > a.t ? Math.max(0, Math.min(1, (tt - a.t) / (b.t - a.t))) : 0;
+  const A = a.blendshapes ?? {}, B = b.blendshapes ?? {};
+  for (const k in A) bs[k] = A[k] + ((B[k] ?? A[k]) - A[k]) * u;
+  return bs;
+}
+
 const rnd = (s) => {
   // a small generator of its own per face (so faces do not blink together)
   let a = (s * 2654435761) >>> 0 || 1;
@@ -354,6 +431,12 @@ export class FaceAnim {
     this.A = [0, 0, 0, 0];
     this.B = [0, 0, 0, 0];
     this.G = [0, 0, 0, 0];
+    // close up (FEAT-233 T3, faceRig.js; garment.js uFT, uFR): T (tongueUp, tongueOut, funnel, press), R (rollUpper,
+    // rollLower, 0, 0); 0 below level 2. cap: a captured face's pose (setCapture, faceFromArkit) over his own, or null
+    this.T = [0, 0, 0, 0];
+    this.R = [0, 0, 0, 0];
+    this.cap = null;
+    this.capTrack = null;
     // (PLAN3 ET) the life besides the pose: L (flare, ear, tears, red), M (blindL, blindR, flush, freckles) (garment.js
     // uFL, uFM); what it eases towards (setLife), a vocal sound's face over the expression (vocal), the ears' twitch
     this.L = [0, 0, 0, 0];
@@ -431,6 +514,21 @@ export class FaceAnim {
     this.M[3] = this.life.freckles;
     return this;
   }
+  /**
+   * A captured face for this frame (ARKit's blendshapes by name, 0..1: MediaPipe's, a lip-sync track's frame), or null:
+   * his own again. Near (level 2) it is his face: mouth, tongue, brows, lids and gaze (faceFromArkit); further out it
+   * waits, as speech does.
+   */
+  setCapture(bs) {
+    this.cap = bs ? faceFromArkit(bs, this.cap ?? {}) : null;
+    return this;
+  }
+  /** A captured track played on his face (frames [{ t, blendshapes }]: a lip-sync track's), looped or once; null: stopped. Sampled only near (level 2). */
+  playCapture(frames, { loop = true } = {}) {
+    this.capTrack = frames?.length ? { frames, loop, t: 0, dur: Math.max(0.01, (frames.at(-1).t ?? 0) - (frames[0].t ?? 0)) } : null;
+    if (!this.capTrack) this.cap = null;
+    return this;
+  }
   get speaking() {
     return !!this.track && this.speechT <= this.track.dur;
   }
@@ -455,6 +553,7 @@ export class FaceAnim {
     this.G[0] = this.G[1] = 0;
     this.G[2] = E.squint;
     this.G[3] = 0; // (no lashes: faceRig.js lashAt)
+    this.T[0] = this.T[1] = this.T[2] = this.T[3] = this.R[0] = this.R[1] = 0; // (the tongue and the lips' own: close up only)
     Object.assign(this.cur, E);
     // (the nostrils and the ears at rest; the tears, the red, the flush as they are: colours, no cost)
     this.L[0] = this.L[1] = 0;
@@ -468,6 +567,25 @@ export class FaceAnim {
   droop() {
     if (this.M[0] > 1.5) this.A[1] = Math.max(this.A[1], 0.5);
     if (this.M[1] > 1.5) this.A[2] = Math.max(this.A[2], 0.5);
+  }
+
+  /** (update's, level 2: a captured face (setCapture) laid over the pose) */
+  captured() {
+    const P = this.cap, A = this.A, B = this.B, G = this.G, T = this.T, R = this.R;
+    A[0] = P.jaw;
+    A[3] = P.wide;
+    B[0] = P.browIn;
+    B[1] = P.browOut;
+    B[2] = P.corner;
+    B[3] = P.lipUp;
+    G[2] = P.squint;
+    if (this.eyes) (A[1] = P.lidL), (A[2] = P.lidR), (G[0] = P.gazeX), (G[1] = P.gazeY);
+    T[0] = P.tUp;
+    T[1] = P.tOut;
+    T[2] = P.funnel;
+    T[3] = P.press;
+    R[0] = P.rollU;
+    R[1] = P.rollL;
   }
 
   /** (update's: the ears' small twitch now and then, a bigger one on a surprise: 0..1) */
@@ -535,6 +653,13 @@ export class FaceAnim {
       return moved || this.A[1] !== was;
     }
     this.dirty = false;
+    // (a captured track playing: its frame now, as setCapture's)
+    const CT = this.capTrack;
+    if (CT) {
+      CT.t += dt;
+      if (CT.t > CT.dur && !CT.loop) (this.capTrack = null), (this.cap = null);
+      else this.cap = faceFromArkit(arkitAt(CT.frames, CT.loop ? CT.t % CT.dur : CT.t, CT), this.cap ?? {});
+    }
     // the expression eased in; a face in pain or under strain is never quite still
     // (a vocal sound's face over his own while it lasts: vocal)
     const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' && this.expr !== 'asleep' ? this.vocalExpr : null;
@@ -565,6 +690,15 @@ export class FaceAnim {
     this.B[1] = Math.max(-1, Math.min(1, C.browOut + (sp ? 0.2 * M.jaw : 0)));
     this.G[2] = Math.max(0, Math.min(1, C.squint + (stillFace ? 0 : wob)));
     this.G[3] = 1; // (the lashes shown: near, the face whole)
+    // (FEAT-233 T3) the tongue with the speech; the lips' funnel and press the expression's (less while he speaks) and the
+    // speech's, each lip rolled in by the speech
+    const T = this.T, R = this.R;
+    T[0] = sp ? M.tUp : 0;
+    T[1] = sp ? M.tOut : 0;
+    T[2] = Math.max(0, Math.min(1, C.funnel * (sp ? 0.5 : 1) + (sp ? M.funnel : 0)));
+    T[3] = Math.max(0, Math.min(1, C.press * (sp ? 0.3 : 1) + (sp ? M.press : 0)));
+    R[0] = sp ? M.rollU : 0;
+    R[1] = sp ? M.rollL : 0;
     if (this.eyes) {
       // the gaze: to what he looks at, or glances of his own (small, every second or so); a saccade
       // is quick (the eyes there in ~50 ms), and a large one takes a blink with it
@@ -603,6 +737,7 @@ export class FaceAnim {
     this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0) - this.L[2]) * Math.min(1, dt * 0.8);
     this.L[3] += (Math.max(Lf.red, VE?.red ?? 0) - this.L[3]) * Math.min(1, dt * 0.5);
     this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;
+    if (this.cap && !stillFace) this.captured();
     this.droop();
     return true;
   }

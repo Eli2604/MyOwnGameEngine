@@ -117,14 +117,15 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
 // (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
 // program of its own: every figure the same program, its values its own)
-const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM;uniform vec4 uFX[${FX_N}];`;
+const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG,uFL,uFM,uFT,uFR;uniform vec4 uFX[${FX_N}];`;
 // (PLAN3 ET, operator/faceAnim.js FaceAnim L, M: uFL the nostrils' flare, the ears' twitch, tears, red eyes; uFM a blind
-// eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles)
+// eye (his left, his right: 1 clouded, 2 scarred), the flush (< 0: pale), freckles; FEAT-233 T3: uFT the tongue (up, out) and the
+// lips' funnel and press, uFR the lips rolled in (upper, lower): faceRig.js)
 /** The face's sculpt's uniform (an array of FX_N vec4s: sim/faceSculpt.js faceUniforms). */
 export const FACE_FX_UNIFORM = 'uFX';
 
 /** The uniforms' names (shader.js: each figure's material its own). */
-export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM'];
+export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM', 'uFT', 'uFR'];
 
 export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}`;
 /**
@@ -418,7 +419,9 @@ export const GARMENT_FRAG = `
    float lo=c-${FC.AL}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z),op=c+${FC.AU}*(1.+.35*uFX[3].x)*k;
    float ed=ld>=0.?mix(op,lo-.03*k,min(ld,1.)):op-ld*${FC.WIDE}*k;
    sc*=mix(.28,1.,smoothstep(0.,.22,ed-ph))*mix(.7,1.,smoothstep(0.,.12,ph-lo))*mix(.72,1.,smoothstep(0.,.45,k));}}
- else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+ else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
+  // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker)
+  if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;sc=lin(vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=.38;}}
  // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark, a gold one gold;
  // ten a row across vUV.y, the upper row vUV.x 0, the lower 1)
  else if(id==22){float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int k=clamp(int(floor(ta))+5,0,9)+(vUV.x>.5?10:0);

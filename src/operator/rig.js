@@ -5873,6 +5873,7 @@ export class OperatorFigure {
     const FU = opMat.userData.garment;
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
     if (FU?.uFL) (FU.uFL.value = this.face.L), (FU.uFM.value = this.face.M); // (its life: PLAN3 ET, ladderStep)
+    if (FU?.uFT) (FU.uFT.value = this.face.T), (FU.uFR.value = this.face.R); // (the tongue, the lips' own: FEAT-233 T3)
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
     this.lookTarget = null; // a world point his eyes (and, part of the way, his head) turn to: setLookAt
@@ -7461,6 +7462,16 @@ export class OperatorFigure {
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
   say(text, dur = null, voice = null) {
     this.face.speak(text, dur, voice);
+    return this;
+  }
+  /** A captured face over his own (ARKit blendshapes by name: a lip-sync track's frame, faceAnim.js faceFromArkit) or null. */
+  setFaceCapture(bs) {
+    this.face.setCapture(bs);
+    return this;
+  }
+  /** A captured track played on his face (a lip-sync track's frames [{ t, blendshapes }]; faceAnim.js playCapture), or null. */
+  playFaceTrack(frames, o = {}) {
+    this.face.playCapture(frames, o);
     return this;
   }
   /** What he looks at: a world point (THREE.Vector3; kept, so it may move) or null. */
