@@ -1,5 +1,6 @@
 import { libraryId, resolveObjectId } from '../objects/libraryIds.js';
 import { parentFrameOf } from './rigSkeleton.js';
+import { readPublicJson, servedBase } from '../data/publicFiles.js';
 /**
  * The rigs as files (PLAN3 GR, `rigFiles`): each item's rig — what it does (its acts), its moving parts
  * and their pivots, its clips, its tunables, its animations and the events that trigger them — is a rig
@@ -47,24 +48,10 @@ export const RIG_FILES_DIR = 'examples/rigs/';
 export const RIG_INDEX_FILE = 'index.json';
 export const RIG_INDEX_KIND = 'fireSim.rigIndex';
 
-// (node, a fake DOM installed or not: tests install one; the page has no process)
-const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
-/**
- * Where the page is served from: the document's base; in a module worker (sim/prebuild.worker.js) its own
- * address less /src/… (the dev server) or /assets/… (the build), the page's folder either way.
- */
-export const servedBase = (href) => String(href ?? '').replace(/\/(src|assets)\/[^?#]*(?:[?#].*)?$/, '/');
-const pageBase = () => globalThis.document?.baseURI ?? servedBase(globalThis.location?.href);
-/** A file of the rigs' folder read as JSON: from the disk in node (tests, scripts), else fetched. */
-async function readRigJson(name) {
-  if (isNode) {
-    const fs = process.getBuiltinModule('node:fs');
-    return JSON.parse(fs.readFileSync(new URL(`../../public/${RIG_FILES_DIR}${name}`, import.meta.url), 'utf8'));
-  }
-  const r = await fetch(new URL(`${RIG_FILES_DIR}${name}`, pageBase()));
-  if (!r.ok) throw new Error(`${RIG_FILES_DIR}${name}: ${r.status}`);
-  return r.json();
-}
+// (where the page is served from, for a module worker: data/publicFiles.js, kept here for its importers)
+export { servedBase };
+/** A file of the rigs' folder read as JSON: from the disk in node (tests, scripts), else fetched (data/publicFiles.js). */
+const readRigJson = (name) => readPublicJson(`${RIG_FILES_DIR}${name}`);
 /** The index read and checked: → { files: [name], items: { id: [file, rig] } }. Throws with the reason. */
 export function readRigIndex(d) {
   if (!d || typeof d !== 'object' || d.kind !== RIG_INDEX_KIND) throw new Error(`Not a rig index (kind ${JSON.stringify(d?.kind ?? null)}, not ${RIG_INDEX_KIND})`);

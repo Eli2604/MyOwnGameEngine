@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  HAND_WEAPONS, WEAPON_CLASS, OFFHAND_KG, MISSILE_V, MISSILE_E, KIT_EXAMPLES,
+  HAND_WEAPONS, WEAPON_CLASS, OFFHAND_KG, MISSILE_V, MISSILE_E,
 } from '../src/ai/agentKit.js';
+import { KIT_PRESETS as KIT_EXAMPLES } from '../src/ai/kitPresets.js';
 import { PRIMARY, fullKit } from '../src/ai/loadout.js';
 import { MISSILES, missileE } from '../src/ai/formations.js';
 import { WEAPONS } from '../src/sim/wounds.js';

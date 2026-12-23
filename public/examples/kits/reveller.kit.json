@@ -1,0 +1,31 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "reveller",
+  "name": "Carnival reveller",
+  "archetype": "soldier",
+  "kit": {
+    "primary": "rapier",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "gear": {
+      "offhand": "dagger",
+      "face": "carnival",
+      "head": "hat",
+      "over": "mantle",
+      "overColour": "#7a1630",
+      "feet": "riding"
+    }
+  },
+  "looks": {
+    "jewellery": [
+      "earrings",
+      "nose",
+      "brow",
+      "bracelet"
+    ],
+    "freckles": 0.6
+  }
+}

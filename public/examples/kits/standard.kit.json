@@ -1,0 +1,26 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "standard",
+  "name": "Standard-bearer",
+  "archetype": "knight",
+  "kit": {
+    "primary": "bannerSpear",
+    "armour": "none",
+    "helmet": false,
+    "gear": {
+      "banner": "#b3161b",
+      "armour": [
+        "mail"
+      ],
+      "head": "nasal",
+      "shield": "kite",
+      "shieldMat": "hide",
+      "shieldPaint": "#b3161b",
+      "shieldPaint2": "#e9c95a",
+      "shieldDesign": "dragon",
+      "over": "surcoat",
+      "overColour": "#b3161b"
+    }
+  }
+}

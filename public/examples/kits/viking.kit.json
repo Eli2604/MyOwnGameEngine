@@ -1,0 +1,42 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "viking",
+  "name": "Viking",
+  "archetype": "knight",
+  "kit": {
+    "primary": "battleAxe",
+    "armour": "none",
+    "helmet": false,
+    "gear": {
+      "armour": [
+        "gambeson",
+        "mail"
+      ],
+      "metal": "iron",
+      "head": "nasal",
+      "shield": "round",
+      "shieldMat": "ironRim",
+      "shieldPaint": "#1f3d7a",
+      "shieldPaint2": "#d9c27a",
+      "shieldDesign": "quartered",
+      "over": "cloak",
+      "overColour": "#5a3a24",
+      "tools": [
+        {
+          "id": "flask"
+        }
+      ],
+      "feet": "riding",
+      "acc": [
+        "belt",
+        "pouch"
+      ]
+    }
+  },
+  "looks": {
+    "hair": "long",
+    "beard": "full",
+    "hairColour": "#b5651d"
+  }
+}

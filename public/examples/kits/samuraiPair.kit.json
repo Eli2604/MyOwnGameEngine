@@ -1,0 +1,19 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "samuraiPair",
+  "name": "Two-sword samurai",
+  "archetype": "samurai",
+  "kit": {
+    "primary": "katana",
+    "gear": {
+      "offhand": "wakizashi",
+      "armour": [
+        "lamellar"
+      ],
+      "metal": "blackened",
+      "sheath": "hip",
+      "feet": "sandals"
+    }
+  }
+}

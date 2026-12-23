@@ -1,0 +1,23 @@
+{
+  "kind": "fireSim.kitPresetIndex",
+  "version": 1,
+  "note": "The agent kit presets (ai/kitPresets.js, WP-O): each <id>.kit.json of this folder (name, archetype, kit, looks), in the order the Agent tab, the portrait's Kitted as and the armoury list them; a new preset is a file here and a line in files, no code.",
+  "files": [
+    "crusader",
+    "viking",
+    "samuraiPair",
+    "halberdier",
+    "flemish",
+    "crossbowman",
+    "riot",
+    "miner",
+    "wizard",
+    "veteran",
+    "reveller",
+    "shaman",
+    "raider",
+    "standard",
+    "climber",
+    "ninja"
+  ]
+}

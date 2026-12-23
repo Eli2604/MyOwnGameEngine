@@ -1,0 +1,36 @@
+{
+  "kind": "fireSim.kitPreset",
+  "version": 1,
+  "id": "crusader",
+  "name": "Crusader",
+  "archetype": "knight",
+  "kit": {
+    "primary": "longsword",
+    "armour": "none",
+    "helmet": false,
+    "gear": {
+      "armour": [
+        "gambeson",
+        "mail",
+        "breastplate",
+        "plateArms",
+        "plateLegs"
+      ],
+      "head": "greatHelm",
+      "shield": "heater",
+      "shieldMat": "ironRim",
+      "shieldPaint": "#f2efe6",
+      "shieldPaint2": "#b3161b",
+      "shieldDesign": "cross",
+      "over": "surcoat",
+      "overColour": "#f2efe6",
+      "sheath": "hip",
+      "acc": [
+        "belt"
+      ]
+    }
+  },
+  "looks": {
+    "beard": "full"
+  }
+}
