@@ -104,6 +104,8 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
 | **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
 | **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
+| **🚏 Station** | Polyline menu: click beside a drawn route to put a named station on it (railway or metro station, tram or bus stop, port, pier, landing stage, beach, anchorage, airport), snapped to its line, with its platforms (berths, gates) and dwell; lines through a route's stations with their timetables, run in Play ([routes, stations and services](../world/transport.md)). |
+| **⛴ Sea route** | Polyline over the water: a boats' route, each point snapped into water deep enough for the vessel's draught, the line green where deep enough and red over land or shallows as it is drawn ([sea routes](#sea-routes)). |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
 | **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
 | **🌿 Ivy** | Climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; on a steep cliff the ivy makes a climbable rock face. |
@@ -202,7 +204,9 @@ above the base (above 0.5 m: a bridge, another route crosses underneath; below �
 **bus** or **train** station at its ends; a **roundabout** at its waypoints (a ring with one arm per
 route meeting there); a pedestrian **crossing** (the route splits in two with a crossing waypoint in the
 middle); **streetlights** along its right side or down its middle; **waypoints** every ~15 m for the AI;
-a named **showcase object** at its first waypoint.
+a named **showcase object** at its first waypoint. Every route is also a transport route of one record
+([routes, stations and services](../world/transport.md)): its mode (rail, road, sea, air), the vehicles it takes, its
+stations (🚏 Station) and the lines that run on it; a sea or an air route changes no ground and is no way for the cars.
 
 The routes become one waypoint network: two routes that cross at different heights pass over and under
 (no junction). The network drives the AI's routing (`ai/carDriver.js` `planRouteNet`), the city's traffic
@@ -212,6 +216,28 @@ The routes become one waypoint network: two routes that cross at different heigh
 with a canopy, building and named sign, crossing and roundabout signs, and the showcase object by name
 (bus stop, train station, streetlight, sign, billboard, bench, fountain, statue, flag, kiosk, arch,
 planter, bin; any other name: a sign with that name on it).
+
+### Sea routes
+
+**⛴ Sea route** (Polyline menu; FEAT-236 SR1, `editor/seaRouteTool.js`, `world/transport/sea/drawnRoute.js`): a boats'
+route drawn over the water. Its panel: the **vessel** (canoe 0.25 m, rowing boat 0.3, motor boat 0.45, sailing
+dinghy 0.7, motor launch 1.2, ferry 2.5, frigate 4.8 m of draught) or a **draught** of its own; **loop** (back to
+the first point) or there and back; a **name**. Each click is snapped to the nearest water at least the draught
+plus 0.3 m deep, 1.6 m clear of shallows round it, within 30 m (`snapToWater`: the hint says how far it moved; a
+click with no such water near is kept, red). The line is checked as it is drawn (`checkSeaLine`, every metre):
+green where the water is deep enough, red over land or shallows, each point a cross of its own colour. The depth
+is the terrain's water (a lake, its sea at the base water level) over its ground.
+
+**Enter** (or a double click) keeps it in the terrain layer's route list as `{ id, name, kind: 'sea', points,
+loop, vessel, draught }` (one undo step; the ground is not touched; a name already there replaces that route);
+**Backspace** takes the last point back, **Esc** drops the line. The routes kept are listed under the tool
+(rename, vessel, draught, loop, remove: one undo step each) and drawn as a boat sails them: where a drawn leg
+crosses land or shallows, the sea planner's way round (`world/transport/sea/route.js` `planLeg`, the voyages'
+planner) is used for that leg only (`seaRoutePath`); nothing is planned where the drawn line is clear. Sea
+routes are not part of the road and rail network (`models/routeNet.js` leaves them out).
+
+A **Voyage** object sails one by its name (its *Sea route* field; [voyages on a drawn route](../vehicles/ship-crew-and-voyages.md#a-drawn-sea-route)).
+Stops placed on the route and a timetabled service are FEAT-236 SR2 (WP-TR).
 
 ### Areas with a character, the presets and the forests
 
@@ -329,6 +355,8 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 - `src/models/waterPaths.js`: water paths (their fields, profile, stations, the rivers they give the simulation);
   `src/sim/river.js` (their current, what stands in it), `src/sim/stirrers.js` (`flowAt`, `streamStep`); test/waterPaths.test.js.
 - `src/models/routeNet.js`, `src/render/routeProps.js`, `src/ui/routeMinimap.js`: routes and their network.
+- `src/editor/seaRouteTool.js` (the ⛴ Sea route tool), `src/world/transport/sea/drawnRoute.js` (the check, the snap,
+  the way sailed, a voyage on a drawn route); test/seaRoutes.test.js.
 - `src/models/reef.js`, `src/render/underseaDressing.js`, `src/render/reefMeshes.js`,
   `src/render/coverFigures.js`, `src/render/coverLod.js`, `src/sim/seaLife.js`: the reef.
 - `src/models/swarmPaint.js`, `src/render/swarms.js`: swarm regions.
@@ -347,6 +375,9 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
   or per voxel come back approximately (up to 12 colours a material); columns of more than four layers
   are folded.
 - The number keys reach only the first ten tools.
+- **Sea routes**: a kept route's points cannot be dragged yet (draw it again under its name); the check reads the
+  terrain's own water (a lake, its sea), not the sea of a world of places or another object's water; the terrain's
+  rotation is not applied when a voyage reads it (as the road network). Not seen in the browser yet.
 - The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
   group (2026-12-23, WP-M).
 - **Structures on a path** (W2, W3, above): a reach has one level (no slope along it while it is held, no wave

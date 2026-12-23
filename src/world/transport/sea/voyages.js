@@ -5,11 +5,13 @@ import { initFloat, floatOwns } from '../../../sim/buoyancy.js';
 import { MATERIALS } from '../../../sim/materials.js';
 import { placeObject } from '../../../models/voxelizer.js';
 import { alive, copiesOf } from '../../../sim/movingBody.js';
-import { clockHours, timeOf } from '../../../sim/clock.js';
+import { clockHours, timeOf, yearSeconds } from '../../../sim/clock.js';
+import { normalizeSchedule, departureTimes, dayKindOf, keepToTime, hhmm, DAY } from '../schedule.js';
 import { windHeading } from '../../../sim/wind.js';
 import { LANDS } from '../../../models/fantasyIsland.js';
 import { seamanOutfit } from '../../../people/kit/outfits.js';
 import { stepShipRoutes } from './ships.js';
+import { drawnVoyageRoute, planDrawnRoute, withSeaRoutes } from './drawnRoute.js';
 import { holdForPassenger, passengerArrived } from '../../../story/crewTalk.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
@@ -43,10 +45,17 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  *
  *   makeVoyageService(specs, { depthAt, level })   specs: [{ name, route (route.js makeRoute's),
  *                           boat (rowBoat params: kind 'row' | 'motor' | 'sail' | 'canoe'),
- *                           crew: [{ name, role, cloth, looks }], start (stop index), wait (s) }]
+ *                           crew: [{ name, role, cloth, looks }], start (stop index), wait (s),
+ *                           seaRoute (a route drawn with Terrain › ⛴ Sea route, or its name in a world:
+ *                           its line the way between the stops; drawnRoute.js) }]
  *   attachVoyages(sim, svc, place, origin)   the service in that place's simulation
  *   stepVoyages(sim, dt)                     (sim/simulation.js, each step, while world.voyages is there)
  *   voyageLog(V)                             what it did: [{ t, what, stop }] (the tests)
+ *
+ * A voyage with a `timetable` (a ferry: { schedules: [{ days, every, first, last } | { days, times }], firstWeekday };
+ * world/transport/schedule.js, the one service model's) leaves its first stop at the scheduled times by the clock and
+ * keeps to them as the trains do (keepToTime: early, it waits for its time; late, it leaves after its least wait); its
+ * crew stays aboard at the stops (no camp, no tavern), a stop's `stay` (else VOYAGE.wait) its dwell there.
  */
 export const VOYAGE = {
   /** Cruising speeds through the water (m/s) by kind: the arithmetic's, and what a leg takes. */
@@ -83,7 +92,8 @@ export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships
 }
 
 function makeVoyage(svc, s, k) {
-  const route = s.route?.stops?.[0]?.p ? (s.route.legs?.length ? s.route : makeRoute(s.route)) : makeRoute({ name: s.name, stops: s.stops ?? [], keepOff: s.keepOff ?? [] });
+  // (a sea route drawn in the terrain editor, FEAT-236 SR1: its line the way between the stops; drawnRoute.js)
+  const route = s.seaRoute?.points ? drawnVoyageRoute(s.seaRoute, { stops: s.route?.stops ?? s.stops, name: s.name, keepOff: s.keepOff ?? [] }) : s.route?.stops?.[0]?.p ? (s.route.legs?.length ? s.route : makeRoute(s.route)) : makeRoute({ name: s.name, stops: s.stops ?? [], keepOff: s.keepOff ?? [] });
   const kind = s.boat?.kind ?? 'row';
   const boat = { ...(BOAT_PRESETS[kind] ?? {}), ...(s.boat ?? {}), kind, moored: false };
   const crew = (s.crew?.length ? s.crew : [{ name: `${s.name} skipper`, role: 'skipper' }, { name: `${s.name} hand`, role: 'hand' }]).map((c, j) => ({
@@ -122,6 +132,9 @@ function makeVoyage(svc, s, k) {
     alarm: null,
     log: [],
     legs: 0,
+    // (a ferry's timetable: its departures from its first stop by the clock; world/transport/schedule.js)
+    timetable: timetableOf(s.timetable),
+    home: start,
     planned: false,
   };
   return V;
@@ -188,7 +201,9 @@ function plan(svc, V, sim) {
     const own = (i) => (w.floats ?? []).some((f) => floatOwns(f, i));
     depthAt = voxelDepth(w, level, (i) => w.mat[i] && !wat.has(w.mat[i]) && !own(i));
   }
-  planRoute(V.route, depthAt ?? (() => 5), { depth: Math.max(0.45, (V.boat.depth ?? 0.6) * 0.6 + 0.2) });
+  const depth = Math.max(0.45, (V.boat.depth ?? 0.6) * 0.6 + 0.2);
+  if (V.route.drawn) return void planDrawnRoute(V.route, depthAt ?? (() => 5), { depth });
+  planRoute(V.route, depthAt ?? (() => 5), { depth });
 }
 
 /* ------------------------------------------------------------------ the place */
@@ -418,7 +433,7 @@ function seatCrew(V) {
 export function stepVoyages(sim, dt) {
   const w = sim.world;
   // (a scene of its own: its voyage models' and spots' service, made the first time)
-  if (!w.voyages && (w.voyageSpecs?.length || w.voyageSpots?.length)) attachVoyages(sim, makeVoyageService(w.voyageSpecs ?? []), null, [0, 0, 0]);
+  if (!w.voyages && (w.voyageSpecs?.length || w.voyageSpots?.length)) attachVoyages(sim, makeVoyageService(withSeaRoutes(w.voyageSpecs ?? [], w)), null, [0, 0, 0]);
   const R = w.voyages;
   if (!R || !(dt > 0)) return;
   // (a place left, stepped as a neighbour near while another runs the voyages (main.js activateZone): not theirs
@@ -466,6 +481,7 @@ function stepVoyage(sim, svc, V, dt) {
     case 'aboard': {
       for (const c of V.crew) if (!c.dead) c.aboard = true;
       sync(sim, svc, V);
+      if (V.timetable && V.slot == null) keepTimetable(sim, svc, V);
       if (t < V.until) return;
       // (your passage booked: it waits at the stop till you are in the boat: src/story/crewTalk.js)
       if (holdForPassenger(svc, V)) return;
@@ -477,6 +493,13 @@ function stepVoyage(sim, svc, V, dt) {
       return;
     case 'moored': {
       if (t < V.until) return;
+      if (V.timetable) {
+        // (a ferry: its crew aboard, its passengers off and on, then on by its timetable)
+        V.phase = 'aboard';
+        V.until = t + (V.route.stops[V.stop]?.stay ?? VOYAGE.wait);
+        V.slot = null;
+        return;
+      }
       V.plan = planAshore(svc, V);
       V.phase = 'landing';
       V.until = t + VOYAGE.land;
@@ -507,6 +530,8 @@ function atBerth(V, sim) {
 
 /** Off from the stop: the painter cast off, the next leg. */
 function depart(sim, svc, V) {
+  if (V.timetable && typeof V.slot === 'number') note(svc, V, 'timetable', { due: hhmm(V.slot), late: Math.round(Math.max(0, clockNow(sim, svc) - V.slot)) });
+  V.slot = null;
   V.phase = 'underway';
   V.leg = V.stop % legCount(V.route);
   V.s = 0;
@@ -752,6 +777,46 @@ function stayOf(svc, V, at) {
 function rateOf(svc) {
   const W = svc.sim?.weather;
   return W?.clock === 'running' ? Math.max(1, W.timeSpeed ?? 60) : 1;
+}
+
+/* ------------------------------------------------------------------ a ferry's timetable */
+
+/** A voyage's timetable kept clean (world/transport/schedule.js), or null. */
+function timetableOf(T) {
+  if (!T) return null;
+  const schedules = (Array.isArray(T) ? T : T.schedules ?? []).map(normalizeSchedule).filter(Boolean);
+  return schedules.length ? { schedules, firstWeekday: Number.isInteger(T.firstWeekday) ? T.firstWeekday : 0 } : null;
+}
+/** The clock (s since the year's first midnight): the sky's while it runs; a fixed one goes on with the service's own seconds. */
+function clockNow(sim, svc) {
+  const W = sim?.weather;
+  if (W?.clock === 'running' && Number.isFinite(W.time)) return yearSeconds(W);
+  svc.clock0 ??= (yearSeconds(W) ?? 8 * 3600) - svc.t;
+  return svc.clock0 + svc.t;
+}
+/** The next departure from clock t by a timetable (today's or tomorrow's), or null. */
+export function nextDeparture(T, t) {
+  const d = Math.floor(t / DAY);
+  for (let dd = d - 1; dd <= d + 7; dd++) {
+    for (const tau of departureTimes(T.schedules, dayKindOf(dd * DAY + 1, T.firstWeekday))) if (dd * DAY + tau >= t) return dd * DAY + tau;
+  }
+  return null;
+}
+/**
+ * At its first stop a ferry waits for its next departure (keepToTime: its time, or its least wait when late); at the
+ * others it leaves when its dwell is over. Its wait in the service's seconds (the clock may run faster: rateOf).
+ */
+function keepTimetable(sim, svc, V) {
+  const now = clockNow(sim, svc);
+  if (V.stop !== V.home) {
+    V.slot = false;
+    return;
+  }
+  const due = nextDeparture(V.timetable, now - 60);
+  if (due == null) return;
+  V.slot = due;
+  const leave = keepToTime(due, now, 0);
+  V.until = Math.max(V.until, svc.t + (leave - now) / (sim?.weather?.clock === 'running' ? rateOf(svc) : 1));
 }
 
 /** A boat's world-frame helpers for ashore.js. */

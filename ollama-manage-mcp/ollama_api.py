@@ -53,6 +53,14 @@ def get(path: str) -> dict[str, Any]:
         return json.loads(response.read().decode("utf-8"))
 
 
+def post(path: str, payload: dict[str, Any], timeout: int = 60) -> dict[str, Any]:
+    req = urllib.request.Request(f"{OLLAMA_URL}{path}", data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        body = response.read().decode("utf-8")
+    return json.loads(body.splitlines()[-1]) if body.strip() else {}
+
+
 def chat(model: str, messages: list[dict[str, str]], options: dict[str, Any],
          fmt: str | None = None) -> dict[str, Any]:
     """Non-streaming /api/chat call. Returns {"content": str, "metrics": {...}}."""
