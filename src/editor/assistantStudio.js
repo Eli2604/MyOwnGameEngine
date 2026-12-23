@@ -678,6 +678,14 @@ export const studioPlans = {
     if (!g) throw new Error(`No group "${a.group}" (makeGroup makes one).`);
     const node = G.groupObject(g, ensureLibrary(this.o.storage), { animSets: loadAnimSets(this.o.storage) });
     Object.assign(node, { x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0 });
+    // (its home a place in the world: a terrain area of the scene, ai/placeAreas.js)
+    if (a.home) {
+      const { sceneAreaList, findPlace } = await import('../ai/placeAreas.js');
+      const L = sceneAreaList(T.scene.objects);
+      const P = findPlace(L, a.home);
+      if (!P) throw new Error(`No terrain area "${a.home}" in the scene${L.length ? ` (${L.map((q) => q.name).join(', ')})` : ''}.`);
+      node.params.homeArea = P.ref;
+    }
     T.scene.objects.push(node);
     const id = this.entries(T.scene).findIndex((e) => e.node === node);
     return { summary: `Place the group ${g.name} at ${node.x}, ${node.z} (${G.describeGroup(g, ensureLibrary(this.o.storage))})`, ghost: { rings: [[node.x, node.z, Math.max(2, g.formation.spacing * 2)]], colour: 0x3fa0ff }, select: node, result: { id } };

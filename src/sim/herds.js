@@ -3,6 +3,7 @@ import { emitSound } from '../ai/perception.js';
 import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
 import { simRandom } from './rng.js';
 import { homeOf, wildThreat } from './animalLife.js';
+import { pointInPolygon, randomInPoly } from '../ai/patrol.js';
 import { compileRigForces } from './rigForces.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 
@@ -285,6 +286,13 @@ function herdAlert(sim, a, S, H, dt, p) {
   if (S.trumpets && a.alert && (sim.world.time ?? 0) - a.alert.start < 3) a.anim = 'trumpet';
 }
 
+/** The herd's home as a place in the world (its outline, [[x, z]…]: ai/placeAreas.js linkPlaces), or null (its range round home; its winter grazing). */
+function placeOf(a, H, home) {
+  const lead = H.members[0] ?? a;
+  const HA = lead.homeArea ?? a.homeArea;
+  return HA?.length >= 3 && home === (H.members[0]?.home ?? a.p) ? HA : null;
+}
+
 /** Its day in the herd. */
 function herdLife(sim, a, S, H, dt) {
   const w = sim.world;
@@ -293,8 +301,13 @@ function herdLife(sim, a, S, H, dt) {
   if (!H.goal || now > H.goalT) {
     // (its home, or in winter its winter grazing: sim/animalLife.js homeOf)
     const home = homeOf(sim, a, H);
+    // (a placed group's home a place in the world: a spot in its outline, ai/placeAreas.js; not in its winter grazing)
+    const HA = placeOf(a, H, home);
     const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * (a.range ?? 12) * 0.8;
-    H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
+    if (HA) {
+      const [x, z] = randomInPoly(HA, simRandom);
+      H.goal = [x, home[1], z];
+    } else H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
     H.goalT = now + (a.groupBehaviour?.graze?.moveOn ?? (40 + simRandom() * 60)); // (a placed group's grazing: its own moveOn: ai/groups.js)
     // (its cue rules for moving on (ai/groups.js behaviour.cues): the renderer plays them)
     for (const c of (a.groupBehaviour?.cues ?? []).filter((q) => q.on !== false && q.event === 'moveOn')) {
@@ -346,7 +359,8 @@ function nextAct(sim, a, S, H, now) {
   const [sx, szz] = apart(a, S, H);
   // (driven off its ground (a fright, a flight): it makes its way back, walking, before it grazes on)
   const home = homeOf(sim, a, H);
-  const away = hd(H.centre, home) > (a.range ?? 12) * 0.9;
+  const HA = placeOf(a, H, home);
+  const away = HA ? !pointInPolygon(HA, H.centre[0], H.centre[2]) : hd(H.centre, home) > (a.range ?? 12) * 0.9;
   const bias = away ? 2.5 : 0.9;
   const [ex, ez] = edgeAway(sim.world, a.p, 6);
   const stepTo = (k) => {
