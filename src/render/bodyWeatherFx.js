@@ -5,6 +5,7 @@ import { setCreatureWeather } from './furShade.js';
 import { BodyDrips } from './bodyDrips.js';
 import { airAt } from '../sim/airAt.js';
 import { TraceFx } from './traceFx.js';
+import { CoatTraceFx } from './coatTraceFx.js';
 import { weatherWind } from '../sim/wind.js';
 
 /**
@@ -24,7 +25,8 @@ import { weatherWind } from '../sim/wind.js';
  *    weather on average.
  *  - **the trace maps** (render/traceFx.js, FEAT-197): the nearest men's wet, mud, stains and sand where
  *    they touched (fed by the weather sampled here and what is thrown at them: e.splats), freed into
- *    their masks when they go.
+ *    their masks when they go; the nearest dogs', animals' and birds' coats theirs (render/coatTraceFx.js:
+ *    their fur's and feathers' own maps, freed into their one value).
  * `stats`: the last frame's steps, figures updated, drops, and its cost (ms).
  */
 export class BodyWeatherFx {
@@ -36,11 +38,14 @@ export class BodyWeatherFx {
     this.stats = { steps: 0, applied: 0, near: 0, drops: 0, ms: 0, traces: null };
     this.traces = new TraceFx();
     this.traceList = [];
+    this.coats = new CoatTraceFx();
+    this.coatList = [];
   }
 
   setWorld() {
     this.drips.clear();
     this.traces.clear();
+    this.coats.clear();
   }
 
   /**
@@ -88,8 +93,10 @@ export class BodyWeatherFx {
         this.dripsOff(f, st, e.p, dt);
       }
     }
-    // dogs and animals: one value each, the shake-off
+    // dogs and animals: one value each, the shake-off; close up their coats' own maps
     let aw = 0, as = 0, an = 0;
+    const CL = this.coatList;
+    CL.length = 0;
     const creatures = (list, figs, height) => {
       for (const a of list ?? []) {
         if (!a.p || a.dead) continue;
@@ -100,7 +107,9 @@ export class BodyWeatherFx {
           if (st.lastP) speed = Math.hypot(a.p[0] - st.lastP[0], a.p[2] - st.lastP[2]) / t;
           st.lastP = [a.p[0], a.p[1], a.p[2]];
           const wasShake = st.shake;
-          stepCreatureWeather(st, sampleEnv(w, weather, a.p, ctxOf()), { speed: speed > 20 ? 0 : speed, height: height(a), swim: !!a.swimming }, t);
+          st.env = sampleEnv(w, weather, a.p, ctxOf());
+          st.speed = speed > 20 ? 0 : speed;
+          stepCreatureWeather(st, st.env, { speed: st.speed, height: height(a), swim: !!a.swimming }, t);
           a.wx = st.wx;
           S.steps++;
           // (the shake starts: its spray)
@@ -110,7 +119,11 @@ export class BodyWeatherFx {
         as += st.snow;
         an++;
         const F = figs?.get?.(a);
-        if (!F) continue;
+        if (!F) {
+          if (a.splats?.length) a.splats.length = 0;
+          continue;
+        }
+        if (cam && !F.world) CL.push({ a, F, st, d: Math.hypot(a.p[0] - cam[0], a.p[1] + height(a) * 0.6 - cam[1], a.p[2] - cam[2]), env: st.env, height: height(a), speed: st.speed ?? 0, always: !!a.closeUp });
         const W = (F.windLocal ??= new THREE.Vector4());
         W.set(...(sampleWind(w, weather, a.p, ctxOf())), 0);
         // the shake: its body twisting fast about its length, dying away
@@ -125,6 +138,7 @@ export class BodyWeatherFx {
     creatures(w.animals, o.animals?.figs, (a) => 0.7 * (a.size ?? 1));
     if (an) setCreatureWeather(aw / an, as / an);
     S.traces = this.traces.update(dt, TL, { drips: this.drips, parent: this.parent });
+    S.coats = this.coats.update(dt, CL, { drips: this.drips, parent: this.parent });
     this.drips.light = o.light ?? 1;
     this.drips.update(dt, o.scale ?? 800);
     S.drops = this.drips.n;
@@ -139,6 +153,7 @@ export class BodyWeatherFx {
 
   dispose() {
     this.traces.clear();
+    this.coats.clear();
     this.drips.dispose();
   }
 }

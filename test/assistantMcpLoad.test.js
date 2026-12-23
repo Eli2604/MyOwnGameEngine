@@ -244,5 +244,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (44800: + the transport group, FEAT-238 RT4 / FEAT-236 SR3, 930: four tools (lay a route of any kind with its
   // stations, make a line with its timetable, list the network, a station's departures) where the total stood at 43795,
   // 5 under the old ceiling: a new group raises it, as worldbuild and logic did; each of its tools trimmed to what it needs)
-  assert.ok(mcpToolTokens(TOOLS) < 44800,`all ${mcpToolTokens(TOOLS)}`);
+  // (+ splat on a library object, FEAT-197: about 20)
+  assert.ok(mcpToolTokens(TOOLS) < 44830,`all ${mcpToolTokens(TOOLS)}`);
 });

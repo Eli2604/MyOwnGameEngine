@@ -750,7 +750,7 @@ const SHELL_H = 0.012;
 const RUF = [0.25, 0.25, 0.25, 0.6, 0.25, 1, 1];
 const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4(), _v = new THREE.Vector3();
-const _rr = new THREE.Matrix4();
+const _rr = new THREE.Matrix4(), _ctInv = new THREE.Matrix4();
 /** The ray of a wing's hand nearest a card at x along it (render/animals.js birdBones: w.rayX, each ray's place along the hand). */
 const nearestRay = (w, x) => w.rayX.reduce((best, rx, i) => (Math.abs(rx - x) < Math.abs(w.rayX[best] - x) ? i : best), 0);
 const _wind = {};
@@ -921,8 +921,13 @@ export class FeatherRenderer {
       const st = F.feather;
       const fr = this.frames(F);
       const split = st.split ?? 0;
-      const state = (o, c, A = S) => {
-        A[o * 4] = st.wet;
+      // (close up its coat's own map, render/coatTraceFx.js (FEAT-197): each card its texel by its root, its own wet)
+      const CT = F.coatTrace?.map ?? null;
+      if (CT && lay.ctMap !== CT) (lay.ctMap = CT), (lay.ctT = new Int32Array(n).fill(-1));
+      if (CT) _ctInv.copy(F.root.matrixWorld).invert();
+      const state = (o, c, A = S, i = -1) => {
+        const t = CT && i >= 0 ? lay.ctT[i] : -1;
+        A[o * 4] = t >= 0 ? Math.min(1, CT.W[t] + CT.F[t] * 1.5) : st.wet;
         A[o * 4 + 1] = st.ruffle * RUF[c.kind];
         A[o * 4 + 2] = det;
         A[o * 4 + 3] = split;
@@ -930,8 +935,9 @@ export class FeatherRenderer {
       for (let i = 0; i < n; i++) {
         const c = lay.cards[i];
         if (!this.cardMatrix(F, c, st, _m, fr)) _m.makeScale(0, 0, 0);
+        else if (CT && lay.ctT[i] < 0) lay.ctT[i] = CT.texelAt(_v.setFromMatrixPosition(_m).applyMatrix4(_ctInv).toArray());
         _m.toArray(M, (off + i) * 16);
-        state(off + i, c);
+        state(off + i, c, S, i);
       }
       // the shells: each a copy of its card lifted along its normal (the fur's way: render/furGroom.js)
       let o = so;
@@ -940,7 +946,7 @@ export class FeatherRenderer {
           const c = lay.cards[i];
           _m.fromArray(M, (off + i) * 16).multiply(_t.makeTranslation(0, (SHELL_H * F.L * sh) / shells / c.len, 0));
           _m.toArray(MS, o * 16);
-          state(o++, c, SS);
+          state(o++, c, SS, i);
         }
       so = o;
       off += n;
