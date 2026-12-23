@@ -1,5 +1,5 @@
 {
-  "note": "WP-F206 (FEAT-206): recorded from the code before the move (sha-256 of the JSON the test makes): the submarine's layout and walk boxes (vehicles/sub/layout.js), each nation's flags sampled on seven grids (src/ai/nations.js), the fairground's run for 60 s on its own softs (sim/fairground.js, the soft bodies' solver stepped with it), the smithy's shop and blank (sim/smithy.js).",
+  "note": "WP-F206 (FEAT-206): recorded from the code before the move (sha-256 of the JSON the test makes): the submarine's layout and walk boxes (vehicles/sub/layout.js), each nation's flags sampled on seven grids (src/ai/nations.js), the fairground's run for 60 s on its own softs (sim/fairground.js, the soft bodies' solver stepped with it), the SUV's spec for three placements, its torque curve and 5 s of driving each (sim/suvDynamics.js), the smithy's shop and blank (sim/smithy.js).",
   "sub": {
     "lay": "a63350e28a62dba0feb2fea6d8264f6184495b4d07418e1fcdb932e9f91ecec8",
     "boxes": "ddf5415d5261ce6b329f0734ad5bdd252049e42a4f84c3e7f0ce82e9293c8176",
@@ -125,6 +125,146 @@
       "softs": 35,
       "darts": 1,
       "pops": 14
+    }
+  },
+  "suv": {
+    "h": "d757e7363dfc5eb8975bdb8dfc94b4f1f68285929d24b54c36839e5972f8aebb",
+    "spec": {
+      "dyn": "multibody",
+      "name": "Luxury SUV",
+      "L": 4.93,
+      "W": 1.98,
+      "H": 1.7,
+      "heavy": true,
+      "mass": 2100,
+      "powertrain": "petrol",
+      "single": false,
+      "wheelbase": 2.9,
+      "a": 1.392,
+      "b": 1.508,
+      "wheelX": 1.45,
+      "cgX": 0.05800000000000005,
+      "track": 1.665,
+      "trackF": 1.67,
+      "trackR": 1.66,
+      "cgH": 0.62,
+      "wheelR": 0.365,
+      "wheelI": 1.7,
+      "unsprung": 45,
+      "ms": 1920,
+      "corners": [
+        {
+          "x": 1.392,
+          "y": -0.835,
+          "k": 38626.94709346665,
+          "c": 2810.3632303882687,
+          "W": 4897.152000000001,
+          "front": true
+        },
+        {
+          "x": 1.392,
+          "y": 0.835,
+          "k": 38626.94709346665,
+          "c": 2810.3632303882687,
+          "W": 4897.152000000001,
+          "front": true
+        },
+        {
+          "x": -1.508,
+          "y": -0.83,
+          "k": 35655.64347089229,
+          "c": 2594.1814434353246,
+          "W": 4520.448,
+          "front": false
+        },
+        {
+          "x": -1.508,
+          "y": 0.83,
+          "k": 35655.64347089229,
+          "c": 2594.1814434353246,
+          "W": 4520.448,
+          "front": false
+        }
+      ],
+      "Iz": 4692.456125,
+      "Ix": 873.2800000000001,
+      "Iy": 4351.183999999999,
+      "tyreK": 300000,
+      "tyreC": 400,
+      "bump": 0.085,
+      "rebound": 0.11,
+      "stopK": 450000,
+      "arbF": 26000,
+      "arbR": 14000,
+      "rcF": 0.09,
+      "rcR": 0.14,
+      "mu": 1.12,
+      "cKappa": 20,
+      "cAlphaF": 15.5,
+      "cAlphaR": 18.5,
+      "Cx": 1.65,
+      "Ex": 0.05,
+      "Cy": 1.3,
+      "Ey": -0.4,
+      "loadSens": 0.12,
+      "relaxX": 0.25,
+      "relaxY": 0.45,
+      "Crr": 0.011,
+      "CdA": 0.9624999999999999,
+      "engine": {
+        "kind": "turbo",
+        "cyl": 6,
+        "strokes": 4,
+        "idle": 700,
+        "redline": 6800,
+        "stall": 380,
+        "tmax": 550,
+        "pmax": 250000,
+        "inertia": 0.22,
+        "bsfc": 6.805555555555555e-8,
+        "idleFlow": 0.00025,
+        "rho": 0.74
+      },
+      "tc": {
+        "Ks": 9.5,
+        "TR0": 2.1,
+        "coupling": 0.86
+      },
+      "gears": [
+        5,
+        3.2,
+        2.14,
+        1.72,
+        1.31,
+        1,
+        0.82,
+        0.64
+      ],
+      "reverse": 4.1,
+      "final": 3.6,
+      "eff": 0.92,
+      "shiftTime": 0.22,
+      "coupling": {
+        "base": 0.3,
+        "max": 0.65,
+        "gain": 4
+      },
+      "drive": {
+        "kind": "awd",
+        "front": 0.3
+      },
+      "brakeT": 11500,
+      "brakeFront": 0.6,
+      "handT": 2400,
+      "maxSteer": 0.6,
+      "steerRate": 2.4,
+      "steerRatio": 15,
+      "esp": true,
+      "abs": true,
+      "maxStep": 0.42,
+      "tank": 75,
+      "soc0": 0,
+      "whPerKm": 0
     }
   }
 }

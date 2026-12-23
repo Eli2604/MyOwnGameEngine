@@ -15,6 +15,9 @@ import { rigOf } from '../src/rig/rigFiles.js';
 import { addBuiltSofts, stepSoftBodies } from '../src/sim/softBodies.js';
 import { stepFairground, FAIR } from '../src/sim/fairground.js';
 import fairground from '../src/models/fairground.js';
+import { suvSpec, makeSuv, stepSuv, suvEngineTorque, SUV_BODY } from '../src/sim/suvDynamics.js';
+import { setMode } from '../src/sim/carPhysics.js';
+import suvModel from '../src/models/suv.js';
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/rigMovedF206.json', import.meta.url), 'utf8'));
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -110,6 +113,32 @@ test('the fairground\'s run from its rig file (fairground.rig.json): 60 s of dar
   assert.deepEqual(w.fairground.stats, FIX.fairground.stats);
   assert.equal(w.events.length, FIX.fairground.events);
   assert.equal(sha(log.join('\n') + ev), FIX.fairground.h, 'every second of it, to the bit');
+});
+
+test('the SUV\'s numbers from suv.rig.json (body, susp, tyre, engine, torque, drive): its spec, torque and driving as before', () => {
+  const PS = [{}, { mass: 0, esp: false, abs: false }, { length: 5, width: 2, height: 1.8, wheelbase: 3, mass: 2500, frontShare: 0.5, cgH: 0.7, rideHz: 1.2, damping: 0.4, fuelLiters: 60 }];
+  const specs = PS.map((p) => suvSpec(p));
+  assert.deepEqual(JSON.parse(JSON.stringify(specs[0])), FIX.suv.spec, 'its spec, key by key');
+  const torque = [];
+  for (let rpm = 0; rpm < 8000; rpm += 137) for (const thr of [0, 0.3, 1]) torque.push(suvEngineTorque(specs[0].engine, rpm, thr));
+  const FLAT = { ground: () => ({ y: 0, mu: 1, road: true }) };
+  const runs = [];
+  for (const s of specs) {
+    const c = makeSuv(s, {});
+    c.running = true;
+    c.md.we = 750 / 9.549;
+    setMode(c, 'D');
+    for (let i = 0; i < 600; i++) {
+      c.input = { throttle: i < 400 ? 0.8 : 0, brake: i >= 400 ? 1 : 0, steer: i > 200 && i < 400 ? 0.3 : 0 };
+      stepSuv(c, 1 / 120, FLAT);
+    }
+    runs.push([c.x, c.z, c.yaw, c.vx, c.gear, c.pitch, c.roll, ...c.md.Fz, ...c.md.w]);
+  }
+  assert.equal(sha(JSON.stringify({ specs, torque, runs })), FIX.suv.h, 'to the bit');
+  assert.equal(suvModel.params.length.value, SUV_BODY.length, 'the placement\'s defaults are the file\'s');
+  assert.equal(suvModel.params.fuelLiters.value, SUV_BODY.tank);
+  assert.deepEqual(checkTuning(tuningTable('suv#suv')), []);
+  assert.notEqual(specs[0].gears, suvSpec().gears, 'a spec\'s tables its own (not the live table\'s)');
 });
 
 test('the smithy\'s weapons from its rig file (make.*): the shop stocked and the blank as before', () => {
