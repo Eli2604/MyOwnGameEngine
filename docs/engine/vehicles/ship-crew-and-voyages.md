@@ -385,18 +385,10 @@ Tests: test/shipyard.test.js.
   outfit, the shipwrights' aprons, the intro's `gentleman`) have not been seen in the browser; the 'period'
   outfit is a few simple pieces over the body, no cloth. Soldiers of a squad in a boat and you are still the
   soldier's and the firefighter's figure.
-- Boats cannot run up a beach; the wake does not move the water surface.
-- Open boats in a gale (sim/buoyancy.js, sim/boatSeaway.js): at 20 m/s the hull spray breaks ~80 % of
-  crests at full height, each dumping 0.5–2 m³ aboard, so a launch lying ahull beam-on goes over in 13–65 s
-  (`f.seamanship = false`; in seaSpray, cast off and drifting into the surf, ~15–20 s). With her people at
-  it she lies to a sea anchor head to the seas, bracing and bailing, and rides it out; a rowed launch makes
-  no way against a 20 m/s gale (blown to leeward at ~2.7 m/s). Bailing is not drawn (no clip; the bracing
-  is, the `boatHike` lean), nor the sea anchor and its line; only a boat with a man at its oars or tiller is
-  steered to the seas (a scene's `crew` boatmen brace and bail, nobody steers). The `rowBoatHull` floor is
-  flat (no deadrise), so water aboard spreads with a wide free surface. In the browser the motor launch near
-  the breakwater takes green water within its first seconds, the moored launch swamps at wind 20 (5.5 m³,
-  65° by 57 s) where node keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in
-  node (hull-spray green water on the view's clock, or the 0.02–0.1 s frame steps).
+- The boats afloat (no running up a beach, open boats in a gale: going over ahull, no way against a gale,
+  bailing and the sea anchor not drawn, the flat floor, the page against node): see
+  [Floating: Limits](../physics/floating.md#limits). With her people at it a launch lies to a sea anchor
+  head to the seas, bracing and bailing, and rides a gale out.
 - Shipyard: the men keep out of each other's way but are not the voxel walkers (no A* over the voxels, not
   hurt by fire or shot); a part of her hull's drawing gone with its voxels is not drawn again when they are
   put back; you cannot join the talk with lines of your own; only frigates (the open boats have no damage of
