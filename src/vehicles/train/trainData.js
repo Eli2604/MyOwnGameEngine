@@ -1,7 +1,7 @@
 /**
  * The electric multiple unit of the Port city railway as data (no three.js: the simulation, the
  * walk-through and the tests take it from here; render/railTrain.js models it from the same
- * numbers, src/vehicles/rail/train.js gives both).
+ * numbers, src/vehicles/train/train.js gives both).
  *
  * A unit of 3 (or 4) cars, after a modern regional EMU (a Desiro, a FLIRT): steel-and-glass
  * bodies 20 m long, 2.84 m wide, two pairs of sliding plug doors a side on every car, a cab at

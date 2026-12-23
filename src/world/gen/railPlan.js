@@ -16,7 +16,7 @@ import RAIL from '../../../public/examples/scenes/portCity/railway.json' with { 
  * is one voxel over its ground (models/cityStreets.js); the tracks lie on the ground itself, in a
  * trough a metre below the streets, so the platforms are the city's level: level with the street
  * (no step from the road to the platform) and level with the train's floor (the car's floor 0.8 m
- * over the rails: src/vehicles/rail/trainData.js). A footbridge with stairs crosses to the far platform.
+ * over the rails: src/vehicles/train/trainData.js). A footbridge with stairs crosses to the far platform.
  *
  *   z (the city's frame: metres from its north edge) ↓
  *     0 ┄ the place's edge; a verge, the fence at 4.5

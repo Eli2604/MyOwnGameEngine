@@ -729,7 +729,7 @@ export function burningAboard(w, F) {
 }
 
 /**
- * What of her place rides with her (as a train's seats and riders do, src/vehicles/rail/aboard.js): the
+ * What of her place rides with her (as a train's seats and riders do, src/vehicles/train/aboard.js): the
  * place's ways off her (its portals on her decks: the entry port's boat, where you arrive by it),
  * kept in her frame and moved with her each step; put back where they were at her berth.
  */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { railService, resetRail, advanceRail, board, footprint, carX, RAIL } from '../src/world/services/trains.js';
 import { ROUTES, routeAt, TRAIN_LEN } from '../src/world/routes/railRoute.js';
 import { runProfile, schedulePos, depAt, slotAt, runTime, DAY_DEPS, departures, hm } from '../src/world/services/timetable.js';
-import { traction, resistance, EMU } from '../src/vehicles/rail/dynamics.js';
+import { traction, resistance, EMU } from '../src/vehicles/train/dynamics.js';
 
 // the Port city world's clock: 7 October (day 280), the service from just before 11:00
 const DAY = 86400;

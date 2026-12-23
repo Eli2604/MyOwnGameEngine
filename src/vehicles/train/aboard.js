@@ -14,7 +14,7 @@ import { departures as ttDepartures, hm, DAY } from '../../world/services/timeta
  *   world.rail.crossings      { 'lane-A': { down 0..1, warning }, 'lane-B': … } (the barriers, the lights)
  *   world.rail.departures     [{ time (s of the day), to, platform, status, station, no }] (the boards)
  *   world.rail.units          the units ({ cars: [{ origin, yaw }], doors, … }: render/trains.js draws them)
- *   world.walkBodies          each car near the place a walk body (src/vehicles/rail/trainData.js carColliders):
+ *   world.walkBodies          each car near the place a walk body (src/vehicles/train/trainData.js carColliders):
  *                             its floor, walls, seats, the doors (open on the platform's side when they are)
  *   world.seats               each car's seats (sim/acts.js seatNear: you sit down with E)
  *

@@ -1,7 +1,7 @@
 import { tuned } from '../../rig/rigTuning.js';
 /**
  * A train's longitudinal dynamics (no three.js): the electric multiple unit of the Port city
- * railway (src/vehicles/rail/trainData.js) along its route, and the driver (or the automatic one, an ATO)
+ * railway (src/vehicles/train/trainData.js) along its route, and the driver (or the automatic one, an ATO)
  * who works its controller to the speed limits, the signals and the stop at the platform.
  *
  *   m · k_rot · dv/dt = F_traction(v, notch) − F_brake − R(v) − m g · grade

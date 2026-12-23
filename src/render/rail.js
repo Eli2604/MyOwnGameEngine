@@ -5,7 +5,7 @@ import { placeTracks, RAIL_PLACES, footbridgeBoxes, stationFurniture, hallX } fr
 import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/routes/railLine.js';
 import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../world/gen/railPlan.js';
 import { portSurface, SEA_Y } from '../models/portCoast.js';
-import { TRAIN } from '../vehicles/rail/trainData.js';
+import { TRAIN } from '../vehicles/train/trainData.js';
 import { RigPointLight } from './lightRig.js';
 import { whenIsOn } from '../models/lightWhen.js';
 import { worldLampCtx } from '../models/pieceLightWorld.js';
@@ -526,7 +526,7 @@ function drawStation(d, city) {
     }
     // the boards: once a minute
     const minute = Math.floor(t / 60);
-    // (and as soon as what they show changes: world.rail.boardsRev, src/vehicles/rail/aboard.js)
+    // (and as soon as what they show changes: world.rail.boardsRev, src/vehicles/train/aboard.js)
     const rev = d.world?.rail?.boardsRev ?? 0;
     if (minute !== boardT || rev !== boardRev) {
       boardT = minute;

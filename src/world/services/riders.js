@@ -1,6 +1,6 @@
-import { TRAIN } from '../../vehicles/rail/trainData.js';
+import { TRAIN } from '../../vehicles/train/trainData.js';
 import { routeAt } from '../routes/railRoute.js';
-import { bodiesOf } from '../../vehicles/rail/aboard.js';
+import { bodiesOf } from '../../vehicles/train/aboard.js';
 import { STATIONS } from '../routes/railLine.js';
 import { STATION } from '../gen/railPlan.js';
 import { footbridgeBoxes } from '../../models/rail.js';

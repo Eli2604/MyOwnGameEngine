@@ -1,6 +1,6 @@
 import { railLine, STATIONS, TRACK_Z, pointAt } from '../world/routes/railLine.js';
 import { STATION, TRACK, CROSSING, BRIDGE, RIVER, RAILWAY_LEN } from '../world/gen/railPlan.js';
-import { TRAIN, trainColliders, carPose } from '../vehicles/rail/trainData.js';
+import { TRAIN, trainColliders, carPose } from '../vehicles/train/trainData.js';
 import { CITY, CITY2, RAILWAY, SEA_Y, LAND } from './portCoast.js';
 
 /**
@@ -20,7 +20,7 @@ import { CITY, CITY2, RAILWAY, SEA_Y, LAND } from './portCoast.js';
  *  - levelCrossing (the lane over the line): its barriers and lights, drawn (the line's
  *    `crossings` say where; world.rail.crossings[id].down lowers the barriers, render/rail.js);
  *  - railTrain (a unit standing at a platform): drawn (render/railTrain.js), its cars walk bodies
- *    (src/vehicles/rail/trainData.js carColliders: floor, walls, doors open on the platform's side, seats,
+ *    (src/vehicles/train/trainData.js carColliders: floor, walls, doors open on the platform's side, seats,
  *    the cabs), its seats sat on. The trains that run are the simulation's (src/world/routes/railLine.js).
  *
  * Each is put at (0.5, 0, 0.5) of its place (a voxel's middle: models/voxelizer.js snaps the

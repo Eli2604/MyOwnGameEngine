@@ -1,6 +1,6 @@
 /**
  * Walk bodies: what you walk on and are stopped by that is not voxels (world.walkBodies). A
- * railway car (src/vehicles/rail/trainData.js carColliders: its floor, walls, doors, seats), a station's
+ * railway car (src/vehicles/train/trainData.js carColliders: its floor, walls, doors, seats), a station's
  * stairs and footbridge (models/rail.js): modelled things with a collision body of boxes, where
  * a voxel grid (a city's metre) could not give a step 0.17 m high or a floor 0.8 m over the rails.
  *

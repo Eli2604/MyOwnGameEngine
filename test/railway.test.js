@@ -5,7 +5,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
 import { railLine, pointAt, STATIONS, TRACK_Z } from '../src/world/routes/railLine.js';
 import { STATION, stationPlan } from '../src/world/gen/railPlan.js';
-import { TRAIN, trainColliders, carOf, carSeats, carPose } from '../src/vehicles/rail/trainData.js';
+import { TRAIN, trainColliders, carOf, carSeats, carPose } from '../src/vehicles/train/trainData.js';
 import { bodySolidAt, bodyFloorAt } from '../src/sim/walkBodies.js';
 import { buildStreets, footOf, pedRoute } from '../src/world/gen/city/streets.js';
 import { CITY, CITY2, RAILWAY } from '../src/models/portCoast.js';

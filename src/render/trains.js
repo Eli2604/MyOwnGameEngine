@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { buildTrain } from './railTrain.js';
-import { TRAIN } from '../vehicles/rail/trainData.js';
+import { TRAIN } from '../vehicles/train/trainData.js';
 import { freeGeometry } from './rendererSet.js';
 import { mat } from './materials.js';
 
 /**
- * The trains running (src/world/services/trains.js; world.rail: src/vehicles/rail/aboard.js) drawn: each unit near
+ * The trains running (src/world/services/trains.js; world.rail: src/vehicles/train/aboard.js) drawn: each unit near
  * the place you are in (its cars within sight) as the EMU's model (render/railTrain.js
  * buildTrain), each car set to its pose (its middle between its bogies, turned to the track,
  * tipped to its grade), its doors as they are (opening on the platform's side), its lights on;
