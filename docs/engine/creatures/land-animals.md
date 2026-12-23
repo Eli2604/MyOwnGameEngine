@@ -1,0 +1,443 @@
+# Land animals
+
+The animals of the world on land: working dogs, cats and small game, mice, snakes and birds, the hoofed animals and
+the fox, elephants and eagles, mounted knights, predators, the forests' giant spider, monkeys and songbirds, and the
+apes. Their days, seasons, moods, insects and feathers are in [animal-life.md](animal-life.md); the dragon and the
+phoenix in [dragon-and-phoenix.md](dragon-and-phoenix.md); dolphins, whales and the kraken in
+[sea-creatures.md](sea-creatures.md); fish and sharks in [Sea life](../weather-sky-water.md#sea-life).
+
+## Bodies, rigs and files
+
+Every creature's body is a file beside its library object; no code builds them. Three kinds of figure:
+
+- **A body of parts** (dogs, cats, squirrel, rabbit, mouse, birds, snakes, bats; render/partFigures.js): each part's
+  geometry once at a unit size (a dog's withers 0.62 m), the part tree, places, turns and materials in the glTF
+  scene's extras; a variant per breed, coat or sex, drawn × its size. The library keeps one object per *shape*, not
+  per breed: `creatures/animals/dog-shepherd` (shepherd, Malinois, husky — its tail curled by carriage, not shape —
+  and grey wolf), `creatures/animals/dog-labrador` (its drop ears its one own part); `creatures/animals/cat` (house cat,
+  tiger, leopard — coats and sizes their own — and the lion with his mane); `squirrel`, `rabbit`, `mouse` (a variant
+  where the coat changes the shape or its plain parts' colours, e.g. a red squirrel's ear tufts); each bird under
+  `creatures/birds/<species>`, and `creatures/animals/adder`, `grass-snake`, `bat`. A snake's figure holds its rings,
+  skinned on a bone at each ring (render/animals.js `skinSnake`), the bones set along its track each frame
+  (`poseSnake`). Feathers' and scales' looks are the shaders'.
+- **A skinned hide** (the hoofed animals, fox, elephant; render/beasts.js): `public/library/objects/creatures/animals/<species>/figure.glb`,
+  a glTF binary with the skeleton as nodes and one mesh per variant (`hide|<coat>|<male 0/1>|<tack>` and
+  `plain|…`) skinned to it, its own attributes kept as the renderer reads them (`_AHAIR`, `_APLAIN`); what the
+  variants share (the hide's shape) is written once; its look (shells, density, roughness, sheen, curl, bump, the
+  legs' fold) in the scene's extras. The object's own mesh (object.glb and its levels) is the figure's default
+  variant at rest, so the Objects module opens the creature the world draws.
+- **Sculpt prims** (apes and monkeys; see [Water-shy animals, apes, sculpted monkeys](#water-shy-animals-apes-sculpted-monkeys)).
+
+Loading: a page asks for the figures of every species in its world at once and draws each when its figure has come
+(a frame or two); the scene waits for them (`filesReady`). Node reads them at once. A page reads a figure through the
+shared loader (render/fileModels.js `fileBytes`: the page's 📦 copy when the user edited it there, else the
+project's). The library index lists them; no recipe makes them.
+
+**Gait numbers are rig-file tuning**, shown in the Rig workbench's Tuning table and read live (rig/rigTuning.js
+`tuned`): `public/examples/rigs/animals.rig.json` — `dog` (speeds it walks, trots and gallops from, the legs' phases,
+strides and swings, the tail's wag), `parted` (cats and small ones), `bird` (wingbeat), `hoofed`; primates.rig.json
+(apes' and monkeys' duty, reach, head turn); phoenix.rig.json (its head); giant-spider.rig.json (the spider's gait).
+The posing stays code, driven each frame by the sim.
+
+**Use:** `node scripts/codeObjects.mjs --check` checks the files (objects/fileCheck.js `checkObjectFiles`: the
+entry, its models and levels; `checkFigure`: the figure reads, every variant's geometries are there and skinned
+whole, all in the index; `checkSculptPrims` for sculpt figures).
+**Files:** `render/partFigures.js` (bodies of parts), `render/animals.js` (`PARTS_FIGURES`, `partsFigureOf`),
+`render/beasts.js` (hides), `objects/figureFile.js` (the figure format), `objects/fileCheck.js`,
+`render/fileModels.js`, `rig/rigTuning.js`, `public/examples/rigs/*.rig.json`, `public/library/objects/creatures/`.
+History: [PLAN3 phase GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures),
+[PLAN3 phase HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs)
+
+## Working dogs
+
+A dog (models/dog.js: German shepherd, Malinois, Labrador, husky; its size, its side) is a creature of its own
+(sim/dogs.js), drawn in fur (render/dogs.js: shells over a body of parts, the coat's pattern by breed, models/dog.js
+`BREEDS`; drawn at its breed's withers × its size, its fur as long). Gaits by speed: walk, trot, gallop. Acts: sit,
+lie, sniff with its nose to the ground, bark, bite and hold, pant after a run.
+
+- **Senses**: smell above all. Everyone leaves scent (`w.scent`: a crumb every ~0.6 m, `SCENT_EVERY`, fading over
+  half an hour, `SCENT_LIFE` 1800 s) and gives it off into the air, which the wind carries: downwind of you a dog has
+  you from tens of metres, upwind only close. Hearing better than a man's; sight poorer.
+- **Skills** (0..1): *tracking* (follows your trail to you, out of sight, over grass and stone alike), *hunting* (runs
+  you down at a gallop, bites and holds: you are slowed and hurt till it is called off), *guarding* (barks at what it
+  hears or smells), *search* (sweeps an area; finding someone it sits facing them and barks).
+- **With its squad** (its `unit`): walks at its handler's side; when the squad loses the man it was after, the dog is
+  put on his track from where he was last seen; when the squad searches a place, it searches round it; at a contact a
+  hunting dog is sent; what it finds becomes the squad's (an investigation, the threat moved there). Its barks are not
+  news to its own side.
+- Wild wolves and pet dogs (`start: 'wild'` / `'pet'`) are in [animal-life.md](animal-life.md#the-animals-days-years-and-moods).
+
+### What fades a scent
+
+Each crumb fades by the ground it lies on (`SCENT_GROUND`: mud, standing and running water fastest); rain washes all
+of it (`SCENT_RAIN`); flowers and tar (the `pitch` material, or a scene's `w.tarAt`) mask it; smoke at the dog's nose
+covers everything (`SCENT_SMOKE`). Where the trail is lost the dog casts round ahead on dry ground (`castAhead`) to pick
+it up beyond: across a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
+(`smellRange`'s `air`; gustiness measured in `w.scentAir`).
+
+**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`.
+**Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
+History: [PLAN3 phase BZ](../../plans/PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)
+
+## Cats, squirrels and rabbits
+
+An animal (models/animal.js: house cat, tiger, leopard, lion, red or grey squirrel, rabbit; its coat, how many, the
+range they wander in; a big cat's *Hunts*) is a creature as the dog is (sim/animals.js), drawn in shell fur
+(render/animals.js: the coat's pattern in the fragment shader — a tabby's stripes, a tiger's broken black stripes and
+white belly, a leopard's rosettes, a lion's mane; a squirrel's bushy tail curled over its back, a rabbit's long ears
+and white scut).
+
+- **Gaits by speed** (`gaitOf`): a cat walks, trots and runs in bounds (the spine flexing); a squirrel bounds; a
+  rabbit hops and runs.
+- **Acts**: a cat stalks (low and slow), crouches (rear wiggling), pounces, jumps onto something low (a crate, a
+  wall's top) and sits or lies there, grooms (paw to face), flicks its tail; a squirrel sits up on its haunches to eat
+  and climbs; a rabbit grazes, sits up with its ears up, thumps, freezes flat.
+- **Senses**: sight, hearing (footsteps and voices in the world's noises) and smell with the wind (`smellRange`, as
+  a dog's, by its species' nose).
+- **Fear of you**: noticed, it watches (a rabbit sits up, thumps, freezes); close, it flees its own way: a rabbit
+  zigzags to cover under a tree and freezes there; a squirrel runs to the nearest tree, up the trunk and out along a
+  branch, sits there till you have gone, then comes down head first; a house cat keeps its distance or hides crouched
+  behind a trunk. A shot, an explosion or a roar scatters them all.
+- **A big cat set to hunt** picks the nearest man and stalks him, circling round to downwind of him, charges from
+  close (with a roar), pounces and bites: you are hit and held; an agent hurt and held. What scares it off:
+  [Predators](#predators-and-what-scares-them-off).
+
+**Use:** `?scenario=wildlife&walk=1` (*Wildlife*: a meadow by a copse with rabbits, squirrels, two cats on a crate
+and a wall, a tiger at the far end that hunts you).
+**Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
+
+## Mice, snakes and birds
+
+More species of the animal, with their own bodies, gaits and fears (sim/animals.js, render/animals.js):
+
+- **Mice** (house mouse, wood mouse; in fur): keep to the walls and under cover, scurry in darts and freeze between
+  them, sniff, sit up to wash their faces; frightened, they run for their nest (where they were set down) and stay in
+  it till it is quiet.
+- **Snakes** (adder, grass snake): a smooth tube of rings along the spine, skinned on a bone a ring and set each
+  frame from where the body lies; scales and pattern in the fragment shader (a viper's zigzag and flank spots, a grass
+  snake's black bars, yellow collar and chequered belly). They slither by a wave travelling back down the body as fast
+  as the snake goes forward (`slither()`: sweep wider, beat quicker the faster it goes, so the body runs along its own
+  track); they bask stretched out on warm stones and lie coiled. They feel a man's footsteps and slither off into
+  cover; an adder a man comes too close to coils, rises with its head in an S and strikes (you: hit and slowed,
+  `w.playerBitten`; an agent: hurt), but never follows him.
+- **Birds** (crow, gull, pigeon, buzzard; in feathers: the body an egg of small scallops, each wing an arm and a
+  hand, the coverts in rows, the flight feathers' tips rounded and a crow's or buzzard's hand fingered, the underside
+  seen from below; a gull's black wing tips, a pigeon's bars and green neck, a buzzard's dark wrist): they walk (a
+  crow hops), peck, preen, perch on walls, roofs and branches; take off beating hard, flap, glide, land flaring with
+  the tail spread and legs reaching; a buzzard soars in banked circles high up. A flock (the birds of one object)
+  lifts off together at a shot or a man close, wheels round and settles elsewhere; now and then it moves on by itself.
+  Feathers close up: [Feathers](animal-life.md#feathers).
+- **Cost**: far from the eye (`w.eye`: you or the camera) an animal thinks less often (every 2nd to 16th step, its
+  time saved up; a bird in the air glides on between); the drawing builds a creature only once it comes within sight,
+  its fur in fewer shells and without a shadow farther off, and none at all beyond its kind's distance (a mouse 30 m,
+  a bird 140 m).
+
+**Use:** *Wildlife* (mice along the wall, an adder on its stone, a grass snake, pigeons, crows, a buzzard). The
+*Fantasy world* (`?scenario=fantasy`): cats, pigeons, crows and gulls in the village, mice in its houses and the
+smithy, crows and pigeons at the castle, squirrels and rabbits in the forests, a tiger and grass snakes in the great
+forest's rainforest by the river, adders on warm stones, buzzards over the mountains.
+**Files:** `models/animal.js`, `sim/animals.js`, `render/animals.js`.
+
+## Deer, wild boar, a fox, horses, cattle and sheep
+
+The hoofed animals and the fox (models/animal.js kinds `ungulate` and `fox`): red deer (the first of a herd a stag
+with antlers, *Males*), wild boar (a tusker), the red fox, horses (bay, chestnut, dapple grey, black; *Saddled*),
+cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram with curled horns).
+
+- **Bodies** (render/beasts.js): skin over a skeleton. The torso and neck one surface lofted through cross-sections
+  (width, depth over and under its line, squareness) from the buttock along the back to the withers and up the crest;
+  the head another (poll, jowls, face, muzzle); each leg a tube through its stations (forearm and gaskin muscle, knee,
+  hock's point, slim cannon, fetlock, pastern) into a hoof (whole or cloven) or a fox's paw; cupped ears; the tail.
+  Each vertex weighted to its bones (two near a joint, the top of a leg to the body). Coat colours laid on by place
+  (a deer's pale rump patch and belly and darker neck; a horse's black points, mane and tail, blaze and socks; a
+  Hereford's white face; a fox's white bib, black stockings and white brush tip; a sheep's face), a Holstein's patches
+  and a dapple grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a boar,
+  curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). The plain parts are one more draw: hooves,
+  eyes, noses (nostrils, a cow's wet nose, a boar's disc), antlers (beam and tines), horns, a ram's spiral, tusks, a
+  horse's saddle cloth, saddle, girth, stirrups, bridle, bit and reins.
+- **Look**: a physical coat with a sheen (short hair catching the light along it), a bump from the muscle's swell, the
+  coat's lie and, on a sleek coat, veins (a height field in the shader, its normal from screen derivatives); a mane's
+  and tail's long hair stirring as it moves; never quite still standing (weight shifting, head and neck moving).
+- **Cost**: each species' geometry read once per coat, sex and tack and shared (each animal its own skeleton): two
+  draws a creature, fewer shells and no shadow far off, none past 240 m (a fox 110 m).
+- **Gaits** (`gaitOf`): walk (four beats), trot (diagonal pairs), canter (three beats, rocking), gallop (rotary; the
+  spine flexing on a deer, fox, boar; a moment of suspension), the fore knee and hind hock folding as each leg swings.
+- **Acts**: grazing (head down, chewing, a step at a time), rooting (a boar), looking up, alert (head high, ears
+  forward; a hind stamps, a deer's tail goes up, a horse snorts), lying with legs folded under (cattle chewing the
+  cud), a horse dozing on three legs, a stag's bellow, a boar's charge (head low) and its tusks, a horse rearing; a
+  fox stalking low, its mousing jump, sitting, curled up asleep, eating.
+- **Herds** (sim/herds.js): the animals of one object graze together a step at a time, mostly towards a point in their
+  range the herd drifts to, back to the others when one strays (`herdR`), a body's length apart. One frightened alarms
+  the rest, who take flight a beat later the farther off they are; they flee together (away from the fright, along the
+  herd's heading) at a gallop while it is close, then canter, trot, and at `fleeTo` stop and look back. Deer flee far
+  and early; sheep bunch; cattle and horses only move off when you are close. They step round what is in the way and
+  veer when stuck (no path search: a herd in flight costs ~14 µs an animal a step). Their fears: people (sight, smell
+  with the wind, hearing), a shot or blast, fire and smoke, a wound. A noise that comes again and again from one place
+  (the siege field's catapult) they grow used to: after the third, past 8 m, they only look up.
+- **A boar charges** when cornered (its ways off blocked, or stuck in flight with you close), when come on suddenly at
+  close quarters, or when wounded with a man near: at a gallop, head low; its tusks hit you (`w.playerHits`, `'gore'`)
+  or hurt a man and knock him down a moment; then it runs on. Soldiers who see it coming shoot (sim/animals.js
+  `defendAgainst`). The gore is the beasts' rig file's (public/examples/rigs/beasts.rig.json: the `tusks` contact on
+  the head, 0.9 m ahead at its size; the `gore` clip's strike track: margin 0.4 m, harm 28, the man's stun 1.2 s, a
+  hit on your legs), compiled by sim/rigForces.js into sim/herds.js `GORE`; test/beastForces.test.js holds it to
+  test/fixtures/beastForcesGolden.json.
+- **The fox** is shy: it slips off to cover from people. It hunts mice and rabbits: patrols its range at a trot,
+  stops, listens head cocked; on a mouse it stalks low to ~2.5 m and makes its mousing jump onto it from above (the
+  mouse may hear it and dart into its nest); a rabbit it stalks to ~8 m and rushes (the rabbit bolts zigzagging for
+  cover). Caught prey is killed and eaten (`animalCaught`); fed, the fox rests. Mice and rabbits keep away from a fox
+  about (one stalking them they notice only close, by chance).
+- **Riding a horse** (ai/riding.js, walk/horseRide.js): E by a saddled horse and you are up; W/S a gait up or down
+  (halt, walk, trot, canter, gallop), A/D the reins (tighter the slower, on the spot at a halt), V your eyes or from
+  behind, E get down on its near side. It follows the ground and refuses what it cannot step up; a shot, a blast or a
+  fire close spooks it (rears and bolts a moment), and one who has not learnt to ride (Skills › Vehicles › Riding a
+  horse) may be thrown. A man rides only if he has learnt to (`mayRideHorse`).
+
+**Use:** `?scenario=pasture&walk=1` (*Pasture*: all of them and a saddled horse by the gate); *Wildlife* has a fox.
+Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
+the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
+**Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
+`ai/riding.js`, `walk/horseRide.js`.
+**Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
+themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
+History: [PLAN3 phase Z](../../plans/PLAN3.md#phase-z--birds-and-other-animals)
+
+## Elephants and eagles
+
+- **The war elephant** (species `elephant`, a forest elephant's build, as Hannibal's): 2.8 m at the shoulder, its back
+  sloping to the rump, a deep sagging barrel, pillar legs with toenails, a short neck, the great domed head, tusks; its
+  skin a net of creases (colour and bump, deeper across the legs and trunk), nearly bare. Its **trunk** is a chain of
+  four bones posed by inverse kinematics (cyclic coordinate descent in the trunk's plane): down to the grass and up to
+  its mouth as it feeds, raised and out when it trumpets or charges, otherwise hanging and swinging. Its **ears** fan
+  slowly, spread wide when alert, trumpeting or charging, lie back in flight. It walks and **ambles** (`gaitOf`: never
+  a trot or gallop); its herd grazes, dozes standing; alarmed it trumpets (`w.events` `trumpet`: audio/sound.js
+  trumpet, a brassy blare rising and breaking). Fire panics it.
+- **The golden eagle** (species `eagle`, a bird): soars on thermals in wide circles high up, perches on high rocks and
+  dead trees, keeps to its eyrie (*Nest*: a ring and bed of sticks where it is set). Soaring it looks for prey
+  (`eaglePrey`): a rabbit in the open within 60 m, or over water now and then a fish at the top; it **stoops** (wings
+  half folded, 2.4 × its cruising speed) and takes it (the rabbit may see it coming and bolt for cover; then it pulls
+  up), eats a rabbit where it took it (leaving it if a man comes near), rises with a fish; fed, it does not hunt for a
+  few minutes.
+
+**Use:** Fantasy world: golden eagles over the great forest's peaks and the temple's mountain; war elephants in the
+king's procession (below).
+**Files:** `models/animal.js`, `sim/animals.js`, `sim/herds.js`, `render/beasts.js`, `render/animals.js`, `audio/sound.js`.
+
+## Knights on horses, the king on his elephant
+
+A *Cavalry* object (models/cavalry.js); sim/mounts.js rides them every step.
+
+- **Knights** (archetype `knight`: great helm, plate, surcoat; the riding skill) on **barded horses** (a caparison in
+  their colours to the knees with a gold hem, a steel chanfron; render/beasts.js), each with his **lance** and
+  **shield** on his horse's frame (bones of their own: the lance carried upright, couched level in a charge). A knight
+  is drawn in the saddle in his riding clips (operator/rig.js `horseClipPose`: *horseRide*, reins low over the
+  withers; *horseLance*, leaning in, the lance under his right arm; *horseSword*, a cut from the saddle); far off,
+  seated. His own AI (ai/enemies.js) leaves him be while he rides.
+- **The king and his archers in a war elephant's howdah**: a red caparison with a gold hem, the howdah a timber tower
+  with a gold-crenellated rail and a canopy on four poles, held on by girths; the king (archetype `king`: a gilt crown
+  with points and a ruby, a crimson robe to the ground with an ermine collar, gilt armour) and his archers stand at its
+  four places, turned and carried with it.
+- **A group** (one object's) rides its **route**: knights in a column of twos, elephants in single file, each keeping
+  its place behind the one ahead (hurrying when behind, waiting when ahead). A foe near (men of another *Side*; you, if
+  *Hostile*) and it **charges**: knights at a gallop, lances couched from 45 m; the lance strikes (a man badly hurt and
+  knocked down, you hit; the lance broken), on past him, about, and at him with the sword from the saddle, alongside.
+  Elephants at their amble, **trampling** who is under their front, the archers in the howdahs loosing at him.
+- **Fear**: a shot within 25 m or a fire near makes a horse shy (rears and bolts a moment) and it may **throw its
+  rider** (one who has learnt to ride 12 %, one who has not half the time): he is down beside it, hurt and stunned,
+  then fights on foot (his own AI: a knight with his sword); the horse runs loose, an animal of its herd again. A noise
+  repeated from one place (a catapult) they grow used to. A fire near a war elephant panics it: it runs **amok** at its
+  amble, swerving, trumpeting, trampling friend and foe, its riders clinging on, for 20–30 s.
+- A rider killed falls off. Cost: twelve mounts in a charge ~1–2 ms a step.
+
+**Use:** *Pasture*; Fantasy world: the king's procession up and down the village square on the castle road (two war
+elephants, the king and archers in the first's howdah, two knights riding escort), a patrol of knights on the siege
+field.
+**Files:** `models/cavalry.js`, `sim/mounts.js`, `render/beasts.js`, `operator/rig.js`, `ai/enemies.js`.
+**Limits:** you are not drawn in the saddle; agents do not mount by themselves (they start mounted); a cavalry group's
+route is not turned with its object.
+
+## Predators, and what scares them off
+
+A tiger, leopard or lion set to hunt (and a shark in the sea: [Sea life](../weather-sky-water.md#sea-life)) goes for
+agents (soldiers, guards, civilians: hurt through the same damage path as a round) and for you, **unless something
+scares it off** (sim/fear.js). What frightens it is weighed against its **courage** (its species', bolder the hungrier,
+less the more it is hurt: `courageOf`):
+
+| threat (`predatorThreat`) | weight |
+| --- | --- |
+| fire near it (a flame, a burning area: the air grid's flames sampled round it) | 2.6 at 3 m, nothing past 12 m |
+| a torch carried (its prey's, anyone's; your fire torch going) | 2.4 at 3 m, nothing past 15 m |
+| a shot or a blast, by its loudness at the animal ((dB − 95) / 20) | a rifle at 20 m ~1.8, at 150 m ~0.9 |
+| a wound just taken | 1.5 and more the worse it is hurt |
+| a man shouting (Z in the walk-through; a soldier without a gun) | 0.7; 1.2 if its prey stands his ground |
+| men together round its prey | 0.3 for each one more |
+
+A tiger at moderate hunger (courage ~1.3) turns from a torch at about 8 m, from a rifle shot within ~60 m, from a
+burning woodpile by its prey; a shout alone does not turn it. Turned, it **lets go, backs off facing the threat,
+snarling** (a growl; teeth bared, a paw up: render/animals.js `snarl`), then circles off at ~22 m; when all has been
+quiet a while (6 s) it **comes on again from where it has got round to** (another side), up to three times. A threat
+far over its courage, or a bad wound, sends it off at a run, and it leaves that man be a while. **Soldiers who see it
+coming** (charging, or close) take a moment, then shoot at it (a round can hit it: sim/wounds.js, its health down); a
+flame trooper waves his torch; the rest shout (`defendAgainst`).
+
+**Files:** `sim/fear.js`, `sim/animals.js`, `sim/wounds.js`, `render/animals.js`; tests: test/predators.test.js.
+
+## Animals flee fire, smoke and noise
+
+Every animal flees **fire** (a flame source, a burning area, a torch carried) and **thick smoke** (from upwind of it)
+as it flees a man, each its own way (a squirrel up a tree, a rabbit zigzagging to cover, a mouse into its nest, a snake
+into cover, a house cat bolting, a flock lifting off), and a **shot or a blast** scatters them; they stay away while it
+lasts and come out again when it is quiet (`envNow`, five times a second). Fish scatter too
+([Sea life](../weather-sky-water.md#sea-life)).
+
+**Files:** `sim/animals.js`, `sim/fear.js`; tests: test/predators.test.js (a tiger attacks a standing man; turns from a
+torch and comes again from another side once it is out; from a gunshot; from a burning area; a soldier shoots it; small
+animals flee a fire and come out again).
+
+## The forests' creatures: the giant spider, monkeys, songbirds
+
+The Fantasy world's forests have their own life (sim/forestLife.js, stepped after the animals).
+
+**Use:** `?scenario=spiderForest` (a small stand of pines and oaks with all of it, quick to build); the fog valley
+`?scenario=foggyForest`; the Fantasy world.
+
+### The giant spider
+
+models/giantSpider.js places it; sim/giantSpider.js; render/giantSpider.js. It lives in the fog valley's forest: a
+hunting orb-weaver with legs spanning 3.4 m (`span`), its lair a huge orb web strung between the two pines at the
+stand's east end (2.5 × 4 m, from a hand's breadth over the ground to ~4 m up), its prey hanging wrapped in it
+(`cocoons`).
+
+- **Its body** is a point with a frame (forward, back, side) on what it stands on: the ground, a trunk (`w.trees`: its
+  axis and radius at the height; back out from the bark, head up climbing, head down resting), its web (a plane
+  between two trunks), its dragline (hanging head down, paying the line out), or the air (a leap, a drop, a fall). It
+  goes from one to another by routes (over the ground to a trunk's foot, up the trunk, onto the web at its side, over
+  the web).
+- **Its legs**: eight, each coxa, femur, patella-tibia and metatarsus-tarsus. Each foot has its place (its rest spot in
+  the body frame, led by the body's speed, put onto what it stands on: ground, bark, the web's plane); a foot too far
+  from its place steps, lifted along its back, when its neighbours stand (an alternating tetrapod gait falls out of
+  it); the joints by inverse kinematics (the ankle over the foot, the knee up, a two-bone chain between). A foot put
+  down taps (on bark, silk or soil). Hanging or in the air the legs are drawn in, the front pair reaching; dead they
+  curl in under it.
+- **What it does**: waits at its web's hub, head down. Anything that walks into the web sticks (you, a soldier, a deer,
+  a monkey climbing through; a man tears free after a few seconds): it feels the web shake and **rushes** over it. Off
+  the web it **feels** things moving on the ground (9 m) and **sees** what is close (10 m): it **stalks** (low and
+  slow, then a rush and a pounce) or, from its web, goes up the trunk nearest its prey's way and waits (**ambush**); as
+  the prey comes under it, it **drops** on its thread onto it. It **bites** (venom: you slowed for 12 s and hurt; a
+  soldier paralysed and hurt; an animal killed), **wraps** its victim in silk (2.6 s) and **drags** the cocoon back up
+  to its web and hangs it there (you: carried in the silk, "THE SPIDER HAS YOU", then devoured). After a catch it rests
+  ~50 s.
+- **Its fears**: fire (a flame or burning area within 7.5 m, a torch within 5.5 m), and shots, blasts and wounds when
+  they outweigh its nerve (sim/fear.js `predatorThreat` against its courage, hunger and wounds): it lets go of what it
+  holds, hisses, gets down and runs, and keeps away ~14 s after it is gone. Air hotter than 140 °C at its body burns it.
+- **It can be killed**: rounds hit it (`w.bigBeasts`: sim/wounds.js), 240 hp (~8 rifle rounds); it falls from its web
+  or tree and lands on its back, legs curling up. Soldiers it comes for (or who see it close) shoot, wave torches or
+  shout (`defendAgainst`).
+- **Drawn**: the carapace (a low dome, the head raised, the fovea and striations) and swollen abdomen (the folium: a
+  dark leaf with pale chevrons, scalloped edge; spinnerets), hairy (seven shells, strands by a hash, a velvet sheen);
+  the legs as rigid instanced segments placed from the solved joints, bristling with spines, banded pale at the
+  joints; eight glossy eyes that catch the light (faint eyeshine at night); chelicerae and fangs (opened to bite). The
+  web as silk ribbons lit as fibres (bright where a thread meets the light at a right angle to the eye): frame,
+  radials, capture spiral, the hub's mesh, a zigzag stabilimentum, guy lines to the trunks, crowns and ground, a tangle
+  of barrier threads; it shakes where something is caught; dew in damp air; holes where something tore through. The
+  cocoons: lumpy spindles of wound silk on threads; its dragline.
+
+### Monkeys
+
+models/monkeys.js (a troop); sim/monkeys.js; render/monkeys.js. Macaques in the fog forest's pines, capuchins in the
+great forest's rainforest, langurs in its broadleaf woods.
+
+- **The canopy**: per troop, once, a graph of the trees round its home: each tree's foot, the points up its trunk where
+  its boughs leave it, a sitting place out along each bough; boughs of two trees linked within a leap (4.6 m, ±2.2 m up
+  or down) or touching; the feet on the ground. A monkey goes node to node (Dijkstra by time): **climbing** a trunk
+  hand over hand, **walking** or running a bough or the ground on all fours, **leaping** a gap on a ballistic arc, or
+  (capuchins, langurs) **swinging**: hanging under the bough, a swing, let go and across.
+- **Its day**: sits, eats fruit (hand to mouth), grooms the one beside it (a pair: one picking through the other's
+  fur), calls (a contact coo), moves on through the crowns; now and then the troop comes down to forage round a
+  tree's foot.
+- **Its fears** (the troop looks round four times a second): a man close on the ground (9 m; up high a third of that),
+  a shot or a blast, the giant spider hunting near (sitting in its web it is only watched), a big cat, fire: an alarm
+  call (harsh barks) and all go up to the highest boughs (or a tree away from it) and watch till it is calm (16 s).
+- **Curious**: stand still 4–14 m off and the boldest young one comes down to the bough nearest you (or the ground) and
+  sits looking at you.
+- **Drawn** (render/monkeys.js): sculpted as the great apes are (see
+  [Water-shy animals, apes, sculpted monkeys](#water-shy-animals-apes-sculpted-monkeys)), over the apes' skeleton and a
+  tail of five bones, posed by aims (render/monkeyPose.js: palms flat on the bough, feet planted as it walks, hand over
+  hand up a trunk, the tail held in its arch). Coat in shells over the skin (render/apes.js `coatMaterial`, finer
+  strands), colours by build (a macaque's olive-brown with a pink face and sitting pads; a capuchin's dark coat, cream
+  face, throat and shoulders under a dark cap; a langur's grey with black face, hands and feet); face, palms and soles
+  bare. Its face moves (render/apeFace.js: blinks, brows, lips, threat and calls, by distance and tier). Three levels of
+  detail by `MONKEY_TIERS`; two draws a monkey near (its skin; its shells, instanced, over the coarsest level); the
+  nearest `CAP` (24) drawn. Poses from the sim's anim and phase: walk, run (a bound), climb, leap, hang, sit, eat,
+  groom, groomed, call, alert, dead.
+
+### Songbirds
+
+The animal's `songbird` (robin, great tit, chaffinch): small flocks in both forests' crowns, landing nearly always up
+in a tree, flitting to another crown every 15–40 s, flushing at a shot or a man close. They **sing** at ease
+(sim/forestLife.js: a `birdSong` event every 4–11 s from each one perched or on the ground within 70 m of the eye; three
+times as often at dawn, none at night: [the day](animal-life.md#the-animals-days-years-and-moods)), quiet while they
+watch you, a burst of alarm calls as they flush.
+
+### Sound, cost and tests
+
+- **Sound** (audio/forestSounds.js, from their events): the spider's taps (a tick on bark, a soft tick on silk, a pat on
+  the ground), its chitter (fast dry clicks), hiss, bite, landing; the songs (a robin's warbling phrase, a great tit's
+  "tea-cher", a chaffinch's descending trill and flourish; "tik" alarm calls); the monkeys' coos and alarm barks.
+- **Cost** (node, `w.forestCost`): the spider's step (mind and legs at 30 Hz) ~0.17 ms a 1/60 s frame on average (rare
+  spikes to ~25–30 ms while it drags: garbage collection); a troop of six ~0.06 ms (thinking a quarter or a sixteenth of
+  the steps far off); the spider forest's whole forest-life step ~0.5 ms on average for a 0.2 s step. Drawn: the spider
+  ~88,000 triangles near in ~13 draws (seven shells, the legs' baked shells and spines; four shells mid, the skin only
+  far, hidden past 150 m; the web past 90 m, its dew only within 26 m).
+- **Tests**: test/forestCreatures.test.js (the web between two trunks, its cocoons; it walks on its legs and climbs a
+  tree; something walks into its web: rush, bite, venom, wrap, hung; an ambush from above on a soldier; it flees a torch
+  and calms again; shot dead, it falls, legs curled; a troop moves between the trees and flees up them; the Fantasy
+  forests have them; no NaN, drawn, cost bounded).
+
+**Files:** `sim/forestLife.js`, `models/giantSpider.js`, `sim/giantSpider.js`, `render/giantSpider.js`,
+`models/monkeys.js`, `sim/monkeys.js`, `render/monkeys.js`, `audio/forestSounds.js`.
+**Limits:** the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no
+path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), and it does
+not leap from tree to tree; its web does not catch arrows or burn, and a cocoon cannot be cut open; a person caught and
+hung in the web is devoured with no way out but someone shooting or burning it off them before; the bird and monkey
+sounds are simple syntheses. The spider's look, its legs' poses, the web's silk shading, the monkeys' skinned bodies and
+poses and the songbirds' coats are checked only in node (finite buffers, draw counts), not yet by eye in a browser:
+tune them on first sight.
+History: [PLAN3 phase BO](../../plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)
+
+## Water-shy animals, apes, sculpted monkeys
+
+**Use:** `?scenario=apeGlade`, `?scenario=riverBank`, and the lab page `creatures.html` (the apes, the monkeys, a fish
+school and its bait ball: `hunt=1`).
+
+- **Afraid of water** (sim/waterShy.js): a species' `waterShy` depth (a paddle at most) bounds its range: its goals and
+  ways stay dry; at the edge it stops, looks over, calls and goes along the bank; in flight it runs along the bank, not
+  through it. Cats, lions, leopards, rabbits, squirrels, mice, sheep, monkeys on the ground and the apes are water-shy;
+  deer, dogs and horses swim. `riverBank` stages it: a man walking the meadow drives sheep, rabbits, a cat and macaques
+  to a stream, and none goes in.
+- **Apes** (sim/apes.js; the `apes` object): gorillas and chimpanzees as a troop behind a silverback. He feeds a while
+  and moves on, knuckle-walking; the troop follows and settles round him (sitting and feeding, carrying stems off,
+  grooming, the young up a tree and down). Come close and he puts himself between you and them: rises, hoots, beats his
+  chest, throws a torn-up branch, charges and stops short, slapping the ground; a shot sends the troop off, him last.
+- **Sculpted bodies** (render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js; the monkeys on the
+  same machinery: render/monkeyAnatomy.js, monkeyPose.js, monkeys.js — macaque, capuchin, langur, a five-bone tail):
+  muscles, hands with fingers, a face with a mouth cut along its line and teeth, eyes open on the iris; the coat as
+  shells with a sheen against the light (render/apes.js `coatMaterial`). The sculpts are built in a worker
+  (render/creatureSculpt.worker.js), coarsest first; the nearest built level stands in meanwhile. Detail by the tier
+  (render/monkeys.js `MONKEY_TIERS`, from render/quality.js; distances × `creatureLod`).
+- **The figure files hold sculpt prims**, not meshes: the prims a mesher melts (render/sculpt.js: ellipsoids and
+  capsules, each with its blend, colour, fur, bareness and bone). The apes' and monkeys' `figure.glb`
+  (creatures/animals/gorilla-silverback: silverback, blackback, female, young; chimpanzee: chimpanzee,
+  chimpanzeeFemale, chimpanzeeYoung; monkey-macaque, -capuchin, -langur) has no geometry: `data.kind` `'sculpt'`,
+  `data.bones`, and per variant a build `{ build (its numbers and colours), rest, prims, face }`. The anatomy modules
+  keep the skeleton and read the rest (`apeVariant`, `monkeyVariant`); the worker is sent the variant with the ask and
+  meshes it at the tier's grid. The scene waits for the figures (ApeRenderer, MonkeyRenderer `filesReady`). A build
+  opens as an object by its variant: `creatures/animals/gorilla-silverback#female`,
+  `creatures/animals/chimpanzee#chimpanzeeYoung`. objects/fileCheck.js `checkSculptPrims` checks such a figure (known
+  prim types, bones among `data.bones`, finite numbers). Made by scripts/creatureFigures/makePrimates.mjs, held to the
+  reference shapes by scripts/creatureFigures/cmpPrimates.mjs.
+
+**Files:** `sim/waterShy.js`, `sim/apes.js`, `render/sculpt.js`, `render/apeAnatomy.js`, `render/apePose.js`,
+`render/apes.js`, `render/monkeyAnatomy.js`, `render/monkeyPose.js`, `render/monkeys.js`,
+`render/creatureSculpt.worker.js`, `scripts/creatureFigures/`.
+History: [PLAN3 phase BY](../../plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish),
+[PLAN3 phase GY](../../plans/PLAN3.md#phase-gy--the-creatures-from-their-files-filescreatures)

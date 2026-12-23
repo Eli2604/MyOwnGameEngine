@@ -1,0 +1,411 @@
+# The body: skeleton, flesh, sculpting and design
+
+A human's body is data kept with the agent (`body`): the skeleton's proportions, posture and left/right
+asymmetry (sim/body.js), muscle, fat and skin (sim/bodyLayers.js) and a brush sculpt (sim/bodySculpt.js).
+sim/bodyDesign.js reads and writes it by a designer's handles and says what follows in the simulation. The same
+body drives the figure, its anatomy ([anatomy.md](anatomy.md)), mobility, climbing, swimming and close combat.
+Archetypes' builds: [humans-and-archetypes.md](humans-and-archetypes.md#sculpted-for-the-role); clothes over the
+body: [clothes-and-kit.md](clothes-and-kit.md); weather on the skin: [weather-and-harm.md](weather-and-harm.md).
+
+## Skeleton proportions
+
+Each bone's length and width, kept with the agent (ai/agents.js `body`) and carried into scenes and Play
+(models/squad.js men, the world's man `e.body`, models/voxelizer.js). Null is the average man (1.80 m, 80 kg).
+- **Fields** (`BODY_FIELDS`, factors of the average man's): head size; neck length and width; chest (thoracic spine)
+  and waist (lumbar) lengths; torso width; shoulder and hip width; each arm and leg bone's length and width; hand
+  and foot size.
+- **Presets** (`BODY_PRESETS`): average, tall and lean (1.98 m), short and stocky (1.60 m), heavy (120 kg), woman
+  (1.69 m), teenager (1.61 m). The heavy man and the woman bring their muscle and fat too (`presetBody`,
+  `PRESET_FLESH`: the sim/bodyLayers.js `LAYER_PRESETS` of the same name), so his clothes and plate carrier, baked
+  over his muscle and fat, show the build (belly 4 cm out, bust 2.7 cm; the bones alone barely read dressed); the
+  other presets keep his layers. His brush sculpt is kept.
+- **Height is the result**: `stature(B)` adds the bones up, feet to crown; no field scales the whole.
+- **What follows** (`bodyStats`): mass (each segment's share by its volume), reach, the height he reaches, stride,
+  strength (the limbs' cross-section; with layers, his muscle: see [muscle, fat and skin](#muscle-fat-and-skin)).
+  - Mobility (ai/loadout.js `mobility(total, { build })`, `applyKit` from `m.body`): his mass carries the load, his
+    stride sets walk, run and sprint (by the square root, as the Froude number has it), his reach the jump climb,
+    his legs the vault.
+  - Rock climbing (ai/climb.js `climbDims`, `newClimber(H, start, { body })`): arm reach, legs, shoulders and hips
+    decide which holds he reaches and where his body hangs.
+- **The layout** (`layout(nodes, B, ground)`): a tree of joints, each with its bone's map (along its axis by the
+  length, across by the width); a child joint is the parent's mapped joint plus the parent's map of the offset (the
+  shoulders' own width); the whole put back on his feet. The figure and the anatomy both use it.
+- **The anatomy follows** (sim/anatomy.js `segmentsOf(B)`, cached per body): every segment's axis where his bones
+  put it, its radius, bone (radius, fracture energy by the cross-section, the spine behind the axis), vessels (round
+  the axis as a fraction of the radius) and organs (moved and scaled with their segment). `posed`, `hitAt`,
+  `pathThrough` and the wound records use the man's own; crouched and lying he folds at his own knees and hips. So
+  a round at 1.45 m goes through a tall man's heart and a short man's skull. X-ray and echo draw each body's own
+  (`figure(mode, stance, body)`; `anatomyGroups` for a figure to wear on its bones).
+
+### On the figure
+
+`OperatorFigure.setBody` (operator/rig.js; render/enemies.js per man; pooled figures take each man's):
+- The bones are moved to his joints, and the shared sculpt is bound to them through each bone's map in the
+  skeleton's inverses (`v' = J' + M (v − J)`). The same meshes, material and shader skin onto any body: nothing
+  re-sculpted, no program compiled. Meshes bound later (a beard, a coat's skirts) keep his inverses (bound with an
+  identity bind matrix).
+- The clips are the average man's. Each frame `fitPose` fits them to him: his hips drop by his legs' length (the
+  feet planted where the clip has them, on the ground); the weapon is placed with his shoulders; each hand reaches
+  its grip (or, free, swings with his arm's length); each foot is put back when thigh and shin are of different
+  proportions (two-bone IK in the parent's frame, the end bone turned as the clip has it). It is undone at the start
+  of the next frame, as the twist and look are. Bone transforms only, nothing allocated: about 2–5 µs a man a frame
+  (node).
+- What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the hats, helmet and
+  goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new lengths and widths. Re-fitted after
+  `setLooks`, `setLoadout`, `setOutfit` and the weapon setters.
+- `showAnatomy('xray' | 'echo' | 'off')`: his own anatomy on his bones, following every clip
+  ([anatomy.md](anatomy.md#x-ray-and-echo-vision)).
+
+**Use:** the Rig's Body tab (rig/bodyPanel.js: the fields and presets) or an agent preset.
+
+**Files:** `src/sim/body.js` (`BODY_FIELDS`, `BODY_PRESETS`, `PRESET_FLESH`, `presetBody`, `stature`, `bodyStats`,
+`layout`, `normalizeBody`), `src/operator/rig.js` (`setBody`, `fitPose`, `fitBody`), `src/rig/bodyPanel.js`,
+`src/ai/loadout.js`, `src/ai/climb.js`
+
+**Tests:** test/body.test.js (height from the bones, the presets, the anatomy inside the body for the extremes, a hit
+meeting different structures in a tall and a short man, feet on the ground and hands on the grips across clips, the
+bind, the x-ray on the figure, save and load through the library into a squad and Play, the climber's reach).
+
+History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+
+## Muscle, fat and skin
+
+Kept in his body (`B.layers`, `B.sculpt`: sim/body.js `normalizeBody`), so it goes wherever the skeleton goes: the
+agent, the squad's men, the world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes neither
+anatomy nor mass).
+- **Muscle** (`MUSCLES`): neck, deltoids, chest, biceps, triceps, forearms, back (lats, traps), core, glutes, quads,
+  hamstrings, calves; each a volume (−1 wasted .. +1 a bodybuilder's) and a definition (the muscle's edges pressed in
+  and its middle fuller, as far as his leanness lets it).
+- **Fat**: body fat (4–45 %, the average man 18 %) and where it sits: belly, hips, buttocks, thighs, chest, arms, face
+  and chin. (A file with only the old combined "hips and seat" value gives that value to hips, buttocks and
+  thighs.)
+- **Skin**: veins and tendons (by default by his leanness and muscle), age, up to four scars (segments in the bind
+  pose).
+- **Presets** (`LAYER_PRESETS`): average (18 %), skinny (8 %), lean (10 %), athletic (11 %), bodybuilder (6 %), heavy
+  (30 %), obese (40 %), old (22 %), woman (26 %; also sets her skeleton, sim/body.js's woman, in the Rig). Null is the
+  average man.
+
+### The surface
+
+- Each vertex of the shared sculpt gets its share of every muscle and fat region once (`surfaceWeights`, by its
+  region and place along a limb from rig.js skinWeights' `aG`, its height and facing; the biceps on the inside of
+  the elbow's bend whatever pose the bind holds the arms in): `surfaceBasis`, shared by every body. A body's
+  displacement along the normal (normals evened over the mesh, `smoothDirs`: a navel does not fold in) is those
+  shares × his values (`surfaceValues`, `surfaceOffset`).
+- **The shares are the muscles' forms** (1 at a belly's middle, 0 at its edges and in its tendons): the pectorals a
+  fan from the sternum to the arm, the lower edge a shelf rising to the armpit, the serratus' fingers under it; the
+  deltoid a cap narrowing to its insertion; the biceps a belly with its tendon to the elbow, the brachialis beside
+  it; the triceps' horseshoe; the forearm full below the elbow, tapering into the wrist's tendons; the lats the
+  back's V, the trapezius' diamond; the abs' blocks (three tendinous lines across, the linea alba down the middle)
+  and the obliques; the glutes' domes; the quads (rectus, the outer sweep, the teardrop over the knee, the
+  adductors), the hamstrings parting at the knee; the calf's two heads (the inner lower), the soleus, the tibialis.
+- Fat: the belly (lowest in front, out to the flanks), hips, seat and outer thighs, the chest (a woman's breasts:
+  that region up to 3×), the backs of the arms, the cheeks and under the chin.
+- A volume of 1 moves a belly's middle by its `thick` (2.6–3.4 cm for the big groups). Each preset has a silhouette
+  of its own (test/sculptFigure.test.js *the builds*).
+
+### The anatomy and the stats follow
+
+- sim/anatomy.js `withTissue`, `tissueAt`: each segment's radius grows or shrinks by his muscle and fat over the
+  average man's there (`tissueOf`); the vessels stay where they run round the bone (half the muscle's growth over
+  them), so the depth from his skin to an artery is his.
+- `pathThrough` reports `depths` (how deep under his skin each bone, vessel and organ was met) and `tissue` (the fat
+  and muscle over the segment it went in at); the wound records keep both. A fragment that reaches a skinny man's
+  femoral artery stops short of an obese man's.
+- **Mass and strength** (`layersStats` in body.js `bodyStats`): lean mass by the muscle, fat by his fraction; mobility
+  and the climber see them.
+
+**Files:** `src/sim/bodyLayers.js` (`MUSCLES`, `LAYER_PRESETS`, `surfaceWeights`, `surfaceBasis`, `surfaceValues`,
+`surfaceOffset`, `layersStats`), `src/sim/anatomy.js` (`withTissue`, `tissueAt`, `tissueOf`)
+
+History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+
+## The bare body and the clothes over it
+
+- **The bare body** (operator/sculpt.js `anat`, `handsBare`; operator/rig.js `loadAnatAssets`): the man under his
+  clothes, sculpted as a base mesh for sculpting: the ribcage, clavicles and the trapezius' slope, the pectorals'
+  plates, the lats and shoulder blades, the spine's ridges, rectus and obliques, the navel, the glutes; deltoids,
+  biceps, brachialis, triceps, the elbow, the forearm's muscles; the quads, adductors and hamstrings, the knee and its
+  cap, the calf's heads, the tibialis, the ankle's bones, a bare foot with toes; dark briefs (drawn by the mesh's uv,
+  skinShader.js); his bare head (faceBare) and bare hands (no gloves, cuffs or knuckle pads).
+- Torso, arms and legs are one closed mesh (labels 6 and 7 the legs, skinned as the legs' mesh), at the person's
+  spacing, sculpted in workers when the sculpt mode first opens (a few seconds), never in the game.
+- **His clothes sit over it**: every garment vertex (the person, the legs, the plate carrier) knows how far it is out
+  from the bare body's skin (`skinDepth`, worked out as it is sculpted: geometry `userData.skinDepth`) and reads his
+  sculpt and his muscles' shares there (sim/bodySculpt.js `anchorsOf`), so the clothes follow the body he was
+  sculpted as.
+
+**Files:** `src/operator/sculpt.js`, `src/operator/rig.js` (`loadAnatAssets`), `src/sim/bodySculpt.js` (`anchorsOf`)
+
+## Brush sculpting
+
+sim/bodySculpt.js: offsets on the base body in the bind pose, kept in a sparse lattice (6 mm cells, bricks of 8³
+while edited), so they belong to places on the body, not to one mesh's vertices: the bare body, the clothes over it
+and the near and coarse meshes take the same sculpt, and it skins with every clip and the bone maps.
+- A dab at the default radius (4 cm) and strength (0.5) moves the middle ~4 mm.
+- Layers (named, strength 0..2), a mask (invertible), symmetry (`mirrorHit`), undo and redo by stroke (`SculptDoc`).
+- The brushes (`SculptSession`) work on the displayed mesh's vertices (neighbours for smooth, the plane under the
+  brush for flatten and pinch, the held vertices for grab) and write each vertex's change into the active layer's
+  cells by the trilinear weights.
+- **Saved sparse, quantized and delta-coded** (`encodeField`, version 2; `decodeField` also reads version 1): the
+  touched cells as rows along x (a start and a length each), the offsets at the layer's own step as the change from
+  the cell before in the row, Rice-coded, base64: ~1.4 characters a cell (a stroke's 2,000 cells ~3 kB).
+- Saved in the body as `B.sculpt = { layers: [{ name, k, d }] }` (`d` the encoded field).
+
+**Files:** `src/sim/bodySculpt.js` (`SculptDoc`, `SculptSession`, `encodeField`, `decodeField`, `mirrorHit`)
+
+## The flesh on the figure
+
+operator/sculptLayers.js; `OperatorFigure.setBody` calls `fleshFigure`, `setDetail` calls `fleshDetail`:
+- His design (`fleshKey`) is baked once into his own copy of the body's meshes (person and plate carrier):
+  positions (Float32) and normals (bytes); every other attribute, the index, the material and the program shared.
+  Near the camera the full meshes' bake, further off the coarse ('low') one; shared by every figure of the design;
+  within `FLESH_BUDGET` (12 near, 64 coarse designs), past it the average body. Nothing of it runs per frame.
+- Cost (node, scripts/sculptCost.mjs): one near design 2.45 MB and ~60 ms to bake (163 k vertices); a coarse one
+  ~0.2 MB and ~8 ms (13.7 k). 4 agents (all near): 9.8 MB; 20 (4 near): 13.1 MB; 100 of their own designs (4 near,
+  64 coarse kept, the rest the average body): 22.8 MB. A frame's update per man is the same as the plain figure's.
+
+### Skin detail
+
+operator/skinShader.js: uniforms of his material in the operator's one shared program (operator/shader.js): veins on
+the forearms, the backs of the hands and the neck; tendons; age; scars; the sculpt view (`skinView`: his clothes
+drawn as his skin when he is sculpted clothed); the bare body's briefs.
+- **Veins** are the superficial veins where anatomy runs them, raised (a rounded rise ~5 mm wide, ~1 mm high in the
+  bump, bluish), as strong as his leanness and muscle show them: the cephalic up the forearm's thumb side and the
+  biceps' outer edge, the basilic up the little finger's side, the median cubital across the elbow's front, the
+  median vein up the forearm, a lean man's branch across it, the back of the hand's arch and its veins, the external
+  jugular down the neck's side (behind the jaw to the collarbone; the anatomy's jugular runs deep under it).
+- Each vein runs in its bone's own frame (`VEIN_FRAMES`, `HAND_FRAMES`: constants of the program), so it stays on the
+  arm whatever its muscle; on the forearm the cephalic and basilic wind round to its back towards the wrist, and a
+  vein runs up the back's middle (a pronated forearm, the rifle's hold, shows its back).
+
+### Weather masks
+
+`skinMasks(fig)`: 18 regions (head, neck, chest, belly, back, seat, each upper arm, forearm, hand, thigh, shin, foot)
+× wet, mud, snow, sweat, a uniform array (no texture): `set(region, channel, v)`, `each`, `clear`, `mud(M)`. Wet
+darkens and glosses, snow settles on what faces up, sweat glosses skin and darkens cloth. The world's mud (sim/mud.js,
+render/enemies.js) goes through `mud()`; once the weather on him steps, his masks are its, with `uWxE` (the mud's
+colour and dryness, the water line, the rime): [weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes).
+
+**Files:** `src/operator/sculptLayers.js` (`fleshFigure`, `fleshDetail`, `FLESH_BUDGET`, `skinMasks`,
+`startSculpt`), `src/operator/skinShader.js`, `src/operator/shader.js`, `scripts/sculptCost.mjs`
+
+## The sculpt mode
+
+The Rig's **🗿 Sculpt…** (Body tab; rig/sculptPanel.js):
+- Opens on his clothed meshes and moves onto the bare body when it is in (`ready`). Everything on his bones but his
+  body's meshes is hidden by render layers (kit, weapons, pouches, holster, sling, the belt's kit, a beard's shell);
+  🎒 Kit shows them; 👕 Clothes shows him dressed over the body as sculpted (and brushes through them).
+- The brush is painted on his skin under the mouse (radius, falloff; warm for the brushes, blue for the mask) and
+  each dab shows as it is made. **View**: front, side, back, ⛶ frame him (F), ⌖ the last place brushed (Shift+F);
+  the wheel zooms.
+- It edits a live copy (`startSculpt(fig, B, { anat })`): on the bare body (its meshes in the person's place, the
+  legs' mesh hidden), the brushes' vertices moved in place and uploaded by range; `skinPositions` and `pickMeshes`
+  find the brush on his posed meshes on the CPU (any clip, any body) and take it back to the bind pose.
+
+**Files:** `src/rig/sculptPanel.js`, `src/operator/sculptLayers.js` (`startSculpt`)
+
+**Tests:** test/bodyLayers.test.js (the layers on the surface and in the anatomy, a hit's depths in a heavy and a lean
+man, the codec, the brushes, symmetry, masks, layers, undo, save and load into a squad), test/sculptFigure.test.js
+(the bake, offsets through five clips and two skeletons, the budget and the memory of 4, 20 and 100 agents, the
+weather masks, the sculpt mode's live copy; *the bare body*: one closed skin mesh, the clothes' skin depths, a
+sculpted chest the shirt follows; *the builds*: the presets' silhouettes, the pectorals' shelf, the abs' blocks),
+test/sculptPanel.test.js (the bare body, the kit hidden, the views, the cursor).
+
+History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)
+
+## Body design
+
+A design **is** a body (sim/body.js: the skeleton's factors, `posture`, `asym`; `layers`: muscle, fat, skin;
+`sculpt`), kept with the agent (`body`), so squads, groups, scene files and Play carry it, and a file without the
+newer fields loads unchanged. sim/bodyDesign.js is the one place that reads and writes those layers by a designer's
+handles and says what follows from them; the Rig's Body section is its panel
+([editor: Agents and squads (the Rig)](../editor-and-tools.md#agents-and-squads-the-rig)).
+- **Handles**: `MUSCLE_GROUPS` (neck, shoulders, chest, back, arms, forearms, abs, glutes, thighs, calves: each one or
+  two of the twelve `MUSCLES`), `groupOf(B, g)` / `setGroup(B, g, { v, d })`; `buildOf` / `setBuild(B, v)` (every group
+  by the same amount, their differences kept); `setBodyFat`, `setFatRegion` (belly, hips, buttocks, thighs, chest,
+  arms, face and neck), `setAge`, `setPosture(B, key, v)` (a posture's or an asymmetry's field). Each returns a
+  normalized body (null: the average man).
+- **Posture** (`POSTURE_FIELDS`: stoop 0..1, sway −1..1 the lower back's hollow, head 0..1 carried forward, lean
+  −1..1) and **left against right** (`ASYM_FIELDS`: arm ±8 % length, armW ±20 %, legW ±15 % width), kept only where
+  set. On the figure `postureBends` (operator/rig.js) bends the spine, chest, neck and head in their own frames over
+  every clip (undone before the next frame's); the arms' and legs' maps take `asymK(B, key, side)`.
+- **Whole designs** (`DESIGNS`, `designBody(key, keep)`): runner, athlete, strongman, builder, heavyMan, tallWoman,
+  shortWoman, oldMan, teenager: a skeleton preset with factors over it, muscle and fat, a posture. Their keys differ
+  from the skeleton's and the layers' presets.
+- **A random body** (`randomBody(seed, { sex, keep })`): the same for the same seed; the long bones by one length
+  factor (σ 3.8 %), the legs against the trunk a little, the widths by a frame factor (σ 4 %), fat skewed up (a man's
+  about 10–32 %, a woman's 18–38 %), muscle −0.5..0.8, both rising with the frame, each group a little its own, a
+  little posture, a dominant arm. 300 seeds: 1.45–2.05 m, BMI 15.5–42.
+- **The layers shown** (`LAYER_VIEWS`: skeleton, muscle, skin, clothes; `viewLayers(view, L)`: 'muscle' is his own
+  muscle under the least fat, every definition shown; a view only, nothing kept).
+
+**Use:** the Rig's Body tab; in a scene a sitter (models/portrait.js) takes `body` (a design's key or `random`),
+`moves` (clips in turn, on the spot) and the `gym` dress (ai/archetypes.js `dressedAs('gym', k, { top })`: shorts and
+trainers); the showcase `bodyParade` sets seven designs and some random builds side by side.
+
+**Files:** `src/sim/bodyDesign.js` (`MUSCLE_GROUPS`, `DESIGNS`, `designBody`, `randomBody`, `LAYER_VIEWS`,
+`viewLayers`, `JIG_LUMPS`, `jiggleSpec`, `bodyPhysics`, `physOf`, `physicsText`), `src/sim/body.js` (`POSTURE_FIELDS`,
+`ASYM_FIELDS`, `asymK`), `src/models/portrait.js`, `public/examples/scenes/bodyParade/`
+
+**Tests:** test/bodyDesign.test.js
+
+**Limits:** clothes by patterns do not move with the jiggle; the crowd rung has no build; no posture in the anatomy or
+the ragdoll.
+
+History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+
+## Fat and muscle that jiggle
+
+What is soft on a body swings against its bones (operator/rig.js `jiggleStep`, sim/softBodies.js `jiggle`).
+- `jiggleSpec(B, { tense })` gives a body's eight lumps (`JIG_LUMPS`: belly on the spine, chest, the seat on the
+  hips, each thigh, each upper arm, the cheeks on the head), each `{ t, k, c, max, sag }` from the tissue there.
+- `t` is his fat at that region (the region's average thickness × his body fat over the average × the region's
+  share) plus the loose part of the muscle under it. The tissue rides on what is under it as a layer in shear:
+  stiffness falls with thickness and mass rises, so **k ∝ 1/t²** (`kRef (ref / t)²`, held to 190–6500 1/s²:
+  2.2–13 Hz), damping ratio 0.3, reach `0.55 t` (5 cm at most). Muscle under it firms it, a tensed body by five; age
+  loosens it by a third and lets it hang (`sag`).
+
+| | belly t | k (1/s²) | reach | running, the peak |
+|---|---|---|---|---|
+| thin runner (8 %) | 1.2 cm | 6500 | 0.7 cm | 1–3 mm |
+| average man (18 %) | 4.1 cm | 1277 | 2.3 cm | about 1 cm |
+| heavy man (34 %) | 12 cm | 190 | 5 cm | 2.5–4 cm |
+
+- A limb's lumps (thighs, upper arms) are firmer for their thickness and reach less far (`kRef` 900, `reach` 0.3 and
+  0.35 of the tissue): bound round the bone, and the limb's own swing is fast.
+- **Under clothes by patterns** (operator/clothFigure.js: their meshes are their own and do not swing) what a garment
+  covers swings a quarter as far (a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and
+  thighs), so no skin comes through the cloth.
+
+**On the figure** (`OperatorFigure.jiggleStep(dt)`, called from `update` after the ladder's step): each lump's place
+in the world (its bone's matrix of the last frame drawn × its offset on the bone) differenced twice gives its
+acceleration, softened over 50 ms (a keyframe's kink is no hammer blow) and held to 40 m/s², turned into the bone's
+frame, with 0.3 of gravity's turn from where it hangs standing (on his back a belly flattens, bent over it hangs).
+`jiggle(lump, a, dt)` steps the spring (120 Hz substeps), and the offset goes into his material's `uJig` (8 × vec4;
+`uJig[0].w` the switch). `fig.tense` (0..1; a strike's clip gives 0.5) stiffens every lump; `jigKick(dir, dv)` (called
+by `hitFlash`: a blow) gives them a speed. `JIGGLE_COST` adds up the figures stepped and the ms.
+
+**Drawn** by the one operator program (operator/jiggleShader.js `JIGGLE_VERT`, after the garment's vertex code): the
+vertices of each region moved by the lump's offset times a weight worked out there from `aG` (the region and the place
+along a limb), the bind position and the normal, as the fat's own domes are laid (sim/bodyLayers.js
+`surfaceWeights`); only on the body's own materials (skin, camouflage, trousers, the carrier, webbing, the beard). No
+attribute, no mesh and no program of its own; with the switch off it is one branch a vertex.
+
+**The ladder** (render/people.js): the **close rung only** (`rungAllows(…).jiggle`: the tier's `figureLadder.jiggle`,
+1 from ultra to low, 0 at the lowest; the rung's budget `closeN` 8/5/3/2/1 from ultra to lowest). On the near, figure
+and crowd rungs nothing is stepped and the uniform holds age's sag alone, written once: they keep the silhouette the
+muscle and fat bake gives them (the full bake near, the coarse one on the low meshes). Cost: 1.6–1.9 µs a figure a
+frame in node; 10–60 µs in the browser, 0.03–0.06 ms a frame for the figures on the rung.
+
+**Files:** `src/sim/bodyDesign.js` (`JIG_LUMPS`, `jiggleSpec`), `src/sim/softBodies.js` (`jiggle`),
+`src/operator/rig.js` (`jiggleStep`, `jigKick`, `JIGGLE_COST`), `src/operator/jiggleShader.js`, `src/render/people.js`,
+`src/render/quality.js` (`figureLadder`)
+
+**Limits:** clothes by patterns do not swing with it (what they cover swings a quarter as far instead).
+
+History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)
+
+## Digits, working muscles and the LOD per joint
+
+The fingers, the toes and the muscles are the **rig file's**, not code: a rig's `digits`, `chains`, `poses`,
+`muscles` and `bones` (public/examples/rigs/human.rig.json, written by scripts/rigDigits.mjs from the sculpted hands;
+`node scripts/rigDigits.mjs --check` says whether the file still matches). An alien with three fingers and two
+thumbs, or a tentacle of six joints, is a rig file with other digits; nothing in the engine counts to five.
+
+- `digits`: `{ id: { parent (a bone), joints: [{ name, at, axis, min, max }], thumb?, toe?, lod } }`. The human's: five
+  fingers a hand (three joints each, the thumb's base its own joint: 30) and a toe joint a foot at the ball (2).
+- `chains`: `{ handR: { digits: [...], lod: 'close', whole: 'near' } }`: a chain's `whole` is the rung down to which its
+  pose is still shown, baked into the mesh as a whole (no bones); the feet have none (no toes at near).
+- `poses`: `{ open, relaxed, fist, grip, pinch, point, crimp }`, each a curl per digit (0 straight, 1 the joint's
+  limit) or `grip: true, radius`: closed round a handle of that radius (`gripCurl`: each joint bent until the segment
+  meets the cylinder; a held object's rig file may give its own radius). `poseCurl(rig, pose, digitId)`.
+- `muscles`: `{ bicepsR: { joint, maxTorque, strength, slot, vein?, face?, lod } }`: the load is the joint's torque over
+  its maximum (`jointTorque(joint, parts, g, forces)`, `muscleLoad`), from the segments' masses as posed, what the hands
+  carry, the ground's answer and the clip's force tracks (FEAT-201); the human's nine: biceps (60 N·m), forearms (14),
+  quads (220), calves (90), the neck (25, it strains the face).
+- `bones`: a `lod` per skeleton bone (the human's 22 all `crowd`: always there).
+
+`lod` is the lowest rung it is on at (close, near, figure, crowd); `effectiveLod(lod, cap)`, `lodOn(lod, rung, cap)`,
+`detailAt(rig, rung, caps)` say what is on. **The quality can only lower it**: `figureLadder.digits` (2: every joint at
+close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra to low, 1 at the lowest) and
+`figureLadder.muscles` (1 ultra to medium, 0 at low and the lowest).
+
+### On the figure
+
+`detailStep(fig, dt)`, from `update` after `jiggleStep`; `fig.rung` from the ladder:
+
+| rung | what he has | per frame |
+|---|---|---|
+| close | the digit bones (made once, children of the hand and foot bones; his meshes swap to a shared skin with the digit bones' weights and a skeleton of 22 + 32), the pose (`handPoseOf`: `fig.handPose`, the climbing hold's `crimp`, a fist unarmed or in a fight, the rifle's grip), the toes bent at the ball when the foot is pitched on it, the muscles working | the joints posed, the torque of 9 muscles |
+| near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
+| figure, crowd | the skeleton's own bones | nothing |
+
+- **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
+  bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
+  the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens the jiggle's lumps over
+  them; the neck's and the arms' strain over 0.6 gives the face `vocalExpr = { expr: 'strain' }`.
+- `forcesNow(fig)` lists what acts on him now (his clip's force tracks, the ground under each foot or the ball of it,
+  what each hand carries or holds him by, `fig.loads`) for the Rig's View › Forces; `detailStats(fig)` what he has on;
+  `DETAIL_COST` adds up the figures stepped and the ms, the skins and bakes made, the mesh grips solved.
+- **In the Rig** time is held (the frame shown: dt 0): the digits, toes and muscles settle at once there.
+
+### A grip on the held thing's mesh
+
+What a hand holds (the knife in his right hand, a carried object in one or both; `heldObject(fig, s)`) closes its
+fingers on its own mesh, not on a radius: `gripOnMesh(rig, ids, points)` takes the object's vertices within a hand's
+span of the palm, in the rig's bind frame (the hand bone's, his body's map undone), and closes each digit from its
+`open` pose toward its `fist` (`solveGrip`: all its joints together; a bone stops where its flesh, the joint's `r`,
+meets a point, the joints past it keep closing and wrap on; nothing met: a fist). Solved once when it is put in the
+hand (the real knife: 2–4 ms in the browser, ~9 ms the first time) and again only when it moves in the hand (a
+centimetre, a few degrees); its pose `mesh:<s>:<hash>` is shared by every figure with the same grip, and the near rung
+bakes it as any pose. A carried object with `solve: false` keeps its radius.
+
+### The fingers' contacts
+
+A contact of the rig file (FEAT-201) with `digits` and `u` acts on those digits' joints (0 their roots, 1 their tips),
+on the bones up close and where they are on the hand farther off.
+- `knucklesR`, `knucklesL` (index and middle knuckles, a 45 × 22 mm patch, 3 kg behind it) land the chain punch (its
+  strike track's contact; sim/closeCombat.js `moveContact` takes the move's own contact for the blow).
+- `gripR`, `gripL` give a grip's friction (μ 0.6) and a pad's area: `gripForces(rig, ids, kg, { mu, hook, squeeze,
+  touching })` is the force each digit holds with (Σ N = m g / μ, the thumb against the fingers together, the middle
+  finger most; hanging from a crimp the fingers take his weight, the thumb none). `forcesNow` lists each digit's `grip`
+  force (internal: it holds the thing, it does not push him) where it touches; the forearm's load counts them (a 2 cm
+  lever a finger).
+
+**Cost**: in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in headless Chrome on the
+laptop 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones added: the
+baked hands), nothing at figure and crowd; four figures close in bodyParade 0.95 ms, the GPU unchanged; the squad in
+windowEntry at the game's view has none close: 0 ms. Draw calls and triangles are the same on and off.
+
+**Files:** `src/operator/figureDetail.js` (`detailStep`, `handPoseOf`, `forcesNow`, `detailStats`, `DETAIL_COST`),
+`src/rig/rigDetail.js` (`poseCurl`, `gripCurl`, `jointTorque`, `muscleLoad`, `effectiveLod`, `lodOn`, `detailAt`,
+`gripOnMesh`, `solveGrip`, `gripForces`), `public/examples/rigs/human.rig.json`, `scripts/rigDigits.mjs`,
+`src/operator/jiggleShader.js` (`uMus`), `src/operator/skinShader.js` (`uVn`)
+
+**Tests:** test/rigDetail.test.js
+
+History: [PLAN3 phase HA](../../plans/PLAN3.md#phase-ha--digits-muscles-and-the-lod-per-joint-rigdetail)
+
+## What a design does in the simulation
+
+`bodyPhysics(B)` → `{ stature, mass, fat, fatKg, leanKg, volume, density, lift, floats, strength, muscleK, carryKg,
+fatLoad, staminaK, comH, stability, bmi }`; `physOf(B)` caches it by the body's object; `physicsText(B)` is the Rig's
+read-out. Where the engine reads it:
+
+| what | where | how |
+|---|---|---|
+| strength | ai/closeCombat.js `strengthOf` | × `muscleK` (his muscle: sim/bodyLayers.js `layersStats`), his body's mass where no `bodyKg` or `mass` is given |
+| balance | ai/closeCombat.js `comOf` | the base of his stance × `stability` (√(hips × foot) × the average centre of mass's height over his; 0.75–1.3) |
+| fatigue | ai/loadout.js `mobility` | a body with layers: his lean mass at the average man's fat (`carryKg`) bears the load, the fat over that share (`fatLoad`) is carried like kit: the drain, the speeds and the climb follow |
+| floating | sim/waterBody.js `manVolume({ fat })`, `startPlunge({ fat })` | his tissue's volume by fat 900 kg/m³ and the rest 1038 (so 18 % gives 1010, the density of an undescribed body); sim/thrown.js and sim/cenote.js pass `fatOf(m)` |
+| the voice | audio/voice.js `voiceFromBody` | a thick-muscled neck the larger frame; body fat past 24 % the rough edge |
+| the kit's fit, his clothes | operator/rig.js `fitBody`, operator/clothFigure.js | what hangs on his bones moves with them; his clothes are draped again on his layers |
+
+A body without layers, posture or asymmetry reads everywhere as the average man's proportions give it.
+
+**Files:** `src/sim/bodyDesign.js` (`bodyPhysics`, `physOf`, `physicsText`), `src/ai/closeCombat.js`,
+`src/ai/loadout.js`, `src/sim/waterBody.js`, `src/audio/voice.js`
+
+History: [PLAN3 phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)

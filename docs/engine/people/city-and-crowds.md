@@ -1,0 +1,448 @@
+# City life and crowds
+
+The living city (its residents, traffic, buses, police, crime and riots), voyages' crews ashore, the
+period clothes of seamen and villagers, and the low-poly stand-ins drawn while the full figures load
+or beyond their distance. The figures themselves: [Humans and archetypes](humans-and-archetypes.md),
+[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles.md#boats-on-voyages).
+
+## The city's life: residents and traffic
+
+A city place with a layout (`src/city/layout.js`: roads, blocks, buildings and their units) lives
+through `cityLife(sim, layout, { residents, cars, seed, origin })`. It steps in `sim/simulation.js`
+while `world.city` is there.
+
+- **Residents** (civilians, side *neutral*): a home (a flat or house with a bed), most adults a job
+  (office desk, shop counter, classroom, ward, police, fire station), children their school, some a
+  car parked near home. A daily plan by the world's clock and date (`sim.weather`'s time and day; the
+  weekday from the date): up, cooking and breakfast, to work, desk, lunch (desk or café), shop or park
+  on the way home, cooking and dinner, TV or a book, bed.
+  - Shifts: hospital and police early, late and night (22:00–06:00, sleeping by day); the fire
+    station 24 h every third day, asleep in its dormitory.
+  - The retired and unemployed: park, shops, café, a nap. Weekends: up late, shops, park.
+- **Ways**: indoors from the spot through the rooms' doors and down the dog-leg stairs of the
+  building's core (`src/city/indoor.js`: the floor plan of `src/city/plan.js` as a graph of rooms and
+  doors), out of the door, along the pavements (`src/city/streets.js`: a graph of walking lines down
+  each side of each road, joined round corners and over crossings), in at the other door and up to
+  the spot; by car when it is far and the car near.
+  - Clips: `walk`, `stairsUp`/`stairsDown`, `run`, `sitChair` (tables, sofas, café), `deskSit`,
+    `sleep` (in bed), `idle` (counter, stove, ward), `carDrive`.
+  - Spots come from the room's rectangle (`indoor.js` `spotIn`). At rest a resident moves onto the
+    nearest free seat or bed body within ~3 m (`life.js` `onFurniture`, `world.seats`, `world.beds`;
+    see [Furniture as bodies](../physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k)),
+    sitting on it or lying along it; with none, he stands about.
+- **Traffic** (`src/city/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
+  the intelligent driver model (to the road's speed; braking for the car ahead with a gap of
+  2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a crossing
+  it turns across, at the end of its way).
+  - Junctions of four roads or with an avenue have lights: two phases, 24 s green, 3 s amber, 2 s all
+    red, offsets along the grid. A T of streets is give-way (the stem waits for the through road and a
+    clear junction). A car never enters a junction it cannot leave.
+  - Inner lane to turn left, outer to turn right. Kerb bays and car-park bays: out when the lane
+    behind is clear, in at the end of the way. Ambient cars drive bay to bay.
+  - Buses run a loop with stops (20 s at each, a stop every ~180 m; two lines in the Port city, 822
+    and 548 m round).
+- **By bus** (`life.js` `byBus`, `BUS`; `traffic.js` `busEta`, `busAtStop`): a resident with no car
+  to take who goes 140 m or more takes the bus when it is sooner than walking, weighted by liking (the
+  old and children more, everyone in the rain): from a stop within 170 m of where he is to one within
+  170 m of his goal, on the same line, the bus's real ETA counted as his wait.
+  - Legs: walk to the stop, the bus, walk from the stop. At the stop he waits by its post (a little
+    apart, facing the road); he boards when his bus stands there with a seat free (60 aboard at most),
+    rides out of sight (heads drawn at the windows, `render/cityLife.js`) and gets off at his stop.
+  - No bus in 25 min: he walks. Riders do not flee; a trip given up takes them off the bus.
+  - Stops are drawn as a post with its sign. The Port city has ~40–50 rides in a weekday morning's
+    two hours (`test/cityLife.test.js`).
+- **Crossings**: people step onto a lit crossing only in their walk phase (not its last 5 s), onto a
+  zebra when no car is within 3 s of it or in the junction; cars turning across a crossing in use wait.
+- **Danger**: a fire (ignitions; burning voxels found in a slice of the solids a step; heat and smoke
+  near a resident), an explosion or gunfire noise. Those within reach (35, 90, 110 m) run (3.3 m/s)
+  out of their building along a *flee field* (one Dijkstra per danger: from every pavement point the
+  way to the nearest point far enough away), wait a quarter of an hour or more and do not go back
+  while it lasts (45 min). The first calls the fire brigade or police (`world.events`:
+  `{ type: 'call', service }`); a fire engine or police car comes from its station through traffic,
+  lights flashing, through red lights, stays a quarter of an hour and returns.
+- **Level of detail**: every resident's place is a function of the clock (his activity's spot, or
+  s along his way at his pace: no pathfinding, no physics).
+  - The nearest outdoors (within 80 m of the player, or of the camera when nobody walks; height
+    difference counted double; at most 32: `LIFE` in `src/city/life.js`) are also people of the world
+    (`world.enemies` records, `civilian`, drawn by `render/enemies.js` in their clothes' colours, hurt
+    like anyone), who wait at crossings and open doors they pass. Switching near/far keeps s.
+  - The nearest cars (within 70 m, at most 4, clock at real time) are world cars (`sim/cars.js`
+    dynamics, `ai/carDriver.js` driving along the lane's points at the lane model's speed); the rest
+    move on their lanes.
+  - Far cars, people and lights are instances (`render/cityLife.js`); far people are the instanced
+    low-poly human in their clothes, walking in its vertex shader (`render/crowdFigures.js`; see
+    [Performance and rendering](../performance-and-rendering.md#many-people-full-figures-within-a-budget-the-far-crowd-instanced)).
+- **Inside a building** (the Port city, `src/portCity.js`: building shells in the city's place, each
+  interior a place of its own, `city-<id>`): the city's place runs its life (kept going while you are
+  elsewhere: `persist`). Go in by a door and the same city goes on, the people in that building (that
+  band of floors) become the world's, in the interior's frame (`cityInterior(sim, zoneKey)`, called by
+  `sim/createSimulation.js`); back out, the city's place again.
+- **Clock**: the world's sky clock when it runs (a jump puts everyone where their plan has them); else
+  the city's own from the world's time of day at real time (`timeSpeed` changes it).
+
+**Use:** a scene's or place's `city: { layout, residents, cars, seed }` starts it
+(`sim/createSimulation.js`); the Port city scene has one.
+
+**Cost** (node, `test/cityLife.test.js`: 400 residents, 122 cars, player in the middle of a 300 m
+city, 07:54 on a Tuesday): ~0.3 ms a step for residents and lane traffic, ~0.7 ms per car under world
+dynamics (4 at most: ~3–6 ms in all); at ×60 time ~0.9 ms mean. In the Port city's place (300 × 300 m
+at 1 m voxels, 300 residents, 92 cars) the city's part of a step is ~1.1 ms mean at real time (11:00),
+~2.3 ms mean at ×60 through the morning rush (the place itself ~60–140 ms a step at dt 0.2 on a loaded
+machine).
+
+**Files:** `src/city/life.js` (plans, residents, LOD, buses), `src/city/layout.js`, `src/city/plan.js`,
+`src/city/indoor.js` (rooms, doors, spots), `src/city/streets.js` (pavements), `src/city/traffic.js`
+(lanes, lights, buses), `render/cityLife.js` (instances), `render/crowdFigures.js` (far people).
+
+History: [PLAN3 phase AH](../../plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
+
+## The city's police and riots
+
+Police and crime (`src/city/police.js`) and riots (`src/city/riot.js`) run in the city's step
+(`src/city/life.js` `advanceCity`), on its streets and in its traffic.
+
+### People on foot
+
+The non-residents on foot (officers out of their cars, a riot's crowd, riot police, a shopkeeper) are
+agents of `src/city/crowd.js`, walking to their goals on street level by the city's clock.
+
+- **Paths** (`pathFor`): straight when nothing is in the way. A building between him and the goal
+  (its footprint on a 1 m grid, a little widened, checked along the line) sends him along the
+  pavements from the nearest point he can walk to straight, over the crossings, to the one by the
+  goal, cutting corners where the line is clear; re-planned when the goal moves 2 m
+  (`test/crowdPaths.test.js`).
+- **Avoidance** (`AVOID`): each agent a 0.3 m disc, each parked or stopped car a box of its length and
+  width plus 0.3 m. A car box across his way within 3.2 m sends him to its nearer corner (the shorter
+  way round). Others within 2.2 m are velocity obstacles (time to closest approach from both
+  velocities: the sooner and closer, the harder he steers off; head-on, both to the same side); he
+  slows when one stands close in his way. A car whose box holds his goal (his patrol car's door, the
+  van) is not in his way.
+- **Overlap clean-up** (`avoidCrowd`, after everyone has moved): two closer than 0.6 m are pushed apart
+  half each (one down, held, dead or in the shield line is pushed by nobody); a man inside a car is
+  put out by its nearest side; never into a building.
+- Near a shared goal and no nearer for 1.6 s with someone at it: arrived. No nearer his goal for 4 s
+  (e.g. a patrol car at a narrow pavement's kerb): he goes through others and cars for 4 s.
+- Avoidance runs only at walking clock steps (at most 1.6 m a step); with a fast clock they move
+  without it. A step of 20 agents ~0.05 ms (`test/crowdAvoid.test.js`).
+- The nearest to the player (within 70 m, at most 24) are people of the world (`world.enemies` records
+  in their outfits: `operator/rig.js` `police`, `riotPolice` with helmet, visor and shield, `rioter`
+  with hood and scarf); the rest are drawn as instances.
+
+### Police and crime
+
+- **Patrols**: police cars (white, a blue band along each side, a light bar: dark on patrol, flashing
+  blue on a call, red and blue with the siren) leave the police station with two officers each and
+  drive a loop of their beat (six sectors round the city's middle, three junctions each:
+  `traffic.js` `patrolLoop`; bus loops are made the same way). They are part of the traffic (lanes far
+  off, world car dynamics near the player). Two by day, four from 20:00 to 06:00 (`POLICE.patrols`);
+  at 06:00, 14:00 and 22:00 each returns to the station and leaves with a new crew (`shiftChange`).
+- **Crime**: 3% of adults are felons, each with a 2% chance an hour of a felony suited to the hour
+  (`commitCrime(city, r, kind)` forces one):
+  - **burglary**: a flat within 400 m whose people are all out (day) or asleep (night); he walks there
+    and forces the door (the world's door opened and `forced` when present), takes a few things, the
+    unit is marked `burgled` (event `burglary`);
+  - **car theft** (at night): a parked car driven to a bay across the city with him at the wheel. Near
+    you the car is under world dynamics with him seated as its driver (`traffic.js` `setDriver`; a
+    stolen car comes first among those the dynamics take); further off he is in its instanced box. At
+    the bay he gets out and resumes his day from there;
+  - **robbery** or **assault**: on a busy pavement by a shop, someone passing within 6 m; the victim
+    stands shaken, the robber runs off along the pavements.
+- **Calls** (`policeCall`): a witness outdoors nearby (at once), the victim (a minute on), the
+  household coming home to a burgled flat, the owner finding the bay empty. In `world.events`:
+  `{ type: 'call', service: 'police', crime, at, suspect }` and `callPolice`. Residents' own calls
+  (gunfire, an explosion: `life.js` `alarm`) go the same way.
+- **Dispatch**: the nearest free patrol car (none out: one from the station) drives there with lights
+  and siren at 1.25× road speed, through red lights; cars ahead on its road slow, pull over and wait
+  (`traffic.js` `yieldTo`, `aside`); at the scene it stops at the kerb and traffic passes it. The siren
+  is heard (`audio/sound.js`; `walk/walk.js` feeds it the city's cars on a call).
+- **Car chase** (`src/city/pursuit.js`): a car theft called in while the thief still drives sends the
+  patrol car after the car itself (`startPursuit`), re-planned to the stolen car's lane every 1.5 s.
+  - The thief flees (`flee`: through red lights at 1.15× road speed, pulling over for nobody); the
+    patrol car is quicker (1.25×) and keeps close (`traffic.js` `pursuing`: gap 1 m + 0.35 s).
+  - A second free patrol car goes to a point on his way it can reach 4 s first and blocks the road
+    (`city.blocks`: every lane of that side; re-planned further on if he passes first).
+  - Ends **boxed in** (stopped, the patrol car within 12 m behind or the roadblock within 16 m ahead),
+    by the **PIT** (close behind on a straight, both at 4–24 m/s, for 2 s, after 12 s of chase: he
+    spins half round to a stop; under world dynamics a yaw kick and a slide), or **parked** at his
+    destination. Then the foot chase and arrest go as for any suspect; the car is left and towed after
+    a quarter of an hour. Lost: over 350 m off for 90 s, or 15 minutes.
+  - Events `pursuit`, `roadblock`, `boxedIn`, `pit`, `pursuitEnd`, `pursuitLost`
+    (`test/cityPursuit.test.js`).
+- **On the scene**: the officers get out; one questions the caller (who waits outdoors, or at his
+  building's door) for 40 s; the other searches the pavements within 30 m (after a robbery or assault,
+  once the victim says which way he ran: round there). An officer who sees the suspect outdoors within
+  28 m starts a **foot chase** (officers 4.4 m/s, suspect 3.3 m/s along pavements). Caught, he gives up
+  (65%) or **resists** (near the player a hip throw, `ai/melee.js`; far a struggle of a few seconds,
+  one in ten breaking free), and is **arrested** (`arrest`): hands bound, walked to the car, driven to
+  the station's **cells** for 12 hours, then released. Lost (out of sight, 60 m off, 25 s) or nobody
+  seen in 2.5 minutes: a radio **report** (`report`), then back on patrol.
+- **The player's crimes**: a shot fired (residents hear it: suspect `player`), a car taken that is not
+  his, a door blown or forced (`breach`, `doorBroken`), a blow at a resident or officer. Officers chase
+  him while they see him; caught: `{ type: 'arrest', suspect: 'player' }`.
+- **Residents held by police** (`r.ctl`: questioned, victim, arrested, in the cells) are off their plan
+  (`life.js` `holdResident` / `releaseResident`).
+
+### Riots
+
+**Use:** `startRiot(sim, { at, size })`; a story's action `{ riot: { size } }`; the URL `?riot=60`
+(it breaks out once the city is loaded, near you or the camera).
+
+- **The crowd as a group**: its centre on the nearest avenue's axis (its straight run through the
+  junctions), each rioter a slot round it (along and across, on road and pavements) that he walks to;
+  the crowd's will (`morale`) against each one's boldness. Cheap at any size.
+- **Gathering** (a minute): they come in along the avenue from both ends (`riotStarted` at once).
+  - Residents outdoors within 70 m go in (home if within 150 m, else the nearest shop; within 25 m
+    they run).
+  - Shops within 50 m close (`unit.shut`; `riot.js` `shutShop`, `city.shutters`): a roller shutter
+    7 m wide, 3.2 m high, comes down in 8 s of the clock, its slats and box drawn by
+    `render/cityLife.js`. A smashed shop's shutter is forced (half up, bent out at the foot); shutters
+    go up again half an hour after the riot. A shopkeeper stands at the nearest shop's door.
+  - After 45 s someone at a window calls it in (`callPolice`, crime `riot`): two to four vans of four
+    riot police are sent, by its size.
+- **Marching**: along the avenue at 0.7 m/s, chanting (a noise every 4 s), turning back at the end of
+  its run, stopping short of the police. Every ~15 s something: a shop window smashed (the shop's glass
+  voxels by its door knocked out where the world has them, with their sound, `sim/impact.js`;
+  `shopSmashed`), a smashed shop looted (three go in: `shopLooted`, `unit.looted`), a parked car set on
+  fire (burnt black; a 1.2 MW world fire for a quarter of an hour via `sim.addTorch`; `carBurning`; the
+  `fire` event calls the fire brigade), a bin set on fire.
+- **The police line**: the vans stop ~50 m ahead of the crowd; riot police form a shield line across
+  the avenue and pavements (`policeLine`), advance at 0.45 m/s to 9 m from the crowd's front and hold.
+  Bold rioters come forward and throw stones and bottles (near the player a world stone,
+  `sim.throwStone`, mostly hitting shields; a hurt officer returns to his van; now and then a petrol
+  bomb's fire). Tear gas every 25 s (a `sim/gas.js` canister where the world has air; the crowd feels
+  it either way: `tearGas`); every 15 s a snatch of one who came too close (`arrest`, `rioter`).
+- **Dispersal**: gas, the line's closeness, each arrest and time wear the crowd's will down; one by
+  one they run off along the avenue. At a fifth left it is over (`riotDispersed`); the police return
+  to their vans and the station.
+- **The player in it** (flags a story's replies set): `joinedRiot` (close to the line, he is snatched
+  too: `arrest`, suspect `player`), `helpedPolice` (a rioter he knocks down is arrested), `guardShop`
+  (the shopkeeper's shop is not smashed or looted while he is by its door).
+- **Riot gear for you** (`riot.js` `riotKitNear`, `riotGearHit`; `walk/walk.js`): <kbd>E</kbd> within
+  5 m of a stopped riot police van (or at the police station's door) takes a shield and helmet (E
+  again: back).
+  - In view: the shield's clear polycarbonate low on your left with its POLICE band (knocked back when
+    hit), the helmet rim over your brow and the visor's faint tint; from behind your shoulder (H) you
+    wear the riot police outfit.
+  - With the police (`helpedPolice`, or in their gear) and within 28 m of a bold rioter at the line, a
+    stone or bottle comes at you now and then (a world stone; half land on you: `world.playerHits`,
+    weapon `stone` or `bottle`, a bruise or cut: 0.3 and 0.4 of a round's harm).
+  - The shield stops what comes from within 60° of where you face (stones, bottles, a fist, a knife:
+    no harm, its knock heard); the helmet takes a quarter of a blunt blow to the head.
+
+**The story** "Riots in the streets" (`src/story/examples.js` `riotStory`, in the Story mode's default
+library beside "The castle gate" and "Castaway on Wreck Point"): its first choice loads the city
+(`portCity`, place `city`) and starts a riot of 60 near you (the runner's `riot` hook; `main.js` starts
+it once the city is there). Three conversations open anytime: a rioter (join them), a riot officer
+(help them, or leave), the shopkeeper (stand by him, or not); or slip away to the highway. Endings: a
+night in the cells, got away with it, order restored, the shop still stands, looted anyway, out of it.
+
+**Cost** (node, `test/riots.test.js`; 400 residents, 120 cars, player by the avenue; real time, 1/30 s
+steps; loaded machine). The **city's own step** (`advanceCity`: residents, lane traffic, police, riot),
+not the world's whole step:
+
+| case | mean | median | p95 |
+|---|---|---|---|
+| life only | 0.54 ms | 0.40 ms | |
+| with police | 0.52 ms | 0.44 ms | |
+| riot of 80 in confrontation (police line, 16 riot police, 24 agents and 32 residents as world people) | 0.81 ms | 0.67 ms | 1.59 ms |
+
+Police and riot are ~0.2 ms of it. The 4 cars under world dynamics near the player (`sim/cars.js`) add
+~10–12 ms on that machine. The whole step of the city scene (`?scenario=city`: heat, air, world people,
+cars and the city's step) is 67–78 ms in node, almost all the world's own
+([Performance and rendering: known limits](../performance-and-rendering.md#step-and-frame-times)).
+
+**Files:** `src/city/police.js` (patrols, crime, calls, arrests), `src/city/pursuit.js` (car chase),
+`src/city/riot.js` (riots, shutters, riot gear), `src/city/crowd.js` (agents on foot: paths, avoidance),
+`src/city/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
+
+History: [PLAN3 phase AJ](../../plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
+
+## Voyages: crews ashore
+
+A voyage's crew (`src/voyage/ashore.js`; boat and route in [Vehicles](../vehicles.md#boats-on-voyages))
+are people of the place they are in: `world.enemies` records, civilians (side `neutral`), each with
+his own looks and clothes, drawn as full figures close up. The guard AI leaves them
+(`actTask: 'voyage'`); they walk the voxels by the guards' paths (`ai/enemies.js` `path`, `move`:
+floors, steps, round what is hot; a search limited to what the walk needs, straight on for a step
+where the grid shows no way), sit on the world's chairs (`sim/acts.js` `sit`, `stand`) and walk round
+furniture rather than shoving it (`careful`: `sim/furniture.js`).
+
+At each stop (`ashore`: `camp`, `tavern` or `auto`, which picks by what is there and the time of day;
+a soldiers' crew camps; on each second visit the other):
+
+- **Landing**: one by one out of the boat (0.6 s apart) with a parkour clip from `operator/rig.js` at
+  the move's pace (`climbClip`): onto a stage or pier over 0.6 m a `mantle` (pulled up on his hands,
+  most of the height first, then over the edge), onto a beach a step over the gunwale (`vaultStep`);
+  then up to where they gather.
+- **Camp** (a `campSite`: a pit of logs on kindling in a ring of stones, the tent's place, bedrolls,
+  wood lying about): one pitches the tent; one gathers wood (two armfuls carried to the pit) and
+  lights the fire (`sim.ignite` in the kindling: real fire, burning as the logs do); one lays the
+  bedrolls and, once it burns, cooks (crouched, the pot on its tripod). They sit on the fire's
+  windward side (a man in its smoke moves round), eat, talk, and at night (21:00–06:00 by the sky's
+  clock) sleep in their bedrolls. Leaving, one douses it (a bucket every couple of seconds on what
+  burns, smoulders or is hot in the pit: `pour`, `sim.douse`, until nothing does), another strikes the
+  tent and rolls the bedrolls; then to the boat.
+- **Tavern** (a `tavern`: The Anchor in the Fantasy world's village): the skipper stands at the bar
+  with a mug (`drinkBar`) and talks with the keeper, who answers (`talk`; between times he wipes the
+  counter, `wipeBar`); the others take free chairs (`eatSit`, `drinkSit`, `talkSit`); two locals sit at
+  the tables.
+  - **In their hands** (`handPropOf`, drawn by `render/enemies.js` `drawHandProps` at the figure's hand
+    bones, or where the stand-in's hands are for the clip): a pewter mug drinking and at the bar, a
+    wooden plate (and mug) eating; at the fire a plate.
+  - What is said goes to the event log (`say`: who, the line) and into **a story dialogue
+    conversation** (`openChat`: `story/dialogue.js` `newConversation`/`addLine`, a chain of lines with
+    their speakers; one per bar, table or fire; the last few on `world.voyageChats`). Standing within
+    6 m for 1.2 s you hear it line by line in the dialogue box (`src/ship/yardTalk.js` `chatNear`), and
+    may walk on or **speak to them**.
+- **Answering the crews** (`src/voyage/crewTalk.js`): <kbd>E</kbd> by a crewman (ashore, or in their
+  boat at a stop from the stage or beach within 4.5 m), or *Speak to them* in the box while
+  overhearing, opens a conversation built from where the voyage is (`crewConversation`, id
+  `crew-<voyage id>`):
+  - where they are bound, when they sail, any news (the berth taken, the alarm);
+  - the **skipper's orders**: sail now (the stay cut short; they muster and go); stay a while, a round
+    on you, 2 gold (a minute longer); aboard: wait for me (half a minute) or cast off now. A hand sends
+    you to the skipper;
+  - **provisions** (2 gold, item `provisions`, once);
+  - **your passage** to the next stop (3 gold, flag `passage`): the boat waits after boarding until you
+    sit in it (`walk/boatRow.js`) or two minutes pass, and lands you there (`passengerLanded`).
+  - A reply's order is its `crew` field (`story/dialogue.js`), carried out through the story runner's
+    `crewReply` hook (`main.js` `applyCrewReply`), so a Story's own conversation with a crew (its
+    `with` the voyage's name; used before this one where the story has it) can carry the same orders.
+    Replies are `said` events for the story's conditions (`test/voyageTalk.test.js`).
+- **A second house**: the old island has a restaurant over its beach (The Gull's Rest: a `tavern` with
+  three tables and two locals); a crew stopping there on `auto` eats there by day and camps at night.
+- **Back**: they gather side by side at the landing (within reach of their spot: a boat run up on a
+  beach has voxels and may be in the way), climb into the boat one by one (a `dropDown` off a stage, a
+  `vaultStep` over the gunwale from a beach; seated by `sim/boatCrew.js`) and the boat leaves.
+
+**Threats**: heat and flames hurt a man and can set him alight. The hazard the guards' paths avoid
+(heat, smoke, flames, gas) over his threshold sends him to a cooler spot and the crew back to the boat
+(`V.alarm`); so do a blast, a shot or a fight within earshot, and the dragon awake within 22 m (or
+hunting within 45 m). They leave at once (the fire left as it is). Dragons hunt them as they hunt
+guards.
+
+**Clips** (`operator/rig.js`, unarmed): `eatSit`, `drinkSit`, `talkSit` (at a table), `drinkBar`,
+`talk`, `wipeBar` (standing), `sitGround`, `eatGround` (on the ground at the fire), `warmHands`
+(crouched at it, stirring the pot), `kneelWork` (pegging the tent, laying a bedroll, lighting or dousing
+the fire).
+
+**Off stage** (the stop's place not the one running) the stay is a clock (`abstractAshore`): tent up
+and fire lit a minute in, the meal, out when they muster. When the place becomes the running one
+mid-stay, each man is put where his task has him (round the fire, in his bedroll, at the bar, at a
+table) and the pit's fire set burning or out as the camp has it (`placeAshore`).
+
+**Files:** `src/voyage/ashore.js` (stops, tasks, props, off-stage clock), `src/voyage/crewTalk.js`
+(conversations with crews), `src/ship/yardTalk.js` (`chatNear`), `story/dialogue.js`,
+`sim/boatCrew.js`, `operator/rig.js` (clips).
+
+History: [PLAN3 phase BK](../../plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
+
+## Seamen's and villagers' clothes
+
+People who are not soldiers are drawn on **the bare body** (`render/bareFigure.js`; `operator/rig.js`
+`loadSailorAssets`: the sculpt without the soldier's ear defenders, glasses and neck scarf, with his
+own ears and eyes; the frigate crew's body, see
+[Vehicles: the frigate's crew](../vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)).
+`stripKit` hides the rest of the soldier's kit (armour, the knife sheath on the thigh, the flash-bang
+on the belt, the headset microphone). A voyage's people are `world.enemies` records with
+`body: 'bare'` (drawn by `render/enemies.js`; until its assets load they are the far crowd's low-poly
+figure) and carry no kit (`src/voyage/ashore.js` `CREW_KIT`: no weapon, armour, helmet, pack, radio or
+knife). The garments are drawn on the skinned body (`operator/garment.js`, outfits set by
+`operator/rig.js` `setOutfit`):
+
+| who | outfit | what he wears |
+|---|---|---|
+| voyages' crews (`src/voyage/voyages.js`), boats' boatmen (`render/boatCrew.js`) | `sailor` (`src/voyage/dress.js` `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
+| a tavern's keeper and locals (`src/voyage/ashore.js` `PERIOD`) | `period` | the keeper a shirt, waistcoat and long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl, a linen cap |
+| shipwrights (`src/ship/shipyard.js`) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
+| a pirate crew (`src/ship/crew.js` `pirateLook`, drawn by `render/frigateCrew.js`) | `pirate` | rough mixed clothes: shirts gone grey and yellow, breeches, a hat, bandana or cap, a sash, a waistcoat, a baldric, an earring, boots |
+| a film's own people (`src/cinema/filmDirector.js`: the film's `cast`, e.g. the intro's passengers) | `gentleman` (by default) | a coat with skirts to the knee and turned-back cuffs, a waistcoat, a white stock, knee breeches, white stockings, buckled shoes; a tricorne, a round hat or none |
+
+A seaman's or villager's clothes are his own (a pooled figure handed to the next person is rebuilt for
+him: `setOutfit` keys them by what they are). Soldiers of a squad in a boat keep the soldier's figure,
+and you the firefighter's (after the intro movie's hand-over too: the townsman is the film's figure,
+not the walk-through's). Any agent can be given a period garment (`ai/agents.js` `garment`: `sailor`,
+`period`, `gentleman`, `pirate`).
+
+**Limits:**
+
+- Checked in node only (`test/voyages.test.js` *dressed for the age*: outfits right, no soldier's kit).
+- Still the soldier's sculpt underneath: a seaman's or gentleman's legs keep a trace of the combat
+  trousers' thigh pockets and knee pads (pulled in, not gone); his feet are the boots shrink-wrapped
+  onto the bare feet (`operator/rig.js` `bareFeet`; shoes and bare feet painted on them); the shoulders
+  are the soldier's (broad, padded); the hands keep the gloves' shape, drawn as skin. A bare-body sculpt
+  of its own (no pockets, no boots, a civilian's neck and shoulders, a real eye opening) would fix
+  these.
+- The coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh
+  can show through); folds are bump only (the silhouette is the body's). Hats, kerchiefs and a woman's
+  shawl are rigid pieces on the bones; the keeper's apron and a woman's long skirt are draped patterns
+  ([clothes by patterns](clothes-and-kit.md#clothes-by-patterns)).
+- Eyes are real (eyeballs, lids, the mouth cut, `operator/faceRig.js`) at the full and game spacings;
+  painted only on the far and low sculpts.
+- The clothed figure costs ~25% more GPU time per covered pixel (figure lab, five figures filling the
+  frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+
+History: [PLAN3 phase BV](../../plans/PLAN3.md#phase-bv--faces-that-move) (faces)
+
+## Stand-ins while the figures load
+
+The full figures are sculpted in workers when the first people come near (`render/enemies.js`
+`useOperator`: `opLoading`, then `loadOperatorAssets`, the figures' shaders compiled ahead in `warmUp`,
+then `op`; a crew's or yard's people: `render/frigateCrew.js` `CrewDrawing.assets`, `loadSailorAssets`).
+A failed load is reported in the console, `opLoading` reset and tried again 5 s later.
+
+Until they are in, and beyond their distance, people are the **instanced stand-in**
+(`render/crowdFigures.js`), one draw for all (~1000 triangles each): a turned torso with rounded
+shoulders, hips, a head with jaw, nose, ears and dark eyes, mitten hands with a thumb, shoes.
+
+- **Look** (`figureLook`): the outfit's colours: coat or shirt, breeches or trousers, the calves
+  (trousers, white stockings or bare), the waistcoat showing in front of an open coat (or the seaman's
+  kerchief), hair or hat.
+- **Optional pieces** (`FIG_FLAG`, folded away in the vertex shader unless the look has them): a round
+  hat's crown and brim (`brim`), a cocked hat or tricorne (`tri`), coat skirts to the knee (`coat`; a
+  woman's long skirt too), the riot shield, the hood.
+- The 1780s outfits (`gentleman`, `period`, `sailor`) map onto these: passengers in coat, waistcoat,
+  breeches, stockings and tricorne or round hat; the yard's captain (`CrewDrawing.lookOf`) in his blue
+  coat with skirts and cocked hat.
+- **Astride** a motorcycle or bicycle (`add(..., { astride, pedal, quat, pivot })`,
+  `FIG_FLAG.astride`): turned with the bike, hips on the saddle, thighs forward and shins bent back
+  about the knee (`CROWD_ASTRIDE`), legs out either side by the pegs, pedalling in turn on a bicycle,
+  arms forward to the bars. `footAt` / `astrideLeg` are the shader's legs in JS for the tests
+  (`render/enemies.js` `bikeStandIn`; the plain soldier is posed the same way).
+- A flung man's stand-in is posed from his body: the ragdoll's bones near the camera, his point body's
+  tilt far off (`sim/bodyRagdoll.js` `pointBones`).
+
+**Use:** `window.fire.figures()` says whether they are in:
+`{ ready, people: { loading, ready, lo }, crews: [{ name, loading, ready, lo, ms }] }` (`ms`: how long
+sculpt and compile took; a crew that has not yet started loading is not `ready`,
+`render/frigateCrew.js` `crewReady`). A still or a check waits on it (the capture helper's
+`FIGS=<s>`) rather than on a fixed time.
+
+**Slow headless loads.** On a starved machine (CPU ~95%, <1 GB memory free, the GPU Chrome processes
+paged down) the full figures can take minutes: the workers finish (the nine parts sculpt in ~10 s in a
+bare page) but their results wait in the page's main-thread queue, which did not run them for 100+ s.
+It is not tab visibility (`document.visibilityState` is 'visible' in a DevTools-protocol tab) nor a
+fetch. On a free machine they are in within seconds. The figure programs compile before the first is
+drawn (stand-ins meanwhile); the dock's shaders are much smaller (point lights a loop,
+`render/lightLoops.js`; sampling and noise loops bounded by uniforms) but a program still takes seconds
+on D3D.
+
+**The captain's papers** (`src/ship/shipyard.js` `papers`, `reading`): at the brow's foot or by a
+repair he holds them before his chest in both hands at their sides, tilted to his eyes, head bowed
+(the pose's `pitch`: `setLook`); speaking (`m.speaking`, set by the intro's dialogue) in his left hand
+by its edge, the right out; walking, in his left hand; seated in the launch, on his lap. Drawn
+(`render/frigateCrew.js` Props) on his hand bones when his full figure is drawn, a few sheets with the
+top one written over; otherwise at the pose's point beside the stand-in.
+
+**Files:** `render/crowdFigures.js` (the instanced stand-in), `render/enemies.js` (loading, bike
+stand-ins), `render/frigateCrew.js` (crews' loading, props), `src/main.js` (`figuresStatus`).
+
+**Limits:**
+
+- Stand-ins have no arms that hold anything: a captain's papers float at the pose's point beside his
+  stand-in until his full figure is drawn.
+- A still taken at a fixed time on the loaded workstation shows the stand-ins; wait on
+  `window.fire.figures().ready`.
+
+History: [PLAN3 phase AN](../../plans/PLAN3.md#phase-an--crowd-figures-and-shader-compiles),
+[PLAN3 phase EK](../../plans/PLAN3.md#phase-ek--one-model-for-a-body-flung)

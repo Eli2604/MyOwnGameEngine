@@ -1,0 +1,419 @@
+# Clothes and kit
+
+What a person wears and carries: garments cut from flat patterns and draped on his sculpted body, the kit chosen in the
+Rig's Agent tab (weapons, shields, armour, tools, marks), worn library objects at attach points, and garments taken from
+another figure. The body under them is in [body.md](body.md), hair and faces in [hair-and-faces.md](hair-and-faces.md),
+the ladder that decides what is drawn at which distance in
+[hair-and-faces.md: one ladder](hair-and-faces.md#one-ladder-for-a-human), how the kit fights in
+[combat-and-weapons.md](combat-and-weapons.md) and [skills-and-gear.md](skills-and-gear.md).
+
+## Clothes by patterns
+
+The sculpting tool's fourth layer: garments made as a tailor makes them, from flat panels sewn round the body, draped on
+his bare sculpted body and drawn by tier and distance. They replace the clothes painted on the soldier's body; whoever has
+no pattern (the crowd, the period figures, a far man) keeps the painted clothes.
+
+### The pattern
+
+sim/clothPattern.js, kept in his looks (`looks.cloth`: { v: 1, g: [garments] }; ai/agents.js `normalizeAgent` keeps it
+compact). A garment is panels and seams.
+- **A panel**: its outline as points (u across, v down, metres), each edge's curve by a bulge (its handle: the middle
+  pushed off the chord), named edges (neck, shL, ahL, side, hem, cuff, waist, cf…); where it goes (`part`: torso, neck,
+  head, an arm, a leg), its angle round the part (`at`: 0 front, π back; an arm's 0 its top), how far down (`y`) and the
+  angle it covers (`span`); pinned edges (held on him: a waistband, a collar, a cloak's neck); whether it moves live (a
+  skirt, a cape, a coat's tails, a scarf's end, an apron).
+- **A seam** joins two edges along their lengths (`[panel, edge, panel, edge]`), their direction the nearer pairing of
+  their ends when placed; an edge a little longer than its partner (a sleeve's cap) eases in.
+- **Per garment**: material (`CLOTH_MATERIALS`: cotton, wool, leather, canvas, denim, silk, nylon: stretch, bend, weight,
+  friction, roughness, sheen, thickness), colour, print and its colour (plain, stripes, check, camo, dots, herringbone, a
+  cross), fit (`ease`: × 1 + ease across, −10 % tight to +50 % loose), thickness (mm), layer (0 next to the skin: a shirt
+  1, a jacket or smock 2, a coat 3, a cloak, tabard or apron 4, a scarf 5).
+- **Templates** (`CLOTH_TEMPLATES`, the average man's measures in the held-rifle bind pose): T-shirt, shirt (long sleeves,
+  collar, cuffs), jacket, coat to the knee, combat smock (camo), trousers, cargo trousers (pinned side pockets), breeches
+  to the knee, skirt, dress, waistcoat, period coat (cut away in front, turned cuffs), cloak or cape, hood, tabard, apron,
+  scarf; boots and gloves as shells.
+- **Saved compact** (`encodeCloth`): a template's panels and seams left out where unchanged (a T-shirt, cargo trousers
+  and boots: ~100 characters), an edited outline in mm (an edited shirt ~1.9 kB).
+
+### The drape
+
+sim/clothDrape.js, pure JS (node, a worker, the page):
+- *The body*: the bare anatomical body's distance field (operator/sculpt.js `SC.skinDepth`), sampled lazily into a 1.5 cm
+  grid once (3 MB when all of it is asked for), his head an ellipsoid; grown by his muscle and fat exactly as his body's
+  bake grows his skin (`growOf`: sim/bodyLayers.js `surfaceWeights` and `surfaceOffset` at the skin point under the cloth:
+  a heavy man's belly, a bodybuilder's quads; cached by place).
+- *Cut* (`panelMesh`): a 2.5 cm square grid over the outline, cells with a corner inside kept, outside corners put on the
+  outline, close ones welded; each border vertex knows its edge and how far along it is, each corner exact.
+- *Placed* (`placePanel`): wrapped round its part (the torso an ellipse; an arm along shoulder → elbow → wrist, a leg
+  from the waist to the ankle, their frames carried down them), its width over its span, each vertex taken out from the
+  part's axis to where it first leaves the body (the shoulder's top, not the arm beyond it; a bodice's top rays tilted up
+  over the shoulders).
+- *Sewn and settled* (`drapeGarment`): position-based, 70 steps of 12 passes: edge lengths as cut (stretch held by the
+  material, compression soft so it folds), bending across each inner edge (the material's bend), seams drawn together
+  (eased in over the first third), pinned edges held where they were put, a bodice's shoulder seams held once closed (it
+  hangs from them), each vertex of a pinned or hung panel never further from its anchor than the cloth between them
+  (long-range attachments), strain kept under 12 % a step, gravity by weight, the body pushed out of with friction. Layers
+  sit each over the ones under it (half its thickness plus the thicknesses under it, a gap each: `layerOffsets`) and are
+  pushed out over the garments under them (each vertex in front of the nearest vertex under it by its own thickness,
+  along that one's normal: a shirt over the trousers' waist); trousers are put on first (layer 0), a shirt over them.
+- *Skinned* (`weightsAt`) by where each vertex is, whatever panel it is in, so a seam's two sides move together: the
+  trunk by height, an arm by its place from shoulder to wrist (blended into the trunk round the armhole), a leg from hip
+  to ankle; a skirt's and a coat's tails half with the thighs.
+- *Boots*: a tube swept down each leg from the shaft's top to the toe, drawn in onto the bare foot, a sole under it;
+  *gloves*: his gloved hands (the soldier's).
+- Cost: a T-shirt 1.4 k vertices in ~0.3 s, trousers 2 k in ~0.3 s, a coat 3.1 k in ~0.5 s (node); once per design and
+  build, shared by every figure of the same.
+
+### On the figure
+
+operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`; `fig.cloth`):
+- *His bare body under them*: the anatomical body (operator/rig.js `loadAnatAssets`, made once in workers when the first
+  clothed man is seen; until then his painted clothes) in place of his person's meshes near the camera (`fig.A` swapped,
+  `clothBase` the original), his flesh baked on it; the soldier's legs' mesh (trousers and boots) not drawn. His far
+  ('low') meshes keep the painted clothes; only the loose garments are drawn there
+  ([one way of drawing people](hair-and-faces.md#one-way-of-drawing-people), `LOOSE`).
+- *Baked* most of the time: each garment a skinned mesh bound with his body's inverses (the bone maps carry it), nothing
+  per frame.
+- *Live close up* (sim/clothDrape.js `clothLod`, quality.js `cloth`, `clothNear`): the panels marked live are simulated on
+  the CPU against capsules of his posed limbs (`bodyCapsules`), with the wind (`FUR_WIND`) and his motion; a plain mesh
+  draws them in the skinned one's place. Ultra 8 iterations, 2 sub-steps, within 10 m; high 5 within 7 m; medium 3 within
+  4 m; low and lowest never. `LiveCloth` (interface `step(dt, skinned, capsules, wind, opts)` → `pos`) holds a net of the
+  one line simulation (sim/lines.js `makeMeshCloth`, `stepNet`; `LiveCloth.net`): the drape's live vertices and the held
+  ones their edges reach (the rest skinned on the CPU where his skin carries it), what is live tethered by
+  0.35 m × live; the tier's `iters` × `sub` as 2–6 small steps; the wind's pull by its speed (0.3 of it at 12 m/s),
+  sheltered by him.
+- *Kit over cloth*: his plate carrier pushed out round his torso by what he wears under it (`kitCap`: the thicknesses and
+  gaps of the torso's garments, less the soldier's shirt; the carrier's geometry cached per amount), his pack back by as
+  much; the clothes under the carrier held within that of his skin by the drape (`kit`).
+- *Weather*: each garment reads his weather masks (operator/sculptLayers.js `skinMasks`) over the regions it covers, each
+  point by its own region (its strongest bone and bind-pose place: `aWxR`, `aBind`; his own arrays, nothing copied). Wet
+  darkens it (× 0.55), glosses it, makes live cloth heavier and pulls the cloth in towards his skin (clinging by how far it
+  stood off), to the water line; snow lies white on what faces up; mud in the ground's colour drying paler; sweat's dark
+  patches spread from the back's middle, the chest's middle and the armpits
+  ([weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes)).
+- *Material* (`clothMaterial`): a MeshStandardMaterial with the print drawn in the pattern's own coordinates (it follows
+  the cut), a weave, the material's roughness and sheen; both sides drawn.
+
+### Period garments
+
+operator/rig.js `buildOutfit`: the tavern keeper's long apron, a village woman's long skirt and the knight's tabard (front
+and back sewn at the shoulders, draped over his breastplate to his knees, a cross on it) are draped patterns (`clothPiece`,
+operator/clothFigure.js `drapedPiece`: once per design, over the painted clothes). The felt, round and tarred hats sit on
+the head (their band where the head is as wide as the crown).
+
+### Cut cloth
+
+A blade that lands on him cuts what he wears: sim/clothCut.js `bladeStroke` leaves the stroke in his own frame
+(`e.clothCuts`); `applyClothCuts(fig, e)` (operator/clothFigure.js, called from render/enemies.js when `e.clothCutN`
+changes) takes it into every pattern garment (`LiveCloth.cut` on the drape's bind pose) and every draped piece on him (a
+kit's cloak or mantle, a tabard, an apron): the triangles the stroke passed through are removed from the baked, far and
+live mesh (a geometry of the figure's own, the drape's attributes shared), and the net's edges it crossed are parted, so
+close up the cloth either side of the gash moves free.
+
+### Cloth in his way
+
+sim/clothCut.js `clothAhead` (operator/rig.js, section "cloth in his way"), asked as he moves (ai/squad.js `move` through
+`host.clothAhead`, ai/enemies.js `move`, the walkers of models/clothWorks.js `clothWalker`), answers with the share of
+his pace he keeps and, when he acts on it, `m.clothAct` and `m.clothClip`. The clips:
+- `curtainAside` (1.25 s, walking): the left hand off the weapon, out ahead at shoulder height, swept out to his left with
+  the forearm upright, his chest and eyes after it;
+- `clothSlash` (1.25 s): the knife in above his head and drawn down to the ground as he drops into his knees, the free
+  hand on the canvas beside the cut.
+
+render/enemies.js plays `clothClip` while `clothAct` runs, for a guard, a squad's man or a walker. The times are
+`CLOTH_CLIPS` (rig) and `CLOTH_ACT` (sim), kept equal.
+
+**Use:** the Rig's sculpt mode, **👕 Cloth** tab (rig/clothPanel.js, beside 🗿 Body and ✂ Groom): his garments in the
+order he puts them on (▲ ▼, ✕; ＋ a template; the soldier's set: combat smock, cargo trousers, boots, gloves); per garment
+its name, material, colour, print and print colour, fit, thickness, layer (a shell its shaft); its pattern laid flat on a
+canvas: points as square handles and curves as round ones (dragged), a point added on an edge (double-click) or removed
+(Alt+click), seams in a colour of their own on both edges, sewn by clicking two edges (✂ Sew), unpicked (Unpick), an edge
+pinned (📌 Pin), a panel live or still, back to its template (↺). Every change is draped again on him (at most every
+400 ms) and saved into his looks (the agent's: 💾 Save agent); a whole set at once (`replace`). On the Body and Groom tabs
+his garments are put away (the bare body to sculpt); 👕 Clothes shows them.
+
+**Cost** (node, test/clothFigure.test.js, medium tier): a frame's update of a man in a shirt, cargo trousers and boots,
+baked, is the same as a man in painted clothes (0.06 against 0.09 ms: noise); far (low meshes) nothing; a live coat's
+tails within 4 m ~1.1 ms a frame (CPU skinning of 3.1 k vertices and three passes). Memory: the drapes' geometry once per
+design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's grid 3 MB at most. The painted clothes
+(operator/garment.js, on the skinned body) cost ~25 % more GPU time per covered pixel than the figure drawn without them
+(figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against
+172).
+
+**Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
+capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
+`src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/rig/clothPanel.js` (the Cloth
+tab), `src/operator/rig.js` (`buildOutfit`, the cloth clips).
+**Tests:** test/clothPattern.test.js (templates cut and sewn, a closed garment, settled without passing through the body
+on three builds, a heavier build stretching the same pattern, materials' drape, live cloth LOD, tether and wind, save and
+load, the kit's cap), test/clothFigure.test.js (garments on the bare body and painted clothes far off, two builds, a cape
+live in the wind, saved with the agent, the carrier over the cloth, period garments and the tabard, the Cloth tab, the
+cost per frame).
+
+**Limits:**
+- Seen in the Rig: where an obese chest meets the arm the skin pokes through the shirt in one place; a few small slits at
+  the shoulder seams and armpits; in sculpt mode the gloves are his bare hands.
+- A garment is not ripped by a pull or a snag; a piece cut right off does not fall (it stays within its tether).
+- The period figures without patterns (operator/garment.js: clothes drawn on the skinned body, faces painted) are still
+  the soldier's sculpt underneath: a seaman's or gentleman's legs keep a trace of the combat trousers' thigh pockets and
+  knee pads, his feet the boots shrink-wrapped onto the bare feet (operator/rig.js `bareFeet`; shoes and bare feet painted
+  on them); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth
+  simulation: in a deep crouch or a stride a thigh can show through); folds are bump only; hats, kerchiefs and a woman's
+  shawl are rigid pieces on the bones; eyes are real at the full and game spacings, painted on the far and low sculpts.
+  A bare-body sculpt of its own (no pockets, no boots, a civilian's neck and shoulders) would remove these.
+
+History: [PLAN3 phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
+[PLAN3 phase EX](../../plans/PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)
+
+## What an agent carries and wears
+
+Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](../editor-and-tools.md#agents-and-squads-the-rig)),
+kept where his kit and looks already go, drawn by the one figure and acting through the existing systems: **no parallel
+system** ([engine audit](../engine-audit.md)).
+
+### Where it is kept
+
+His kit (ai/loadout.js) has a field `gear` (`KIT_FIELDS.gear`, an object: ai/agentKit.js `normalizeGear` keeps only what
+was chosen, no key for none, so an old kit, agent or scene file loads unchanged): the hand, a second weapon, the sheath
+and whether drawn, a spear's banner, the shield (kind, stuff, two colours, a design or a picture as a data URL of at most
+`MAX_IMAGE`), tools (belt or hand), armour layers and their metal, what is worn over them and its colour, footwear, a wand
+or a staff and where, headgear, a mask, accessories, limbs and a crutch.
+- The hand weapons are **primaries** of the one loadout (`PRIMARY`: dagger, short sword, two-handed sword, sabre, rapier,
+  wakizashi, hand axe, battle axe, war axe, spear with a banner, halberd, goedendag, mace, war hammer, crossbow, besides
+  the longsword, katana, gladius, machete, spear, pike, bow and the firearms).
+- His looks keep the skin's marks: `marks` (tattoos: up to four, `normalizeMarks`), `jewellery` (with a bracelet and nose,
+  brow and lip piercings), `freckles`, `bruises`, `blindEye`; scars go into his body's skin layer
+  (`body.layers.skin.scars`, sim/bodyLayers.js, sculpt mode's own; `scarAt` makes one at a spot).
+- So it goes with the agent into the library, a squad's men (`agentToMan`, models/squad.js `squadMen`), the Groups, the
+  scene files and the world's man.
+
+### What it does
+
+ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables of ai/agentKit.js.
+- **Weight**: `kitMass` lists every piece (`gearItems`): a shield by its kind and stuff (a heater 3.5 kg in wood, a tower
+  shield 11, iron-rimmed × 1.25), a gambeson 3.5 kg, mail 10, a breastplate 7, plate arms 4.5, plate legs 6, a great helm
+  3, tools and accessories, a second weapon, boots for footwear (barefoot lighter than the uniform's boots); so `mobility`
+  and the paces: a knight in full plate over mail with a helm and a shield carries ~40 kg more, runs at < 0.8 × and tires
+  > 1.3 × sooner (test/agentKit.test.js).
+- **Protection**: each armour layer stops blows by class (`WEAPON_CLASS`: cut, pierce, blunt, arrow, pistol, rifle,
+  fragment) at the zones it covers; `gearZones` makes them one armour level of zones (`m.gearArmour`: the chance a blow of
+  a kind gets through every layer there, and the damage of one that does), read by sim/wounds.js `armourStops` before the
+  loadout's own and by `wound`'s damage. A sword's cut meets the layers that cover its zone (mail on the arms and legs).
+  Headgear by `HEADGEAR.stop` (`headPen`); the great helm narrows his view (`m.fovK` 0.45). Mail turns a cut (0.9), not a
+  hammer's blow (0.1); a breastplate turns a pistol round half the time, a rifle's hardly.
+- **The shield** (`m.shield`; `shieldStrike`): held before his left side. A missile from his front (more on the left) at a
+  zone it covers meets it through the one impact model (sim/ballistics.js `resolveImpact`, as the formations' shields
+  do): its face (wood, hide, bronze, steel, polycarbonate: class `polymer`) and plies, longer the slanter; a glance,
+  stuck, or through with what is left (damage scaled by it). A steel shield stops a pistol round, not a rifle's; a riot
+  shield a stone, not a bullet; a hide-faced kite shield an arrow. A blade he sees coming is blocked by its `block`
+  chance (his skill), with the shield's sound (audio/blades.js 'shield'). Events `shieldHit` { outcome }, `shieldBlock`.
+- **The weapons**: each hand weapon fights as the swords do (ai/soldier.js `swordFight`), its wound by its kind
+  (sim/wounds.js `WEAPONS`: an axe chops, a mace's and a hammer's blows get through plate more, a bolt is a harder arrow).
+  A crossbow, or a bow when he knows it, looses at range (the formations' one projectile, sim/formations.js `loose`:
+  `MISSILES.bolt`); his tree's **throwing a blade** (kendo `throwBlade`) throws a dagger, a hand axe or a spear once from
+  4–14 m (`MISSILES.dagger`, `handAxe`, `spear`), then he fights with the weapon in his other hand or his fists; **two
+  weapons at once** (`dualWield`) adds to his parries with a second blade.
+- **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his
+  climbing and his two-handed grip (a two-handed weapon strikes × 0.6); both legs: he crawls. Applied on `m.paceK` and
+  `m.mob`, so every AI that moves him by them follows.
+- **Tools**: a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through (`m.pry`),
+  a pickaxe or a shovel sets `m.dig`, a gas mask worn `m.maskOn`; a wand's or a staff's focus (`m.spellFocus`).
+
+### How it is drawn
+
+operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per design.
+- **From the kit's library objects**: the hand weapons (`weaponModel`, `WEAPON_OBJECTS`: `kit/weapons/<id>`; a crossbow's
+  string and a banner spear's banner coloured by the gear drawn in code), the shields (`shieldModel`, `SHIELD_OBJECTS`:
+  `kit/shields/<kind>`, the face painted by `shieldTexture` with its design or the chosen picture over its field, scuffs
+  and a darker rim; the riot shield clear polycarbonate; the rim iron or rawhide), the armour, headgear, the gas mask, the
+  tools and the wands (`toolModel`, `wandModel`) are each their 📦 object's file (public/library/objects/kit/…, drawn by
+  render/objectFiles.js with the shared materials; see [worn objects](#worn-objects-at-attach-points)). The longsword,
+  katana, gladius, machete and bow are drawn by the figure itself (`OperatorFigure.setSword`), the firearms by
+  `setPrimary`.
+- Weapons hang in the grip's frame (the left hand the right's mirror: `gripFrame`); the shield before his left side on
+  the chest, his left hand on its grip (`kitPose`: the arm's two bones to it); the armour on his bones (breastplate, mail
+  hauberk and coif, plate's pauldrons, couters, vambraces, cuisses, poleyns, greaves and sabatons).
+- A cloak, a mantle, a surcoat, a tabard and a hood are cut by a pattern (sim/clothPattern.js) and draped over the armour
+  (operator/clothFigure.js `drapedPiece`, as the knight's tabard is).
+- A blade sheathed by choice rides in its scabbard until he fights (the sword clips); a dead arm hangs, a weak one sags, a
+  paralysed leg is held stiff at the knee, the crutch upright under his hand (`kitPose`, over the clip and undone before
+  the next: `kitUnpose`).
+- What the kit has of its own hides his outfit's (`kitCover`: the knight's helm under a hat, the legionary's scutum when
+  he carries another shield, the magician's staff); his hair goes under a helmet, a hood or a balaclava (`kitHair`).
+- **Tattoos** (`tattooArt`): each a box in his bind pose at its spot (`SPOT_GEO`: the limb's axis, its radius, the side
+  it faces), its picture one slot of an atlas, projected by the operator's own program onto his bare skin only
+  (operator/shader.js `TATTOO_ART`: four boxes, one texture; nothing under his clothes). Piercings and a bracelet are
+  jewellery (operator/rig.js `jewelMeshes`).
+
+**By the ladder** (render/people.js `RUNG`): the small kit (pouches, a flask, a radio, the belt's buckle, a chalk bag, the
+mask's feathers) at the close and near rungs only (`kitLadder`, from `applyLadder`); jewellery and piercings at the close
+rung; the helmet, shield, weapon, a mantle or cloak at every rung the figure draws, and in the crowd far off
+(render/crowdFigures.js `kitLook`: his shield, a cloak or mantle as the coat's skirts in its colour, a surcoat's colour, a
+helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon). The kit's pose
+(shield grip, a dead arm) is done near the camera only (`fig.detail`); far off only the blade's place.
+
+**The showcase** `armoury` (src/scenarios.js; models/portrait.js `kit`: a sitter kitted as one of `KIT_EXAMPLES`): twelve
+sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
+Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
+parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
+
+**API:** ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
+`ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`, `MARK_SPOTS`,
+`SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`, `headPen`, `limbEffects`,
+`applyGear`, `shieldStrike`, `scarAt`, `KIT_EXAMPLES`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
+`kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`, `weaponModel`, `shieldModel`, `shieldTexture`,
+`toolModel`, `wandModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
+**Files:** `src/ai/agentKit.js` (choices, tables, effects), `src/ai/loadout.js` (`gear` in the kit, `applyKit`),
+`src/operator/kitGear.js` (drawing, pose, ladder), `src/rig/agentKitPanel.js` (the Kit panel), `src/sim/wounds.js`
+(armour, `headPen`). **Tests:** test/agentKit.test.js.
+
+**Limits:**
+- The hand weapons fight with the sword's two clips (a cut, a thrust: an axe and a mace swing as a sword does; a halberd
+  and a pike are thrust as a spear); a thrown blade is the arrow's projectile (it does not tumble, it is gone after); the
+  crossbow is held as a sword and loosed from the aim clip.
+- The shield is the chest's (it does not swing out to meet a blow; its block is a chance), and the left hand reaches for
+  its grip over whatever the clip does with it.
+- Barefoot and sandals do not take off a sculpted soldier's boots (the pattern clothes' bare feet do).
+- Tattoos project flat (a large one round a thin limb stretches at its sides) and the spots are the average man's (a heavy
+  build's skin stands a little off them); the scars' slots are four (shared with bruises).
+- A dead arm hangs by its bones only (no ragdoll); nothing digs with a pickaxe or shovel (`m.dig` is only a hook).
+
+History: [PLAN3 phase EV](../../plans/PLAN3.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit),
+[PLAN3 phase HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+
+## Worn objects at attach points
+
+What he wears on his head and face, his small things and most of his kit are **📦 library objects, one copy**: an edit in
+Objects is what every figure wears (a new revision of the entry: the wearers dressed again, `onWornReady`).
+
+- **Attach points** (public/examples/rigs/human.rig.json `rigs.human.attach`; rig/attachPoints.js): head, eyes, face,
+  ears, neck, chest, back, belt, hips, wristL/R, handL/R, fingerL/R, thighL/R, footL/R, each `{ label, bone, at [m],
+  rot [°] }`, the bone one of operator/rig.js `BONES` or `headFrame` (the sculpted head's frame: x his left, y up, z
+  forward, scaled with his head: a woman's, a child's). Edited in the Rig's Skeleton & IK
+  ([editor](../editor-and-tools.md#rig-files-every-items-rig-as-a-file-plan3-gr-feat-171-175-176)).
+- **Kit items as objects** (ai/agentKit.js `KIT_OBJECTS`):
+  - head: `hat` → kit/headgear/hat, `cap` → kit/headgear/cap, `nasal` → kit/headgear/nasal-helm, `greatHelm` →
+    kit/headgear/great-helm (at `head`);
+  - face: `glasses` → kit/headgear/glasses (clear), `sunglasses` → kit/headgear/sunglasses, `reading` →
+    kit/headgear/reading-glasses (at `eyes`, small);
+  - mask: `gasMask` → kit/headgear/gas-mask (at `face`; the soldier's `setMask` by `pointObject`);
+  - armour (`at: 'body'`): kit/armour/gambeson, mail, lamellar, breastplate, plate-arms, plate-legs;
+  - accessories: `belt` → kit/garments/belt, `harness` → kit/tools/harness, `chalkBag` → kit/tools/chalk-bag (at
+    `body`); `watch` → kit/jewellery/watch (`wristL`), `ringL`, `ringR` → kit/jewellery/ring (`fingerL/R`), `necklace` →
+    kit/jewellery/necklace (`neck`), `earrings` → kit/jewellery/earrings (`ears`) (small);
+  - shields: `SHIELD_OBJECTS` (kit/shields/*: the face painted with his device, the rim his metal).
+  - Each object's file is its source (`public/library/objects/kit/<id>/`: entry.json, object.glb and its levels; listed in
+    src/objects/kit/index.js `KIT_EXAMPLES`; `scripts/codeObjects.mjs --check` checks the files).
+- **Fitted objects** (`at: 'body'`): each piece named `"<label> @<bone>"` in bind space (`@headFrame`: the head's frame),
+  `" (small)"` at the close rungs only (kitGear.js `wornPiece`); the kit's look applied at wear time (`armourDress`: mail
+  rings, quilt, lamellae, plates of his metal; the coif off under a helm).
+- **Any object** worn at any point: `gear.worn` [{ object, at, name, offset, rot, scale }] (`normalizeWorn`, at most
+  `MAX_WORN` 8).
+- **Drawn** (operator/kitGear.js `wearObject`, operator/wornObjects.js `wornParts`): the object's meshes (the library's
+  version, an edit in Objects included; else its file in the project's library, read as it is; the level asked:
+  `wornFarLevel` its coarsest non-billboard one for far off) put on the point's bone (`pointMatrix`), merged by material
+  with the rest of his kit and skinned into **one SkinnedMesh per material** (`skinMerge`). The merged buffers are shared
+  by every figure dressed alike (keyed by the kit, his head's frame, the objects' revisions and the points: `SHARED`), so
+  a squad in the same kit uploads them once. Glasses' lenses take the traces (`traceGlass`: `fig.glasses`, the hard layer
+  on the lens).
+- **The soldier's sunglasses**: his sculpted head has eyes of its own (operator/sculpt.js); the head marked `soldierFace`
+  wears kit/headgear/sunglasses as an object by default (`DEFAULT_FACE`, `wearDefaultFace`, `fig.faceWorn`) unless his kit
+  says a face (`Face` *None* bare-faced, or other glasses), a gas mask or a helm that hides the face.
+- **By the ladder**: small worn things (glasses, a watch, rings, a necklace, earrings, the default sunglasses) at the close
+  and near rungs only (`kitLadder`, `K.small`); a hat or a helm at every rung (its far level beyond the near).
+- **Weight and protection from the parts** (ai/agentKit.js `objectStats`, operator/wornObjects.js `wornStats`): the
+  object's mass from its parts' material and volume (models/modelLibrary.js `solidMass`) or the entry's `kg`; a head
+  object with metal armour parts stops by its stuff (`STUFF_STOP`: `m.headStop`, read by sim/wounds.js `headPen`), glasses
+  shield his eyes (`m.eyesShielded`); the tables (`HEADGEAR`, `ACCESSORIES`) are the defaults when the object says
+  nothing.
+
+**Cost** (a count in node of a figure's kit meshes by rung, and Chrome at medium): a soldier with no gear +2 draw calls at
+the close and near rungs (the sunglasses' frame and lens), none farther. A figure in a hat, glasses, a watch, a ring, a
+necklace and earrings: 11 draws near (each object's materials), 2 beyond the near rung (the hat's level); four figures
+dressed alike share their buffers (11 geometries for four); dressing one more 5.6 ms (the first of a kind 39 ms, the
+objects built once). windowEntry (the squad) in Chrome: GPU 16.8 ms, CPU 17.9 ms, up to 480 draw calls; near the squad 376
+calls, GPU 55.8 ms. faceGallery (portraits to the far crowd): GPU 288 ms in headless Chrome (its frame is the hair's and
+faces'), up to 214 calls.
+
+**API:** rig/attachPoints.js `ATTACH_BONES`, `ATTACH_KEYS`, `attachPoints`, `setAttachPoint`, `nearestPoint`,
+`normalizeAttachPoints`; ai/agentKit.js `KIT_OBJECTS`, `kitObject`, `normalizeWorn`, `objectStats`, `OBJECT_INFO`,
+`DEFAULT_FACE`; operator/kitGear.js `kitAttachPoints`, `useAttachPoints`, `pointMatrix`, `wearDefaultFace`, `wornPiece`,
+`pointObject`, `SHIELD_OBJECTS`; operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`,
+`setWornLoader`.
+**Files:** `src/rig/attachPoints.js`, `src/operator/wornObjects.js`, `src/operator/kitGear.js`, `src/objects/kit/index.js`
+(the kit objects' list), `public/library/objects/kit/`, `public/examples/rigs/human.rig.json`.
+**Tests:** test/wornGear.test.js, test/kitWornObjects.test.js (bounds against test/kitWornGolden.json).
+
+**Limits:**
+- Cloaks, mantles, surcoats, tabards and hoods (pattern cloth), the military helmet (his sculpt), balaclava and masks,
+  three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are drawn by kitGear's code, not objects.
+- The looks' jewellery (`jewelMeshes`) is drawn apart from the worn rings and necklace.
+- A worn object is placed rigid on one bone (a necklace does not drape).
+- The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
+  metal).
+
+History: [PLAN3 phase GU](../../plans/PLAN3.md#phase-gu--worn-gear-as-the-librarys-objects-worngear),
+[PLAN3 phase HN](../../plans/PLAN3.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+
+## Garments of other figures
+
+A figure split into pieces in 📦 Objects (the pirate as a picture makes him: `creatures/humans/pirate`, listed in
+src/objects/kit/index.js `FIGURE_EXAMPLES`) gives his hat, jacket and boots to another: each piece saved as an object
+**tagged as a garment** (📦 Objects › Pieces › 👕, or the assistant's `promotePiece { garment: 'auto' }`), then worn by a
+human of the Rig (`kit.gear.garments`).
+
+- **The tag** (objects/garmentTag.js `garmentTagFor`, on the entry as `garment`): its kind (`GARMENT_KINDS`: headwear,
+  eyewear, top, shirt, vest, cloak, dress, trousers, skirt, footwear, handwear, belt, scarf), proposed from its name, else
+  its place on the figure, the user's to change (the object's panel: 👕 Garment, kind and fit); what it covers, rigid or
+  cloth, its layer and slot; the source figure's box and arms (`garment.source`), from which it is fitted.
+- **Rigid** (headwear, eyewear: sim/garmentFit.js `rigidFit`): at the head's attach point, where it sat on the source's
+  head, lifted off the wearer's crown if it would sink in.
+- **Cloth** (the rest: `fitGarment`): taken bone by bone from the source figure's pose (his bones guessed from his box:
+  `sourceFrame`) to the wearer's bind pose, a sleeve kept to its arm; fitted to the skin (pushed out, taken in to its
+  ease, the hem loose), smoothed; weighted to his bones from the body (`weightsAt`); drawn as SkinnedMeshes on his
+  skeleton with the fabric shader (operator/clothFigure.js `clothMaterial`), so it bends with his arms, crouches, walks
+  and falls limp with him. Fits are cached and shared between men wearing the same.
+- **His own shape, cloth close up**: the fit is made on the body he is sculpted as (his muscle and fat layers, `growOf`;
+  his proportions by his skeleton) and made again when that changes (`garmentFrame` returns 'refit', `kitLadder` dresses
+  him again); the fit's loose cloth (a coat's skirts) is a `LiveCloth` at the close rung within the quality's cloth tier
+  (`stepGarments`, sim/clothDrape.js `clothLod`), skinned past it.
+- **What it replaces** (operator/garmentWear.js `garmentFrame`): a top hides the soldier's plate carrier, headwear his
+  helmet, any garment his pattern-cut clothes of the same slot (`garmentSlot`, `slotOfTemplate`).
+- **His own clothes cut where covered** (operator/shader.js `coverCut`, set by garmentWear.js `coverOf` / `setCover`):
+  each wear measures the fitted garments' height range on his bind pose; his own figure's material discards there, on his
+  skinned meshes only (a mesh hung on a bone, his pack, rifle or helmet, is not cut): under footwear's top his own boots
+  and feet (no toe or sole shows through), within trousers' range his legs' own cloth (not his skin), within a top's range
+  his uniform's cloth. It uses his bind-pose height (`vObj`), so it holds when he walks, crouches and falls limp; the far
+  rung's lite material shares the same uniforms; taking a garment off clears it.
+- **On and off** (ai/agentKit.js `KIT_ITEMS`, `kitItemOf`, `setKitItem`): his glasses (a library object at his eyes:
+  `gear.face` 'none' off), his backpack (`kit.pack` 'none' off; the one he had kept in `gear.packWas` and put back on),
+  his headset and his scarf (`gear.headset` / `gear.scarf` false: baked in his sculpt, so off, his head and body are drawn
+  bare: operator/rig.js `setBare` swaps his head and body meshes for the seaman's bare ones at his sculpt level,
+  `BARE.load`, sculpted once and shared, his far meshes too; the boom mic goes with the headset; the bare head is shaven,
+  so his sculpted stubble goes with it).
+- **His weather and traces**: the garments' cloth takes his wet and snow by the regions it covers, and the stains, mud
+  and sand of traces (`K.traceMats`: traceFig.js `materialsOf`).
+- **By the ladder**: near, the object's own file; far, its coarsest level (its LOD made when saved: `GARMENT_LEVELS`).
+
+**Use:** the Rig (drop it on him: the chooser's 👕 Wear; Agent › Kit › 👕 Garments of other figures; Agent › Kit › 🕶 On
+him, a toggle per item); the assistant: `wearGarment { name, object, remove }` ("give the soldier the pirate's hat"),
+`kitItem { name, item, on }` ("take off his glasses", "drop the backpack"; without `on` toggled). Saved in the agent's kit
+(his file, the library) and worn again when he is loaded; at most `MAX_GARMENTS` 8, 0.6 kg each in his load.
+
+**API:** objects/garmentTag.js `GARMENT_KINDS`, `garmentTagFor`, `normalizeGarment`, `kindByPlace`, `findGarment`,
+`garmentSlot`, `slotOfTemplate`; sim/garmentFit.js `sourceFrame`, `mapPoint`, `fitGarment`, `rigidFit`, `splitFitted`;
+operator/garmentWear.js `wearGarment`, `garmentFrame`, `unwearGarments`, `GARMENT_STATS`, `clearGarmentFits`;
+ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `setKitItem`; operator/rig.js `setBare`,
+`BARE`; objects/library.js `promotePiece` (`garment`), `figureBox`.
+**Files:** `src/objects/garmentTag.js`, `src/sim/garmentFit.js`, `src/operator/garmentWear.js`, `src/objects/library.js`,
+`src/objects/kit/index.js` (`FIGURE_EXAMPLES`: the pirate), `public/library/objects/creatures/humans/pirate/`.
+**Tests:** test/garmentTransfer.test.js.
+
+**Limits:**
+- His own clothes are cut by height bands (a garment lower or higher on one side than the other cuts by its range).
+- The headset and the shemagh come off as his head and body drawn bare, not as objects of their own.
+- The pack is his kit's own sculpted pack (its drop, pick-up, the dive's stowage and the antenna hang on it), not a
+  library object.
+- The source figure is read as standing straight.
+
+History: [PLAN3 phase HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer)

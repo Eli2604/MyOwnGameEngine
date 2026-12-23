@@ -62,7 +62,7 @@ but the first item here.
   in heavy rain (a coarser grid for big worlds; CX); the Terrain editor's weather preview capped by the sim's speed on a
   big world (~0.5× real time at 5 M voxels; CW); painted vegetation still rebuilds the whole scene (CN, CP).
 - **ENG-9** · open · P3 · S — **The kraken is a flat stand-in for seconds after a jump to its beat**: compile its
-  programs ahead ([creatures: known limits](../engine/walk-through-and-creatures.md#known-limits)).
+  programs ahead ([the kraken: limits](../engine/creatures/sea-creatures.md#the-kraken)).
 - **ENG-10** · open · P3 · S — **Entering the walk froze the headless page 33–44 s the first time**; the bfcache path
   not measured (headless CDP never caches the page).
 - **ENG-11** · open · P2 · S — **The crater's re-meshing costs a ~3 s frame** after a meteor strike (the meshing falls

@@ -878,11 +878,11 @@ From the browser checks (the last, 2026-12-10, [FP](PLAN3.md#phase-fp--the-backl
 - **FEAT-49** · open · P2 · S — **Open boats swamp in the page where node keeps them up**
   ([vehicles: known limits](../engine/vehicles.md#known-limits)).
 - **FEAT-50** · open · P3 · S — **X-ray and echo**: they draw the anatomy's pose per stance, not the figure's animated
-  bones ([people: known limits](../engine/people-and-ai.md#known-limits)); the echo's organs faint; the knights' armour
+  bones ([x-ray and echo vision: limits](../engine/people/anatomy.md#x-ray-and-echo-vision)); the echo's organs faint; the knights' armour
   and helmets as dark opaque blocks over the radiograph (listed open after the round-3 fixes; round 5's entry says the
   kit is now dressed see-through by density, `sceneLook`: check before working on it).
 - **FEAT-51** · open · P3 · S — **While the figures load** the stand-ins hold nothing in their hands
-  ([people: known limits](../engine/people-and-ai.md#known-limits)); the winterMorning driver is drawn with a rifle on
+  ([stand-ins: limits](../engine/people/city-and-crowds.md#stand-ins-while-the-figures-load)); the winterMorning driver is drawn with a rifle on
   his back; under a pattern the soldier's headset goes (CM); the Groom tab's style lists don't refresh when the
   hairstyle changes elsewhere (CM); the spell hall's film start hold timed out (40 s) with the detailed sculpt pending
   (DY).
