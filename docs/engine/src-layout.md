@@ -53,7 +53,8 @@ src/
               transport/<system>/ what the vehicles run on, the same shape for each system: its network (line, route,
                 plan), its service (timetable, runs) and its passengers —
                 rail/ (line, route, plan, timetable, trains, riders) · sea/ (route, voyages, ships, ashore, spots,
-                shipyard) · port/ (terminal: the container terminal) · later road/ (the buses of world/life/traffic)
+                shipyard) · port/ (terminal: the container terminal) · later road/ (the buses of world/life/traffic);
+                the shared model at its top: routes.js, schedule.js, service.js, cityBus.js
               life/ (population, crowd, traffic, emergency services), venues/ (place routines until rig routines
               carry them), fixtures (doors, gates, windows, alarms, lights, power, furniture, surveil)
   player/     today's walk/: walker, arms, view/, ONE seat controller, climb, interact
@@ -74,7 +75,10 @@ shipyard, the terminal and clothes); now each vehicle's files are in one folder 
 and a speed limit, drawn in the terrain editor and saved in the scene. A shared world/transport/core/ (a route graph:
 polylines, stops, legs, the editor's drawing and its scene key; and the one service engine of SL-C: timetable, runs,
 passengers) is the obvious next piece; rail/ and sea/ then keep only what differs (track, signals and blocks; the
-sea's planner round the land and the weather). Not built yet.
+sea's planner round the land and the weather). Built by WP-TR (FEAT-236 SR2, FEAT-238 RT1–RT2) at the top of
+world/transport/ rather than in a core/ folder: routes.js (the one route record, its stops, snapping), schedule.js
+(lines, schedules, keepToTime), service.js (the runtime), cityBus.js (the city's bus on a timetable); rail/timetable.js
+and sea/voyages.js read their departures and keep to time through it ([routes, stations and services](world/transport.md)).
 
 Rules the layout enforces (a test can check them): `sim/`, `physics/` import nothing from render/, models/, editor/, ui/ or a content path; `files/` is the only module that knows public/ paths; no engine module names one scene, ship, place or person; content reaches the engine only through files and registries (worldSteps, film actions, rig events).
 

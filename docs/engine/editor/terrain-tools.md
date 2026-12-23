@@ -104,6 +104,7 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
 | **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
 | **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
+| **🚏 Station** | Polyline menu: click beside a drawn route to put a named station on it (railway or metro station, tram or bus stop, port, pier, landing stage, beach, anchorage, airport), snapped to its line, with its platforms (berths, gates) and dwell; lines through a route's stations with their timetables, run in Play ([routes, stations and services](../world/transport.md)). |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
 | **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
 | **🌿 Ivy** | Climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; on a steep cliff the ivy makes a climbable rock face. |
@@ -202,7 +203,9 @@ above the base (above 0.5 m: a bridge, another route crosses underneath; below �
 **bus** or **train** station at its ends; a **roundabout** at its waypoints (a ring with one arm per
 route meeting there); a pedestrian **crossing** (the route splits in two with a crossing waypoint in the
 middle); **streetlights** along its right side or down its middle; **waypoints** every ~15 m for the AI;
-a named **showcase object** at its first waypoint.
+a named **showcase object** at its first waypoint. Every route is also a transport route of one record
+([routes, stations and services](../world/transport.md)): its mode (rail, road, sea, air), the vehicles it takes, its
+stations (🚏 Station) and the lines that run on it; a sea or an air route changes no ground and is no way for the cars.
 
 The routes become one waypoint network: two routes that cross at different heights pass over and under
 (no junction). The network drives the AI's routing (`ai/carDriver.js` `planRouteNet`), the city's traffic
