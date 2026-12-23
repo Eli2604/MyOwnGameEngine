@@ -45,8 +45,8 @@ export async function objectsStage(api, show = true) {
   if (!st?.panel) throw new Error('The 📦 Objects module is not in this editor.');
   return st;
 }
-/** The object the tool means (an id or a name of the library: opened), its document. */
-async function docOf(api, args, show = true) {
+/** The object the tool means (an id or a name of the library: opened), its document (assistantStudio.js splat too). */
+export async function docOf(api, args, show = true) {
   const st = await objectsStage(api, show);
   const P = st.panel;
   if (args.object != null && args.object !== '') {

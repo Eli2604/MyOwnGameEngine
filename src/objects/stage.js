@@ -935,6 +935,8 @@ export function mountObjects(root, opts = {}) {
       syncHitZones(panel.doc().entry);
     },
     testForce,
+    /** The Splat tool (objects/splatTool.js: Physics › Splat it; the assistant's splat on an object). */
+    splat,
     /** A dab where the view's pixel (x, y) falls (the captures): { p, n } or null. */
     dabAt(x, y, brush = {}) {
       const r = canvas.getBoundingClientRect();

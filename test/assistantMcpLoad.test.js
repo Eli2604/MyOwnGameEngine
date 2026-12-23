@@ -240,5 +240,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // (39600: + placeDunes, the Dunes brush, after HJ's 38500; the ceiling kept a little over it)
   // (40400: + the worldbuild group: floor plan and world map tools)
   // (43400: + the logic group, FEAT-152: the scene's rules and game scripts)
-  assert.ok(mcpToolTokens(TOOLS) < 43800, `all ${mcpToolTokens(TOOLS)}`);
+  // (43815: + splat on a library object, FEAT-197)
+  assert.ok(mcpToolTokens(TOOLS) < 43830, `all ${mcpToolTokens(TOOLS)}`);
 });
