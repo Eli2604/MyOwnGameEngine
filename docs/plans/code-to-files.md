@@ -98,6 +98,11 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   parameters (the editor's) wants its file made by the script. Moved so far:
   - **catacombs** (`makeCatacombsFiles.mjs`, from fc89c188; `exitTo` free): 1 file, 259 prims in 196 runs; 0 of
     68 355 voxels differ, its phoenix, heaters, plaques, barrels, portals and spawn the same.
+  - **carrierBelow** (models/carrier.js; `makeCarrierBelowFiles.mjs`, from a464b647): 2 files (the scenes' ladders, the
+    defaults'), 327 prims in 67 runs; its rack fire's and gas line's times, the burst's place and power, the sprinklers
+    and the inert-gas system `free` (its `pass` puts them in: the sim's numbers, as the brazier keeps its fire's); 0
+    voxels differ, the world's doors, gas pipe and hull the same, in five cases (test/carrier.test.js's rack fire at 1 s
+    among them).
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes

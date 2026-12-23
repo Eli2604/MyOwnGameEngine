@@ -3,5 +3,7 @@
  * scene is built (models/buildingFile.js BUILDING_FILES). Written by the make…Files.mjs scripts: not edited by hand.
  */
 export const PRIM_FILES = [
+  "generated/carrierBelow/2398ee8e",
+  "generated/carrierBelow/dba1ea94",
   "generated/catacombs/ec54bede"
 ];

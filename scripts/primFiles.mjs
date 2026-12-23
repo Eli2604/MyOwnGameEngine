@@ -19,7 +19,7 @@
  */
 import * as THREE from 'three';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { oldModule, ROOT } from './creatureFigures/lib.mjs';
 import { Building, bakeBuilding } from '../src/models/buildingDesign.js';
@@ -46,7 +46,7 @@ export function placements(model) {
           if (!W || typeof W !== 'object') return;
           const h = W.world?.h ?? 0.25;
           (W.objects ?? []).forEach((o, k) => {
-            if (o?.type === model) out.push({ scene: name, params: o.params ?? {}, h, owner: k, rotation: o.rotation ?? 0 });
+            if (o?.type === model) out.push({ scene: name, params: o.params ?? {}, h, owner: k, rotation: o.rotation ?? 0, size: W.world?.size });
           });
           for (const [z, Z] of Object.entries(W.zones ?? {})) world(Z, `${name}/${z}`);
         };
@@ -169,7 +169,8 @@ export async function primsDesign(prims, h) {
   for (const p of prims) {
     for (const [k, v] of Object.entries(p)) if (typeof v === 'function' && !SHAPE_KEYS.has(k)) dropped.add(k);
     const props = propsOf(p);
-    const key = JSON.stringify(props);
+    // (a door's prims each a part: the world's door counts each prim's voxels, as it did)
+    const key = props.door ? `door ${n + 1}` : JSON.stringify(props);
     if (!run || run.key !== key) {
       const name = `${props.material ?? 'stone'} #${++n}`;
       b.part(name, props.material === 'air' || !props.material ? 'stone' : props.material, Array.isArray(props.color) ? props.color : undefined, []);
@@ -211,8 +212,14 @@ function plain(v) {
 /* ---------------------------------------------------------------- the old builder run, the file written */
 
 /** The old builder of a model at rev, run as the scene builder runs it: → what it returned. */
-export async function runOld(model, rev, { params = {}, h, owner = 0, siblings = [] }) {
-  const M = (await oldModule(rev, `src/models/${model}.js`, { siblings })).default;
+/** A model's module and export (def.module: its file's name under src/models, else the model's; def.export, else default). */
+const where = (model, def = {}) => ({ path: `src/models/${def.module ?? model}.js`, name: def.export ?? (def.module && def.module !== model ? model : 'default') });
+export async function oldModel(model, rev, def = {}) {
+  const W = where(model, def);
+  return (await oldModule(rev, W.path, { siblings: def.siblings ?? [] }))[W.name];
+}
+export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }) {
+  const M = await oldModel(model, rev, def);
   const { resolveParams } = await import('../src/models/index.js');
   const P = resolveParams(M, params);
   let seed = (P.seed ?? 1) * 7919 + owner * 104729 + 17;
@@ -231,7 +238,7 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, siblings =
 /** One placement's file: made from the old builder's output, written; → { id, entry, report }. */
 export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, tags = [], category = 'From the code: places' }) {
   const { primFileId } = await import('../src/models/primFile.js');
-  const { M, P, built } = await runOld(model, rev, { params, h, owner, siblings: def?.siblings });
+  const { M, P, built } = await runOld(model, rev, { params, h, owner, def });
   const id = primFileId(model, P, { ...def, params: M.params });
   const { prims = [], ...rest } = built;
   const { b, gens, sampled, dropped } = await primsDesign(prims, h);
@@ -265,6 +272,16 @@ export function listFiles(model, ids) {
     all = JSON.parse(/PRIM_FILES = (\[[\s\S]*?\]);/.exec(src)[1]);
   } catch {}
   all = [...new Set([...all.filter((id) => !id.startsWith(`generated/${model}/`)), ...ids])].sort();
+  // (this model's files no longer made: gone from the library and its index)
+  const dir = join(ROOT, 'public/library/objects/generated', model);
+  try {
+    for (const h of readdirSync(dir)) if (!ids.includes(`generated/${model}/${h}`)) rmSync(join(dir, h), { recursive: true, force: true });
+  } catch {}
+  const ip = join(ROOT, 'public/library/objects/index.json');
+  const I = JSON.parse(readFileSync(ip, 'utf8'));
+  const n = I.items.length;
+  I.items = I.items.filter((q) => !q.id.startsWith(`generated/${model}/`) || ids.includes(q.id));
+  if (I.items.length !== n) writeFileSync(ip, JSON.stringify(I, null, 1) + '\n');
   const body = `/**\r\n * The library files made from code models' builders (scripts/primFiles.mjs; models/primFile.js reads them): read before a\r\n * scene is built (models/buildingFile.js BUILDING_FILES). Written by the make…Files.mjs scripts: not edited by hand.\r\n */\r\nexport const PRIM_FILES = ${JSON.stringify(all, null, 2).replace(/\n/g, '\r\n')};\r\n`;
   writeFileSync(path, body);
 }
@@ -277,7 +294,7 @@ export async function compareOld({ model, rev, params, h, owner, def, size }) {
   const { buildScene } = await import('../src/models/voxelizer.js');
   const { MODELS } = await import('../src/models/index.js');
   const { MATERIALS } = await import('../src/sim/materials.js');
-  const { M } = await runOld(model, rev, { params, h, owner, siblings: def?.siblings });
+  const { M } = await runOld(model, rev, { params, h, owner, def });
   const count = (type) => {
     // (the same owner index: the old builder's rng as the scene's)
     const objects = [...Array(owner).fill(null).map(() => ({ type: '__none', params: {}, x: 0, z: 0 })), { type, params, x: size[0] / 2, z: size[2] / 2 }];
@@ -304,6 +321,22 @@ export async function compareOld({ model, rev, params, h, owner, def, size }) {
   for (let i = 0; i < wa.mat.length; i++) if (wa.mat[i] !== wb.mat[i] || Math.abs(wa.dens[i] - wb.dens[i]) > 1e-3 || wa.flags[i] !== wb.flags[i]) diff++;
   const solid = wa.mat.reduce((n, m) => n + (m ? 1 : 0), 0);
   lines.push(`  voxels: ${diff} of ${solid} differ (material, density or flags: anchored, hidden…)`);
+  // (the world's lists the prims made: doors, gas pipes, vessels, hull, lights…: the same)
+  const lists = [];
+  for (const k of Object.keys(wa)) {
+    const a = wa[k], b = wb[k];
+    if (k === 'objectTree' || !Array.isArray(a) || a.length > 20000 || !a.length || typeof a[0] !== 'object') continue;
+    let ja, jb;
+    try {
+      const flat = (x) => JSON.stringify(x, (_k, v) => (ArrayBuffer.isView(v) ? Array.from(v) : typeof v === 'function' ? undefined : v));
+      (ja = flat(a)), (jb = flat(b));
+    } catch {
+      continue;
+    }
+    if (ja !== jb) lists.push(k);
+  }
+  lines.push(`  the world's lists: ${lists.length ? 'DIFFER: ' + lists.join(', ') : 'the same'}`);
+  if (lists.length) worst = Math.max(worst, 1);
   worst = Math.max(worst, diff / Math.max(1, solid));
   // (what else it built: the same data)
   const { prims: _a, ...ra } = M.build(resolveP(M, params), { h, rng: rngOf(resolveP(M, params), owner), rig: null });
@@ -337,13 +370,14 @@ const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 
  */
 export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40], tolerance = 0.1, extra = [] }) {
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
-  const now = (await import(`../src/models/${model}.js`)).default;
+  const W = where(model, given);
+  const now = (await import(`../${W.path}`))[W.name];
   const def = { free: now.free ?? [], ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)
   const cases = [...P, ...extra, { scene: 'defaults', params: {}, h: def.h ?? P[0]?.h ?? 0.2, owner: 0 }];
   const { primFileId } = await import('../src/models/primFile.js');
-  const M = (await oldModule(rev, `src/models/${model}.js`, { siblings: def.siblings })).default;
+  const M = await oldModel(model, rev, def);
   const { resolveParams } = await import('../src/models/index.js');
   // (one file a set of parameters: the first placement's h and owner)
   const seen = new Map();
@@ -353,15 +387,25 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   }
   if (!process.argv.includes('--check')) {
     for (const [, c] of seen) {
-      const { id, report } = await bakePrimFile({ model, rev, def, ...c });
+      // (made with its free parameters at their defaults: the model's pass puts a placement's in)
+      const params = Object.fromEntries(Object.entries(c.params).filter(([k]) => !def.free.includes(k)));
+      const { id, report } = await bakePrimFile({ model, rev, def, ...c, params });
       console.log(id, `(${c.scene ?? 'defaults'}, h ${c.h}):`, JSON.stringify(report));
     }
     listFiles(model, [...seen.keys()]);
     return;
   }
   let bad = 0;
-  for (const [id, c] of seen) {
-    const { lines, worst } = await compareOld({ model, rev, def, size: c.size ?? size, ...c });
+  // (every case: a placement whose free parameters differ reads the same file through the model's pass)
+  const checked = new Set();
+  for (const c of cases) {
+    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params });
+    const key = JSON.stringify([c.params, c.h, c.owner]);
+    if (checked.has(key)) continue;
+    checked.add(key);
+    // (its world's size, twice across: the model laid in its middle, not where the scene has it)
+    const S = c.size ? [c.size[0] * 2, c.size[1] + 2, c.size[2] * 2] : size;
+    const { lines, worst } = await compareOld({ model, rev, def, ...c, size: S });
     console.log(`${id} (${c.scene ?? 'defaults'}, h ${c.h}): within ${(worst * 100).toFixed(1)} %`);
     for (const l of lines) console.log(l);
     if (worst > tolerance) bad++;

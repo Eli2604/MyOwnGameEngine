@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 404628
+   "size": 407040
   }
  ],
  "main": "object.glb",
@@ -5688,7 +5688,182 @@
    }
   },
   {
-   "name": "object / bedrock #194",
+   "name": "object / steel #194",
+   "color": "#292624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.15,
+     "color": [
+      0.16,
+      0.15,
+      0.14
+     ],
+     "door": "dungeon cell",
+     "doorLocked": true,
+     "doorKey": "dungeon",
+     "doorBars": true,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #195",
+   "color": "#292624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.15,
+     "color": [
+      0.16,
+      0.15,
+      0.14
+     ],
+     "door": "dungeon cell",
+     "doorLocked": true,
+     "doorKey": "dungeon",
+     "doorBars": true,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #196",
+   "color": "#292624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.15,
+     "color": [
+      0.16,
+      0.15,
+      0.14
+     ],
+     "door": "dungeon cell",
+     "doorLocked": true,
+     "doorKey": "dungeon",
+     "doorBars": true,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #197",
+   "color": "#292624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.15,
+     "color": [
+      0.16,
+      0.15,
+      0.14
+     ],
+     "door": "dungeon cell",
+     "doorLocked": true,
+     "doorKey": "dungeon",
+     "doorBars": true,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #198",
+   "color": "#292624",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.15,
+     "color": [
+      0.16,
+      0.15,
+      0.14
+     ],
+     "door": "dungeon cell",
+     "doorLocked": true,
+     "doorKey": "dungeon",
+     "doorBars": true,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / bedrock #199",
    "color": "#807a6e",
    "material": "bedrock",
    "tags": [
@@ -5714,7 +5889,7 @@
    }
   },
   {
-   "name": "object / bedrock #195",
+   "name": "object / bedrock #200",
    "color": "#1f1a17",
    "material": "bedrock",
    "tags": [
@@ -5746,7 +5921,7 @@
    }
   },
   {
-   "name": "object / bone #196",
+   "name": "object / bone #201",
    "color": "#dbd1b8",
    "material": "bone",
    "tags": [
@@ -6020,8 +6195,8 @@
  "design": {
   "from": "example"
  },
- "rev": 2,
- "savedAt": "2026-12-23T08:15:09.706Z",
+ "rev": 4,
+ "savedAt": "2026-12-23T08:19:07.697Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -9336,7 +9511,72 @@
     }
    },
    {
-    "name": "bedrock #194",
+    "name": "steel #194",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #195",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #196",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #197",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #198",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "bedrock #199",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -9349,7 +9589,7 @@
     }
    },
    {
-    "name": "bedrock #195",
+    "name": "bedrock #200",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -9362,7 +9602,7 @@
     }
    },
    {
-    "name": "bone #196",
+    "name": "bone #201",
     "phys": {
      "role": "body",
      "body": "rigid",
@@ -13072,18 +13312,18 @@
    "tags": []
   },
   {
-   "id": "piece-bedrock-194",
-   "name": "bedrock #194",
+   "id": "piece-steel-194",
+   "name": "steel #194",
    "regions": [
     193
    ],
-   "material": "bedrock",
+   "material": "steel",
    "phys": {
-    "role": "body",
+    "role": "metal part",
     "body": "rigid",
     "wind": "none",
     "stiffness": 1,
-    "hit": "normal",
+    "hit": "armour",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -13091,10 +13331,86 @@
    "tags": []
   },
   {
-   "id": "piece-bedrock-195",
-   "name": "bedrock #195",
+   "id": "piece-steel-195",
+   "name": "steel #195",
    "regions": [
     194
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-196",
+   "name": "steel #196",
+   "regions": [
+    195
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-197",
+   "name": "steel #197",
+   "regions": [
+    196
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-198",
+   "name": "steel #198",
+   "regions": [
+    197
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bedrock-199",
+   "name": "bedrock #199",
+   "regions": [
+    198
    ],
    "material": "bedrock",
    "phys": {
@@ -13110,10 +13426,29 @@
    "tags": []
   },
   {
-   "id": "piece-bone-196",
-   "name": "bone #196",
+   "id": "piece-bedrock-200",
+   "name": "bedrock #200",
    "regions": [
-    195
+    199
+   ],
+   "material": "bedrock",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bone-201",
+   "name": "bone #201",
+   "regions": [
+    200
    ],
    "material": "bone",
    "phys": {

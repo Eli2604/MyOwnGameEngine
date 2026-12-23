@@ -829,6 +829,24 @@
    ]
   },
   {
+   "id": "generated/carrierBelow/2398ee8e",
+   "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:21:30.171Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/carrierBelow/dba1ea94",
+   "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:21:30.393Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,
@@ -876,8 +894,8 @@
   {
    "id": "generated/catacombs/ec54bede",
    "name": "Catacombs (exitTo island)",
-   "rev": 2,
-   "savedAt": "2026-12-23T08:15:09.706Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:19:07.697Z",
    "files": [
     "object.glb"
    ]
