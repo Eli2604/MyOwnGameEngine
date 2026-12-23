@@ -98,6 +98,13 @@ export function skillRows(A) {
     if (R.bones != null) rows.push({ label: 'Bones', value: String(R.bones), hint: 'Its 🦴 Keys turn them; 🦴 Bones draws them' });
     if (R.chains != null) rows.push({ label: 'IK chains', value: String(R.chains), hint: 'Each dragged by its end in 🦴 Keys (an arm by its tip)' });
     if (R.pivots?.length) rows.push({ label: 'Pivots', value: R.pivots.join(', ') });
+    // (what the Rig's weather moves on it, FEAT-169: render/rigShipWeather.js)
+    if (R.kind === 'pivots')
+      rows.push(
+        R.pivots?.includes('yard')
+          ? { label: 'In the wind', value: 'sails, flags, cords', hint: 'Her simulation in the Rig’s weather (Weather tab): her sails’ cloth, her rigging sagging by its load, her flags; her yards trimmed to it' }
+          : { label: 'In the wind', value: 'stands', hint: 'Its parts are all rigid (no antenna, tarp or flag on it): the wind moves nothing' },
+      );
     if (R.kind === 'mapped') {
       rows.push({ label: 'Motion map', value: R.model ?? 'rigid', hint: 'objects/motionMap.js: its parts and their forces (📦 Objects › Physics, or Its parts’ forces here)' });
       rows.push({ label: 'Skeleton', value: R.rigFile ?? 'made from its shape', hint: 'Its rig file’s (FEAT-181: Prepare rig, Save rig file), else a trunk and crown or a top made from its shape' });
@@ -191,7 +198,7 @@ const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'gl
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
-  let F = null, root, poseFn, tall = 1, M = null, C = null;
+  let F = null, root, poseFn, tall = 1, M = null, C = null, SW = null, BW = null;
   if (A.kind === 'dog') {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
@@ -244,6 +251,17 @@ export async function buildStandIn(A) {
     }
     root = F.root;
     tall = Math.max(0.5, F.tall);
+    // (a rig of pivots in the Rig's weather, FEAT-169: the frigate's sails, flags and cords on her simulation's
+    // cloth and lines, render/rigShipWeather.js; the tank's parts all rigid: none)
+    if (F.rigKind === 'pivots') {
+      const W = await import('./weatherPanel.js');
+      SW = await (await import('../render/rigShipWeather.js')).shipWeather(F, E, W.rigWeather, { rigs: await import('./rigFiles.js') }).catch((e) => (console.warn('[rig] ship weather', e), null));
+      if (SW) {
+        F.shipWeather = SW;
+        const pose = poseFn;
+        poseFn = (m, t, dt) => (pose(m, t, dt), SW.update(m.anim, t, dt));
+      }
+    }
   } else if (A.kind === 'creature') {
     // (an ape, a monkey, the giant spider, a sea creature: its figure as its renderer builds it, its pose by code on the
     // spot, its saved clips played by its own pose as in the world: rig/creatureStandIns.js)
@@ -289,6 +307,16 @@ export async function buildStandIn(A) {
         M.body.rotation.z = m.anim === 'wheelie' ? 0.35 : 0;
       }
     };
+  }
+  // (a dog or an animal in the Rig's wind, FEAT-169: its tail, ears, head and lean, its fur; a fitted one's motion map
+  // names its parts' forces: rig/rigWind.js; walking into a gale, its stride shortened)
+  if (F && (A.kind === 'dog' || A.kind === 'animal')) {
+    const W = await import('./weatherPanel.js');
+    let motion = null;
+    if (A.animal?.body) motion = (await import('../models/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
+    BW = (await import('./rigWind.js')).beastWind(F, W.rigWeather, { motion });
+    const pose = poseFn;
+    poseFn = (m, t, dt) => (pose(BW.pace(m), t, dt), BW.apply(t, dt));
   }
   root.traverse?.((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
   // (its fur's wind and weather each frame it is drawn, as in the world)
@@ -373,6 +401,8 @@ export async function buildStandIn(A) {
     },
     dispose() {
       root.parent?.remove(root);
+      SW?.dispose();
+      BW?.dispose();
       if (M?.dispose) M.dispose();
       else root.traverse?.((o) => o.geometry?.dispose?.());
     },

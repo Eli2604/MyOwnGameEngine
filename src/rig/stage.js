@@ -2059,6 +2059,8 @@ export function mountRig(root, opts = {}) {
     }
     if (standInFor !== key || disposed) return void S.dispose();
     standIn = S;
+    // (?rigDebug=1: the stand-in on window.__rigStandIn, for the browser checks: FEAT-169's weather on it)
+    if (qs.get('rigDebug')) globalThis.__rigStandIn = () => standIn;
     scene.add(S.root);
     // the camera on it, from its side, framed by its height (kept: back to the men after)
     standInCam ??= { p: camera.position.clone(), t: controls.target.clone() };
