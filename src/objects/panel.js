@@ -248,8 +248,11 @@ export function mountObjectsPanel(root, o = {}) {
     changed: () => (invalidateLod(), touch()),
     redraw: (what) => o.onMesh?.(D, what),
     drawProps: () => drawProps(),
-    applyBase: (m, label) => {
+    // (a stack's change: one step of the Objects' undo, with the mesh's when it goes with one)
+    record: (step) => recordStack(step),
+    applyBase: (m, label, step) => {
       setMesh({ ...m, texture: m.texture ?? D.mesh?.texture ?? null }, { what: 'modifiers' });
+      if (step) recordStack({ ...step, withMesh: true });
       invalidateLod();
       say(label);
       touch();
@@ -1778,10 +1781,42 @@ export function mountObjectsPanel(root, o = {}) {
     o.onSaved?.(D.entry);
     draw();
   }
-  /** The latest step is its settings' (not its mesh's): → that step, or null. */
-  function settingsStep(from, meshStack) {
+  /**
+   * A change of its modifier stack (FEAT-143) as one step of the same undo: { before, after, what } the stacks;
+   * withMesh: it goes with the mesh's step just made (an apply: the mesh and the stack come back together).
+   */
+  function recordStack({ before, after, what = 'Modifier stack changed', withMesh = false }) {
+    if (!D.entry) return;
+    const top = withMesh ? D.sculpt?.undoStack.at(-1) : null;
+    entryUndo.push({ seq: top?.seq ?? nextUndoSeq(), id: D.entry.id, what, stack: { before, after }, withMesh: !!top });
+    if (entryUndo.length > 50) entryUndo.shift();
+    entryRedo.length = 0;
+    // (a new change: the mesh's redo let go too, so a redo can't put an apply over it)
+    if (!top && D.sculpt) D.sculpt.redoStack.length = 0;
+  }
+  /** A settings' step put back: its stack's (in the open document) or its wind, kind, rig and parts' (saved). */
+  function putStep(e, side) {
+    if (e.stack) return void mods.set(e.stack[side], '', { record: false });
+    return putSettings(e[side]);
+  }
+  /**
+   * The latest step is its settings' (not its mesh's): → that step, or null. Undo takes the newest step (the
+   * highest seq); redo the oldest undone (the lowest). A stack's step that goes with a mesh step (the same seq)
+   * comes after that mesh step on undo and with it on redo.
+   */
+  function settingsStep(from, meshStack, redo = false) {
     const e = from.at(-1), m = meshStack?.at(-1);
-    return e && e.id === D.entry?.id && (!m || e.seq > (m.seq ?? 0)) ? e : null;
+    if (!e || e.id !== D.entry?.id) return null;
+    if (!m) return e;
+    return (redo ? e.seq < (m.seq ?? 0) : e.seq > (m.seq ?? 0)) ? e : null;
+  }
+  /** The stack's step that goes with the mesh step seq (on top of from), taken off from and put on to. */
+  function linkedStep(from, to, seq) {
+    const e = from.at(-1);
+    if (!(e?.withMesh && e.seq === seq && e.id === D.entry?.id)) return null;
+    from.pop();
+    to.push(e);
+    return e;
   }
   function undo() {
     const e = settingsStep(entryUndo, D.sculpt?.undoStack);
@@ -1789,25 +1824,33 @@ export function mountObjectsPanel(root, o = {}) {
       entryUndo.pop();
       entryRedo.push(e);
       say(`Undone: ${e.what.toLowerCase()}.`);
-      return void putSettings(e.before);
+      return void putStep(e, 'before');
     }
+    const seq = D.sculpt?.undoStack.at(-1)?.seq;
     if (D.sculpt?.undo()) {
       D.mesh = D.sculpt.mesh;
+      const L = linkedStep(entryUndo, entryRedo, seq);
+      if (L) (putStep(L, 'before'), say(`Undone: ${L.what.toLowerCase()}.`));
       o.onMesh?.(D, 'undo');
       touch();
       draw();
     }
   }
   function redo() {
-    const e = settingsStep(entryRedo, D.sculpt?.redoStack);
+    const e = settingsStep(entryRedo, D.sculpt?.redoStack, true);
     if (e) {
       entryRedo.pop();
+      // (a stack's step only when the stack is still as it left it: a stale redo is dropped)
+      if (e.stack && JSON.stringify(mods.stack()) !== JSON.stringify(e.stack.before)) return void (entryRedo.length = 0);
       entryUndo.push(e);
       say(`Redone: ${e.what.toLowerCase()}.`);
-      return void putSettings(e.after);
+      return void putStep(e, 'after');
     }
+    const seq = D.sculpt?.redoStack.at(-1)?.seq;
     if (D.sculpt?.redo()) {
       D.mesh = D.sculpt.mesh;
+      const L = linkedStep(entryRedo, entryUndo, seq);
+      if (L) (putStep(L, 'after'), say(`Redone: ${L.what.toLowerCase()}.`));
       o.onMesh?.(D, 'undo');
       touch();
       draw();

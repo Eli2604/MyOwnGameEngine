@@ -5,7 +5,9 @@
  * the result is what the stage shows (in the sections that do not pick its faces), what is saved for the world and
  * what LOD levels are made from (objects/library.js saveDesign's base: base.glb beside object.glb).
  *
- *   const M = modifierStack({ doc, store, say, active, changed(what), redraw(what), drawProps, applyBase(mesh, label) });
+ *   const M = modifierStack({ doc, store, say, active, changed(what), redraw(what), drawProps, applyBase(mesh, label, step), record(step) });
+ *   (record({ before, after, what, withMesh }): a change of the stack as one step of the Objects' undo; applyBase's
+ *   step is the same for an apply, to go with the mesh's own step)
  *   M.stack(); M.edit(action); M.draw(to); M.view() → { mesh, ghost } | null; await M.result(doc) → the mesh to save
  */
 import { mk } from '../ui/dom.js';
@@ -35,6 +37,49 @@ const numIn = (value, P, onChange, id) => {
   n.addEventListener('change', () => onChange(+n.value));
   return n;
 };
+
+/**
+ * What the stage frames (FEAT-143): the mesh's bounds and the stack's result's (meshBounds' { min, max }) as one box,
+ * in the stage's frame (the mesh stood on the floor: y from the base's lowest point), so a long array or a mirror
+ * stays on screen. → { min, max, size, center, framed: true }.
+ */
+export function stackFraming(base, shown = null) {
+  const min = base.min.map((v, k) => (shown ? Math.min(v, shown.min[k]) : v));
+  const max = base.max.map((v, k) => (shown ? Math.max(v, shown.max[k]) : v));
+  const lo = base.min[1];
+  min[1] -= lo;
+  max[1] -= lo;
+  return { min, max, size: max.map((v, k) => v - min[k]), center: max.map((v, k) => (v + min[k]) / 2), framed: true };
+}
+/** Box B inside the box framed F (slack: a share of F's largest size): no new framing needed. */
+export function framedWithin(B, F, slack = 0.02) {
+  if (!F?.min || !B?.min) return false;
+  const tol = slack * Math.max(...F.size, 1e-6);
+  for (let k = 0; k < 3; k++) if (B.min[k] < F.min[k] - tol || B.max[k] > F.max[k] + tol) return false;
+  return true;
+}
+
+/** What a stack edit did, in words (the undo's “Undone: …”): a, an action as editStack's; was, the stack before it. */
+export function stackEditSays(a, was = []) {
+  const label = (m) => (m ? (MODIFIERS[m.kind]?.label ?? m.kind) : 'a modifier');
+  const at = was[a.index];
+  switch (a.action ?? 'add') {
+    case 'add':
+      return `Added ${label(normalizeStack([a.modifier ?? { kind: a.kind }])[0])}`;
+    case 'remove':
+      return `Took out ${label(at)}`;
+    case 'move':
+      return `Moved ${label(at)}`;
+    case 'toggle':
+      return `Turned ${label(at)} ${a.on === false || (a.on == null && at?.on) ? 'off' : 'on'}`;
+    case 'set':
+      return `Changed ${label(at)}`;
+    case 'clear':
+      return 'Cleared the modifier stack';
+    default:
+      return 'Modifier stack changed';
+  }
+}
 
 export function modifierStack(o) {
   const cache = new StackCache(24);
@@ -134,20 +179,28 @@ export function modifierStack(o) {
     }
     return (await run())?.mesh ?? d.mesh;
   }
-  /** The stack changed (an action of editStack's): kept in the entry, shown, saved. */
+  /** The stack changed (an action of editStack's): kept in the entry, shown, saved; one step of the Objects' undo. */
   function edit(a, said = '') {
     const d = D();
     if (!d?.entry) return null;
-    const S = editStack(stack(), a);
+    const was = stack();
+    const S = editStack(was, a);
     if (a.action === 'add') focus = a.at ?? S.length - 1;
     else if (a.index != null) focus = a.action === 'move' ? Math.max(0, Math.min(S.length - 1, a.to ?? a.index + Math.sign(a.by || 0))) : a.index;
-    return set(S, said);
+    return set(S, said, { what: stackEditSays(a, was) });
   }
-  /** The stack given (the assistant's, an undo's): kept in the entry, shown, saved. */
-  function set(S0, said = '') {
+  /**
+   * The stack given (the assistant's, an undo's): kept in the entry, shown, saved. A change is one step of the
+   * Objects' undo (o.record) unless record is false (an undo or redo putting a stack back); withMesh: the step goes
+   * with the mesh's step just made (undone together).
+   */
+  function set(S0, said = '', { record = true, what = 'Modifier stack changed', withMesh = false } = {}) {
     const d = D();
     if (!d?.entry) return null;
+    const was = stack();
     const S = normalizeStack(S0);
+    if (record && JSON.stringify(was) !== JSON.stringify(S)) o.record?.({ before: was, after: S, what, withMesh });
+    if (focus >= S.length) focus = S.length - 1;
     d.entry = { ...d.entry, design: { ...(d.entry.design ?? {}), modifiers: S } };
     o.changed?.('modifiers');
     o.redraw?.('modifiers');
@@ -166,7 +219,9 @@ export function modifierStack(o) {
       if (D() !== d) return;
       d.entry = { ...d.entry, design: { ...(d.entry.design ?? {}), modifiers: R.stack } };
       focus = -1;
-      o.applyBase?.(R.mesh, `✓ Applied ${S.slice(0, k + 1).filter((m) => m.on).map((m) => MODIFIERS[m.kind].label).join(', ') || 'nothing'} into the mesh (undo takes the mesh back; the stack keeps ${R.stack.length}).`);
+      const done = S.slice(0, k + 1).filter((m) => m.on).map((m) => MODIFIERS[m.kind].label).join(', ') || 'nothing';
+      // (one step of the undo: the mesh and the stack as they were come back together)
+      o.applyBase?.(R.mesh, `✓ Applied ${done} into the mesh (undo takes the mesh back and the modifiers into the stack; the stack keeps ${R.stack.length}).`, { before: S, after: normalizeStack(R.stack), what: `Applied ${done}` });
     } catch (e) {
       o.say?.(`Not applied: ${e.message}`);
     }
