@@ -20,8 +20,8 @@ import { trafficKinds } from '../world/life/flowSpec.js';
  */
 const COLOURS = ['#c8c8c8', '#1d1d1f', '#f2f2f0', '#7a1d1d', '#1f3d6b', '#4a4f55', '#2f5d3a', '#9a8a6a', '#b05a1a', '#3b3b6d'];
 
-/** A kind's vehicle as one geometry: its file's coarsest level, its regions' colours in its vertices, fitted to len × h × w. */
-function kindGeometry(K) {
+/** A kind's vehicle as one geometry: its file's coarsest level, its regions' colours in its vertices, fitted to len × h × w (no len: its own size; render/airports.js draws its aircraft so). */
+export function kindGeometry(K) {
   const F = K.object ? objectFile(K.object) : null;
   if (!F) return null;
   const lv = F.levels[F.levels.length - 1];
@@ -52,7 +52,7 @@ function kindGeometry(K) {
   B.getSize(S);
   // (its frame: x forward, y up from the road; centred along and across, its base on the road)
   G.translate(-(B.min.x + B.max.x) / 2, -B.min.y, -(B.min.z + B.max.z) / 2);
-  G.scale(K.len / Math.max(1e-3, S.x), K.h / Math.max(1e-3, S.y), K.w / Math.max(1e-3, S.z));
+  if (K.len) G.scale(K.len / Math.max(1e-3, S.x), K.h / Math.max(1e-3, S.y), K.w / Math.max(1e-3, S.z));
   if (flat) G.computeVertexNormals();
   G.computeBoundingSphere();
   return G;

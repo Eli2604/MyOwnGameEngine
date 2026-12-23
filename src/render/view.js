@@ -89,6 +89,7 @@ import { CityProps } from './cityProps.js';
 import { RouteProps } from './routeProps.js';
 import { TransitRenderer } from './transit.js';
 import { RouteTrafficRenderer } from './routeTraffic.js';
+import { AirportsRenderer } from './airports.js';
 import { TrainsRenderer } from './trains.js';
 import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
@@ -415,6 +416,7 @@ export class View {
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
     this.transit = new TransitRenderer(this.root); // the scene's lines running: buses, trams, trains, ferries by their timetables (src/world/transport/service.js)
     this.routeTraffic = new RouteTrafficRenderer(this.root); // the traffic on the routes: each road's density over the day and its mix (render/routeTraffic.js, world/life/flow.js)
+    this.airports = new AirportsRenderer(this.root); // airports laid out, air routes at their height, the flights through their phases (render/airports.js, src/world/transport/air/)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/transport/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/transport/port/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
@@ -616,6 +618,7 @@ export class View {
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
     R.add('routeProps', this.routeProps, { setWorld: () => this.routeProps.dispose() });
     R.add('routeTraffic', this.routeTraffic, { setWorld: () => this.routeTraffic.dispose() });
+    R.add('airports', this.airports, { setWorld: () => this.airports.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
     R.add('debrisTier', {}, { setWorld: (w) => this.preset?.name && setDebrisTier(w, this.preset.name) });
@@ -2288,6 +2291,7 @@ export class View {
     this.routeProps.update(this.world);
     this.transit.update();
     this.routeTraffic.update(this.world, this.cameraLocal());
+    this.airports.update(this.world, this.cameraLocal());
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);

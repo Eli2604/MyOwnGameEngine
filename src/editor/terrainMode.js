@@ -244,7 +244,7 @@ export class TerrainMode {
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
     // (a water path, FEAT-235 W1: models/waterPaths.js; level null: the layer's painted water level)
     this.river = { kind: 'stream', width: 4, depth: 0.8, flow: 8, bank: 'mud', bankHeight: 0.2, lining: 'earth', ownLevel: false, level: 0, fall: 0, source: 'spring', sourceArea: '', mouth: 'none', mouthArea: '', name: '', pick: 0, wp: 0 };
-    this.route = { kind: 'road', width: 12, shoulder: 2, surface: 'paving', depth: 1.2, name: '', pick: 0, lanes: 4, height: 0, station: 'none', roundabout: false, crossing: false, trafficLights: false, streetlight: 'none', waypoints: false, showcase: '' };
+    this.route = { kind: 'road', width: 12, shoulder: 2, surface: 'paving', depth: 1.2, name: '', pick: 0, lanes: 4, height: 0, station: 'none', roundabout: false, crossing: false, trafficLights: false, streetlight: 'none', waypoints: false, showcase: '', altitude: 900 };
     this.tilt = false;
     this.k = -1; // the terrain edited (its number in the world, as the editor numbers objects)
     this.stroke = null;
@@ -912,7 +912,7 @@ export class TerrainMode {
     const D = layerFor(T.p);
     const R = this.route;
     if (this.tool === 'railway') R.kind = 'railway';
-    applyStroke(D, { tool: 'route', points: P, kind: R.kind, width: R.width, shoulder: R.shoulder, surface: R.surface, depth: R.depth, base: T.p.base ?? 1, name: R.name || undefined, lanes: R.lanes, height: R.height, station: R.station, roundabout: R.roundabout, crossing: R.crossing, trafficLights: R.trafficLights, streetlight: R.streetlight, waypoints: R.waypoints, showcase: R.showcase || undefined }, ground);
+    applyStroke(D, { tool: 'route', points: P, kind: R.kind, width: R.width, shoulder: R.shoulder, surface: R.surface, depth: R.depth, base: T.p.base ?? 1, name: R.name || undefined, ...(R.kind === 'air' ? { altitude: R.altitude } : {}), lanes: R.lanes, height: R.height, station: R.station, roundabout: R.roundabout, crossing: R.crossing, trafficLights: R.trafficLights, streetlight: R.streetlight, waypoints: R.waypoints, showcase: R.showcase || undefined }, ground);
     ed.snapshot();
     const old = { ...T.ob.params };
     T.ob.params.layer = encodeLayer(D);
@@ -1425,6 +1425,8 @@ export class TerrainMode {
       gui.add(R, 'shoulder', ROUTE_LIMITS.shoulder[0], ROUTE_LIMITS.shoulder[1], 0.1).name('Shoulders (m, blending in)');
       gui.add(R, 'surface', ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'snow', 'water']).name('Surface');
       if (R.kind === 'river') gui.add(R, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)');
+      // (an air route: its cruising height; its airports are put on it with 🚏 Station, FEAT-238 RT5)
+      if (R.kind === 'air') gui.add(R, 'altitude', 30, 13000, 10).name('Cruising height (m)');
       gui.add(R, 'lanes', ROUTE_LIMITS.lanes[0], ROUTE_LIMITS.lanes[1], 1).name('Lanes (1: one way)');
       gui.add(R, 'height', ROUTE_LIMITS.height[0], ROUTE_LIMITS.height[1], 0.5).name('Height (m: bridge over 0, underground under 0)');
       gui.add(R, 'station', ROUTE_STATIONS).name('Station (at its ends)');
@@ -1447,6 +1449,7 @@ export class TerrainMode {
           uf.add(view, 'shoulder', ROUTE_LIMITS.shoulder[0], ROUTE_LIMITS.shoulder[1], 0.1).name('Shoulders (m, blending in)').onFinishChange((v) => this.setRouteProp('shoulder', v));
           uf.add(view, 'surface', ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'snow', 'water']).name('Surface').onChange((v) => this.setRouteProp('surface', v));
           if (cur.kind === 'river') uf.add(view, 'depth', ROUTE_LIMITS.depth[0], ROUTE_LIMITS.depth[1], 0.05).name('Depth (m)').onFinishChange((v) => this.setRouteProp('depth', v));
+          if (cur.kind === 'air') uf.add({ altitude: cur.altitude }, 'altitude', 30, 13000, 10).name('Cruising height (m)').onFinishChange((v) => this.setRouteProp('altitude', v));
           uf.add(view, 'lanes', ROUTE_LIMITS.lanes[0], ROUTE_LIMITS.lanes[1], 1).name('Lanes (1: one way)').onFinishChange((v) => this.setRouteProp('lanes', v));
           uf.add(view, 'height', ROUTE_LIMITS.height[0], ROUTE_LIMITS.height[1], 0.5).name('Height (m: bridge / underground)').onFinishChange((v) => this.setRouteProp('height', v));
           uf.add(view, 'station', ROUTE_STATIONS).name('Station').onChange((v) => this.setRouteProp('station', v));

@@ -259,3 +259,29 @@ test('an airport and an air line saved and loaded: its layout with its stop, the
   const bus = normalizeRoute({ kind: 'road', points: [[0, 0], [100, 0]], stops: [{ id: 'b', kind: 'busStop', s: 10, layout: { length: 900 } }] });
   assert.equal(bus.stops[0].layout, undefined);
 });
+
+test('the example scene (airfield): two airports on its air route, three flight lines, run by its world’s service', { timeout: 300000 }, async () => {
+  const { diskScene } = await import('../src/editor/sceneKeys.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const scene = diskScene('airfield');
+  assert.equal(scene.transport.lines.length, 3);
+  const sim = createSimulation(scene);
+  const T = sim.world.transit;
+  assert.ok(T, 'the world has its lines');
+  const air = T.routes.find((r) => r.mode === 'air');
+  assert.deepEqual(air.stops.map((q) => q.kind), ['airport', 'airport']);
+  // (Westfield inside the world, its runway on its ground)
+  const W = airportLayout(air.stops[0], air);
+  for (const p of [W.runways[0].start, W.runways[0].end, ...W.gates.map((g) => g.at)]) assert.ok(p[0] >= 0 && p[0] <= 1100 && p[1] >= 0 && p[1] <= 220, `${p} in the world`);
+  // its flights through a morning: each line off on time, in at the other end, the runway shared
+  const svc = makeService({ routes: T.routes, transport: scene.transport, t: 7.95 * H });
+  assert.deepEqual(svc.errors, []);
+  run(svc, 1.5 * H);
+  for (const [id, at] of [['line-we-101', 8 * H], ['line-we-201', 8 * H + 600], ['line-we-7', 8 * H + 300]]) {
+    const d = svc.log.find((e) => e.what === 'depart' && e.line === id);
+    assert.ok(d && d.t === at, `${id} off at ${at}: ${d?.t}`);
+    assert.ok(svc.log.some((e) => e.what === 'arrive' && e.line === id && e.station === 'stop-eastholm'), `${id} in at Eastholm`);
+  }
+  const offs = svc.log.filter((e) => e.what === 'takeoff' && e.runway === 'stop-westfield/R1').sort((a, b) => a.at - b.at);
+  for (let i = 1; i < offs.length; i++) assert.ok(offs[i].at >= offs[i - 1].roll + AIR_RULES.runway.clear + AIR_RULES.runway.separation - 1e-6, 'one at a time on Westfield’s runway');
+});

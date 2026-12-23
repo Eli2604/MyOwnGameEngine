@@ -22,6 +22,7 @@ import { layerFor, encodeLayer, decodeLayer } from '../models/terrainLayer.js';
 import { snapToRoute, addStop, STOP_KINDS, STOP_OF_MODE, VEHICLE_KINDS, kindsOfMode, routeStops, MODE_OF_KIND } from '../world/transport/routes.js';
 import { normalizeSceneTransport, DAY_KINDS, PATTERNS } from '../world/transport/schedule.js';
 import { el } from '../ui/dom.js';
+import { airportFields, airportStopFields, nextAirportLayout } from './airportTools.js';
 
 /** Every stop id of the scene's terrains (a new one's id kept unique in the scene). */
 function takenIds(scene) {
@@ -56,7 +57,7 @@ export function placeStation(tm, q) {
   const n = routeStops(hit.route).length + 1;
   const name = S.name.trim() || `${hit.route.name} ${def.label.toLowerCase()} ${n}`;
   ed.snapshot();
-  D.routes[k] = addStop(hit.route, { name, kind, s: hit.s, lat: hit.lat, platforms: S.platforms, dwell: S.dwell }, takenIds(C.scene));
+  D.routes[k] = addStop(hit.route, { name, kind, s: hit.s, lat: hit.lat, platforms: S.platforms, dwell: S.dwell, ...((kind ?? STOP_OF_MODE[mode]) === 'airport' ? { layout: nextAirportLayout(S) } : {}) }, takenIds(C.scene));
   const stop = D.routes[k].stops.find((x) => x.name === name && Math.abs(x.s - hit.s) < 0.01);
   T.ob.params.layer = encodeLayer(D);
   ed.rebuild();
@@ -118,6 +119,8 @@ export function stationPanel(tm, gui, P) {
   gui.add(S, 'name').name('Name (the next one)');
   gui.add(S, 'platforms', 1, 64, 1).name(S.kind === 'airport' ? 'Gates' : STOP_KINDS[S.kind]?.modes.includes('sea') ? 'Berths' : 'Platforms');
   gui.add(S, 'dwell', 0, 3600, 5).name('Dwell (s, the least stop)');
+  // (an airport: its runway and gates laid out by parameters, WP-RT5: editor/airportTools.js)
+  if (S.kind === 'airport') airportFields(gui, S);
   if (!routes.length) {
     P.append(el('p', { class: 'muted small' }, 'No route in this terrain yet: draw one with ⛙ Route, 🛤 Railway or a sea route, then click beside it.'));
     tm.hint('Draw a route first, then click beside it to put a station on it');
@@ -138,6 +141,7 @@ export function stationPanel(tm, gui, P) {
     sf.add(view, 'name').name('Name').onFinishChange(set('name'));
     sf.add(view, 'platforms', 1, 64, 1).name(q.kind === 'airport' ? 'Gates' : STOP_KINDS[q.kind]?.modes.includes('sea') ? 'Berths' : 'Platforms').onFinishChange(set('platforms'));
     sf.add(view, 'dwell', 0, 3600, 5).name('Dwell (s)').onFinishChange(set('dwell'));
+    if (q.kind === 'airport') airportStopFields(sf, q, (key, v) => set(key)(v));
     sf.add({ remove: () => editStops(tm, S.pick, (L) => L.filter((x) => x.id !== q.id)) }, 'remove').name('Remove this station');
   } else if (routeStops(r).length) {
     sf.add({ n: routeStops(r).map((x) => x.name).join(' · ') }, 'n').name('At its ends (its old station)').disable();
