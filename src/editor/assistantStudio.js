@@ -55,10 +55,11 @@ export const studioMethods = {
   },
   async listLooks() {
     const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
+    const T = await import('../models/teethSet.js');
     return {
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
-      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' } },
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),

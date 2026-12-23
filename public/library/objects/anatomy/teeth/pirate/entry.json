@@ -1,0 +1,106 @@
+{
+  "id": "anatomy/teeth/pirate",
+  "name": "Teeth: pirate (fillings, a gold canine, gaps, stained)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "pirate",
+    "gold",
+    "fillings"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "gum": {
+      "colour": "#9a4a4a",
+      "recede": 0.3
+    },
+    "shade": "#bda271",
+    "wear": 0.5,
+    "gap": 0.45,
+    "slots": [
+      {
+        "i": 2,
+        "state": "filled",
+        "filling": "amalgam"
+      },
+      {
+        "i": 5,
+        "state": "missing"
+      },
+      {
+        "i": 7,
+        "state": "broken",
+        "chip": 0.35
+      },
+      {
+        "i": 8,
+        "state": "missing"
+      },
+      {
+        "i": 10,
+        "state": "gold"
+      },
+      {
+        "i": 13,
+        "state": "filled",
+        "filling": "amalgam"
+      },
+      {
+        "i": 14,
+        "state": "filled",
+        "filling": "gold"
+      },
+      {
+        "i": 20,
+        "state": "missing"
+      },
+      {
+        "i": 22,
+        "colour": "#a08850"
+      },
+      {
+        "i": 25,
+        "state": "missing"
+      },
+      {
+        "i": 29,
+        "state": "filled",
+        "filling": "amalgam"
+      },
+      {
+        "i": 30,
+        "state": "stump"
+      }
+    ]
+  }
+}

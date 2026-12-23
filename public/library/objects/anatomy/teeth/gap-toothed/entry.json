@@ -1,0 +1,61 @@
+{
+  "id": "anatomy/teeth/gap-toothed",
+  "name": "Teeth: gap-toothed",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "gap"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "gap": 0.35,
+    "slots": [
+      {
+        "i": 7,
+        "tilt": -0.08
+      },
+      {
+        "i": 8,
+        "tilt": 0.08
+      },
+      {
+        "i": 9,
+        "state": "missing"
+      },
+      {
+        "i": 23,
+        "size": 0.9
+      }
+    ]
+  }
+}

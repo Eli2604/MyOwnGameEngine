@@ -1,4 +1,5 @@
-import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue } from '../sim/faceSculpt.js';
+import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue, faceTeeth } from '../sim/faceSculpt.js';
+import { TEETH_SET_IDS, loadTeethSet } from '../models/teethSet.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
@@ -9,7 +10,9 @@ import { h as el, slider as rangeRow } from '../ui/dom.js';
  *  - **👁 Eyes**: the iris's colour (swatches or any colour; ✕ his own from his seed), the pupil, the
  *    sclera (yellowed, bloodshot), the limbal ring; size, spacing, height, tilt; the lids' arcs, a hood,
  *    a monolid. **👄 Mouth**: width, each lip's fullness, the cupid's bow, the corners, the lips'
- *    colour. **🦷 Teeth**: shade, size, gaps, and each tooth missing or not (two rows of ten).
+ *    colour. **🦷 Teeth**: a teeth set (models/teethSet.js: a pirate's, an old man's, a vampire's…; its sliders
+ *    and missing teeth cleared), shade, size, gaps, and each tooth missing or not (two rows of ten; the set's
+ *    shown until one is toggled).
  *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
  *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head.
  *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed.
@@ -61,7 +64,7 @@ export function faceTab(env) {
   };
   const teeth = () => {
     const wrap = el('div');
-    const miss = new Set(face?.missing ?? []);
+    const miss = new Set(faceTeeth(face).missing);
     for (const [row, from] of [['Upper', 0], ['Lower', 10]]) {
       const r = el('div', { className: 'row' });
       r.append(el('span', { textContent: row, style: 'width:44px;font-size:12px' }));
@@ -77,6 +80,21 @@ export function faceTab(env) {
       wrap.append(r);
     }
     return wrap;
+  };
+  // (a teeth set, models/teethSet.js: the strip's sliders and missing teeth its own; drawn again once it is read)
+  const teethPick = () => {
+    const s = el('select');
+    s.dataset.id = 'faceTeethSet';
+    s.add(new Option('Human (base)', ''));
+    for (const id of TEETH_SET_IDS) if (!id.endsWith('/human-adult')) s.add(new Option(id.split('/').pop(), id));
+    s.value = face?.teeth ?? '';
+    s.addEventListener('change', () => {
+      const { teeth: _t, missing: _m, teethShade: _s, teethSize: _z, teethGap: _g, ...rest } = face ?? {};
+      const next = s.value ? { ...rest, teeth: s.value } : rest;
+      if (s.value) loadTeethSet(s.value).then(() => set(next, true, true), () => {});
+      else set(next, true, true);
+    });
+    return el('label', { className: 'sl ag' }, el('span', { textContent: 'Teeth set' }), s);
   };
   function draw(b = box) {
     if (!b) return;
@@ -109,6 +127,7 @@ export function faceTab(env) {
       if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES));
       if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
       if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
+      if (g === 'teeth') d.append(teethPick());
       for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
       if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth());
       b.append(d);

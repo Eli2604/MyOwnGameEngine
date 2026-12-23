@@ -298,6 +298,11 @@ test('authoring: the groom painted, a garment’s pattern cut (a dart, a seam), 
   // the face: a preset (the brushes need the Rig's figure: a preview of them)
   ok(await api.call('sculptFace', { name: 'Mara', preset: 'rugged', apply: true }));
   assert.ok(Object.keys(agent('Mara').looks.face ?? {}).length);
+  // a teeth set (FEAT-233 T1: models/teethSet.js) named by the face; one not known refused
+  ok(await api.call('sculptFace', { name: 'Mara', teeth: 'pirate', apply: true }));
+  assert.equal(agent('Mara').looks.face.teeth, 'anatomy/teeth/pirate');
+  assert.equal(agent('Mara').looks.face.jaw, 0.8, 'the rest of the face kept');
+  assert.match((await api.call('sculptFace', { name: 'Mara', teeth: 'shark' })).error, /No teeth set "shark"/);
   const fp = ok(await api.call('sculptFace', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'cheekL', dabs: 2 }] }));
   assert.match(fp.summary, /inflate at cheekL ×2.*mirrored/);
   assert.match((await api.call('sculptFace', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'elbow' }] })).error, /at: one of/);

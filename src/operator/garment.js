@@ -419,14 +419,15 @@ export const GARMENT_FRAG = `
    float ed=ld>=0.?mix(op,lo-.03*k,min(ld,1.)):op-ld*${FC.WIDE}*k;
    sc*=mix(.28,1.,smoothstep(0.,.22,ed-ph))*mix(.7,1.,smoothstep(0.,.12,ph-lo))*mix(.72,1.,smoothstep(0.,.45,k));}}
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
- // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark;
+ // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark, a gold one gold;
  // ten a row across vUV.y, the upper row vUV.x 0, the lower 1)
  else if(id==22){float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int k=clamp(int(floor(ta))+5,0,9)+(vUV.x>.5?10:0);
   vec3 tc=mix(lin(vec3(.9,.88,.8)),lin(vec3(.72,.6,.38)),uFX[6].y)*(.92+.1*vA(p,3000.));
+  bool gd=((int(uFX[12].w+.5)>>k)&1)==1;if(gd)tc=lin(vec3(.83,.63,.26)); // (a gold tooth: its teeth set's, models/teethSet.js)
   sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.13*uFX[6].w;
   if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smoothstep(gp,gp+.05,db));
-  if(((int(uFX[7].x+.5)>>k)&1)==1)sc=vec3(.012,.003,.003);
-  sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+  if(((int(uFX[7].x+.5)>>k)&1)==1){sc=vec3(.012,.003,.003);gd=false;}
+  sr=gd?.3:.22;sm=gd?.85:0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
  // (hair or beard by the skin: its triangle's skin side the skin's, sculpt.js uvHead)

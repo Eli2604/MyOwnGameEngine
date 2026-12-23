@@ -96,6 +96,7 @@ export const LEFT = {
   'ENG-16': { left: 'One rigid-body core for vehicles, debris, props and ragdolls. Marked "in progress" in the old list with no branch named; what exists: [rigid bodies](../engine/physics/rigid-bodies.md). With ENG-17 and ENG-135.' },
   'ENG-134': { left: 'Done (GN): the ram\'s and the bed\'s laws, the frame ragdolls, no sim/ → ship/ imports ([the ship on the engine](../engine/physics/floating.md#the-ship-on-the-engine)). **Left:** the hulls as PhysicsWorld bodies and the links as DistanceJoints (with ENG-135).' },
   'AAA-1': {}, 'AAA-2': {}, 'AAA-4': {}, 'AAA-9': {},
+  'FEAT-233': { status: 'in progress', src: 'What the head draws today and the open tools', left: 'What the head draws today and the open tools: docs/engine/people/hair-and-faces.md, docs/engine/lip-sync-and-lip-reading-tools.md section 6. **Left** (one agent each): T2 (L, T1 done) a tooth mesh each by class (procedural or ICT-FaceKit Light, MIT), gums, an enamel shader reading the set\'s state texture (`packTeethState`, one shader, not a material a tooth), shown only at the close rung (a `teethNear` per tier), with fillings, chips, fangs, tusks, tilt, wear and the arch drawn; the painted strip beyond it (it shows the set\'s missing and gold teeth already). T3 (M) a tongue mesh with 4 tongue shapes and the lips\' funnel, roll-in and press for the visemes. T4+T5 (S–M) lash cards at high and ultra; tear line, caruncle and an eye-occlusion shell. T6 (M, after T2) creatures\' and objects\' heads on the same sets (render/creatureSculpt.js\'s dog, ape and horse teeth as sets; an object head\'s `headFace.teeth`). T7 (M, after T2) a tooth chart in the editor, `listTeethSets` and `makeTeethSet` tools, the docs. T8 (S) tests and browser checks at each tier (T1\'s: the Old salt\'s gold canine and gaps on the strip, a set picked in the Face tab). Order: T3, T4+T5; then T2; then T6, T7; then T8. Cost: about 3–4k triangles more a close face, 4 numbers a frame.', done: 'T1 (WP-T1): teeth sets as 📦 library objects of data only (public/library/objects/anatomy/teeth/: human-adult the base, pirate, gap-toothed, old, vampire, ogre; `teethSet` v1, 32 slots, a set `from` another with only what differs), src/models/teethSet.js (read, resolve, validate, `packTeethState` for T2), a face names one (`looks.face.teeth`; the Old salt and Weathered presets name theirs), today\'s painted strip shows its missing and gold teeth, shade, size and gaps under the sliders; the Face tab\'s set picker; `sculptFace { teeth }`.' },
 };
 
 /** Where each done (or partly done) item's result is described now, under docs/engine/. */
@@ -135,6 +136,7 @@ export const DOC = {
   'ENG-127': 'editor/objects-editor.md#the-library-in-folders', 'ENG-128': 'editor/rig-files.md#how-rig-files-are-found-and-read',
   'AAA-1': 'people/hair-and-faces.md#face-sculpt', 'AAA-2': 'people/hair-and-faces.md#skin-and-goosebumps',
   'AAA-4': 'people/clothes-and-kit.md#on-the-figure', 'AAA-9': 'people/clothes-and-kit.md#the-drape',
+  'FEAT-233': 'people/hair-and-faces.md#teeth-sets',
 };
 
 /**

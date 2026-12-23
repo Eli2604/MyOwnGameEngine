@@ -1,0 +1,69 @@
+{
+  "id": "anatomy/teeth/vampire",
+  "name": "Teeth: vampire (fangs)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "vampire",
+    "fangs",
+    "fantasy"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "gum": {
+      "colour": "#7a2a35"
+    },
+    "shade": "#ece8dc",
+    "wear": 0,
+    "slots": [
+      {
+        "i": 5,
+        "state": "fang",
+        "len": 1.8
+      },
+      {
+        "i": 10,
+        "state": "fang",
+        "len": 1.8
+      },
+      {
+        "i": 21,
+        "len": 1.15
+      },
+      {
+        "i": 26,
+        "len": 1.15
+      }
+    ]
+  }
+}

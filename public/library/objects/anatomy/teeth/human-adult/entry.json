@@ -1,0 +1,248 @@
+{
+  "id": "anatomy/teeth/human-adult",
+  "name": "Teeth: human adult",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "human"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "base": "human",
+    "arch": {
+      "width": 0.037,
+      "depth": 0.03,
+      "bite": 0.002
+    },
+    "gum": {
+      "colour": "#b8606a",
+      "recede": 0
+    },
+    "shade": "#e6e0cc",
+    "wear": 0.1,
+    "gap": 0,
+    "slots": [
+      {
+        "i": 0,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 1,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 2,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 3,
+        "row": "upper",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 4,
+        "row": "upper",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 5,
+        "row": "upper",
+        "class": "canine",
+        "state": "present"
+      },
+      {
+        "i": 6,
+        "row": "upper",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 7,
+        "row": "upper",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 8,
+        "row": "upper",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 9,
+        "row": "upper",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 10,
+        "row": "upper",
+        "class": "canine",
+        "state": "present"
+      },
+      {
+        "i": 11,
+        "row": "upper",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 12,
+        "row": "upper",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 13,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 14,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 15,
+        "row": "upper",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 16,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 17,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 18,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 19,
+        "row": "lower",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 20,
+        "row": "lower",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 21,
+        "row": "lower",
+        "class": "canine",
+        "state": "present"
+      },
+      {
+        "i": 22,
+        "row": "lower",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 23,
+        "row": "lower",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 24,
+        "row": "lower",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 25,
+        "row": "lower",
+        "class": "incisor",
+        "state": "present"
+      },
+      {
+        "i": 26,
+        "row": "lower",
+        "class": "canine",
+        "state": "present"
+      },
+      {
+        "i": 27,
+        "row": "lower",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 28,
+        "row": "lower",
+        "class": "premolar",
+        "state": "present"
+      },
+      {
+        "i": 29,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 30,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      },
+      {
+        "i": 31,
+        "row": "lower",
+        "class": "molar",
+        "state": "present"
+      }
+    ]
+  }
+}
