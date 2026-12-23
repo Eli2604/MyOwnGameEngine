@@ -145,7 +145,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   office 72d7a278f94f (end 284.4), spell hall bdd0fc2031bc (394.6), intro 1b504382264b (313.2): the same.
 - **(e)(5) the railway's numbers in files**: public/examples/scenes/portCity/railway.json (the plan: TRACK, STATION,
   a station's plan along x, RAILWAY_LEN, RIVER, BRIDGE, RIDGE, CROSSING, the bed's profile; the line: its stations'
-  names and ids, speeds, stop and signal offsets, its cars; the train: TRAIN) read by world/gen/railPlan.js, line.js and
+  names and ids, speeds, stop and signal offsets, its cars; the train: TRAIN) read by world/transport/rail/plan.js, line.js and
   trainData.js; public/examples/scenes/portCity/coast.json (the levels, the places' frames, the quay, the yard's
   blocks, the spur, the highway's section and interchange, the ramp to the city, the kinds of ground and their
   materials) read by models/portCoast.js. The simulation, the track geometry and the surface functions stay code.
@@ -780,16 +780,16 @@ group's table; `groupKey`, `tuningGroups`), so one rig holds a kind's several ta
 by its group. Moved, each table read from its file the same to the bit as the code's (JSON keeps a double exactly;
 test/rigTuningMoved.test.js against test/fixtures/rigTuningMoved.json, the values recorded from the code before the
 move), notes and units from the code's comments, `min: 0` on the magnitudes:
-- **WP-2, the sea.** frigate.rig.json `frigate`: gun (weapons/cannon.js GUN), sail (sails.js SAIL), hull
+- **WP-2, the sea.** frigate.rig.json `frigate`: gun (vehicles/ship/cannon.js GUN), sail (sails.js SAIL), hull
   (hullDynamics.js HULL_DYN), damage (shipDamage.js DAMAGE), fire (shipFire.js SHIPFIRE), battle (battle.js BATTLE),
   tactics (tactics.js TACTICS), anchor (anchors.js ANCHOR), crew (crew.js CREW), rigging (rigging.js RIG), yard
-  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (vehicles/water/subSim.js SUB_SIM), dyn (subDynamics.js
+  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (vehicles/sub/sim.js SUB_SIM), dyn (subDynamics.js
   SUB_DYN; its planes' and rudder's places stay code, read from the layout), captain (subCaptain.js CAPTAIN), torpedo
-  (weapons/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
+  (vehicles/sub/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
   submarine.rig.json munitions.torpedo: 53 cm, 1.5 t, 7.2 m, 11 m/s out of the tube, 20 m/s for 4.5 km, 280 kg TNT,
   an acoustic seeker of 450 m), TORPEDO's length, radius, speed, range, homeRange and E read from it
   (`torpedoOfMunition`). kraken.rig.json `kraken`: sim/kraken.js KRAKEN (its size, arms, radii and mass stay its
-  file's body and chains). train.rig.json `emu`: vehicles/rail/dynamics.js EMU.
+  file's body and chains). train.rig.json `emu`: vehicles/train/dynamics.js EMU.
 - **WP-3, the land.** The train's EMU (above), and (second pass, 2026-12-23) the vehicles' tables, each on its own
   rig's tuning beside its joints, `core` and `flight` (untouched): tank.rig.json `tank` (44 keys): drive (sim/
   tankDynamics.js TANK), crush (sim/tankCrush.js: snapR, blockR, carRoof, climb), armour (sim/tankGun.js ARMOUR: by

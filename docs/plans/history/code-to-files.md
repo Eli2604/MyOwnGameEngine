@@ -254,7 +254,7 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
 
 - **heliBattle.js and portCity.js** place objects in a scene; they hold no kind behaviour. They are SCENE, not RIG.
 - **The frigate** splits three ways: layout and tuning to its rig, hull and drawing to a library object (FEAT-200 ships), the sim stays engine.
-- **"The train ride"** is vehicles/rail/trainData.js and vehicles/rail/dynamics.js (`EMU`): the train's rig. player/trainRide.js is generic riding and stays.
+- **"The train ride"** is vehicles/train/trainData.js and vehicles/train/dynamics.js (`EMU`): the train's rig. player/trainRide.js is generic riding and stays.
 - **torpedo.js** is mixed: the `TORPEDO` table goes to a rig/munition file, the stepping becomes a generic guided-munition step next to sim/ordnance.js.
 - **smithyPlace, surveilScene, heliTreeFall, rescueTeam** are scenes, as expected (rescueTeam.js is already an exported JSON blob in a .js file).
 

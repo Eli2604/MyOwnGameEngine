@@ -117,7 +117,7 @@ water's own passes: memory traffic, by the count of solids and cells. The bench 
 has (without one, a frigate cruising far off had her sails stepped as cloth). The yard's people cost 0.05–0.15 ms a
 step ([vehicles](../vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)).
 
-**Getting under way from the quay** (src/vehicles/water/frigateWorld.js): a ship alongside has an `F.anchorage` (the yard gives
+**Getting under way from the quay** (src/vehicles/ship/frigateWorld.js): a ship alongside has an `F.anchorage` (the yard gives
 it: 70 m off the berth, room to swing). The sailing master's turn round the bay first warps her off the quay sideways to
 it, her heading kept (`F.demo.phase` 'warpOff'), lets go and makes sail from there, and comes to anchor there again;
 warped home she is towed to the anchorage, her head brought to her berth's heading, and hauled in sideways

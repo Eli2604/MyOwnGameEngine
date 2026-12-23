@@ -198,7 +198,7 @@ day or where the sun is asks **`timeOf(src)`** (a simulation, or a weather), cac
 Also: `yearSeconds(W)` (the clock as seconds since the year's first midnight: the city's and the
 railway's clock), `clockHours(W)` (the hours a running clock has run: the patrols' and the boats' halts,
 the voyages; was ai/patrol.js's), `hourOfDay(t)` (seconds → hour). Moved onto it: world/life/life.js and
-world/services/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
+world/transport/rail/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
 `hourOf` (the feast, the climbing gym's opening hours), world/life/life.js `hourOf` (the police), the
 animals' fixed 7–19 h day (a snake basks while the sun is up: the midnight sun, a winter's short
 day), power.js `sunNow` (was probing six places; the panels' sun), ai/magicAI.js's fixed 7–18.5 h day,

@@ -85,11 +85,11 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | animals, primates, fish, sea-creatures, giant-spider, cetaceans, kraken | creatures posed by code, their tuning and events | render/animals.js, render/apePose.js, render/seaLife.js, sim/giantSpider.js, sim/cetaceans.js, sim/kraken.js |
 | bat | a skeleton (11 bones, the wings' IK), weights, clips stand, spread, flap, glide, fold | render/riggedObject.js |
 | palm-tree | a skeleton for an imported mesh | objects/rigPrep.js |
-| cranes | the ship-to-shore crane, the straddle carrier | world/services/terminal.js, render/terminal.js |
+| cranes | the ship-to-shore crane, the straddle carrier | world/transport/port/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
-| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | vehicles/water/frigateLayout.js, vehicles/water/subLayout.js, render/railTrain.js |
+| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | vehicles/ship/frigateLayout.js, vehicles/sub/layout.js, render/railTrain.js |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
 | tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js |
 
@@ -336,7 +336,7 @@ munitions: { <id>: {
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
 c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
 
-Files with munitions: submarine.rig.json (its torpedoes, read by weapons/torpedo.js) and the hand weapons' (WP-W:
+Files with munitions: submarine.rig.json (its torpedoes, read by vehicles/sub/torpedo.js) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
 pilum, axes' hand axe, polearms' spear; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
 ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The vehicles and ships still keep

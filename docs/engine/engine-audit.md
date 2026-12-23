@@ -109,7 +109,7 @@ browser's `Math.random`; the local copies are one line each over sim/rng.js's ge
 
 **Found.** Fire from the air grid (render/flames.js, render/volume.js) beside fire as sprites (render/flights.js
 `Puffs`: frigate, wreckage, helis, tank, car exhaust) and as hand-made meshes (torches, church candles, the jester,
-jet afterburner cones, the phoenix); a ship's fire at sea its own model (vehicles/water/shipFire.js). ~34 `THREE.Points` systems
+jet afterburner cones, the phoenix); a ship's fire at sea its own model (vehicles/ship/fire.js). ~34 `THREE.Points` systems
 in ~30 files; splashes in `SprayCloud`, cetaceans' `SplashPool` and the submarine's `Particles`. Fires looked like
 different fires, their smoke did not drift with the scene's wind, and a colour fix reached one.
 
@@ -125,7 +125,7 @@ owner) carWinter's exhaust, the stirrers' two point systems, natureFx's meteor f
 climbGym, the frigate's glare, groundMarks' spray, rain ×2, shards, smoke.js (the air grid's billboards), snowDrift,
 spray, the submarine's `Particles`, tea, waterworks, waveSpray's `SprayCloud`, weatherZones' points, webs' glints,
 zoneFx, walk/flight; the stars are the sky's); jetMesh's afterburner cones and the phoenix's feathers are meshes; the
-ship's fire at sea (vehicles/water/shipFire.js) is still a model of its own.
+ship's fire at sea (vehicles/ship/fire.js) is still a model of its own.
 
 ## 6. "What is at this point": ground and water lookups (P1, M)
 
@@ -146,7 +146,7 @@ and its ward rings, the soldiers' and your `floorAt`, `groundContact.groundTop` 
 vehicles' contact (`wheelGround`); the undergrowth's `plantAt` moved into it.
 
 **Left (by design, not lookups of the voxel world's ground).** sim/runoff.js (its own tops), sim/bodyRagdoll.js (the
-collider's grid), sim/climbGym.js (the gym's mats), editor/camp/stage.js (the drones' height map), vehicles/water/frigateWorld.js
+collider's grid), sim/climbGym.js (the gym's mats), editor/camp/stage.js (the drones' height map), vehicles/ship/frigateWorld.js
 `floorAt` (a ship's sea bed and the land past the grid), ai/rope.js `groundBelow` (bisection against any `solid`),
 the giant spider (asks the soldiers' `floorAt`), sim/tankDynamics.js `heap` (what a tank climbs).
 
@@ -278,7 +278,7 @@ sim/raycast.js `walkCells`, the one walk, under ai/sight.js `traceVoxels`, sim/w
 (exact lengths), audio/acoustics.js `castRay` and `occlusion` (exact lengths), physics/voxelCollider.js `rayGrid`;
 `rayVoxels` with its options (what stops it, the face, the layers, the thickness, where it comes out).
 sim/projectiles.js `stepProjectile` (a motor; drag by shape: G1/G7 by a BC, a sphere, an arrow, a length, or a decay;
-wind; gravity or a zone's pull) under sim/ordnance.js, sim/explosions.js's projectiles, sim/fragments.js, weapons/cannon.js,
+wind; gravity or a zone's pull) under sim/ordnance.js, sim/explosions.js's projectiles, sim/fragments.js, vehicles/ship/cannon.js,
 sim/tankGun.js, sim/bulletFlight.js (G1), sim/launchers.js.
 
 **Left.** The per-kind ray hits (`firstHit`); a round's water entry is sampled (wounds `waterEntry`); sim/catapult.js
@@ -286,9 +286,9 @@ sim/tankGun.js, sim/bulletFlight.js (G1), sim/launchers.js.
 
 ## 14. Ropes, cables and sag (P2, M)
 
-**Found.** Six catenary/sag copies (vehicles/water/anchors.js `catenary`, vehicles/water/rigging.js `sagLine`, the frigate's grapnel lines
+**Found.** Six catenary/sag copies (vehicles/ship/anchors.js `catenary`, vehicles/ship/rigging.js `sagLine`, the frigate's grapnel lines
 and anchor cable, the railway's messenger wire, crashDamage's `sagOf`); `world.ropes` drawn as straight lines (rappel
-ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/clothDrape.js, vehicles/water/sails.js).
+ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/clothDrape.js, vehicles/ship/sails.js).
 
 **Now** ([PLAN3 EG](../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
 [EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
@@ -300,17 +300,17 @@ heat, anchors, ground, voxels, bodies, wind) and for cloth (`makeCloth` on a gri
 clothes), its chains solved directly; `world.lines` stepped by `stepLines` within a budget by tier (render/quality.js
 `lines`, `hangCloth`). `world.ropes` are anchored lines (ai/ropeLines.js), drawn as tubes with their lay
 (render/ropes.js). The static shapes (`catenaryPoints`, `sagPoints`, `sagAt`, `sagOfTension`, `sagOfSlack`,
-`elasticCatenary`) are under vehicles/water/anchors.js, vehicles/water/rigging.js, the frigate's grapnel lines and anchor cable, the
+`elasticCatenary`) are under vehicles/ship/anchors.js, vehicles/ship/rigging.js, the frigate's grapnel lines and anchor cable, the
 messenger wire, render/castleCourt.js, render/floats.js and render/climbRock.js. The laundry is cloth of the solver
 (sim/hangingCloth.js, two-way with bodies); hanging cloth is placed by models/clothWorks.js and drawn by
 render/hangingCloth.js. The clothes on people are nets of the solver (sim/clothDrape.js `LiveCloth` wraps one; his limbs
-are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets too (vehicles/water/sails.js, the wind as
+are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets too (vehicles/ship/sails.js, the wind as
 `net.force`, gravity as `env.gv`): **there is one cloth solver**.
 
 **Left.** The drape's one-off settling when a garment is first made (`drapeGarment`: seams, layers, the body's field)
 is sim/clothDrape.js's own; the frigate's rigging lines (and a parted one, render/shipWreckage.js) are static shapes in
 her frame; the climbing ropes through their quickdraws (a sliding constraint), the crane's spreader ropes
-(world/services/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
+(world/transport/port/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
 car body's sag, not a line's.
 
 ## 15. Glass shards (P2, S)
@@ -341,7 +341,7 @@ ignored.
 
 ## 17. Clock, day and sun (P3, S)
 
-**Found.** `clockOf` twice in the same code (world/life/life.js, world/services/trains.js) and once with another rule
+**Found.** `clockOf` twice in the same code (world/life/life.js, world/transport/rail/trains.js) and once with another rule
 (render/railKit.js), sim/feast.js `hourOf`, sim/animals.js `sunUp` on a fixed 7–19 h day (birds roosting at seven in a
 polar summer), sim/power.js `sunNow` probing six places for the sun; the real model is sim/sky.js.
 

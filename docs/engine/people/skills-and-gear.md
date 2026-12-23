@@ -164,7 +164,7 @@ skill tree and his level (`m.skill`).
 - **A ship's crew** (`rateCrew(crew, { level, seed })`; the frigate model's *Her crew's skill*): every man a
   seaman (seamanship, loading, the fire party), one in eight a gunner, two helmsmen, the carpenter and his
   mates, the boys only loading; levels about the crew's. `shipPosts(F)` (every 5 s under way,
-  src/vehicles/water/shipParts.js) puts her best helmsman at the wheel (`ship.helmK`: the rudder put over as quick as he
+  src/vehicles/ship/parts.js) puts her best helmsman at the wheel (`ship.helmK`: the rudder put over as quick as he
   is), her carpenters at the damage party (`F.crewK.repair`), her gangs' skill on the sails (`ship.sailK`: the
   rate they haul) and her fire party's on dousing (`F.crewK.fire`). Each gun's four (src/ai/crews/crew.js
   `GunCrew`) are placed by skill (`gunPosts`: the best gunlayer the captain, the best loader the loader) and
@@ -183,7 +183,7 @@ skill*.
 `stepTraining` ~1.5 µs a trainee a frame.
 
 **Files:** `src/ai/crewSkills.js`, `src/ai/tankCrew.js`, `src/sim/tankDynamics.js`, `src/ai/vehicles.js`,
-`src/vehicles/water/shipParts.js`, `src/ai/crews/crew.js`, `src/ai/agents.js`.
+`src/vehicles/ship/parts.js`, `src/ai/crews/crew.js`, `src/ai/agents.js`.
 
 History: [PLAN3 phase DG](../../plans/history/plan3-da-dn.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)
 

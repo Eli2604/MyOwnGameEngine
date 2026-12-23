@@ -53,7 +53,7 @@ Crossing a border on foot or at the wheel changes the view's world (render/view.
   once; behind the loading screen it still takes them all. On the Port city's three crossings the worst frame within
   1.5 s went from 699 / 572 / 516 ms to 450 / 300 / 350 ms.
 - **A boat put on the water again costs nothing**: a float's rest (sim/buoyancy.js `equilibrium`) and its first tuning
-  are kept by its spec and state, so the Fantasy isle's voyage boats (world/services/voyages.js `putFloat`) are worked out
+  are kept by its spec and state, so the Fantasy isle's voyage boats (world/transport/sea/voyages.js `putFloat`) are worked out
   only the first time a spec meets a sea (8–27 ms of rest and 34–52 ms of tuning a boat, then 0 ms).
 
 ## Costs

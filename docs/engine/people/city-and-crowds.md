@@ -3,7 +3,7 @@
 The living city (its residents, traffic, buses, police, crime and riots), voyages' crews ashore, the
 period clothes of seamen and villagers, and the low-poly stand-ins drawn while the full figures load
 or beyond their distance. The figures themselves: [Humans and archetypes](humans-and-archetypes.md),
-[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs).
+[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldtransportseavoyagesjs).
 
 ## The city's life: residents and traffic
 
@@ -259,7 +259,7 @@ History: [PLAN3 phase AJ](../../plans/history/plan3-m-az.md#phase-aj--the-citys-
 
 ## Voyages: crews ashore
 
-A voyage's crew (`src/world/services/ashore.js`; boat and route in [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs))
+A voyage's crew (`src/world/transport/sea/ashore.js`; boat and route in [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldtransportseavoyagesjs))
 are people of the place they are in: `world.enemies` records, civilians (side `neutral`), each with
 his own looks and clothes, drawn as full figures close up. The guard AI leaves them
 (`actTask: 'voyage'`); they walk the voxels by the guards' paths (`ai/enemies.js` `path`, `move`:
@@ -331,7 +331,7 @@ and fire lit a minute in, the meal, out when they muster. When the place becomes
 mid-stay, each man is put where his task has him (round the fire, in his bedroll, at the bar, at a
 table) and the pit's fire set burning or out as the camp has it (`placeAshore`).
 
-**Files:** `src/world/services/ashore.js` (stops, tasks, props, off-stage clock), `src/story/crewTalk.js`
+**Files:** `src/world/transport/sea/ashore.js` (stops, tasks, props, off-stage clock), `src/story/crewTalk.js`
 (conversations with crews), `src/story/yardTalk.js` (`chatNear`), `story/dialogue.js`,
 `sim/boatCrew.js`, `operator/rig.js` (clips).
 
@@ -346,15 +346,15 @@ own ears and eyes; the frigate crew's body, see
 `stripKit` hides the rest of the soldier's kit (armour, the knife sheath on the thigh, the flash-bang
 on the belt, the headset microphone). A voyage's people are `world.enemies` records with
 `body: 'bare'` (drawn by `render/enemies.js`; until its assets load they are the far crowd's low-poly
-figure) and carry no kit (`src/world/services/ashore.js` `CREW_KIT`: no weapon, armour, helmet, pack, radio or
+figure) and carry no kit (`src/world/transport/sea/ashore.js` `CREW_KIT`: no weapon, armour, helmet, pack, radio or
 knife). The garments are drawn on the skinned body (`operator/garment.js`, outfits set by
 `operator/rig.js` `setOutfit`):
 
 | who | outfit | what he wears |
 |---|---|---|
-| voyages' crews (`src/world/services/voyages.js`), boats' boatmen (`render/boatCrew.js`) | `sailor` (`src/world/services/dress.js` `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
-| a tavern's keeper and locals (`src/world/services/ashore.js` `PERIOD`) | `period` | the keeper a shirt, waistcoat and long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl, a linen cap |
-| shipwrights (`src/world/services/shipyard.js`) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
+| voyages' crews (`src/world/transport/sea/voyages.js`), boats' boatmen (`render/boatCrew.js`) | `sailor` (the library object `kit/outfits/seaman` read by `src/people/kit/outfits.js` `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
+| a tavern's keeper and locals (`src/world/transport/sea/ashore.js` `PERIOD`) | `period` | the keeper a shirt, waistcoat and long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl, a linen cap |
+| shipwrights (`src/world/transport/sea/shipyard.js`) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
 | a pirate crew (`src/ai/crews/crew.js` `pirateLook`, drawn by `render/frigateCrew.js`) | `pirate` | rough mixed clothes: shirts gone grey and yellow, breeches, a hat, bandana or cap, a sash, a waistcoat, a baldric, an earring, boots |
 | a film's own people (`src/cinema/filmDirector.js`: the film's `cast`, e.g. the intro's passengers) | `gentleman` (by default) | a coat with skirts to the knee and turned-back cuffs, a waistcoat, a white stock, knee breeches, white stockings, buckled shoes; a tricorne, a round hat or none |
 
@@ -427,7 +427,7 @@ drawn (stand-ins meanwhile); the dock's shaders are much smaller (point lights a
 `render/lightLoops.js`; sampling and noise loops bounded by uniforms) but a program still takes seconds
 on D3D.
 
-**The captain's papers** (`src/world/services/shipyard.js` `papers`, `reading`): at the brow's foot or by a
+**The captain's papers** (`src/world/transport/sea/shipyard.js` `papers`, `reading`): at the brow's foot or by a
 repair he holds them before his chest in both hands at their sides, tilted to his eyes, head bowed
 (the pose's `pitch`: `setLook`); speaking (`m.speaking`, set by the intro's dialogue) in his left hand
 by its edge, the right out; walking, in his left hand; seated in the launch, on his lap. Drawn

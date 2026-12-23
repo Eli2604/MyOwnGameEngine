@@ -975,7 +975,7 @@ checks the files. Started with the kraken.
   22 s after the scene said ready) are drawn once, empty, their first frame, as the hull spray is (fileWait.js
   `drawnFirstFrame`, which render/waveSpray.js now uses too). Her scene said ready ~3 s in with nothing of hers drawn
   (ropes-work/ready-probe.mjs, what the world had at that moment: no submarines yet): her sim is made from her prop at the
-  first step (vehicles/water/subWorld.js stepSubs), her drawing the frame after, and before any frame was drawn the programs' idle
+  first step (vehicles/sub/world.js stepSubs), her drawing the frame after, and before any frame was drawn the programs' idle
   is true; the latch kept that early ready. Now `SubmarineFx.filesReady` waits while a submarine prop has no sim or a
   sim no drawing, and main.js `sceneReady` is not ready before the view has drawn the world twice (`drawn`). Left of her: the hull (170 stations, the holes torpedoes and
   shells make, the water's colour over what is under the sea), the casing, sail and fittings, the tubes' doors, the
@@ -984,7 +984,7 @@ checks the files. Started with the kraken.
   `frigate`, the library's ships/ships/frigate) holds her lines as `layout.tables`: stemX and sternX by waterline (0.1 m),
   railY by station (0.1 m), halfBreadth by the share of the way from the stern to the stem (96 stations, closer at the
   ends) and the waterline (0.2 m; closer under 3 m to the keel), to the millimetre; 80 KB, a number row a line.
-  vehicles/water/frigateLayout.js reads them (rig/rigLayout.js offsetTable) where its formulas were (stemX, sternX, railY,
+  vehicles/ship/frigateLayout.js reads them (rig/rigLayout.js offsetTable) where its formulas were (stemX, sternX, railY,
   halfBreadth; transomShare and sectionShare gone), its ~130 callers as they were. The tables against the formulas:
   the stem and stern to 0.9 mm, the rail to 1.5 mm, the half-breadth at the same share of her length 0.6 mm at the median,
   4.4 mm at p99, 2 cm at most (one corner low on the transom). On a 0.5 m grid 12 of her 21 979 cells change inside or
@@ -998,7 +998,7 @@ checks the files. Started with the kraken.
   `submarine`, the library's ships/ships/submarine): the outer hull as its beam, top and keel by station (503 stations,
   closer at the ends) and one section shape scaled to them (`section`, by the share of the way from the axis to the top
   or keel; its stations where the drawing's angles fall); the pressure hull's radius, the casing's half-width and
-  sheer, the sail's half-width; 34 KB. vehicles/water/subLayout.js reads them where its formulas were (outerHalf, outerTop,
+  sheer, the sail's half-width; 34 KB. vehicles/sub/layout.js reads them where its formulas were (outerHalf, outerTop,
   outerBottom, hullFull, pressureR, casingHalf, casingY, sailHalf; new: sectionShare, hullYAt), so her cells and
   tanks, decks and walk boxes go through them; render/submarine.js draws her hull from them. Against the formulas:
   the half-breadth 0.06 mm at the median, 0.5 mm at p99, 6 mm at p999 (a few cm only at the very top and keel edge,
@@ -1026,7 +1026,7 @@ checks the files. Started with the kraken.
 - **The ships at the docks from their files** (after HI put the quay on its file). The frigate's side of it is her
   rig file's: frigate.rig.json layout.points `headLine`, `foreSpring`, `afterSpring`, `sternLine` (where her
   hawsers are made fast on her) and `browHead` (the brow's head on her rail at the entry port), read by
-  vehicles/water/frigateLayout.js `frigatePoints`. The quay file's `mooring` points name her points (they were coordinates);
+  vehicles/ship/frigateLayout.js `frigatePoints`. The quay file's `mooring` points name her points (they were coordinates);
   models/docks.js docksPoints resolves them (a mooring's `line`, its `ship` point), docksLayout lays the brow from
   the quay's foot to her browHead (was [shipX − 1.6, 7, shipZ − 4.83] in the code) and frames the hull on the stocks
   on the quay file's new offset table `slipFrames` (each frame's x, heel height, half-breadth and depth: the

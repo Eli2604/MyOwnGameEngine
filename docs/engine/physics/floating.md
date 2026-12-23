@@ -222,7 +222,7 @@ The frigate's cases (a fire in her stashed hull under way, a shot skipping and b
 through her holes, her rig's lines parting, her sails torn and burning, a ram, a reef, her men thrown down)
 are the engine's general laws, each with an engine test (test/shipOnEngine.test.js); the ship's code adapts
 its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/done-items.md#eng-130), [left](../../plans/PLAN.md#eng-134)). See also
-[The frigate](../vehicles/frigate.md) and [Damaged piece by piece](../vehicles/vehicle-physics.md#ships-srcvehicleswatershippartsjs).
+[The frigate](../vehicles/frigate.md) and [Damaged piece by piece](../vehicles/vehicle-physics.md#ships-srcvehiclesshippartsjs).
 
 - **Fire on voxels off the grid** (physics/chunkFire.js `stepChunkFire`): besides a flying chunk, any set of
   voxels with neighbours: `c.place(k, out)` (where voxel k is, world), `c.speed` (the air past it),
@@ -230,7 +230,7 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
   waterline), `c.toAir === false` (its heat kept, the caller's heater carries it), `c.skin === 'grid'` (the
   grid's thin skin by the solid pass's `skinShare`: a bulk voxel lights as the grid's does) and `c.flameFlux`
   (W/m² from a burning voxel onto its neighbours' open faces: a fire creeping along timbers). Returns
-  `{ burning, q, fuelUsed, mid }`. A frigate's stashed hull under way is one (src/vehicles/water/frigateWorld.js
+  `{ burning, q, fuelUsed, mid }`. A frigate's stashed hull under way is one (src/vehicles/ship/frigateWorld.js
   `stepStashFire`: 25 kW/m², quenched under her waterline).
 - **A shot's way through voxels by its energy** (sim/tankGun.js `penetrator({ p, d, budget, step, cellAt,
   cost, perMetre, onBreak, exit })` → `{ left, broken, out, stopped, at }`; `cost` a voxel's energy,
@@ -238,24 +238,24 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
   ship's side (frigateWorld.js `worldHooks.strike`).
 - **A heavy ball on water** (sim/ballistics.js `resolveImpact`, class `waterShot`: a fixed critical angle of
   7° with a sharp edge, 85 % of its speed kept on a skip, a cone of 2°; the ball's own seeded random): a
-  round shot skips (src/weapons/cannon.js `stepBall`).
+  round shot skips (src/vehicles/ship/cannon.js `stepBall`).
 - **Water aboard by compartments** (sim/buoyancy.js): `makeHold(cells, { open, part, parts, between })` a hold
   of cells (her frame) in parts joined by openings; `stepFlood(h, dt, { toWorld, R, surface, holes, pump,
   add })`: the sea through each hole under the surface at 0.62·A·√(2gh) into its part, between the parts the
   same through their openings, the pumps' outflow, more water poured in (`add`); `holdWater(h, V)`; each
   part's free surface lies level in the world (`lieWater`); `h.at` the water's centre for its load.
   `restOnBed(b, minY, bottom, grip)`: a hull come down on the bed lies there (no deeper, its motion damped).
-  A frigate's leaks (src/vehicles/core/shipDamage.js: two sides, the well between them; foundering, her ports as
-  holes) and the submarine's flooding (src/vehicles/water/subSim.js) are these.
+  A frigate's leaks (src/vehicles/ship/damage.js: two sides, the well between them; foundering, her ports as
+  holes) and the submarine's flooding (src/vehicles/sub/sim.js) are these.
 - **Rope by its breaking load** (sim/lines.js `RIG_HEMP`, kinds `hemp_<role>`: shroud 250 kN, stay 300 kN,
   sheet 70 kN, brace 50 kN …): `haulLine({ kind, length, mass, points })` a short line hauled by a load at
   its end, `pullLine(N, F, dt, wear)` → its tension; it parts where the solver's tension passes its breaking
-  load. Her rig's lines near the eye (src/vehicles/water/shipParts.js).
+  load. Her rig's lines near the eye (src/vehicles/ship/parts.js).
 - **A cloth's own fire** (sim/lines.js `igniteNet`, `stepNetFire(N, dt, { rate, wind })`, `netBurnt`): per
   point a burnt share; it spreads to the points next to a burning one, up three times as fast, down a third,
   fanned by the wind; threads with both ends past half part (why 'fire'); every 16th burnt through a
-  `burningScrap` event. A sail's burning (src/vehicles/water/shipParts.js `igniteSail`).
-- **A sail's damage is its net's** (src/vehicles/water/sails.js `tearSail`, `sailNet`, `readTorn`): a tear opens the
+  `burningScrap` event. A sail's burning (src/vehicles/ship/parts.js `igniteSail`).
+- **A sail's damage is its net's** (src/vehicles/ship/sails.js `tearSail`, `sailNet`, `readTorn`): a tear opens the
   net's threads in its tear order (`tornOf`), far off on a coarse net kept unstepped (lod 'still', not
   drawn) that the sail's load goes on widening (`tearTo`); its `torn` read back from it. See
   [Lines, cloth and soft bodies](lines-cloth-and-soft-bodies.md).
@@ -270,7 +270,7 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
 - **The engine imports no ship**: world steps are registered from outside (sim/worldSteps.js
   `onWorldStep(slot, name, fn)`, `runWorldSteps`; the slots 'ships' and 'yards'), a flung body's fall on a
   frame (sim/flung.js `frameFalls`), the kraken's prey (sim/kraken.js `PREY`: her shape and what its blows
-  do, filled by src/vehicles/water/register.js), the cloth cut on sails' nets (sim/clothCut.js).
+  do, filled by src/vehicles/ship/register.js), the cloth cut on sails' nets (sim/clothCut.js).
 
 ## Limits
 

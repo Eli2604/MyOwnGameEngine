@@ -153,7 +153,7 @@ attached to the place that runs).
 - **Near ones run** (main.js `runNeighbours`): a built neighbour within `simNear` steps at `simHz` (one step at a
   time, one area a frame, never on a frame already over its budget), so its fire, people and traffic go on while you
   look at it; the area you left keeps running at that rate while you are near its border. A place left does not take
-  the voyages back when it steps as a neighbour (world/services/voyages.js `idle`). Farther ones are parked as they were.
+  the voyages back when it steps as a neighbour (world/transport/sea/voyages.js `idle`). Farther ones are parked as they were.
 - **Memory** (main.js `trimAreas`, once a second): the worlds built ahead get 60 % of the tier's `memMB`
   (sim/prebuild.js `maxBytes`: 600 MB on medium); of the areas left and parked farther than `dropFar`, the farthest are
   let go while the total is over it: their simulation disposed (built again from the scene if you go back: what

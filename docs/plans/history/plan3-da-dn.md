@@ -396,7 +396,7 @@ sails tear and split, get holes, and catch fire; speed, steering and heeling fol
 likewise: wheels, tracks, engine and steering damaged piece by piece."
 
 Built on what was there: the frigate and her crew (BC), the sea battle's damage and fires (BI:
-src/vehicles/core/shipDamage.js, shipFire.js), the docks' repairs (BL), the tank crew (AP: ai/tankCrew.js), the
+src/vehicles/ship/damage.js, shipFire.js), the docks' repairs (BL), the tank crew (AP: ai/tankCrew.js), the
 skill trees (ai/skills.js, ai/squadSkills.js: CS), the groups (ai/groups.js), the Story (AA), getting in
 by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvParts.js) and the hit zones
 (sim/ordnance.js).
@@ -410,11 +410,11 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   takes it (ai/vehicles.js `assignSeats`); a ship's crew rated (`rateCrew`, the frigate's *Her crew's
   skill*): her helm (`ship.helmK`), her gangs on the sails (`ship.sailK`), her gun crews put in their
   places and drilled by skill (src/ai/crews/crew.js GunCrew), her carpenter's party, her fire party.
-- **A ship's gear and load** (src/vehicles/water/shipParts.js `F.load`; the frigate's *Her cargo*, *Powder*, *Round
+- **A ship's gear and load** (src/vehicles/ship/parts.js `F.load`; the frigate's *Her cargo*, *Powder*, *Round
   shot*): they weigh her down (120 t of grain: 0.26 m deeper), each gun fired takes its charge and ball,
   an unsecured cargo shifts to her low side; a cargo that burns feeds a fire on her gun deck; her
   magazine blows up only with powder in it, with its energy.
-- **Fire arrows on a crew, a burning deck** (`arrowAboard`, from src/vehicles/water/frigateWorld.js
+- **Fire arrows on a crew, a burning deck** (`arrowAboard`, from src/vehicles/ship/frigateWorld.js
   missileHitsHer): into a sail (alight), a line (cut), a man (struck, burning, a fire at his feet), her
   deck (a fire); her deck's fires spread downwind and burn through to the gun deck.
 - **Groups use the skill trees** (`groupTactics`, ai/agents.js `squadFromAgents`): its members at their
@@ -428,7 +428,7 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   or under one and not falling back, the ring round it covering every arc, a man (two) round it looking
   under it and in at the door, "Vehicle clear!", then the boarding as before; a hostile at it: "Contact at
   the vehicle!", given up. The scene *secureVehicle*.
-- **Ships damaged piece by piece** ([src/vehicles/water/shipParts.js](../../../src/vehicles/water/shipParts.js); [vehicles.md](../../engine/vehicles/vehicle-physics.md#damaged-piece-by-piece-ships-and-vehicles)):
+- **Ships damaged piece by piece** ([src/vehicles/ship/parts.js](../../../src/vehicles/ship/parts.js); [vehicles.md](../../engine/vehicles/vehicle-physics.md#damaged-piece-by-piece-ships-and-vehicles)):
   her lines one by one (parted by a ball within 0.35 m, a blade, an arrow, fire, overload over their
   breaking strength: a sheet gone the sail flogs, a halyard the sail comes down, shrouds and stays her
   mast held the less); her masts by the load on them against what holds them (too much sail in a gale

@@ -6,13 +6,13 @@ people boarding and riding (travellers and the cities' commuters), you on board 
 at the controls in the cab, and the world changing place with the train you ride. The line, stations and
 cars as built, and their walk bodies, are in
 [The world](../world/port-city.md#the-railway-the-port-city-to-eastgate).
-Main files: `src/world/routes/railLine.js` (tracks per place, chained; stations, signals, the level crossing, the
-crossovers), `src/world/routes/railRoute.js`, `src/vehicles/rail/dynamics.js`, `src/world/services/trains.js` (`attachRail`,
-`stepRail`; the service `railService()` on `world.rail`), `src/world/services/timetable.js`, `src/world/services/riders.js`,
-`src/vehicles/rail/aboard.js`, `src/vehicles/rail/trainData.js`, `player/trainRide.js`; models and drawing `models/rail.js`,
+Main files: `src/world/transport/rail/line.js` (tracks per place, chained; stations, signals, the level crossing, the
+crossovers), `src/world/transport/rail/route.js`, `src/vehicles/train/dynamics.js`, `src/world/transport/rail/trains.js` (`attachRail`,
+`stepRail`; the service `railService()` on `world.rail`), `src/world/transport/rail/timetable.js`, `src/world/transport/rail/riders.js`,
+`src/vehicles/train/aboard.js`, `src/vehicles/train/trainData.js`, `player/trainRide.js`; models and drawing `models/rail.js`,
 `render/rail.js`, `render/railTrain.js`, `render/trains.js`.
 
-## Routes (src/world/routes/railRoute.js)
+## Routes (src/world/transport/rail/route.js)
 
 - Both stations are termini with a **scissors crossover** in the throat (`line.js`): X, the arrivals'
   diagonal, from the track in from the line onto the other one; Y, the departures', from the other platform
@@ -35,7 +35,7 @@ crossovers), `src/world/routes/railRoute.js`, `src/vehicles/rail/dynamics.js`, `
   blocks (from each signal to the next, the last to the buffers: pieces of track `{ track, lo, hi }`), the
   crossing, the places.
 
-## Dynamics and the driver (src/vehicles/rail/dynamics.js)
+## Dynamics and the driver (src/vehicles/train/dynamics.js)
 
 - The unit: a 3-car EMU, 132 t empty (+75 kg a passenger), a rotating-mass factor of 1.06. Traction:
   150 kN up to the base speed of 20 m/s (≈ 1 m/s² on the level), constant power beyond it (3 MW: the force
@@ -51,7 +51,7 @@ crossovers), `src/world/routes/railRoute.js`, `src/vehicles/rail/dynamics.js`, `
   79.5 s from the Port city's platform to Eastgate's (79 s back), 84 km/h at most (the 100 km/h stretch is
   short), stopped 1 cm short of the mark.
 
-## Signals (fixed block) and the level crossing (src/world/services/trains.js)
+## Signals (fixed block) and the level crossing (src/world/transport/rail/trains.js)
 
 - A unit within 650 m of a signal asks for its block. It is given it (the signal clears) when no other unit
   stands on any of its pieces of track or holds a block sharing one (the crossover and the platform road in
@@ -69,7 +69,7 @@ crossovers), `src/world/routes/railRoute.js`, `src/vehicles/rail/dynamics.js`, `
   stop there while the barriers are not up (and queue behind each other); one already past it when the
   lights start drives on and clears the crossing.
 
-## The timetable and the boards (src/world/services/timetable.js)
+## The timetable and the boards (src/world/transport/rail/timetable.js)
 
 - Departures from both termini at the same minutes: every 15 minutes 06:00–22:00, every 30 05:00–06:00 and
   22:00–00:30, none 01:00–05:00 (the units stabled at the platforms), by the world's clock (seconds since
@@ -101,13 +101,13 @@ crossovers), `src/world/routes/railRoute.js`, `src/vehicles/rail/dynamics.js`, `
 - Each car's pose: its middle between its bogies (±7 m) on the route, turned to the track there (the
   crossovers' S curves), tipped to its grade; turned round (`u.flip`) after each trip, the physical cars
   keeping their frames (you stay in yours).
-- In the world (`src/vehicles/rail/aboard.js`): each car near the place is a walk body (`trainData.js carColliders`:
+- In the world (`src/vehicles/train/aboard.js`): each car near the place is a walk body (`trainData.js carColliders`:
   its floor level with the platforms, walls, door leaves left out on the platform's side while open, seats,
   the cab's desk and partition) and its seats are `world.seats`; the same objects from step to step and
   place to place, moved with the car. `render/trains.js` draws each unit near the place with the EMU's
   model, its doors as they are, its destination on the cab's display; and the lane's cars.
 
-## Doors, people boarding and riding (src/world/services/riders.js)
+## Doors, people boarding and riding (src/world/transport/rail/riders.js)
 
 - At the platform the doors open on the platform's side (from the platform's side of its track and the
   car's yaw) 2 s after the stop; the chime 18 s before the departure; they shut over 2.5 s from 12 s before

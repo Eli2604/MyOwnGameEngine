@@ -871,7 +871,7 @@ scene by scene.
 
 ## Phase AW — the frigate: her layout, model and drawing
 
-**Status: Done.** src/vehicles/water/frigateLayout.js (`frigateLayout()`: the contract every other part reads,
+**Status: Done.** src/vehicles/ship/frigateLayout.js (`frigateLayout()`: the contract every other part reads,
 plain numbers: the hull's half-breadths, the decks, ladders, masts and yards, 14 sails, 262 lines on
 302 pins, 36 guns with their ports and crews' spots, the capstan, the anchors and cables, the crew's
 stations, the walk colliders), models/frigate.js (her voxels: 210 000 at 0.25 m, hidden),
@@ -892,15 +892,15 @@ its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigat
 
 ## Phase AX — the frigate's sails and the wind, her hull afloat
 
-**Status: Done.** src/vehicles/water/sails.js (each sail cloth near the camera: position-based dynamics on an
+**Status: Done.** src/vehicles/ship/sails.js (each sail cloth near the camera: position-based dynamics on an
 8 × 8 grid, the apparent wind's pressure on each panel by its angle of attack, shaking and aback; one
 flat panel far off; the yards braced), src/physics/floating/hullDynamics.js (six degrees of freedom on ~4 300
 cells of her hull on the weather's waves, her resistance, leeway, the rudder as a foil),
-src/vehicles/water/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.state`),
-src/vehicles/water/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
-body, sim/walkBodies.js `R`; warped back into her berth), src/vehicles/water/frigateDecks.js,
+src/vehicles/ship/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.state`),
+src/vehicles/ship/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
+body, sim/walkBodies.js `R`; warped back into her berth), src/vehicles/ship/frigateDecks.js,
 render/frigateSail.js. test/frigateSails.test.js, test/frigateWorld.test.js, test/frigateDecks.test.js.
-Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
+Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehiclesshipfrigatesimjs).
 
 - **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
 - **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
@@ -919,20 +919,20 @@ Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md
 
 ## Phase AY — the rigging under load
 
-**Status: Done.** src/vehicles/water/rigging.js (`rigTensions`: every line's tension from the sails' forces and
+**Status: Done.** src/vehicles/ship/rigging.js (`rigTensions`: every line's tension from the sails' forces and
 the masts' loads into the standing rigging; `sagLine`: each line a shallow catenary along its leads
 as they are now). test/frigateSails.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehiclesshipfrigatesimjs).
 
 - **The weather shrouds taut, the lee ones in a curve, an eased sheet in a bight.**
 - What's left: nothing of its own (the rigging's sparkle far off is phase AW's).
 
 ## Phase AZ — the anchors and the capstan
 
-**Status: Done.** src/vehicles/water/anchors.js (the bower falling through the air and the sea, the cable
+**Status: Done.** src/vehicles/ship/anchors.js (the bower falling through the air and the sea, the cable
 running out, a catenary on the bottom, holding by its weight and bedding in, dragging; the capstan's
 drum, its torque and pawls, weighing at the men's rate). test/frigateAnchor.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehiclesshipfrigatesimjs).
 
 - **Swinging to her anchor** head to the wind, and to a new wind; weighed turn by turn, stalled by
   too weak a crew.
