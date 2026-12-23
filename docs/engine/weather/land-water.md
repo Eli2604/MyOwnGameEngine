@@ -1,0 +1,203 @@
+# Water on the land: the waterfall, the river, run-off, floods and the cenote
+
+The water that is not the sea: the island's waterfall and river and the mill on it, the rain soaking in and
+running off, mudflows, evaporation and floods, and the cenote. How water pushes things (sluices, wheels,
+containers) is in [water with weight and force](water-force.md); the shared model and surface of every water
+in [the water engine](water-engine.md).
+
+History: [PLAN3 CX](../../plans/PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides),
+[DL](../../plans/PLAN3.md#phase-dl--the-dunes-sand-and-shore-as-one-the-rain-yards-pond-and-puddle),
+[EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea),
+[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
+
+## The waterfall, the river and the mill
+
+### The waterfall
+
+models/islandFall.js, sim/river.js, render/waterworks.js. On the other side of the island from the volcano, in
+the west: a stream on a rocky height pours over a 4.4 m cliff into a plunge pool. The sheet of water leaves the
+brink at the speed of critical flow there (depth ≈ 0.715·(q²/g)^⅓) and falls free in a parabola, white with air
+lower down, with spray and mist rising off its foot (it keeps the rocks and the ledge wet). Behind it a
+**walkway** is cut into the cliff: from the level rock beside the pool you step up onto a ledge in an alcove
+under the brink and walk behind the falling water (it passes ~0.8 m in front of you at head height) and out
+the other side.
+
+### The river
+
+From the pool a river runs down through the land to the sea, in level reaches held by sills of rock it pours
+over (small cascades), and out over the beach into the sea.
+
+- Its water is voxels (it soaks, boils off, freezes); the source gives a steady 1 m³/s, and through every
+  cross-section of the river v = Q / A (A the open water there, less any ice): slow in the deep pool, faster in
+  the narrow race at the mill.
+- What floats (a crate, a swimmer) is carried down to the sea.
+- A dam (anything solid filling a section) stops the river below it; frozen to the bottom it is shut too;
+  dried out (lava, a crater in the bank) the source fills it again. Running water freezes more slowly than
+  still water.
+
+### The water mill
+
+models/mill.js. A rubble-stone mill house with a timbered gable, millstones, a hopper and sacks inside, and an
+undershot water wheel on its river side, its outer bearing on a race wall that narrows the river at the wheel.
+The wheel turns with the water: the drag of the current on its immersed paddles, ½ρ·Cd·A·(v−u)|v−u| (u its rim
+speed), against the friction of its gearing and grinding stones, with the inertia of the wheel and the runner
+stone: it spins up over seconds, runs a little slower than the water (~4 rpm), and runs down and stops when the
+river is dammed or dry, the ice grips it, or it is out of the water. The mill is an object of its own: put it
+on any river bank, or in a whirlpool's current. Overshot wheels and other currents:
+[water with weight and force](water-force.md#spouts-sluices-wheels).
+
+## Run-off, mudflows, evaporation and floods
+
+Files: `src/sim/runoff.js`, `src/sim/rainPuddles.js`, `src/sim/openWater.js`, `src/render/rainPuddles.js`,
+`src/render/puddleWaves.js`. Try it: `?scenario=terrainWater&rain=80` (a valley down to a sandy shore;
+Weather › Rain).
+
+### What soaks in and what runs off
+
+The rain on the open ground is the rain water's field (sim/rainPuddles.js: a depth of water per voxel column).
+Each ground takes it in by what it is: rock and paving next to nothing (0.1–0.5 mm/h), sand much (25–30 mm/h
+after a first 30–40 mm), soil and turf some (4–5 mm/h after a first 8–10 mm), mud and saturated soil hardly.
+What it cannot take runs off: in ten minutes of 30 mm/h on a 1:4 slope, rock sheds ~95 %, soil ~60 %, sand
+nothing.
+
+### Downhill
+
+sim/runoff.js: a shallow-water flow on the column grid, the local inertial form of the shallow-water equations
+(Bates, Horritt and Fewtrell 2010).
+
+- A discharge per metre on every face between two columns, driven by the slope of the water's surface, slowed
+  by Manning's roughness (paving 0.015, bare ground 0.03, grass 0.045), no more than critical flow over a
+  voxel's step (a weir), no column giving more than it holds: the volume is conserved exactly.
+- Sub-stepped by its stability limit (Δt ≤ 0.7·Δx/√(g·d)), four times a second at most, and only over the box
+  of columns with water in it.
+- The voxel ground's terraces (steps a voxel high) are laid as a ramp under the water (`rampTerraces`), so it
+  runs down a slope instead of standing on each step; a wall, a kerb two voxels high stays a step.
+- A sheet a millimetre deep creeps at a few cm/s; in the V of a valley it gathers into a stream (on a 1:4 grassy
+  valley in 80 mm/h: ~1.2 l/s at its foot against 0.05 l/s across as wide a strip of its side), running at tens
+  of cm/s.
+
+### Into the ponds, the rivers and the sea
+
+A column whose top is water takes what runs in and gives nothing back: a pond's or a river's water is voxels,
+so the run-off becomes its run-off (sim/water.js: a voxel's worth over its surface is a new layer of water
+voxels); the sea (a column under the sea's level, the tide's: sim/seaState.js) takes it. An open field (the
+world's ground goes on past its edge) lets it run out over the edge at its normal depth (Manning).
+
+### Mudflows
+
+The flow's shear on the ground, τ = ρ·g·d·S (S the slope of its surface), over the ground's own threshold
+(loose soil ~2 Pa, mud 1.2, ash 0.6, sand 0.3–0.6, turf held by its roots ~15, gravel ~8; rock and paving
+never) picks up earth at k·(τ − τc) (Partheniades; k = 5·10⁻⁵ m/(s·Pa) for loose soil), up to a share
+C = min(0.55, 0.06·(τ − τc)) of the flow; the earth goes with the water and settles (~1 cm/s) where the flow
+carries more than it can: the slope eases, the stream spreads, the water stands. More than a fifth of earth is
+a mudflow: drawn brown and opaque, and the ground under it muddy (sim/mud.js). Earth taken from a column a
+voxel's worth at a time lowers it a voxel; earth laid down is a voxel of mud on top (at most 120 voxels a step).
+A cloudburst (100 mm/h) on a bare 1:2 soil slope: ~2 m³ of earth moved in twenty minutes, the flow up to half
+earth, a fan of mud at the foot.
+
+### Drawn
+
+render/rainPuddles.js.
+
+- **One continuous sheet** (`puddleSheet`): a vertex at each corner of the wet columns, shared by the columns
+  round it, its height their water's mean over the ground's ramp and its depth their mean (a dry column
+  counting none, so it thins out at its edges). Round the wet columns a rim of the dry ones next to them is
+  drawn too, its outer corners on the ground with no water (`cover` 0, the share of the four columns round a
+  corner that are wet): the sheet fades out across it, so a plain whose columns are wet and dry by turns as it
+  fills or drains is one sheet with soft edges.
+- **Its light** is the shared water look (render/waterOptics.js): where the scene is copied behind the water
+  (`wRefrOn`) the ground under it bent by Snell's law and dimmed and tinted over the light's path by its depth,
+  its own scattered colour where it is deep, the sky and the scene in it by Fresnel; drawn straight to the
+  screen the same as one blend, its body by its depth.
+- **Muddy water**: the earth it carries is its turbidity (`wAbsorb`/`wScatter` of its concentration over
+  `RUNOFF.mudConc`): brown, its surface still water's; only near the most a flow carries (`RUNOFF.maxConc`) is
+  it drawn as wet earth, matt. Its foam in streaks along the flow, a metre long.
+- **The rain's rings**: near the eye the rings are waves (render/puddleWaves.js: a wave field of 2.5 cm cells
+  over a window round the eye, 12, 8, 4.8 m by the tier: `puddleWaves`, none on low and lowest; the wave
+  equation at the ripples' speed, 0.23 m/s, slower under 6 mm; the dry edge a wall they reflect off, damped by
+  γ = 2 + 2.5·10⁻⁵ / d² so they die out in the last millimetres); further off the rings fade out as the water
+  thins. Not over a pond, a river or the sea, nor on its bank within 3 columns and 15 cm over its level
+  (`pondMargin`): the rain there is theirs. The depth drawn eases down over 4 s (`SHOWN_FALL`).
+- **Where it runs**: ripples carried along at its speed (two layers half a period apart, so the pattern never
+  stretches), rougher and streaked with foam the faster.
+
+### Evaporation
+
+sim/openWater.js `evaporationRate`, Penman 1948 for open water: E = (Δ·Rn/λ + γ·Ea)/(Δ + γ), Rn the sun the
+water takes in less what it radiates to the sky, Ea Penman's wind function 0.26·(1 + 0.54·u) mm/day/hPa times
+how dry the air is; water warmer than the air at least as Dalton gives from its own temperature. A summer noon
+(28 °C, 35 %, 4 m/s, sun): ~0.9 mm/h; a grey autumn day: ~0.03; none while it rains. The puddles dry by it; the
+ponds and rivers (each column's top water voxel, every 2 s) lose it from their surfaces (a hot spring's water,
+50 °C and more, is sim/geothermal.js's).
+
+### Rain and floods
+
+The rain on a pond or a river is its own (sim/water.js); the run-off of everything round it runs in. A river or
+a pond risen over its banks spills: the water left on the land beside it (a voxel deep, or a film) is a sheet
+of the rain water's field again (`strandedToSheet`), which runs back down into the river as it falls, soaks in
+and dries. A river that runs out of the world runs on past the edge at the level it had at the start (a weir
+there: what rises over it runs out). A flash flood of 6 l/s into a channel 0.6 m wide: it rises, spreads over
+the flood plain, and when it has passed the plain drains and the river falls back.
+
+### The ledger
+
+`w.waterLedger`: kg of rain, evaporated, soaked in, run out over the edge, into the sea, into the ponds, earth
+eroded and laid: the water is conserved apart from the rain and evaporation (test/openWater.test.js).
+
+### Costs
+
+On a 72 × 72 m terrain at 0.25 m (82 944 columns; node): dry, nothing (0.01 ms a step: the field is not even
+made until it rains); in 60 mm/h ~35–39 ms a step of 0.25 s (2 sub-steps; the earth once a second),
+~140–160 ms a simulated second, ~27 ms a step while it drains after; the open water's look every 2 s ~0.6 ms.
+Against the voxel world of that size (~2 s a simulated second on the CPU) a few per cent.
+
+## A cenote
+
+models/cenote.js, sim/cenote.js, render/cenote.js. A sinkhole in an island's limestone with the sea's water in
+it and a flooded passage out to the sea. **Use it**: `?scenario=cenote`; the `island` model's `cenote`,
+`cenoteX`, `cenoteZ`, `cenoteRadius`, `cenoteRim`, `cenoteDepth`, `cenoteHeading`, `cenoteBend`, `cenoteFish`,
+`cenoteWet`. It adds no water, weather or renderer of its own kind: each part goes through the shared one.
+
+| what | whose it is |
+|---|---|
+| the pool, the passage's water | the sea's (`waterAt`: kind `sea`); under the land `waterAt(…, { from })`, or `floodedAt(w, x, z)` → `{ kind: 'cave', surface (the roof), bed, depth, level, cave: true }` |
+| the pool's surface | render/ocean.js (its `uStill` region: a third of the swell, no swash) |
+| a jump's splash, cavity, bubbles | `startPlunge` / `intoWater` (sim/waterBody.js) |
+| drops off the roots, the pours' feet | `w.drips` (render/rain.js, as the eaves'), `pressCavity` (the wave field) |
+| the mist and the sun's shafts | a weather zone (`C.zone`: `fog`, `shafts`, `base`, `open: [rim, radius]`) in the media pass (render/media.js `uZ4`) |
+| the sun's patch, the caustics, the passage's dark | render/waterSurface.js `setWaterCenote`, `addUnderwater` (`uWCen`, `uWCenSun`, `uWCaveA`, `uWCaveB`) |
+| the roots and vines, the pours | render/cenote.js `CenoteRenderer` (two meshes, `cullStatic`) |
+| the jumper, the diver | sim/acts.js actors (`jumpIn`, `caveDive`) |
+| the fish | sim/seaLife.js (three areas the island brings; a school's `roam`) |
+
+`world.cenotes[i]`: `{ c (the pool's middle on the sea's level), r (the opening), rBelow (the pool under the
+lip), rim, floor, roof, sea, width, dir, path (the passage's middle line, a point a metre, from the pool's
+middle out past the exit), mouth, middle, exit, length (m under rock), jump, stairTop, stairFoot, stairLow,
+zone, wx }`.
+
+`C.wx` (sim/cenote.js `stepCenotes`, `CENOTE_WX`): `store` (mm of rain the table holds), `run` (l/s into the
+shaft while it rains), `drip` (l/s dripping after), `wet` (0..1 the walls), `mist` (0..1), `sun { lit, spot,
+floor, elevation, strength }`, `drips [{ x, y, z, to, rate }]`, `streams [{ a, x, z, top, w, flow }]`.
+
+- `cenoteSites(C)`: the hangers (roots, vines) and the lip's low places, seeded: the simulation's drips and the
+  renderer's meshes are the same sites.
+- `sunInCenote(C, sunDir)`: the share of the opening's disc of sunlight that lands on the water, where its patch
+  lies on the water and (refracted, n 1.333) on the floor.
+- `cenoteAt(w, p)`, `inPassage(C, x, z)`: which cenote a point is in.
+- `jumpIn(sim, e, C, o)`, `caveDive(sim, e, C, o)`: the acts (C.jumps, C.dives count them; C.lastJump).
+
+Tiers: render/quality.js `cenote` (0..3: what hangs, the pours, the drops; render/cenote.js `CENOTE_TIERS`).
+Limits: [PLAN3 EZ](../../plans/PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea) "Left".
+
+## Limits
+
+- The run-off's sheet and the ponds' voxels are two models joined at the bank (a pond rises a voxel layer at a
+  time, its surface spreading by the voxels' own slow random walk; the sheet over the banks is handed back to
+  the run-off every 2 s).
+- The voxel ground's moisture under a sheet is not the sheet's soaking (two soil stores); the evaporated water
+  does not go into the air's humidity; a river's own source (sim/river.js) does not feel the rain.
+- No undercutting of banks, no landslides (the mud is laid a voxel at a time where it settles).
+- A big mudflow is not a force like a tsunami's bore: its flow's speed and pressure do not shove parked cars,
+  loose objects, trees or agents as one mass (the sheet's current reaches people, loose bodies and cars only by
+  its drag, and a car only where the water stands over its sills), and it does not rip a tree out of the
+  ground (the trees are voxels the sheet runs past) (FEAT-197).

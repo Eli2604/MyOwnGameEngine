@@ -1,0 +1,24 @@
+# The world: places, models, terrain and the built worlds
+
+How a world is laid out and what is in the big worlds. Each page says what a part does, how to use it, its files and
+its limits; the history is in [PLAN3](../../plans/PLAN3.md) and git.
+
+| Page | What it covers |
+|---|---|
+| [places-and-zones.md](places-and-zones.md) | Zones, a world of places, areas side by side (crossing, made ahead, drawn as if close, neighbours that run), the place round an indoor place, the scene file's keys |
+| [models.md](models.md) | The parameterised models and their parameters, shapes and effective density, objects of objects, adding a model |
+| [terrain-and-vegetation.md](terrain-and-vegetation.md) | The terrain model (areas, surfaces, characters, geothermal, a taken-over ground), the forest floor (ground cover, webs in the trees), trees close up |
+| [carrier-world.md](carrier-world.md) | The carrier's world: the lake house and its neighbours, the laundry, the carrier and its server room, the island and the catacombs, scanned objects, the camp island, the drone operations desk |
+| [fantasy-world.md](fantasy-world.md) | The Fantasy world: the temple, the sea colossus, the docks and the shipyard, the castle's court and approach, the great hall and the king's feast |
+| [port-city.md](port-city.md) | The Port city world: the harbour and its container terminal, the highway, the city (layout, buildings, insides), the climbing gym, the railway to Eastgate |
+
+## Known limits
+
+Each page ends with its own **Limits**: [places](places-and-zones.md#limits), [terrain and vegetation](terrain-and-vegetation.md#limits),
+[the Fantasy world](fantasy-world.md#limits), [the Port city](port-city.md#limits). The ones to act on are also items in
+the plans indexed by [docs/TODO.md](../../TODO.md).
+
+Related: the weather, sky and water of these worlds in [weather-sky-water.md](../weather-sky-water.md); how they are
+drawn and what they cost in [performance-and-rendering.md](../performance-and-rendering.md); the editor's Edit world
+and Terrain modes, the route network and the brushes in [editor-and-tools.md](../editor-and-tools.md); the people in
+[people-and-ai.md](../people-and-ai.md); vehicles, ships and trains in [vehicles.md](../vehicles.md).

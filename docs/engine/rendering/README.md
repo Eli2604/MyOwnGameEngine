@@ -1,0 +1,33 @@
+# Rendering and performance
+
+How the engine computes only what is active and draws the voxel world. One subject per file; the history of each
+piece is in its PLAN3 phase, linked from the file.
+
+- [voxels-and-performance.md](voxels-and-performance.md): why voxels; sleeping blocks, the heat at 20 Hz, the whole-grid
+  scans; fine detail close up; the voxel size; measuring with scripts/bench.js.
+- [gpu-solvers.md](gpu-solvers.md): the air model and radiation blur on WebGPU compute; the backend choice, the
+  emulation, tests, limits.
+- [world-surface.md](world-surface.md): the smooth surface over the voxels (meshing, edits, the simulation on it), the
+  PBR library, scanned materials, finishes, the bake and its cache.
+- [scene-looks.md](scene-looks.md): the forest, steam, fog banks, the city's streets and marks, the carrier, the armour
+  range's tree lines, the water fixes.
+- [lighting-and-frame.md](lighting-and-frame.md): sky light, the sun's shadow, the post chain, a fire's light, a steady
+  image under a moving camera, three.js r187.
+- [quality-tiers.md](quality-tiers.md): the tiers and their keys, one quality table (`TIER_SECTIONS`), what medium and
+  below leave out, the auto governor.
+- [renderer-core.md](renderer-core.md): the renderers' lifecycle, the light rig, chained shader patches, shader compiles
+  kept out of play.
+- [draw-calls-and-culling.md](draw-calls-and-culling.md): draw calls (batched trees, merged creatures and doors,
+  matrices), culling (bounds, empty pools, occlusion by the voxels).
+- [materials.md](materials.md): the material library for hand-made meshes (`mat`, `matUnique`).
+- [particles-fire-media.md](particles-fire-media.md): one particle system, one fire look, one media pass.
+- [people-drawn.md](people-drawn.md): render/people.js levels and ladder, the figure pool, the far crowd instanced.
+- [reflections-and-mirrors.md](reflections-and-mirrors.md): reflections by distance; the cars' mirrors.
+- [ground-marks-and-dust.md](ground-marks-and-dust.md): ruts, tracks and prints; dust raised and carried by the air.
+- [settled-cover.md](settled-cover.md): dust, sand and snow lying on things, blown, wiped and baked by distance.
+- [hanging-cloth.md](hanging-cloth.md): curtains, tents, banners and flags drawn: cuts, tears, threads, holes, LOD.
+- [areas-side-by-side.md](areas-side-by-side.md): neighbouring areas by distance, the border crossing, the memory.
+- [costs-and-limits.md](costs-and-limits.md): the latest step and frame times, the load time, flaky tests.
+
+The old single file [performance-and-rendering.md](../performance-and-rendering.md) is now an index from its old
+headings to these files.
