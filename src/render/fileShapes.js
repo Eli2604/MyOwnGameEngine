@@ -66,11 +66,11 @@ export function fileShapes(id) {
 }
 
 export const fileShape = (id, piece) => fileShapes(id)?.get(piece) ?? null;
-export const fileShapesReady = (...ids) => ids.flat().every((id) => fileShapes(id));
-export const loadFileShapes = (...ids) => Promise.all(ids.flat().map((id) => (fileShapes(id) ? null : WAIT.get(id))));
+export const fileShapesReady = (...ids) => ids.flat(Infinity).every((id) => fileShapes(id));
+export const loadFileShapes = (...ids) => Promise.all(ids.flat(Infinity).map((id) => (fileShapes(id) ? null : WAIT.get(id))));
 /** Every file asked for so far read (or given up on): the scene waits for them (main.js files.ready). */
 export const fileShapesSettled = () => [...WAIT.keys()].every((id) => SHAPES.has(id));
 export function drawsShapesFrom(...ids) {
-  drawsFrom(...ids.flat());
+  drawsFrom(...ids.flat(Infinity));
   fileShapesReady(ids);
 }

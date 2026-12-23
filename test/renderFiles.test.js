@@ -11,6 +11,7 @@ import { RouteProps, ROUTE_FILES } from '../src/render/routeProps.js';
 import { signalShapes } from '../src/render/cityLife.js';
 import { PilotFigure } from '../src/render/pilotFigure.js';
 import { buildHeliMesh } from '../src/render/heliMesh.js';
+import { EnemyRenderer } from '../src/render/enemies.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -109,4 +110,30 @@ test('the armed helicopter’s guns and weapons from their file where the code p
   }
   A.dispose();
   B.dispose();
+});
+
+test('the guard from his file posed as the code posed him (patrol, look, lure, down: the same bounds)', async () => {
+  const { EnemyRenderer: Old } = await oldModule('b624eaa5', 'src/render/enemies.js');
+  const make = (R) => {
+    const r = new R(new THREE.Scene(), { spawn() {} });
+    const e = { p: [1, 0, 1], yaw: 0.4, state: 'patrol', moving: true, walkPhase: 0.7 };
+    return { r, e, world: { enemies: [e] } };
+  };
+  const A = make(EnemyRenderer), B = make(Old);
+  const box = ({ r }) => {
+    const f = r.figures[0];
+    f.g.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    // (his torch is the library's now: left out)
+    f.g.traverseVisible((m) => m.isMesh && !isIn(m, f.torch) && b.expandByObject(m, true));
+    return b;
+  };
+  const isIn = (m, t) => { for (let o = m; o; o = o.parent) if (o === t) return true; return false; };
+  const steps = [['patrol', {}], ['look', { state: 'investigate' }], ['lure', { state: 'lure' }], ['down', { dead: true }]];
+  for (const [k, set] of steps.entries()) {
+    for (const X of [A, B]) Object.assign(X.e, set[1]), X.r.update(X.world, 0.1 * (k + 1));
+    const a = box(A), b = box(B);
+    for (const q of ['min', 'max']) assert.ok(a[q].distanceTo(b[q]) < 0.01, `${set[0]}: ${q} ${a[q].toArray()} vs ${b[q].toArray()}`);
+  }
+  assert.ok(A.r.figures[0].torch.children.length, 'his torch the library’s');
 });

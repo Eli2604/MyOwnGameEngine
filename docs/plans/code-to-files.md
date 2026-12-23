@@ -98,6 +98,10 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   staves stay in code (scaled to the staff).
 - **The helicopter's weapons** (render/heliMesh.js): `vehicles/air/heli-weapons` (the door gun, its ammo box, the
   stub wing, the rocket pod, the missile, the chin gun) on the armed variants; the airframe is the heli's own file.
+- **The guard** (render/enemies.js: the soldier drawn in Node and until the sculpted operator is in):
+  `creatures/humans/guard`, a piece a part of him in one stuff on the pivots he is posed by (hips, torso, head,
+  shoulders, thighs, shins, boots, upper arms, forearms, hands, rifle); his hand torch is the library's
+  `kit/tools/torch` (the operator's). The muzzle flash stays in code. (No soldier file existed: the operator is sculpted.)
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes
@@ -113,13 +117,11 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
   couch 11, … The places among them (castle, hallway, waterWorks, militaryBase, catacombs, fairground) are FEAT-205 (c)
   world data; the kinds want the brazier's treatment (a maker from the old builder, `--check` on the voxels, the builder
   deleted).
-- **src/render**: 254 files; 164 still make three.js geometry (`new THREE.…Geometry(`): church 37, enemies 30,
-  props 21, campPower 16, waterworks 14, doors 13, cityLife 12, treeDetail 10, torches 10, markers 10, loose 10,
+- **src/render**: 254 files; 164 still make three.js geometry (`new THREE.…Geometry(`): church 37, props 21, campPower 16, waterworks 14, doors 13, cityLife 12, treeDetail 10, torches 10, markers 10, loose 10,
   castleCourt 10, …; the converted ones keep a few (routeProps 4, cityProps 7, frigateCrew 5, ossuary 6, heliMesh 5:
   sized by the voxel, the route or the staff). Left as they are, parametric or drawing aids: props.js (masts, radars and
   nets sized by their parameters), doors.js (the hardware sized by the door), waterworks (the mill wheel's R and W),
-  campPower's leftovers, church (tied to its voxels: the building-files plan). Candidates next: enemies (the soldier,
-  a posed figure like the jet pilot: the biggest left), cityLife's stop posts and signs, torches, loose (sacks), markers,
+  campPower's leftovers, church (tied to its voxels: the building-files plan). Candidates next: cityLife's stop posts and signs, torches, loose (sacks), markers,
   the rails' sleepers and clips.
 
 ## What sets the shape of the work

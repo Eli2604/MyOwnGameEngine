@@ -5133,6 +5133,15 @@
    ]
   },
   {
+   "id": "creatures/humans/guard",
+   "name": "Guard",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:49:00.370Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/birds/gull",
    "name": "Gull",
    "rev": 2,
