@@ -1,12 +1,12 @@
 import { TRAIN, carOf, carColliders, carSeats } from './trainData.js';
-import { board, footprint } from '../../world/services/trains.js';
-import { overlaps } from '../../world/routes/railRoute.js';
-import { STATIONS } from '../../world/routes/railLine.js';
-import { departures as ttDepartures, hm, DAY } from '../../world/services/timetable.js';
+import { board, footprint } from '../../world/transport/rail/trains.js';
+import { overlaps } from '../../world/transport/rail/route.js';
+import { STATIONS } from '../../world/transport/rail/line.js';
+import { departures as ttDepartures, hm, DAY } from '../../world/transport/rail/timetable.js';
 
 /**
  * The trains in a place's world (no three.js): what the walk-through, the renderer and the
- * people there see of the service (src/world/services/trains.js), put into world.rail and the world's
+ * people there see of the service (src/world/transport/rail/trains.js), put into world.rail and the world's
  * lists each step, in the place's frame.
  *
  *   world.rail.clock          the clock (s since the year's first midnight: render/rail.js takes it mod a day)

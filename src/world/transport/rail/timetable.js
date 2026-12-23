@@ -1,5 +1,5 @@
-import { ROUTES, routeAt, limitAt, TRAIN_LEN } from '../routes/railRoute.js';
-import { stepMotion, drive, EMU } from '../../vehicles/train/dynamics.js';
+import { ROUTES, routeAt, limitAt, TRAIN_LEN } from './route.js';
+import { stepMotion, drive, EMU } from '../../../vehicles/train/dynamics.js';
 
 /**
  * The railway's timetable (no three.js): a clock-face service both ways between the Port city

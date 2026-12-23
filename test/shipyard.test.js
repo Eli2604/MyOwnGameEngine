@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { addFrigate, stepFrigates } from '../src/vehicles/ship/frigateWorld.js';
-import { addShipyard, stepShipyards, SHIP_SPOTS, YARD } from '../src/world/services/shipyard.js';
+import { addShipyard, stepShipyards, SHIP_SPOTS, YARD } from '../src/world/transport/sea/shipyard.js';
 import { damageOf, damageState } from '../src/vehicles/ship/damage.js';
 import { DOCKS, FRIGATE, FRIGATE_AT, SEA_Y, VILLAGE, dragonIsleHeight, onRoad } from '../src/models/fantasyIsland.js';
 import { docksLayout } from '../src/models/docks.js';
@@ -427,7 +427,7 @@ test('a damaged ship ordered in to the quay by herself: her sailing master takes
 
 test('in the Fantasy world: the brow’s voxels taken up when she leaves the quay and put back when she lies there again; the yard puts her shot-away timbers back as built; the hull on the stocks is planked, launched, and a new one framed', async () => {
   const { getUnderWay, warpToBerth, worldHooks, missingVoxels } = await import('../src/vehicles/ship/frigateWorld.js');
-  const { SLIP } = await import('../src/world/services/shipyard.js');
+  const { SLIP } = await import('../src/world/transport/sea/shipyard.js');
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
   const w = sim.world;
   sim.weather.windSpeed = 0;

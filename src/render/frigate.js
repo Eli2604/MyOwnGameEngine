@@ -974,7 +974,7 @@ export class FrigateDrawing {
     if (!this.L.masts.some((q) => q.id === id) || !!this.lost?.has(id) === lost) return false;
     this.lost ??= new Set();
     if (lost) this.lost.add(id);
-    else this.lost.delete(id); // (stepped again: a shipyard's new mast, src/world/services/shipyard.js)
+    else this.lost.delete(id); // (stepped again: a shipyard's new mast, src/world/transport/sea/shipyard.js)
     // the still parts merged again: without the lost masts' spars, with their stumps
     this.mergeStill();
     // the yards (and the mizzen's gaff and boom)

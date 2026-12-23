@@ -8,7 +8,7 @@
     "only files/ imports public/: src/cinema/spellRules.js -> public/examples/scenes/spellHall/spellHall.scene.json",
     "only files/ imports public/: src/models/portCoast.js -> public/examples/scenes/portCity/coast.json",
     "only files/ imports public/: src/sim/groomPresets.js -> public/library/grooms/species.groom.json",
-    "only files/ imports public/: src/world/gen/railPlan.js -> public/examples/scenes/portCity/railway.json",
+    "only files/ imports public/: src/world/transport/rail/plan.js -> public/examples/scenes/portCity/railway.json",
     "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/hullDynamics.js -> src/vehicles/ship/frigateLayout.js",
     "physics/ imports nothing from vehicles/, world/, ai/, player/: src/physics/floating/subDynamics.js -> src/vehicles/sub/layout.js",
     "runtime never imports editor/: src/cinema/filmRuns.js -> src/editor/sceneKeys.js",
@@ -101,13 +101,13 @@
     "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/vehicles/ship/frigateWorld.js -> src/models/fantasyIsland.js",
     "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/life/life.js -> src/models/routeNet.js",
     "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/life/traffic.js -> src/models/routeNet.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/routes/railLine.js -> src/models/portCoast.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/riders.js -> src/models/rail.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/shipyard.js -> src/models/docks.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/terminal.js -> src/models/port.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/fantasyIsland.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/rowBoat.js",
-    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/voxelizer.js"
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/rail/line.js -> src/models/portCoast.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/rail/riders.js -> src/models/rail.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/sea/shipyard.js -> src/models/docks.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/port/terminal.js -> src/models/port.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/sea/voyages.js -> src/models/fantasyIsland.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/sea/voyages.js -> src/models/rowBoat.js",
+    "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/transport/sea/voyages.js -> src/models/voxelizer.js"
   ],
   "placeFoldersLeft": []
 }

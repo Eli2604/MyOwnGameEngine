@@ -1,10 +1,10 @@
 import { bodyAt, toBody, fromBody } from '../sim/walkBodies.js';
 import { TRAIN } from '../vehicles/train/trainData.js';
-import { limitNow, expectedIn } from '../world/services/trains.js';
-import { trainNo, hm } from '../world/services/timetable.js';
+import { limitNow, expectedIn } from '../world/transport/rail/trains.js';
+import { trainNo, hm } from '../world/transport/rail/timetable.js';
 
 /**
- * You and the trains (player/walk.js; the trains: src/world/services/trains.js, their bodies and seats in the
+ * You and the trains (player/walk.js; the trains: src/world/transport/rail/trains.js, their bodies and seats in the
  * world: src/vehicles/train/aboard.js).
  *
  *  - riding: a train's car is a moving platform. Standing in one (its floor under you: a walk

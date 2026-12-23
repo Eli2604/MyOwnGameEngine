@@ -45,7 +45,7 @@ import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepAnimalLife, stepMoods } from './animalLife.js';
 import { stepBoatPatrols } from './boatPatrol.js';
-import { stepVoyages } from '../world/services/voyages.js';
+import { stepVoyages } from '../world/transport/sea/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
@@ -84,7 +84,7 @@ import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
 import { stepCity } from '../world/life/life.js';
-import { stepRail } from '../world/services/trains.js';
+import { stepRail } from '../world/transport/rail/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
@@ -149,7 +149,7 @@ import { stepGroundCover } from './groundCover.js';
 import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
-import { stepTerminal } from '../world/services/terminal.js';
+import { stepTerminal } from '../world/transport/port/terminal.js';
 import { stepCityRig } from '../world/gen/city/cityRig.js';
 import { simRandom } from './rng.js';
 
@@ -614,7 +614,7 @@ export class Simulation {
     stepFlood(this, dt);
     lap('boats, ships, kraken');
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
-    if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/services/voyages.js)
+    if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/transport/sea/voyages.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
@@ -624,14 +624,14 @@ export class Simulation {
     runWorldSteps('ships', this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/vehicles/ship/frigateWorld.js, registered: sim/worldSteps.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/vehicles/sub/world.js)
-    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/services/shipyard.js, registered: sim/worldSteps.js)
+    runWorldSteps('yards', this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/world/transport/sea/shipyard.js, registered: sim/worldSteps.js)
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
-    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/services/trains.js)
-    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/services/terminal.js)
+    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/transport/rail/trains.js)
+    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/transport/port/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
     lap('cars, occupants');

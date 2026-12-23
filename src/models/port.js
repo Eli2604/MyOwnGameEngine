@@ -88,7 +88,7 @@ export const containerBlock = {
  * Where a container ship (below) stows its boxes on deck, in its own frame (x along it from
  * amidships, z across, y up from the keel): its bays' starts along x (each a 40 ft box long), the
  * rows' starts across, the first tier's floor (on the hatch covers). Shared with the terminal's
- * work (src/world/services/terminal.js), which draws the boxes of a ship it works.
+ * work (src/world/transport/port/terminal.js), which draws the boxes of a ship it works.
  */
 export function shipStowage(p) {
   const L = p.length / 2;

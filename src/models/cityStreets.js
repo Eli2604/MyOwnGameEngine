@@ -63,7 +63,7 @@ export default {
     const fine = h <= 0.5;
     const G = (x0, z0, x1, z1, o) => prims.push({ shape: 'box', min: [Math.min(x0, x1) - ox, 0, Math.min(z0, z1) - oz], max: [Math.max(x0, x1) - ox, h, Math.max(z0, z1) - oz], anchored: true, ...o });
     // the level of the whole city: lawn and soil in the blocks (paved over where it is a road, a car park, a building)
-    // (but for a railway's trough: its tracks lie on the ground itself, a metre under the city's level, src/world/gen/railPlan.js)
+    // (but for a railway's trough: its tracks lie on the ground itself, a metre under the city's level, src/world/transport/rail/plan.js)
     const lawn = { material: 'soil', color: [0.36, 0.42, 0.26], variation: 0.12 };
     const asphalt = { material: 'concrete', color: [0.2, 0.2, 0.22], variation: 0.03 };
     const pave = { material: 'concrete', color: [0.6, 0.58, 0.55], variation: 0.05 };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/world/services/trains.js';
-import { railTrip } from '../src/world/services/riders.js';
+import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/world/transport/rail/trains.js';
+import { railTrip } from '../src/world/transport/rail/riders.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, riderReadout } from '../src/player/trainRide.js';
 import { bodyFloorAt, toBody } from '../src/sim/walkBodies.js';
 import { CITY, RAILWAY } from '../src/models/portCoast.js';

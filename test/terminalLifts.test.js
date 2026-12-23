@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { terminalLifts } from './terminalLiftsGolden.mjs';
 import { SCENARIOS } from './scenes.js';
-import { attachTerminal, stepTerminal, boxKg } from '../src/world/services/terminal.js';
+import { attachTerminal, stepTerminal, boxKg } from '../src/world/transport/port/terminal.js';
 import { rigOf } from '../src/rig/rigFiles.js';
 
 test('the hoists on their motor tracks work the hour as the hand-coded hoists did', () => {

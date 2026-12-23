@@ -6,7 +6,7 @@ import { freeGeometry } from './rendererSet.js';
 import { mat } from './materials.js';
 
 /**
- * The trains running (src/world/services/trains.js; world.rail: src/vehicles/train/aboard.js) drawn: each unit near
+ * The trains running (src/world/transport/rail/trains.js; world.rail: src/vehicles/train/aboard.js) drawn: each unit near
  * the place you are in (its cars within sight) as the EMU's model (render/railTrain.js
  * buildTrain), each car set to its pose (its middle between its bogies, turned to the track,
  * tipped to its grade), its doors as they are (opening on the platform's side), its lights on;
@@ -28,7 +28,7 @@ export class TrainsRenderer {
   }
   setWorld(world) {
     this.world = world;
-    // (the line's units are the line's, not a place's (src/world/services/trains.js: one service through its places):
+    // (the line's units are the line's, not a place's (src/world/transport/rail/trains.js: one service through its places):
     // kept built across a change of place, each set to where it is in the new one's frame at the next update;
     // those it no longer has let go there. Built again, a crossing from the highway into the harbour took
     // 93 ms in its first frame; PLAN3 GF)

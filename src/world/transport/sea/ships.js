@@ -1,16 +1,16 @@
-import { makeRoute, planRoute, legOf, legCount } from '../routes/sea.js';
-import { frigateLayout } from '../../vehicles/ship/frigateLayout.js';
+import { makeRoute, planRoute, legOf, legCount } from './route.js';
+import { frigateLayout } from '../../../vehicles/ship/frigateLayout.js';
 
 /**
  * Ships on a route (PLAN3 BK): a frigate (her sailing master: src/ai/commanders/sailingMaster.js Pilot)
- * given the legs of a voyage's route (src/world/routes/sea.js) one after another through her pilot's
+ * given the legs of a voyage's route (src/world/transport/sea/route.js) one after another through her pilot's
  * `goTo(marks)`, the world's frame turned into the frame of the place she is in. No crew goes
  * ashore: the stops are the marks of her cruise (kind 'anchor'). A fight (src/ai/commanders/battle.js) takes
  * her off her course and gives it back to her (its own goTo with what was left of the leg); when
  * she has run a leg out, the next.
  *
  *   scene.shipRoutes = [{ nation: 'britain', route: { name, stops: [{ name, p: [x, z] }, …], keepOff } }]
- *   stepShipRoutes(sim, svc)   (src/world/services/voyages.js stepVoyages, each step)
+ *   stepShipRoutes(sim, svc)   (src/world/transport/sea/voyages.js stepVoyages, each step)
  *
  * Her legs are planned over the land's depths for her draft (≥ 9 m of water, on a 20 m grid, wide
  * of the far islands: keepOff), once, the first time she needs one.
@@ -80,10 +80,10 @@ export function stepShipRoutes(sim, svc) {
 }
 
 /**
- * At an `anchor` stop with a landing (stop.landing: a harbour's stop for a boat, src/world/routes/sea.js;
+ * At an `anchor` stop with a landing (stop.landing: a harbour's stop for a boat, src/world/transport/sea/route.js;
  * stop.ashore, stop.stay; stop.party: how many go): her sailing master has her anchored there; then
  * her boat is lowered and a party of her men pulls ashore in it (a voyage of its own: from her side
- * to the landing and back, src/world/services/voyages.js addVoyage: on stage a real boat and real men,
+ * to the landing and back, src/world/transport/sea/voyages.js addVoyage: on stage a real boat and real men,
  * ashore at the tavern or a camp, as any boat's crew), she lies at anchor till it is back aboard,
  * then she weighs and sails on for her next stop.
  */

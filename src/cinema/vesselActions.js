@@ -45,7 +45,7 @@ import { elevate } from '../vehicles/ship/cannon.js';
 import { layFor, sideOf } from '../ai/commanders/battle.js';
 import { registerFilmActions, spotPoint } from './filmScript.js';
 import { berthAtOnce, getUnderWay } from '../vehicles/ship/frigateWorld.js';
-import { SHIP_SPOTS } from '../world/services/shipyard.js';
+import { SHIP_SPOTS } from '../world/transport/sea/shipyard.js';
 
 const DEG = Math.PI / 180;
 
@@ -346,7 +346,7 @@ export function yardPoint(Sp, s) {
   }
   return c.slice();
 }
-/** { act: 'yard', … }: the yard's captain of the film's ship (src/world/services/shipyard.js). */
+/** { act: 'yard', … }: the yard's captain of the film's ship (src/world/transport/sea/shipyard.js). */
 export function yardAction(I, a) {
   const Y = yardOf(I), F = I.ours?.();
   if (a.captain === 'reset') {

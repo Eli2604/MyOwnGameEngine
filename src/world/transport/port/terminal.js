@@ -1,9 +1,9 @@
-import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../../models/port.js';
-import { mulberry32 } from '../../sim/rng.js';
-import { rigOf, builtinRigFile } from '../../rig/rigFiles.js';
-import { tuningOf } from '../../rig/rigTuning.js';
-import { compileRigForces, rigTrack, answerMotor, G } from '../../sim/rigForces.js';
-import { alongPath } from '../gen/city/streets.js';
+import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../../../models/port.js';
+import { mulberry32 } from '../../../sim/rng.js';
+import { rigOf, builtinRigFile } from '../../../rig/rigFiles.js';
+import { tuningOf } from '../../../rig/rigTuning.js';
+import { compileRigForces, rigTrack, answerMotor, G } from '../../../sim/rigForces.js';
+import { alongPath } from '../../gen/city/streets.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, the Port city's file;

@@ -1,5 +1,5 @@
-import { SEA_Y, LAND, CITY, CITY2, RAILWAY } from '../../models/portCoast.js';
-import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RAIL } from '../gen/railPlan.js';
+import { SEA_Y, LAND, CITY, CITY2, RAILWAY } from '../../../models/portCoast.js';
+import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RAIL } from './plan.js';
 
 /**
  * The railway of the Port city world as tracks (the contract the trains run by; no three.js):
@@ -42,7 +42,7 @@ import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RA
  * So a train can come in at either platform and goes out again from the one it came in at, the
  * other way (its driver walks to the other cab): from the platform of the track out straight
  * along it; from the other one back along its own track (against its direction: the platform
- * road, its starter facing that way) and over Y onto the track out (src/world/routes/railRoute.js).
+ * road, its starter facing that way) and over Y onto the track out (src/world/transport/rail/route.js).
  *
  * stations: one per platform (its track, the platform's middle `at` along it, its length; the
  * side the doors open on, relative to the track's direction: 'left'; `stop`: where the head of a

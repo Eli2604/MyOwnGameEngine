@@ -1,7 +1,7 @@
-import { railLine, pointAt, trackById } from './railLine.js';
+import { railLine, pointAt, trackById } from './line.js';
 
 /**
- * The trains' routes over the line (src/world/routes/railLine.js; no three.js): the way a train goes from
+ * The trains' routes over the line (src/world/transport/rail/line.js; no three.js): the way a train goes from
  * one terminus to the other, as one distance x along it (metres, from the departure platform's
  * buffer stop), over the tracks it runs on.
  *

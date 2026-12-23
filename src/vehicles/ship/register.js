@@ -6,7 +6,7 @@
  */
 import { onWorldStep } from '../../sim/worldSteps.js';
 import { stepFrigates } from './frigateWorld.js';
-import { stepShipyards } from '../../world/services/shipyard.js';
+import { stepShipyards } from '../../world/transport/sea/shipyard.js';
 import { PREY } from '../../sim/kraken.js';
 import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y } from './frigateLayout.js';
 import { hullStruck, rigStruck, damageOf } from './damage.js';

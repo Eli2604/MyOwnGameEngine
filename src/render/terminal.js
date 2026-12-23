@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { cullDynamic } from './culling.js';
 import { FT40, CH, CW } from '../models/port.js';
 import { fileModel, pieceGeometry } from './fileModels.js';
-import { TERMINAL, swayOf } from '../world/services/terminal.js';
+import { TERMINAL, swayOf } from '../world/transport/port/terminal.js';
 import { mat } from './materials.js';
 import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 
@@ -14,7 +14,7 @@ function machinePose(rig) {
 }
 
 /**
- * The container terminal at work drawn (src/world/services/terminal.js, world.terminal), batched: a few
+ * The container terminal at work drawn (src/world/transport/port/terminal.js, world.terminal), batched: a few
  * instanced meshes for all of it, whatever moves.
  *
  *  - the gantry cranes: each crane's portal and boom one geometry, read from its 📦 object's file
@@ -27,7 +27,7 @@ function machinePose(rig) {
  *    colour, on the ship's deck, in the working blocks, on the apron, on a spreader.
  *
  * Each machine is posed by its rig file's joints (public/examples/rigs/cranes.rig.json: a crane's gantry, trolley
- * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/world/services/terminal.js); its
+ * and hoist, a carrier's travel, heading and hoist) from its state in the scheduler (src/world/transport/port/terminal.js); its
  * rig's origin is where the machine's own origin (between its rails, on the quay) is in its object's frame. The
  * files are read when the terminal is first drawn (render/fileModels.js); the machines are drawn once they are in.
  *

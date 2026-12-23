@@ -1,12 +1,12 @@
-import { damageState, repair, damageOf } from '../../vehicles/ship/damage.js';
-import { crewNav } from '../../ai/crews/crew.js';
-import { CLIP } from '../../ai/crews/crewClips.js';
-import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from '../../vehicles/ship/frigateLayout.js';
-import { docksLayout } from '../../models/docks.js';
-import { newConversation, addLine } from '../../story/dialogue.js';
-import { missingVoxels, refillHoles, holeSpots, toQuay } from '../../vehicles/ship/frigateWorld.js';
-import { mulberry32 } from '../../sim/rng.js';
-import { tuned } from '../../rig/rigTuning.js';
+import { damageState, repair, damageOf } from '../../../vehicles/ship/damage.js';
+import { crewNav } from '../../../ai/crews/crew.js';
+import { CLIP } from '../../../ai/crews/crewClips.js';
+import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from '../../../vehicles/ship/frigateLayout.js';
+import { docksLayout } from '../../../models/docks.js';
+import { newConversation, addLine } from '../../../story/dialogue.js';
+import { missingVoxels, refillHoles, holeSpots, toQuay } from '../../../vehicles/ship/frigateWorld.js';
+import { mulberry32 } from '../../../sim/rng.js';
+import { tuned } from '../../../rig/rigTuning.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and

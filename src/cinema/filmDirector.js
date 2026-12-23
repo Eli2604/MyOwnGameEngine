@@ -214,7 +214,7 @@ export class FilmDirector {
     const s = (this.w.helis ?? []).find((h) => h.film);
     return s?.ai ?? null;
   }
-  /** The yard's captain of the film's ship (src/world/services/shipyard.js: its own figure): { p (place), yaw }. */
+  /** The yard's captain of the film's ship (src/world/transport/sea/shipyard.js: its own figure): { p (place), yaw }. */
   captainMan() {
     const F = this.ours();
     const pl = F ? this.whereShipyard() : null;

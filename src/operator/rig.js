@@ -2981,7 +2981,7 @@ const ACT_CLIPS = {
     p.sling = 1; p.lG = 0; p.lH = 0; p.rG = 0; p.rH = 0;
     return p;
   }],
-  // ashore from a voyage (src/world/services/ashore.js): at a tavern's table, at its bar, round a camp's fire.
+  // ashore from a voyage (src/world/transport/sea/ashore.js): at a tavern's table, at its bar, round a camp's fire.
   // Seated at the table eating: the left hand on the table, the right from the plate to the mouth
   eatSit: [4.0, (t, u) => {
     const p = seated(pose0()), f = TAU * u;
@@ -8257,7 +8257,7 @@ export class OperatorFigure {
         put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.096, -0.012], 'headFrame'); // a tarred round hat
         put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.058, -0.012], 'headFrame'); // its brim
       } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
-      // a shipwright's leather apron (src/world/services/shipyard.js): the bib on his chest, the skirt to his knees
+      // a shipwright's leather apron (src/world/transport/sea/shipyard.js): the bib on his chest, the skirt to his knees
       if (o.apron) {
         const ap = std(o.apron, { roughness: 0.9 });
         put(B(0.3, 0.3, 0.02), ap, [0, 1.24, 0.15], 'chest');
@@ -8294,7 +8294,7 @@ export class OperatorFigure {
         put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
       } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
     } else if (id === 'period') {
-      // a villager of the same age (the voyages' taverns, src/world/services/ashore.js: its keeper, its locals): the
+      // a villager of the same age (the voyages' taverns, src/world/transport/sea/ashore.js: its keeper, its locals): the
       // shirt (the cloth) and knee breeches, stockings and shoes, a waistcoat over the shirt, drawn on the
       // body (garment.js); here a long apron (a keeper's); or a long skirt and a shawl over the shoulders
       // (a woman's); a cap or a felt hat

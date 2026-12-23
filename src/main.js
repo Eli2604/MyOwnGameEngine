@@ -7,8 +7,8 @@ import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
 import { sculptStatus } from './operator/rig.js';
 import { Walkthrough } from './player/walk.js';
-import { attachRail } from './world/services/trains.js';
-import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/services/voyages.js';
+import { attachRail } from './world/transport/rail/trains.js';
+import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/transport/sea/voyages.js';
 import { carryFrigate, shipPlaceAt } from './vehicles/ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
@@ -357,7 +357,7 @@ function activateZone(name, keepView = false, soft = false) {
 
 /**
  * Riding a train (player/trainRide.js: you stand or sit in one of its cars): when the car you are
- * in runs out of the place you are in into the next one along the line (src/world/routes/railRoute.js
+ * in runs out of the place you are in into the next one along the line (src/world/transport/rail/route.js
  * places), the world changes place with it, the train carried across (its cars' bodies the same,
  * in the new place's frame: you are where you were in it); the place ahead built in the
  * background before the train gets there.

@@ -1,18 +1,18 @@
 import woodPile from './woodPile.js';
 import { placed } from './furniturePieces.js';
-import { parseStops } from '../world/routes/sea.js';
+import { parseStops } from '../world/transport/sea/route.js';
 import { hexToRgb } from './util.js';
 
 /**
- * Voyages (PLAN3 BK; src/world/services/voyages.js): a boat and its crew going from harbour to harbour, and what
+ * Voyages (PLAN3 BK; src/world/transport/sea/voyages.js): a boat and its crew going from harbour to harbour, and what
  * they find ashore.
  *
  *  - voyage: the boat (a rowing boat, a motor launch, a sailing dinghy, a canoe: models/rowBoat.js)
  *    and its crew, its round of stops (`stops`, in its own frame: "name x,z[,heading°] kind stay
  *    ashore; …", kind stage / pier / beach / anchor, stay "300s", ashore camp / tavern / auto). Put
  *    it with its origin at the water's level; the boat starts at the first stop (or `start`). The
- *    way between the stops is planned by sea round the land (src/world/routes/sea.js); the crew goes
- *    ashore at each (src/world/services/ashore.js).
+ *    way between the stops is planned by sea round the land (src/world/transport/sea/route.js); the crew goes
+ *    ashore at each (src/world/transport/sea/ashore.js).
  *  - campSite: a camp's place: a pit (a woodpile in a ring of stones, not lit: the crew lights it),
  *    where the tent goes, three bedrolls round it, where wood lies about to be gathered.
  *  - tavern: an open timber tavern: plank floor, walls with windows, a shingled roof, a door in its

@@ -644,7 +644,7 @@ const KIND = {
   bow: { r: 0.006, mat: 'wood' },
   fiddle: { r: 0.08, mat: 'wood' },
   line: { r: 0.014, mat: 'rope' },
-  // the shipwrights' (src/world/services/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
+  // the shipwrights' (src/world/transport/sea/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
   adze: { r: 0.018, mat: 'wood', end: ['Adze blade', 'iron'] },
   mallet: { r: 0.016, mat: 'wood', end: ['Mallet head', 'pale'] },
   iron: { r: 0.008, mat: 'iron' },

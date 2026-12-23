@@ -1,14 +1,14 @@
-import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from '../routes/railRoute.js';
-import { stepMotion, EMU, PLAN_B } from '../../vehicles/train/dynamics.js';
+import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from './route.js';
+import { stepMotion, EMU, PLAN_B } from '../../../vehicles/train/dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
-import { railLine } from '../routes/railLine.js';
-import { yearSeconds, timeOf } from '../../sim/clock.js';
-import { syncWorld } from '../../vehicles/train/aboard.js';
+import { railLine } from './line.js';
+import { yearSeconds, timeOf } from '../../../sim/clock.js';
+import { syncWorld } from '../../../vehicles/train/aboard.js';
 import { stepRiders, riderRecords } from './riders.js';
 
 /**
  * The trains running (PLAN: the Port city world's railway; no three.js): the units of the
- * timetable (src/world/services/timetable.js) on their routes (src/world/routes/railRoute.js), the signals and their
+ * timetable (src/world/transport/rail/timetable.js) on their routes (src/world/transport/rail/route.js), the signals and their
  * blocks, the level crossing, the doors, the people aboard. One service for the whole world of
  * places (like a city kept going: src/world/life/life.js), stepped by whichever of the line's places
  * is the one running (only the place you are in is simulated: main.js activateZone).
@@ -218,7 +218,7 @@ export function advanceRail(svc, dtc, fast = false) {
   for (const u of svc.units) if (u.mode !== 'physics') placeByTimetable(svc, u);
   for (const u of svc.units) poses(svc, u);
   if (svc.place === 'railway') stepLane(svc, dtc);
-  // the people taking the trains (src/world/services/riders.js)
+  // the people taking the trains (src/world/transport/rail/riders.js)
   stepRiders(svc, dtc);
   svc.stats.physics = nPhys;
   svc.stats.timetable = svc.units.length - nPhys;

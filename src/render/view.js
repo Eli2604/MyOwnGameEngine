@@ -402,7 +402,7 @@ export class View {
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.waterForceR = new WaterForceRenderer(this.root, this.waterworks); // buckets, butts and troughs with their water, spouts' streams, sluice gates (sim/waterForce.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
-    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/world/services/voyages.js)
+    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/world/transport/sea/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cars.reflections = this.reflections; // (their mirrors' glass: render/carMirrors.js)
     this.tyresR = new TyreRenderer(this.root); // the tyres squashed close up, a rim's sparks, the spike strips (render/tyres.js, sim/tyres.js)
@@ -411,8 +411,8 @@ export class View {
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
-    this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/services/trains.js), the level crossing's lane cars
-    this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/services/terminal.js)
+    this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/world/transport/rail/trains.js), the level crossing's lane cars
+    this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/world/transport/port/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
     this.brass = new BrassRenderer(this.root); // spent cases and dropped magazines, the bullet cam's round (sim/brass.js, sim/camRound.js)

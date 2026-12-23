@@ -538,7 +538,7 @@ export function warpToBerth(sim, F, speed = 0.6) {
 
 /**
  * Warping: her anchors weighed first, then towed at a walking pace to her berth, held there, turned to her heading; in: berthed.
- * A berth alongside a quay (F.anchorage: a point off it, src/world/services/shipyard.js gives it): she is not
+ * A berth alongside a quay (F.anchorage: a point off it, src/world/transport/sea/shipyard.js gives it): she is not
  * towed in bow first and turned at the wall. Far from her berth or across it, she is towed to the
  * anchorage and her head brought to her berth's there; then (or at once, when she is near and
  * nearly on her heading) she is hauled in sideways on her warps, her heading kept (F.warpIn).
@@ -1280,7 +1280,7 @@ function holesOf(F) {
 }
 
 /**
- * The shipwrights' work on her shot holes (src/world/services/shipyard.js): up to `max` of her missing
+ * The shipwrights' work on her shot holes (src/world/transport/sea/shipyard.js): up to `max` of her missing
  * voxels put back as they were built (new timber: the air's heat, unburnt, uncharred), the
  * nearest to `near` (a point of her frame) first. At her berth into the grid; under way (at
  * anchor, the yard's launch out to her) into her stash. Returns how many.
@@ -1420,7 +1420,7 @@ export function sailDemo(sim, F, opts = {}) {
   // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
   const u = windHeading(sim.weather), n = [-u[1], u[0]];
   // (alongside a quay: warped off it to her anchorage first, sideways on her warps, before she lets go;
-  // his marks and where he comes to anchor again are laid from there: src/world/services/shipyard.js gives F.anchorage)
+  // his marks and where he comes to anchor again are laid from there: src/world/transport/sea/shipyard.js gives F.anchorage)
   const A = F.anchorage ?? null;
   const O = A ?? F.berth;
   const at = (down, across) => [O.x + u[0] * down + n[0] * across, O.z + u[1] * down + n[1] * across];

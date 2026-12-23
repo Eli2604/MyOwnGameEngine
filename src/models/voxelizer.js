@@ -13,7 +13,7 @@ import { resolveTree, rotationMatrix, flattenObjects } from './composite.js';
 import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
 import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
-import { spotToWorld, voyageToWorld } from '../world/services/spots.js';
+import { spotToWorld, voyageToWorld } from '../world/transport/sea/spots.js';
 import { addBuiltNets } from '../sim/hangingCloth.js';
 import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from './spikeStrip.js';
@@ -603,7 +603,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (bed) (world.beds ??= []).push((P.bedSpot = bed));
     }
   }
-  // voyages (models/voyage.js, src/world/services/voyages.js): a voyage's stops, a camp site's, a tavern's spots
+  // voyages (models/voyage.js, src/world/transport/sea/voyages.js): a voyage's stops, a camp site's, a tavern's spots
   for (const v of built.voyages ?? []) (world.voyageSpecs ??= []).push({ ...voyageToWorld(v, toWorld, rot), owner: ownerIndex });
   for (const sp of built.voyageSpots ?? []) (world.voyageSpots ??= []).push({ ...spotToWorld(sp, toWorld, dirToWorld), owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces

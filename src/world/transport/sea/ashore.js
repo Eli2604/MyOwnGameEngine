@@ -1,11 +1,11 @@
-import { boardSeat, leaveSeat, seatWorld } from '../../sim/boats.js';
-import { voiceOf } from '../../audio/voice.js';
-import { sit, stand } from '../../sim/acts.js';
-import { F_BURNING, F_SMOLDER } from '../../sim/world.js';
-import { newConversation, addLine } from '../../story/dialogue.js';
+import { boardSeat, leaveSeat, seatWorld } from '../../../sim/boats.js';
+import { voiceOf } from '../../../audio/voice.js';
+import { sit, stand } from '../../../sim/acts.js';
+import { F_BURNING, F_SMOLDER } from '../../../sim/world.js';
+import { newConversation, addLine } from '../../../story/dialogue.js';
 
 /**
- * A voyage's crew ashore (src/world/services/voyages.js): what each man does at a stop, step by step, as a
+ * A voyage's crew ashore (src/world/transport/sea/voyages.js): what each man does at a stop, step by step, as a
  * person of the world he is in (world.enemies, a civilian: nobody's enemy). The guard AI leaves
  * him (actTask 'voyage'); he walks the world's voxels by its paths (ai/enemies.js path, move: the
  * floors, the steps, round what is hot), sits on its chairs (sim/acts.js sit), and:
