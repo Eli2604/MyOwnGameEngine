@@ -300,7 +300,8 @@ export async function shipWeather(F, E, weather, o = {}) {
         if (R > 0 || L.traces) {
           L.traces ??= new SurfaceTraceFx();
           const env = { rain: R, snow: 0, wind: [Math.cos(a) * U, Math.sin(a) * U], T: 12, RH: R > 0 ? 0.92 : 0.65, sun: R > 0 ? 0 : 200, open: 1 };
-          L.traces.update(sheets, { dt, all: true, env, max: 2 * ((LIVE.traceMax ?? 3) + 1) });
+          // (one ship on the stage: every sail of hers its map, up to 16)
+          L.traces.update(sheets, { dt, all: true, env, max: 16 });
         }
       } else {
         L.traces?.clear();
