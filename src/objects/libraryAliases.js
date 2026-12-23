@@ -371,6 +371,7 @@ export const LIBRARY_FOLDERS = {
  "props/range": "Shooting range",
  "props/pickups": "Pickups",
  "props/military": "Military camp",
+ "props/rail": "Railway",
  "generated": "Generated from code models",
  "generated/catacombs": "Catacombs",
  "generated/carrierBelow": "Carrier below deck",
