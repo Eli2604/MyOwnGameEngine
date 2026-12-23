@@ -5413,6 +5413,15 @@
    ]
   },
   {
+   "id": "creatures/humans/jet-pilot",
+   "name": "Jet pilot",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:20:52.819Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "nature/trees/jungle-giant",
    "name": "Jungle giant",
    "rev": 2,

@@ -9,6 +9,8 @@ import { fileShapes, fileShapesReady, fileShapesSettled } from '../src/render/fi
 import { CityProps, CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { RouteProps, ROUTE_FILES } from '../src/render/routeProps.js';
 import { signalShapes } from '../src/render/cityLife.js';
+import { PilotFigure } from '../src/render/pilotFigure.js';
+import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
   for (const src of await renderRecipes())
@@ -66,4 +68,26 @@ test('the routes’ props drawn from files: the city’s lamp post, bench and bi
   // (let go: the files' shapes are not disposed)
   P.dispose();
   assert.ok(bench.get('Slats').attributes.position.array.length > 0);
+});
+
+test('the jet pilot from his file posed as the code posed him (each pose: the same bounds)', async () => {
+  const { PilotFigure: Old } = await oldModule('b624eaa5', 'src/render/pilotFigure.js');
+  for (const pose of ['seated', 'steerLeft', 'plf', 'float', 'walk']) {
+    const A = new PilotFigure(), B = new Old();
+    for (const F of [A, B]) {
+      F.setPose(pose);
+      F.setInflate(pose === 'steerLeft' ? 1 : 0);
+      for (let k = 0; k < 30; k++) F.update(0.05);
+      F.group.updateMatrixWorld(true);
+    }
+    // (the risers are lines: left out)
+    const box = (F) => {
+      F.risers.visible = false;
+      const b = new THREE.Box3();
+      F.group.traverseVisible((m) => m.isMesh && b.expandByObject(m));
+      return b;
+    };
+    const a = box(A), b = box(B);
+    for (const k of ['min', 'max']) assert.ok(a[k].distanceTo(b[k]) < 0.01, `${pose}: ${k} ${a[k].toArray()} vs ${b[k].toArray()}`);
+  }
 });

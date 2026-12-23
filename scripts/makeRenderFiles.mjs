@@ -8,7 +8,8 @@
  * The recipes, a file a source: scripts/renderFiles/<source>.mjs → { source, rev, objects: [{ id, name, tags,
  * category, kind, kg, notes, crease (degrees: the normals split at sharper edges; left out, the one whose normals are
  * nearest the code's three.js ones: bestCrease), physics, pieces: (old) → [[name, geometry,
- * material (three.js), sim material]] }] }; old: { mod (the old module), THREE }.
+ * material (three.js), sim material]], pivots: (old) → [{ name, at, parts, parent }] (the joints it is posed by) }] };
+ * old: { mod (the old module), THREE }.
  *
  *   node scripts/makeRenderFiles.mjs                  write them all
  *   node scripts/makeRenderFiles.mjs cityProps        those of one source
@@ -51,7 +52,14 @@ export async function makeRenderObject(src, O) {
     parts.push([name, m]);
     if (sim) material[name] = sim;
   }
-  const out = bakeObject(root, parts, { looks: 'mat', frame: 'own', hp: O.hp ?? 100, zones: O.zones ?? 2, effect: 'none', material, physics: O.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 } });
+  // (its pivots: O.pivots(old) → [{ name, at, parts, parent, axis, min, max }], each an empty at its place)
+  const pivots = O.pivots ? (await O.pivots({ mod, THREE })).map((P) => {
+    const of = new THREE.Object3D();
+    of.position.set(...P.at);
+    root.add(of);
+    return { ...P, of };
+  }) : undefined;
+  const out = bakeObject(root, parts, { looks: 'mat', frame: 'own', hp: O.hp ?? 100, zones: O.zones ?? 2, effect: 'none', material, pivots, like: O.like, physics: O.physics ?? { environment: 'land', gravity: 1, buoyancy: 0, wind: 0 } });
   out.drawn = list.map(([, geo]) => geo);
   return out;
 }
@@ -131,6 +139,7 @@ async function write(src, O) {
       kg: O.kg ?? 20,
       notes: `${O.notes} Made by scripts/makeRenderFiles.mjs (scripts/renderFiles/${src.name}.mjs) from the code that made it (${src.source} at ${src.rev}).`,
       pieces: made.pieces,
+      ...(made.rig ? { rig: made.rig } : {}),
       hitZones: made.hitZones,
       physics: made.physics,
       created: old?.created ?? Date.UTC(2026, 11, 23),
@@ -148,6 +157,8 @@ export async function checkRenderObject(src, O) {
   const { entry, mesh } = await readObjectFile(O.id);
   const out = [];
   if (JSON.stringify(entry.pieces.map((p) => p.name)) !== JSON.stringify(made.pieces.map((p) => p.name))) out.push(`${O.id}: pieces differ`);
+  const piv = (r) => JSON.stringify((r?.pivots ?? []).map((q) => [q.name, q.at, q.parent && q.parent !== 'body' ? q.parent : null, q.parts]));
+  if (piv(entry.rig) !== piv(made.rig)) out.push(`${O.id}: pivots differ`);
   const A = triangles(made.mesh), S = triangles(mesh);
   if (A.length !== S.length || A.some((x, k) => x !== S[k])) out.push(`${O.id}: triangles differ`);
   return out;
