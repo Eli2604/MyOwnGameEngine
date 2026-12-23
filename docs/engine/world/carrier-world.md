@@ -140,7 +140,17 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
 - **From their files** ([PLAN3 GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)):
   the turbine's tower, nacelle and rotor are the pieces of public/library/objects/machines/energy/wind-turbine on its
   entry's pivots (yaw, rotor), at the drawing's level of detail (lod1, lod2), scaled to the hub height; its foundation
-  is voxels. The radio mast is machines/comms/radio-mast's Mast piece, its red region the blinking beacon.
+  is voxels. The radio mast is machines/comms/radio-mast's Mast piece, its red region the blinking beacon. **The
+  camp itself lays no prims of its own**: it is library objects laid by a layout file for its radius, gate, drones
+  and jammers (models/droneCamp.js `campSpots`; `props/military/drone-camp@R/gate/drones/jammers`, kept in memory by models/buildingFile.js
+  `registerLayoutFile`): the HESCO bastions (`props/military/hesco-bastion`), the command and crew tents
+  (`tent-command`, `tent-crew`) and the small pieces: `ops-desk` (top, steel end frames, electronics rack),
+  `launch-pad` (slab, painted H), `mast-foot` (the concrete foot and the mast's steel tube to 9 m as voxels; its
+  lattice is the radio mast's file), `jammer-case`, `power-panel`, `lamp-pole` and `sandbag-wall`. Their hidden parts
+  are the voxels (they burn and are blown away with them); their drawn parts are drawn instanced
+  (render/villageDrawing.js kind `camp`: one draw a piece's part, ~30 draws for the camp). The screens, drones, lamp
+  heads and lights stay render/campPower.js's. Made by `scripts/makeCampFiles.mjs` (`--check`: each file's voxels'
+  volume against the old prims'). The camp stage below draws the same files.
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the camp's screens and
   lights by their size on the screen; frames, cables, drones and antennas go first; the soldiers are the characters'
   own (render/enemies.js).

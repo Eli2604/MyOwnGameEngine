@@ -15,7 +15,7 @@ the plan does **not** repeat, and why:
 - **The second FEAT-197** (the mudflow and the tornado, in "Behaviour") is now [FEAT-214](../PLAN.md#feat-214): the id was
   used twice.
 - **The next agents' packages WP-A … WP-K** of 2026-12-23: all merged; their results are in the done items and the
-  engine docs, their text in [next-agents.md](../next-agents.md) (moved here at the round's end). Its "How to run a
+  engine docs, their text in [next-agents.md](next-agents.md) (moved here at the round's end). Its "How to run a
   round" and "Rules for every agent" are the plan's [how a round runs](../PLAN.md#how-a-round-runs); its known test
   failures on main are [FEAT-219](../PLAN.md#feat-219); its parked items and small decisions are in the plan's last
   sections.
@@ -35,4 +35,4 @@ the plan does **not** repeat, and why:
 - **Plan 1 and Plan 2**: done; their leftovers were already FEAT-21 and FEAT-22.
 - **Code to files' audit** (the state of 2026-12-19, the inventory of 2026-12-23, the engine gaps A–F, the work
   packages WP-R0, WP-1 … WP-7): the open part is FEAT-177, FEAT-200, FEAT-205, FEAT-206, FEAT-226 and FEAT-227; the
-  audit stays as the reference in [code-to-files.md](../code-to-files.md) (moved here at the round's end).
+  audit stays as the reference in [code-to-files.md](code-to-files.md) (moved here at the round's end).

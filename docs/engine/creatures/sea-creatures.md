@@ -4,7 +4,10 @@ The big animals of the open sea: pods of bottlenose dolphins and humpback whales
 life, and the kraken, a gigantic octopus that takes ships. The water they swim in, the fish and
 the sharks: [Sea life](../weather/sea-life.md#sea-life); the ships they meet:
 [vehicles.md](../vehicles.md). Other creatures: [the dragon and the phoenix](dragon-and-phoenix.md),
-[land animals](land-animals.md), [animal life](animal-life.md).
+[land animals](land-animals.md), [animal life](animal-life.md). Dolphins, whales, sharks, hulls and torpedoes are
+among what the GPU's small fish scatter from (sim/swarmThreats.js:
+[one GPU swarm](../weather/sea-life.md#small-fish-and-insects-one-gpu-swarm)); a reef's boid school is kept only where
+a shark hunts it.
 
 ## Dolphins and whales
 

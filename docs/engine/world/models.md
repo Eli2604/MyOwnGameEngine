@@ -4,7 +4,7 @@ A **model** (src/models/*.js, registered in src/models/index.js) builds an objec
 parameters: simple shapes of real materials that the voxelizer (models/voxelizer.js) lays into the grid at any
 position, rotation and voxel size. The ground is a model too ([terrain](terrain-and-vegetation.md#terrain)). Where a
 model's look comes from a library file (📦 public/library/objects/), the file is drawn over the voxels
-([code-to-files](../../plans/code-to-files.md)).
+([code-to-files](../../plans/PLAN.md#area-files)).
 
 ## Models and their parameters
 
@@ -102,6 +102,55 @@ it where it is in the world); in *+ Add*, *Put it inside …* places the new obj
 Delete take what is in an object along. A *Group* (nothing of its own) moves things as one; a *Place* adds a room of
 its own to an object or a world.
 
+## Models from their files: primModel
+
+Many places and big things no longer lay their shapes in code: their old builder was run once and what it laid is a
+library file, which the model reads (models/primFile.js `primModel`). The model keeps its label and its parameters,
+so scenes, the editor and the assistant place and edit it as before.
+
+- **The file**: `public/library/objects/generated/<model>/<hash>-h<cm>[-y<mm>]` (shown in 📦 Objects under its
+  model's folder, its name from public/library/layout.json, written to objects/libraryAliases.js by
+  scripts/libraryLayout.mjs), listed in `src/models/generatedFiles.js`
+  `PRIM_FILES` (read before a scene is built). `<hash>` is of the parameters that **shape** it (`primFileId`,
+  `shapeParams`), `h<cm>` the voxel size it was made at; `-y<mm>` a placement whose numeric `y` puts its frame between
+  two voxels' middles (`yPhase`: a round or sloped shape samples other cells there). Its parts are the old prims in the
+  order they were laid (their fields kept whole in each part's `gen`: material, colour, mode, anchored, hidden, door,
+  density…; models/buildingFile.js lays each in turn), a box or other simple shape as its mesh, any other shape as the
+  voxel cells it filled; what else the builder made (props, heaters, doors, lights, portals, spawn points) is the
+  file's layout point `built`, its frame the point `origin`.
+- **Parameters**: one that only passes something on (a fire's time, a door's state, the sprinklers, a flow) is
+  `free`: one file serves all its values, and the model's `pass(built, p)` puts it back where the builder did; `flags`
+  shape it only by being set or not; `bake` the free values the file was made with (for its pass to keep or drop);
+  `bare` parameters it lays nothing by (the frigate at sea: no file, her pass makes what she carries); `strip` leaves
+  out what is another model's file (the catapult's brazier). A world of another voxel size reads the nearest file's
+  shapes, voxelized again at its own (exact only at the size made for). A placement turned by other than a right
+  angle may differ at its edges by a voxel. What a model lays under its own floor (piles, foundations, a pond's floor)
+  is in its file: on the ground the ground layer has it, as before; put up off the ground it is laid.
+- **Making one**: `scripts/primFiles.mjs` (one way for all) runs a model's old builder from git, at the commit before
+  its move, for every set of parameters the example scenes place it with and for its defaults, at its world's voxel
+  size and with the scene builder's rng. Each model has `scripts/make<Model>Files.mjs`; `--check` builds the scenes
+  with the old builder and with the file and compares them **voxel by voxel** (material, density, flags) and what else
+  it built (test/primFiles.test.js). A new set of parameters (the editor's) has no file till the script makes one:
+  the model then lays nothing and warns (`no file for these parameters … scripts/make…Files.mjs makes one`).
+
+**Read from their files**: the catacombs, the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
+sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the water
+works' spout, hose jet, sluice, water wheel and tip frame (the water they pour and turn stays code, made by their
+pass), the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
+altar, the frigate (in her berth), the catapult's frame and the castle's court: 0 voxels differ in every check (the
+castle's scenes: up to 3 % of two roofs' boards, where a shape's edge falls on a voxel's middle). The drone camp's
+pieces are modelled library objects laid by a layout (`scripts/makeCampFiles.mjs`:
+[the camp island](carrier-world.md#the-camp-island)).
+
+**Not converted, and why**: the car, the motorcycle and the jet (any colour, size, fuel, load: their parameters shape
+them), the port's kinds, the crash barriers and the light masts (any length; the container blocks by their rng), the
+cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the
+surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each), the furniture and the couch (kinds),
+the island (its rng by its place in the scene), the base's blast walls and roads (any length), trees and climbing rock
+(procedural by choice). For kinds like these a layout with parameters (the brazier's way) suits better than a file a
+parameter set. What src/render drew in code is files too:
+[shapes from library files](../rendering/renderer-core.md#shapes-from-library-files).
+
 ## Adding a model
 
 Create `src/models/myModel.js` and register it in `src/models/index.js`:
@@ -123,4 +172,5 @@ export default {
 Materials live in `src/sim/materials.js`, with all properties documented at the top of that file. A model whose look
 should be a library file (a building, prop or machine) keeps its voxels in code and draws the file over them
 ([PLAN3 GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)); the
-scenes that use it are files ([the scene file](places-and-zones.md#the-scene-file)).
+scenes that use it are files ([the scene file](places-and-zones.md#the-scene-file)). A model whose prims are fixed
+for its parameters is better a file read by `primModel` ([above](#models-from-their-files-primmodel)).

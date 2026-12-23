@@ -986,7 +986,7 @@ brush's `FORESTS`), the agents' library (ai/agents.js `normalizeAgent`), the cli
   how to connect it; "Confirm each change" makes a client's `apply: true` wait for the user's Apply. Resources:
   engine://scene, engine://selection, engine://film-script (from the page), engine://help and
   engine://help/{topic} (help.html, read by the bridge).
-- **Room for** TODO 43 (annotations read as context: a `read` and an `edit` tool on the scene's notes) and TODO 49 (now [FEAT-4](../features-plan.md#open-requests))
+- **Room for** TODO 43 (annotations read as context: a `read` and an `edit` tool on the scene's notes) and TODO 49 (now [FEAT-4](features-plan.md#open-requests))
   (models from text or photos: `edit` tools on the model library, each step a preview to review).
 
 **Browser** (headless Chrome, `?scenario=windowEntry&mode=edit`): the editor loads with 🤖 Assistant; the pane says

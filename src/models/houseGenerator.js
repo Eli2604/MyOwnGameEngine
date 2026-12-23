@@ -1,5 +1,5 @@
 /**
- * The house generator (FEAT-200, PLAN3 HI; option c of docs/plans/code-to-files.md "T, V"): the parametric house's
+ * The house generator (FEAT-200, PLAN3 HI; option c of docs/plans/history/code-to-files.md "T, V"): the parametric house's
  * 18 parameters (models/house.js once built it from them at runtime) write a house file once, its parts and its layout
  * table, into the 📦 library (public/library/objects/buildings/houses/<name>/); the scenes place those files and nothing
  * builds a house at runtime. The editor's House parameters call it (editor/editor.js), the assistant's house tool too

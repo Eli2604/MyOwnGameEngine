@@ -1,6 +1,6 @@
 /**
  * What src/render made in code, three.js geometry by geometry, as library files (WP-L; the code-to-files work,
- * docs/plans/code-to-files.md): each object made once from the code that made it (the old source at its revision,
+ * docs/plans/history/code-to-files.md): each object made once from the code that made it (the old source at its revision,
  * fetched from git: scripts/creatureFigures/lib.mjs oldModule), piece by piece in the frame the renderer draws it
  * in, each piece's look the material it was drawn with; the renderer then reads the file (render/fileShapes.js) and
  * the code that made it is gone. One object for one kind of thing: what several renderers made alike is one file.

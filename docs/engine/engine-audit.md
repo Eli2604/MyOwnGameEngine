@@ -204,7 +204,7 @@ where they make his silhouette (operator/clothFigure.js `LOOSE`: robe, coat, clo
 `prefetchAnat`).
 
 **Left.** The pools are still per owner (enemies' `FigurePool`; the crews', cars' and boats' maps), only the cap and
-levels shared; render/pilotFigure.js is still hand-built (it wants seat, ejection and canopy poses as clips); your body
+levels shared; render/pilotFigure.js draws the library's creatures/humans/jet-pilot but poses him in code (it wants seat, ejection and canopy poses as clips); your body
 (walk/walk.js), the crag's climber (walk/rockClimb.js) and the editors' single figures (camp/stage.js, rig/stage.js)
 build their own `OperatorFigure` (one figure each, no LOD to share).
 

@@ -127,3 +127,50 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
   compiles 10 ms a flush. The shadow pass is left alone (its depth programs are small). `ac.stats`, `ac.idle(ms)`.
 - The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
   `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).
+
+## Shapes from library files
+
+What the renderers drew from code, geometry by geometry, is library objects now (public/library/objects/<id>/), each
+made from the old code itself: `scripts/makeRenderFiles.mjs`, one recipe a renderer in `scripts/renderFiles/`
+(cityLife, cityProps, enemies, frigateCrew, heliMesh, ossuary, pilotFigure, rail, routeProps), builds the renderer at
+a fixed git revision and bakes its meshes piece by piece, each piece's look the material it was drawn with;
+`--check` (and test/renderFiles.test.js) holds each stored file to the old code: its pieces, triangles and pivots.
+Each file's crease is the one whose normals come nearest three.js's (1–3° on average).
+
+**A renderer reads them** with `render/fileShapes.js`: `fileShape(id, piece)` is that piece's geometry in its pivot's
+frame (a kit of loose things laid out side by side in the file, `layout: 'row'`, each drawn about its own origin),
+shared by every drawing of it (never disposed); the renderer keeps its own materials. `drawsShapesFrom(...ids)`, said
+when the renderer's module loads, makes main.js read the files before it opens anything; the scene waits for them
+(`fileShapesSettled()`: the `shapes` term of [the scene's readiness](../editor/play.md#the-loading-screen)); a missing
+file draws nothing and does not hold the scene. A posed figure with pivots (the jet pilot, the guard) is drawn with
+`render/objectFiles.js` `objectModel`. `fileShapes(id)`, `fileShapesReady(...ids)`, `loadFileShapes(...ids)`.
+
+**One object for one kind of thing**:
+
+- the city's street furniture and roof plant (render/cityProps.js, render/officeDress.js): `props/city/lamp-post`,
+  `litter-bin`, `bench`, `bollard`, `ac-unit`, `vent-stack`, `skylight`, `entrance-canopy`;
+- the routes' props (render/routeProps.js): the city's lamp post, bench and bin, the city's traffic signal
+  (`props/signs/traffic-signal`, render/cityLife.js `signalShapes`), and their own `props/city/bus-shelter`,
+  `train-station`, `fountain`, `statue`, `planter`, `kiosk`, `arch`, `billboard`, `flag`, `roundabout-island`,
+  `props/signs/sign-post`;
+- the bus stops (render/cityLife.js): `props/signs/bus-stop`, instanced;
+- the ossuary's bones (render/ossuary.js): `props/ossuary-bones`, instanced by the thousand;
+- the jet pilot (render/pilotFigure.js): `creatures/humans/jet-pilot`, with the ejection seat and the canopy;
+- the guard, the soldier drawn in node and until the sculpted operator is in (render/enemies.js):
+  `creatures/humans/guard`, a piece a part on the pivots he is posed by, the library's `kit/tools/torch` in his hand;
+- the frigate crew's tools (render/frigateCrew.js): `kit/tools/ship-tools`;
+- the helicopter's weapons (render/heliMesh.js): `vehicles/air/heli-weapons` (door gun, ammo box, stub wing, rocket
+  pod, missile, chin gun);
+- what flies (render/markers.js): a rocket is the helicopter's missile, a catapult's bolt the siege engine's
+  `vehicles/siege/catapult-bolt`;
+- the loose gas cylinder and training dummy (render/loose.js): the library's own `props/containers/gas-cylinder` and
+  `props/range/training-dummy`, at the thing's size;
+- the railway's sleepers (render/rail.js): `props/rail/sleeper` (the monoblock and its four clips), one matrix a
+  sleeper.
+
+**Left in code**, sized at run time or drawing aids: the window frames (the voxel's size), the route's bridge decks
+and the signs' lettering, the crew's staves, the guard's muzzle flash, the police cars' beacons and bands, the
+passengers' heads, the shops' shutters, the impact lab's boxes and pots, arrows and spears, grenades, tripwires and
+marker cones, the rails, ballast, overhead line and stations (render/railKit.js), props.js's masts, radars and nets,
+doors.js' hardware, the mill wheel, the torches (their lean follows the wall), the church (tied to its voxels). The
+models that laid prims: [models from their files](../world/models.md#models-from-their-files-primmodel).

@@ -90,7 +90,8 @@ round onto its course (~170 m turning radius), or to a point on the target's tra
 intercept from the plot), then straight on; its depth gear to the depth set (a ship's 3.5 m, a boat's 1 m,
 a submarine's where she is). A steam torpedo leaves a trail of exhaust bubbles (its track on the sea when
 it runs shallow). A homing one searches a ±35° cone ahead to 450 m once armed and turns for the loudest
-thing in it.
+thing in it. The cone is its munition's seeker (submarine.rig.json, the torpedo's `seeker.fov`: 70°, the whole cone
+ahead; `seeker.range` its reach; src/sub/torpedo.js `homeCone`), not a number tuned apart.
 
 Armed 30 m out, it strikes what its way passes through: a frigate's hull (src/ship/frigateWorld.js
 `hullHit`), a boat (its plan and draught: a shallow runner hits, a deep one passes under), a submarine's

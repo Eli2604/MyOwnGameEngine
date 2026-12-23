@@ -7,7 +7,7 @@
 
 Branch `rigFiles`: the per-item rigs stop being JS code in src and become rig files the editor opens, changes and
 saves, each attached to its 📦 library object (public/library/objects/<id>/); the code in src/rig is their driver.
-[Features plan](../features-plan.md): FEAT-178 (b) done; FEAT-171, FEAT-175, FEAT-176 in progress; [engine
+[Features plan](features-plan.md): FEAT-178 (b) done; FEAT-171, FEAT-175, FEAT-176 in progress; [engine
 plan](engine-plan.md) ENG-128.
 
 - **The files.** public/examples/rigs/<name>.rig.json, one format for all (the rig events' own, `fireSim.rigEvents`
@@ -94,7 +94,7 @@ items, not yet on the files).
 ## Phase GT — Wet, mud, stains and sand on skin, cloth and hair (`wetTraces`)
 
 Branch `wetTraces`: a figure's surface keeps what touched it, where it touched — water, mud, blood, oil, fuel, wine,
-paint, sand — on his skin, his clothes, his hair and his glasses, by the LOD. [Features plan](../features-plan.md):
+paint, sand — on his skin, his clothes, his hair and his glasses, by the LOD. [Features plan](features-plan.md):
 FEAT-197 in progress (P0).
 
 - **The trace map (sim/traceMap.js).** A chart of his body in the bind pose: each of the 18 regions (operator/bodyWeatherFig.js's)
@@ -166,7 +166,7 @@ snow on hair: checked in node only).
 
 ## Phase GS — P0 objects: parts and species (`p0Objects`)
 
-Branch `p0Objects`; P0 items of the [features plan](../features-plan.md): FEAT-181 (a model split into parts to prepare it
+Branch `p0Objects`; P0 items of the [features plan](features-plan.md): FEAT-181 (a model split into parts to prepare it
 for rigging) done, FEAT-199 (levels of detail defined up front) done, and FEAT-180 (animal species as presets of the real
 groom) done.
 
@@ -281,7 +281,7 @@ written into the file.
 ## Phase GV — Forces from a rig's animation (`rigForces`)
 
 Branch `rigForces`: where an animation pushes on something, its rig file says so and the physics handles it, instead
-of each creature or machine coding its push by hand. [Features plan](../features-plan.md): FEAT-201 in progress (P0).
+of each creature or machine coding its push by hand. [Features plan](features-plan.md): FEAT-201 in progress (P0).
 The API: [physics-and-sound.md](../../engine/physics/rig-forces.md#forces-from-a-rigs-animation).
 
 - **The format** (a rig of a `fireSim.rigEvents` v1 file): `contacts` (on a bone, a hit zone or a joint, `u` along a
@@ -332,7 +332,7 @@ and skins (GN, FF).
 
 ## Phase GU — Worn gear as the library's objects (`wornGear`)
 
-Branch `wornGear`; [features plan](../features-plan.md): FEAT-198 in progress (P0). What a figure wears on his head and
+Branch `wornGear`; [features plan](features-plan.md): FEAT-198 in progress (P0). What a figure wears on his head and
 face and his small things are 📦 library objects, one copy: an edit in Objects is what he wears.
 
 - **Attach points in the human's rig file** (public/examples/rigs/human.rig.json `rigs.human.attach`; rig/attachPoints.js,
@@ -491,7 +491,7 @@ the other props: small heads aimed by the sim, next.
 ## Phase HB — Ragdolls from the rig file (`rigRagdoll`)
 
 Branch `rigRagdoll`: a ragdoll is the rig file's, for any rigged thing, instead of a spec built in code per kind.
-[Features plan](../features-plan.md): FEAT-203 in progress (P0). The API:
+[Features plan](features-plan.md): FEAT-203 in progress (P0). The API:
 [physics-and-sound.md](../../engine/physics/rigid-bodies.md#ragdolls-physicsragdolljs-operatorragdolljs).
 
 - **The format**: a rig's `ragdoll` section: per part on one bone its body (capsule `a`, `b`, `radius`; a box plate
@@ -700,7 +700,7 @@ code), and FEAT-176's pivots of the jet out of its mesh code. See [vehicles](../
 ## Phase HA — Digits, muscles and the LOD per joint (`rigDetail`)
 
 Branch `rigDetail`: the human's hands, feet and muscles up close, and nothing of them farther off; all of it the rig
-file's, so a rig with other digits gets the same. [Features plan](../features-plan.md): FEAT-202 (P0). The API:
+file's, so a rig with other digits gets the same. [Features plan](features-plan.md): FEAT-202 (P0). The API:
 [people-and-ai.md](../../engine/people/body.md#digits-working-muscles-and-the-lod-per-joint),
 the Rig: [editor-and-tools.md](../../engine/editor/rig-files.md).
 
@@ -760,7 +760,7 @@ machines') get the tables when their domains add them (FEAT-208's creatures).
 
 ## Phase GW — The ships and the sea from their files (`filesShips`)
 
-Branch `filesShips`, the ships-and-sea domain of [FEAT-200](../features-plan.md) (P0, in progress): no models built in
+Branch `filesShips`, the ships-and-sea domain of [FEAT-200](features-plan.md) (P0, in progress): no models built in
 code; the game draws and moves the 📦 library object and its rig file, the file is what the user edits, and the check
 checks the files. Started with the kraken.
 

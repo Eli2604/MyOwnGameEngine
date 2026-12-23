@@ -5,7 +5,7 @@
 
 ## Phase GA — Panes resized and moved; the board's zoom; members moved; the group's first pick (`panes2`)
 
-(Branch `panes2`, from FY's merge: what FY left, [FEAT-57](../features-plan.md) and [FEAT-58](../features-plan.md).)
+(Branch `panes2`, from FY's merge: what FY left, [FEAT-57](features-plan.md) and [FEAT-58](features-plan.md).)
 How each works: [editor-and-tools.md](../../engine/editor/editor.md#panes-resized-and-moved).
 
 - **Panes resized** (ui/panes.js, every module through the one module): a docked pane's inner edge is dragged (the
@@ -55,9 +55,9 @@ menu (at the mouse), a choice dragged from a handle, a box selected, + and 0, it
 team's medic dragged onto the officer's place (they changed places; undone); the outliner's and the members'
 menus; windowEntry, dunes and windowEntry in Edit world loaded with no page errors.
 
-What's left: [FEAT-70](../features-plan.md) (stacked panes share an edge equally, no snapping, the Objects' strip and a
+What's left: [FEAT-70](features-plan.md) (stacked panes share an edge equally, no snapping, the Objects' strip and a
 bottom dock, keys for moving, Hide / show in the outliner, the film pane's menu, FY's folding leftovers) and
-[FEAT-71](../features-plan.md) (the Groups' programs ahead: one context or a warmed cache; the starlings' frame cost;
+[FEAT-71](features-plan.md) (the Groups' programs ahead: one context or a warmed cache; the starlings' frame cost;
 members' own places in a formation).
 
 ## Phase GB — No voxel cubes after an edit (`rebuildKeep`)
@@ -673,7 +673,7 @@ the chest's seam (AAA-2); a timer on the Rig stage's renderer.
 
 ## Phase GO — Crews as groups: stations on a moving object, orders as data, members working a machine (`crewGroups`)
 
-Branch `crewGroups`; FEAT-190, FEAT-191 and FEAT-192 of the [features plan](../features-plan.md) (the audit of src/ship,
+Branch `crewGroups`; FEAT-190, FEAT-191 and FEAT-192 of the [features plan](features-plan.md) (the audit of src/ship,
 sub, harbour, camp, voyage): a ship's crew is a group of the general mechanism (ai/groups.js), loaded from a group
 file, its men at stations in her frame, set to work by orders that are data, working her through her machine's pivots
 and controls by their clips' acts. The ship's physics (sails, rigging, guns' ballistics, damage) untouched.
@@ -724,7 +724,7 @@ engine).
 
 ## Phase GP — The Rig workbench made real: hit zones, hit it, view, physics (`rigDamage`)
 
-Branch `rigDamage`; five P0 items of the [features plan](../features-plan.md): FEAT-172 (the user's hit zones used by
+Branch `rigDamage`; five P0 items of the [features plan](features-plan.md): FEAT-172 (the user's hit zones used by
 the simulation), FEAT-174 (hit it, for every kind), FEAT-173 (the View switches draw), FEAT-179 (physics and
 environment on every rig) and FEAT-170 (one Rig UI). The rig files (FEAT-175, 176, 171) are another branch's.
 
@@ -973,7 +973,7 @@ face base and detail normals by region (AAA-1).
 
 ## Phase GQ — Retopology and remeshing (`retopo`)
 
-Branch `retopo`; FEAT-144 of the [features plan](../features-plan.md) (P1, L): a new surface for a sculpted, scanned or
+Branch `retopo`; FEAT-144 of the [features plan](features-plan.md) (P1, L): a new surface for a sculpted, scanned or
 generated mesh, in the Objects module (Model › Shape › **Remesh**) and by the assistant, in a worker
 (objects/remesh.worker.js, `remeshAsync`; on the thread in node). Nothing vendored: every part written here, plain
 JS importing nothing bare.

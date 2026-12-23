@@ -6,9 +6,9 @@ its limits; the history is in [PLAN3](../../plans/PLAN3.md) and git.
 | Page | What it covers |
 |---|---|
 | [places-and-zones.md](places-and-zones.md) | Zones, a world of places, areas side by side (crossing, made ahead, drawn as if close, neighbours that run), the place round an indoor place, the scene file's keys |
-| [models.md](models.md) | The parameterised models and their parameters, shapes and effective density, objects of objects, adding a model |
+| [models.md](models.md) | The parameterised models and their parameters, shapes and effective density, objects of objects, [models read from their files](models.md#models-from-their-files-primmodel) (primModel: what is converted and what is not), adding a model |
 | [terrain-and-vegetation.md](terrain-and-vegetation.md) | The terrain model (areas, surfaces, characters, geothermal, a taken-over ground), the forest floor (ground cover, webs in the trees), trees close up |
-| [carrier-world.md](carrier-world.md) | The carrier's world: the lake house and its neighbours, the laundry, the carrier and its server room, the island and the catacombs, scanned objects, the camp island, the drone operations desk |
+| [carrier-world.md](carrier-world.md) | The carrier's world: the lake house and its neighbours, the laundry, the carrier and its server room, the island and the catacombs, scanned objects, the camp island (its pieces as library files), the drone operations desk |
 | [fantasy-world.md](fantasy-world.md) | The Fantasy world: the temple, the sea colossus, the docks and the shipyard, the castle's court and approach, the great hall and the king's feast |
 | [port-city.md](port-city.md) | The Port city world: the harbour and its container terminal, the highway, the city (layout, buildings, insides), the climbing gym, the railway to Eastgate |
 

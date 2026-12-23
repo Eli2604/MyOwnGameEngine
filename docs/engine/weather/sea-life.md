@@ -81,6 +81,26 @@ heavy grouper; forked, square or rounded tails; fins; eyes with an iris), counte
 mirrors the water's light and flashes as the fish rolls into its turn, the sea's light by depth (red goes
 first).
 
+### Small fish and insects: one GPU swarm
+
+Small fish and insects are one system on the GPU: the painted swarms (models/swarmPaint.js, render/swarms.js; their
+shapes one figure file, `creatures/animals/swarms/figure.glb`, made by `scripts/creatureFigures/makeSwarms.mjs`, the
+scene waits for it: `filesReady`). A reef (the Reef brush or a reef area) brings its reef fish as a swarm
+(models/reef.js `reefSwarm`: damselfish, chromis, anthias, a few sardines); a terrain area's *Wildlife* field that
+names swarm species (or `fish`, `insects`) gets them, fish only in its water; the Swarm brush paints them anywhere
+([terrain tools](../editor/terrain-tools.md)). models/terrain.js `terrainSwarmRegions` returns them all.
+
+**They scatter from what scares them**: sim/swarmThreats.js gathers the threats (the schools' obstacles: swimmers
+and waders, sharks, dolphins, whales, hulls, frigates, submarines, torpedoes; people on foot and you; the camera; a
+splash, a round into the water, a shot or a blast of the last second), each a sphere with its kind's reach
+(`THREAT_REACH`), kept for a fading 2 s (`THREAT_FADE`) after it is gone. The 8 nearest the eye (`SWARM_THREATS`) go
+to the vertex shader as one uniform array (`uThreat`), which pushes each fish or insect out of the spheres and turns
+it to flee; as a threat fades they drift back home. The CPU's part is the gathering, ~10 times a second.
+
+**The CPU's boid schools** (sim/fishSchool.js, above) stay where play needs them: a reef keeps one school only where
+it has a shark to hunt it; groupers, octopuses, crabs, rays and jellyfish stay creatures of their own. On the Reef
+scene the sea life's step went from 1.75 to 0.20 ms. Tests: test/swarmPaint.test.js, test/reefPaint.test.js.
+
 ### The creatures are files
 
 - **The fish's shapes** (FEAT-200): `public/library/objects/creatures/sea/fish/figure.glb` (320 KB), a variant a

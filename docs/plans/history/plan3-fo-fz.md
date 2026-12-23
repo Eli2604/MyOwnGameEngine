@@ -593,7 +593,7 @@ one-page index:
 - [the engine plan](engine-plan.md) (how it runs) is new: ENG-1 … ENG-25 (the "one engine" leftovers, performance and
   culling, seamless areas — the old item 52 and FU's left — the solvers, the renderer path, saves, stability, the
   tooling);
-- [the features plan](../features-plan.md) (what you can do) is new: FEAT-1 … FEAT-53 (the open requests 39, 49, 51, 53,
+- [the features plan](features-plan.md) (what you can do) is new: FEAT-1 … FEAT-53 (the open requests 39, 49, 51, 53,
   the MCP and editor gaps with FT's left, FW's library files as a placeholder, showcases, behaviour, the known bugs).
 
 Each item: a stable ID with its old number in brackets, a status, a priority (P1–P3, first guesses for the user) and a
@@ -731,7 +731,7 @@ groupsStage. In the browser: a pane hidden to its tab and back in Edit world, th
 folded; the View menu and Tab; the Groups' timings and a member dragged onto the stage; the Story board's menus on
 the board, a node and a choice, a node deleted by the Delete key (and Ctrl+Z), a choice dragged from a handle.
 
-What's left: [FEAT-57](../features-plan.md) and [FEAT-58](../features-plan.md).
+What's left: [FEAT-57](features-plan.md) and [FEAT-58](features-plan.md).
 
 ## Phase FZ — Objects: views, the join, previewed operations, editing, a material browser; textures and uv (`objectsTools`)
 

@@ -119,13 +119,16 @@ rotor's disc, 4 blades a 3 % ripple). sim/flightEnv.js plays them (pure):
 |---|---|
 | `flightSpec(rig, { k, mass })` | the `flight` block and its clip made ready (the beat's mean lift; `kq` = ½ ρ Cd A / m; its authority) |
 | `liftShare(F, phase, beat)` | its lift now over the beat's mean (1 gliding) |
-| `flightAir(env)` | the air of a Rig environment: `rho` (space 0), `lift` (in the air its lift share, the environment's buoyancy) |
-| `stepFlightEnv(F, S, E, dt)` | one step of the environment's drift on it: its lift against gravity (at most `liftMax` × ρ × lift × its power: more and it sinks, the beat's pulse bobs it), the wind (½ ρ Cd A \|u − v\| (u − v), with its gusts), the steady force, a tow, the drag; its flight answering within its authority; on the ground its friction; the stage's edge (`home`, `leash`) → `S.dp`, `S.out` { state: holds, blown, sinks, down, floats, stands, slides; need, most, lift } |
+| `flightAir(env)` | the air of a Rig environment: `rho` and `lift`, 1 in the air and 0 in space only (a flyer's lift is its flight model's: the environment's buoyancy does not act on it) |
+| `stepFlightEnv(F, S, E, dt)` | one step of the environment's drift on it: its lift against gravity (at most `liftMax` × ρ × lift × its power: more and it sinks, the beat's pulse bobs it), the wind (½ ρ Cd A \|u − v\| (u − v), with its gusts), the steady force, a tow, the drag; its flight answering within its authority; on the ground its friction; no stage edge holds it → `S.dp`, `S.out` { state: holds, blown, sinks, down, stands, slides; need, most, lift } |
 | `sampleLift(F, phase, scale)`, `flightText(out)` | the clip's samples (View › Forces' arrows), the readout |
 
 The Rig's bench moves the dragon, the phoenix and the helicopter by it in their own simulations
 (rig/flyerEnv.js: their point, ground, beat's phase and power; `move(dp)`; their own code flies on from
-there); their world behaviour is not touched. test/flightEnv.test.js.
+there); their world behaviour is not touched. Its mass is only its rig file's: `flight.mass` × k³ (the dragon
+3000 kg × k³), or its own (the helicopter's load, ai/helicopter.js `heliMass`); the workbench target's `mass` reads
+the same, so the hits, the weight and the wind all use one figure. Blown, pushed or towed off, the stage's camera
+follows it ([the Rig](../editor/rig.md), rig/flyerEnv.js `chaseFlyer`). test/flightEnv.test.js.
 
 ### The terminal's hoists
 

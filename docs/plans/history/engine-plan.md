@@ -5,7 +5,7 @@ holds **how the engine runs**: the "one engine" leftovers, performance and culli
 solvers and physics cores (the GPU solvers, the shared physics for boats and aircraft), the three.js/WebGPU path,
 scene files and saves, stability, and the test and verification tooling. The look is in the [AAA plan](AAA-plan.md)
 (its section 2 is the renderer question: linked here, not repeated); what you can do, and the known bugs, in the
-[features plan](../features-plan.md). What is done is recorded under its phase in [PLAN3](../PLAN3.md).
+[features plan](features-plan.md). What is done is recorded under its phase in [PLAN3](../PLAN3.md).
 
 **How an item reads.** `ENG-n` is its stable ID; "(was TODO 52)" its number in the old list (the list before the split
 is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, done — with its PLAN3 phase), its

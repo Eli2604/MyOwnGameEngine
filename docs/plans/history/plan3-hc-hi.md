@@ -5,8 +5,8 @@
 
 ## Phase HE — Scenes from their files (`scenesSource`)
 
-Branch `scenesSource` (WP-S0 of [code-to-files.md](../code-to-files.md)): the scene files are what runs, the films'
-code is generic script actions. [Features plan](../features-plan.md): FEAT-205 in progress (P0). The API:
+Branch `scenesSource` (WP-S0 of [code-to-files.md](code-to-files.md)): the scene files are what runs, the films'
+code is generic script actions. [Features plan](features-plan.md): FEAT-205 in progress (P0). The API:
 [editor-and-tools.md](../../engine/editor-and-tools.md) (the files are the source; the film script's actions and spots).
 
 - **The files are the source**: src/editor/sceneKeys.js `sceneFiles()` / `pageScenes()` read
@@ -175,7 +175,7 @@ for a user's own film.
 
 Branch `garmentTransfer`: a piece of a figure split in 📦 Objects (his hat, jacket, boots) is saved as an object tagged
 as a garment, and another figure wears it: a hat rigid at his head's point, a jacket, trousers or boots fitted to his
-body as cloth and skinned to his bones. [Features plan](../features-plan.md): FEAT-204 (P0). The API:
+body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-204 (P0). The API:
 [people-and-ai.md](../../engine/people/clothes-and-kit.md#garments-of-other-figures).
 
 - **The pirate** (src/objects/kit/figures.js, `creatures/humans/pirate` in the library by scripts/codeObjects.mjs): a figure as
@@ -296,7 +296,7 @@ is run again after each merge.
 
 ## Phase HH — A kind's numbers, layout and routines in its rig file (`rigTuning`)
 
-FEAT-206, work package WP-R0 of [code-to-files.md](../code-to-files.md) (engine gaps R1–R5). The engine pieces that let the
+FEAT-206, work package WP-R0 of [code-to-files.md](code-to-files.md) (engine gaps R1–R5). The engine pieces that let the
 domains move a kind's constant tables, its layout and its routines out of the code into its rig file
 (public/examples/rigs/*.rig.json); the domains then move theirs (WP-2 … WP-5). Proven on tea.js `TEA` and the gun rest
 (R1) and the train's parts (R3). Nothing per kind in the engine.
@@ -361,7 +361,7 @@ saved, read again by a new workbench; the gizmos: drawn, picked, a drag written 
 
 ## Phase HI — The buildings from their files, part by part (`filesBuildings`)
 
-FEAT-200, package V of [code-to-files.md](../code-to-files.md) ("T, V", decided 2026-12-17). A building is parts, each its
+FEAT-200, package V of [code-to-files.md](code-to-files.md) ("T, V", decided 2026-12-17). A building is parts, each its
 own sim material at its real thickness, voxelized per part (models/meshVoxels.js, models/buildingFile.js); its
 repeated pieces (a window's pane and frame members, a curtain, a door leaf, a timber) stored once and placed by its rig
 layout (FEAT-206 R3, src/rig/rigLayout.js: frames, parts with repeat and mirror, points, spaces); its named points

@@ -348,7 +348,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   voxels, re-meshed when one changes; render/mesher.js, its look by material: render/pbr.js). The library's
   buildings/house, buildings/brick-house and example-city-* files are bakes of those models and no scene places them yet.
   Turning these into files of parts that the voxelizer fills by material is package V of
-  [code-to-files.md](../plans/code-to-files.md#engine-gaps).
+  [code-to-files.md](../plans/history/code-to-files.md#engine-gaps).
 
 ### Limitations
 

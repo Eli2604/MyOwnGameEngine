@@ -10,11 +10,11 @@ what was tried. How the engine works **now** is in [the engine docs](../../engin
 - [Plan 1](PLAN1.md): webs, gas, humans and skill trees, ambush, climbing, comms, anatomy, sound, the temple, the SUV (all built).
 - [Plan 2](PLAN2.md): showcases that show it, and the next round of the world: phases A–L (built, J in part).
 - [The TODO list](TODO.md): the old to-do list, split on 2026-12-11 (Plan 3, phase FX) into the features, AAA and engine plans; kept as the index it became.
-- **Merged into [the one plan](../PLAN.md) on 2026-12-23 (WP-N)**, kept here as they were: [the features plan](../features-plan.md),
+- **Merged into [the one plan](../PLAN.md) on 2026-12-23 (WP-N)**, kept here as they were: [the features plan](features-plan.md),
   [the engine plan](engine-plan.md), [the AAA plan](AAA-plan.md) (with its reference sections: the gap analysis by area, the
   renderer question, the asset pipeline, the roadmap, the decisions D1–D12, the licence table, the knowledge sources),
-  [the leftover plan](leftover-plan.md), [model extraction](model-extraction.md), [code to files](../code-to-files.md) and
-  [the next agents' rounds](../next-agents.md). What is done of them: [the done items](done-items.md); what the merge
+  [the leftover plan](leftover-plan.md), [model extraction](model-extraction.md), [code to files](code-to-files.md) and
+  [the next agents' rounds](next-agents.md). What is done of them: [the done items](done-items.md); what the merge
   dropped: [dropped-plans.md](dropped-plans.md).
 - Plan 3, phases M–HO: split into the files below.
 

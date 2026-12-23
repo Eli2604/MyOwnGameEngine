@@ -23,7 +23,7 @@
  * resolveAnnotation are edits (previewed, applied as one undo step, the world not rebuilt), the
  * assistant's notes authored 'assistant'.
  *
- * Room left for FEAT-4, was TODO 49 (docs/plans/features-plan.md; models made from text or photos: 'edit' tools on the model library,
+ * Room left for FEAT-4, was TODO 49 (docs/plans/PLAN.md; models made from text or photos: 'edit' tools on the model library,
  * reviewed step by step as previews are).
  */
 
