@@ -157,7 +157,7 @@ a man, the flyers, the shake, the stirrers, the sea life and the dolphins agree 
 lookups, dragon, animals, animalsHerds, waterShy, shake, quake, seaLife, dolphins, oneWater, waterWake, wading, dive, seaState, shores, shoreWet, physics, rigid, groundContact, groundDust, oneVehicles, cars, suv, tankCrew, armourRange, motorcycle, riders, boats, boatCrew, bodiesSound, playerView, climbGym, simCore, groundCover, undergrowth, signalFlares, spellHall, introMovie, helicopter, terrain, scenes, sceneFiles (seaLife's cost test, under 1 ms a step, fails now and then under load, before as after; test/ice.test.js fails 2 of 5 on the base too: the pond's first hour of ice and the guards on 12 cm). No recorded reference (test/fixtures) changed.
 
 **Left:** the lookups of their own geometry (sim/runoff.js, sim/bodyRagdoll.js's collider, sim/climbGym.js,
-camp/stage.js, ship/frigateWorld.js `floorAt`, ai/rope.js `groundBelow`); your `waterAt` (the drawn waves'
+editor/camp/stage.js, vehicles/water/frigateWorld.js `floorAt`, ai/rope.js `groundBelow`); your `waterAt` (the drawn waves'
 height, a submarine's dry hull), breach's cell test, a ship section's tilted sea (sim/water.js `seaLevelAt`,
 outside the water body), render/voxels.js `waterTops` (the mesher's pass); a man and an animal still stand on
 tall grass's top where a wheel flattens it, the dragon in the turf (their old intents, by option); the wheels
@@ -222,7 +222,7 @@ stood elsewhere. The magicians past 6 m on medium: the outfit's cone (b3-spellHa
 
 **Tests:** test/peopleDrawn.test.js (new: the levels and their hysteresis, one cap across the owners, the posing rates by tier, what they wear by the casting, a figure dressed once, the crowd's robe and plate, the film's hold while the figures come, every owner asking people.js); test/clothFigure.test.js (far off: the painted clothes, a robe kept over them). Green, one file at a time: peopleDrawn, clothFigure, drawCalls, perfTiers, qualityTiers, crowdDraw, enemyfigure, frigateCrew, frigateCrewFeet, boatCrew, occupants, climbGym, riders, loadout, soldierKit, sculptedArchetypes, archetypes, playerView, bodyWeatherFig, frameCost, renderCore, introMovie, spellHall, scenes, sceneFiles, introShots; cityLife (its fire-call test) and kitFollow (the pack on a slide) fail as on the tree before.
 
-**Left:** the pools per owner (only the cap, the levels, the rates and the dress shared); render/pilotFigure.js hand-built (its seat, ejection and canopy poses wanted as clips on the operator rig, a flight-suit outfit); your own body (walk/walk.js), the crag's climber (walk/rockClimb.js) and the editors' figures (camp/stage.js, rig/stage.js) their own single figures; the gym's chalk bags and harnesses placed from the sim's pose, not on the figure's bones; the frigate's crew not seen in the browser this time (the `frigate` key opens the Fantasy world's village); near, the magician's sculpt shows a bare chest over his robe's skirt (its dress drapes from the waist, the cloak and hood not drawn); the look items that want work of their own: the faces (doll-like: skin shading, the eyes' wetness and the lids, micro-detail), hair cards poking through helmets and hats (a cut of the groom under the headgear, strand shading), the cloth's slits and the obese chest through the shirt (the drape against the build's layers, sewn seams), first person (the gloves as balls, the hip rifle half off the corner, the pistol barely seen: the viewmodel's own hands and a per-weapon framing).
+**Left:** the pools per owner (only the cap, the levels, the rates and the dress shared); render/pilotFigure.js hand-built (its seat, ejection and canopy poses wanted as clips on the operator rig, a flight-suit outfit); your own body (player/walk.js), the crag's climber (player/climb.js) and the editors' figures (editor/camp/stage.js, rig/stage.js) their own single figures; the gym's chalk bags and harnesses placed from the sim's pose, not on the figure's bones; the frigate's crew not seen in the browser this time (the `frigate` key opens the Fantasy world's village); near, the magician's sculpt shows a bare chest over his robe's skirt (its dress drapes from the waist, the cloak and hood not drawn); the look items that want work of their own: the faces (doll-like: skin shading, the eyes' wetness and the lids, micro-detail), hair cards poking through helmets and hats (a cut of the groom under the headgear, strand shading), the cloth's slits and the obese chest through the shirt (the drape against the build's layers, sewn seams), first person (the gloves as balls, the hip rifle half off the corner, the pistol barely seen: the viewmodel's own hands and a per-weapon framing).
 
 ## Phase EF — One blast, one ray, one projectile
 
@@ -253,7 +253,7 @@ docs/TODO.md's blast and ray items. The APIs: [docs/engine/physics-and-sound.md 
   now exact lengths; `rayVoxels` reports the face, the layers, the thickness, where it comes out, stopped by solids,
   glass, water or a predicate.
 - **One flight** (sim/projectiles.js `stepProjectile`): before → after: sim/ordnance.js (its own), sim/explosions.js's
-  projectiles (its own), sim/fragments.js (its own midpoint), ship/guns.js `stepBall` (its own), sim/tankGun.js (its own,
+  projectiles (its own), sim/fragments.js (its own midpoint), weapons/cannon.js `stepBall` (its own), sim/tankGun.js (its own,
   twice), sim/bulletFlight.js (a three-step C_d), sim/launchers.js (its own) → one step: a motor, the drag by shape
   (G1/G7 by a BC, a sphere, an arrow, a length, or a decay), the wind, gravity or a zone's pull.
 
@@ -280,7 +280,7 @@ nightSight. acts (the arrow loosed) and destruction (the fragments' wounds) each
 vehicleWorld (the debris dents a car), temple (a grenade through the front wall) and ice (the pond's growth, the guards'
 crossing) fail as on the tree before.
 
-**Left:** the torpedo (sub/torpedo.js: its own column and boats) and rig/stage.js's preview explosion off `blast`; the voxels
+**Left:** the torpedo (weapons/torpedo.js: its own column and boats) and rig/stage.js's preview explosion off `blast`; the voxels
 still broken by explode's speed rule, not by the law's load against their strength; the eardrums by decibels, not by the
 overpressure; the per-kind ray hits (sim/ordnance.js `firstHit`) and a round's water entry (sim/wounds.js `waterEntry`) off
 the walker; the ordnance's rounds with a plain decay (no BC), the wind given only to the rifle's curve; a body flung
@@ -310,12 +310,12 @@ docs/TODO.md's navigation items. The API: [docs/engine/sim-core.md "Navigation"]
 - **The searches moved** (before → after): the guards' `EnemyAI.path` (their own heap) → `walkLattice` (the same 0.4 m
   lattice through the start, its hooks the guards': heat, smoke, plants, water), and by it the film script's walks and
   the patrols; the squad's `route` (its own heap) → `search` on its grid (its parkour links, covers and tactics are the
-  squad's); carDriver's `planPath` and `navGrid` (its own heap) → the drive layer; city/streets.js `Heap`, `pedRoute`,
-  `fleeField`, `carRoute` → `search` (the class gone; the traffic's `planRoute` is `carRoute`); city/indoor.js's rooms
+  squad's); carDriver's `planPath` and `navGrid` (its own heap) → the drive layer; world/gen/city/streets.js `Heap`, `pedRoute`,
+  `fleeField`, `carRoute` → `search` (the class gone; the traffic's `planRoute` is `carRoute`); world/gen/city/indoor.js's rooms
   (a linear scan) → `search`; the monkeys' Dijkstra (an O(n²) scan) → `search`; the climbing gym's `nodePath` (a linear
   scan) → `search`; the dogs and the animals (the guards' lattice with a man's limits) → `routeStep` by their own profile
   (a mouse under what a dog is not, a deer wading deeper). Not searches, left: ai/climbPlan.js (a beam over a climber's
-  stances, sliced across frames, in a worker), ship/crew.js `aloftRoute` (the rigging's segments laid out).
+  stances, sliced across frames, in a worker), ai/crews/crew.js `aloftRoute` (the rigging's segments laid out).
 - **One steering** (`steerAlong`: the next point, a corner cut where it sees past it, round the others by sim/bodies.js
   `avoidOthers` at the profile's radius): the dogs' and the animals' ways, a group's members in the editor's preview
   round each other; the guards and the squad keep `steerBodies` (the same `avoidOthers`), the crowd its own corners round
@@ -367,8 +367,8 @@ panels' helpers, the storage).)
 
 - **One clock, day and sun** (sim/clock.js `timeOf(sim | weather)` → hour, day, year, seconds of the year, whether known,
   running and its speed, the sun's direction, elevation and azimuth by the date and the latitude (sim/sky.js), `sunUp`,
-  `daylight`, `twilight`; cached per moment; `yearSeconds`, `clockHours`, `hourOfDay`). Before → after: city/life.js and
-  rail/trains.js `clockOf` (one copy twice), render/railKit.js `clockOf`, sim/feast.js `hourOf`, city/life.js `hourOf`,
+  `daylight`, `twilight`; cached per moment; `yearSeconds`, `clockHours`, `hourOfDay`). Before → after: world/life/life.js and
+  world/services/trains.js `clockOf` (one copy twice), render/railKit.js `clockOf`, sim/feast.js `hourOf`, world/life/life.js `hourOf`,
   ai/patrol.js `clockHours`, power.js `sunNow` probing six places, and four fixed days (the animals' 7–19 h, magicAI's
   7–18.5 h, sim/bodyWeather.js's 6–18 h sine, the voyages' `timeOfDay`) → `timeOf`. A snake basks while the sun is up
   (the midnight sun of a polar summer, a short winter day); the sun on a man by its height.
@@ -403,7 +403,7 @@ panels' helpers, the storage).)
   to the bit.
 
 **Skipped: a body flung** (§20, M): sim/thrown.js (the voxel body), sim/bodyRagdoll.js (the crash's physics ragdoll in its
-car's cabin) and ship/deckRagdoll.js (in a ship's frame) are three models with their own worlds; one `fling` with the
+car's cabin) and vehicles/core/deckRagdoll.js (in a ship's frame) are three models with their own worlds; one `fling` with the
 ragdoll near and the cheap body far, one landing and tumble and water entry by `intoWater` wants the three worlds
 joined and the throws, crash and boarding scenes looked at: a phase of its own.
 
@@ -462,7 +462,7 @@ line). The API: [docs/engine/physics-and-sound.md "One line simulation"](../../e
   anchor over the edge; the laundry swaying in a shader with nothing to push it (render/statue.js) → its line and its
   wash as nets (models/clothesline.js `lines`, `cloths`; sim/hangingCloth.js: the sheet folded over the line, a shirt's
   sleeves, the jeans' legs, pegged: the line sags under them), drawn by render/ropes.js (the statue's meshes kept for the
-  fire's state and the picking); ship/anchors.js `catenary` → sim/lines.js `elasticCatenary`; ship/rigging.js `sagLine`,
+  fire's state and the picking); vehicles/water/anchors.js `catenary` → sim/lines.js `elasticCatenary`; vehicles/water/rigging.js `sagLine`,
   render/frigateSail.js (the anchor cable falling), render/frigateDamage.js (the grapnel lines), render/rail.js (the
   messenger wire), render/castleCourt.js (the drawbridge's chains), render/floats.js (the moorings) → the static shapes
   (`sagOfTension`, `sagOfSlack`, `sagPoints`, `sagAt`); render/climbRock.js's lead rope straight from the last clip to the
@@ -495,7 +495,7 @@ Green, one file at a time: lines, ropes, ropeTeam, windowEntry, ropePaths, helic
 climbGym, climbTech, climbRock, frigate, frigateAnchor, frigateSails, crewsShips, blastRays, bodiesSound, simCore, lookups,
 scenes, sceneFiles; `node scripts/scenes.mjs check`: all 90 scene files match the code.
 
-**Left:** sim/clothDrape.js (the clothes on the people) and ship/sails.js (the sails) still their own solvers; the
+**Left:** sim/clothDrape.js (the clothes on the people) and vehicles/water/sails.js (the sails) still their own solvers; the
 frigate's rigging lines and a parted one (render/shipWreckage.js) as static shapes in her frame; the climbing ropes
 through their quickdraws (a sliding constraint) and the auto-belays' straps; the crane's spreader ropes
 (harbour/terminal.js: a pendulum); the helicopter's hoist and tow cables (none yet); a wire rope's kink kept; a chain's
@@ -523,7 +523,7 @@ one stage"](../../engine/editor/editor-internals.md#the-editors-one-stage-srcren
 - **Moved onto it**: the Rig (rig/stage.js: the figure, the squad, the vehicles and their parts, the dragon, the phoenix,
   the helicopter, the sculpt panel, the animation ghosts; its hemisphere, sun, rim, hand-made environment and exposure
   0.85 gone), Objects (objects/stage.js: sculpt and paint; exposure 1.0, PCFSoft, its three lights), Groups
-  (groups/stage.js: 0.9), the camp (camp/stage.js: 0.85; its monitors' render targets lit by the studio), the model
+  (editor/groups/stage.js: 0.9), the camp (editor/camp/stage.js: 0.85; its monitors' render targets lit by the studio), the model
   library (editor/modelLibraryUi.js: its pictures, `renderThumb`, queued through the stage one a frame, before drawn
   with no tone mapping under a hemisphere of 2.4; its object editor's preview a view), the face lab (faces.html) and
   the creature lab (creatures.html: its RoomEnvironment at 0.4 and its 3.2 sun gone; `?sun=` turns the key).
@@ -623,7 +623,7 @@ their own worlds) and docs/TODO.md's "A body flung". The API: [physics-and-sound
   (ai/thrown.js `stepThrown` on the voxels, now with his orientation: `tilt` towards where he goes, turning at `spin`,
   on his back or front once he lies; `startFlung` for any flight not a throw's); within 30 m of the camera (at most 4
   at once) **the jointed ragdoll** in the sim's physics world (sim/bodyRagdoll.js `jointsAt`), and always in a confined
-  space: a car's cabin (`throwBody`, the cabin a kinematic hull) and a ship's deck (ship/deckRagdoll.js, her frame;
+  space: a car's cabin (`throwBody`, the cabin a kinematic hull) and a ship's deck (vehicles/core/deckRagdoll.js, her frame;
   far off laid down at once). **One hand-off** each way: a point body coming near → the ragdoll posed from his middle,
   tilt and facing at his velocity and spin; the camera gone (42 m) or deep water under him → the point body from the
   pelvis (into the water `startPlunge`, `intoWater`); come to rest → the point body lying.
@@ -636,7 +636,7 @@ their own worlds) and docs/TODO.md's "A body flung". The API: [physics-and-sound
   critically injured down 20 s; a crash victim fit enough handed to the same lying record, up after 6 s).
 - **Moved onto it**: sim/thrown.js (`stepPointBodies`, was `stepThrownMen`; `thrownImpact` by `flungHit`), the
   blast's throw (sim/bodyHarm.js), the tornado's, the gravity zones' landing roll (sim/zoneBodies.js), telekinesis let
-  go (ai/telekinesis.js), the crash's (sim/occupants.js `eject`), the deck's (ship/deckRagdoll.js: its contacts now
+  go (ai/telekinesis.js), the crash's (sim/occupants.js `eject`), the deck's (vehicles/core/deckRagdoll.js: its contacts now
   impacts by the same rule, heard where they are in the world). A man's own `m.body` (sim/body.js, `'bare'`) is kept
   while his flung body is drawn and given back when he gets up: before, a crash victim or a seaman lost his. The
   stand-ins while the figures load pose a flung man from his body (`pointBones` for the point body).
@@ -669,7 +669,7 @@ gravityZones, oneWater, destruction, bodiesSound, melee, nature, simCore, lookup
 reference changed.
 
 **Left:** the kraken's snatched men are their own world-frame ragdolls (held to its arm, let go into the sea); a shove
-(DX) is still a knock-back, not a fling; your stand-in (walk/walk.js) flies as the point body only; the point body has
+(DX) is still a knock-back, not a fling; your stand-in (player/walk.js) flies as the point body only; the point body has
 no limbs of its own far off (the render side's limp ragdoll or the stand-in's turned rest pose); a ragdoll flung in the
 open meets the voxels as the vehicles do (no plants, no loose things).
 
@@ -836,7 +836,7 @@ the help: help.html#editor-voices.)
 - **The speech** (audio/radio.js `radioSay`, `shoutSay`, `voiceSay`): an utterance in his voice (`speechFor`:
   the voice named, else one of his language and sex by his seed; the pitch his f0 over the voice's own; his rate
   and loudness; a shout's volume by his distance). A conversation's lines (story/dialogueBox.js: his in his, yours
-  in yours) and a word said ashore near you (voyage/ashore.js) are spoken now too.
+  in yours) and a word said ashore near you (world/services/ashore.js) are spoken now too.
 - **The vocal sounds** (`renderVocal`): a Rosenberg glottal pulse train with jitter, shimmer, tremor and
   aspiration through a cascade of Klatt formant resonators gliding between vowels, by a recipe per sound (shout,
   scream, pain, grunt, cough, pant, laugh, cry, whistle); his state (`applyState`, `vocalState`: out of breath,

@@ -11,7 +11,7 @@ the code. The full old text is in git: `git show 54cea4c8:docs/engine/vehicles.m
 - `src/fantasyWorld.js` (its VOYAGES, HARBOURS, SHIP_ROUTES, landX/landZ) no longer exists (deleted in
   2f968ea3); the data is in `public/examples/scenes/fantasy/fantasy.scene.json` (`voyages`, `shipRoutes`).
 - `src/intro/introPlayer.js` does not exist; the intro sound is played by `src/cinema/filmPlayer.js`.
-- "Not yet: you using a shard as a knife": `walk/walk.js` `shardStrike` does it.
+- "Not yet: you using a shard as a knife": `player/walk.js` `shardStrike` does it.
 - Shipyard limit "torn sails and lost masts are not drawn": `render/frigateDamage.js` and `setMastLost` draw them.
 - "A chunk's fire pauses while it flies": `physics/chunkFire.js` burns chunks in flight.
 - Rigid bodies switched on "through SIM_OPTIONS.rigidBodies in sim/createSimulation.js": `main.js` sets it.

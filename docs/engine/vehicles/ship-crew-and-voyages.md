@@ -5,14 +5,14 @@ frigates sailing routes from harbour to harbour with their crews going ashore, a
 docks that mends a damaged ship. The ship itself: [frigate.md](frigate.md); fighting:
 [sea-battle.md](sea-battle.md).
 
-Main files: src/ship/crew.js, src/ship/crewClips.js, src/ship/shipStations.js, src/ship/shipMachine.js,
-src/ship/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/voyage/ (route.js, voyages.js,
-ships.js, crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/ship/shipyard.js,
-src/ship/yardTalk.js, render/shipyardDrawing.js.
+Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/water/shipStations.js, src/vehicles/water/shipMachine.js,
+src/ai/crews/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/world/routes/sea.js, src/world/services/ (voyages.js,
+ships.js; story/crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/world/services/shipyard.js,
+src/story/yardTalk.js, render/shipyardDrawing.js.
 
 ## The frigate's crew
 
-Fifty seamen aboard her (`new Crew(ship, { size, seed, pace })`, made by src/ship/frigateWorld.js
+Fifty seamen aboard her (`new Crew(ship, { size, seed, pace })`, made by src/vehicles/water/frigateWorld.js
 `addFrigate` for every frigate prop: its `crew` param, 50 if not given, 0 none; `crewDemo: false` no
 routine; `gunPace` the crews' pace), each a small state machine walking a plan of steps, set to work by
 orders. They drive the ship only through her controls ([frigate.md: controls](frigate.md#her-controls-and-state))
@@ -53,24 +53,24 @@ paths and poses, so they ride with her as she heaves, rolls and sails. The drawi
 ### As a group: stations, orders as data, her machine
 
 (See [People and AI: crews at stations](../people/squad-tactics.md#crews-at-stations-on-a-moving-object).)
-Her stations in her frame (src/ship/shipStations.js `frigateStations`): `gun.<gun>.<role>` (captain,
+Her stations in her frame (src/vehicles/water/shipStations.js `frigateStations`): `gun.<gun>.<role>` (captain,
 sponger, loader, tackle, boy), `brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yard>.<k>` (aloft),
 `capstan.<bar>.<0|1>`, `helm.<k>`, `pump.<k>`, `anchor.<id>.<task>`; a man with a station stands by at it
 when idle. The orders are data (crew.js `CREW_ORDERS`, ai/orders.js) with priorities: a task claims men
 through `crew.pick` (a sail's topmen by role, its gang tailing on), and a higher order takes men off a
-lower one as its `preempt` rules allow: the fire party (priority 80, src/ship/shipFire.js) after 3 s off
+lower one as its `preempt` rules allow: the fire party (priority 80, src/vehicles/water/shipFire.js) after 3 s off
 anything below 60, after 10 s below 80; the task gives them up (`onPreempt`: a sail's gang refilled when
 they come back, a gun's crew doubling up, the boy reassigned) and the set rises only as fast as those left
 haul. Standing orders (`when`: start, underWay, atAnchor, fire, leaks, quarters) are posted each second;
 `carpenter` sends her carpenters to the lowest leak (`ship.repairHands`).
 
-Her machine (src/ship/shipMachine.js `shipMachine`): the guns' controls, `brace`, `letGo`, `weigh`; the
+Her machine (src/vehicles/water/shipMachine.js `shipMachine`): the guns' controls, `brace`, `letGo`, `weigh`; the
 pivots `capstan.pawls`, `capstan.bars`, `capstan.angle`, `<gun>.lid`, `<gun>.run`, `<gun>.elevation`,
 `<yard>.brace`, struck by the clips' acts (crewClips.js `GUN_DRILL_ACTS`, `CAPSTAN_ACTS`; each act logged
 on the gun's crew: by, role, clip, u). A man down, the gun's others double his post and the drill is slower
 (`shortHandedK`); no boy, the cartridge takes twice as long.
 
-**From a group file** (src/ship/crewGroups.js `crewFromGroup`; the frigate's `crewGroup` param, or a group
+**From a group file** (src/ai/crews/crewGroups.js `crewFromGroup`; the frigate's `crewGroup` param, or a group
 with `behaviour.vessel: 'frigate'` placed): the agents Gunner, Topman, Able seaman, Helmsman, Ship's
 carpenter, Ship's boy; public/examples/groups/frigate-crew.group.json (50 at their stations, her orders)
 and gun-crew.group.json (one gun's five, to quarters from the start). A group crew has no demo routine.
@@ -89,7 +89,7 @@ run back and a body's breadth): the captain waits for them to stand clear; force
 struck down (`m.hurt`, up after 12 s). A trained crew (`pace` 1): ~2 min to quarters with the first load,
 ~85 s shot to shot (`pace` 2 twice as quick).
 
-### The clips (src/ship/crewClips.js)
+### The clips (src/ai/crews/crewClips.js)
 
 Installed as custom clips in the Rig's group 'Ship' (the animation editor lists and edits them): haul,
 belay, climb, lay out, gaskets (loose), furl the sail, capstan, ship a bar, maul, sponge, load, ram,
@@ -167,13 +167,13 @@ transom, floorboards and thwarts are the shape the boat floats by (sim/buoyancy.
 from it. A boat drawn before the files are in gets them as they come; the scene waits for them
 (render/floats.js `filesReady`).
 
-## Boats on voyages (src/voyage/)
+## Boats on voyages (src/world/services/voyages.js)
 
 Boats go from harbour to harbour with a crew: the crew goes ashore at each stop and makes camp or goes to
 the tavern ([People and AI: voyages](../people/city-and-crowds.md#voyages-crews-ashore)), then they come back, board
 and sail on.
 
-**A route** (src/voyage/route.js) is a round of stops, each: its place (in a world of places), its kind
+**A route** (src/world/routes/sea.js) is a round of stops, each: its place (in a world of places), its kind
 (`stage`, `pier`, `beach`, `anchor`), where the boat lies and its heading, where its painter is made fast,
 where the crew steps ashore, how long they stay, camp or tavern (which site, which tavern). Each leg is
 planned once: A* on a 2 m grid over the water (water where the depth under the still sea is at least the
@@ -183,7 +183,7 @@ tight over deep water, kept clear of `keepOff` circles (the frigate at anchor). 
 mark to steer for (marks reached or passed dropped; the last is the stop, approached slowly);
 `pointAlong` / `sAlong` a point on a leg and back.
 
-**Under way** (src/voyage/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing boat,
+**Under way** (src/world/services/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing boat,
 motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) **with voxels of its own**
 (voxelised by models/voxelizer.js `placeObject` under an owner number of its own, from `VOYAGE.owner`
 (32000) down, one a voyage: a moving body, stamped where it is; they burn, round shot and blasts break
@@ -221,12 +221,12 @@ has its own berth at each harbour.
 ashore): a boat coming in lies off `VOYAGE.waitOff` (22 m) short along its leg (on stage its helmsman holds
 it; off stage the arithmetic stops), an event, `V.waiting`; the berth free, it comes in.
 
-### Frigates on routes (src/voyage/ships.js)
+### Frigates on routes (src/world/services/ships.js)
 
 `scene.shipRoutes` (`[{ nation, route: { name, stops: [{ name, p }], keepOff } }]`): each leg, planned for
 her draft (at least 9 m of water, a 20 m grid, wide of the far islands), is given to her sailing master
 through `P.goTo(marks)` in the frame of the place she is in, the next when she has run it out. A fight
-(src/ship/battle.js) takes her course and gives back what was left of the leg. `pilotLeg(route, k)` is a
+(src/ai/commanders/battle.js) takes her course and gives back what was left of the leg. `pilotLeg(route, k)` is a
 leg as a Pilot's `{ route, anchorAt }`. In the Fantasy world the cruising British frigate goes round the
 isle by four marks and a stop off Colossus point; the Spanish one at the docks keeps her own routine.
 
@@ -239,13 +239,13 @@ arithmetic); back at her side the boat is hoisted in (`V.party.done`), and she w
 ride 0) and sails for her next stop. The British cruise anchors off Colossus point (12 m of water, 94 m off
 its beach) and sends four men to camp on the point (its berth is the Heron's: if taken, her boat lies off).
 
-### Talking to a crew (src/voyage/crewTalk.js)
+### Talking to a crew (src/story/crewTalk.js)
 
 Your replies change what the voyage does ([People and AI](../people/city-and-crowds.md#voyages-crews-ashore)). The
 skipper's *sail now* sets the stay's end to now (ashore: the muster; at the 'aboard' or 'moored' phase:
 away), *stay a while* puts it off (a minute ashore, half a minute aboard); a passage booked (`V.passenger`
 { to, from, until, boarded }) holds the boat at 'aboard' (voyages.js `holdForPassenger`) till you sit in
-it (a seat of its float whose `who.player`: walk/boatRow.js) or `CREW_TALK.passage` (120 s) passes
+it (a seat of its float whose `who.player`: player/boatRow.js) or `CREW_TALK.passage` (120 s) passes
 (`passengerMissed`); at the next stop it is over (`passengerLanded`). Each order goes on the voyage's log
 (`ordered`, `traded`, `passage`, `asked`) and out as a `voyage` world event.
 
@@ -263,7 +263,7 @@ told to sail, the crew at the tavern leave long before their 300 s stay is out).
 
 ## The shipyard: a damaged ship mended
 
-(src/ship/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):
+(src/world/services/shipyard.js) At the docks where the frigate lies ([the docks](../world/fantasy-world.md#the-docks-and-the-shipyard):
 models/docks.js, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the hull on
 the stocks: one dresses a timber with the adze, two caulk and drive treenails at her planking (mallet and
 iron), a pair saw a log over the sawpit (top sawyer on the log, pitman under it), one planes at the
@@ -294,7 +294,7 @@ yard.spots;                               // the place's frame: captain, master,
    shoulder, one brings the hand cart down with planks, oakum, a pitch kettle and canvas; master and
    captain go to the brow's foot.
 4. **`work`**: aboard, each task as fast as the men at it, calling `repair(ship, part, amount)`
-   (src/ship/shipDamage.js, [repairs](sea-battle.md#repairs)) as they go, so `damageState` comes back bit
+   (src/vehicles/core/shipDamage.js, [repairs](sea-battle.md#repairs)) as they go, so `damageState` comes back bit
    by bit:
 
    | damage | what they do | rate (pace 1) |
@@ -322,7 +322,7 @@ out eight at a time and climbs her side). One job at a time. A ship that gets un
 breaks the work off (the men go back; put ashore if she left with them).
 
 **Her timbers put back.** Her voxels as built are recorded once at her berth (`F.pattern`,
-src/ship/frigateWorld.js `takePattern`: each one's cell, material, tint, density, flags, moisture, fuel,
+src/vehicles/water/frigateWorld.js `takePattern`: each one's cell, material, tint, density, flags, moisture, fuel,
 paint; ~90 000 for the Spanish frigate, ~1 MB, a 10 ms scan); what is missing (shot away, burnt through:
 `missingVoxels`) is a need of its own (`needs().voxels`, *"her planking shot through"*): the hole stages go
 over the side where they are (`holeSpots`) and with each hole's work (26 s) its share is put back, at least
@@ -330,7 +330,7 @@ over the side where they are (`holeSpots`) and with each hole's work (26 s) its 
 her berth into the grid, at anchor into her stash).
 
 **An order to bring her in** (`yard.bringIn(ship)`, or `F.captain.order('quay', yard)`;
-src/ship/frigateWorld.js `toQuay`): the quay's berth becomes hers (`yard.quayBerth()`: berth, heading, the
+src/vehicles/water/frigateWorld.js `toQuay`): the quay's berth becomes hers (`yard.quayBerth()`: berth, heading, the
 anchorage 70 m off it); under way her sailing master takes her there (sail made if under bare poles, home
 to the anchorage's line, rounded up, let go: `F.toQuay` phase 'sailing'), then she is warped in (anchor
 weighed, towed to the anchorage, head to the berth's heading, hauled in sideways: 'warping'); alongside, an
@@ -349,12 +349,12 @@ line than 0.7 m (you: 0.9, `sim.ai.player`), he steps round to the side of the l
 when dead ahead (the other does too); too close at his side, they part; on the apron he keeps 0.35 m off
 the quay's edge). The yard's ways are its own few points (not the voxel walkers' A*).
 
-**The talk on the screen** (src/ship/yardTalk.js): standing by the captain and master (within 7 m of
+**The talk on the screen** (src/story/yardTalk.js): standing by the captain and master (within 7 m of
 either, 1.2 s still) while they talk, each line goes into the dialogue box (story/dialogue.js,
 story/dialogueBox.js) as said, the speaker named; *Stand by and hear them out* (`job.talk.listener`), or
 *Walk on* (1, Esc): the box closes and the talk is left to them. The world is not held. main.js
 `yardTalk.frame` runs each frame in the walk-through; voyage crews talking ashore show the same way
-(`chatNear`) with a third choice, *Speak to them* (src/voyage/crewTalk.js, main.js `talkTo`).
+(`chatNear`) with a third choice, *Speak to them* (src/story/crewTalk.js, main.js `talkTo`).
 
 **The hull on the stocks** (`yard.build`, `stepBuild`; `SLIP`): planked from the keel up
 (`SLIP.planking` 1 200 s at pace 1, from the first strakes the docks are drawn with), launched down the
@@ -365,7 +365,7 @@ ways (25 s), afloat off the slip (90 s), towed off; a new keel laid, its frames 
 slid down the ways; the docks' own drawing leaves it out, `slipHull: false`), with events at each stage.
 
 How it is made: a dozen men, each a plan of steps (walk along a few points of the yard's ways or her decks,
-src/ship/crew.js `crewNav`; act with a pose until the task is done), kept in the yard's frame, a man aboard
+src/ai/crews/crew.js `crewNav`; act with a pose until the task is done), kept in the yard's frame, a man aboard
 in the ship's and put into the yard's each step. Drawn by render/shipyardDrawing.js with the crew's drawing
 (render/frigateCrew.js: full figure near, instanced stand-in farther) and their tools (adze, mallet, iron,
 pit saw, plane, tar brush, pump brake, plank, canvas, papers).

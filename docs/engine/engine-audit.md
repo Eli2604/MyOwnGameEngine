@@ -109,7 +109,7 @@ browser's `Math.random`; the local copies are one line each over sim/rng.js's ge
 
 **Found.** Fire from the air grid (render/flames.js, render/volume.js) beside fire as sprites (render/flights.js
 `Puffs`: frigate, wreckage, helis, tank, car exhaust) and as hand-made meshes (torches, church candles, the jester,
-jet afterburner cones, the phoenix); a ship's fire at sea its own model (ship/shipFire.js). ~34 `THREE.Points` systems
+jet afterburner cones, the phoenix); a ship's fire at sea its own model (vehicles/water/shipFire.js). ~34 `THREE.Points` systems
 in ~30 files; splashes in `SprayCloud`, cetaceans' `SplashPool` and the submarine's `Particles`. Fires looked like
 different fires, their smoke did not drift with the scene's wind, and a colour fix reached one.
 
@@ -125,7 +125,7 @@ owner) carWinter's exhaust, the stirrers' two point systems, natureFx's meteor f
 climbGym, the frigate's glare, groundMarks' spray, rain ×2, shards, smoke.js (the air grid's billboards), snowDrift,
 spray, the submarine's `Particles`, tea, waterworks, waveSpray's `SprayCloud`, weatherZones' points, webs' glints,
 zoneFx, walk/flight; the stars are the sky's); jetMesh's afterburner cones and the phoenix's feathers are meshes; the
-ship's fire at sea (ship/shipFire.js) is still a model of its own.
+ship's fire at sea (vehicles/water/shipFire.js) is still a model of its own.
 
 ## 6. "What is at this point": ground and water lookups (P1, M)
 
@@ -146,7 +146,7 @@ and its ward rings, the soldiers' and your `floorAt`, `groundContact.groundTop` 
 vehicles' contact (`wheelGround`); the undergrowth's `plantAt` moved into it.
 
 **Left (by design, not lookups of the voxel world's ground).** sim/runoff.js (its own tops), sim/bodyRagdoll.js (the
-collider's grid), sim/climbGym.js (the gym's mats), camp/stage.js (the drones' height map), ship/frigateWorld.js
+collider's grid), sim/climbGym.js (the gym's mats), editor/camp/stage.js (the drones' height map), vehicles/water/frigateWorld.js
 `floorAt` (a ship's sea bed and the land past the grid), ai/rope.js `groundBelow` (bisection against any `solid`),
 the giant spider (asks the soldiers' `floorAt`), sim/tankDynamics.js `heap` (what a tank climbs).
 
@@ -180,7 +180,7 @@ and the climbing gym. One world grid (sim/nav.js: walk layers by tiles through `
 profiles from a man crawling to a tank, kept up to date by the world's events; `pathTo` with a cache and string
 pulling; one steering, `steerAlong` (PLAN3 EE names the dogs, the animals and a group's members; in src/ today only
 ai/groupBehaviour.js imports it). ai/climbPlan.js (a beam over
-stances) and ship/crew.js `aloftRoute` (laid-out segments) are not searches.
+stances) and ai/crews/crew.js `aloftRoute` (laid-out segments) are not searches.
 
 **Left.** The squad's own grid beside the guards' lattice (PLAN3 EE "Left").
 
@@ -205,7 +205,7 @@ where they make his silhouette (operator/clothFigure.js `LOOSE`: robe, coat, clo
 
 **Left.** The pools are still per owner (enemies' `FigurePool`; the crews', cars' and boats' maps), only the cap and
 levels shared; render/pilotFigure.js draws the library's creatures/humans/jet-pilot but poses him in code (it wants seat, ejection and canopy poses as clips); your body
-(walk/walk.js), the crag's climber (walk/rockClimb.js) and the editors' single figures (camp/stage.js, rig/stage.js)
+(player/walk.js), the crag's climber (player/climb.js) and the editors' single figures (editor/camp/stage.js, rig/stage.js)
 build their own `OperatorFigure` (one figure each, no LOD to share).
 
 ## 10. Materials and shader patches (P2, L)
@@ -278,7 +278,7 @@ sim/raycast.js `walkCells`, the one walk, under ai/sight.js `traceVoxels`, sim/w
 (exact lengths), audio/acoustics.js `castRay` and `occlusion` (exact lengths), physics/voxelCollider.js `rayGrid`;
 `rayVoxels` with its options (what stops it, the face, the layers, the thickness, where it comes out).
 sim/projectiles.js `stepProjectile` (a motor; drag by shape: G1/G7 by a BC, a sphere, an arrow, a length, or a decay;
-wind; gravity or a zone's pull) under sim/ordnance.js, sim/explosions.js's projectiles, sim/fragments.js, ship/guns.js,
+wind; gravity or a zone's pull) under sim/ordnance.js, sim/explosions.js's projectiles, sim/fragments.js, weapons/cannon.js,
 sim/tankGun.js, sim/bulletFlight.js (G1), sim/launchers.js.
 
 **Left.** The per-kind ray hits (`firstHit`); a round's water entry is sampled (wounds `waterEntry`); sim/catapult.js
@@ -286,9 +286,9 @@ sim/tankGun.js, sim/bulletFlight.js (G1), sim/launchers.js.
 
 ## 14. Ropes, cables and sag (P2, M)
 
-**Found.** Six catenary/sag copies (ship/anchors.js `catenary`, ship/rigging.js `sagLine`, the frigate's grapnel lines
+**Found.** Six catenary/sag copies (vehicles/water/anchors.js `catenary`, vehicles/water/rigging.js `sagLine`, the frigate's grapnel lines
 and anchor cable, the railway's messenger wire, crashDamage's `sagOf`); `world.ropes` drawn as straight lines (rappel
-ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/clothDrape.js, ship/sails.js).
+ropes came out of the air); laundry swaying in a shader; two cloth solvers (sim/clothDrape.js, vehicles/water/sails.js).
 
 **Now** ([PLAN3 EG](../plans/history/plan3-ea-en.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth),
 [EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver),
@@ -300,17 +300,17 @@ heat, anchors, ground, voxels, bodies, wind) and for cloth (`makeCloth` on a gri
 clothes), its chains solved directly; `world.lines` stepped by `stepLines` within a budget by tier (render/quality.js
 `lines`, `hangCloth`). `world.ropes` are anchored lines (ai/ropeLines.js), drawn as tubes with their lay
 (render/ropes.js). The static shapes (`catenaryPoints`, `sagPoints`, `sagAt`, `sagOfTension`, `sagOfSlack`,
-`elasticCatenary`) are under ship/anchors.js, ship/rigging.js, the frigate's grapnel lines and anchor cable, the
+`elasticCatenary`) are under vehicles/water/anchors.js, vehicles/water/rigging.js, the frigate's grapnel lines and anchor cable, the
 messenger wire, render/castleCourt.js, render/floats.js and render/climbRock.js. The laundry is cloth of the solver
 (sim/hangingCloth.js, two-way with bodies); hanging cloth is placed by models/clothWorks.js and drawn by
 render/hangingCloth.js. The clothes on people are nets of the solver (sim/clothDrape.js `LiveCloth` wraps one; his limbs
-are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets too (ship/sails.js, the wind as
+are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets too (vehicles/water/sails.js, the wind as
 `net.force`, gravity as `env.gv`): **there is one cloth solver**.
 
 **Left.** The drape's one-off settling when a garment is first made (`drapeGarment`: seams, layers, the body's field)
 is sim/clothDrape.js's own; the frigate's rigging lines (and a parted one, render/shipWreckage.js) are static shapes in
 her frame; the climbing ropes through their quickdraws (a sliding constraint), the crane's spreader ropes
-(city/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
+(world/services/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
 car body's sag, not a line's.
 
 ## 15. Glass shards (P2, S)
@@ -341,7 +341,7 @@ ignored.
 
 ## 17. Clock, day and sun (P3, S)
 
-**Found.** `clockOf` twice in the same code (city/life.js, rail/trains.js) and once with another rule
+**Found.** `clockOf` twice in the same code (world/life/life.js, world/services/trains.js) and once with another rule
 (render/railKit.js), sim/feast.js `hourOf`, sim/animals.js `sunUp` on a fixed 7–19 h day (birds roosting at seven in a
 polar summer), sim/power.js `sunNow` probing six places for the sun; the real model is sim/sky.js.
 
@@ -380,14 +380,14 @@ audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across 
 ## 20. A body flung (P3, M)
 
 **Found.** Three flight models with their own worlds: sim/thrown.js (a man thrown by a blow or blast, stepped on the
-voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physics world), ship/deckRagdoll.js (men
+voxels), sim/bodyRagdoll.js `throwBody` (a crash victim, a ragdoll in the physics world), vehicles/core/deckRagdoll.js (men
 aboard), all drawn with physics/ragdoll.js.
 
 **Now** ([PLAN3 EK](../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung);
 [physics-and-sound.md](physics/destruction.md#a-body-flung-simflungjs)).
 sim/flung.js `fling(sim, m, o)` and `stepFlung`: one record (`m.thrown`); the point body (ai/thrown.js, with his
 orientation) far from the camera, the jointed ragdoll (sim/bodyRagdoll.js `jointsAt`) within 30 m of it and always in a
-car's cabin or on a ship's deck (ship/deckRagdoll.js in her frame); one hand-off each way (the camera, deep water, at
+car's cabin or on a ship's deck (vehicles/core/deckRagdoll.js in her frame); one hand-off each way (the camera, deep water, at
 rest); one landing on `groundAt`; one rule of harm (`flungHit`); one getting up (`standUp`); a man's own `m.body` kept
 while he is flung.
 
@@ -398,7 +398,7 @@ fling.
 
 **Open.** Each vehicle kind has its own frame helpers and Euler order: sim/carPhysics.js `carRot`/`carToWorld`,
 sim/ordnance.js `carToLocal`, physics/heliCore.js `heliRot`, ai/helicopter.js `heliToWorld`/`heliToLocal`,
-sim/bikeDynamics.js `bikeToWorld`/`bikeFrame`/`worldToBike`, ship/hullDynamics.js, sub/subDynamics.js,
+sim/bikeDynamics.js `bikeToWorld`/`bikeFrame`/`worldToBike`, physics/floating/hullDynamics.js, physics/floating/subDynamics.js,
 sim/boatCrew.js `boatFrame`, ai/phoenix.js; physics/math.js has the quaternions (`qmul`, `qrot`). DV left "the own
 models meet the core cars as boxes".
 
@@ -475,7 +475,7 @@ What the four earlier merges left, checked on 2a9d3c37, with what has happened s
   it); physics/forces.js `waterLevelOfWorld` is gone for waterBody's `waterLevel`; the shake's `waterAt` and the
   stirrers' `waterSurfaceAt` (under the car's import chain, which cannot import waterBody's splashes) read groundAt's
   `water`/`liquid` (the same rules); `waterShy.depthAt` and `waterDepthAt` were already on them. **Left:** your
-  `waterAt` (walk/walk.js: the drawn waves' height and a submarine's dry hull), breach's `waterAt` (is this cell water,
+  `waterAt` (player/walk.js: the drawn waves' height and a submarine's dry hull), breach's `waterAt` (is this cell water,
   not a level), sim/water.js `seaLevelAt` (a ship section's own tilted sea, outside waterBody by DU's choice; the
   soldiers read it round her hull), render/voxels.js `waterTops` (the mesher's pass). Splashes outside `SprayCloud`:
   cetaceans' `SplashPool`, the submarine's `Particles`; render/puddles.js.
@@ -486,7 +486,7 @@ What the four earlier merges left, checked on 2a9d3c37, with what has happened s
   voice pools: **done (EH)**. **Left:** poses per kind (§21), ray hits per kind (§13).
 - **DX (bodies and sound;** [PLAN3 DX](../plans/history/plan3-do-dz.md#phase-dx--one-engine-bodies-that-collide-sound-that-belongs-to-its-scene)**).**
   Steering per kind: **partly done (EE)**: sim/nav.js `steerAlong`, used today by ai/groupBehaviour.js (a group's
-  members); sim/animals.js, sim/cetaceans.js and city/crowd.js `steer` do not import it (code checked 2026-12-23). Two
+  members); sim/animals.js, sim/cetaceans.js and world/life/crowd.js `steer` do not import it (code checked 2026-12-23). Two
   `stepBodies`: **done (DZ)**, see hazard 9. **Left:** the steering above; audio contexts made in three places (audio/sound.js,
   audio/radio.js, audio/introSound.js), each registered with sceneSound but mixed apart (no shared master, limiter or
   occlusion).

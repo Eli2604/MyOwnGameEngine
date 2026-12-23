@@ -41,7 +41,7 @@ scuff), and the wheels' `spray` and a boat's `wake`.
   tyre's `road`); braking hard it ripples the rut (braking bumps, growing lap on lap). A tank's track is pressed whole
   (rear point to front), and turning on the spot its ends tear the ground and heap it on the outside of each end's sweep.
 - **A walker**: `footfall(w, st, p, dir, dist, dt, { weight, sole, speed, crawl, fight, legs, gauge })` each step
-  (sim/simulation.js for every man, walk/walk.js for you, sim/animals.js for the bigger beasts on four legs: hooves and
+  (sim/simulation.js for every man, player/walk.js for you, sim/animals.js for the bigger beasts on four legs: hooves and
   paws): a print a stride, left and right, its depth by his weight on the sole's area into the ground (Bekker: dry sand
   ~2.5 cm, firm soil 2 mm, soaked mud several cm; grass a crushed print; rock, tarmac, snow none, the snow's own field
   presses snow), the heel deepest walking, the toe running; scuffed and the ground churned where he turns or fights

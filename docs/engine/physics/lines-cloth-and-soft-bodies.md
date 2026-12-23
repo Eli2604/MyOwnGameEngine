@@ -138,7 +138,7 @@ No simulation, for long still lines and drawings: `catenaryParam(span, h, L)`,
 `catenaryPoints(a, b, L, n)` (a line's exact catenary for its length), `sagOfTension(w, l, T)`
 (w·l²/8T), `sagOfSlack(l, slack)` (√(3·l·slack/8)), `sagPoints(a, b, sag, n, dir, side)` and `sagAt`
 (the parabola), `elasticCatenary(X, h, S, w, EA)` (a cable lying on the bottom: the frigate's anchors).
-Users: ship/rigging.js `sagLine` (the frigate's rigging), ship/anchors.js `catenary`,
+Users: vehicles/water/rigging.js `sagLine` (the frigate's rigging), vehicles/water/anchors.js `catenary`,
 render/frigateSail.js (the anchor cable falling), render/frigateDamage.js (the grapnel lines),
 render/rail.js (the messenger wire), render/castleCourt.js (the drawbridge's chains), render/floats.js
 (the moorings), render/climbRock.js (a lead rope's slack to the belayer).
@@ -153,7 +153,7 @@ rope 8.1 %. Tests: test/lines.test.js, test/ropes.test.js.
 
 ## Cloth cut, torn and drawn aside
 
-A ship's sails are nets too (ship/sails.js): for them the solver takes an outer force on each point
+A ship's sails are nets too (vehicles/water/sails.js): for them the solver takes an outer force on each point
 (`net.force`, N, added in every small step: the wind's pressure on a sail by its angle, worked out by its
 owner; such a net does not fall asleep) and gravity as a vector (`env.gv`: a net simulated in a tilted
 frame, a heeling ship's). Their holes, slits and tears are the solver's (`roundThroughLines`, `sweepCut`,
@@ -263,7 +263,7 @@ crates), `clothWalker` (a man on a round of up to four points).
   (`e.clothCuts`, `e.clothCutN`): operator/clothFigure.js `applyClothCuts` (from render/enemies.js) takes
   it into each garment by a pattern he wears and each draped piece on him (a kit's cloak or mantle, a
   tabard). Called by the sword's slash and the knife's stab (sim/simulation.js), the fight pairs' stab
-  (sim/closeCombat.js), your knife and your slash at cloth (walk/walk.js).
+  (sim/closeCombat.js), your knife and your slash at cloth (player/walk.js).
 - `clothAhead(sim, m, dt, { speed, yaw, hands, blade })` → the share of his pace he keeps; asked by
   ai/squad.js (through the host), ai/enemies.js `move` and the walkers. A cloth within 0.8 m ahead at
   chest height:

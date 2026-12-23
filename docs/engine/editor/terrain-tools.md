@@ -197,7 +197,7 @@ a named **showcase object** at its first waypoint.
 
 The routes become one waypoint network: two routes that cross at different heights pass over and under
 (no junction). The network drives the AI's routing (`ai/carDriver.js` `planRouteNet`), the city's traffic
-(`city/life.js` `routeNetFromCityLayout`, `city/traffic.js` `planRoute`) and the HUD's mini map
+(`world/life/life.js` `routeNetFromCityLayout`, `world/life/traffic.js` `planRoute`) and the HUD's mini map
 (`ui/routeMinimap.js`, each showcase object marked in its kind's colour). Its objects are real meshes
 (`render/routeProps.js`, library files: [shapes from library files](../rendering/renderer-core.md#shapes-from-library-files)): streetlight poles with lit lanterns, bus shelters and stop signs, train platforms
 with a canopy, building and named sign, crossing and roundabout signs, and the showcase object by name

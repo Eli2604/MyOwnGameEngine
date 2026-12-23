@@ -153,7 +153,7 @@ under the land (a cave: [the cenote](land-water.md#a-cenote)). sim/seaLife.js an
     `m.gearWet`); into shallower water he lands on its bed, with the splash; water is no floor to a thrown man
     (sim/thrown.js `thrownHost`);
   - you, walking or falling off a height (more than a metre) into deep water, fall through the air, go in with
-    the splash and come back up (walk/walk.js);
+    the splash and come back up (player/walk.js);
   - a ragdoll's limbs (sim/bodyRagdoll.js) and the debris, crates and vehicles of the shared physics world
     (physics/simPhysics.js) get Archimedes and the drag and splash going in (`waterForces`, `bodyEnters`).
 
@@ -232,7 +232,7 @@ along it under water from its west end, a red guard on his round on the north ba
 
 - **What he lets go** (`breathOut(w, st, p, dt, o)`, `BREATH`): o `{ kind, effort (0..1.5), depth, surface,
   rising, held, leak, seal, purge }`, the same for an agent (ai/swim.js sets `m.breathOut` each step under water,
-  `breathState`; the simulation lets it out: sim/simulation.js) and for you (walk/walk.js):
+  `breathState`; the simulation lets it out: sim/simulation.js) and for you (player/walk.js):
   - *open circuit* (a scuba set; your firefighter's cylinder too): his whole breath every breath, 12 a minute of
     ~1 l resting, ~26 of ~2.2 l working hard; the same lungful deeper holds (1 + d/10.33) times the air
     (`surfaceLitres`): a bigger boil, a wider patch;
@@ -286,7 +286,7 @@ along it under water from its west end, a red guard on his round on the north ba
 
 ## Limits
 
-- **Water lookups**: sim/shake.js `waterAt`, sim/stirrers.js `waterSurfaceAt` and walk/walk.js's own lookup are
+- **Water lookups**: sim/shake.js `waterAt`, sim/stirrers.js `waterSurfaceAt` and player/walk.js's own lookup are
   still their own (they agree on still water; only the model sees through a hull and knows the kinds): to move
   onto `waterBody` one at a time.
 - **Rings**: three ring systems beside the wave field: the wading rings (`w.wadeRings`), the cetaceans'

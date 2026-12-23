@@ -85,12 +85,12 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | animals, primates, fish, sea-creatures, giant-spider, cetaceans, kraken | creatures posed by code, their tuning and events | render/animals.js, render/apePose.js, render/seaLife.js, sim/giantSpider.js, sim/cetaceans.js, sim/kraken.js |
 | bat | a skeleton (11 bones, the wings' IK), weights, clips stand, spread, flap, glide, fold | render/riggedObject.js |
 | palm-tree | a skeleton for an imported mesh | objects/rigPrep.js |
-| cranes | the ship-to-shore crane, the straddle carrier | city/terminal.js, render/terminal.js |
+| cranes | the ship-to-shore crane, the straddle carrier | world/services/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
-| door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, walk/rigOperate.js |
+| door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
-| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | ship/frigateLayout.js, sub/subLayout.js, render/railTrain.js |
-| city-building | a city building's outside | city/cityRig.js |
+| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | vehicles/water/frigateLayout.js, vehicles/water/subLayout.js, render/railTrain.js |
+| city-building | a city building's outside | world/gen/city/cityRig.js |
 | tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js |
 
 Each file's `note` says what it is and who plays it.
@@ -308,7 +308,7 @@ gym and naval launcher are other routines.
 
 ### Walking up to it: an object operated by its file
 
-src/walk/rigOperate.js (`operateRigObject`, `stepRigObjects`). A placed library object with a rig whose events answer
+src/player/rigOperate.js (`operateRigObject`, `stepRigObjects`). A placed library object with a rig whose events answer
 E: walking up and pressing E plays them (the door's handle turns and leaf swings, the agent's own animation), leaves
 their result on you (the health crate +25, then it is gone), and a door of rig/doors.js plays by its rules (a locked
 glass door wants its key). Their animations run with the walk (`o.pose[target].u`).
@@ -336,7 +336,7 @@ munitions: { <id>: {
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
 c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
 
-Files with munitions: submarine.rig.json (its torpedoes, read by sub/torpedo.js) and the hand weapons' (WP-W:
+Files with munitions: submarine.rig.json (its torpedoes, read by weapons/torpedo.js) and the hand weapons' (WP-W:
 firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
 pilum, axes' hand axe, polearms' spear; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
 ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The vehicles and ships still keep
@@ -358,7 +358,7 @@ their own tables. The workbench has no Munitions section yet (a weapon's and a s
 | src/rig/rigForcesBench.js, src/sim/rigForces.js | forces |
 | src/rig/rigDetail.js, src/rig/benchOverlays.js, src/operator/figureDetail.js, scripts/rigDigits.mjs | digits, muscles, LOD |
 | src/physics/rigCore.js | physics cores |
-| src/walk/rigOperate.js | objects operated by their file in the walk |
+| src/player/rigOperate.js | objects operated by their file in the walk |
 
 ## Limits
 

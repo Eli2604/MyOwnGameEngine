@@ -98,7 +98,7 @@ round goes where his reticle is (`aimPoint`).
 
 ### Your weapon handling, first or third person
 
-[walk/arms.js](../../../src/walk/arms.js) is one module for both views.
+[player/arms.js](../../../src/player/arms.js) is one module for both views.
 
 **Use:** aim (right button), fire, R (reload; the launcher's in its mode), 7 again (to the
 launcher and back), the wheel (zoom while aiming), Shift while aiming (hold the breath), F7 (the
@@ -106,12 +106,12 @@ bullet cam on your next round). The HUD: rounds / magazine, spare magazines, rel
 launcher's rounds, the zoom, the breath. Long shots drop and drift
 ([sim/bulletFlight.js](../../../src/sim/bulletFlight.js)): hold over by the reticle's dots. The view:
 the game menu's Controls › View, or H / F6 in play (kept as the setting:
-[walk/viewMode.js](../../../src/walk/viewMode.js)).
+[player/view/viewMode.js](../../../src/player/view/viewMode.js)).
 
 - **Same logic either way** (test/arms.test.js plays one script in both and compares every event);
   only the camera and what is drawn differ. What you breathe, reach, light and shoot from is your
   eyes in both (`eyeP`). Through a scope the view is the scope's in both.
-- **First person: the viewmodel** ([walk/viewModel.js](../../../src/walk/viewModel.js)
+- **First person: the viewmodel** ([player/view/viewModel.js](../../../src/player/view/viewModel.js)
   `buildViewModel`): the figure's sculpted rifle with what is fitted to it, its magazine, the
   figure's gloved hands and its sleeves from the elbow, one skinned mesh drawn with the figure's
   material (one draw), on its own camera layer (`VIEWMODEL_LAYER`: only your eyes' camera draws it).
@@ -134,8 +134,8 @@ the game menu's Controls › View, or H / F6 in play (kept as the setting:
   in the background from the walk's start (`warmOperator`); its stand-in while it compiles is khaki.
 
 **Files:** `src/ai/weaponState.js`, `src/ai/attachments.js`, `src/ai/sway.js`, `src/sim/brass.js`,
-`src/sim/bulletFlight.js`, `src/operator/attachMeshes.js`, `src/walk/arms.js`, `src/walk/viewModel.js`,
-`src/walk/viewMode.js`, `src/walk/walk.js`.
+`src/sim/bulletFlight.js`, `src/operator/attachMeshes.js`, `src/player/arms.js`, `src/player/view/viewModel.js`,
+`src/player/view/viewMode.js`, `src/player/walk.js`.
 **Limits:** the AI never makes a tactical reload and its grenadiers do not use the under-barrel
 launcher; the ghillie suit is not drawn on the figure and its camo is not tied to the green round
 him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your
@@ -171,13 +171,13 @@ through another. One step for every body (`sim/bodies.js`):
   facing it ×0.8) he goes over backwards along the shove (ai/melee.js `applyMelee`'s knock-down, up
   again by `stepKnocked`); the thud is an impact event (`bodyMaterial`: flesh, a knight's plate, a
   shield's oak).
-- **Round each other** (`avoidOthers`: velocity obstacles, also used by src/city/crowd.js): a walker
+- **Round each other** (`avoidOthers`: velocity obstacles, also used by src/world/life/crowd.js): a walker
   looks 2.2 m and 2.5 s ahead, bends off the soonest and closest of those near him (head on: all to
   the same side), slows behind one standing in his way. The guards (`ai/enemies.js move`) and the
   squads' men (`ai/squad.js move`, not when in a file through a narrow place) steer by the last
   step's grid (`steerBodies`); the man he goes for is not gone round: a fight keeps its range (the
   sword's 2 m, the fists' reach).
-- **The player** (walk/walk.js): `ai.player` carries your velocity, your mass (90 kg, 110 with the
+- **The player** (player/walk.js): `ai.player` carries your velocity, your mass (90 kg, 110 with the
   firefighter's kit) and `moveBy` (you are moved only where you can stand): you shove a man aside
   and are stopped by one braced against a wall.
 - **Cost**: a spatial hash of 1.2 m cells (reused, no garbage), the candidate pairs once (3×3
@@ -187,7 +187,7 @@ through another. One step for every body (`sim/bodies.js`):
   test/saveGame.test.js).
 
 **Files:** `src/sim/bodies.js`, `src/sim/simulation.js` (stepBodies), `src/ai/enemies.js`,
-`src/ai/squad.js`, `src/city/crowd.js`, `src/walk/walk.js`.
+`src/ai/squad.js`, `src/world/life/crowd.js`, `src/player/walk.js`.
 **Limits:** the bodies are discs (a man lying down, a horse: one round body, not a capsule along
 it); heavy furniture does not block people (light pieces are pushed: sim/furniture.js
 `pushByPeople`), and their routes do not know it; a shove does not throw a man as a ragdoll; the
@@ -219,7 +219,7 @@ partner in the other half of the pair.
 
 ### Boarding at sea
 
-src/ship/tactics.js `stepBoarding`: the frigates' crews fight hand to hand with the same moves when
+src/ai/commanders/naval.js `stepBoarding`: the frigates' crews fight hand to hand with the same moves when
 one boards the other: each man goes for the nearest of the other side (`pickMelee`, `startMelee`,
 `resolveMelee` and `applyMelee` on his own melee state, his place on the defender's deck;
 `defendAgainst` for the block or the slip, `stepKnocked` for the man down), a cutlass's cut 3.5 × a
@@ -227,7 +227,7 @@ blow's damage, a pistol fired once at a few paces before it. Seamen abandoning a
 `swimAbility` (src/ai/swim.js): see
 [Vehicles: tactics](../vehicles/sea-battle.md#tactics).
 
-**Files:** `src/ai/melee.js`, `src/ai/weapons.js` (unarmed), `src/ship/tactics.js`.
+**Files:** `src/ai/melee.js`, `src/ai/weapons.js` (unarmed), `src/ai/commanders/naval.js`.
 
 ## Throws as bodies (ragdolls)
 
@@ -318,7 +318,7 @@ friction (a knife μ 0.35, a pistol 0.45, rougher off soil) and stops against a 
 `nearestLoose`, `takeLoose`); an 'impact' event (its sound) and a 'close' event (kind, hit,
 countered, disarm, down). On you: w.playerHits ({ close: true, disarm, down, push, drive }).
 
-**Use (you, walk/walk.js):** Shift+G a disarm (by the distance: a wrist lock up to 1 m, a blow to
+**Use (you, player/walk.js):** Shift+G a disarm (by the distance: a wrist lock up to 1 m, a blow to
 the forearm to 1.15 m, a kick from further; his holster if his hand is empty), Shift+V a push kick
 (a weapon at your feet and nobody near: kicked away), Shift+B a tackle (a double-leg close in); on
 a man down V stomps, B pins him and B again turns him over. As a man's move comes at you, the same

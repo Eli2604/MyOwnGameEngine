@@ -133,3 +133,13 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - 📦 Objects › Props › Water works: 10 entries. Save and reload a scene with a gate on a path: still linked.
 - Seen here 2026-12-23 (loads, files ready, no errors): the pond looked mostly drained with water spread outside its wall at 150 s. Compare with the scene at 9ff267ef (before W2) at the same time: the gate surge, or the reservoir's walls or sill changed.
 - Known: a structure on a path is not yet driven by the path's water (W3).
+
+### The area folders moved (WP-SL, FEAT-234 SL-0 and SL-1 first part)
+
+- `npx vite build` first: it could not run here (esbuild `spawn EPERM` in this sandbox). Any unresolved import from the move shows there.
+- Tests: `srcLayout` (4), then the moved areas' tests one file at a time (groups, frigate*, ship*, sub*, voyage*, rail*, walk*, city*, data, editorStages).
+- Known, the same on the commit before the move: `cityPolice` (0/1), `cityPursuit` ("by the police: parked"), `riots` ("the vans in").
+- `frigateTactics`: fails about half the time ("his side stove in" or "the prize taken"); the boarding run differs run to run on the base too (likely sim/lines.js:1938, the sails' cloth limited by wall-clock time). Run it 3 times alone; if it still flips, make that limit step-based in tests.
+- Timing-sensitive under load, pass alone: `shipyard`, `rigFiles`.
+- `camp.test` needs the vendor/drones submodule checked out.
+- Browser: portCity, frigate, railway, submarine loaded here after the move (see the coordinator's note in the commit); also try the walk-through (the player's walk, the car, the boat, the heli) and the Groups panel.

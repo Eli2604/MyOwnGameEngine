@@ -77,7 +77,7 @@ profile); the ghosts are five a route now and the numbers larger: not seen again
 
 **Left:** (done in [DS](#phase-ds--leftovers-of-didq): the squads' men and your own climb on the planned route, your hands on their grips; the route view seen) The fingers are not bones (each hand turned whole to its grip); lay-backs and stemming arise from
 the holds, not chosen as moves of their own; the squad's lanes still found greedily (climbLanes); the player's
-own climb (walk/rockClimb.js) does not use the plan or the grips; the shake-out not the G-Tox's below and above
+own climb (player/climb.js) does not use the plan or the grips; the shake-out not the G-Tox's below and above
 the heart; a route is read in 2–5 s of a worker (a slower machine: longer at the foot); no hold breaks by itself
 in the scene (breakHold is there for a story or a test). The hands' grips seen only from behind (the crimp: the hands up, the fingers over the edge), not judged close from the front.
 
@@ -240,7 +240,7 @@ Numbers by the hour (closed at night, packed evenings), at most 22 × the qualit
 order, pay at the reader, the bartender making it (the espresso machine, the tap, the fridge), the pick-up end, a
 table, drunk, the empties collected on a tray and washed. New clips: stretch, chalkUp, tieIn, belay, hang, campus,
 shakeOut, payCard, carryDrink, makeCoffee. **Its sound**: the hall's voices by how full it is, music from its
-speakers, the thud on the mats, a quickdraw's clip, the coffee machine, the tap (audio/sound.js, walk/walk.js).
+speakers, the thud on the mats, a quickdraw's clip, the coffee machine, the tap (audio/sound.js, player/walk.js).
 
 **Drawn** ([render/climbGym.js](../../../src/render/climbGym.js)): the hall (floors, walls, the glass front, trusses,
 ducts, LED high-bays and a few real lights by the quality), the mats, the rooms, the training area, the bar and its
@@ -295,7 +295,7 @@ built features have left" and "Known problems", the phases' "Left" notes. Captur
   terminal speed) meets the side under the roof's edge ([sim/crashGlass.js](../../../src/sim/crashGlass.js)
   hailOnTempered: from ~15 J, a golf ball's ~24 J now and then, a tennis ball's often); they burst whole into
   cubes as in a crash, the rear pane cut out of the drawn glass (render/cars.js; `h8-cars-rear`).
-- **Your shard (DM).** G with a shard in your hand cuts with it as the agents' knife ([walk/walk.js](../../../src/walk/walk.js)
+- **Your shard (DM).** G with a shard in your hand cuts with it as the agents' knife ([player/walk.js](../../../src/player/walk.js)
   shardStrike → sim/glassHurt.js shardStab: the cut by its edge, a snap on a bone or a plate, your palm cut
   bare-handed). Held out round a corner (Z / X) it is a real mirror ([render/shardMirror.js](../../../src/render/shardMirror.js):
   three's Reflector on a sliver the size of the one you picked up, at arm's length out and ahead, low, in your
@@ -317,7 +317,7 @@ built features have left" and "Known problems", the phases' "Left" notes. Captur
   stuffs is not crushed by a look (test/destruction.test.js).
 - **Climbing (DP).** A squad's man reads his route at the foot of his lane (ai/squad.js climbFrom → ai/climbAI.js
   readRoute, kept on the rock, at most SQUAD_READ 8 s, looking up the lane) and climbs it as planned. Your own
-  climb ([walk/rockClimb.js](../../../src/walk/rockClimb.js)) reads your route from where you get on: shown with
+  climb ([player/climb.js](../../../src/player/climb.js)) reads your route from where you get on: shown with
   🧗 Routes (render/climbRoute.js world.playerClimbPlan, no ghosts of you), W goes up it move by move (its limb,
   hold and grip); a move of your own off it, a dyno or a planned stance that does not hold you: read again
   from where you are; each hand on its hold's grip (ai/climbTech.js gripFor). The route view seen in the
@@ -413,7 +413,7 @@ water", the DL leftovers.) The audit of the dozen water pieces and the shared sy
   and size (sim/cetaceans.js `splashAt`), the cavity pressed into the wave field (its rings on every water),
   spray, the air taken down; down by momentum against the drag, back up by Archimedes (a man's body, lungs,
   clothes and kit: in armour to the bed, in a vest high). A thrown man over deep water plunges instead of landing
-  on its bed (sim/thrown.js); you, off a height, fall through the air and go in (walk/walk.js); a ragdoll's limbs
+  on its bed (sim/thrown.js); you, off a height, fall through the air and go in (player/walk.js); a ragdoll's limbs
   and the shared physics world's bodies get Archimedes and splash going in (physics/forces.js `onEnter`).
 - **Bubbles** (render/bubbles.js): rising by size (Clift, Grace & Weber), growing (Boyle), wobbling, the big caps
   breaking up, carried by the current, seen through the refraction, bursting in foam; a scuba diver's breath out.
@@ -579,7 +579,7 @@ until it gets a rule (spellRules.js).
 bodies passing through each other, the sound left playing, the wrong sounds and the silent swords.) The
 bodies were kept apart three ways or not at all: the guards by `separate` in ai/enemies.js (a fixed
 1.2 m/s nudge, the squads' men skipped, so the arena's knights, samurai and kung-fu fighters walked
-into each other), the city's agents by their own pass (src/city/crowd.js `avoidCrowd`), the player
+into each other), the city's agents by their own pass (src/world/life/crowd.js `avoidCrowd`), the player
 by nothing (he walked through everyone); the steering round others only in the city. The sound had no
 owner: the walk-through's SoundScape stopped with the walk, but the radio's context and the speech
 (the squads' shouts and radio voices, spoken by the browser and queued) went on into the next scene;
@@ -593,7 +593,7 @@ and [docs/engine/physics-and-sound.md "The scene's sound"](../../engine/sound/sc
 **Done:**
 - **One body step** (sim/bodies.js `stepBodies`, after the AI, the squads, the dogs and the animals
   have moved): every man of `w.enemies` (guards, squads, civilians, the climbing gym's people, the
-  feast's), the player (walk/walk.js gives `ai.player` its velocity, mass and `moveBy`), the dogs and
+  feast's), the player (player/walk.js gives `ai.player` its velocity, mass and `moveBy`), the dogs and
   the animals big enough to be in the way, each a disc with a mass (`manBody`: shoulders 0.27 m, a
   shield +0.13, the kit and armour's kilograms); the overlaps undone by inverse mass, the one driving
   into the other counted heavier by his speed into him (a running man shoves a standing one along),
@@ -693,7 +693,7 @@ the orbit view has no sound of its own (only the speech): the swords are heard w
   spreading (full to PUSH_CORE 0.6 of the circle's radius, then 1/d) and the zone reaches past the circle by half
   its edge. A man coming down out of a zone faster than LAND_ROLL (1.5 m/s) along the ground goes down and rolls
   and slides on as a thrown man (sim/thrown.js), not stopped dead on his feet.
-- **Spell circles** (ai/magic.js, walk/walk.js): invisibility costed by area (× (r / r0)², r0 2.5 m, `law: 'area'`);
+- **Spell circles** (ai/magic.js, player/walk.js): invisibility costed by area (× (r / r0)², r0 2.5 m, `law: 'area'`);
   every spell's circle capped at what a full focus pays for (`affordR`, `capped`); the wheel says the circle's
   radius, cost, your focus and when it is the widest a full focus pays for.
 - **Telekinesis on a man** (ai/telekinesis.js `personHold`): his middle (0.97 m over his feet) on the aim 2.5 m

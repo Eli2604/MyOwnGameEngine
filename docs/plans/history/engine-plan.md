@@ -154,7 +154,7 @@ but the first item here.
 - **ENG-122** · in progress ([GL](../PLAN3.md#phase-gl--the-frames-after-a-group-is-placed-a-crossing-and-a-boat-put-on-the-water-p1engine)) · P1 · M — **The Fantasy isle's frames after a crossing**: after GF the crossing's own work there
   is 22–69 ms (was 91–1269), but the worst frame within 1.5 s is 233–550 ms against a 50–117 ms frame before it
   (gap.mjs, the areas made ahead first). In them: the voyages' boats put on the water of the place walked into
-  (voyage/voyages.js `putFloat`: their floats' equilibrium and tuning in the first step, 40–150 ms), the new area's
+  (world/services/voyages.js `putFloat`: their floats' equilibrium and tuning in the first step, 40–150 ms), the new area's
   first draws, its people's first figures. Its page's frame alone is 50–350 ms on the laptop. GL: a float's rest
   (sim/buoyancy.js `equilibrium`) and its first tuning kept by its spec and state, so a boat put on the water again
   (the same spec, the same sea) costs nothing (node: 8–27 ms of rest and 34–52 ms of tuning a boat → 0 ms the second

@@ -110,7 +110,7 @@ turbine drawn from its file: awaited); worldEditor and assistantObjects (the too
 **The code wrong:**
 - *cityLife, fleeing a fire*: not the schedule. When the city's dangers moved to a cursor (8424ee14) its start at the
   city's making (`evSeen`) was dropped: the cursor began on the first step, so an ignition pushed between the making
-  and that step was never seen. city/life.js starts it at the making again.
+  and that step was never seen. world/life/life.js starts it at the making again.
 - *objectMotion (FEAT-165)*: applyMotionRules kept the motion map normalizeEntry stores (its implied model and listed
   parts frozen: green leaves stayed `rigid`, a forced role overwritten). The map takes the parts just mapped and
   implies its model again unless one was chosen; paintedWeights returns the fit itself when nothing is painted.
@@ -975,11 +975,11 @@ object in the Rig) in progress, and FEAT-181's acceptance test walked again thro
 
 - **The Rig's weather on a rig of pivots and on an animal (FEAT-169, 2026-12-23)**: render/rigShipWeather.js
   `shipWeather` (on the 📦 frigate's stand-in, rig/standIn.js; `isFrigateEntry`: her id or a rig file driven by
-  ship/frigateLayout.js): her simulation (ship/frigateSim.js `Frigate`, all sail set, held as in a dock) stepped in
+  vehicles/water/frigateLayout.js): her simulation (vehicles/water/frigateSim.js `Frigate`, all sail set, held as in a dock) stepped in
   the Rig's wind (`localWind`: turned into the stand-in's frame), her yards trimmed to it once a second or braced as
   her 'brace' clip swings them, the rain wetting her canvas; her sails' nets drawn by the world's hanging cloth
   (render/hangingCloth.js ClothSheets, in her layout's frame under the figure's root: `layoutOffset`, by her fore
-  yards' pivot, [−5.51, 5.45, 0]); her 262 lines along their leads sagging by their tension (ship/rigging.js
+  yards' pivot, [−5.51, 5.45, 0]); her 262 lines along their leads sagging by their tension (vehicles/water/rigging.js
   linePointsNow, sagLine), ten times a second, one line mesh; her ensign and pennant the world's (render/frigate.js
   buildFlags, waveFlags on a host of their own) down the apparent wind; the figure's yard pivots and gaff set to her
   yards' braces and her spanker's swing; the baked sails and flags hidden while the wind blows (over 0.5 m/s or

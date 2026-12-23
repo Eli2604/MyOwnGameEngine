@@ -15,7 +15,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   story scenes from the index; scripts/bench, headless, profile and trace from scripts/sceneFiles.mjs `sceneOf`; the
   intro, office and spell-hall stages import their scene files. The helpers (`cloneScene`, `zoneScene`, `placeOrigin`,
   `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`, `resolveKey`, `openKey`) moved to editor/sceneKeys.js, the
-  weathers to src/data/weathers.json; src/scenarios.js re-exported them until (e)(2) below deleted it.
+  weathers to src/files/rules/weathers.json; src/scenarios.js re-exported them until (e)(2) below deleted it.
 - **`scenes.mjs check`** validates the files (the index, each project, scene, variant and zone, every object's type,
   the flags, stray folders, the library kinds) and reports the drift from the code as warnings; `drift` is the old
   check.
@@ -101,7 +101,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   through test/scenes.js (SCENARIOS, SCENE_KEYS, openScenario, resolveScenario: each scene of its own read from its
   file, editor/sceneKeys.js `diskSceneKeys`/`diskSceneTable`, in the examples' index's order) or editor/sceneKeys.js
   (the helpers); scripts/scenes.mjs `export` writes the files as they read (no table in code: `drift` compares the
-  files with what export would write). Its data: the lake house's weathers were src/data/weathers.json already; the
+  files with what export would write). Its data: the lake house's weathers were src/files/rules/weathers.json already; the
   feast's camera spots its file's `view.shots`; the crag's natural rock test/fixtures/cragRocks.scene.json.
 - **(e)(7) test/surveil seeded**: the guard at the monitors ran on the simulation's stream seeded from Math.random at
   load (failing about 2 in 5). Seeded (test/seed.js); over TEST_SEED 1-18 the contact is never the guard at the
@@ -145,7 +145,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
   office 72d7a278f94f (end 284.4), spell hall bdd0fc2031bc (394.6), intro 1b504382264b (313.2): the same.
 - **(e)(5) the railway's numbers in files**: public/examples/scenes/portCity/railway.json (the plan: TRACK, STATION,
   a station's plan along x, RAILWAY_LEN, RIVER, BRIDGE, RIDGE, CROSSING, the bed's profile; the line: its stations'
-  names and ids, speeds, stop and signal offsets, its cars; the train: TRAIN) read by rail/plan.js, line.js and
+  names and ids, speeds, stop and signal offsets, its cars; the train: TRAIN) read by world/gen/railPlan.js, line.js and
   trainData.js; public/examples/scenes/portCity/coast.json (the levels, the places' frames, the quay, the yard's
   blocks, the spur, the highway's section and interchange, the ramp to the city, the kinds of ground and their
   materials) read by models/portCoast.js. The simulation, the track geometry and the surface functions stay code.
@@ -158,7 +158,7 @@ code is generic script actions. [Features plan](features-plan.md): FEAT-205 in p
 **Left**: the flag checks in assistantScripts.js and sceneFile.js; the library's agents, groups and stories examples
 still generated from code; the world's land as data (`LANDS`, models/fantasyIsland.js: FEAT-205 (c), E); the sub's
 and the frigate's layouts ((e)(3)); the Port city places' frames both in coast.json and in the scene's zones (the
-city's height 29 there, 32 in coast.json); page scenes (camp.html, camp/stage.js: G).
+city's height 29 there, 32 in coast.json); page scenes (camp.html, editor/camp/stage.js: G).
 
 **The spell hall's acts as a generic action (2026-12-22, branch of agent filesLeft, f8a52ff7).** The last film that named
 hooks: cinema/spellFilm.js SPELL_HOOKS (reset, prep, cast, then, handOver) are now SPELL_OPS behind one registered script
@@ -709,11 +709,11 @@ scripts/makeCity.mjs writes the sets; the page reads a scene's city files before
   scene names its file (`file`). models/cityBuilding.js lost its code fabric (walls, windows, doors, slabs, stairs,
   roofs, curtains); the `box` detail is the shell. Without its file node throws (write it), the page warns, makes it
   in memory and rebuilds the scene.
-- **The rules a data file.** src/data/cityRules.json: the roads, the grid, the blocks, the civic buildings, the kinds,
+- **The rules a data file.** src/files/rules/cityRules.json: the roads, the grid, the blocks, the civic buildings, the kinds,
   the buildings' sizes and floors, the plans' sizes (walls, corridor, core, treads), the streets (crossings, kerbs,
   the lights' cycle), the walls' materials and palettes; read by layout.js, plan.js, streets.js and
   cityBuildingDesign.js (the same city as before for seeds 1, 2, 3, 9 and the Port city's).
-- **The generated city in the scene's file.** `node scripts/makeCity.mjs scene` (src/city/cityMake.js cityOfZone,
+- **The generated city in the scene's file.** `node scripts/makeCity.mjs scene` (src/world/gen/city/cityMake.js cityOfZone,
   the generator as a tool: the page loads none of it) makes the city and Eastgate again from their seeds and writes
   their layout (`city.layout`: the crowd, traffic, police, riot, pursuit and life read it), the streets' layout
   (cityStreets `layout`: roads, car parks, parks, stations), the buildings and their files, and each inside's
@@ -780,16 +780,16 @@ group's table; `groupKey`, `tuningGroups`), so one rig holds a kind's several ta
 by its group. Moved, each table read from its file the same to the bit as the code's (JSON keeps a double exactly;
 test/rigTuningMoved.test.js against test/fixtures/rigTuningMoved.json, the values recorded from the code before the
 move), notes and units from the code's comments, `min: 0` on the magnitudes:
-- **WP-2, the sea.** frigate.rig.json `frigate`: gun (ship/guns.js GUN), sail (sails.js SAIL), hull
+- **WP-2, the sea.** frigate.rig.json `frigate`: gun (weapons/cannon.js GUN), sail (sails.js SAIL), hull
   (hullDynamics.js HULL_DYN), damage (shipDamage.js DAMAGE), fire (shipFire.js SHIPFIRE), battle (battle.js BATTLE),
   tactics (tactics.js TACTICS), anchor (anchors.js ANCHOR), crew (crew.js CREW), rigging (rigging.js RIG), yard
-  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (sub/subSim.js SUB_SIM), dyn (subDynamics.js
+  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (vehicles/water/subSim.js SUB_SIM), dyn (subDynamics.js
   SUB_DYN; its planes' and rudder's places stay code, read from the layout), captain (subCaptain.js CAPTAIN), torpedo
-  (sub/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
+  (weapons/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
   submarine.rig.json munitions.torpedo: 53 cm, 1.5 t, 7.2 m, 11 m/s out of the tube, 20 m/s for 4.5 km, 280 kg TNT,
   an acoustic seeker of 450 m), TORPEDO's length, radius, speed, range, homeRange and E read from it
   (`torpedoOfMunition`). kraken.rig.json `kraken`: sim/kraken.js KRAKEN (its size, arms, radii and mass stay its
-  file's body and chains). train.rig.json `emu`: rail/dynamics.js EMU.
+  file's body and chains). train.rig.json `emu`: vehicles/rail/dynamics.js EMU.
 - **WP-3, the land.** The train's EMU (above), and (second pass, 2026-12-23) the vehicles' tables, each on its own
   rig's tuning beside its joints, `core` and `flight` (untouched): tank.rig.json `tank` (44 keys): drive (sim/
   tankDynamics.js TANK), crush (sim/tankCrush.js: snapR, blockR, carRoof, climb), armour (sim/tankGun.js ARMOUR: by

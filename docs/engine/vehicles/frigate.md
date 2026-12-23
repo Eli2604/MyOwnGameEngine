@@ -5,10 +5,10 @@ and her simulation under sail (sails on the cloth solver, rigging, a six-degree-
 guns), held to her voxels at her berth or under way across the world of places. Her crew, voyages and
 the shipyard: [ship-crew-and-voyages.md](ship-crew-and-voyages.md); fighting: [sea-battle.md](sea-battle.md).
 
-Main files: src/ship/frigateLayout.js, models/frigate.js, render/frigateHull.js, render/frigate.js,
-render/frigateSail.js, src/ship/frigateSim.js, src/ship/sails.js, src/ship/rigging.js,
-src/ship/hullDynamics.js, src/ship/anchors.js, src/ship/guns.js, src/ship/frigateWorld.js,
-src/ship/frigateDecks.js, src/ship/frigatePilot.js.
+Main files: src/vehicles/water/frigateLayout.js, models/frigate.js, render/frigateHull.js, render/frigate.js,
+render/frigateSail.js, src/vehicles/water/frigateSim.js, src/vehicles/water/sails.js, src/vehicles/water/rigging.js,
+src/physics/floating/hullDynamics.js, src/vehicles/water/anchors.js, src/weapons/cannon.js, src/vehicles/water/frigateWorld.js,
+src/vehicles/water/frigateDecks.js, src/ai/commanders/sailingMaster.js.
 
 ## The ship and her place
 
@@ -27,7 +27,7 @@ landing stage (*Boat: out to the frigate at anchor*, E) rows you out to her entr
 side; E there takes you back down into the boat and ashore. Alongside the quay her boats are aboard (the
 launch on the booms over the waist).
 
-## Her layout (src/ship/frigateLayout.js)
+## Her layout (src/vehicles/water/frigateLayout.js)
 
 **The layout is the contract**: `frigateLayout()` returns plain numbers (no three.js) that the model,
 the drawing, the simulation of sails, rigging, anchors and guns and the crew all read. Ship's frame,
@@ -129,7 +129,7 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
   render/view.js), so a sail seen from its lee is not black and at night is dark. Flags: the nation's
   ensign at the gaff's peak and a pennant at the main truck (`buildFlags`, colour functions over the cloth,
   streaming and flapping; see [flags](sea-battle.md#flags-and-ships-at-sea)). They stream down the **apparent
-  wind** at the gaff's peak (the true wind there less her own motion, level, in her frame: ship/frigateSim.js
+  wind** at the gaff's peak (the true wind there less her own motion, level, in her frame: vehicles/water/frigateSim.js
   `Frigate.flagWind`), the same in the world (render/frigateSail.js) as in the Rig (render/rigShipWeather.js).
 - **What moves**: the guns (instanced barrels and carriages), the gun deck's 26 port lids (instanced,
   ochre outside, red inside, hinged at the head), the capstan (drum, whelps, head, cable turns, bars), the
@@ -166,15 +166,15 @@ spread over frames (≤ 4 ms a frame). On Intel UHD the Fantasy world's frigate 
 do. The sails are resampled onto their grids every frame near (twice a second far), the lines ten times a
 second at full detail.
 
-## Under sail: her simulation (src/ship/frigateSim.js)
+## Under sail: her simulation (src/vehicles/water/frigateSim.js)
 
 `new Frigate({ x, z, heading, level, sails: 'set' | 'furled', hold })`, stepped `ship.step(dt, { wind: {
 speed, dir }, waves, t, level, floor(x, z), eye, hooks })`. In the world every `frigate` prop gets one
-(src/ship/frigateWorld.js `addFrigate`, stepped by `stepFrigates` in sim/simulation.js after the boats'
+(src/vehicles/water/frigateWorld.js `addFrigate`, stepped by `stepFrigates` in sim/simulation.js after the boats'
 spray, with the weather's wind, the sea's waves, the voxel sea bed and the camera's distance), on
 `world.frigates` `[{ pr, ship, level, floor, hooks }]`.
 
-### The sails (src/ship/sails.js)
+### The sails (src/vehicles/water/sails.js)
 
 Each is a sheet of canvas held at its edges: a square sail's head laced to its yard (hoisted, braced round
 its mast), its clews on sheets at the yardarms below (a course's out to the side), hauled up by clewlines
@@ -206,7 +206,7 @@ and blows out"): what no longer hangs between head and clews flogs (pressure × 
 draws nothing: `s.rent` (1 − (whole cells still spanned + 0.25 of the rest) / cells) takes its share off
 the force on the ship with `s.torn` (the larger of the two; when the net is dropped far off it stays as
 `s.torn`). The main topsail blown out in 22 m/s drives 21 % of what it did. Near the eye a sail's own
-tears run; far off the damage model's "a holed sail splits in a breeze" (src/ship/shipParts.js) applies.
+tears run; far off the damage model's "a holed sail splits in a breeze" (src/vehicles/water/shipParts.js) applies.
 
 **By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`, `sailPoints`): simulated near while
 the fleet's point budget lasts, laid as it fills and swayed by the drawing farther off, no net far off;
@@ -215,7 +215,7 @@ always the sailing model's**: the same law on one flat panel between the sail's 
 weathercocking within its sheet's swing). Yards brace to ±35° (`SAIL.braceMax`: shrouds and stays stop
 them).
 
-### Rigging under load (src/ship/rigging.js)
+### Rigging under load (src/vehicles/water/rigging.js)
 
 Every line's tension comes from the sails' forces: a square sail's sheets ~30 % of its force each, a
 course's weather tack, braces holding the yardarms and the yard against its turning moment, the halyard the
@@ -227,7 +227,7 @@ they are now (braced yards, the cloth's clews), sagging as a shallow catenary, s
 her heeled frame: weather shrouds taut, lee ones curved, an eased sheet in a bight. No segment has zero
 length (folded cables and coincident sag points are guarded).
 
-### Her hull (src/ship/hullDynamics.js)
+### Her hull (src/physics/floating/hullDynamics.js)
 
 Six degrees of freedom on Archimedes: the hull's shape (`halfBreadth`) cut into ~4 300 cells (1 m long,
 0.5 m high, a quarter of the half-breadth wide), each pushing up ρ·g·(submerged volume) under the
@@ -262,7 +262,7 @@ calm sea she is down to 0.13 m/s in 5 minutes.
 4 300 hull cells, the rigging's loads), ~0.2–0.3 ms far (flat sails); in the world at 0.2 s steps ~10 ms
 (the cloth's three sub-steps).
 
-## At her berth and under way (src/ship/frigateWorld.js)
+## At her berth and under way (src/vehicles/water/frigateWorld.js)
 
 ### Held to her voxels
 
@@ -276,13 +276,13 @@ for the simulation alone; in the world she is let go by getting under way.
 `getUnderWay(sim, F)`: her voxels cannot sail with her, so every voxel she owns (`owner`) is cleared
 from the grid into a stash with its whole state (every per-voxel array: material, heat, char, moisture,
 damage...), and the spring let go (`F.mode` 'berth' → 'underWay'). Refused (`F.refused`) while a fire
-still burns in her voxels. Her decks become a walk body (src/ship/frigateDecks.js `deckBoxes(L)`, ~620
+still burns in her voxels. Her decks become a walk body (src/vehicles/water/frigateDecks.js `deckBoxes(L)`, ~620
 boxes in her frame: decks in half-metre slices cut round open hatches, gangways, bulwarks and sides up to
 the rail, ladders as quarter-metre steps, masts, capstan, wheel, guns and boat from the walk colliders)
 on `world.walkBodies` with `ship` and `moving`, moved every step to her origin with her whole rotation
 (`R`, row-major: heading, heel and pitch; sim/walkBodies.js uses it in place of `yaw`, the floor where the
 world's vertical meets a box top: heeled 10°, 4 m across her deck slopes 0.7 m). The walk-through stands
-on it and rides it as in a railway car (walk/trainRide.js `noteBody` takes any `moving` body; `rideBody`
+on it and rides it as in a railway car (player/trainRide.js `noteBody` takes any `moving` body; `rideBody`
 keeps you in her frame and turns you with her heading). Her hull's drawing stops following the voxels
 (render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
 voxels is built unbound and tied to them once berthed).
@@ -294,7 +294,7 @@ was carried into) the sea bed is the land of the world of places (models/fantasy
 height function every place's `fantasyLand` voxelises): the prop's `land`, `landX`, `landZ` (her place's
 origin in that land, set in the scene file) make `F.landAt(x, z)` (`landBed`: sea level plus the land's
 height, in the frame of the place she is in with `F.off`), used by `floorAt` (anchor depth, spray's
-bottom) and `F.bedAt` (`stepGrounding`, src/ship/tactics.js). She touches a sandy shore and strikes rock
+bottom) and `F.bedAt` (`stepGrounding`, src/ai/commanders/naval.js). She touches a sandy shore and strikes rock
 (`landRock`: rock where steep or high, sand on shores and sea bed) on another place's coast without its
 voxels. Without a land the open sea outside the grid is 30 m deep.
 
@@ -361,7 +361,7 @@ rest and turns her to the berth's heading; there (0.35 m, 0.03 rad, under 0.15 m
 into the same cells with their state, the deck body taken off `world.walkBodies`, and she is held again.
 From ~120 m out at 2 m/s: ~5 minutes.
 
-## The sailing master (src/ship/frigatePilot.js)
+## The sailing master (src/ai/commanders/sailingMaster.js)
 
 `new Pilot(ship, { route, anchorAt, anchor, ride, scope, on, crew, letGo })`, `P.step(dt)` after each
 `ship.step`. Given her crew, his orders go through it (`crewHands(crew)`: `crew.order` letGo, weigh,
@@ -406,7 +406,7 @@ sails two marks across the wind from her berth (`reach` m to one side, then 0.45
 out at up to 7 kn heeling to 19° as she rolls, anchored at ~13.5 min some 800 m downwind of her berth,
 warped home by ~32. In a seaway she sails her marks wide (leeway and seas carry her downwind).
 
-## The anchors (src/ship/anchors.js)
+## The anchors (src/vehicles/water/anchors.js)
 
 `letGo(anchorId, { scope })`: the bower falls from the cathead through air and sea (weight less buoyancy
 against drag: ~4.5 m/s), the cable running out through the hawse, the capstan turning backwards with its
@@ -420,7 +420,7 @@ its weight on the bottom, up to 8× bedded in; pulled harder it drags and beds i
 pull at the drum (`capstan.torque`); more than `maxTorque` and it stands on its pawls. Hove short, the
 anchor breaks out, comes up under the hawse and is catted.
 
-## The guns (src/ship/guns.js)
+## The guns (src/weapons/cannon.js)
 
 Each gun has its lid, its run (out against the side, or in by its recoil) and its loading in order:
 `openPort`, `runIn`, `sponge`, `loadCartridge`, (`loadWad`), `loadShot`, `ram`, `runOut` (lid open),

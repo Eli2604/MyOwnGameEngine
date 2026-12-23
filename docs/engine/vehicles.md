@@ -99,97 +99,97 @@ Now in [The people in a vehicle: getting in, seated, and a crash](vehicles/peopl
 
 Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate).
 
-### Routes (src/rail/route.js)
+### Routes (src/world/routes/railRoute.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#routes-srcrailroutejs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#routes-srcworldroutesrailroutejs).
 
-### Dynamics and the driver (src/rail/dynamics.js)
+### Dynamics and the driver (src/vehicles/rail/dynamics.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#dynamics-and-the-driver-srcraildynamicsjs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#dynamics-and-the-driver-srcvehiclesraildynamicsjs).
 
-### Signals (fixed block) and the level crossing (src/rail/trains.js)
+### Signals (fixed block) and the level crossing (src/world/services/trains.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#signals-fixed-block-and-the-level-crossing-srcrailtrainsjs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#signals-fixed-block-and-the-level-crossing-srcworldservicestrainsjs).
 
-### The timetable and the boards (src/rail/timetable.js)
+### The timetable and the boards (src/world/services/timetable.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#the-timetable-and-the-boards-srcrailtimetablejs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#the-timetable-and-the-boards-srcworldservicestimetablejs).
 
 ### In the place you are in, and in the others
 
 Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#in-the-place-you-are-in-and-in-the-others).
 
-### Doors, people boarding and riding (src/rail/riders.js)
+### Doors, people boarding and riding (src/world/services/riders.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#doors-people-boarding-and-riding-srcrailridersjs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#doors-people-boarding-and-riding-srcworldservicesridersjs).
 
-### You on the train (walk/trainRide.js)
+### You on the train (player/trainRide.js)
 
-Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#you-on-the-train-walktrainridejs).
+Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#you-on-the-train-playertrainridejs).
 
 ### Cost
 
 Now in [The railway: trains between the Port city and Eastgate](vehicles/rail.md#cost-and-tests).
 
-## The frigate (src/ship/frigateLayout.js, models/frigate.js, render/frigate.js)
+## The frigate (src/vehicles/water/frigateLayout.js, models/frigate.js, render/frigate.js)
 
 Now in [The frigate](vehicles/frigate.md#the-frigate).
 
-## The frigate under sail (src/ship/: sails, rigging, hull, anchors, guns)
+## The frigate under sail (src/vehicles/water/: sails, rigging, anchors; physics/floating/hullDynamics.js; weapons/cannon.js)
 
-Now in [The frigate](vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+Now in [The frigate](vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
-## The frigate's crew (src/ship/crew.js, src/ship/crewClips.js, render/frigateCrew.js)
+## The frigate's crew (src/ai/crews/crew.js, src/ai/crews/crewClips.js, render/frigateCrew.js)
 
 Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#the-frigates-crew).
 
 ## Boats on voyages
 
-Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage).
+Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs).
 
-## The sea battle (src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js)
+## The sea battle (src/ai/commanders/battle.js, src/vehicles/core/shipDamage.js, src/ai/nations.js)
 
 Now in [The sea battle](vehicles/sea-battle.md#the-sea-battle).
 
-### Tactics: running, abandoning ship, ramming, boarding (src/ship/tactics.js)
+### Tactics: running, abandoning ship, ramming, boarding (src/ai/commanders/naval.js)
 
 Now in [The sea battle](vehicles/sea-battle.md#tactics).
 
-#### The fallen: ragdolls on her deck (src/ship/deckRagdoll.js)
+#### The fallen: ragdolls on her deck (src/vehicles/core/deckRagdoll.js)
 
 Now in [The sea battle](vehicles/sea-battle.md#the-fallen-ragdolls-on-her-deck).
 
-## The shipyard: a damaged ship mended (src/ship/shipyard.js)
+## The shipyard: a damaged ship mended (src/world/services/shipyard.js)
 
 Now in [The frigate's crew, boats on voyages, the shipyard](vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended).
 
-## The submarine (src/sub/, models/submarine.js, render/submarine.js)
+## The submarine (src/vehicles/water/sub*.js, models/submarine.js, render/submarine.js)
 
 Now in [The submarine](vehicles/submarine.md#the-submarine).
 
-### Her shape and her decks (src/sub/subLayout.js)
+### Her shape and her decks (src/vehicles/water/subLayout.js)
 
-Now in [The submarine](vehicles/submarine.md#her-shape-and-her-decks-srcsubsublayoutjs).
+Now in [The submarine](vehicles/submarine.md#her-shape-and-her-decks-srcvehicleswatersublayoutjs).
 
-### Her hull in the sea (src/sub/subDynamics.js)
+### Her hull in the sea (src/physics/floating/subDynamics.js)
 
-Now in [The submarine](vehicles/submarine.md#her-hull-in-the-sea-srcsubsubdynamicsjs).
+Now in [The submarine](vehicles/submarine.md#her-hull-in-the-sea-srcphysicsfloatingsubdynamicsjs).
 
-### Her tanks, screws, helmsman and orders (src/sub/subSim.js)
+### Her tanks, screws, helmsman and orders (src/vehicles/water/subSim.js)
 
-Now in [The submarine](vehicles/submarine.md#her-tanks-screws-helmsman-and-orders-srcsubsubsimjs).
+Now in [The submarine](vehicles/submarine.md#her-tanks-screws-helmsman-and-orders-srcvehicleswatersubsimjs).
 
-### Her torpedoes (src/sub/torpedo.js)
+### Her torpedoes (src/weapons/torpedo.js)
 
-Now in [The submarine](vehicles/submarine.md#her-torpedoes-srcsubtorpedojs).
+Now in [The submarine](vehicles/submarine.md#her-torpedoes-srcweaponstorpedojs).
 
-### Her crew, her captain and her sound room (src/sub/subCrew.js, src/sub/subCaptain.js)
+### Her crew, her captain and her sound room (src/ai/crews/subCrew.js, src/ai/commanders/subCaptain.js)
 
-Now in [The submarine](vehicles/submarine.md#her-crew-her-captain-and-her-sound-room-srcsubsubcrewjs-srcsubsubcaptainjs).
+Now in [The submarine](vehicles/submarine.md#her-crew-her-captain-and-her-sound-room-srcaicrewssubcrewjs-srcaicommanderssubcaptainjs).
 
-### In the world (src/sub/subWorld.js) and you aboard (walk/subHelm.js)
+### In the world (src/vehicles/water/subWorld.js) and you aboard (player/subHelm.js)
 
-Now in [The submarine](vehicles/submarine.md#in-the-world-srcsubsubworldjs-and-you-aboard-walksubhelmjs).
+Now in [The submarine](vehicles/submarine.md#in-the-world-srcvehicleswatersubworldjs-and-you-aboard-playersubhelmjs).
 
 ### Her drawing (render/submarine.js)
 

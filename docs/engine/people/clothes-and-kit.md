@@ -280,7 +280,7 @@ helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail
 **The kit presets** are files: `public/examples/kits/<id>.kit.json` (`{ kind: 'fireSim.kitPreset', id, name,
 archetype, kit, looks }`: the crusader, viking, two-sword samurai, halberdier, Flemish militiaman, crossbowman, riot
 officer, miner, wizard, veteran, reveller, shaman, raider, standard-bearer, climber, ninja), listed in order by that
-folder's `index.json`; ai/kitPresets.js reads them at start (`KIT_PRESETS`, through data/publicFiles.js
+folder's `index.json`; ai/kitPresets.js reads them at start (`KIT_PRESETS`, through files/publicFiles.js
 `readPublicJson`, which reads a file under public/ in the page and in node alike, as rig/rigFiles.js reads the rig
 files) for the agents' library (ai/agents.js: the kitted examples), the portrait's *Kitted as* and so the
 armoury. A new preset is a file and a line in the index, no code.

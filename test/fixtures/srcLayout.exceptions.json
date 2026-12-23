@@ -58,6 +58,7 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/dogs.js -> src/models/dog.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/dustLayer.js -> src/render/quality.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/faceSculpt.js -> src/models/teethSet.js",
+    "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/faceSculpt.js -> src/models/tongueSet.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/fishSchool.js -> src/models/seaLife.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/foliage.js -> src/models/treeKinds.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/furniture.js -> src/models/furniturePieces.js",

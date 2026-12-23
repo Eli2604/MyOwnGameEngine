@@ -94,7 +94,7 @@ The figure plays it on its base clip with its keys compiled into the same tables
 (operator/animAdjust.js `compileCustom`: bones, root6, keyed IK, events), with no allocation a frame. Its events go
 to `onClipEvent(ev, figure)`, a release to `onRelease` (as a grenade's); while a hit window is open `hitWindow` is it.
 
-The same format carries clips made in code: the frigate's crew's (src/ship/crewClips.js `customClipDefs`: haul,
+The same format carries clips made in code: the frigate's crew's (src/ai/crews/crewClips.js `customClipDefs`: haul,
 belay, climb, lay out, the capstan, the gun drill… with root and IK keys and their acts as sound events) are
 installed by render/frigateCrew.js in the group **Ship**, so both editors show and adjust them
 ([Vehicles: the frigate's crew](../vehicles/ship-crew-and-voyages.md#the-frigates-crew)).
@@ -174,7 +174,7 @@ On the Rig's second row, after the section buttons:
 - **Save as…**: a new animation with a **name** and a **group** (`saveAsClip`), in the cards and the skill tree like
   any custom clip; a built-in's copy keeps the built-in as its base.
 - **↺ Revert to original**: the saved copy (and any unsaved edit) dropped. Where the project ships an edit of that
-  built-in (src/data/clips.js), Revert goes back to the shipped edit.
+  built-in (src/files/clips.js), Revert goes back to the shipped edit.
 - **⤓ Bake to keys** and **⇪ To the project**: below.
 - Edits not saved are dropped when the Rig is left (the world plays what is saved).
 - **Persisted** as custom clips are: the browser's library (`fireSim.customAnims`), the library export (⤓ Export:
@@ -205,21 +205,21 @@ On the Rig's second row, after the section buttons:
   baked copy is keyed with plain keys (no ease-in span). Not baked: the built-in's other tracks (the weapon's, the
   fingers') and what is laid over it at run time (planted hands); a parkour act keeps its root path by its `act`.
 
-### Into the project's data (src/data/clips.js)
+### Into the project's data (src/files/clips.js)
 
-- **src/data/clips.js** holds the animations shipped with the game: `export default { kind: 'fireSim.clips',
+- **src/files/clips.js** holds the animations shipped with the game: `export default { kind: 'fireSim.clips',
   version, clips, disciplines, overrides }`. The boot's `installCustom` lays it under the browser's own library
   (`shippedLibrary`, `mergeLibraries`: the browser's edit of the same clip wins).
 - **⇪ To the project** (the Save row) puts the animations saved in this browser into it, over what is there
   (`projectLibrary`):
   - with the dev server's save on, `node scripts/serve.mjs [port] --dev-save` (or `FIRESIM_DEV_SAVE=1`):
-    `POST /__dev/clips` writes **src/data/clips.js and nothing else** (scripts/clipData.mjs), only from this machine
+    `POST /__dev/clips` writes **src/files/clips.js and nothing else** (scripts/clipData.mjs), only from this machine
     (a loopback address, the Host localhost or 127.0.0.1, the Origin this server), JSON of at most 8 MB, normalized
     as the game loads it. Off by default (`GET /__dev/clips` says whether it is on);
   - otherwise **clips.json** is downloaded: `node scripts/clips.mjs merge clips.json` puts it in (also any ⤓ Export
     of the library; `--only id,id` for some of them). `node scripts/clips.mjs list` shows what is shipped,
     `remove <id> …` takes one out.
-  - Commit src/data/clips.js like any source file.
+  - Commit src/files/clips.js like any source file.
 
 ### Where the overrides are played
 
@@ -280,7 +280,7 @@ On the Rig's second row, after the section buttons:
 - **Played** wherever the clip is: the figure passes them as it plays (operator/rig.js `clipEvents` →
   audio/cues.js `fireCues`: each once, round the end of a looping clip, none while held) to the sink set by the page
   (`setCueSink`): in the Rig the Force box's sound (rig/stage.js: ▶ on a clip with cues turns the sound on), in Play
-  and the films the walk's SoundScape (walk/walk.js). Heard by the man's distance from the camera (full within 6 m,
+  and the films the walk's SoundScape (player/walk.js). Heard by the man's distance from the camera (full within 6 m,
   none past 80 m). The parts' clips and the world's getting in and out fire theirs the same way (sim/boarding.js).
 
 ## Files
@@ -296,8 +296,8 @@ On the Rig's second row, after the section buttons:
   `sampleBase`, `saveAsClip`, `parkourMoveOf`, `exportAll` / `importAll`), src/ai/customReg.js (`HANDS`),
   src/ai/skills.js, src/ai/melee.js, src/ai/weapons.js
 - Sound: src/audio/cues.js, src/audio/cueSounds.js
-- Shipped data: src/data/clips.js; scripts/clips.mjs, scripts/clipData.mjs, scripts/serve.mjs (`--dev-save`)
-- Code-made clips: src/ship/crewClips.js, src/render/frigateCrew.js
+- Shipped data: src/files/clips.js; scripts/clips.mjs, scripts/clipData.mjs, scripts/serve.mjs (`--dev-save`)
+- Code-made clips: src/ai/crews/crewClips.js, src/render/frigateCrew.js
 - Storage: localStorage `fireSim.customAnims`; the archetypes' sets beside the agent library (`loadAnimSets` /
   `saveAnimSets`)
 - Tests: test/animAdjust.test.js, test/animEditor.test.js, test/customAnims.test.js, test/clipEditor.test.js,
@@ -323,5 +323,5 @@ On the Rig's second row, after the section buttons:
 - [Phase AQ](../../plans/history/plan3-m-az.md#phase-aq--the-rigs-overlays-agent-kinds-and-sword-clips): the sword clips.
 - [Phase BG](../../plans/history/plan3-ba-bz.md#phase-bg--the-rigs-animation-editor): the animation editor (adjustments).
 - [Phase BH](../../plans/history/plan3-ba-bz.md#phase-bh--custom-animations-in-the-skill-tree): new animations, in the skill tree.
-- [Phase CL](../../plans/history/plan3-ca-cz.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/data/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
+- [Phase CL](../../plans/history/plan3-ca-cz.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/files/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
 - [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.

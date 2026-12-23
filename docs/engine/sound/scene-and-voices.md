@@ -147,7 +147,7 @@ sound at once: a quieter one gives way, yours never. The events that make one: `
 `vocal` (`e.vocal` the kind), `cough`, `enemyHit` with a voice (pain), `enemyDown` with a voice (a last
 cry), `swing` with a voice (a grunt now and then); each carries `voice` (voiceOf the man) and `vs`
 (vocalState) from where it is pushed (ai/enemies.js, sim/simulation.js, sim/gas.js, sim/senses.js,
-sim/wounds.js, sim/alarms.js, sim/animals.js, sim/quake.js, story/dialogue.js, walk/walk.js). `shout(p)`
+sim/wounds.js, sim/alarms.js, sim/animals.js, sim/quake.js, story/dialogue.js, player/walk.js). `shout(p)`
 and `cough()` remain as the walk calls them, made the same way.
 
 **The speech** (`audio/radio.js`): `radioSay(text, { reply, voice })`, `shoutSay(text, { voice, volume

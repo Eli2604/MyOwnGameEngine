@@ -123,7 +123,7 @@ A link opens a scene directly:
 | `&wind=12&winddir=90&rain=8&fog=0.3` | the weather: m/s, degrees, mm/h, 0–1 |
 | `&storm=1` | a gale with rain |
 | `&time=21:30&day=240` or `&date=2026-08-28`, `&clock=running&timeSpeed=60`, `&lat=51.5` | the sky's clock |
-| `&riot=60` | a riot of 60 in the city once it is there (`src/city/riot.js`) |
+| `&riot=60` | a riot of 60 in the city once it is there (`src/world/life/riot.js`) |
 | `&erupt=1` | the island volcano erupts straight away |
 | `&settle=s` | the longest the loading screen waits for a scene to settle |
 
@@ -148,7 +148,7 @@ a gamepad's Start, or the ☰ button. It pauses the walk (the game is held while
 - **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
 - **Controls**: look sensitivity, invert, the gamepad's look speed, analogue driving (on / off) and the sticks' dead
   zone, **View** (first person: your arms and weapon; third person: your whole figure over the shoulder; the same
-  weapon handling either way: `walk/viewMode.js`; H or F6 in play switches it and keeps it), and every action's two
+  weapon handling either way: `player/view/viewMode.js`; H or F6 in play switches it and keeps it), and every action's two
   keys (or mouse buttons) and its gamepad button (quick save **F5**, quick load **F9**, the profiler **F3** among them).
   Click one and press the new key; a key another action had is swapped onto it. Back to the defaults at the bottom.
 - **Access**: the language (English, Nederlands; the browser's at first), subtitles and their size, the colours
@@ -163,7 +163,7 @@ before anything else sees them (`ui/input.js`), so every part of the game takes 
 in the menu the d-pad and stick move, A presses, B goes back. The sticks are analogue (`ui/analog.js`: the walk's held
 keys carry how far each is held): the left stick part way walks slower; in a car, a bike, a boat, a helicopter or a
 jet the right trigger is the throttle and the left the brake / reverse, each as far as it is pulled, and the stick
-steers as far as it is pushed (`walk/carDrive.js`, `boatRow.js`, `heliFlight.js`, `flight.js` read `keyLevel`).
+steers as far as it is pushed (`player/carDrive.js`, `boatRow.js`, `heliFlight.js`, `flight.js` read `keyLevel`).
 
 **Words**: the menu, the saves, the loading screen, the subtitles and the profiler come from a string table
 (`ui/i18n.js`: `t(key, vars)`, English and Dutch, every action named in both; a test keeps the tables complete).
@@ -293,7 +293,7 @@ bars, most first, averaged over about a second, with the steps a frame. Off, eac
 ## Files
 
 - `src/main.js` (links, `openPage`, `settleScene`, `figuresStatus`), `src/ui/gameMenu.js`, `src/ui/settings.js`,
-  `src/ui/input.js`, `src/ui/analog.js`, `src/ui/i18n.js`, `src/walk/viewMode.js`
+  `src/ui/input.js`, `src/ui/analog.js`, `src/ui/i18n.js`, `src/player/view/viewMode.js`
 - `src/sim/snapshot.js`, `src/sim/rng.js`, `src/ui/saveStore.js`, `src/ui/loading.js`, `src/render/sceneReady.js`,
   `src/render/asyncCompile.js`
 - `showcase.html`, `src/ui/showcaseHost.js`, `src/ui/showcaseWarm.js`, `src/ui/pageLife.js`

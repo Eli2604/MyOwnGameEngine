@@ -95,7 +95,7 @@ import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
  *   smokeSteps steps along each ray of the volumetric smoke (render/volume.js)
  *   viewReach  × how far the edge ground reaches before the haze (render/edgeGround.js) and the far plane
  *   crowdNear  × the city's people near the camera simulated and drawn as full figures
- *              (city/crowd.js CROWD.maxNear, city/life.js LIFE.maxNear: their count, not their rules)
+ *              (world/life/crowd.js CROWD.maxNear, world/life/life.js LIFE.maxNear: their count, not their rules)
  *   oceanSeg   × the ocean's rings and segments (render/ocean.js, at a world's build)
  *   sandHaze   layers of the blowing sand's haze over the ground in a strong wind (render/sand.js; 0: none, the grains only)
  *   puddleWaves × the size of the rain puddles' wave simulation round the eye (render/puddleWaves.js; 0: the rain's rings drawn without it)
@@ -204,7 +204,7 @@ export const FX_TIERS = {
  *                     (the most cloth points stepped a step: the nearest cloths first, the rest sway), fray (m within which
  *                     a cut's or a tear's loose threads are drawn), holes (the round holes a cloth keeps), normals (frames
  *                     between a simulated cloth's normals: 1 every frame), sub (the solver's small steps a step), hz (its steps a second);
- *                     a ship's sails (ship/sails.js, nets of the same solver; PLAN3 FG): sailSim (m within which her sails' cloth
+ *                     a ship's sails (vehicles/water/sails.js, nets of the same solver; PLAN3 FG): sailSim (m within which her sails' cloth
  *                     is simulated), sailSway (m: past sailSim laid as it fills and swayed by the drawing; past this no net, the
  *                     one filled shape), sailPoints (the most sail points stepped a step over the fleet: the nearest ship first)
  *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the

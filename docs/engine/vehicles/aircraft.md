@@ -4,7 +4,7 @@ The utility helicopter (flown by its own pilot model with a crew that fights fro
 the carrier's jets (rockets, damage by part, ejection) and the flight into space up to the orbiting
 spaceship, with its decompression.
 Main files: `models/helicopter.js`, `ai/helicopter.js`, `render/heliMesh.js`, `render/helis.js`,
-`walk/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `walk/flight.js`, `models/jetFlight.js`,
+`player/heliFlight.js`, `rig/heli.js`, `rig/heliStage.js`, `player/flight.js`, `models/jetFlight.js`,
 `models/carrier.js`, `models/spaceship.js`, `sim/vacuum.js`, `sim/breach.js`.
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
@@ -79,7 +79,7 @@ orbit radius, call sign, paint.
 ## Flying the helicopter
 
 Walk up to a helicopter on the ground (parked, landed, or started on the ground) and press **E** by its
-cockpit (`walk/heliFlight.js`): you take the pilot's seat. An enemy crew climb out and fight; a friendly
+cockpit (`player/heliFlight.js`): you take the pilot's seat. An enemy crew climb out and fight; a friendly
 pilot moves to the back, a friendly crew stay at the guns and on the benches. The rotor runs up first
 (9 s) before it will lift.
 
@@ -101,7 +101,7 @@ and damage.
 
 ## Flying the jet (carrier scenario)
 
-(`walk/flight.js`.) Walk up to any jet on the flight deck and press **E** (the two on the bow catapults
+(`player/flight.js`.) Walk up to any jet on the flight deck and press **E** (the two on the bow catapults
 face down the deck, clear of the deck park).
 
 - **W/S** throttle (on the deck, full throttle fires the catapult), the **mouse** pitches and rolls,
@@ -196,7 +196,7 @@ connected to the hole empties:
 ## Limits
 
 - The helicopter is still carried by its own pilot model (velocity tracking), and the jets
-  (`walk/flight.js`) are not bodies in the shared physics world; see
+  (`player/flight.js`) are not bodies in the shared physics world; see
   [vehicle-physics.md](vehicle-physics.md) for what that means for collisions with people.
 - No aerodynamics of the blades: the helicopter flies by a pilot model of wanted velocity and attitude.
 - Ejecting is not possible in space (no air for a parachute): you are brought back to the ship instead.

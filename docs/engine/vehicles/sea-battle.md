@@ -5,8 +5,8 @@ piece (hull, rig, men, fire), running, abandoning ship, ramming, boarding, groun
 fallen as ragdolls on a moving deck. The ship itself: [frigate.md](frigate.md); her crew:
 [ship-crew-and-voyages.md](ship-crew-and-voyages.md).
 
-Main files: src/ship/battle.js, src/ship/tactics.js, src/ship/shipDamage.js, src/ship/nations.js,
-src/ship/shipFire.js, src/ship/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
+Main files: src/ai/commanders/battle.js, src/ai/commanders/naval.js, src/vehicles/core/shipDamage.js, src/ai/nations.js,
+src/vehicles/water/shipFire.js, src/vehicles/core/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
 render/frigateSail.js, render/frigateCrew.js.
 
 ## Where it happens
@@ -19,7 +19,7 @@ bay; they sight each other some twenty minutes on. A follow camera can watch the
 
 ## Flags and ships at sea
 
-**Flags** (src/ship/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic, pirates; the
+**Flags** (src/ai/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic, pirates; the
 frigate model's `nation`): each its ensign at the gaff's peak and its colours (a long pennant) at the main
 topgallant's truck, as colour functions over the cloth (render/frigate.js `buildFlags`, streaming downwind
 and flapping). Ships of the same flag are friends (`friends`).
@@ -27,7 +27,7 @@ and flapping). Ships of the same flag are friends (`friends`).
 **Pirates** (`pirates`, `piratical`): black colours with a white skull over crossed bones, a black
 pennant; hostile to every flag (friends only of pirates). A pirate captain closes to board (within 900 m,
 with 0.9 × his men or more) and boards at odds a navy captain would not (her ratio counted 1.4 ×). Her crew
-wear their own clothes (src/ship/crew.js `pirateLook`; the outfit 'pirate' on the bare body,
+wear their own clothes (src/ai/crews/crew.js `pirateLook`; the outfit 'pirate' on the bare body,
 operator/rig.js): shirts gone grey and yellow, faded red, a check, now and then striped; loose trousers to
 the calf with hems torn into rags; a sash with its knot and ends at the left hip; perhaps an open
 waistcoat, a baldric, an earring; a bandana knotted at the back of the head (most), a weather-beaten cocked
@@ -86,14 +86,14 @@ Every half second:
   ship that has struck; the other's fight is won (`F.lastBattle.state` 'won'), her guns secured, her cruise
   resumed.
 
-**A director's orders** (`F.captain.order(kind, arg)`, src/ship/battle.js `captainOrder`): 'flee' (from
+**A director's orders** (`F.captain.order(kind, arg)`, src/ai/commanders/battle.js `captainOrder`): 'flee' (from
 arg, else her enemy), 'engage' (arg: a ship), 'board' and 'ram' (arg: the ship; forced: done whatever the
 odds, a ram not given up), 'abandon', 'strike', 'wreck' ([x, z]), 'dismast', 'quay' (to a shipyard:
 [bring her in](ship-crew-and-voyages.md#a-repair)). A movie stages the fight with them.
 
 ## Damage
 
-`damageOf(F)` (src/ship/shipDamage.js) → { hits, hull, rig, water, leaks, marks, down, dead, masts, lines,
+`damageOf(F)` (src/vehicles/core/shipDamage.js) → { hits, hull, rig, water, leaks, marks, down, dead, masts, lines,
 sunk }. Round shot meets a ship under way at her hull's shape (`hullHit`), at her berth at her voxels (the
 strike finds whose voxel it was).
 
@@ -112,7 +112,7 @@ side takes them off (`repair` 'hull', 'holes').
 
 **The rig**: each ball's way through a ship's rig (its segment since the last step in her frame,
 `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail nearest it
-(0.1–0.25 a strike, to 0.9, opened in its cloth: src/ship/sails.js `tearSail`, its threads in their tear
+(0.1–0.25 a strike, to 0.9, opened in its cloth: src/vehicles/water/sails.js `tearSail`, its threads in their tear
 order, far off on a coarse net; `s.torn` is read from the net and it draws that much less) and parts lines;
 a sail already in rags (torn 0.75+) struck again is shot away six times in ten (`s.shotAway`: torn 1, draws
 nothing, cannot be set until a new suit, `repair('sails', 1)`); within 0.5 m of a mast, a strike on it:
@@ -138,7 +138,7 @@ ball at 25), his state (`outcome`): minor, knocked down a while; serious or wors
 (`m.hurt.lasting`: a gun whose crew has lost a man falls silent); dead (`m.dead`). He goes down as a
 ragdoll ([the fallen](#the-fallen-ragdolls-on-her-deck)).
 
-**A fire** (src/ship/shipFire.js `wadFire`): each gun's wad, now and then (0.4 % of shots), starts a fire
+**A fire** (src/vehicles/water/shipFire.js `wadFire`): each gun's wad, now and then (0.4 % of shots), starts a fire
 on her deck by the gun; fired close aboard another ship (within 45 m, the way the gun points) a burning
 wad may lodge in his side (5 %). At her berth the fire is the fire simulation's (`sim.ignite` on her
 voxels); at sea it is hers (`F.fires`: place and size): it grows (faster in the wind over her deck), a
@@ -150,7 +150,7 @@ event: she founders). Drawn by render/frigateSail.js: flames and dark smoke wher
 ## Repairs
 
 For a shipyard's builders ([the shipyard](ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)),
-src/ship/shipDamage.js: `damageState(ship)` → { hull, holes, holeAt, water, sails { id: torn }, masts { id:
+src/vehicles/core/shipDamage.js: `damageState(ship)` → { hull, holes, holeAt, water, sails { id: torn }, masts { id:
 { hits, lost } }, lines, sunk }; `repair(ship, part, amount)` (ship or F): 'hull' (soundness back, and
 amount × 10 holes plugged), 'holes' (lowest first), 'water' (m³ pumped out), 'sails' (off every sail's
 tear), 'masts' (a mast id stepped again with its yards and sails, or a number of them), 'lines' (spliced);
@@ -158,7 +158,7 @@ returns the new state. The damage is kept on the ship (`ship.damage`; `F.damage`
 
 ## Tactics
 
-(src/ship/tactics.js)
+(src/ai/commanders/naval.js)
 
 **Beaten** (her men down past 45 %, hull under 0.22, over 330 m³ of water aboard, foundering; or running,
 hull under 0.36, and overhauled within 0.9 × range): a weighted choice (`chooseWhenBeaten`,
@@ -246,7 +246,7 @@ drawing frame is hers: he is placed through the world each step).
   (CLIP.sitBound); three of the prize crew stand over them with cutlasses (CLIP.guard: one before them, one
   at each side). 38 boarders against 32 took a prize in ~30 s of world time.
 
-All these clips are the crew's (src/ship/crewClips.js, in the Rig's group 'Ship': the editor shows and
+All these clips are the crew's (src/ai/crews/crewClips.js, in the Rig's group 'Ship': the editor shows and
 edits them), each held at the phase the logic has it at.
 
 ### Aground
@@ -266,7 +266,7 @@ it under all plain sail).
 
 ## The fallen: ragdolls on her deck
 
-(src/ship/deckRagdoll.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
+(src/vehicles/core/deckRagdoll.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
 a boarding, thrown down by a ram) falls as a ragdoll (physics/ragdoll.js, the operator rig's body:
 sim/bodyRagdoll.js `BODY_SPEC`, as a crash victim's), not into the wounded pose: in the engine's physics
 world of a moving frame (sim/bodyRagdoll.js `makeFrameWorld`, `stepFrameWorld`) of the ship he falls on, in

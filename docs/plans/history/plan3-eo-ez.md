@@ -12,7 +12,7 @@ current, drawn through the refraction; the scuba diver's fixed `exhale`) and the
 ai/perception.js (a scuba diver seen by his bubbles from 40 m in daylight): no system of its own.
 
 - **Released by the breathing** (sim/waterBody.js `breathOut`, `BREATH`; ai/swim.js `m.breathOut`, `breathState`;
-  walk/walk.js for you): open circuit a whole breath every breath by his rate and effort (12 a minute of ~1 l resting,
+  player/walk.js for you): open circuit a whole breath every breath by his rate and effort (12 a minute of ~1 l resting,
   ~26 of ~2.2 l hard), the lungful deeper more air at the surface (Boyle); a held breath's trickle once the urge
   comes and its burst blown out on the way up shallower than 3 m; a rebreather only on a leak, its loop vented on the
   way up, a purge, a bad seal; a man held under by his load the same; your firefighter's cylinder is open circuit too.
@@ -145,7 +145,7 @@ material library): no system of its own.
   it), the inside one a dark frame on its stem; cracked the web over it, burst its backing, hanging on its cable;
   torn-off ones lie as parts (render/suvParts.js). The shaped saloon's front seats drawn where the seats are (their
   head rests stood where the driver's eyes are).
-- **Driving** (walk/carDrive.js): V the driver's seat, Z / X / C held a glance at each mirror, I J K L adjust it, M folds.
+- **Driving** (player/carDrive.js): V the driver's seat, Z / X / C held a glance at each mirror, I J K L adjust it, M folds.
 - **The showcase** `carMirrors`: a car park at dusk, a saloon, the SUV, a van, a truck and a bus, a pond; a rifle on a
   rest shoots a door mirror every 6 s (hanging), a marksman's tears the bus's off (falling).
 
@@ -284,7 +284,7 @@ beyond the blow, for the men and for you, through the same code.
 - **The AI** (`pickClose`, `counterFor`; ai/soldier.js handFight and knifeFight): by situation, before ai/melee.js's
   moves: the armed man disarmed, the man down stamped on or pinned and turned over, the man rushing in kept off,
   the run-in tackled, the weapon at his feet kicked away or picked up; his counters before his blocks.
-- **You** (walk/walk.js): Shift+G disarm, Shift+V push kick (or the weapon at your feet kicked away), Shift+B tackle /
+- **You** (player/walk.js): Shift+G disarm, Shift+V push kick (or the weapon at your feet kicked away), Shift+B tackle /
   double-leg; on a man down V stomp, B pin then turn-over; G / V / B as his move comes counter it; a knife taken stabs
   (G), a pistol taken is your gun (7); E picks one up; his disarm takes yours, his takedown flings you. The controls'
   labels (ui/settings.js), help.html's "Acting and fighting".
@@ -331,7 +331,7 @@ the people: [people-and-ai.md "One ladder for a human"](../../engine/people/hair
 On what was there (the people renderer render/people.js and its levels, PLAN3 ED; the quality table render/quality.js; the
 operator's one program and its face rig, operator/garment.js, faceRig.js, faceAnim.js, skinShader.js; the groom
 operator/hairGroom.js and the clothes by patterns operator/clothFigure.js; the body's weather sim/bodyWeather.js; the voices
-audio/voice.js and the events that carry them; the first-person viewmodel walk/viewModel.js): no system of its own.
+audio/voice.js and the events that carry them; the first-person viewmodel player/view/viewModel.js): no system of its own.
 
 - **One ladder** (render/people.js `RUNG`, `rungAllows`, `ladderOf`, `people.close`; quality.js `figureLadder`): four rungs a
   figure, every feature by the same one — 0 close (within `faceNear`, among the tier's `closeN` nearest of everyone's
@@ -355,7 +355,7 @@ audio/voice.js and the events that carry them; the first-person viewmodel walk/v
 - **Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, rings; rig.js `jewelMeshes`) at the close rung only.
 - **The silhouette far off**: the crowd figure keeps his weapon (slung across his back, `FIG_FLAG.weapon`), as it kept the
   helm, the shield, the robe and hood.
-- **First person** (walk/viewModel.js): the pistol in one hand at the hip, cupped by the other as it is raised
+- **First person** (player/view/viewModel.js): the pistol in one hand at the hip, cupped by the other as it is raised
   (`supportOffset`); its slide, frame and grip rounded, its front serrations, rail, levers and finger grooves; on high and
   ultra your hands, sleeves and rifle sculpted at the finest spacings (rig.js `loadViewModelAssets`, `figureLadder.vmFull`).
 - **The showcase** `faceGallery` (models/portrait.js, a sitter: his expressions in turn, his lines in his voice, his looks;
@@ -597,7 +597,7 @@ sim/dustLayer.js, through the shared modules, no parallel system.
   A scene that asks has the shared snow's cover on what stands out in it (the voxels keep the snow field's own).
 - **The webs** (sim/webs.js, render/webs.js): one torn by a body or a hand loses the half that was pushed; the strands
   left on its anchors hang lower and loose and swing further, drawn 90 s, fading.
-- **You** (walk/walk.js): K blows where you look (0.7 s), Shift+K wipes with your hand where you look.
+- **You** (player/walk.js): K blows where you look (0.7 s), Shift+K wipes with your hand where you look.
 - **The scene** `catacombAltar` (models/dustyAltar.js): a gallery of the catacombs lit by torches into a crypt, three
   steps to a dais, a stone altar, stone candle stands with their candles out, cobwebs in the upper corners, from the
   stands to the back wall, in the corners of the steps and across the gallery's mouth; ~2.4 mm of dust in the crypt
@@ -792,7 +792,7 @@ cloth renderer, their tiers in render/quality.js.
 - Found on the way: test/clothInspect.test.js failed since EG (the wash's mesh, hidden once the line simulation
   draws it, was skipped by the pick): it is what a click finds again.
 
-**The sails** (ship/sails.js) are not moved: left as their own solver, with what moving them takes. A sail is an
+**The sails** (vehicles/water/sails.js) are not moved: left as their own solver, with what moving them takes. A sail is an
 8 × 8 grid in the ship's frame, 10 passes a 1/30 s sub-step, its edges pinned by kind (the head along its
 yard, a luff along its stay, the gaff), each clew within its sheet's eased length of where the sheet leads
 (`tether`), cut fuller than its edges (`fullness`), and loaded by its own law (`loadPanels`: the apparent wind
@@ -892,7 +892,7 @@ one media pass; the eaves' drips; the acts' actors; the sea life), a cenote adde
   goes down the stair, under, and along the passage's middle line to the sea and back; his breath is the
   shared `breathOut`, its bubbles gathering on the roof while he is under rock. The player: walking off the
   rim is the walk's own plunge; already under and swimming he swims on in under the passage's roof, his head
-  kept below it (walk/walk.js: `water.roof`); before, water full to a ceiling was walked along its floor.
+  kept below it (player/walk.js: `water.roof`); before, water full to a ceiling was walked along its floor.
 - **Finding the way**: sim/nav.js `pathTo` for a man finds the way from the pool along the passage's floor to
   the sea (410 nodes, ~40 ms) and down the stair; no change to the navigation.
 - **Fish**: the island brings three small schools with the cenote (damselfish in the pool and in the passage,

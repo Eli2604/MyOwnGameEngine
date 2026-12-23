@@ -36,7 +36,7 @@ files before commit "WP-K2: people/ and creatures/ docs").
 
 - Skin shader cache keys 'operator-v10/v11/v12': the program is operator/shader.js, key 'operator-v20' (no version named in the docs now).
 - "Ten disciplines" in the skill tree: there are eighteen (`DISCIPLINE_KEYS`).
-- "Your first-person arms are blocks and the reload is the gun tipping": walk/viewModel.js has gloved hands and a magazine reload.
+- "Your first-person arms are blocks and the reload is the gun tipping": player/view/viewModel.js has gloved hands and a magazine reload.
 - operator/kitGear.js "procedural, every piece from primitives": hand weapons, shields, armour, headgear, tools and wands come from their kit object files.
 - src/objects/kit/worn.js, headgear.js and objects/kit/figures.js `pirateMesh`: gone; kit objects are files listed in src/objects/kit/index.js.
 - "No pirate dress (pirates wear the navy's outfit)": there is a `pirate` outfit.

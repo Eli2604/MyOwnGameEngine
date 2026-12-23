@@ -192,9 +192,9 @@ Moved to [Animation editor › undo and redo](editor/animation-editor.md#undo-re
 
 Moved to [Animation editor › the base line](editor/animation-editor.md#the-base-line-and-bake-to-keys).
 
-### Into the project's data (src/data/clips.js)
+### Into the project's data (src/files/clips.js)
 
-Moved to [Animation editor › into the project's data](editor/animation-editor.md#into-the-projects-data-srcdataclipsjs).
+Moved to [Animation editor › into the project's data](editor/animation-editor.md#into-the-projects-data-srcfilesclipsjs).
 
 ### Where the overrides are played
 

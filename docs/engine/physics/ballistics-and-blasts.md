@@ -130,8 +130,8 @@ Every charge goes off through `blast(sim, p, E, o)`: a grenade, a rocket, a miss
 (sim/vessels.js, through `BLAST_HOOK`, which sits under the cars' imports), a car's fuel tank, a boiler
 or fuel vapour (sim/simulation.js), the meteor, a spell, the volcano, lightning. `explode`
 (sim/explosions.js) and `battleBlast` (sim/ordnance.js) are `blast`. Outside it: the torpedo
-(sub/torpedo.js: its own column and its boats) and the rig's preview explosion (rig/stage.js). A
-frigate's rig (ship/frigateWorld.js `shipBlast`) is one of blast's consumers.
+(weapons/torpedo.js: its own column and its boats) and the rig's preview explosion (rig/stage.js). A
+frigate's rig (vehicles/water/frigateWorld.js `shipBlast`) is one of blast's consumers.
 
 - **The law** (`blastAt(W, r, o)` → `{ Z, dP, I, q, wind, dPr, Ir, Ib }`): Kingery–Bulmash's
   hemispherical surface burst of W kg of TNT (E / 4.6 MJ: `tntOf`), in Swisdak's polynomial fits
@@ -214,7 +214,7 @@ round's water entry (sim/wounds.js `waterEntry`) still samples.
 
 Users: sim/ordnance.js (the helicopters' and mounted guns' rounds, rockets, a missile's coast, flares),
 sim/explosions.js `stepProjectiles` (grenades, arrows and fire arrows, rockets, stones, spears),
-sim/fragments.js, ship/guns.js `stepBall` (round shot), sim/tankGun.js (its rounds and the solution's
+sim/fragments.js, weapons/cannon.js `stepBall` (round shot), sim/tankGun.js (its rounds and the solution's
 `dropAt`), sim/bulletFlight.js `flyRound` (G1), sim/launchers.js `rocketRange`. Penetration and ricochet
 stay sim/ballistics.js's (`resolveImpact`, by material and angle). Not on it: a thrown man
 ([a body flung](destruction.md#a-body-flung-simflungjs)), closed-form predictions (ai/artillery.js), the

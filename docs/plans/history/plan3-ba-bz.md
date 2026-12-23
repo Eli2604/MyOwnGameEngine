@@ -5,11 +5,11 @@
 
 ## Phase BA — the guns
 
-**Status: Done.** src/ship/guns.js (the drill in order, each step refused with its reason out of
+**Status: Done.** src/weapons/cannon.js (the drill in order, each step refused with its reason out of
 order; the shot at 480 m/s with drag by its Mach number, splashes and ricochets on the sea, solid
 shot through the voxels; the recoil against the breeching; the reaction on the ship).
 test/frigateGuns.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
 - **A broadside of 13** rocks her ~0.5°; first graze ~330 m fired level, 1 550 m at 5°.
 - **Drawn at range**: the splashes as columns of water wherever the spray is drawn (900 m), a few
@@ -19,9 +19,9 @@ test/frigateGuns.test.js. Described in
 
 ## Phase BB — the frigate's crew
 
-**Status: Done.** src/ship/crew.js (`Crew`: fifty men walking their ways and aloft, set to work by
+**Status: Done.** src/ai/crews/crew.js (`Crew`: fifty men walking their ways and aloft, set to work by
 `crew.order`: sails set and furled by topmen and gangs, braced, the anchor let go and weighed at the
-capstan, the gun crews' drill, the routine, idle duties), src/ship/crewClips.js (their clips as
+capstan, the gun crews' drill, the routine, idle duties), src/ai/crews/crewClips.js (their clips as
 custom clips in the group Ship), render/frigateCrew.js (full figures in the `sailor` outfit near, the
 instanced crowd figure farther; their IK poses on what they work), ui/frigateOrders.js (the orders
 panel, `\`). test/frigateCrew.test.js. Described in
@@ -46,11 +46,11 @@ panel, `\`). test/frigateCrew.test.js. Described in
 
 ## Phase BC — the sailing master
 
-**Status: Done.** src/ship/frigatePilot.js (`Pilot`: riding, weigh, makeSail, cast, sail by marks
-wearing round, home, round up, anchored), src/ship/frigateWorld.js (`sailDemo`: under way, a turn
+**Status: Done.** src/ai/commanders/sailingMaster.js (`Pilot`: riding, weigh, makeSail, cast, sail by marks
+wearing round, home, round up, anchored), src/vehicles/water/frigateWorld.js (`sailDemo`: under way, a turn
 round two marks across the wind, anchored downwind, warped home). test/frigatePilot.test.js,
 test/frigateWorld.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
 - **A turn round the bay** in 9 m/s: ~32 minutes of the world's time, anchored ~800 m downwind,
   warped home.
@@ -58,7 +58,7 @@ test/frigateWorld.test.js. Described in
   men; the sails move only while they haul); `=` in the ship's orders panel starts his turn (again:
   home); a new course under way (`goTo`, `steerFor`). test/frigatePilot.test.js,
   test/frigateWorld.test.js.
-- **Wearing in a beam sea** without her boats towing her round (src/ship/hullDynamics.js: her
+- **Wearing in a beam sea** without her boats towing her round (src/physics/floating/hullDynamics.js: her
   pitching damped about the world's level athwartships axis and her angles stepped by the Euler
   kinematics; she had hung in the wind up to ~80 s, now under ~20 s). test/frigatePilot.test.js.
 - What's left: with the crew the turn is slower to start (the capstan, the sails made by the men:
@@ -73,14 +73,14 @@ test/frigateWorld.test.js. Described in
 
 ## Phase BD — the railway: trains between the Port city and Eastgate
 
-**Status: Done.** src/rail/plan.js and line.js (the line as tracks per place, stations, signals, the
+**Status: Done.** src/world/gen/railPlan.js and line.js (the line as tracks per place, stations, signals, the
 level crossing, crossovers), models/rail.js, render/rail.js, render/railTrain.js,
-src/rail/trainData.js (the EMU and its colliders), sim/walkBodies.js (walk bodies), src/portCity.js
+src/vehicles/rail/trainData.js (the EMU and its colliders), sim/walkBodies.js (walk bodies), src/portCity.js
 (the places `railway` and `city2`, Eastgate; `?scenario=railway`, `?scenario=eastgate`);
-src/rail/route.js, dynamics.js, timetable.js, trains.js (routes, the EMU's traction and the automatic
+src/world/routes/railRoute.js, dynamics.js, timetable.js, trains.js (routes, the EMU's traction and the automatic
 driver, fixed-block signals, the crossing's barriers and the lane's cars, the clock-face timetable,
 the boards), riders.js (doors, travellers and the cities' commuters boarding and riding), aboard.js,
-render/trains.js, walk/trainRide.js (you aboard, at the controls, into the next place with the
+render/trains.js, player/trainRide.js (you aboard, at the controls, into the next place with the
 train). test/railway.test.js, test/railTrains.test.js, test/railRiders.test.js. Described in
 [The world: the railway](../../engine/world/port-city.md#the-railway-the-port-city-to-eastgate) and
 [Vehicles: the railway](../../engine/vehicles/rail.md#the-railway-trains-between-the-port-city-and-eastgate).
@@ -155,11 +155,11 @@ animations*).
 
 ## Phase BI — the sea battle
 
-**Status: Done (node; not yet seen in the browser, nor its part 2).** src/ship/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
-friends by flag), src/ship/battle.js (the lookout, quarters, the captain: closing for the weather
+**Status: Done (node; not yet seen in the browser, nor its part 2).** src/ai/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
+friends by flag), src/ai/commanders/battle.js (the lookout, quarters, the captain: closing for the weather
 gauge and across the bow, broadside to broadside at ~320 m, the guns laid for the range and fired
 as they bear, the crews shifted to the engaged side, the chase, breaking off, striking),
-src/ship/shipDamage.js (round shot on the hull: its soundness, holes and the sea through them, the
+src/vehicles/core/shipDamage.js (round shot on the hull: its soundness, holes and the sea through them, the
 pumps, the water's weight; through the rig: sails torn, lines parted, masts shot away; splinters
 and the ball among the men: sim/injury.js), models/openSea.js and `?scenario=seaBattle` (two
 frigates at sea, a small place), the frigate model's `nation`, `hull` (a ship at sea, no voxels)
@@ -170,7 +170,7 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
 - **Sighted to struck in ~10 minutes** of the world's time: closing from a mile, engaged at ~320 m,
   the British (seed 2) struck at ~616 s with half her hull's soundness gone.
 - **Cost**: two ships in battle 11.5 ms a step in node (4.4 ms the ships), the camera far off.
-- **Part 2, tactics** (src/ship/tactics.js): beaten, a weighted choice to run (for the shore or
+- **Part 2, tactics** (src/ai/commanders/naval.js): beaten, a weighted choice to run (for the shore or
   broad off before the wind, all sail set), abandon her (her launch filled and rowed off, the rest
   swimming, taken up by the enemy; she founders and goes down: a wreck) or strike; ramming (a
   collision between the hulls: an impulse at the point, both stove in, men thrown down, fouled);
@@ -185,10 +185,10 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   meshes; torn sails with holes cut from the shared sail mesh's index, frayed and flapping; a sail
   shot away hanging in tatters; the launch off her booms, drawn where it floats); the boarders over
   the rails by a jump or along a grapnel's line, fighting with the cutlass (cut, thrust, parry, on
-  guard) and the pistol (src/ship/crewClips.js, the Rig's group 'Ship'); the prisoners kneeling and
+  guard) and the pistol (src/ai/crews/crewClips.js, the Rig's group 'Ship'); the prisoners kneeling and
   sitting in her waist under guard; the fallen as ragdolls on the deck they fell on
-  (src/ship/deckRagdoll.js; laid down at once far from the eye); pirates in their own clothes (the
-  'pirate' outfit, src/ship/crew.js `pirateLook`); fires from the guns' wads (src/ship/shipFire.js);
+  (src/vehicles/core/deckRagdoll.js; laid down at once far from the eye); pirates in their own clothes (the
+  'pirate' outfit, src/ai/crews/crew.js `pirateLook`); fires from the guns' wads (src/vehicles/water/shipFire.js);
   the captain aiming at the hull or the rig and waiting for the roll; a spring on her cable at
   anchor (and off her berth onto a bower to use it). test/frigateSeaDamage.test.js,
   test/frigateBoarding.test.js, test/frigateGunnery.test.js.
@@ -237,16 +237,16 @@ test/kraken.test.js. Described in
 
 ## Phase BK — voyages: boats from harbour to harbour, their crews ashore
 
-**Status: Done (first pass).** src/voyage/route.js (routes: stops, the legs planned by sea, the
-marks to steer for), src/voyage/voyages.js (the service: the boats under way, made fast, the crew
-landing and boarding; on stage in the place that runs, arithmetic elsewhere), src/voyage/ashore.js
-(the crew ashore: camp or tavern, threats), src/voyage/spots.js, models/voyage.js (the `voyage`,
+**Status: Done (first pass).** src/world/routes/sea.js (routes: stops, the legs planned by sea, the
+marks to steer for), src/world/services/voyages.js (the service: the boats under way, made fast, the crew
+landing and boarding; on stage in the place that runs, arithmetic elsewhere), src/world/services/ashore.js
+(the crew ashore: camp or tavern, threats), src/world/services/spots.js, models/voyage.js (the `voyage`,
 `campSite` and `tavern` models), render/voyages.js (boats out of the place, camp gear), the clips in
 operator/rig.js (eatSit, drinkSit, talkSit, drinkBar, talk, wipeBar, sitGround, eatGround,
 warmHands, kneelWork), src/fantasyWorld.js (VOYAGES, HARBOURS; The Anchor in the village, camp sites
 on the island's south beach and the colossus's point). test/voyages.test.js. Described in
 [People and AI](../../engine/people/city-and-crowds.md#voyages-crews-ashore) and
-[Vehicles](../../engine/vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage).
+[Vehicles](../../engine/vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs).
 
 - **Voyages**: a route of stops (a landing stage, a beach, a pier; where the boat lies, where it is
   made fast, where its crew steps ashore, how long they stay, camp or tavern); each leg planned
@@ -260,7 +260,7 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
   `dropDown`); mugs and plates in their hands (render/enemies.js `drawHandProps`); their talk ashore
   a conversation of the dialogue system, heard in the dialogue box standing by; sailing dinghies off
   stage go by the wind (`offStageSpeed`); a boat whose berth is taken lies off; the British frigate
-  anchors off Colossus point and sends her boat ashore with a party (src/voyage/ships.js
+  anchors off Colossus point and sends her boat ashore with a party (src/world/services/ships.js
   `anchorStop`).
 - **Crews ashore**: landing (a step up onto the stage, over the bow into the shallows); camp (the
   tent, wood gathered, the fire lit in the pit as real fire, the bedrolls, the meal, sleep at night;
@@ -270,15 +270,15 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
 - **Level of detail**: one service for a world of places, attached to the place that runs; out of
   it the boat goes on as arithmetic along its leg and is drawn there, the stay ashore a clock; into
   the place's box it is put on the water and its crew in it.
-- **The frigates on routes** (src/voyage/ships.js, `scene.shipRoutes`): each leg planned for her
+- **The frigates on routes** (src/world/services/ships.js, `scene.shipRoutes`): each leg planned for her
   draft and given to her sailing master (`goTo`); the British cruiser goes round the isle by four
   marks; `pilotLeg(route, k)` a leg as a Pilot's `{ route, anchorAt }`, `nextWaypoint` the mark to
   steer for.
-- **Dressed for the age** (src/voyage/dress.js `seamanOutfit`, src/voyage/ashore.js `PERIOD`,
+- **Dressed for the age** (src/world/services/dress.js `seamanOutfit`, src/world/services/ashore.js `PERIOD`,
   render/bareFigure.js): the crews and the boatmen in a seaman's clothes, the tavern's keeper and
   locals in the `period` outfit, all on the seaman's bare body with none of the soldier's kit
   (test/voyages.test.js *dressed for the age*); not yet seen in the browser.
-- **Answering the crews** (branch crowdsVoyages; src/voyage/crewTalk.js, test/voyageTalk.test.js):
+- **Answering the crews** (branch crowdsVoyages; src/story/crewTalk.js, test/voyageTalk.test.js):
   E by a crewman ashore or in his boat at a stop (or *Speak to them* while you overhear them): a
   conversation of the dialogue system made from the voyage's state; questions (where bound, when
   they sail, news), the skipper's orders (sail now, stay longer, wait, cast off), provisions bought,
@@ -310,7 +310,7 @@ with his papers.
   down to her gangway. The yard: a slip with a hull in frame on the stocks in its scaffolding, the
   sawpit, timber stacks, the steam box, pitch pots, a rope walk, a workshop, a forge. One batched
   model in the AAA look: 28 draw calls, ~28 000 triangles.
-- **The shipyard** (src/ship/shipyard.js, render/shipyardDrawing.js): a master shipwright and
+- **The shipyard** (src/world/services/shipyard.js, render/shipyardDrawing.js): a master shipwright and
   eight shipwrights in leather aprons at their work in the yard (adze, mallet and caulking iron,
   the pit saw, the plane, the tar brush); a ship's captain (coat, cocked hat, papers) on the quay.
   A damaged ship lying at the quay (or still within 220 m: the yard's launch) is taken in hand by
@@ -330,7 +330,7 @@ with his papers.
   and [Vehicles: the shipyard](../../engine/vehicles/ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended).
 - **Done since** (test/shipyard.test.js): the men give way to each other and to you (`giveWay`); a
   repair puts her shot-away voxels back as built (`F.pattern`, `refillHoles`); the captain's talk
-  with the master in the dialogue box when you stand by (src/ship/yardTalk.js); the brow's voxels
+  with the master in the dialogue box when you stand by (src/story/yardTalk.js); the brow's voxels
   taken up when she sails and put back at the berth (`rigBrow`); her own boat out of the gap (on her
   booms alongside); an order brings a ship in to the quay by herself (`yard.bringIn`, `toQuay`:
   sailed to the anchorage, anchored, warped in); the hull on the stocks gets on (planked, launched,
@@ -379,7 +379,7 @@ day with better weather. And then the game starts."*
 - **Engine additions**: the cinema director's `playScript` (a film whose script gives the camera,
   lens, look and fade each frame); `sim.thermoHold` (src/sim/simulation.js: the place's heat and air
   held while the film plays far off its grid or where nothing burns); `F.clothOff`
-  (src/ship/frigateWorld.js: a ship's sails flat panels near the camera); the `gentleman` outfit
+  (src/vehicles/water/frigateWorld.js: a ship's sails flat panels near the camera); the `gentleman` outfit
   (operator/rig.js: a coat to the knee, a waistcoat, a stock, breeches, stockings, buckled shoes, a
   tricorne or a round hat); models/wreckCoast.js (with a ground `shell`: a cheap place); main.js
   keeps the camera's nearness from switching places while a film plays.
@@ -566,9 +566,9 @@ deep, the cross-flow, the foils; subSim.js her tanks, screws, helmsman, orders, 
 torpedo.js the torpedoes and their warheads; subCrew.js her crew topside and below; subCaptain.js
 her sound room and her captain; subWorld.js in the world: the walk body, the dry inside, the spray),
 models/submarine.js, render/submarine.js (her outside and inside, her crew, the torpedoes, the
-bubbles, the blasts, the sea from inside her and under it), walk/subHelm.js (aboard, the helm, the
-periscope) and `?scenario=submarine`; hooks in sim/simulation.js, render/view.js, walk/walk.js
-(`w.dryAt` in `inSea`, E, the hint), walk/boatRow.js (up her side from a boat). test/submarine.test.js.
+bubbles, the blasts, the sea from inside her and under it), player/subHelm.js (aboard, the helm, the
+periscope) and `?scenario=submarine`; hooks in sim/simulation.js, render/view.js, player/walk.js
+(`w.dryAt` in `inSea`, E, the hint), player/boatRow.js (up her side from a boat). test/submarine.test.js.
 Described in [Vehicles: the submarine](../../engine/vehicles/submarine.md#the-submarine).
 
 - **Diving and surfacing as forces**: her main ballast's water a weight at each tank, the sea in at

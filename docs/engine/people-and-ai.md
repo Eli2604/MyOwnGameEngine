@@ -96,7 +96,7 @@ Humans, archetypes, the operator figure and the Rig: [people/humans-and-archetyp
 
 [people/magic.md, spells, focus and telekinesis](people/magic.md#spells-focus-and-telekinesis).
 
-### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
+### Rock climbing (models/climbRock.js, ai/climb.js, player/climb.js)
 
 [people/climbing-parkour-ropes.md, rock climbing](people/climbing-parkour-ropes.md#rock-climbing).
 

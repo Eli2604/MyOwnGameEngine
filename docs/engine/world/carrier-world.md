@@ -157,7 +157,7 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
 
 ## The drone operations desk (camp stage)
 
-An editor stage (src/camp/stage.js: `mountCamp(el, { onExit })` → `{ show, hide, dispose }`, markup and CSS inside
+An editor stage (src/editor/camp/stage.js: `mountCamp(el, { onExit })` → `{ show, hide, dispose }`, markup and CSS inside
 `el`, class `campst`); `camp.html` (scenario **Military camp: drone operations desk**, scene `droneCamp`) mounts it on
 its own. A camp with a swarm of drones flown by the group logic of the [drones](https://github.com/Eli2604/drones)
 repo, a git submodule in `vendor/drones` (clone with `--recurse-submodules`, or `git submodule update --init`). The

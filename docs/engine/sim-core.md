@@ -125,7 +125,7 @@ sim/groundContact.js `groundTop(w, x, z, from, owns, false)`; it adds the grip a
 `env.ground` adds the rut, the snow, the sinkage, the lake's ice); `groundTop` itself (a car's belly, the
 marks, a boat's keel with its `owns`) the same, but what lies on a car is ground there, as it was and `wheelGround(env, x, z, from)` (null where there is nothing under a wheel: the
 cars, the core cars and the bikes drop, the SUV falls, the tank stops at the edge; flat at 0 with no
-`env.ground`); a man (ai/enemies.js `floorAt`, walk/walk.js `floorAt`) `through: 'plants'` (he
+`env.ground`); a man (ai/enemies.js `floorAt`, player/walk.js `floorAt`) `through: 'plants'` (he
 stands on a car's roof, a bough, a train's floor, ice that bears him), ≤ 3 m for the soldiers; the
 dragon `'plants'` and its own turf and ash; a bird the first thing down (none on the water); a
 flare where it falls, the water's top too; a loose thing in a whirlpool the first solid; a tornado
@@ -166,12 +166,12 @@ world, on **one grid** with the walker's **profile**; it follows its way by **on
 
 Who searches what (EE): the guards (`walkLattice`), the squad (its grid round the team with its
 parkour links and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
-people and the traffic (city/streets.js `pedRoute`, `fleeField`, `carRoute` on `search`), a building's
-rooms (city/indoor.js), the monkeys' trees (sim/monkeys.js, was an O(n²) scan), the climbing gym's
+people and the traffic (world/gen/city/streets.js `pedRoute`, `fleeField`, `carRoute` on `search`), a building's
+rooms (world/gen/city/indoor.js), the monkeys' trees (sim/monkeys.js, was an O(n²) scan), the climbing gym's
 way-points (sim/climbGym.js `nodePath`), the dogs and the animals (`routeStep`: a dog's, a mouse's,
 a deer's or a horse's own profile; the man's lattice before), a group's members in the editor's
 preview (`steerAlong` round each other). Not searches: a climber reading a face (ai/climbPlan.js, a
-beam over stances, sliced across frames) and a ship's crew aloft (ship/crew.js `aloftRoute`, its
+beam over stances, sliced across frames) and a ship's crew aloft (ai/crews/crew.js `aloftRoute`, its
 segments laid out by the rigging).
 
 Cost: see PLAN3 EE's table (the walk grid's build a tile at a time, its bytes, a man's way, a
@@ -197,9 +197,9 @@ day or where the sun is asks **`timeOf(src)`** (a simulation, or a weather), cac
 
 Also: `yearSeconds(W)` (the clock as seconds since the year's first midnight: the city's and the
 railway's clock), `clockHours(W)` (the hours a running clock has run: the patrols' and the boats' halts,
-the voyages; was ai/patrol.js's), `hourOfDay(t)` (seconds → hour). Moved onto it: city/life.js and
-rail/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
-`hourOf` (the feast, the climbing gym's opening hours), city/life.js `hourOf` (the police), the
+the voyages; was ai/patrol.js's), `hourOfDay(t)` (seconds → hour). Moved onto it: world/life/life.js and
+world/services/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
+`hourOf` (the feast, the climbing gym's opening hours), world/life/life.js `hourOf` (the police), the
 animals' fixed 7–19 h day (a snake basks while the sun is up: the midnight sun, a winter's short
 day), power.js `sunNow` (was probing six places; the panels' sun), ai/magicAI.js's fixed 7–18.5 h day,
 sim/bodyWeather.js's 6–18 h sine (the sun on a man: by its height, full from 50°), the voyages' time
@@ -233,7 +233,7 @@ hail, the walk's aim), sim/airPressure.js `windProfile`, the weather part of sim
 and the vector reads in the animals, dogs, flares, senses, blood in water (it had x and z swapped),
 a man's weather, sand, snow drift, clouds, the tornado, traffic, the voyages, a frigate's anchorage
 and lee, the turbines, render/view.js's particles, rain, hail and the fur. Angles kept as angles (not
-a vector): the waves' direction (sim/buoyancy.js), a ship's head to wind (ship/tactics.js), the snow
+a vector): the waves' direction (sim/buoyancy.js), a ship's head to wind (ai/commanders/naval.js), the snow
 field's remembered direction.
 
 ## The page's workers (src/ui/workers.js)

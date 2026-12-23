@@ -71,7 +71,7 @@ energy (`BALLISTICS`: rifle 910 m/s, MG 850, shotgun 400, a subsonic 9 mm 330).
 Gulls (falling nasal calls), timbers creaking (stick-slip pulses), beds of wind, gale, sea, harbour, surf,
 rain and storm (looped noise through a band, swelling), thunder (a crack near, a long low roll), a
 broadside (booms rippling down her side), the capstan's pawls (`capstanPawl` events from
-src/ship/frigateWorld.js: a clack per tooth).
+src/vehicles/water/frigateWorld.js: a clack per tooth).
 
 - The **chanty** ("Drunken Sailor", traditional: the men in unison through an "ah"'s formants) and the
   **fiddle** (a bowed saw with vibrato) while the fiddler stands on the capstan's head and the men heave

@@ -63,7 +63,7 @@ between them, ≥ 2 m/s), another car's flank; a side impact (`crashMirrors`, fr
 torn-off mirror (sim/crashDeform.js `mirrorTorn`). You strike one with F. The agents see by them as they are
 (`mirrorSurfaces` → ai/reflect.js; none folded, hanging or burst; a cracked one shows less).
 
-**Driving** (walk/carDrive.js): V your eyes in the driver's seat, Z / X / C held a glance at the left, right and inside
+**Driving** (player/carDrive.js): V your eyes in the driver's seat, Z / X / C held a glance at the left, right and inside
 mirror (I / K, J / L adjust it), M folds them.
 
 ## Costs and limits

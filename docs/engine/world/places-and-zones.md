@@ -24,7 +24,7 @@ scene, for example:
   (main.js `zoneDesc`: its world, objects, weather, exposure). A zone in the open that the camera sees big enough
   (main.js `updateProxies`) is built ahead in a worker (sim/prebuild.js, sim/prebuild.worker.js: its world only, not
   simulated), and taken as it is when you go there. Indoor children of the zone you are in (an HQ corridor, a city's
-  building insides within 40 m of the camera: `interiorsNear`, src/city/cityPlace.js `prebuildNear`) are built ahead
+  building insides within 40 m of the camera: `interiorsNear`, src/world/gen/city/cityPlace.js `prebuildNear`) are built ahead
   too, so a door opens at once. A worker that fails is tried again a few times; the worker must not import anything
   that needs a bare `three` import (test/seamlessAhead.test.js walks its imports).
 - **Simulated**: only the zone you are in steps (and, for areas, the near neighbours: below). Every other zone built
@@ -32,7 +32,7 @@ scene, for example:
 - **Moving between zones**: models connect zones with `portals` (`{ p, r, to, label, arrive? }`). Pressing **E** at
   one switches zone (main.js `switchZone`) and puts you at the portal there that leads back (its `arrive` point):
   hatches, ladders, stairs, signposts, waystones, boats. A place's box can also be clicked (`goToPlace`). Trains
-  (`followTrain`), the frigate (`followShip`) and the jet (walk/flight.js `followZone`, once 1.5 m inside) carry
+  (`followTrain`), the frigate (`followShip`) and the jet (player/flight.js `followZone`, once 1.5 m inside) carry
   what is on them across. What you carry, your health and your air are the walk's and go with you.
 - **Drawn**: the zone you are in by the view's renderers (render/view.js `setWorld`). Each other zone by a stand-in
   (render/proxies.js: columns of the top voxel's colour, or a placeholder box, hill or hull before its world is
@@ -80,9 +80,9 @@ the `areas` section of the quality table (render/quality.js, read at run time th
 
 The world that runs has `w.beyond` (main.js `areaBeyond`; edges from every area in its own frame: `edgesOf`): past its
 edge, the area beside it, if built. The ground there (sim/ground.js `groundAt`: the walk's floor, the wheels, the
-people), what is hard there (sim/cars.js `hardIn`), the walk's edge (walk/walk.js `blocked`) and the car's collider
+people), what is hard there (sim/cars.js `hardIn`), the walk's edge (player/walk.js `blocked`) and the car's collider
 (physics/vehicleCore.js `beyondSolid`) are that area's, in this one's frame. An area not built yet is asked for at
-once and the edge holds until it is; a car driven up to it is braked short of it (walk/carDrive.js `holdEdge`). A gap
+once and the edge holds until it is; a car driven up to it is braked short of it (player/carDrive.js `holdEdge`). A gap
 of up to 6 m between two areas is bridged: the nearer one's edge carried on (`BRIDGE`).
 
 ### Crossing
@@ -153,7 +153,7 @@ attached to the place that runs).
 - **Near ones run** (main.js `runNeighbours`): a built neighbour within `simNear` steps at `simHz` (one step at a
   time, one area a frame, never on a frame already over its budget), so its fire, people and traffic go on while you
   look at it; the area you left keeps running at that rate while you are near its border. A place left does not take
-  the voyages back when it steps as a neighbour (voyage/voyages.js `idle`). Farther ones are parked as they were.
+  the voyages back when it steps as a neighbour (world/services/voyages.js `idle`). Farther ones are parked as they were.
 - **Memory** (main.js `trimAreas`, once a second): the worlds built ahead get 60 % of the tier's `memMB`
   (sim/prebuild.js `maxBytes`: 600 MB on medium); of the areas left and parked farther than `dropFar`, the farthest are
   let go while the total is over it: their simulation disposed (built again from the scene if you go back: what

@@ -22,7 +22,7 @@ Every shot pushes back on what fired it with the round's momentum and its powder
 
 The rifle's muzzle rise is one rule for the AI and for you: `riseFor(R, hold)` (aimed: the weapon's own
 rise; at the hip 1/0.6 of it; on a bipod 0.35). The AI's climb (`stepClimb`) adds it each round; your
-view's kick is `VIEW_SHARE` (0.096) of it (walk/arms.js: the rest is the gun turning in your hands).
+view's kick is `VIEW_SHARE` (0.096) of it (player/arms.js: the rest is the gun turning in your hands).
 `shotReaction(kind, hold)` gives the gun's, the shoulder's and the man's speeds back (m/s).
 
 ## Fragments (sim/fragments.js)
@@ -170,7 +170,7 @@ wall).
 - **A shard as a mirror**: a man trained to look round a corner with a mirror (ai/skills.js `mirrorPeek`)
   who has none picks up a float shard or stained piece a hand across (6 cm and over) within 1.2 m
   (`e.mirror = 'shard'`; ai/peek.js holds it out at the corner, his head in cover). You: E picks one up
-  (walk/walk.js); Z / X at a corner hold it out at arm's length (0.85 m, not the 0.42 m of a lean).
+  (player/walk.js); Z / X at a corner hold it out at arm's length (0.85 m, not the 0.42 m of a lean).
 - **A shard as a knife** (sim/glassHurt.js `shardStab`, `SHARD_BLADE`): short (0.9 m reach; a knife's
   lunge is 1.6), brittle (snaps on a plate or helmet 80 % of the time, on the skull or ribs 30 %, an arm
   15 %; a small one less: then it is gone, `shardSnap`), its cut by its size (a hand's breadth deep, a
@@ -180,7 +180,7 @@ wall).
   (ai/skills.js `knife`) picks one up and fights with it (ai/soldier.js `knifeFight` at `SHARD_REACH`;
   host.stab: `shardStab`); a man tied up picks one up and saws through the rope (9 s; sim/acts.js
   `cutFree`). You: with a shard in hand (picked up with E), G stabs or slashes with it within its reach
-  (walk/walk.js `shardStrike`: it may snap, and bare-handed may cut your palm).
+  (player/walk.js `shardStrike`: it may snap, and bare-handed may cut your palm).
 
 ## A body flung (sim/flung.js)
 
@@ -188,7 +188,7 @@ Every man thrown, blasted, crashed, fallen or knocked off goes through one way i
 throw (ai/melee.js, its clip held to the release), a blast's throw (sim/bodyHarm.js `blastThrow`, through
 sim/blast.js), the gravity push and a fall out of a gravity zone (sim/zoneBodies.js), telekinesis let go
 (ai/telekinesis.js), a tornado's throw (sim/tornado.js), a driver out through his windscreen
-(sim/occupants.js), a seaman struck down or thrown about his deck (ship/deckRagdoll.js). One record
+(sim/occupants.js), a seaman struck down or thrown about his deck (vehicles/core/deckRagdoll.js). One record
 (`m.thrown`), two bodies:
 
 | tier | where | what moves him |
@@ -216,7 +216,7 @@ startFlung(m, { v, cause: 'telekinesis', from }, now);                  // ai/th
 - **`stepFlung(sim, dt)`** (sim/simulation.js, every step): the hand-offs, the point bodies
   (sim/thrown.js `stepPointBodies`), the plunges, the jointed bodies (bodyRagdoll's `stepThrownBodies`,
   once a step; sim/occupants.js calls it too). `stepFlungOn(sim, F, dt)`: a ship's men
-  (ship/frigateWorld.js).
+  (vehicles/water/frigateWorld.js).
 - **The hand-off**: a point body in the air or sliding that comes within `FLUNG.near` becomes the
   ragdoll, posed from his middle, tilt and facing, every part at his `v` plus `spin` about his axis. A
   ragdoll the camera leaves (past `FLUNG.far`, 42 m) or that comes down into deep enough water

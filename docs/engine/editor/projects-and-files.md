@@ -130,7 +130,7 @@ The page, the editor (the story's scene list), the film stages and the scripts (
 gives `index()`, `entry(key)`, `file(key)`, `open(key)` → `{ key, id, scene, entry, base, zone, page }`; the page's
 `pageScenes()` fetches `examples/scenes/`, node's (`diskScene`, `diskSceneTable`) reads the folder. The scene helpers
 live there too (`cloneScene`, `zoneScene`, `placeOrigin`, `surroundingsOf`, `placeBoxes`, `SCENARIO_ALIASES`,
-`resolveKey` / `openKey` over a table), and the named weathers are a data file (`src/data/weathers.json`, `WEATHERS`).
+`resolveKey` / `openKey` over a table), and the named weathers are a data file (`src/files/rules/weathers.json`, `WEATHERS`).
 There is no scene table in code any more.
 
 ### Adding an example
@@ -258,7 +258,7 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 
 - `src/editor/sceneFile.js`, `project.js`, `openDialog.js`, `fileMenu.js`, `sceneKeys.js`, `versions.js`
 - `src/editor/libraryFileMenu.js`, `libraryFiles.js`, `libraryExamples.js`
-- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/data/weathers.json`
+- `src/sim/bake.js` (`BAKE_VERSION`), `src/ui/saveFile.js`, `src/files/rules/weathers.json`
 - `scripts/scenes.mjs` (check, drift, export, bake, list), `scripts/sceneFiles.mjs`
 - `public/examples/` (scenes, agents, groups, stories, rigs; its README.md)
 - Tests: `test/sceneFiles.test.js`, `test/projects.test.js`, `test/sceneKeys.test.js`, `test/libraryFiles.test.js`,

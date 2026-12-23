@@ -39,7 +39,7 @@ behind your shoulder, pulled in where a wall is in the way) and back to your eye
   slack and the rope's stretch (k = EA / the rope out, ~2 kN on the harness), he hangs under the
   anchor and gets back on or is lowered; the ropes drawn from harness to anchor to belayer.
 
-**Use (you, walk/rockClimb.js):** W/A/S/D picks the next limb (going up: a hand while your hands are
+**Use (you, player/climb.js):** W/A/S/D picks the next limb (going up: a hand while your hands are
 not far above your feet, else a foot) and the hold in reach that gets you furthest with the least
 arm work; hold the key to keep climbing. Your hands and feet go onto the holds by IK
 (operator/rig.js setIKPose); the camera is behind your shoulder, further out under an overhang. Q
@@ -76,7 +76,7 @@ drawn with his hands and feet on the holds.
 
 **Files:** `src/models/climbRock.js`, `src/models/climbHolds.js`, `src/render/climbRock.js`,
 `src/ai/climb.js` (statics, pump, contacts), `src/ai/climbAI.js` (soldiers, top-out),
-`src/ai/topRope.js`, `src/ai/strategy.js` (highGround), `src/walk/rockClimb.js` (you).
+`src/ai/topRope.js`, `src/ai/strategy.js` (highGround), `src/player/climb.js` (you).
 **Tests:** test/climber.test.js (by turns, never crossed, the mantle on all three faces),
 test/overhang.test.js, test/climbAI.test.js.
 
@@ -220,7 +220,7 @@ crag's routes; a hold broken on his route: read again, never used, up; the ghost
 test/climber.test.js, test/overhang.test.js, test/climbAI.test.js.
 **Limits:** the fingers are not bones (the hand turned as a whole to its grip); no lay-back or stem
 chosen as a move of its own (they arise from the holds); the squad's lanes are found greedily
-(climbLanes) and his route read on his first holds; the player's own climb (walk/rockClimb.js) keeps
+(climbLanes) and his route read on his first holds; the player's own climb (player/climb.js) keeps
 its keys and does not use the plan; the rest's shake is not below/above the heart in turn (the
 G-Tox).
 History: [PLAN3 phase DP](../../plans/history/plan3-do-dz.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock)

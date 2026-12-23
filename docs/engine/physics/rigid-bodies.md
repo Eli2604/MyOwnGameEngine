@@ -127,7 +127,7 @@ off; the tests and headless runs keep the voxel-by-voxel fall unless they ask.
 ## Furniture as bodies (sim/furniture.js)
 
 A model's `built.furniture` (the catalogue `models/furniturePieces.js`; one piece a scene object:
-`furniturePiece`; a whole house: `furnishedHouse`; the city's flats: `city/furnish.js` with `bodies`) is a
+`furniturePiece`; a whole house: `furnishedHouse`; the city's flats: `world/gen/city/furnish.js` with `bodies`) is a
 list of pieces `{ kind, def, p, yaw }`, each a few boxes of its materials in its own frame (origin on the
 floor under its middle, front at +z). `createSimulation` makes them bodies of the simulation's rigid world
 (`initFurniture`, turning `sim.rigid` on) before the fires start.
@@ -223,12 +223,12 @@ woken. `sim.ignite(p, r)` (a fire start, the fire tool, a burning brand) lights 
 - **Seats and beds** (`world.seats`, `world.beds`, made with the world: `spotsOf`): their point and facing
   come from the body's pose each step it is awake; a piece tipped more than ~30°, burning or charred is not
   `usable` (`sim/acts.js` `seatNear` passes it over, as it does a seat on another floor); who sits on it when
-  it goes over or is knocked 25 cm away gets up (`stand`). The city's residents (`city/life.js`
+  it goes over or is knocked 25 cm away gets up (`stand`). The city's residents (`world/life/life.js`
   `onFurniture`), at rest sitting or asleep, go onto the nearest free seat or bed of the building's bodies
-  (their spot from the room's rectangle, `city/indoor.js` `spotIn`): on the seat, 0.47 m over the root, or
+  (their spot from the room's rectangle, `world/gen/city/indoor.js` `spotIn`): on the seat, 0.47 m over the root, or
   along the bed; with no seat there (knocked over, burnt) they stand about instead.
 - **The city's level of detail**: a building's shell in the city's coarse world has no furniture; its inside,
-  a place of its own (`city/cityPlace.js` `interiorPlaces`, `cityBuilding` detail `full`, param `bodies`),
+  a place of its own (`world/gen/city/cityPlace.js` `interiorPlaces`, `cityBuilding` detail `full`, param `bodies`),
   has its movable furniture as bodies (a bookshelf's books a row a shelf, one body each), made when you go
   in, all asleep: only the interior you are in has bodies. A band of three floors of an apartment block:
   ~250 bodies. The fitted things (counters, stoves, fridges, baths, toilets, wardrobes, shop shelves,

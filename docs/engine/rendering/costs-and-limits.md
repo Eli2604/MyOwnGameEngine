@@ -46,7 +46,7 @@ Other scenes in node:
   the steps).
 - **The rainy yard** (`rainyYard`): 33 ms a step.
 - **The sea battle and the kraken** (measured at full load, to be measured again): a boarding near the eye with its
-  fallen as ragdolls (src/ship/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s
+  fallen as ragdolls (src/vehicles/core/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s
   steps): five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken's step ~0.95 ms
   at 1/60 s while crushing; two ships in battle 7.1 ms a step. A torn sail's holes ~3 ms once when its tear changes, the
   holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.

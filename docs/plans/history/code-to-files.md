@@ -62,7 +62,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   lays them by its radius and gate (a layout file kept in memory: models/buildingFile.js `registerLayoutFile`); their
   voxels hidden (the earth anchored, the canvas fabric 1.5 mm, as wet as `tentMoisture`), drawn over by
   render/villageDrawing.js (kind `camp`: one instanced draw a piece's part, 16 draws and ~32k triangles for the camp, each
-  copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/camp/stage.js) draws the
+  copy tied to its voxels: it burns and is blown away with them). The Military camp page (src/editor/camp/stage.js) draws the
   same files, instanced. The crews' tents now stand inside the ring (they crossed the bastions before); the power panel
   and two floodlights moved clear of them. Open check (the user, 2026-12-23: "to be verified later"): the tents' sizes
   (6 × 5 and 5 × 3.6 m, walls 1.9 m) and the crew tents' new places.
@@ -254,7 +254,7 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
 
 - **heliBattle.js and portCity.js** place objects in a scene; they hold no kind behaviour. They are SCENE, not RIG.
 - **The frigate** splits three ways: layout and tuning to its rig, hull and drawing to a library object (FEAT-200 ships), the sim stays engine.
-- **"The train ride"** is rail/trainData.js and rail/dynamics.js (`EMU`): the train's rig. walk/trainRide.js is generic riding and stays.
+- **"The train ride"** is vehicles/rail/trainData.js and vehicles/rail/dynamics.js (`EMU`): the train's rig. player/trainRide.js is generic riding and stays.
 - **torpedo.js** is mixed: the `TORPEDO` table goes to a rig/munition file, the stepping becomes a generic guided-munition step next to sim/ordnance.js.
 - **smithyPlace, surveilScene, heliTreeFall, rescueTeam** are scenes, as expected (rescueTeam.js is already an exported JSON blob in a .js file).
 
@@ -277,7 +277,7 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
 
 ## Inventory (size S < 1 day, M 1–3, L > 3)
 
-**SCENE**: smithyPlace S, surveilScene S, heliBattle S, scenes/heliTreeFall S, scenes/rescueTeam S, campIsland S, introScene/officeScene/spellHallScene S each (after B), story/examples S, ship/crewGroups S, voyage/dress S, ship/yardTalk S (dialogue file), portCity M (E, F), fantasyWorld M (E), rail/plan+line+timetable M (F), camp/stage.js L (G), scenarios.js L (the `SCENARIOS` table; its helpers move to editor/, `WEATHERS` to a data file).
+**SCENE**: smithyPlace S, surveilScene S, heliBattle S, scenes/heliTreeFall S, scenes/rescueTeam S, campIsland S, introScene/officeScene/spellHallScene S each (after B), story/examples S, ship/crewGroups S, voyage/dress S, ship/yardTalk S (dialogue file), portCity M (E, F), fantasyWorld M (E), rail/plan+line+timetable M (F), editor/camp/stage.js L (G), scenarios.js L (the `SCENARIOS` table; its helpers move to editor/, `WEATHERS` to a data file).
 
 **RIG** (tables to `tuning`, the code stays as a generic driver):
 - Sea: sub/torpedo M (R1, R2, R5), sub/subLayout L (R3), sub/subSim M, ship/frigateLayout L (R3, the biggest blocker), frigate render files L, shipMachine + shipStations S, crewClips S, sails/guns/battle/tactics/shipFire M each, crew.js L (drills as orders, R4), shipyard L (R4), nations S, sim/kraken M.
@@ -286,9 +286,9 @@ with `render/objectFiles.js` objectModel (its pivots). One object for one kind o
 - Places: tea S (the R1 proof), impactLab S, castleCourt M (drawbridge onto doors.rig), fairground M, feast M, cenote M, smithy L (thermal physics to engine first), climbGym L, harbour/terminal M.
 - models/humanZones, creatureZones, vehicleZones S: delete once every rig has `hitZones`.
 
-**ENGINE** (stays; some moves): the sub and ship sims, voyage, walk (seat and cockpit constants to the rigs' `seat`), rail runtime, city (except city/furnish.js, which is OBJECT), cinema, the film directors (to cinema/), ui/frigateOrders.js (to a generic machine-orders panel), main.js (once B is done).
+**ENGINE** (stays; some moves): the sub and ship sims, voyage, walk (seat and cockpit constants to the rigs' `seat`), rail runtime, city (except world/gen/city/furnish.js, which is OBJECT), cinema, the film directors (to cinema/), ui/frigateOrders.js (to a generic machine-orders panel), main.js (once B is done).
 
-**OBJECT** (FEAT-200; GZ's and the domain agents' Left lists): props and furniture, voxel buildings (V), trees (T), city/furnish.js, and the render files with kind geometry per domain. In progress: see the state above and [leftover-plan.md](leftover-plan.md).
+**OBJECT** (FEAT-200; GZ's and the domain agents' Left lists): props and furniture, voxel buildings (V), trees (T), world/gen/city/furnish.js, and the render files with kind geometry per domain. In progress: see the state above and [leftover-plan.md](leftover-plan.md).
 
 ## Work packages
 
@@ -301,6 +301,6 @@ Then, by domain:
 2. **WP-2 ships** (in filesShips after GW): frigateLayout to the rig, then stations, clips, tables, nations, the sub, the torpedo (after R5), the shipyard, the kraken's tuning. Done (HH, 2026-12-23): the frigate's eleven tables, the sub's four, the torpedo as a munition, the kraken's tuning; left: nations, stations and clips, drills, the shipyard's routine.
 3. **WP-3 land vehicles and weapons** (in filesVehicles): SUV, tank (owns R5), bikes, launchers, heli and tank-crew AI tables, catapult, small tools, the train. Done (HH): the train's EMU; 2026-12-23 the tank's (drive, crush, armour, crew, targets, watch, range), the helicopter's (flight, combat, targets), the bikes' (motorcycle, bicycle, ride), the rocket truck's pod, the naval launcher's and the catapult's tables in their rig files' tuning. Left: the rounds, rockets and missiles as munitions (R5), the SUV, small tools.
 4. **WP-4 creatures** (in filesCreatures): species tuning tables, dragon and phoenix AI tables, the volcano trigger. Done (GY, HM, HH 2026-12-23).
-5. **WP-5 `placeRigs`** (after WP-R0's events): tea, impactLab, castleCourt, fairground, feast, cenote, smithy, climbGym, terminal, camp/stage.js. Done (HH): tea, the drawbridge's numbers (doors.rig.json), the feast's (feast.rig.json), the terminal's crane; 2026-12-23 the smithy's (smithy.rig.json), the cenote's (cenote.rig.json), the climbing gym's (climb-gym.rig.json); impactLab and camp/stage.js have no table (placed parameters; a page). Left: the fairground's inline numbers and the routines.
+5. **WP-5 `placeRigs`** (after WP-R0's events): tea, impactLab, castleCourt, fairground, feast, cenote, smithy, climbGym, terminal, editor/camp/stage.js. Done (HH): tea, the drawbridge's numbers (doors.rig.json), the feast's (feast.rig.json), the terminal's crane; 2026-12-23 the smithy's (smithy.rig.json), the cenote's (cenote.rig.json), the climbing gym's (climb-gym.rig.json); impactLab and editor/camp/stage.js have no table (placed parameters; a page). Left: the fairground's inline numbers and the routines.
 6. **WP-6 props geometry** (in filesProps; in progress: HN's kit, code-made objects, village props and carrier deck, and the crane's numbers in its rig's tuning; left: [leftover-plan.md](leftover-plan.md)): GZ's Left list.
 7. **WP-7 `railScene`** (before WP-1's portCity): the railway as scene objects.

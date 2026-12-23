@@ -142,7 +142,7 @@ motor, `energy` 2.2 MJ warhead): its booster's flame, then its long burn. Event 
 
 ## You
 
-(`walk/carDrive.js`.) **E** by the tank or the truck; **W/S**, **A/D** drive (the tank turns on the spot),
+(`player/carDrive.js`.) **E** by the tank or the truck; **W/S**, **A/D** drive (the tank turns on the spot),
 **J/L** the turret (the truck's pod), **I/K** the gun, **Space** fires ("Loading (n s)" until loaded; on the
 truck: the pod up and a ripple at its aim). Your shots take the next round of the tank's `ammo`.
 

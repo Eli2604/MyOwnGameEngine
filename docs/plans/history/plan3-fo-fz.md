@@ -10,7 +10,7 @@ on the land, the Terrain CW showcase.) Each was looked at again in a headless GP
 the same cameras before and after (%TEMP%\claude\backlogLook-work\shots\). Several had been fixed on 2026-12-02 by
 the round-5 fixes (fixR5render) without the TODO being struck; what was left, each in the shared code:
 
-- **First person, the pistol aimed** (walk/viewModel.js `ELBOW_PISTOL`, `VM_HOLD`): the elbows were back towards
+- **First person, the pistol aimed** (player/view/viewModel.js `ELBOW_PISTOL`, `VM_HOLD`): the elbows were back towards
   the eye and only a little down, so both forearms ran along the line of sight over the hands: the sleeves filled the
   lower third of the view (13 % of it, measured on the sculpted figure in node: `buildViewModel` rasterised), the
   pistol's back a sliver over them. They fall away to the lower corners now (down and out), the pistol at 0.56 m: the
@@ -273,7 +273,7 @@ unless the camera was nearly over it, its coarse voxels. Now:
   within what distance, past what distance only the stand-in, within what distance a built neighbour's simulation runs
   and how often, and the memory built areas may hold.
 - **Open edges** (`w.beyond`, main.js `areaBeyond`): the world that runs answers for the ground past its edge
-  (sim/ground.js `groundAt`), the cars' collisions (sim/cars.js `hardIn`) and the walk's edge (walk/walk.js `blocked`)
+  (sim/ground.js `groundAt`), the cars' collisions (sim/cars.js `hardIn`) and the walk's edge (player/walk.js `blocked`)
   from the area beside it, built (ahead, in the worker) or kept; one not built yet is asked for and the edge holds
   until it is.
 - **Crossing** (main.js `followBorder`, `crossBorder`): on foot or at the wheel, past the border the next area becomes
@@ -305,7 +305,7 @@ walk: JS heap 1.05 → 1.21 GB, the two built areas 187 MB of grids, the worlds 
 within medium's 1000 MB). Not yet within twice a frame: see "Left".
 
 **Found**: the Port city's city stands a metre over the land and the highway (its streets one voxel over its ground
-layer, whose top is at the land's level: models/portCoast.js CITY, rail/line.js "the cities' level is a metre over it"),
+layer, whose top is at the land's level: models/portCoast.js CITY, world/routes/railLine.js "the cities' level is a metre over it"),
 so on foot or by car the highway ends at a 1 m kerb into the city; written in the TODO, not changed here (the railway's
 tracks and stations are laid by that level).
 
@@ -397,7 +397,7 @@ frame), test/worldSurface.test.js (a test's surface hashed whole each frame), sc
 qualityTiers.
 
 **Left**: the worst frame round a crossing within twice a frame (the new area's first simulation steps spread or run ahead, the shadow
-programs compiled ahead); a neighbour city's residents and traffic (src/city/life.js) drawn; a neighbour's full surface gathered
+programs compiled ahead); a neighbour city's residents and traffic (src/world/life/life.js) drawn; a neighbour's full surface gathered
 in a worker (it is still gathered on the page's thread, sooner); a car carried in carries no voxels (drawn by its shaped body,
 as FS); what flies from a neighbour back into the area you are in (its edges are open only while it is the one that runs).
 
@@ -509,7 +509,7 @@ renderer is kept (WebGPU/TSL is A15). Every migration note r170–r187 (the wiki
   sky already, and with the sky's PMREM on top they were drawn near white (the dunes' driftwood and marram).
   render/lightLoops.js `installNoLambertIBL` keeps the environment's diffuse light for the standard materials only
   (also imported by render/stage.js, the Rig's and the editor's stage).
-- Deprecations (each a console warning): `THREE.Clock` → `THREE.Timer` (r183: camp/stage.js, rig/stage.js, faces.html);
+- Deprecations (each a console warning): `THREE.Clock` → `THREE.Timer` (r183: editor/camp/stage.js, rig/stage.js, faces.html);
   `new SMAAPass(w, h)` → `new SMAAPass()` (r175); `iridescenceThicknessRange` → `iridescenceThicknessMinimum/Maximum`
   (r187: render/dragon.js); GLSL `inverseTransformDirection` → `transformDirectionByInverseViewMatrix` (r185:
   operator/shader.js, render/feathers.js, fishLook.js, furShade.js, stirrers.js).

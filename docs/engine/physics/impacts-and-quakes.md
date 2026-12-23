@@ -75,7 +75,7 @@ supersonic jet's boom.
   kind). Each moving source puts a `'rumble'` noise in `w.noises` once a second carrying its felt range
   (`feltRange`), so the listening AI (ai/perception.js `hears`) hears it as it feels it: a tank on soil
   is felt ~200 m off (further on rock, less on sand), behind a hill or a wall, before it is seen.
-- **The camera**: `cameraShake(w, p)` (0..0.6, from log₁₀(PPV / 0.3 mm/s)) feeds walk/walk.js's shake,
+- **The camera**: `cameraShake(w, p)` (0..0.6, from log₁₀(PPV / 0.3 mm/s)) feeds player/walk.js's shake,
   next to the impacts' `shakeAt`.
 - **Loose things** (`w.loose`): past 2 mm/s they rattle (`o.rattle`) and creep a few mm a second (a cup
   more than a crate); past 50 mm/s (a blast close by) they hop (`w.thrown`).
@@ -127,7 +127,7 @@ grows.
   1999: MMI = 3.47·log10 PGV + 2.35 (VI ≈ 11 cm/s, VIII ≈ 43). The waves arrive by distance: P waves at
   R / 6 km/s (a quarter of the shaking), S waves at R / 3.5 km/s with a strong phase of
   2.5·10^(0.33(M−4)) s (~11 s for an M 6, ~24 for an M 7), then dying away. Everything that feels
-  vibration feels it: `groundShakeAt` (kind `'quake'`), the camera (walk/walk.js; the orbit camera:
+  vibration feels it: `groundShakeAt` (kind `'quake'`), the camera (player/walk.js; the orbit camera:
   render/natureFx.js), grass and trees trembling (`shakeView`), loose things rattling and hopping past
   50 mm/s, the AI's rumble.
 - **Fissures** (MMI ≥ 7.6): wandering cracks square to the line to the epicentre, a voxel or two wide

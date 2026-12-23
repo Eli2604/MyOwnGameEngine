@@ -55,7 +55,7 @@ walk in first person wearing breathing apparatus.
   rumble with echoes, then the debris coming down; it arrives as late as sound travels and is duller
   from far off. Close by it deafens you for a moment and your ears ring.
 
-**Files:** `src/walk/walk.js` (keys, tools, the walker), `src/walk/arms.js` (the rifle and launcher).
+**Files:** `src/player/walk.js` (keys, tools, the walker), `src/player/arms.js` (the rifle and launcher).
 
 ## Through the undergrowth
 
@@ -142,7 +142,7 @@ How you climb (holds, statics, the pump, the dyno) is in
 [Climbing, parkour and ropes](people/climbing-parkour-ropes.md#rock-climbing). The *Crag* scene has
 climbers of its own (`models/climber.js`: a veteran, a regular and an elite, each on a lane of a rock:
 up it, a rest on top, an abseil down and again; `sim/climbers.js`). A climber on a rock face
-(`ai/climb.js`, `ai/climbAI.js`; you: `walk/rockClimb.js`) keeps his body off the rock as climbers are
+(`ai/climb.js`, `ai/climbAI.js`; you: `player/climb.js`) keeps his body off the rock as climbers are
 taught:
 
 - **Straight arms**: he hangs from his skeleton; his shoulders stay an arm's length out from the holds,
@@ -168,7 +168,7 @@ again (`sim/climbers.js`).
 
 **Use:** the *Crag* scene.
 
-**Files:** `ai/climb.js` (the body on the face), `ai/climbAI.js`, `walk/rockClimb.js` (you),
+**Files:** `ai/climb.js` (the body on the face), `ai/climbAI.js`, `player/climb.js` (you),
 `models/climber.js`, `sim/climbers.js` (the Crag's climbers).
 
 ## Enemies
@@ -224,7 +224,7 @@ any shape, a leash: *Patrols* in the editor section; `ai/patrol.js`).
   haul (a curtain off its rings past what they hold, thin cloth ripped). A stab into a man goes through
   his cloak or coat too. A hung cloth's own voxels do not stop you (`sim/ground.js` `plantAt`).
 
-**Files:** `sim/dustLayer.js`, `sim/clothCut.js`, `walk/walk.js` (`blowNow`, `wipeNow`).
+**Files:** `sim/dustLayer.js`, `sim/clothCut.js`, `player/walk.js` (`blowNow`, `wipeNow`).
 
 History: [PLAN3 phase EW](../plans/history/plan3-eo-ez.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust),
 [PLAN3 phase EX](../plans/history/plan3-eo-ez.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)

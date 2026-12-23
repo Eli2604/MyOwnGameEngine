@@ -110,7 +110,7 @@ holds and pull themselves out (their AI off till they land); light, they jump hi
 slowed; pinned, flat; their way-finding keeps out of a zone they would float or be pinned in. In a time zone
 they and their clips run at its rate, held in stasis.
 
-**Use:** U / Shift+U to pick, I to cast where you look (walk/walk.js).
+**Use:** U / Shift+U to pick, I to cast where you look (player/walk.js).
 **Files:** `src/ai/zoneMagic.js`, `src/sim/gravity.js`, `src/sim/timeZones.js`, `src/sim/zoneBodies.js`,
 `src/render/zoneFx.js`.
 
@@ -172,7 +172,7 @@ turning the day) cast at once.
 **Cost** (node, 40 men; laptop under load): idle 6–45 µs a simulation step, busy 80–370 µs (10 men burning,
 10 blinded, a dust cloud, 6 parts flying; see [weather-and-harm.md](weather-and-harm.md#what-can-happen-to-a-body)).
 
-**Files:** `src/ai/magic.js`, `src/render/spellAreas.js`, `src/render/zoneFx.js`, `src/walk/walk.js`.
+**Files:** `src/ai/magic.js`, `src/render/spellAreas.js`, `src/render/zoneFx.js`, `src/player/walk.js`.
 
 History: [PLAN3 phase DF](../../plans/history/plan3-da-dn.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled),
 [PLAN3 phase DY](../../plans/history/plan3-do-dz.md#phase-dy--the-spell-halls-findings)
@@ -204,7 +204,7 @@ a man of the world, the spell hall's magician, the AI (ai/magicAI.js) and you.
   strength; the first a crown); while a body is through a face, the face is pushed in round him (`A.dents`: a
   Mexican hat like sim/waterBody.js `pressCavity`'s, rim raised).
   - A walker wades: `passDrag(w, p)` 0.32 of his speed (the men's step in sim/simulation.js `menInPlants`;
-    yours in walk/walk.js; the spell hall's walked men in its director).
+    yours in player/walk.js; the spell hall's walked men in its director).
   - A round (sim/wounds.js `shoot`): up to its face, a ring in, `PASS.waterR` 1200 J lost per metre in it (a
     rifle round keeps ~2/3 through half a metre; a pistol's stops in ~0.4 m: `{ fluid }`), a ring out, and on
     from the far side as a round through a wall (`next`).

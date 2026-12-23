@@ -62,7 +62,7 @@ SDF, cloth) does not move into the file as mesh data; it stays in code or moves 
   seats, bed, light, breaks, items), not a mesh. 11 already have files (`furniture/chair` …
   `furniture/table-lamp`). Fit: a per-kind file carrying body data (not only the drawn mesh); the
   sim reads them synchronously (needs the synchronous file reader); `src/sim/furniture.js`,
-  `src/city/furnish.js`, `src/models/buildingFile.js` (`buildingFurniture`), `voxelizer.js`,
+  `src/world/gen/city/furnish.js`, `src/models/buildingFile.js` (`buildingFurniture`), `voxelizer.js`,
   `voyage.js` read the catalogue synchronously at build time. Blocker: synchronous file reader.
 
 ## 2. Furniture and loose props (geometry in code; sim uses prims/burn/break)

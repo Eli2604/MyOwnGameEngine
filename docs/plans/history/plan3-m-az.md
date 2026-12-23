@@ -129,7 +129,7 @@ gamepad), ui/gameMenu.js (the overlay); test/settings.test.js.
 
 **Status: Done.** sim/wading.js (the forces, swept off, the rings and the slosh, safeToWade),
 the agents (sim/simulation.js menInPlants: carried when swept; ai/enemies.js path finding and
-ai/squad.js nav grid: no crossing too fast and deep), the player (walk/walk.js), the rings drawn on
+ai/squad.js nav grid: no crossing too fast and deep), the player (player/walk.js), the rings drawn on
 inland water and the sea (render/waterOptics.js wWadeRings); test/wading.test.js.
 
 - People (the player, the agents) wade through shallow water (up to the waist or so) at a pace
@@ -196,7 +196,7 @@ and a movie timeline cutting between them (editor/cinemaPanel.js, src/cinema/).
 its squad; how it starts), sim/dogs.js (scent laid by everyone and carried by the wind; heel,
 guard, search, track, hunt, hold, out; indicating; its squad's state its orders, what it finds the
 squad's), render/dogs.js (the body of parts in shell fur, the coat by breed; walk, trot, gallop,
-sit, lie, sniff, bark, bite, pant), a dog holding you slows you (walk/walk.js); the K9 scene
+sit, lie, sniff, bark, bite, pant), a dog holding you slows you (player/walk.js); the K9 scene
 (`?scenario=k9`); test/dogs.test.js.
 
 - **The dog**: a model of its own (a working breed: a shepherd's build, its size and coat by
@@ -255,7 +255,7 @@ and gets in, unbelted, and at the ram into the wall goes through the windscreen;
 
 **Status: Done.** sim/focus.js (the reserve, the world's and his own time scales, the echo vision;
 the agents' use of it in a tight moment), ai/skills.js 'focus', ai/soldier.js aimPoint (a focused
-shot ×0.3 the spread), walk/walk.js (P: held; the echo vision, the dulled sound), main.js (the world
+shot ×0.3 the spread), player/walk.js (P: held; the echo vision, the dulled sound), main.js (the world
 stepped at a quarter speed), ui/settings.js (the action, rebindable; R3 on the gamepad);
 test/focus.test.js.
 
@@ -272,7 +272,7 @@ test/focus.test.js.
 **Status: Done.** sim/wire.js (w.wires: barbed or razor wire along a wall's top; wiredAt, wireAcross),
 models/wall.js and models/militaryBase.js blastWall (their `topping`: the camp's blast walls have
 barbed wire), render/wire.js (posts, strands, barbs; a razor coil), ai/squad.js (no top to stand on
-where it runs, no vault or climb across it: they go round), walk/walk.js (you get over, slowly,
+where it runs, no vault or climb across it: they go round), player/walk.js (you get over, slowly,
 snagged and cut); test/wire.test.js. Cutting it with wire cutters: ai/wireCut.js (the man with the cutters, a gap cut, the squad through it).
 
 - A wall with barbed wire along its top (the military camp's) is not vaulted or climbed by the
@@ -295,7 +295,7 @@ shared by species); their gaits (walk, trot, canter, gallop) and acts (grazing, 
 lying, chewing the cud, dozing, a stag's bellow); herds that graze and flee together, the alarm
 spreading, used to a noise repeated from one place (sim/herds.js); a boar's charge when cornered,
 surprised or wounded; the fox's hunt of mice (its mousing jump) and rabbits, and its shyness;
-riding a saddled horse (ai/riding.js, walk/horseRide.js; the 'Riding a horse' skill). After them
+riding a saddled horse (ai/riding.js, player/horseRide.js; the 'Riding a horse' skill). After them
 (the user's): war elephants (trunk by IK, ears, creased hide, amble, trumpeting, amok at fire), the
 golden eagle (soaring, stooping on rabbits and fish, its eyrie), knights on barded horses (lance,
 shield, formation, the charge, the sword from the saddle, thrown riders fighting on foot) and the
@@ -394,7 +394,7 @@ unheld; brakes, wheelie, hop, jumps off a ramp; falls throwing the rider as a ra
 getting back on), ai/riding.js (who may drive what by skill, vaulting onto a bike, the aim spread
 riding), the skill tree's 'vehicles' discipline (bicycle, car, motorcycle, offroad, stunt,
 shootWhileRiding), models/motorcycle.js and rig/motorcycleMesh.js (motorcycle and bicycle), 10 rider
-clips, walk/bikeRide.js (you riding), the `motocross` scene. test/motorcycle.test.js.
+clips, player/bikeRide.js (you riding), the `motocross` scene. test/motorcycle.test.js.
 
 - **A motorcycle**, rigged: its rider's animations (getting on, the lean into a bend with the bike,
   the feet down stopping, a wheelie, a jump, falling off), its own dynamics (a bike's lean and
@@ -424,16 +424,16 @@ vegetation; water level; roads. Stored in the terrain object (undo, save as befo
 **Status: Done.** src/portCity.js (the world: the harbour, the highway and the city as places on one
 coast, signposts between them; `?scenario=portCity&deploy=harbour`, `highway`, `city`), models/portCoast.js
 (the coast, the land and the sea), models/port.js (the container terminal: quay, gantry cranes, the
-moored ship, stacks, straddle carriers, reefers, rail spur, gate); src/city/layout.js, plan.js,
+moored ship, stacks, straddle carriers, reefers, rail spur, gate); src/world/gen/city/layout.js, plan.js,
 furnish.js, cityPlace.js, models/cityBuilding.js, models/cityStreets.js (the city: its roads and blocks,
 its buildings as shells in the city's place, each one's inside a place of its own on a 0.2 m grid,
-furnished floor by floor); src/city/life.js, streets.js, indoor.js, traffic.js, render/cityLife.js (the
+furnished floor by floor); src/world/life/life.js, streets.js, indoor.js, traffic.js, render/cityLife.js (the
 residents' days and nights by the world's clock, fleeing danger and calling the services, the traffic
 by lanes, lights and give-ways, the near ones people and cars of the world). test/portCity.test.js,
 test/cityBuildings.test.js, test/cityLife.test.js. Then (branch cityLive): the harbour at work
 (src/harbour/terminal.js, render/terminal.js: the gantry cranes discharging and loading the ship at
 her berth by a scheduler of calls, the straddle carriers between the apron and the yard;
-test/portTerminal.test.js: PLAN2 J) and the residents riding the buses (src/city/life.js `byBus`:
+test/portTerminal.test.js: PLAN2 J) and the residents riding the buses (src/world/life/life.js `byBus`:
 waiting at the stop, aboard, off by where they go; test/cityLife.test.js). (The seats and beds:
 the residents sit and sleep on the furniture's bodies where they are, life.js `onFurniture`.)
 Built by three domain agents (the user's request
@@ -444,12 +444,12 @@ have day and night chores and traffic").
 - **Scenery** (branch portWorld): the Port city world (src/portCity.js, scene `portCity`): the harbour
   after Antwerp's container terminal (PLAN2 J: quays, gantry cranes, stacks, a ship, the gate, rail), a
   dual-carriageway highway with an interchange, and the city's place, with portals between them.
-- **Modelling** (branch cityBuildings): src/city/layout.js (roads with lanes, blocks, buildings by
+- **Modelling** (branch cityBuildings): src/world/gen/city/layout.js (roads with lanes, blocks, buildings by
   district with floors, entrances and units: the contract the others use), models/cityBuilding.js (the
   shell and, near the player, every floor: stair core, corridors, flats with rooms, doors, windows and
-  furniture: beds, sofas, kitchens, bathrooms, bookshelves; offices, shops), src/city/cityPlace.js.
-- **Simulation & AI** (branch cityLife): src/city/life.js (residents with a home, a job and a day and
-  night schedule by the world's clock; fleeing danger), src/city/traffic.js (lanes, lights, give-way,
+  furniture: beds, sofas, kitchens, bathrooms, bookshelves; offices, shops), src/world/gen/city/cityPlace.js.
+- **Simulation & AI** (branch cityLife): src/world/life/life.js (residents with a home, a job and a day and
+  night schedule by the world's clock; fleeing danger), src/world/life/traffic.js (lanes, lights, give-way,
   queues, parking, buses), full agents and cars near the player only, the rest along their routes.
 
 ## Phase AI — crashes and the seated driver
@@ -461,7 +461,7 @@ round the car by its corners, aroundCar, ducking at the door, SIT_DUCK), sim/suv
 the crumple zone, the radiator, the airbags, the engine, the wheel at the corner it hit, by Δv for
 any car, a tank's over its armour; wreckInput: a top speed, a pull, a drag on whoever drives;
 stepWreck: steam and smoke, a seized engine), render/cars.js (the crushed nose or tail as dents on
-any car, the burst windscreen crazed and holed), walk/carDrive.js (the crash's harm on the HUD),
+any car, the burst windscreen crazed and holed), player/carDrive.js (the crash's harm on the HUD),
 operator/rig.js (carClipPose and carEnterPose: leaning back, RECLINE; the knees clear of the wheel,
 the feet on the floor; CAR_WHEEL nearer, the hands on its rim), render/enemies.js (carSeated: a man in
 a car seat drawn with its car clip, turned and tilted with the car; a thrown man's ragdoll with its
@@ -487,26 +487,26 @@ the dents were replaced in phase AO (a ragdoll in the sim, sim/bodyRagdoll.js; t
 
 ## Phase AJ — the city's police, crime and riots
 
-**Status: Done.** src/city/police.js (patrol cars round their beats, two by day and four at night, a
+**Status: Done.** src/world/life/police.js (patrol cars round their beats, two by day and four at night, a
 new crew at each shift change; felonies by a few residents: burglary, car theft, robbery, assault;
 the calls, the dispatch with lights and siren, the officers who question, search, chase and arrest;
-the cells; your own crimes), src/city/riot.js (a crowd on an avenue as one group: gathering,
+the cells; your own crimes), src/world/life/riot.js (a crowd on an avenue as one group: gathering,
 marching, smashing, burning, looting; the riot police in vans, the shield line, tear gas, snatches,
-dispersal; startRiot, `?riot=N`), src/city/crowd.js (the people on foot who are not residents,
-straight to their goals; the nearest 24 within 70 m people of the world), src/city/traffic.js
-(patrolLoop, yieldTo: cars pull over for a siren), src/city/life.js (holdResident, releaseResident),
+dispersal; startRiot, `?riot=N`), src/world/life/crowd.js (the people on foot who are not residents,
+straight to their goals; the nearest 24 within 70 m people of the world), src/world/life/traffic.js
+(patrolLoop, yieldTo: cars pull over for a siren), src/world/life/life.js (holdResident, releaseResident),
 operator/rig.js (the police, riot police and rioter outfits), render/cityLife.js (the livery, light
 bars, the vans), src/story/examples.js riotStory, src/story/runner.js (the `riot` action), story.js
 (the city's events), main.js (`?mode=story`, `?riot=`). test/cityPolice.test.js, test/riots.test.js.
 Then (branch cityLive): the shops' roller shutters drawn, coming down, forced, up again (riot.js
 `shutShop`, render/cityLife.js); riot gear for the player (a shield and a helmet from a riot van or
-the station: riot.js `riotKitNear`, `riotGearHit`, walk/walk.js); a car thief seen at the wheel of
+the station: riot.js `riotKitNear`, `riotGearHit`, player/walk.js); a car thief seen at the wheel of
 the stolen car (police.js `thiefAtWheel`, traffic.js `setDriver`); the crowd's agents round the
 buildings in their way (crowd.js `pathFor`). test/riots.test.js, test/cityPolice.test.js,
 test/crowdPaths.test.js. Then (branch crowdsVoyages): the crowd's agents round each other and the
 cars standing still (crowd.js `steer`, `avoidCrowd`, `AVOID`: velocity obstacles between them, a
 car's box gone round by its nearer corner, the overlaps undone after each step, through them a while
-when they get no nearer); a stolen car chased on the road (src/city/pursuit.js: the patrol car after
+when they get no nearer); a stolen car chased on the road (src/ai/commanders/pursuit.js: the patrol car after
 the car itself, close behind it, a second one blocking its way ahead, boxed in or the PIT, the thief
 out on foot and arrested; traffic.js `flee`, `pursuing`, `city.blocks`). test/crowdAvoid.test.js,
 test/cityPursuit.test.js.
@@ -558,7 +558,7 @@ shout, men together, splashes, wounds; predatorThreat against courageOf), sim/an
 backs off snarling, circles, comes again from another side up to three times, runs from a threat
 far over its courage; every animal flees fire, thick smoke and a shot or a blast; soldiers shoot at
 a predator or wave a torch: defendAgainst), sim/wounds.js (rounds hit animals and splash into the
-water), render/animals.js (the snarl), walk/walk.js (Z shouts; the animals know your fire torch).
+water), render/animals.js (the snarl), player/walk.js (Z shouts; the animals know your fire torch).
 test/predators.test.js.
 
 - **What scares a predator off**, weighed against its courage (bolder the hungrier, less hurt).
@@ -871,7 +871,7 @@ scene by scene.
 
 ## Phase AW — the frigate: her layout, model and drawing
 
-**Status: Done.** src/ship/frigateLayout.js (`frigateLayout()`: the contract every other part reads,
+**Status: Done.** src/vehicles/water/frigateLayout.js (`frigateLayout()`: the contract every other part reads,
 plain numbers: the hull's half-breadths, the decks, ladders, masts and yards, 14 sails, 262 lines on
 302 pins, 36 guns with their ports and crews' spots, the capstan, the anchors and cables, the crew's
 stations, the walk colliders), models/frigate.js (her voxels: 210 000 at 0.25 m, hidden),
@@ -892,15 +892,15 @@ its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigat
 
 ## Phase AX — the frigate's sails and the wind, her hull afloat
 
-**Status: Done.** src/ship/sails.js (each sail cloth near the camera: position-based dynamics on an
+**Status: Done.** src/vehicles/water/sails.js (each sail cloth near the camera: position-based dynamics on an
 8 × 8 grid, the apparent wind's pressure on each panel by its angle of attack, shaking and aback; one
-flat panel far off; the yards braced), src/ship/hullDynamics.js (six degrees of freedom on ~4 300
+flat panel far off; the yards braced), src/physics/floating/hullDynamics.js (six degrees of freedom on ~4 300
 cells of her hull on the weather's waves, her resistance, leeway, the rudder as a foil),
-src/ship/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.state`),
-src/ship/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
-body, sim/walkBodies.js `R`; warped back into her berth), src/ship/frigateDecks.js,
+src/vehicles/water/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.state`),
+src/vehicles/water/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
+body, sim/walkBodies.js `R`; warped back into her berth), src/vehicles/water/frigateDecks.js,
 render/frigateSail.js. test/frigateSails.test.js, test/frigateWorld.test.js, test/frigateDecks.test.js.
-Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
 - **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
 - **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
@@ -919,20 +919,20 @@ Described in [Vehicles: the frigate under sail](../../engine/vehicles/frigate.md
 
 ## Phase AY — the rigging under load
 
-**Status: Done.** src/ship/rigging.js (`rigTensions`: every line's tension from the sails' forces and
+**Status: Done.** src/vehicles/water/rigging.js (`rigTensions`: every line's tension from the sails' forces and
 the masts' loads into the standing rigging; `sagLine`: each line a shallow catenary along its leads
 as they are now). test/frigateSails.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
 - **The weather shrouds taut, the lee ones in a curve, an eased sheet in a bight.**
 - What's left: nothing of its own (the rigging's sparkle far off is phase AW's).
 
 ## Phase AZ — the anchors and the capstan
 
-**Status: Done.** src/ship/anchors.js (the bower falling through the air and the sea, the cable
+**Status: Done.** src/vehicles/water/anchors.js (the bower falling through the air and the sea, the cable
 running out, a catenary on the bottom, holding by its weight and bedding in, dragging; the capstan's
 drum, its torque and pawls, weighing at the men's rate). test/frigateAnchor.test.js. Described in
-[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcshipfrigatesimjs).
+[Vehicles: the frigate under sail](../../engine/vehicles/frigate.md#under-sail-her-simulation-srcvehicleswaterfrigatesimjs).
 
 - **Swinging to her anchor** head to the wind, and to a new wind; weighed turn by turn, stalled by
   too weak a crew.

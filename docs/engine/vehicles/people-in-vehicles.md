@@ -4,7 +4,7 @@ How people (the AI's and you) get into and out of a vehicle round its body and b
 they sit and hold the wheel, the cars' mirrors, and what a crash does: to the car (crush, parts torn off,
 engine bay, wheels, glass) and to the people (injuries scored per body region, thrown out through the
 windscreen as an articulated ragdoll).
-Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `walk/boardClip.js`,
+Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/core/boardClip.js`,
 `operator/rig.js` (car clips), `render/enemies.js`, `sim/suvParts.js`, `sim/crashDeform.js`,
 `sim/crashGlass.js`, `render/crashDamage.js`, `sim/injury.js`, `sim/bodyRagdoll.js`,
 `sim/inspectVehicles.js`.
@@ -59,7 +59,7 @@ Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `walk/boar
   his vehicle's clip (a car's, an SUV's, a van's, a tank's hatch, a boat's gunwale step, a helicopter's
   skid and sliding door: each adapter's `rigKind` and `setPart`) and is seated (`V.board`) at its end. A
   vehicle with no clip: he crouches a second and is put in his seat.
-- **You** (`walk/boardClip.js PlayerBoard`): E at a car, a landed helicopter or a boat plays its getting-in
+- **You** (`vehicles/core/boardClip.js PlayerBoard`): E at a car, a landed helicopter or a boat plays its getting-in
   clip from your eyes (the door opened, in, seated, shut), then you are at the wheel, the controls or the
   oars (`main.js boardCarNow`, `boardHeliNow`, `boardBoatNow`; a saved game puts you back in at once).
 - **Their parts in the world**: a car's doors as `sim/suvParts.js` has them; a helicopter's sliding doors
@@ -123,7 +123,7 @@ folds them; **F** strikes one on foot. See
   a broken side window gone from its frame; the airbags (full in 30 ms, limp over half a second); a bent or
   broken wheel toed in or out and the body sagging onto a dropped corner; the puddles; the steam or smoke
   over the bay.
-- **On the driving HUD** (`walk/carDrive.js`): the engine dead and why, a wheel bent ("pulls") or broken
+- **On the driving HUD** (`player/carDrive.js`): the engine dead and why, a wheel bent ("pulls") or broken
   ("dragging"), the radiator holed, the top speed left.
 
 ## The people in a crash

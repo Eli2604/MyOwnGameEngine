@@ -105,7 +105,7 @@ rounds; the drops (each with a short streak along its way, so a jet's arc reads 
 ## Spells in play
 
 U (Shift+U back) goes through the spells, the gravity and time ones after fire bolt, gust, ward, blink and
-telekinesis (walk/walk.js `SPELL_ORDER`); I casts it where you look (a zone round the first solid on your
+telekinesis (player/walk.js `SPELL_ORDER`); I casts it where you look (a zone round the first solid on your
 line of sight, or 30 m out). Durations at no skill are 8–9 s for those that last (weightless, light, heavy,
 well, slow, haste, stasis), to about 20 s at full skill; lift and push are short throws.
 

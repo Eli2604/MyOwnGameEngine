@@ -29,7 +29,7 @@ so editor panel required."
 - **Getting in and out by them** ([sim/boarding.js](../../../src/sim/boarding.js)): the cars' walk-in
   crews (sim/occupants.js, the same times and phases as before), the squads mounting up
   (ai/squadVehicle.js through ai/vehicles.js `boardingRun`: no more crouch-and-snap), you
-  (walk/boardClip.js: from your eyes before you take the wheel, the controls or the oars); the seat
+  (vehicles/core/boardClip.js: from your eyes before you take the wheel, the controls or the oars); the seat
   logic stays each vehicle's. ([vehicles.md](../../engine/vehicles/people-in-vehicles.md#getting-in-and-out-by-the-rigged-clips))
 - **The world's doors and gates on their clips** (render/doors.js `doorSwing`, render/gates.js
   `gateOpenness`): eased from where they are, the creak cued at the door.
@@ -303,7 +303,7 @@ makes them dizzy, and spoils the aim".
   the local weather 8–45 m, the gravity and time zones ½–1.6× their radius), its cost × r / r0: a fire
   bolt bursts over its circle (fire round its edge, the men in it alight), a gust reaches it, a ward as
   wide, a weather zone or a zone that big there. You: **I held** shows the circle where you look (red
-  when it cannot be cast), **the wheel** sizes it, **let go** casts (walk/walk.js); telekinesis and the
+  when it cannot be cast), **the wheel** sizes it, **let go** casts (player/walk.js); telekinesis and the
   global weather cast at once.
 - **Spell areas with a fluid edge** (render/spellAreas.js): each area a disc on the voxels' tops, its
   edge a band of domain-warped noise flowing round and out (ink in water), brightest at the rim, a veil
@@ -332,7 +332,7 @@ makes them dizzy, and spoils the aim".
   sleeve or trouser leg, the hand or the boot, the cut showing the anatomy (skin, fat, muscle in
   bundles, the bone's ring and marrow; two bones in a forearm or shin; the neck's spine, windpipe and
   arteries); on his figure the bone folded to nothing and the same cut on the stump.
-- **The senses dulled** (sim/senses.js; `e.dulled`, the same rules for you: walk/walk.js): a **flash**
+- **The senses dulled** (sim/senses.js; `e.dulled`, the same rules for you: player/walk.js): a **flash**
   blinds by how he faces it (in front 5 s at 2 m, to the side a third, behind a twelfth), sight down to
   3 m; a **bang** deafens by its level at his ears (the source's dB at 1 m − 20 log d − the walls; over
   140 dB, 0.6 s a dB, up to 30 s: hearing ×0.06) and over 158 dB makes him **dizzy** (sway, stumbles,
@@ -396,7 +396,7 @@ sails tear and split, get holes, and catch fire; speed, steering and heeling fol
 likewise: wheels, tracks, engine and steering damaged piece by piece."
 
 Built on what was there: the frigate and her crew (BC), the sea battle's damage and fires (BI:
-src/ship/shipDamage.js, shipFire.js), the docks' repairs (BL), the tank crew (AP: ai/tankCrew.js), the
+src/vehicles/core/shipDamage.js, shipFire.js), the docks' repairs (BL), the tank crew (AP: ai/tankCrew.js), the
 skill trees (ai/skills.js, ai/squadSkills.js: CS), the groups (ai/groups.js), the Story (AA), getting in
 by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvParts.js) and the hit zones
 (sim/ordnance.js).
@@ -409,12 +409,12 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   reload, its gunner on its lay (`crewOf`, ai/tankCrew.js, sim/tankDynamics.js); the best at the wheel
   takes it (ai/vehicles.js `assignSeats`); a ship's crew rated (`rateCrew`, the frigate's *Her crew's
   skill*): her helm (`ship.helmK`), her gangs on the sails (`ship.sailK`), her gun crews put in their
-  places and drilled by skill (src/ship/crew.js GunCrew), her carpenter's party, her fire party.
-- **A ship's gear and load** (src/ship/shipParts.js `F.load`; the frigate's *Her cargo*, *Powder*, *Round
+  places and drilled by skill (src/ai/crews/crew.js GunCrew), her carpenter's party, her fire party.
+- **A ship's gear and load** (src/vehicles/water/shipParts.js `F.load`; the frigate's *Her cargo*, *Powder*, *Round
   shot*): they weigh her down (120 t of grain: 0.26 m deeper), each gun fired takes its charge and ball,
   an unsecured cargo shifts to her low side; a cargo that burns feeds a fire on her gun deck; her
   magazine blows up only with powder in it, with its energy.
-- **Fire arrows on a crew, a burning deck** (`arrowAboard`, from src/ship/frigateWorld.js
+- **Fire arrows on a crew, a burning deck** (`arrowAboard`, from src/vehicles/water/frigateWorld.js
   missileHitsHer): into a sail (alight), a line (cut), a man (struck, burning, a fire at his feet), her
   deck (a fire); her deck's fires spread downwind and burn through to the gun deck.
 - **Groups use the skill trees** (`groupTactics`, ai/agents.js `squadFromAgents`): its members at their
@@ -428,7 +428,7 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   or under one and not falling back, the ring round it covering every arc, a man (two) round it looking
   under it and in at the door, "Vehicle clear!", then the boarding as before; a hostile at it: "Contact at
   the vehicle!", given up. The scene *secureVehicle*.
-- **Ships damaged piece by piece** ([src/ship/shipParts.js](../../../src/ship/shipParts.js); [vehicles.md](../../engine/vehicles/vehicle-physics.md#damaged-piece-by-piece-ships-and-vehicles)):
+- **Ships damaged piece by piece** ([src/vehicles/water/shipParts.js](../../../src/vehicles/water/shipParts.js); [vehicles.md](../../engine/vehicles/vehicle-physics.md#damaged-piece-by-piece-ships-and-vehicles)):
   her lines one by one (parted by a ball within 0.35 m, a blade, an arrow, fire, overload over their
   breaking strength: a sheet gone the sail flogs, a halyard the sail comes down, shrouds and stays her
   mast held the less); her masts by the load on them against what holds them (too much sail in a gale
@@ -458,7 +458,7 @@ by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvPart
   frigateUnderWay, frigateWorld, frigateSails, frigatePilot, frigateFx, kraken, shipyard, suvParts, crashDamage,
   carCrash, armourRange, inspectVehicles, vehiclesCore, boatFire, introMovie, scenes as before (all pass; the intro's
   storm with all sail set blows her topgallants out now, her masts hold; a man aloft on the crosstrees when she was
-  abandoned no longer throws: src/ship/crew.js aloftIdlePose).
+  abandoned no longer throws: src/ai/crews/crew.js aloftIdlePose).
 - **In a browser** (2026-12-02, one headless GPU Chrome, medium; captures in %TEMP%claudecrewsShips): the sea
   battle's frigate with a veteran crew (`ds-1-crew-at-quarters.png`, `ds-1b-crew-on-deck.png`: her helmsman
   picked, ×1.3 at the helm, ×1.22 on the sails), holed five times under her waterline: 162 m³ in her in 45 s,
@@ -949,7 +949,7 @@ covers him there (cloth 0.6 J, gloves 3, boots and a helmet 40, plates 100) and 
 bleeds a little, past 2.5 J a wound (sim/wounds.js `glass`); walking over lying shards crunches (an
 impact's sound, heard by the others), grinds them, cuts bare soles, and crawling the hands and knees; a
 man trained to `mirrorPeek` without a mirror picks up a shard a hand across (`e.mirror = 'shard'`); you
-pick one up with E and hold it out at 0.85 m with Z / X (walk/walk.js; what you see is your camera
+pick one up with E and hold it out at 0.85 m with Z / X (player/walk.js; what you see is your camera
 moved out, not a mirrored image). **As a knife** (the user's addition): short (0.9 m), brittle (it snaps
 on a plate 80%, the skull or ribs 30%, an arm 15%), its cut by its size (wounds `shard`), its back edge
 cutting a bare hand a third of the stabs unless gloved or wrapped (a man wraps its grip after 4 s with no

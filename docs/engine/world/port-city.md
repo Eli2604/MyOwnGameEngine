@@ -51,7 +51,7 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 
 ## The container terminal at work
 
-src/city/terminal.js (its behaviour only, next to the city's traffic), render/terminal.js.
+src/world/services/terminal.js (its behaviour only, next to the city's traffic), render/terminal.js.
 The harbour place's `terminal` in Port City's scene file (the ground, the cranes' starts, the ship, the two working
 blocks, six carriers, its lanes, its gaps and merges, its vessels and their calls) starts it (sim/createSimulation.js `attachTerminal`); it steps at real time in
 sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications a machine a step), whatever
@@ -67,7 +67,7 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   public/examples/rigs/cranes.rig.json's: the crane's `tuning` (sizes, clearances, lock times, and its driving:
   `swayDamp`, `settleAngle`, `settleRate`, `settleMax`, `lowOver`, `laneHold`, `homeBack`), the carrier's `machine`
   (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `yieldAfter`, `passOn`, `dropLift`). Shared with the city's
-  traffic: a route's point and heading along it (city/streets.js `alongPath`); its own: the routes' rounded corners
+  traffic: a route's point and heading along it (world/gen/city/streets.js `alongPath`); its own: the routes' rounded corners
   (`makeRoute`: arcs and their speed limits), the gaps' one-direction locks, the machines' trapezoidal axes.
 - **The ship's calls**: the vessel alongside is a call (her name and line: *Maersk Antwerp*, *MSC Scheldt*, …); each
   crane has the bays in its reach (the ship's eight: 3, 2, 3) and a share of the call, three moves a bay each way: its
@@ -109,12 +109,12 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
 
 A city is a place of its own. Its contents are **generated into the scene's file** (PLAN3
 [HI](../../plans/history/plan3-hc-hi.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
-scene reads them and nothing is generated as it opens. The generator is a tool: src/city/cityMake.js
-`cityOfZone(zd, key)` (run by scripts/makeCity.mjs; rules in src/data/cityRules.json) makes a city place again from its
-streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/city/cityPlace.js) and
-its **layout** (src/city/layout.js `cityLayout({ seed, size })`: pure, a few tens of ms, the same for a seed, shared
+scene reads them and nothing is generated as it opens. The generator is a tool: src/world/gen/city/cityMake.js
+`cityOfZone(zd, key)` (run by scripts/makeCity.mjs; rules in src/files/rules/cityRules.json) makes a city place again from its
+streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/world/gen/city/cityPlace.js) and
+its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure, a few tens of ms, the same for a seed, shared
 with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
-library file's id) and their insides (each building's furniture: src/city/furnish.js `furnishData`); the zone's other
+library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
@@ -126,8 +126,8 @@ objects (its land, the climbing gym, the signposts, the railway) are kept where 
   hospital, a police and a fire station, a car park (its bays) and a park. A block's buildings stand along its north
   and south roads, a row each when it is deep enough, their fronts and entrances to the road
   (`entrances [{ p, floor, road }]`). What stands on a car park (the climbing gym) has its bays left out and is a block
-  the people on foot go round (`extraBlocks`: src/city/crowd.js).
-- **Units** per floor, counted from each building's floor plan (src/city/plan.js): flats (`beds`, their rooms: living
+  the people on foot go round (`extraBlocks`: src/world/life/crowd.js).
+- **Units** per floor, counted from each building's floor plan (src/world/gen/city/plan.js): flats (`beds`, their rooms: living
   room, kitchen, bathroom, bedrooms), offices (`desks`), shops; a hospital's wards, a school's classrooms, the police
   station's cells, the fire station's dormitory (`use`). Each room with its rectangle in the place's frame.
 
@@ -137,7 +137,7 @@ library files, models/cityBuildingDesign.js): kind, width, depth, floors, floor 
 
 | Detail | What is built | Where |
 |---|---|---|
-| `full` | every floor: slabs, the stair core (a dog-leg stair a storey: steps of 0.3 × 0.2 m, a half landing, a wall between the flights, a rail round the well on top), the corridor, the units' walls (brick or concrete between units, plasterboard inside a flat), the doors (sim/doors.js: a flat's front door shut, its inside doors open), windows with panes, frames and curtains, every room furnished (src/city/furnish.js) | the inside: a place of its own, 0.2 m voxels |
+| `full` | every floor: slabs, the stair core (a dog-leg stair a storey: steps of 0.3 × 0.2 m, a half landing, a wall between the flights, a rail round the well on top), the corridor, the units' walls (brick or concrete between units, plasterboard inside a flat), the doors (sim/doors.js: a flat's front door shut, its inside doors open), windows with panes, frames and curtains, every room furnished (src/world/gen/city/furnish.js) | the inside: a place of its own, 0.2 m voxels |
 | `shell` | the outside as it is: walls, windows where the rooms have them, the roof (flat with a parapet, a terraced house's tiled gable), the entrance doors; hollow (on a coarse grid no floors inside: they are its inside's) | the city's own grid (1 m) |
 | `box` | walls and a roof | far off (`boxBeyond`, from a point `from`; the Port city's city sets neither, so all its buildings are shells) |
 
@@ -243,7 +243,7 @@ near the camera), the chalk dust (motes puffed where a hand goes into a bag and 
 
 **Its life**: [people-and-ai.md](../people/climbing-parkour-ropes.md#the-climbing-gyms-people-members-belayers-the-bar).
 **Its sound**: the hall's chatter while it is busy (audio/sound.js, the feast's murmur), the thud of a body on the mats,
-the clip of a quickdraw, the coffee machine, the tap (walk/walk.js `gym`; the music: `gymMusic`, a four-on-the-floor
+the clip of a quickdraw, the coffee machine, the tap (player/walk.js `gym`; the music: `gymMusic`, a four-on-the-floor
 beat, a bass line).
 
 **Opening it**: `?scenario=climbGym`, or `?scenario=crag` (an alias, `SCENARIO_ALIASES` in src/editor/sceneKeys.js, to
@@ -257,7 +257,7 @@ worker (0.1–1.6 s a wall in node, the rope walls the longest).
 ## The railway: the Port city to Eastgate
 
 A double-track electric line runs east along the coast from the Port city's station to Eastgate's, a second city 600 m
-further on (the places `railway` and `city2`; the plan: src/rail/plan.js; the line as tracks: src/rail/line.js; the
+further on (the places `railway` and `city2`; the plan: src/world/gen/railPlan.js; the line as tracks: src/world/routes/railLine.js; the
 models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
 Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
@@ -284,8 +284,8 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   (head, web, foot), crossovers, buffer stops; the overhead line: H-beam masts between the tracks every ~45 m, their
   cantilevers with insulators and steady arms, the messenger wire sagging between them, droppers, the contact wire
   5.3 m over the rails zig-zagging ±0.2 m; signals on the left of their tracks (red, yellow, green lamps).
-- **The train** (src/rail/trainData.js: data, no three.js; render/railTrain.js `buildTrain`; both from
-  src/rail/train.js): an EMU of 3 cars (2–4), 20 m bodies on a 20.5 m pitch, 2.84 m wide; two pairs of sliding plug
+- **The train** (src/vehicles/rail/trainData.js: data, no three.js; render/railTrain.js `buildTrain`; both from
+  src/vehicles/rail/train.js): an EMU of 3 cars (2–4), 20 m bodies on a 20.5 m pitch, 2.84 m wide; two pairs of sliding plug
   doors a side per car (x ±5.2, 1.3 m wide); a cab at each end (sloped windscreen, the driver's desk with its screens
   and master controller, his seat, the partition with its door), open gangways with bellows, seats in bays of four
   (moquette, shells, headrests, armrests, tables by the windows), vestibules with grab poles and glass screens, luggage
@@ -297,13 +297,13 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   train and the footbridge are modelled meshes with a collision body of boxes (sim/walkBodies.js, `world.walkBodies`: a
   model's `walkBodies`, placed by the voxelizer): floors (with the doors' gap fillers out over the platform's edge, the
   gangway plates), walls with doorways, door leaves (left out while `open[door]`), seats, the cab's desk. The
-  walk-through (walk/walk.js) stands on the voxels' floor or a body's, whichever is higher, and is stopped by either;
+  walk-through (player/walk.js) stands on the voxels' floor or a body's, whichever is higher, and is stopped by either;
   the seats are `world.seats` (E to sit). A moving car is the same body with its `origin` and `yaw` set each step
-  (src/rail/aboard.js). A body that heels and pitches (the frigate's decks under way: src/ship/frigateDecks.js; the
+  (src/vehicles/rail/aboard.js). A body that heels and pitches (the frigate's decks under way: src/vehicles/water/frigateDecks.js; the
   castle's drawbridge) gives its whole rotation `R` instead of `yaw` (sim/walkBodies.js: `toBody`, `fromBody`,
   `bodySolidAt`, `bodyFloorAt`, `bodyAt`).
 
-**The contract** (src/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
+**The contract** (src/world/routes/railLine.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
 crossovers, order, floor }`; tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
 `B@city2 → B@railway → B@city`: `next`/`prev`; a train leaving one enters the next at s 0), their `points` (world, the
 rails' top, every 5 m), `length`, `speed` limits; stations one per platform (`track`, `at`, `from`/`to`, `stop`: where

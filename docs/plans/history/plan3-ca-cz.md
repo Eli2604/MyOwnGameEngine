@@ -133,7 +133,7 @@ Branches `winterCar`, `cars2`, `creatures5` (the yard's edge, the cars' sight).
 - sim/exhaust.js: every running engine's exhaust (heat, water, a diesel's soot, oxygen used) into the
   air grid at its tailpipe each heat step: it fills a closed garage (models/garage.js); the coolant
   warms and cools (c.engineT); the plume's mist by the mixing line (thick in a frost); the city's far
-  traffic its own (city/life.js trafficExhaust).
+  traffic its own (world/life/life.js trafficExhaust).
 - sim/carWinter.js: each pane a grid of cells (temperature, frost, glaze, snow, a wet film, mist inside),
   the cabin's air, snow on the roof, bonnet and boot, rime; cleared by the heater off the coolant, the
   heated rear window, wipers and washer (winter fluid or a glaze), a scraper, warm water; snow slides
@@ -292,7 +292,7 @@ push cars from the road"*. Branch `carDynamics`.
   lift; c.wind.
 - Drivers (ai/carDriver.js roadSense): the grip they see (not black ice till it bites), speed by μ,
   slower in a side wind, the wheel held into it; the city's traffic slows and spaces out
-  (city/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
+  (world/life/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
   smoothGround).
 - Scene `winterPass`. Tests: test/carDynamics.test.js (9).
 - Described in [Vehicles: the road, the weather and the wind](../../engine/vehicles/cars.md#the-road-the-weather-and-the-wind).
@@ -438,7 +438,7 @@ the moves; the parkour legs against their obstacles.
     at once (the Keys section: picked, moved a frame, copied and pasted, deleted, scaled in time);
   - **done:** the built-in's own motion under an edited copy's curves and paths (faint, dashed), and
     ⤓ Bake to keys (the whole clip recorded into keys over the rest pose, to retime it);
-  - **done:** src/data/clips.js, the shipped animations the boot installs under the browser's; ⇪ To the
+  - **done:** src/files/clips.js, the shipped animations the boot installs under the browser's; ⇪ To the
     project writes it through the opt-in dev save (`serve.mjs --dev-save`, localhost only, that file
     only) or downloads clips.json for `node scripts/clips.mjs merge`;
   - **done:** the far crowd and the stand-ins walk as an overridden walk or run does (ai/crowdGait.js:
@@ -641,7 +641,7 @@ and a gravity spell; time zones (frozen, slow, fast) and a time spell
 
 - **Gravity:**
   - **Built:** the men, dogs and animals float (drift, grab holds, pull themselves out, land), jump higher and fall slowly in light gravity, are slowed or pinned in heavy (sim/zoneBodies.js), their way-finding keeps out of a zone they would float or be pinned in; ragdolls, rigid bodies and the vehicles' world feel the zones (a car's grip from its weight, lifted in reverse); grenades, arrows, rockets and thrown men bend; hot gas rises against the local pull (a flame weightless a ball); a fountain's jet bends, a pond lifts out as globes weightless (sim/zoneWater.js, models/waterJet.js); sand and snow by the pull. The spells weightless, light, heavy, lift, well, push and dispel (ai/zoneMagic.js), used by the AI casters (ai/zoneTactics.js). Scene `gravityLab` (a guard floating off, fountains).
-  - **Left:** bullets do not bend in a gravity zone (rays; centimetres at fight ranges); the voxel water and a collapse's falling voxels keep the plain gravity (only the fountain's drops and the globes feel it); the squad's nav grid does not route round a zone (a man stops at its edge); a ward against a spell (a dispel ends one); the walker's (your) float is walk/walk.js's own; the gravity spell's look is the zone's shimmer and the cast's flash, no dust and debris pulled yet.
+  - **Left:** bullets do not bend in a gravity zone (rays; centimetres at fight ranges); the voxel water and a collapse's falling voxels keep the plain gravity (only the fountain's drops and the globes feel it); the squad's nav grid does not route round a zone (a man stops at its edge); a ward against a spell (a dispel ends one); the walker's (your) float is player/walk.js's own; the gravity spell's look is the zone's shimmer and the cast's flash, no dust and debris pulled yet.
 - **Time zones:**
   - **Built:** the time zone (models/timeZone.js, Edit world: box or sphere, soft edge, rate 0 stasis .. fast; sim/timeZones.js), the rate blended across its edge (nothing jumps in speed). Inside at its rate: the men, dogs, animals and their clips (held in stasis), rigid bodies, vehicles and ragdolls (a per-body scaled step; fixed in stasis), grenades, arrows, rockets (the fuse too), bullets (crawling through a slow zone as a seen round, hung in stasis, a shot again out of it), the solids' heat and fire (dt × the rate of the air cell over each voxel), the air's heat, smoke, flames, gas and flow in its cells, debris, shards, leaves, water drops, snow settling, the sound from inside (pitched). The look (render/zoneFx.js): the edge shimmering, blue slow, ice stasis, warm fast, trails in fast zones. The spells slow, haste, stasis (and dispel). Scene `timeLab`.
   - **Cost:** measured in one process, the same scene (a burning stack, three guards, a crate; 28×8×20 m at 0.2 m) stepped in alternating batches against the tree before this work: without zones no difference beyond the noise (2.78–3.16 ms against 2.97–3.36 ms a step, the order of the two deciding which is faster); with a gravity and a time zone over it about 7% more (2.18 against 2.03 ms).
@@ -701,7 +701,7 @@ with it"*.
   bicycle; near and far builds).
 - Tests: test/riders.test.js, test/bikeLook.test.js, test/kitFollow.test.js.
 - What's left: getting off is drawn only for the world's riders (render/enemies.js), not for you (your
-  walking figure takes over where walk/bikeRide.js puts you) and it slides his root sideways to where
+  walking figure takes over where player/bikeRide.js puts you) and it slides his root sideways to where
   the AI put him (ai/vehicles.js: 1.3 m out); the body leans with the bike, not more or less than it
   (no hanging off in a bend, no counter-lean on the dirt); the head is not turned up when his back is
   bent down to the bars (`reachFor`); a pillion's hands hold the rider's waist as a point, not his
@@ -735,7 +735,7 @@ with it"*.
 groups of agents as a module in the top bar.
 
 - `👥 Groups: <name> ▾` after the Rig ([editor-and-tools.md › Groups](../../engine/editor/groups.md);
-  [ai/groups.js](../../../src/ai/groups.js), [src/groups/](../../../src/groups), [models/agentGroup.js](../../../src/models/agentGroup.js)):
+  [ai/groups.js](../../../src/ai/groups.js), [src/editor/groups/](../../../src/editor/groups), [models/agentGroup.js](../../../src/models/agentGroup.js)):
   a library of named groups (squads, patrols, crews; flocks, herds, packs; schools, troops) with
   members, formation, behaviour, home area and side; ten presets; a stage that previews the
   behaviour; placed in Edit world as one object that expands into its members; run by Play; named by
@@ -834,7 +834,7 @@ grenade launcher, a scope, a suppressor on the weapon.
   laser. What fits which gun; kept in the kit (`kit.attach`, saved with the agent), counted in the
   loadout's weight (ai/loadout.js `kitMass`) and handling (`handlingK`), drawn on the weapon in the
   Rig, on your figure and on the soldiers ([operator/attachMeshes.js](../../../src/operator/attachMeshes.js))
-  and on your first-person gun ([walk/viewModel.js](../../../src/walk/viewModel.js)). The Rig's
+  and on your first-person gun ([player/view/viewModel.js](../../../src/player/view/viewModel.js)). The Rig's
   **Gear & loadout › Attachments** ([rig/attachPanel.js](../../../src/rig/attachPanel.js)).
 - **The sniper**: the **marksman branch** in [ai/skills.js](../../../src/ai/skills.js) (the sniper rifle,
   the scope, the bipod, breath control, the ghillie suit), not in any archetype's own list; the
@@ -842,15 +842,15 @@ grenade launcher, a scope, a suppressor on the weapon.
   for the AI's eyes). The **sway** ([ai/sway.js](../../../src/ai/sway.js)): by heart rate, stance
   (standing, kneeling, prone, rested, the bipod), fatigue and experience; Shift held while aiming holds
   the breath (× 0.22 for 3–7 s by experience and fitness), then the strain (up to × 2.4, the heart
-  climbing), then a recovery. The scope's picture ([walk/scopeView.js](../../../src/walk/scopeView.js))
+  climbing), then a recovery. The scope's picture ([player/view/scopeView.js](../../../src/player/view/scopeView.js))
   with its reticle wandering by the sway; the wheel steps the zoom. **Drop and wind**
   ([sim/bulletFlight.js](../../../src/sim/bulletFlight.js)): drag by a G1 BC, gravity, the weather's
   wind; zeroed at 100 m; the hitscan bent to where the curved round lands (`chordDir`): a 7.62 mm
   round falls ~2.5 m below its bore line at 500 m. **The AI marksman** uses the same sway: on target he
   holds his breath and fires at a steady moment (ai/soldier.js `sniperTrigger`, ai/squad.js).
-- **First or third person** ([walk/viewMode.js](../../../src/walk/viewMode.js)): the game menu's
+- **First or third person** ([player/view/viewMode.js](../../../src/player/view/viewMode.js)): the game menu's
   Controls › View and H / F6 (kept as the setting). Your weapon handling is one module
-  ([walk/arms.js](../../../src/walk/arms.js)) that does not know the view (test/arms.test.js plays the same
+  ([player/arms.js](../../../src/player/arms.js)) that does not know the view (test/arms.test.js plays the same
   script in both and gets the same events); what you breathe, reach, light and shoot from is your
   eyes (`eyeP`), not the camera: before, in third person the face's air and heat, the lamp, the
   beam, a strike's reach and the muzzle were taken at the camera 2.6 m behind you. From behind, the
@@ -1052,7 +1052,7 @@ bomb that gives a shockwave/splash in the water."
   wave speed), `airShakeAt` (rotor wash as a wall jet from vi = √(mg/2ρA), a jet's wake, a blast's
   wind by Sadovsky and Rankine–Hugoniot; also inside sim/airAt.js), `feels`, `cameraShake`,
   `shakeView` (for the renderer). Details: [physics-and-sound.md](../../engine/physics/impacts-and-quakes.md#vibration-and-pressure-waves-simshakejs).
-- **Ground vibration shows** as the camera shaking (walk/walk.js), loose things rattling, creeping and
+- **Ground vibration shows** as the camera shaking (player/walk.js), loose things rattling, creeping and
   hopping (`w.loose`), dust shaken up (`w.debris`), ripples on puddles, ponds and the sea
   (render/waterOptics.js `wShakeRipples`), leaves shivering and grass quivering (render/shakeFx.js
   `SHAKE_GLSL` in render/trees.js and render/grassFur.js). **The AI** hears it as a `'rumble'` noise

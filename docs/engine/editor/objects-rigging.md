@@ -155,7 +155,7 @@ folder their source.
   files and that the rig file that names it finds its body and eyes in it.
 - **Frigate** (`public/library/objects/ships/ships/frigate/`; her looks are her flags, placed as
   `ships/ships/frigate#<nation>`, e.g. `#britain`; built once by `objects/shipObject.js` `frigateObject`): the hull
-  lofted from `ship/frigateLayout.js` (`render/frigateHull.js` `hullPoint`; copper, the wales, the ochre strake, oak),
+  lofted from `vehicles/water/frigateLayout.js` (`render/frigateHull.js` `hullPoint`; copper, the wales, the ochre strake, oak),
   decks, masts, tops and yards (oak, pine), the sails as the film sets them (`sailGrid`, cotton canvas: thin closed
   slabs), staysails, spanker, the ensign, 36 iron guns on carriages, rudder and tiller, the double wheel, the capstan,
   the launch; about 8 300 triangles. Her rig of 43 pivots: each gun on its trunnions (elevation), the rudder (on its

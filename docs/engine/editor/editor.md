@@ -64,7 +64,7 @@ Story's storyline is the one ▶ Run plays in Play.
 **Links**: `?mode=edit` opens Edit world, `?mode=terrain` the Terrain mode, `?mode=story` the Story, `?mode=rig` the
 Rig, `?mode=camp` the drone camp. The old pages `rig.html` and `camp.html` only send you on to the editor
 (`?mode=rig`, `?mode=camp`). The drone camp is a world of another scale (a swarm over kilometres of hills,
-`camp/stage.js`) and opens as a stage of its own, with a way back.
+`editor/camp/stage.js`) and opens as a stage of its own, with a way back.
 
 ## The modes and modules
 

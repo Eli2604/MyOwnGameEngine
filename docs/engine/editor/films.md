@@ -292,15 +292,15 @@ with a ledge 1.5 m under the sea. The British cruiser is left out of the frigate
 
 | beat | place | what happens |
 |---|---|---|
-| `dock` | the frigate at the quay | 18:24, the low sun behind her (the beat's own look: a stop brighter, 7400 K). A crane down across the quay. The colossus place's stand-in slab is hidden. You (a townsman of 1781, outfit `gentleman`: `operator/rig.js`) walk down from the road's gate; the captain stands at the brow's foot (the shipyard's figure, `src/ship/shipyard.js`); seven lines in the dialogue box. You and four passengers go aboard (the yard's spots) and aft; the crew loose the sails (`crew.order('setAll')`) |
+| `dock` | the frigate at the quay | 18:24, the low sun behind her (the beat's own look: a stop brighter, 7400 K). A crane down across the quay. The colossus place's stand-in slab is hidden. You (a townsman of 1781, outfit `gentleman`: `operator/rig.js`) walk down from the road's gate; the captain stands at the brow's foot (the shipyard's figure, `src/world/services/shipyard.js`); seven lines in the dialogue box. You and four passengers go aboard (the yard's spots) and aft; the crew loose the sails (`crew.order('setAll')`) |
 | `departure` | the same | A cut: off the quay at her anchorage, topsails drawing, a Pilot takes her out. Shots: a crane up from the quay, a chase astern, an orbit, her quarterdeck with you at the rail |
 | `night` | Wreck Point, 2.3 km out | A time-lapse: the clock runs 21:12–23:30, the wind comes round into the south and rises 10 → 21 m/s, rain and lightning set in (world events `lightning`, drawn by `render/view.js`) |
 | `pirates` | the same | A sail to windward at 1.9 km (telephoto from our quarterdeck). After a cut she is on our weather beam at 240 m, both captains `engage`, four broadsides (each gun readied, laid and fired down her side). After another cut she lies alongside, `board`, the grapnels go over |
 | `kraken` | the same | The kraken raised 150 m beyond the pirate, attacking her from the surface. At `surfaced` the grapnels are cut, every fight stands down, our captain says "Cut the lines!" and flees. It seizes her, snaps her masts and drags her under. The film's kraken does not flinch from shot |
-| `wreck` | Wreck Point, the reef | Before dawn, battered (hull 0.42, mizzen gone, sails torn, 140 m³ of water), put 105 m off the reef and ordered to `wreck`. Her keel strikes the ledge (`src/ship/tactics.js` stepGrounding: the blow, the breach, men thrown down); fore and main masts go by the board, she lies over to port, black. Wide from off the reef's east end; rain round the camera (`render/rain.js`), streaks as long as a 1/50 s exposure |
+| `wreck` | Wreck Point, the reef | Before dawn, battered (hull 0.42, mizzen gone, sails torn, 140 m³ of water), put 105 m off the reef and ordered to `wreck`. Her keel strikes the ledge (`src/ai/commanders/naval.js` stepGrounding: the blow, the breach, men thrown down); fore and main masts go by the board, she lies over to port, black. Wide from off the reef's east end; rain round the camera (`render/rain.js`), streaks as long as a 1/50 s exposure |
 | `morning` | the beach | 07:24 next day, clear. Fade in on you lying on the sand 10 m up from the waterline; the wreck on the reef dismasted, half full, over to port, among the crags (`models/wreckCoast.js`). Other places' stand-ins hidden; the isle shows as its green hill. You sit up, stand, look at the wreck: "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
 
-Our ship goes with the film from place to place (`ship/frigateWorld.js` `carryFrigate`, called by the
+Our ship goes with the film from place to place (`vehicles/water/frigateWorld.js` `carryFrigate`, called by the
 director at the night's cut). The passengers are world agents the AI leaves alone (`actTask: 'intro'`),
 walked along spots in the place's or the ship's frame. Orders come at set times, so the film is the same
 each time (headless, `Math.random` is seeded). Its sound (`audio/introSound.js`) is synthesised: each
@@ -375,7 +375,7 @@ With an object selected that moves by a drawn track, its folder in the propertie
 - Data: `public/examples/scenes/intro/intro.scene.json`, `public/examples/scenes/officeMovie/officeMovie.scene.json`
   (their `film`); a place's `movie` in any scene file.
 - Worlds of the films: `src/models/wreckCoast.js`, `officeBlock.js`, `furniturePieces.js`,
-  `src/render/officeDress.js`, `src/ship/frigateWorld.js`, `shipyard.js`, `tactics.js`.
+  `src/render/officeDress.js`, `src/vehicles/water/frigateWorld.js`, `shipyard.js`, `tactics.js`.
 - Tracks: `src/editor/patrolPanel.js`, `src/ai/patrol.js`, `src/sim/boatPatrol.js`, `src/cinema/routeFilm.js`.
 - Tests: `test/cinema*.test.js`, `test/filmScript.test.js` (both films from their files against recorded runs,
   `test/fixtures/filmScriptRef.json`), `test/filmGolden.test.js` (all 14 beats held to recordings),

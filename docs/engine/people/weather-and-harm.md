@@ -239,7 +239,7 @@ hand, a leg (at the hip), a lower leg.
 ### The senses dulled
 
 sim/senses.js (`DULL`); `e.dulled` is made when something first dulls him and dropped when it has worn off.
-You (walk/walk.js `this.dulled`) follow the same rules.
+You (player/walk.js `this.dulled`) follow the same rules.
 - **Flash** (`flashAt`; the flashbang, sim/explosions.js `flashbang`, which also keeps its stun): whoever has
   it in sight is blinded up to 5 s, by how he faces it (in front all of it, the side 0.35, behind 0.08) and
   its distance (nothing at 14 m); blinded he sees 3 m.
@@ -255,7 +255,7 @@ You (walk/walk.js `this.dulled`) follow the same rules.
 - **Effects** (`stepDulledState`, read through `dulledK(e)`): `sightK` (sight range ×; ai/perception.js
   `senses`), `hearK` (hearing range ×), `aim` (radians added to his shots: squads' fire in
   sim/simulation.js, guards' `fireAt` in ai/enemies.js), `sway` and `stumble` (dizzy).
-- **You** (walk/walk.js `stepSenses`, `bangOnMe`): the flash's white lingers as blindness and clears blurred
+- **You** (player/walk.js `stepSenses`, `bangOnMe`): the flash's white lingers as blindness and clears blurred
   (the visor overlay and render/post.js's senses pass); dust a sandy haze and blur; dizzy, the picture doubled
   and the view rolling and wandering (your aim with it); deafened, the world muffled (audio/sound.js: master
   low-pass down to 400 Hz) and a ringing near 4 kHz fading as hearing returns; you cough in dust (guards
@@ -268,7 +268,7 @@ Invisibility and spells aimed at a place with a radius: see [magic.md](magic.md#
 busy 80–370 µs (10 men burning, 10 blinded, a dust cloud, 6 parts flying).
 
 **Files:** `src/sim/bodyHarm.js` (burn, crush, blast throw, sever), `src/render/bodyHarmFx.js` (flames,
-parts, cuts), `src/sim/senses.js` (flash, bang, dust), `src/walk/walk.js` (your senses),
+parts, cuts), `src/sim/senses.js` (flash, bang, dust), `src/player/walk.js` (your senses),
 `src/render/post.js` (senses pass), `src/audio/sound.js` (muffle, ringing).
 
 **Limits:**

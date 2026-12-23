@@ -69,7 +69,7 @@ The streets are concrete voxels by colour (models/cityStreets.js).
 - Decals from its voxels (render/decals.js `voxelDecals`): under every window a sill the grime streaks from, over it an
   opening's head for the soot, the eaves' longer run under every wall's top over 3 m.
 - Road markings (render/cityMarks.js) are decals, not voxels (the grid is a metre; a line is 12 cm): from the streets
-  the traffic drives by (src/city/streets.js, `world.city.S`), the centre line (dashed on a street, double on an
+  the traffic drives by (src/world/gen/city/streets.js, `world.city.S`), the centre line (dashed on a street, double on an
   avenue), the lines between lanes going the same way, the edge lines, a stop line at each junction and a zebra at
   each crossing; thin quads just over the road, one mesh, one draw call, worn white paint (a noise in the alpha).
 - Entrance canopies (render/cityProps.js): over every block's main entrance (where models/cityBuilding.js leaves its

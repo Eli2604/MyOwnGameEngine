@@ -4,7 +4,7 @@ Every road vehicle you or an AI drives: the plain cars, jeeps, vans and trucks o
 luxury SUV on its per-wheel dynamics, the motorcycle and the bicycle on their own balance model, and the
 one tyre model all of them read. The road's grip, ice and wind, the exhaust and the car in winter, and the
 shaped bodies drawn over the voxels are here too.
-Main files: `walk/carDrive.js`, `sim/carPhysics.js`, `sim/cars.js`, `sim/carBody.js`, `ai/carDriver.js`,
+Main files: `player/carDrive.js`, `sim/carPhysics.js`, `sim/cars.js`, `sim/carBody.js`, `ai/carDriver.js`,
 `render/cars.js`, `sim/groundContact.js`, `sim/roadIce.js`, `sim/carWind.js`, `sim/exhaust.js`,
 `sim/carWinter.js`, `sim/carShape.js`, `models/suv.js`, `sim/suvDynamics.js`, `sim/suvParts.js`,
 `physics/suspension.js`, `models/motorcycle.js`, `sim/bikeDynamics.js`, `rig/motorcycleMesh.js`,
@@ -13,7 +13,7 @@ Main files: `walk/carDrive.js`, `sim/carPhysics.js`, `sim/cars.js`, `sim/carBody
 ## Driving a car
 
 Every `car` object (the street's cars, the military base's jeep and trucks) can be driven. Walk up to a
-front door and press **E** (`walk/carDrive.js`): you take the driver's seat and turn the key.
+front door and press **E** (`player/carDrive.js`): you take the driver's seat and turn the key.
 
 | Key | Does |
 |---|---|
@@ -117,7 +117,7 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
 - **Drivers** (`ai/carDriver.js roadSense`): they see the grip (snow, slush, frost, a glaze, a wet road),
   not black ice until it bites (then slower for 30 s); ~6 + 30·μ m/s on it; bends and braking by μ, slower
   down a slippery slope and in a side wind, the wheel held into it. The city's traffic
-  (`city/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
+  (`world/life/traffic.js roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
 
 ### Exhaust and the car in winter
 
@@ -241,7 +241,7 @@ on its own per-wheel dynamics (the other cars keep their axle model). Its empty 
   `boardCar`); you may, unskilled, and it wobbles. With the stunt skill he runs at a bike and vaults on
   (`startVault` / `stepVault`); with `shootWhileRiding` he fires from it, rounds scattered by `rideSpread`
   (one hand, its speed, in the air: `ai/soldier.js aimPoint`).
-- **You** (`walk/bikeRide.js`): **E** by it, **W/S** throttle and brakes (S at a standstill: walk it back),
+- **You** (`player/bikeRide.js`): **E** by it, **W/S** throttle and brakes (S at a standstill: walk it back),
   **A/D** steer (it leans), **Space** hop (held: wheelie), **click** fires one-handed, **R** the engine,
   **E** off.
 - **Showcase**: `?scenario=motocross` (a dirt track with kickers, a rider lapping it, a stunt rider vaulting

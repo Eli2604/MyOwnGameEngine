@@ -2911,7 +2911,7 @@ const ACT_CLIPS = {
     p.lG = p.rG = p.lH = p.rH = 0;
     return HANDS_FRONT(p, [0.16, 0.6, 0.36], [-0.16, 0.6, 0.36]);
   }],
-  // asleep in bed (the city's people, src/city/life.js): on his back, the legs out straight, the arms by
+  // asleep in bed (the city's people, src/world/life/life.js): on his back, the legs out straight, the arms by
   // his sides, the head on the pillow; breathing slowly. (Its root at the mattress, the body along its z.)
   sleep: [8.0, (t, u) => {
     const p = pose0(), f = TAU * u;
@@ -2924,7 +2924,7 @@ const ACT_CLIPS = {
     p.sling = 1; p.lG = 0; p.lH = 0; p.rG = 0; p.rH = 0;
     return p;
   }],
-  // ashore from a voyage (src/voyage/ashore.js): at a tavern's table, at its bar, round a camp's fire.
+  // ashore from a voyage (src/world/services/ashore.js): at a tavern's table, at its bar, round a camp's fire.
   // Seated at the table eating: the left hand on the table, the right from the plate to the mouth
   eatSit: [4.0, (t, u) => {
     const p = seated(pose0()), f = TAU * u;
@@ -4642,7 +4642,7 @@ export function operatorStub() {
 }
 
 /**
- * The seaman's body (src/ship/crew.js, drawn by render/frigateCrew.js): the operator's assets for
+ * The seaman's body (src/ai/crews/crew.js, drawn by render/frigateCrew.js): the operator's assets for
  * lod with the bare person and face in place of the soldier's (sculpt.js personBare, faceBare: no
  * shemagh at his neck, no ear defenders, no glasses, no beard: his own ears and eyes, shaven, the
  * shirt open at the neck) and his hands bare (the gloves drawn as skin). Everything else is the
@@ -4701,7 +4701,7 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   return cache[key];
 }
 /**
- * Your first-person arms and rifle at a finer level (PLAN3 ET, the ladder's top rung for the viewmodel: walk/viewModel.js;
+ * Your first-person arms and rifle at a finer level (PLAN3 ET, the ladder's top rung for the viewmodel: player/view/viewModel.js;
  * render/quality.js figureLadder.vmFull): only what the viewmodel takes (the body for the sleeves, the gloved hands, the
  * rifle, its magazine) sculpted at `lod` ('full': the fingers' joints and nails, the grip's texture), over the assets A
  * (the rest: A's own). Once per lod.
@@ -8175,7 +8175,7 @@ export class OperatorFigure {
       put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
       for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
     } else if (id === 'police') {
-      // a patrol officer (src/city/police.js): the peaked cap, the hi-vis vest, the duty belt
+      // a patrol officer (src/world/life/police.js): the peaked cap, the hi-vis vest, the duty belt
       const navy = std([0.06, 0.08, 0.18]);
       put(C(0.125, 0.12, 0.06), navy, [0, 0.1, 0], 'headFrame'); // the cap's crown
       put(C(0.127, 0.127, 0.022), std([0.92, 0.92, 0.94]), [0, 0.08, 0], 'headFrame'); // its band
@@ -8184,7 +8184,7 @@ export class OperatorFigure {
       put(B(0.385, 0.03, 0.295), std([0.78, 0.8, 0.82], { metalness: 0.5, roughness: 0.3 }), [0, 1.2, 0.005], 'chest'); // its reflective band
       put(C(0.17, 0.17, 0.06), dark, [0, 0.98, 0], 'hips'); // the duty belt
     } else if (id === 'riotPolice') {
-      // the riot police (src/city/riot.js): helmet and visor, body armour, pads, the shield on the left arm
+      // the riot police (src/world/life/riot.js): helmet and visor, body armour, pads, the shield on the left arm
       const navy = std([0.05, 0.06, 0.1]);
       put(S(0.14), navy, [0, 0.06, 0], 'headFrame', null, [1, 0.95, 1.08]); // the helmet
       put(B(0.25, 0.17, 0.012), std([0.6, 0.7, 0.8], { transparent: true, opacity: 0.45, roughness: 0.1 }), [0, 0, 0.15], 'headFrame', [-0.15, 0, 0]); // its visor, down
@@ -8196,7 +8196,7 @@ export class OperatorFigure {
       const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
       put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
     } else if (id === 'sailor') {
-      // a seaman of the 1780s (src/ship/crew.js): his shirt (the cloth), striped or not, knee breeches,
+      // a seaman of the 1780s (src/ai/crews/crew.js): his shirt (the cloth), striped or not, knee breeches,
       // stockings and shoes or bare calves and feet, a coat (a captain's, with its facings, gold lace and
       // buttons; the master shipwright's plain one) are drawn on the body itself (garment.js garmentOf:
       // they bend with him); here what stands off it: a kerchief at his neck, a knitted cap or a tarred
@@ -8212,7 +8212,7 @@ export class OperatorFigure {
         put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.096, -0.012], 'headFrame'); // a tarred round hat
         put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.058, -0.012], 'headFrame'); // its brim
       } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
-      // a shipwright's leather apron (src/ship/shipyard.js): the bib on his chest, the skirt to his knees
+      // a shipwright's leather apron (src/world/services/shipyard.js): the bib on his chest, the skirt to his knees
       if (o.apron) {
         const ap = std(o.apron, { roughness: 0.9 });
         put(B(0.3, 0.3, 0.02), ap, [0, 1.24, 0.15], 'chest');
@@ -8221,7 +8221,7 @@ export class OperatorFigure {
       }
       if (o.coat) out.push(this.coatSkirts());
     } else if (id === 'pirate') {
-      // a pirate of the 1780s (src/ship/crew.js pirateLook): what he took or bought, worn to rags. Drawn on
+      // a pirate of the 1780s (src/ai/crews/crew.js pirateLook): what he took or bought, worn to rags. Drawn on
       // the body (garment.js): the shirt (the cloth), striped or not; loose trousers to the calf, their hems
       // ragged; the sash round his waist; perhaps an open waistcoat; bare feet or sea boots. Here: the
       // sash's knot and ends, a baldric across his chest, an earring; a bandana knotted at the back of his
@@ -8249,7 +8249,7 @@ export class OperatorFigure {
         put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
       } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
     } else if (id === 'period') {
-      // a villager of the same age (the voyages' taverns, src/voyage/ashore.js: its keeper, its locals): the
+      // a villager of the same age (the voyages' taverns, src/world/services/ashore.js: its keeper, its locals): the
       // shirt (the cloth) and knee breeches, stockings and shoes, a waistcoat over the shirt, drawn on the
       // body (garment.js); here a long apron (a keeper's); or a long skirt and a shawl over the shoulders
       // (a woman's); a cap or a felt hat
@@ -8343,7 +8343,7 @@ export class OperatorFigure {
         put(S(0.022), bell, [ax * 0.3, 0.12 + ay * 0.1, az * 0.3 - 0.01], 'headFrame'); // its bell
       });
     } else if (id === 'rioter') {
-      // a rioter (src/city/riot.js): his hood up, a scarf over his face
+      // a rioter (src/world/life/riot.js): his hood up, a scarf over his face
       put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
       put(C(0.105, 0.1, 0.09, 14), std([0.08, 0.08, 0.09]), [0, -0.05, 0.015], 'headFrame'); // the scarf
     } else if (id === 'legionary' || id === 'phalangite') {

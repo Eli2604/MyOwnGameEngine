@@ -30,7 +30,7 @@ Several features need the same pieces underneath. Building them once avoids four
 | F3 | **One capability gate**, `can(m, act)` and `whyNot(m, act)`. It generalises `ai/weapons.js` `rule()` / `allows()` ([ai/weapons.js:117-188](../../../src/ai/weapons.js#L117)) to: weapon rule ∧ skill tree ∧ body (limb function) ∧ archetype. | skill trees (3, 4), anatomy (8), climbing (5) | M |
 | F4 | **One hit model.** Three zone tables exist today: [sim/wounds.js:73](../../../src/sim/wounds.js#L73) `hitZone` boxes, [operator/rig.js:2595](../../../src/operator/rig.js#L2595) `ZONES` capsules (used by the rig stage only), and [sim/impact.js:75](../../../src/sim/impact.js#L75) `ZONE_HARM`. Unify them on posed bone capsules. (The README's claim that rig zone edits "apply in the world too" is false today.) | anatomy (8), radio hit (6), headset (7) | M |
 | F5 | **Sound events for everything.** AI gunfire, impacts, melee and stabs are silent or have no event today. One event vocabulary, consumed by `SoundScape` through `world.events`. | sound (9), gas canister hiss (2), radio sparks (6) | M |
-| F6 | **The player as a third-person figure on foot.** Today the player is first person only ([walk/walk.js](../../../src/walk/walk.js)). Draw an `OperatorFigure` for the player, as [render/cars.js:221](../../../src/render/cars.js#L221) and [render/boatCrew.js](../../../src/render/boatCrew.js) already do. | climbing (5), skill-tree preview (3) | M |
+| F6 | **The player as a third-person figure on foot.** Today the player is first person only ([player/walk.js](../../../src/player/walk.js)). Draw an `OperatorFigure` for the player, as [render/cars.js:221](../../../src/render/cars.js#L221) and [render/boatCrew.js](../../../src/render/boatCrew.js) already do. | climbing (5), skill-tree preview (3) | M |
 | F7 | **Runtime leg IK and a pose overlay** in `OperatorFigure.update` ([operator/rig.js:4239](../../../src/operator/rig.js#L4239)). Generalise `armIK` ([operator/rig.js:3325](../../../src/operator/rig.js#L3325)) to legs. | climbing (5), injury poses (8) | M |
 
 ### F2 in detail: the pressure solve, shared with the hull breach
@@ -152,7 +152,7 @@ Before starting, seed the flaky tests listed in [TODO.md](TODO.md). Every featur
   - Above a threshold the man is incapacitated or flees the cloud. Path cost comes from `hazard()` ([ai/enemies.js:101](../../../src/ai/enemies.js#L101)).
   - A gas mask (kit `mask`) blocks most of it. Masking up is an act with a clip, so it costs time.
   - The squad leader orders "Gas! Masks!" on the radio.
-- **Effects on the player**: `body()` in [walk/walk.js:915](../../../src/walk/walk.js#L915) gets tearing eyes (a blur and vignette post effect), coughing, and damage for a lethal kind. The existing mask protects.
+- **Effects on the player**: `body()` in [player/walk.js:915](../../../src/player/walk.js#L915) gets tearing eyes (a blur and vignette post effect), coughing, and damage for a lethal kind. The existing mask protects.
 - **Rendering**: the volume renderer gets a second, tinted channel for gas (CS is a pale grey-white haze). Sight τ in `sightLine` ([ai/perception.js:230](../../../src/ai/perception.js#L230)) counts gas at its own extinction.
 
 **Steps.**
@@ -447,7 +447,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 **Today.**
 - No command-centre entity exists for squads.
-- The drone camp stage ([camp/stage.js](../../../src/camp/stage.js)) has monitors per drone, and jammers that cut the link to "the central": a ready UI and link model.
+- The drone camp stage ([editor/camp/stage.js](../../../src/editor/camp/stage.js)) has monitors per drone, and jammers that cut the link to "the central": a ready UI and link model.
 - `HQ_AT` and `HQ_PLACE` are geometry only (`src/campIsland.js`:49, a file since removed).
 - The headset is sculpted into the face chunk and cannot be separated.
 

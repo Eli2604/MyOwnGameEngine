@@ -292,10 +292,10 @@ the submarine's men have home stations too.
   × it): a crew short of men takes longer.
 - **Group files**: a group's `behaviour.vessel` (`frigate`, `submarine`) makes it a vessel's crew: placed
   (models/agentGroup.js) it is the vessel carrying it (groups.js `groupVehicles`). In the library: *Ships' crews*,
-  frigate-crew and gun-crew (src/ship/crewGroups.js).
+  frigate-crew and gun-crew (src/ai/crews/crewGroups.js).
 
 **Files:** `src/ai/stations.js`, `src/ai/orders.js`, `src/ai/machineOps.js`, `src/ai/crewSkills.js`, `src/ai/groups.js`,
-`src/models/agentGroup.js`, `src/ship/crewGroups.js`.
+`src/models/agentGroup.js`, `src/ai/crews/crewGroups.js`.
 History: [PLAN3 phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups)
 
 ## Known limits

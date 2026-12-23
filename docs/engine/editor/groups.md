@@ -13,7 +13,7 @@ Back to the [editor index](../editor-and-tools.md).
   seeded once with the presets). The group shown is kept for the next visit (`fireSim.group`) and shown in the bar.
 - **The picker** (src/editor/editor.js `groupsMenu`) has the library's file actions (src/editor/libraryFileMenu.js,
   as for the agents, objects and stories): **New group…** (its name, its kind, what it starts from: blank, a preset
-  of that kind, or a copy of one in the library: src/groups/panel.js `openNewGroup`), **Open…** (the examples,
+  of that kind, or a copy of one in the library: src/editor/groups/panel.js `openNewGroup`), **Open…** (the examples,
   yours, or a file of your own, by heading: Squads, patrols and crews; Flocks, herds and packs; Schools and troops;
   Rigged objects), **Export** the group shown or all, **Import…** (names taken are asked about), and **+ Place:
   <group>** into the scene. Duplicate, Rename and Delete of the group shown are on the second row (`libActs`). A
@@ -47,7 +47,7 @@ Back to the [editor index](../editor-and-tools.md).
   - tactics: the squad's tree as a group (ai/squadSkills.js `SQUAD_TREE`: a node picks the ones it needs) and the
     threat's place; a patrol: its route (points with waits; posts, where they wait and look round) and order
     (loop, back and forth, one way); a crew: its vehicle (`SQUAD_VEHICLES`) or vessel (`VESSELS`: a frigate, a
-    submarine, its men at her stations: src/ship/crewGroups.js);
+    submarine, its men at her stations: src/ai/crews/crewGroups.js);
   - flocking: separation, alignment, cohesion, wander, speed; grazing: move on after, speed; flee: alarmed at,
     calm again at; follow, patrol, tactics, hold, crew: a speed multiplier; drill: its orders (form, advance, halt,
     wheel, close, open, charge, retreat) and after how long;
@@ -98,7 +98,7 @@ not draw the linked place (it has no scene).
 
 ## The module: stage and panels
 
-src/groups/stage.js (the view) and src/groups/panel.js (the panels), laid out by the editor's layout rule
+src/editor/groups/stage.js (the view) and src/editor/groups/panel.js (the panels), laid out by the editor's layout rule
 ([editor.md](editor.md)):
 
 - **left dock**: the members, one line each (★ the leader), a tree folding by kind; its right-click menu: ★ Make the
@@ -164,9 +164,9 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 
 - src/ai/groups.js (kinds, formations, behaviours and layers, presets, the library), src/ai/groupBehaviour.js (the
   preview), src/ai/groupMorale.js, src/ai/formations.js, src/ai/stations.js, src/ai/squadSkills.js
-- src/groups/panel.js, src/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
+- src/editor/groups/panel.js, src/editor/groups/stage.js; src/editor/editor.js (`groupsMenu`, `placeGroup`, `selectGroup`,
   `groupWith`), src/editor/libraryFileMenu.js, src/editor/libraryFiles.js
-- src/models/agentGroup.js (the scene object), src/ship/crewGroups.js, src/editor/patrolPanel.js
+- src/models/agentGroup.js (the scene object), src/ai/crews/crewGroups.js, src/editor/patrolPanel.js
 - src/story/story.js (`groupState`), src/story/agentStatus.js
 - Storage: localStorage `fireSim.groups`, `fireSim.group`
 - Tests: test/groups.test.js, test/groupsStage.test.js, test/topBar.test.js, test/rigAgents.test.js

@@ -201,7 +201,7 @@ go of her (fleeing, going down) it takes those it holds with it. Drawn as the cr
 
 ### The bottom, the swell and the ink
 
-- **The bottom stops it:** the sea bed under it (`src/ship/frigateWorld.js` `floorAt`: her place's
+- **The bottom stops it:** the sea bed under it (`src/vehicles/water/frigateWorld.js` `floorAt`: her place's
   voxels, else the open sea's 30 m) is under its belly (its body's centre no lower than
   `KRAKEN.belly`, 0.24 of its size, over it) and under its arms (no point under it). It lurks at
   `depth` or on the bottom, whichever is higher (`lurkY`: in the open sea's 30 m, 23 m down); a
@@ -209,7 +209,7 @@ go of her (fleeing, going down) it takes those it holds with it. Drawn as the cr
   down it lies on the bottom with her.
 - **Its swell carries them:** what floats rides the sea lifted over it (`sim/swells.js` `swellAt`:
   the swell as `render/ocean.js` draws it, h·exp(−d²/r²)): a frigate's hull's columns read it
-  (`src/ship/hullDynamics.js` `hullForces` `env.swell`: she rises on it, heels and pitches off it),
+  (`src/physics/floating/hullDynamics.js` `hullForces` `env.swell`: she rises on it, heels and pitches off it),
   a boat's surface has it added (`sim/buoyancy.js` `stepFloats`).
 - **Its ink:** hurt past bearing (`fled`), or going down blanched, it lets go a cloud of its ink
   (`K.ink`: `w.inkClouds` { at, level, r0, t0, life 28 s }), drawn (`render/kraken.js` `drawInk`)
@@ -257,12 +257,12 @@ after that. At night in the gale (`krakenStorm`, the ship making 4–5 m/s) the 
 ### The ship's part is her own
 
 The kraken imports no ship: her shape and what it may do to her are its `PREY` (`sim/kraken.js`),
-filled by `src/ship/worldSteps.js`. It only calls `src/ship/shipDamage.js` (`hullStruck` for the
+filled by `src/vehicles/water/register.js`. It only calls `src/vehicles/core/shipDamage.js` (`hullStruck` for the
 stove-in planks, the holes half a square metre, drawn as her planking stove in: kind `crush`,
 `render/frigateDamage.js`; `rigStruck` for the masts, drawn gone: `render/frigate.js`
 `setMastLost`) and pushes her hull's body. The flooding, the foundering, the going down and the
 wreck on the bottom are `stepDamage`'s; foundering in its arms her crew abandon her
-(`src/ship/tactics.js` `abandonShip`: the boats, the swimmers). A ship at her berth (her voxels
+(`src/ai/commanders/naval.js` `abandonShip`: the boats, the swimmers). A ship at her berth (her voxels
 her decks) is taken off them as she is seized (`getUnderWay`).
 
 ### It flinches; it is sighted
@@ -274,7 +274,7 @@ her decks) is taken off them as she is seized (`getUnderWay`).
 - **Sighted:** while anything of it shows over the sea its contact is live in `world.seaMonsters`
   (`K.contact { kind: 'monster', p, kraken, gone }`): a frigate's lookout sights it within 1.5 km
   (the frigate rig's `battle.monster`, less in fog and rain) and her captain breaks off any fight and
-  flees (`src/ship/battle.js`, `src/ship/tactics.js` `flee`).
+  flees (`src/ai/commanders/battle.js`, `src/ai/commanders/naval.js` `flee`).
 
 ### The API
 
@@ -282,7 +282,7 @@ her decks) is taken off them as she is seized (`getUnderWay`).
 import { spawnKraken } from './sim/kraken.js';
 const K = spawnKraken(world, { at: [x, z], depth: 60, size: 30, roam: 80, seed: 7 });
 K.attack(ship, { side: 'port' | 'starboard', approach: 'deep' | 'surface' }); // a frigate (of world.frigates) or a boat (of world.floats)
-// (side: hers, as src/ship/battle.js has it: 'port' her frame's +z)
+// (side: hers, as src/ai/commanders/battle.js has it: 'port' her frame's +z)
 K.rise();        // up to the surface where it is (or beside its target)
 K.submerge();    // let go of everything, down
 K.flinch(severity, at, why);
@@ -349,7 +349,7 @@ with the camera far off, ~15 ms in the seaVisuals measurement.
 `src/render/kraken.js` (`krakenModel`, the arms' mesh, the skin, `drawInk`), `src/models/kraken.js`
 (the editor model), `public/examples/rigs/kraken.rig.json`,
 `public/library/objects/creatures/fantasy/kraken/`, `src/sim/swells.js`, `src/sim/bodyRagdoll.js`
-(`snatchMan`), `src/ship/worldSteps.js`, `src/ship/shipDamage.js`, `src/audio/seaVoices.js`
+(`snatchMan`), `src/vehicles/water/register.js`, `src/vehicles/core/shipDamage.js`, `src/audio/seaVoices.js`
 (`krakenRoar`). Tests: `test/kraken.test.js` (lurking; rising and surfacing beside her; the arms
 round her hull and masts, their points on her; heeled, crushed and dragged under in a bounded time;
 letting go and going down, the wreck on the bottom; no NaN; the cost; the paths; flinching from

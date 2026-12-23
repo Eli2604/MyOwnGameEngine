@@ -3,11 +3,11 @@
 The living city (its residents, traffic, buses, police, crime and riots), voyages' crews ashore, the
 period clothes of seamen and villagers, and the low-poly stand-ins drawn while the full figures load
 or beyond their distance. The figures themselves: [Humans and archetypes](humans-and-archetypes.md),
-[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage).
+[Clothes and kit](clothes-and-kit.md); the boats and voyages: [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs).
 
 ## The city's life: residents and traffic
 
-A city place with a layout (`src/city/layout.js`: roads, blocks, buildings and their units) lives
+A city place with a layout (`src/world/gen/city/layout.js`: roads, blocks, buildings and their units) lives
 through `cityLife(sim, layout, { residents, cars, seed, origin })`. It steps in `sim/simulation.js`
 while `world.city` is there.
 
@@ -20,8 +20,8 @@ while `world.city` is there.
     station 24 h every third day, asleep in its dormitory.
   - The retired and unemployed: park, shops, café, a nap. Weekends: up late, shops, park.
 - **Ways**: indoors from the spot through the rooms' doors and down the dog-leg stairs of the
-  building's core (`src/city/indoor.js`: the floor plan of `src/city/plan.js` as a graph of rooms and
-  doors), out of the door, along the pavements (`src/city/streets.js`: a graph of walking lines down
+  building's core (`src/world/gen/city/indoor.js`: the floor plan of `src/world/gen/city/plan.js` as a graph of rooms and
+  doors), out of the door, along the pavements (`src/world/gen/city/streets.js`: a graph of walking lines down
   each side of each road, joined round corners and over crossings), in at the other door and up to
   the spot; by car when it is far and the car near.
   - Clips: `walk`, `stairsUp`/`stairsDown`, `run`, `sitChair` (tables, sofas, café), `deskSit`,
@@ -30,7 +30,7 @@ while `world.city` is there.
     nearest free seat or bed body within ~3 m (`life.js` `onFurniture`, `world.seats`, `world.beds`;
     see [Furniture as bodies](../physics/rigid-bodies.md#furniture-as-bodies-simfurniturejs)),
     sitting on it or lying along it; with none, he stands about.
-- **Traffic** (`src/city/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
+- **Traffic** (`src/world/life/traffic.js`): cars on the road graph's lanes, keeping right, their speed by
   the intelligent driver model (to the road's speed; braking for the car ahead with a gap of
   2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a crossing
   it turns across, at the end of its way).
@@ -63,7 +63,7 @@ while `world.city` is there.
 - **Level of detail**: every resident's place is a function of the clock (his activity's spot, or
   s along his way at his pace: no pathfinding, no physics).
   - The nearest outdoors (within 80 m of the player, or of the camera when nobody walks; height
-    difference counted double; at most 32: `LIFE` in `src/city/life.js`) are also people of the world
+    difference counted double; at most 32: `LIFE` in `src/world/life/life.js`) are also people of the world
     (`world.enemies` records, `civilian`, drawn by `render/enemies.js` in their clothes' colours, hurt
     like anyone), who wait at crossings and open doors they pass. Switching near/far keeps s.
   - The nearest cars (within 70 m, at most 4, clock at real time) are world cars (`sim/cars.js`
@@ -90,21 +90,21 @@ at 1 m voxels, 300 residents, 92 cars) the city's part of a step is ~1.1 ms mean
 ~2.3 ms mean at ×60 through the morning rush (the place itself ~60–140 ms a step at dt 0.2 on a loaded
 machine).
 
-**Files:** `src/city/life.js` (plans, residents, LOD, buses), `src/city/layout.js`, `src/city/plan.js`,
-`src/city/indoor.js` (rooms, doors, spots), `src/city/streets.js` (pavements), `src/city/traffic.js`
+**Files:** `src/world/life/life.js` (plans, residents, LOD, buses), `src/world/gen/city/layout.js`, `src/world/gen/city/plan.js`,
+`src/world/gen/city/indoor.js` (rooms, doors, spots), `src/world/gen/city/streets.js` (pavements), `src/world/life/traffic.js`
 (lanes, lights, buses), `render/cityLife.js` (instances), `render/crowdFigures.js` (far people).
 
 History: [PLAN3 phase AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 
 ## The city's police and riots
 
-Police and crime (`src/city/police.js`) and riots (`src/city/riot.js`) run in the city's step
-(`src/city/life.js` `advanceCity`), on its streets and in its traffic.
+Police and crime (`src/world/life/police.js`) and riots (`src/world/life/riot.js`) run in the city's step
+(`src/world/life/life.js` `advanceCity`), on its streets and in its traffic.
 
 ### People on foot
 
 The non-residents on foot (officers out of their cars, a riot's crowd, riot police, a shopkeeper) are
-agents of `src/city/crowd.js`, walking to their goals on street level by the city's clock.
+agents of `src/world/life/crowd.js`, walking to their goals on street level by the city's clock.
 
 - **Paths** (`pathFor`): straight when nothing is in the way. A building between him and the goal
   (its footprint on a 1 m grid, a little widened, checked along the line) sends him along the
@@ -154,8 +154,8 @@ agents of `src/city/crowd.js`, walking to their goals on street level by the cit
 - **Dispatch**: the nearest free patrol car (none out: one from the station) drives there with lights
   and siren at 1.25× road speed, through red lights; cars ahead on its road slow, pull over and wait
   (`traffic.js` `yieldTo`, `aside`); at the scene it stops at the kerb and traffic passes it. The siren
-  is heard (`audio/sound.js`; `walk/walk.js` feeds it the city's cars on a call).
-- **Car chase** (`src/city/pursuit.js`): a car theft called in while the thief still drives sends the
+  is heard (`audio/sound.js`; `player/walk.js` feeds it the city's cars on a call).
+- **Car chase** (`src/ai/commanders/pursuit.js`): a car theft called in while the thief still drives sends the
   patrol car after the car itself (`startPursuit`), re-planned to the stolen car's lane every 1.5 s.
   - The thief flees (`flee`: through red lights at 1.15× road speed, pulling over for nobody); the
     patrol car is quicker (1.25×) and keeps close (`traffic.js` `pursuing`: gap 1 m + 0.35 s).
@@ -217,7 +217,7 @@ agents of `src/city/crowd.js`, walking to their goals on street level by the cit
 - **The player in it** (flags a story's replies set): `joinedRiot` (close to the line, he is snatched
   too: `arrest`, suspect `player`), `helpedPolice` (a rioter he knocks down is arrested), `guardShop`
   (the shopkeeper's shop is not smashed or looted while he is by its door).
-- **Riot gear for you** (`riot.js` `riotKitNear`, `riotGearHit`; `walk/walk.js`): <kbd>E</kbd> within
+- **Riot gear for you** (`riot.js` `riotKitNear`, `riotGearHit`; `player/walk.js`): <kbd>E</kbd> within
   5 m of a stopped riot police van (or at the police station's door) takes a shield and helmet (E
   again: back).
   - In view: the shield's clear polycarbonate low on your left with its POLICE band (knocked back when
@@ -251,15 +251,15 @@ Police and riot are ~0.2 ms of it. The 4 cars under world dynamics near the play
 cars and the city's step) is 67–78 ms in node, almost all the world's own
 ([Performance and rendering: known limits](../rendering/costs-and-limits.md#step-and-frame-times)).
 
-**Files:** `src/city/police.js` (patrols, crime, calls, arrests), `src/city/pursuit.js` (car chase),
-`src/city/riot.js` (riots, shutters, riot gear), `src/city/crowd.js` (agents on foot: paths, avoidance),
-`src/city/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
+**Files:** `src/world/life/police.js` (patrols, crime, calls, arrests), `src/ai/commanders/pursuit.js` (car chase),
+`src/world/life/riot.js` (riots, shutters, riot gear), `src/world/life/crowd.js` (agents on foot: paths, avoidance),
+`src/world/life/traffic.js` (patrol loops, yielding, pursuit gaps), `src/story/examples.js` (`riotStory`).
 
 History: [PLAN3 phase AJ](../../plans/history/plan3-m-az.md#phase-aj--the-citys-police-crime-and-riots)
 
 ## Voyages: crews ashore
 
-A voyage's crew (`src/voyage/ashore.js`; boat and route in [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcvoyage))
+A voyage's crew (`src/world/services/ashore.js`; boat and route in [Vehicles](../vehicles/ship-crew-and-voyages.md#boats-on-voyages-srcworldservicesvoyagesjs))
 are people of the place they are in: `world.enemies` records, civilians (side `neutral`), each with
 his own looks and clothes, drawn as full figures close up. The guard AI leaves them
 (`actTask: 'voyage'`); they walk the voxels by the guards' paths (`ai/enemies.js` `path`, `move`:
@@ -292,9 +292,9 @@ a soldiers' crew camps; on each second visit the other):
   - What is said goes to the event log (`say`: who, the line) and into **a story dialogue
     conversation** (`openChat`: `story/dialogue.js` `newConversation`/`addLine`, a chain of lines with
     their speakers; one per bar, table or fire; the last few on `world.voyageChats`). Standing within
-    6 m for 1.2 s you hear it line by line in the dialogue box (`src/ship/yardTalk.js` `chatNear`), and
+    6 m for 1.2 s you hear it line by line in the dialogue box (`src/story/yardTalk.js` `chatNear`), and
     may walk on or **speak to them**.
-- **Answering the crews** (`src/voyage/crewTalk.js`): <kbd>E</kbd> by a crewman (ashore, or in their
+- **Answering the crews** (`src/story/crewTalk.js`): <kbd>E</kbd> by a crewman (ashore, or in their
   boat at a stop from the stage or beach within 4.5 m), or *Speak to them* in the box while
   overhearing, opens a conversation built from where the voyage is (`crewConversation`, id
   `crew-<voyage id>`):
@@ -304,7 +304,7 @@ a soldiers' crew camps; on each second visit the other):
     you to the skipper;
   - **provisions** (2 gold, item `provisions`, once);
   - **your passage** to the next stop (3 gold, flag `passage`): the boat waits after boarding until you
-    sit in it (`walk/boatRow.js`) or two minutes pass, and lands you there (`passengerLanded`).
+    sit in it (`player/boatRow.js`) or two minutes pass, and lands you there (`passengerLanded`).
   - A reply's order is its `crew` field (`story/dialogue.js`), carried out through the story runner's
     `crewReply` hook (`main.js` `applyCrewReply`), so a Story's own conversation with a crew (its
     `with` the voyage's name; used before this one where the story has it) can carry the same orders.
@@ -331,8 +331,8 @@ and fire lit a minute in, the meal, out when they muster. When the place becomes
 mid-stay, each man is put where his task has him (round the fire, in his bedroll, at the bar, at a
 table) and the pit's fire set burning or out as the camp has it (`placeAshore`).
 
-**Files:** `src/voyage/ashore.js` (stops, tasks, props, off-stage clock), `src/voyage/crewTalk.js`
-(conversations with crews), `src/ship/yardTalk.js` (`chatNear`), `story/dialogue.js`,
+**Files:** `src/world/services/ashore.js` (stops, tasks, props, off-stage clock), `src/story/crewTalk.js`
+(conversations with crews), `src/story/yardTalk.js` (`chatNear`), `story/dialogue.js`,
 `sim/boatCrew.js`, `operator/rig.js` (clips).
 
 History: [PLAN3 phase BK](../../plans/history/plan3-ba-bz.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
@@ -346,16 +346,16 @@ own ears and eyes; the frigate crew's body, see
 `stripKit` hides the rest of the soldier's kit (armour, the knife sheath on the thigh, the flash-bang
 on the belt, the headset microphone). A voyage's people are `world.enemies` records with
 `body: 'bare'` (drawn by `render/enemies.js`; until its assets load they are the far crowd's low-poly
-figure) and carry no kit (`src/voyage/ashore.js` `CREW_KIT`: no weapon, armour, helmet, pack, radio or
+figure) and carry no kit (`src/world/services/ashore.js` `CREW_KIT`: no weapon, armour, helmet, pack, radio or
 knife). The garments are drawn on the skinned body (`operator/garment.js`, outfits set by
 `operator/rig.js` `setOutfit`):
 
 | who | outfit | what he wears |
 |---|---|---|
-| voyages' crews (`src/voyage/voyages.js`), boats' boatmen (`render/boatCrew.js`) | `sailor` (`src/voyage/dress.js` `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
-| a tavern's keeper and locals (`src/voyage/ashore.js` `PERIOD`) | `period` | the keeper a shirt, waistcoat and long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl, a linen cap |
-| shipwrights (`src/ship/shipyard.js`) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
-| a pirate crew (`src/ship/crew.js` `pirateLook`, drawn by `render/frigateCrew.js`) | `pirate` | rough mixed clothes: shirts gone grey and yellow, breeches, a hat, bandana or cap, a sash, a waistcoat, a baldric, an earring, boots |
+| voyages' crews (`src/world/services/voyages.js`), boats' boatmen (`render/boatCrew.js`) | `sailor` (`src/world/services/dress.js` `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
+| a tavern's keeper and locals (`src/world/services/ashore.js` `PERIOD`) | `period` | the keeper a shirt, waistcoat and long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl, a linen cap |
+| shipwrights (`src/world/services/shipyard.js`) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
+| a pirate crew (`src/ai/crews/crew.js` `pirateLook`, drawn by `render/frigateCrew.js`) | `pirate` | rough mixed clothes: shirts gone grey and yellow, breeches, a hat, bandana or cap, a sash, a waistcoat, a baldric, an earring, boots |
 | a film's own people (`src/cinema/filmDirector.js`: the film's `cast`, e.g. the intro's passengers) | `gentleman` (by default) | a coat with skirts to the knee and turned-back cuffs, a waistcoat, a white stock, knee breeches, white stockings, buckled shoes; a tricorne, a round hat or none |
 
 A seaman's or villager's clothes are his own (a pooled figure handed to the next person is rebuilt for
@@ -427,7 +427,7 @@ drawn (stand-ins meanwhile); the dock's shaders are much smaller (point lights a
 `render/lightLoops.js`; sampling and noise loops bounded by uniforms) but a program still takes seconds
 on D3D.
 
-**The captain's papers** (`src/ship/shipyard.js` `papers`, `reading`): at the brow's foot or by a
+**The captain's papers** (`src/world/services/shipyard.js` `papers`, `reading`): at the brow's foot or by a
 repair he holds them before his chest in both hands at their sides, tilted to his eyes, head bowed
 (the pose's `pitch`: `setLook`); speaking (`m.speaking`, set by the intro's dialogue) in his left hand
 by its edge, the right out; walking, in his left hand; seated in the launch, on his lap. Drawn

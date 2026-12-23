@@ -189,7 +189,7 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   mouse may hear it and dart into its nest); a rabbit it stalks to ~8 m and rushes (the rabbit bolts zigzagging for
   cover). Caught prey is killed and eaten (`animalCaught`); fed, the fox rests. Mice and rabbits keep away from a fox
   about (one stalking them they notice only close, by chance).
-- **Riding a horse** (ai/riding.js, walk/horseRide.js): E by a saddled horse and you are up; W/S a gait up or down
+- **Riding a horse** (ai/riding.js, player/horseRide.js): E by a saddled horse and you are up; W/S a gait up or down
   (halt, walk, trot, canter, gallop), A/D the reins (tighter the slower, on the spot at a halt), V your eyes or from
   behind, E get down on its near side. It follows the ground and refuses what it cannot step up; a shot, a blast or a
   fire close spooks it (rears and bolts a moment), and one who has not learnt to ride (Skills › Vehicles › Riding a
@@ -199,7 +199,7 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
 Fantasy world: two saddled horses at the village square's west end, cattle and sheep on the siege field, red deer in
 the great forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its clearings.
 **Files:** `models/animal.js`, `sim/herds.js`, `sim/animals.js`, `render/beasts.js`, `sim/rigForces.js`,
-`ai/riding.js`, `walk/horseRide.js`.
+`ai/riding.js`, `player/horseRide.js`.
 **Limits:** you are not drawn in the saddle (the view from behind shows the horse alone); agents do not ride by
 themselves (only mounted [cavalry](#knights-on-horses-the-king-on-his-elephant), which start mounted).
 History: [PLAN3 phase Z](../../plans/history/plan3-m-az.md#phase-z--birds-and-other-animals)

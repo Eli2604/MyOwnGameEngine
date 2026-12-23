@@ -70,12 +70,15 @@ Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others)
 | `src/render/` | three.js rendering: voxels or smooth surfaces, flames, smoke, sky, sea, trees, effects |
 | `src/ai/` | people and creatures: senses, path finding, squads, skills, tactics, the dragon |
 | `src/operator/` | the human figure: the operator rig, its sculpt, ragdoll and poses |
-| `src/walk/` | the player: walking, flying, driving, rowing, climbing |
+| `src/player/` | the player: walking, flying, driving, rowing, riding, climbing; `player/view/` the views and the scope |
+| `src/vehicles/` | vehicles' own logic: `water/` (the frigate, the submarine, sails, rigging, anchors), `rail/` (trains), `core/` |
+| `src/world/` | the world's systems: `gen/` and `gen/city/` (generated places, the city), `routes/` (sea and rail), `services/` (voyages, timetables, the shipyard, the terminal), `life/` (crowds, traffic, police) |
+| `src/weapons/`, `src/story/`, `src/files/` | the cannon and torpedo; Story mode and conversations; reading the project's files (`files/publicFiles.js`) |
 | `src/audio/` | procedural sound synthesised from the physics |
 | `src/editor/` | the editor: Play / Edit world / Rig, outliner, palette, terrain areas, panels |
 | `src/rig/` | the character and vehicle stage (the editor's Rig mode) |
 | `src/cinema/` | film cameras and the in-game movie |
-| `src/camp/` | the drone operations camp stage |
+| `src/editor/camp/` | the drone operations camp stage |
 | `src/main.js` | the app (panels, HUD, tools, zones); the built-in scenes are files in `public/examples/scenes/` |
 | `scripts/`, `test/` | the dev server, headless runner and profiler; the node:test suites |
 
