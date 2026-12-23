@@ -117,7 +117,10 @@ origin), as the file's joints and three.js bones are; there is no `frame` field.
 (rig/rigFiles.js `RIG_FILE_VERSION`). A version 1 file, whose skeleton was in the object's frame, is converted when it
 is read (`upgradeRigFile`, through rig/rigSkeleton.js `parentFrameOf`, the bones' places in the object kept), and
 objects/rigPrep.js writes the parent frame too. `node scripts/skeletonFrames.mjs` converts the folder's files in place,
-checking that no bone moves; `--check` only lists files still in the object's frame.
+checking that no bone moves; `--check` only lists files still in the object's frame. A bone's `tip` is from its own
+pivot; an IK `target` is a point of the object. rig/rigSkeleton.js `bonePlaces(s)` gives each bone's place in the
+object, `objectFrameView(s)` a working copy in the object's frame (marked `frame: 'object'`, never saved) and
+`parentFrameOf(s)` converts such a copy back.
 
 Its **Weights** block paints a skinned figure's weights (rig/weightPaint.js, rig/skinWeights.js): a bone, 🖌 Paint (add,
 subtract, smooth, normalize; radius, strength) on the stage with the heat shown, Normalize, By nearness, 💾 Keep (into

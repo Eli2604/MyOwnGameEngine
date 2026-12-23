@@ -80,7 +80,7 @@ In Play the editor's panel has these folders (the game menu, below, replaces it 
   - **bedrock** (catacomb ceilings and bare walls: strata, cracks, pick marks, soot) and the **quarry floor**;
   - **limestone** (`render/patterns.js`): dressed blocks with mortar joints, chipped arrises and carved inscriptions,
     from a colour map and a height map in world space, with parallax occlusion mapping and normals from the height;
-  - **ossuary walls** (`render/ossuary.js`): real geometry of bones laid as in the catacombs of Paris (a facade of long
+  - **ossuary walls** (`render/ossuary.js`, the bones the library's `props/ossuary-bones`, instanced): real geometry of bones laid as in the catacombs of Paris (a facade of long
     bones end-on, bands and rows of skulls, round pillars of bones, crosses and hearts of skulls, engraved tablets,
     loose bones heaped on top); each bone sits on its voxel face and goes with it when blasted, blackens when charred;
     pores and stains in the shader; drawn in 4 m chunks, only near you and in view;
@@ -199,6 +199,23 @@ screen, the world and the intro held), and the full figures for at most 20 s of 
 (`?settle=s`). `window.fire.sceneReady()` (and `fire.figures().ready`, which captures wait on) is true only once the
 figures, the surface and the programs are all in. A scene opened after one with people does not wait for its figures
 when they are loaded already (`main.js` `figuresStatus`).
+
+**The library files are part of it**: `fire.sceneReady().files` is ready only when every renderer has the files its
+things are drawn from (each renderer's `filesReady`: the cover, the kraken, cetaceans, submarines, props, floats,
+dogs, animals, phoenixes, giant spiders, sea life, insects, swarms, apes, monkeys, dragons, the city, and
+render/fileShapes.js' shapes, `fileShapesSettled`). While it is not, `filesWaiting` names the terms still waiting
+(`['seaLife', …]`) and `filesPending` what each waits on: each figure asked for and not in, each cetacean look and its
+stage, each file read out and its stage (`store`: this browser's 📦 library asked; `fetch`: the project's file;
+`entry`, `levels`), with the seconds it has been out (render/fileModels.js `filesPending`). A page's 📦 copy
+(IndexedDB) is waited on at most `STORE_WAIT_MS` (3 s, render/fileModels.js), then the project's file is read, so a
+store that does not answer cannot hold a scene. What a scene will need is asked for **from the start**, not once its
+things are first made: the sea life's figures and looks from the world's sea areas (models/seaLife.js
+`seaFilesWanted`: fish, creatures, dolphins, whales), the insects' figure wherever they can come out (flowers, hives,
+dung, animals, trees, dead wood: render/insects.js `insectsWanted`), and the creatures of a placed prop the sim makes
+at its first step (a monkey troop, apes, giant spiders, the kraken: render/monkeys.js, apes.js, giantSpider.js,
+kraken.js count the prop before it is made). So a scene does not say ready and then `files: false` (the reef and the
+harbour did, ~30 s in). A figure that failed stays settled while it is asked again; a cetacean's failed look is asked
+again after 5 s.
 
 ## The showcase in one page
 

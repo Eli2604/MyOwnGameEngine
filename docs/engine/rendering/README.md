@@ -16,7 +16,8 @@ piece is in its PLAN3 phase, linked from the file.
 - [quality-tiers.md](quality-tiers.md): the tiers and their keys, one quality table (`TIER_SECTIONS`), what medium and
   below leave out, the auto governor.
 - [renderer-core.md](renderer-core.md): the renderers' lifecycle, the light rig, chained shader patches, shader compiles
-  kept out of play.
+  kept out of play; [shapes from library files](renderer-core.md#shapes-from-library-files) (render/fileShapes.js,
+  scripts/makeRenderFiles.mjs).
 - [draw-calls-and-culling.md](draw-calls-and-culling.md): draw calls (batched trees, merged creatures and doors,
   matrices), culling (bounds, empty pools, occlusion by the voxels).
 - [materials.md](materials.md): the material library for hand-made meshes (`mat`, `matUnique`).

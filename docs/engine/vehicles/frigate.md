@@ -91,7 +91,11 @@ iron), the launch on its booms; gunports cut through. All hidden (210 000 voxels
 over them. Her place: 53 × 15 × 31 m at 0.25 m (with the docks beside her), her waterline 5.75 m over its
 floor. Model params include `sails` (set/furled: how she is drawn until worked; at anchor furled),
 `nation`, `hull` (false: no voxels, a ship at sea), `cruise`, `way`, `land`/`landX`/`landZ`, `crew`,
-`crewDemo`, `gunPace`, `crewGroup`.
+`crewDemo`, `gunPace`, `crewGroup`. In her berth the voxels are read from her library file
+(`generated/frigate/…`, furnished or unfurnished, made by `scripts/makeFrigateFiles.mjs`, models/primFile.js
+`primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel)); her flag, sails,
+looks, course, land, crew, gear, load and boat's way do not shape her, and her pass makes the prop that carries them
+and the entry port's portal. At sea (`hull` off) she lays nothing and has no file.
 
 ## Her drawing (render/frigateHull.js, render/frigate.js)
 
@@ -124,7 +128,9 @@ Drawn in her frame, textures in her frame too (`space: 'object'`: she may move).
   through: its shaded side glows (an emissive of canvas colour scaled twice a second by the sun and sky,
   render/view.js), so a sail seen from its lee is not black and at night is dark. Flags: the nation's
   ensign at the gaff's peak and a pennant at the main truck (`buildFlags`, colour functions over the cloth,
-  streaming and flapping; see [flags](sea-battle.md#flags-and-ships-at-sea)).
+  streaming and flapping; see [flags](sea-battle.md#flags-and-ships-at-sea)). They stream down the **apparent
+  wind** at the gaff's peak (the true wind there less her own motion, level, in her frame: ship/frigateSim.js
+  `Frigate.flagWind`), the same in the world (render/frigateSail.js) as in the Rig (render/rigShipWeather.js).
 - **What moves**: the guns (instanced barrels and carriages), the gun deck's 26 port lids (instanced,
   ochre outside, red inside, hinged at the head), the capstan (drum, whelps, head, cable turns, bars), the
   wheel, rudder and tiller, the two anchors, the lanterns' glass.

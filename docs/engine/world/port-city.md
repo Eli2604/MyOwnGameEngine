@@ -51,14 +51,14 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 
 ## The container terminal at work
 
-src/city/terminal.js (its behaviour only, next to the city's traffic; WP-O moved it from src/harbour/), render/terminal.js.
+src/city/terminal.js (its behaviour only, next to the city's traffic), render/terminal.js.
 The harbour place's `terminal` in Port City's scene file (the ground, the cranes' starts, the ship, the two working
 blocks, six carriers, its lanes, its gaps and merges, its vessels and their calls) starts it (sim/createSimulation.js `attachTerminal`); it steps at real time in
 sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications a machine a step), whatever
 the world's clock does. Its hoists are motors of its rig file (public/examples/rigs/cranes.rig.json): a box heavier
 than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-and-sound.md), "The terminal's hoists").
 
-- **Where its data is** (WP-O: no list or place number in the code): the place's def (`zones.harbour.terminal` of
+- **Where its data is** (no list or place number in the code): the place's def (`zones.harbour.terminal` of
   public/examples/scenes/portCity/portCity.scene.json) holds `vessels` (`[{ name, line }]`, called in turn), `call`
   (`pause` 90 s between calls, `perBay` 3 moves a bay each way), `lanes` (the lanes' z and turns' x, the queue's places
   `park`, its `entry`, the second lane's way in `entryQ`, `xOn` the furthest east a carrier drives on after an export
@@ -280,7 +280,7 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   (models/portCoast.js `railwaySurface`: the bed, its 1 : 1.5 slopes, the river, the ridge; the land drawn round the
   places has them too); a lane crosses it at a level crossing (half barriers on the right of each way, their lights and
   St Andrew's crosses); fences either side.
-- **The line drawn**: ballast with its shoulders, concrete sleepers every 0.6 m and their clips (instanced), rails
+- **The line drawn**: ballast with its shoulders, concrete sleepers every 0.6 m and their clips (the library's `props/rail/sleeper`, instanced), rails
   (head, web, foot), crossovers, buffer stops; the overhead line: H-beam masts between the tracks every ~45 m, their
   cantilevers with insulators and steady arms, the messenger wire sagging between them, droppers, the contact wire
   5.3 m over the rails zig-zagging ±0.2 m; signals on the left of their tracks (red, yellow, green lamps).
