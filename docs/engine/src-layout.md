@@ -179,6 +179,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | files/rules/cityRules.json, weathers.json | C | → public/library/rules/ (read through files/) | ✓ files/rules/cityRules.json, files/rules/weathers.json |
 | files/clips.js | C | → public/library/clips.json (scripts/serve.mjs --dev-save, clips.mjs, clipData.mjs write this path) | ✓ files/clips.js |
 | files/publicFiles.js | E | files/ (the reader of public/ JSON) | ✓ files/publicFiles.js |
+| files/exampleItems.js | E | files/ (the library examples of a kind read by their index: the group presets, the ships' crews, the example stories; FEAT-205) | ✓ files/exampleItems.js |
 
 ### cinema/ (30 files)
 | file | cls | to / how |
@@ -187,13 +188,14 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | cameraGizmo.js | E | editor/ |
 | worldActions.js, vesselActions.js | E | action plug-ins; move each next to its subsystem (vehicles/water/filmActions.js…), registered as now |
 | films.js | M | kind registry importing intro/office scene files → scene `film.kind`, loaded through files/ |
+| filmKinds.js | E | stays: which scenes play a film, the one check (sceneFile.js, assistantScripts.js, films.js; FEAT-205) |
 | filmStyles.js | M | style presets → rules/filmStyles.json |
 | routeFilm.js | E | stays |
 | spellFilm, spellRules, spellActions | C | the spell hall's film → its scene file's film (beats per spell); generic `spell` film action stays |
 | hallReset.js | D | snapshot/restore of a place → sim/snapshot.js (a partial snapshot) |
 
 ### story/ (10)
-dialogue, story, runner, agentStatus, objectActions, boardOps: **E** (story/). dialogueBox: **E** ui. storyPage, conversationEditor: **E** → editor/story/. examples.js gateStory: **C** → public/examples/stories (already exported by scenes.mjs; delete the code source). New: story/templates.js, story/talkNear.js (from yardTalk, crewTalk).
+dialogue, story, runner, agentStatus, objectActions, boardOps: **E** (story/). dialogueBox: **E** ui. storyPage, conversationEditor: **E** → editor/story/. examples.js: **E** ✓ (FEAT-205: the stories are their files, public/examples/stories/, read through files/exampleItems.js; the code source deleted). New: story/templates.js, story/talkNear.js (from yardTalk, crewTalk).
 
 ### operator/ (34) → people/figure/
 All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/clip player stay; the procedural clip library and preset figures ('gentleman', period outfits) → clip/agent files; garment.js **C** (period outfits drawn in code → garment objects, FEAT-204); kitGear.js (1689) **M** (draws kit from library files; leftover built-in gear → objects); wornGear.js **C** (helmet/pack: already files, delete the code path); squadviz.js → render/debug/; shader/skinShader/jiggleShader → people/figure/shaders/.

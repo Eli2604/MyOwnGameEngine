@@ -241,6 +241,10 @@ degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when n
   reads as parts (`readParts`): `id` is the stored piece's object, `part` the building's part it goes into (`into`).
 - **bounds** (optional): `{ min, max }`, its extent, which the sides' words read (else the union of its boxes, spaces,
   points and parts).
+- **A driver's own sections** sit beside them, carried as they are (checkLayout reads only the ones above): the
+  submarine's `dims` and `decks` (vehicles/sub/layout.js), the frigate's `hull`, `masts`, `spars`, `guns` and
+  `fittings` (vehicles/ship/frigateLayout.js) (FEAT-205 (e)(3): their layouts are their files'; the code keeps only the
+  rules that work the rest out).
 - `checkLayout(rig)` says what is wrong (no type, no frame, a table's rows).
 
 ### Editing it by hand: the workbench's Layout section
