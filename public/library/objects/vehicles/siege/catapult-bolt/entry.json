@@ -7,6 +7,7 @@
   "bolt",
   "fire"
  ],
+ "notes": "The catapult’s fire bolt (render/catapult.js: in the cup, in the pile, in the loader’s hands), its file its source (FEAT-200): its oak shaft, its iron head and the tow behind it (its own material, lit and burning with the shot).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

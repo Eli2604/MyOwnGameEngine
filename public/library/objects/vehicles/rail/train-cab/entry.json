@@ -6,6 +6,7 @@
   "rail",
   "vehicle"
  ],
+ "notes": "A cab end of the train (render/railTrain.js: at a car’s front, turned round at its back), its file its source (FEAT-200): the nose, the windscreen, the lights, the coupler and the plough, the cab’s side windows, the driver’s desk, seat and the partition behind him (Cab inside: no shadow).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

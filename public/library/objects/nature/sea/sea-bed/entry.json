@@ -15,6 +15,7 @@
   "sea",
   "nature"
  ],
+ "notes": "What lies on a painted reef’s bed, its file its source (FEAT-200): a cowrie, a conch, a clam, a scallop, an urchin’s test, coral rubble, a sponge and a stone, each a piece; its figure.glb each one’s shape a unit long and its sizes, colours and zones, from which render/underseaDressing.js scatters and instances them (render/seabed deleted). The shells, the test and the rubble are calcium carbonate: the sim’s limestone, stone; the sponge foam.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

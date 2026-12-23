@@ -6,6 +6,7 @@
   "wand",
   "magic"
  ],
+ "notes": "A magician’s wand as an object of pieces: Wand, Crystal (its glowing tip) and Grip; held at its grip, the origin (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

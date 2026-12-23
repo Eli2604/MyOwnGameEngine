@@ -8,6 +8,7 @@
   "ship",
   "rigged"
  ],
+ "notes": "The frigate’s 18-pounder on its carriage, its file its source (FEAT-200): render/frigate.js draws every gun of both frigates from it (the barrel about its trunnions, the 8-pounders scaled; the carriage red, its trucks oak). The barrel elevates on its pivot.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

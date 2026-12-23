@@ -6,6 +6,7 @@
   "wood",
   "prop"
  ],
+ "notes": "The timber fence in code (models/fence.js) baked as an object: posts and rails as pieces, with breakable hit zones.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

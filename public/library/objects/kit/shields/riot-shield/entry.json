@@ -8,6 +8,7 @@
   "police",
   "clear"
  ],
+ "notes": "A clear riot shield as an object of pieces: a polycarbonate Shield face (glass role: it crazes, never bends), its Window frame, Rim, Grip and Strap (operator/kitGear.js shieldModel).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

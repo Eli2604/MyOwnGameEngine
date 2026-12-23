@@ -8,7 +8,6 @@ import {
   emotionClip, fillEmotion, sampleClip, poseMesh, emotionRigDef, normalizePieceClip,
 } from '../src/rig/pieceAnim.js';
 import { dueRigEvents, normalizeRigDef } from '../src/rig/rigEvents.js';
-import { CODE_OBJECT_EXAMPLES } from '../src/objects/codeObjects.js';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';
 import { piecesOf } from '../src/objects/pieces.js';
@@ -23,8 +22,8 @@ async function fileRecipe(id) {
 
 async function saveRecipe(id) {
   const S = new ModelStore();
-  // (made by its code, or read from its file where that is the source: the dog, FEAT-200)
-  const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === id && r.build) ?? (await fileRecipe(id));
+  // (read from its file, its source: the dog, FEAT-200)
+  const R = await fileRecipe(id);
   const { mesh, ...built } = await R.build();
   const E = await saveDesign(S, mesh, { entry: { ...built, id: `x-${id}`, name: R.name, tags: R.tags, created: 1, rev: 0 }, name: R.name, tags: R.tags });
   return { S, E, mesh };

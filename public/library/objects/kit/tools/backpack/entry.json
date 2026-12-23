@@ -7,6 +7,7 @@
   "pack",
   "bag"
  ],
+ "notes": "The soldier’s assault pack, his sculpt’s at the four spacings he is sculpted at, worn at the back point (Pack, Buckles, Webbing straps: his own shader’s materials, operator/wornGear.js), with what hangs on it as its pieces: the radio’s Antenna, the Rope coil and its strap, the rucksack’s Bedroll, the Manpack radio and its Whip antenna (shown by his loadout).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

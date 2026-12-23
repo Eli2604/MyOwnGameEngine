@@ -8,6 +8,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The drone camp’s quadcopter (render/campPower.js CampDrawing draws one on each pad), its file its source (FEAT-200): body, arms and skids, its four rotors on pivots and its status light (piece Light, switched with the camp’s power).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

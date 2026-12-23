@@ -8,6 +8,7 @@
   "outboard",
   "vehicle"
  ],
+ "notes": "The Rig’s motor launch, its file its source (FEAT-200, WP-E; made by scripts/makeMotorLaunchFile.mjs from the code that drew it): drawn by rig/vehicleMeshes.js buildBoatMesh and moved by its rig file (public/examples/rigs/boats.rig.json motorBoat). Hull (its paint the boat’s colour), strake, floor, foredeck, cabin, glass, wheel, bench and fuel tank as pieces; the outboard and its propeller on their pivots.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

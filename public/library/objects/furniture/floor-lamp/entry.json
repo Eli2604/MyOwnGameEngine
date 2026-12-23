@@ -6,6 +6,7 @@
   "floorlamp",
   "prop"
  ],
+ "notes": "The floor lamp of models/furniturePieces.js baked as an object: its parts grouped by material into pieces, its bulb a light piece.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

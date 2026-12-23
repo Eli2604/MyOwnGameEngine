@@ -7,6 +7,7 @@
   "nature",
   "groundcover"
  ],
+ "notes": "The forest floor’s mushrooms, their file their source (FEAT-200): fly agaric, porcini, chanterelle, honey fungus, champignon and a bracket, each a piece; its figure.glb each one’s shape as the world instances it (render/groundCover.js, render/treeDetail.js’s honey fungus).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

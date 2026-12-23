@@ -7,6 +7,7 @@
   "motor",
   "vehicle"
  ],
+ "notes": "An outboard motor, its file its source (FEAT-200): its head, shaft, handle and propeller, tilting on the transom, steering and the propeller spinning on their pivots; render/rowBoatMesh.js stretches its shaft to the boat’s transom.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

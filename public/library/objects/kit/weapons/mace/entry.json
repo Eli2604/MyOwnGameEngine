@@ -6,6 +6,7 @@
   "weapon",
   "mace"
  ],
+ "notes": "A flanged mace as an object of pieces: Haft, Mace head (the head and its spike) and its seven Flanges; what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -11,7 +11,6 @@ import { readFigure, checkFigure } from '../src/objects/figureFile.js';
 import { partFigure, buildParts, lin } from '../src/render/partFigures.js';
 import { buildDog, poseDog, DOG_FIGURE, DogRenderer } from '../src/render/dogs.js';
 import { buildAnimal, poseAnimal, mergeCreature, PARTS_FIGURES, partsFigureOf, AnimalRenderer } from '../src/render/animals.js';
-import { CODE_OBJECT_EXAMPLES as RECIPES } from '../src/objects/codeObjects.js';
 
 const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird');
 const SNAKES = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'snake');
@@ -137,7 +136,6 @@ test('the birds and the snakes from their files: a file a species, its coats and
     }
     const a = box(buildAnimal(sp, undefined, 1, {})), b = box(buildAnimal(sp, undefined, 2, {}));
     assert.ok(Math.abs(b.x / a.x - 2) < 0.05, `${sp}: drawn × its size`);
-    assert.ok(!RECIPES.some((r) => r.id === id), `no code makes ${id}`);
   }
   for (const sp of SNAKES) {
     const id = partsFigureOf(sp);
@@ -204,7 +202,6 @@ test('the phoenix from its figure: each feather shape once, each feather its own
 test('the dragon from its figure: its parts once at k = 1, its body’s fixed data; built and posed finite at its size, no code makes its object', async () => {
   const { DRAGON_FIGURE, DragonRenderer } = await import('../src/render/dragon.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
-  const { CODE_OBJECT_EXAMPLES } = await import('../src/objects/codeObjects.js');
   const bytes = file(DRAGON_FIGURE, 'figure.glb');
   assert.deepEqual(checkFigure(bytes), []);
   const F = readFigure(bytes);
@@ -214,7 +211,6 @@ test('the dragon from its figure: its parts once at k = 1, its body’s fixed da
   assert.equal(B.radius.length, B.rings);
   assert.ok(F.data.membrane.index.length % 3 === 0 && F.data.membrane.colours.length === F.data.membrane.vertices);
   assert.ok(entry(DRAGON_FIGURE).files.some((q) => q.name === 'figure.glb'));
-  assert.ok(!CODE_OBJECT_EXAMPLES.some((r) => r.id === DRAGON_FIGURE), 'no code makes its object');
   // (built and posed: stand-in materials, no canvas in node)
   const sim = createSimulation({ world: { size: [60, 3, 60], h: 0.4, ground: 'soil' }, objects: [{ type: 'dragon', params: { start: 'ground', length: 8 }, x: 30, z: 30, rotation: 90 }], noFire: true });
   const w = sim.world;

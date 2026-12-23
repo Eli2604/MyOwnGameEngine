@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The shaped long truck the world drives (a truck of 10 m or more: its front arch reaches behind its cab, sim/carShape.js shapeFor), its file its source (FEAT-200): drawn by render/carShape.js buildShapedCar, fitted to each long truck's size along its family's lines and moved by its rig file (public/examples/rigs/shaped-cars.rig.json, truckLong). Its lofted cab and cargo box (vertex coloured: paint and trim; clear-coated, the rime and the char on it), glass, trim, the lamps lit and the four wheels (a spin in a steer) on their pivots; its levels of detail the tiers' bodies.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -8,6 +8,7 @@
   "roman",
   "legionary"
  ],
+ "notes": "A legionary’s scutum as an object of pieces: a curved Shield face, Rim, Boss, Grip and Strap (operator/kitGear.js shieldModel).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

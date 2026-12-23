@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The helicopter the world flies, its file its source (FEAT-200): drawn by render/heliMesh.js and moved by its rig file (public/examples/rigs/heli.rig.json, heliMesh). Fuselage (its panels’ texture and bump kept in the file), glass, engines, skids; the main rotor, its four blades and the tail rotor on their pivots, the boom on its own, the sliding doors on theirs; the stub and torn end the boom leaves; its levels of detail.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

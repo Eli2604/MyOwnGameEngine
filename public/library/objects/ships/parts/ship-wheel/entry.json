@@ -8,6 +8,7 @@
   "wheel",
   "rigged"
  ],
+ "notes": "The frigate’s double wheel on its drum with its stands, its file its source (FEAT-200): render/frigate.js draws it, the wheel turning on its pivot.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

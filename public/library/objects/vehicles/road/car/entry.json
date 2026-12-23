@@ -7,6 +7,7 @@
   "gear",
   "rigged"
  ],
+ "notes": "The plain car, its file its source (FEAT-200): body, doors, trunk (lid and box), glass and each wheel its rim, tyre and spring as pieces (their physics: rigid, soft, spring); its four wheels on pivots (each its rim and tyre); hit zones. Its rig events (public/examples/rigs/vehicle.rig.json): enter the car (F), drive and leave.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -35,15 +35,14 @@ const want = (k) => !only.size || only.has(k);
 const { ModelStore } = await import('../src/editor/modelStore.js');
 const { saveDesign, saveLevelMesh } = await import('../src/objects/library.js');
 const { normalizeGarment } = await import('../src/objects/garmentTag.js');
-const { KIT_EXAMPLES, KIT_CATEGORY } = await import('../src/objects/kit/index.js');
-/** Its recipe's notes (objects/kit/index.js), what Objects says of it. */
-const notesOf = (id, d) => KIT_EXAMPLES.find((r) => r.id === id)?.notes ?? d;
+/** The kit's heading in the 📦 Objects picker, for an object not in the library yet (the others keep their entry's). */
+const KIT_CATEGORY = 'Kit (gear, garments, helmets, weapons)';
 
 const store = new ModelStore();
 const index = JSON.parse(await readFile(base('index.json'), 'utf8'));
 if (index.format !== INDEX_FORMAT) throw new Error('index.json: not the project objects index');
 
-/** The entry there now (its id, name, tags, kg, notes kept), or a new one. */
+/** The entry there now (its id, name, tags, kg, notes kept: what Objects says of it), or a new one. */
 async function entryOf(id, name, tags, kg) {
   const had = await readFile(base(id, 'entry.json'), 'utf8').then(JSON.parse).catch(() => null);
   return {
@@ -113,7 +112,8 @@ if (Object.keys(CLOTH).some(want)) {
       col: null, uv, texture: null,
     };
     const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece }, off: C.off, ease: 1 });
-    const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), garment, notes: notesOf(C.id, C.name) };
+    const E0 = await entryOf(C.id, C.name, C.tags, C.kg);
+    const E = { ...E0, garment, notes: E0.notes ?? C.name };
     await store.save(E, { register: false });
     await saveDesign(store, mesh, { entry: E, name: C.name, design: { crease: 180 } });
     await writeOut(C.id);
@@ -162,7 +162,8 @@ if (want('helmet') || want('pack')) {
     if (!want(k)) continue;
     const box = (m) => boxOf(m.pos);
     const garment = C.garment ? normalizeGarment({ ...C.garment, box: box(meshes[k][0]), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece: k } }) : null;
-    const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), name: C.name, notes: notesOf(C.id, C.notes), ...(garment ? { garment } : {}) };
+    const E0 = await entryOf(C.id, C.name, C.tags, C.kg);
+    const E = { ...E0, name: C.name, notes: E0.notes ?? C.notes, ...(garment ? { garment } : {}) };
     await store.save(E, { register: false });
     await saveDesign(store, meshes[k][0], { entry: E, name: C.name, design: { crease: 180 } });
     for (let l = 1; l < meshes[k].length; l++) await saveLevel(store, C.id, l, meshes[k][l], { frame: 'file' });

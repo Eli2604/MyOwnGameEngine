@@ -6,6 +6,7 @@
   "rail",
   "vehicle"
  ],
+ "notes": "The train’s pantograph (render/railTrain.js: on its car’s roof, raised to the contact wire), its file its source (FEAT-200): its insulators, frame, arms and head, and the air-conditioning units of its car either side of it.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

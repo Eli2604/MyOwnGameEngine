@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The catapult, its file its source (FEAT-200): frame, its wheels and its throwing arm (bucket and rope) on their pivots, and hit zones.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

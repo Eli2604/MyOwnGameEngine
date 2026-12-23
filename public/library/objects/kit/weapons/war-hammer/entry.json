@@ -7,6 +7,7 @@
   "blunt",
   "steel"
  ],
+ "notes": "A war hammer as an object of pieces: Haft, Hammer head, Hammer face and the Spike (the beak on its head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -6,6 +6,7 @@
   "tool",
   "radio"
  ],
+ "notes": "A handheld radio as an object of pieces: Radio body and Antenna; on the belt (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

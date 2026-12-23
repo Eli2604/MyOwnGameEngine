@@ -7,6 +7,7 @@
   "traffic",
   "vehicle"
  ],
+ "notes": "The city traffic’s van body (render/carBodies.js carFamily, drawn instanced by render/cityLife.js over every car of its family, scaled to its kind’s size), its file its source (FEAT-200): its paint (white where the instance’s colour goes, near black where it is trim), its glass and its detail (tyres, rims, lamps, grille, mirrors, plates) as pieces, their colours in their vertices.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

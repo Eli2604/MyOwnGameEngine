@@ -10,7 +10,6 @@
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
-import { CODE_OBJECT_EXAMPLES } from '../objects/codeObjects.js';
 import { readObjectDesign } from '../objects/fileObjects.js';
 import { piecesOf } from '../objects/pieces.js';
 import { EMOTIONS, EMOTION_KINDS, PIECE_CLIPS, emotionClip, resolveClip } from './pieceAnim.js';
@@ -67,22 +66,15 @@ export function mountFrameOverlayPanel(o = {}) {
     const pieces = piecesOf({ pieces: pieceList ?? [] }, mesh);
     return { meta, mesh, pieces, choices: clipChoices(meta.kind, pieces) };
   };
-  // (made by its code, or read from its file where that is its source: the dog, FEAT-200; till it is read, no clips)
+  // (read from its file, its source: the dog, FEAT-200; till it is read, no clips)
   const buildObject = (id) => {
     if (built.has(id)) return built.get(id);
     const meta = OBJECTS.find((x) => x.id === id) ?? OBJECTS[0];
-    const R = CODE_OBJECT_EXAMPLES.find((r) => r.id === meta.id && r.build);
-    let val;
-    if (R) {
-      const B = R.build();
-      val = made(meta, B.mesh, B.pieces);
-    } else {
-      val = { meta, mesh: null, pieces: [], choices: [] };
-      val.loading = readObjectDesign(meta.id).then(({ entry, mesh }) => {
-        built.set(id, made(meta, mesh, entry.pieces));
-        if (api.objectId === id) api.render();
-      });
-    }
+    const val = { meta, mesh: null, pieces: [], choices: [] };
+    val.loading = readObjectDesign(meta.id).then(({ entry, mesh }) => {
+      built.set(id, made(meta, mesh, entry.pieces));
+      if (api.objectId === id) api.render();
+    });
     built.set(id, val);
     return val;
   };

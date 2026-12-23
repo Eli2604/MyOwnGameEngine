@@ -6,6 +6,7 @@
   "tool",
   "hammer"
  ],
+ "notes": "A hammer as an object of pieces: Handle, Hammer head and Peen; carried on the belt or in the hand (operator/kitGear.js draws it from this file: its handle’s top at the origin, its length down −y).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

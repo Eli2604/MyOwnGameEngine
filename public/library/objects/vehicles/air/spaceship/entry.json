@@ -7,6 +7,7 @@
   "space",
   "vehicle"
  ],
+ "notes": "The spaceship as the world draws her over her hidden voxels (render/spaceship.js, render/voxelShell.js), its file its source (FEAT-200): made on the 0.2 m voxels her place makes of her, her boxes exact; her hull, bulkheads, windows, fittings, engines and dish (her doors are render/doors.js’s).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

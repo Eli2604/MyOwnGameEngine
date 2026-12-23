@@ -7,6 +7,7 @@
   "gunport",
   "rigged"
  ],
+ "notes": "A gun deck port’s lid, its file its source (FEAT-200): ochre outside, red inside, its hinges; render/frigate.js draws every one of both frigates from it, swung on its hinge (its pivot, at its head).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

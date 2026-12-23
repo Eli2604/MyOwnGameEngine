@@ -7,6 +7,7 @@
   "boat",
   "launch"
  ],
+ "notes": "The frigate’s launch on the booms, its file its source (FEAT-200): its shell black outside with an ochre strake, oiled inside, its transom, thwarts and oars; render/frigateHull.js sets it on its chocks (its mount), its regions parts of her hull.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

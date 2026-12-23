@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadObjectFiles, objectModel, objectFile } from '../src/render/objectFiles.js';
-import { readObjectFiles, FILE_OBJECT_RECIPES } from '../src/objects/fileObjects.js';
+import { readObjectFiles } from '../src/objects/fileObjects.js';
 import { checkObjectFiles } from '../src/objects/fileCheck.js';
 import { readFileSync } from 'node:fs';
 
@@ -124,7 +124,7 @@ test('the files that are their own source are whole (objects/fileCheck.js, as co
       return null;
     }
   };
-  for (const R of FILE_OBJECT_RECIPES) {
+  for (const R of index.items) {
     assert.deepEqual(await checkObjectFiles(read, R.id, index), [], R.id);
     const { entry, files } = await readObjectFiles(R.id);
     assert.deepEqual(files.map((f) => f.name), entry.files.map((f) => f.name), R.id);

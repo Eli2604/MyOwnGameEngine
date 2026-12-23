@@ -7,6 +7,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The trail bike the world rides, its file its source (FEAT-200): drawn by rig/motorcycleMesh.js on the rider's points and moved by its rig file (public/examples/rigs/motorcycle.rig.json). Its moving groups as pieces (frame with the engine, exhaust and tank; the steering: fork, bars, lamp; each wheel; the side stand) on their pivots, each part's look in its region (look.bike: roughness, metalness, mud, clear coat, emission; the paint the bike's colour); its levels the near build of the lower tiers and the far build.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

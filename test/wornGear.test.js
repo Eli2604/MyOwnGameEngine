@@ -10,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { attachPoints, ATTACH_KEYS, setAttachPoint, nearestPoint, normalizeAttachPoints } from '../src/rig/attachPoints.js';
 import { rigFileOfItem, withRigEdits, rigFile, RIG_EDIT_KEYS } from '../src/rig/rigFiles.js';
 import { KIT_OBJECTS, FACEGEAR, ACCESSORIES, normalizeGear, normalizeWorn, gearItems, applyGear, objectStats, OBJECT_INFO, headPen, DEFAULT_FACE } from '../src/ai/agentKit.js';
-import { KIT_EXAMPLES } from '../src/objects/kit/index.js';
+import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { inLens } from '../src/sim/traceMap.js';
 import { readGlbMesh } from '../src/render/fileModels.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
@@ -47,11 +47,11 @@ test('the attach points: in the human rig file, each a bone and an offset, edita
   assert.equal(nearestPoint(T, [0, 0.99, 0.0], boneAt), 'belt');
 });
 
-test('the kit items name library objects (one copy): each is an example recipe and a file in the library', () => {
-  const ids = new Set(KIT_EXAMPLES.map((x) => x.id));
+test('the kit items name library objects (one copy): each is in the library index and a file there', () => {
+  const ids = new Set(OBJECT_EXAMPLES.map((x) => x.id));
   for (const T of Object.values(KIT_OBJECTS))
     for (const [k, I] of Object.entries(T)) {
-      assert.ok(ids.has(I.object), `${k}: ${I.object} a recipe`);
+      assert.ok(ids.has(I.object), `${k}: ${I.object} in the index`);
       assert.ok(fs.existsSync(LIB(I.object)), `${I.object} in public/library/objects`);
       // (a point; or 'body': fitted, each piece on the bone its name says, "<label> @<bone>")
       assert.ok(attachPoints()[I.at] || I.at === 'body', `${k}: its point ${I.at}`);

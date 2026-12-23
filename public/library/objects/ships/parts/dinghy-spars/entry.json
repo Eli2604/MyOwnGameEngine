@@ -9,6 +9,7 @@
   "tiller",
   "sailing"
  ],
+ "notes": "A sailing dinghy’s mast, boom and tiller, their file their source (FEAT-200): the boom on its gooseneck, the tiller at the rudder head (their pivots); render/rowBoatMesh.js sizes the mast and boom to its rig, the sail between them its own (it fills and flogs).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -6,6 +6,7 @@
   "canoe",
   "paddle"
  ],
+ "notes": "A canoe’s paddle, its file its source (FEAT-200): from the paddler’s grip (its pivot); render/rowBoatMesh.js sweeps it.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

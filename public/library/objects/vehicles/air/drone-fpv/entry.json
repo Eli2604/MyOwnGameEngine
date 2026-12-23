@@ -8,6 +8,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The operator’s small FPV quadcopter (operator/rig.js: taken out of his pack and flown), its file its source (FEAT-200): its body, arms, motors, camera and skids, its four props on their pivots (spun in flight).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

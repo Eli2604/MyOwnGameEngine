@@ -8,6 +8,7 @@
   "rubber",
   "worn:face"
  ],
+ "notes": "A gas mask worn at the face point: a rubber Facepiece, two Lenses, a Filter canister on the left cheek and the Head harness; what a man wears in gas (operator/rig.js setMask) and the kit’s Gas mask; ¾ of his view.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

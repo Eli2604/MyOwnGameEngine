@@ -7,6 +7,7 @@
   "wood",
   "viking"
  ],
+ "notes": "A Viking round shield as an object of pieces: a dished Shield face, Back, Rim, Boss and its ring, Grip and Strap. What a figure carries (operator/kitGear.js shieldModel: this file, its face painted by his gear on its uv, its rim by the shield’s material): SHIELD_KINDS round.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

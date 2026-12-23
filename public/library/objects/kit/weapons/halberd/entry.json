@@ -7,6 +7,7 @@
   "polearm",
   "axe"
  ],
+ "notes": "A halberd as an object of pieces: Shaft, Blade (the spike, the axe blade, the back hook) and Langets; what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -6,6 +6,7 @@
   "tool",
   "lantern"
  ],
+ "notes": "An oil lantern as an object of pieces: Handle (the bail), Frame top, Glass, Frame base and the Light (a light he carries); on the belt or held up (operator/kitGear.js draws it from this file).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

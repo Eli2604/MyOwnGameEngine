@@ -10,7 +10,6 @@ import {
   vehiclePose, trunkOf, trunkSpace, TRUNK_CAPACITY_KG,
 } from '../src/rig/vehicleInteractions.js';
 import { normalizeRigDef, dueRigEvents, rigVehicleExample, rigEventPresets } from '../src/rig/rigEvents.js';
-import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { saveDesign } from '../src/objects/library.js';
 import { ModelStore } from '../src/editor/modelStore.js';

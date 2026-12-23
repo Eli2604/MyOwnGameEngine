@@ -7,6 +7,7 @@
   "ninja",
   "steel"
  ],
+ "notes": "A shuriken as an object: one flat steel star, four points round a hole; thrown again and again by a ninja (HAND_WEAPONS shuriken); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

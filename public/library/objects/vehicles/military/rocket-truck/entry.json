@@ -8,6 +8,7 @@
   "vehicle",
   "rigged"
  ],
+ "notes": "The rocket launcher truck the world drives, its file its source (FEAT-200): drawn by rig/rocketTruckMesh.js and moved by its rig file (public/examples/rigs/rocket-truck.rig.json). Truck, the turntable and the pod’s cradle on their pivots, six tubes, six wheels on theirs; its levels of detail.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

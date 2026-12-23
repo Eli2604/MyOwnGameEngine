@@ -8,6 +8,7 @@
   "wheels",
   "vehicle"
  ],
+ "notes": "The catapult’s frame as the world draws it over its hidden voxels (render/catapult.js; render/voxelShell.js), its file its source (FEAT-200): oak beams and wheels, uprights, the padded crossbar and the windlass; where its voxels burn or are blown away the file gives way to them.",
  "source": "designed",
  "created": 1767225600000,
  "files": [

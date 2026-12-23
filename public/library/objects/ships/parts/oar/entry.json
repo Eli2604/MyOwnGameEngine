@@ -6,6 +6,7 @@
   "oar",
   "rowing"
  ],
+ "notes": "A rowing boat’s oar, its file its source (FEAT-200): its shaft and blade about the rowlock (its pivot) and its dip; render/rowBoatMesh.js draws every boat’s oars with it, out in the rowlocks and laid along the thwarts (stretched to the boat).",
  "source": "designed",
  "created": 1767225600000,
  "files": [

@@ -7,6 +7,7 @@
   "timber",
   "rigged"
  ],
+ "notes": "A timber-framed house in the manner of models/house.js: plaster walls, tiled gable roof, chimney, framed windows and a front door on a hinge pivot; walls, roof, door, windows, timber and floor as pieces.",
  "source": "designed",
  "created": 1767225600000,
  "files": [
