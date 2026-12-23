@@ -1,0 +1,64 @@
+{
+  "id": "anatomy/tongues/snake",
+  "name": "Tongue: snake (long, thin, forked; flicks)",
+  "tags": [
+    "tongue",
+    "anatomy",
+    "snake",
+    "forked",
+    "reptile"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: tongues",
+  "design": {
+    "from": "tongueSet"
+  },
+  "rev": 0,
+  "about": "A tongue set (PLAN FEAT-233 T9, src/models/tongueSet.js): a face, creature or object head names it (looks.face.tongue, headFace.tongue); data only, no model.",
+  "tongueSet": {
+    "v": 1,
+    "from": "anatomy/tongues/human",
+    "base": "snake",
+    "shape": {
+      "length": 3,
+      "width": 0.35,
+      "thickness": 0.45,
+      "tip": "forked",
+      "fork": 0.4
+    },
+    "colour": "#2a1c28",
+    "wet": 0.85,
+    "motions": {
+      "flick": {
+        "dur": 0.16,
+        "out": 1,
+        "pause": 0.05,
+        "flicker": 0.9,
+        "rate": 22,
+        "jaw": 0.1
+      }
+    }
+  }
+}

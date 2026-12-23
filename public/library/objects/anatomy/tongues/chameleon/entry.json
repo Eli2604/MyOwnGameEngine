@@ -1,0 +1,62 @@
+{
+  "id": "anatomy/tongues/chameleon",
+  "name": "Tongue: chameleon (a sticky club; shot out and pulled back)",
+  "tags": [
+    "tongue",
+    "anatomy",
+    "chameleon",
+    "sticky",
+    "reptile"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: tongues",
+  "design": {
+    "from": "tongueSet"
+  },
+  "rev": 0,
+  "about": "A tongue set (PLAN FEAT-233 T9, src/models/tongueSet.js): a face, creature or object head names it (looks.face.tongue, headFace.tongue); data only, no model.",
+  "tongueSet": {
+    "v": 1,
+    "from": "anatomy/tongues/human",
+    "base": "chameleon",
+    "shape": {
+      "length": 8,
+      "width": 0.55,
+      "thickness": 0.8,
+      "tip": "club"
+    },
+    "colour": "#d88a96",
+    "wet": 0.95,
+    "motions": {
+      "shot": {
+        "fire": 0.07,
+        "hold": 0.05,
+        "back": 0.35,
+        "out": 1,
+        "jaw": 0.35
+      }
+    }
+  }
+}

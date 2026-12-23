@@ -1,0 +1,70 @@
+{
+  "id": "anatomy/tongues/human",
+  "name": "Tongue: human",
+  "tags": [
+    "tongue",
+    "anatomy",
+    "human"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: tongues",
+  "design": {
+    "from": "tongueSet"
+  },
+  "rev": 0,
+  "about": "A tongue set (PLAN FEAT-233 T9, src/models/tongueSet.js): a face, creature or object head names it (looks.face.tongue, headFace.tongue); data only, no model.",
+  "tongueSet": {
+    "v": 1,
+    "base": "human",
+    "shape": {
+      "length": 1,
+      "width": 1,
+      "thickness": 1,
+      "tip": "round",
+      "fork": 0
+    },
+    "colour": "#a84d4d",
+    "wet": 0.63,
+    "rest": {
+      "out": 0,
+      "up": 0
+    },
+    "motions": {
+      "lick": {
+        "dur": 0.9,
+        "out": 0.5,
+        "up": 0.35,
+        "sweep": 1,
+        "jaw": 0.2
+      },
+      "curl": {
+        "dur": 0.8,
+        "up": 1,
+        "out": 0.3,
+        "jaw": 0.15
+      }
+    }
+  }
+}

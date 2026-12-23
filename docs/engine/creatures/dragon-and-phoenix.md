@@ -20,7 +20,8 @@ animals.
   narrower and more pointed in the lower, in two rows (the working row upright, the replacement
   row folded back behind it).
 - **The head** of a big monitor lizard: slit-pupilled eyes under bony brows, swept-back horns, a
-  forked tongue that flicks out to taste the air. Before it breathes fire its throat glows through
+  forked tongue that flicks out to taste the air (the flick's curve and the tongue's colour and wetness from the dragon's
+  tongue set: [tongue sets](../people/hair-and-faces.md#tongue-sets)). Before it breathes fire its throat glows through
   the scales.
 - **Its parts are a file:** `public/library/objects/creatures/fantasy/dragon/figure.glb` holds the
   head (jaw, teeth, tongue, gills, horns), the four feet, the legs' segments and the wings' bones,

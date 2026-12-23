@@ -13,12 +13,16 @@
  *  - the face is kept on the object's entry as `headFace` (models/modelLibrary.js normalizeEntry:
  *    normalizeHeadFace), with its morph-target names (when the mesh has them) and a simple
  *    rig (jaw pivot, eye positions) computed from the piece's shape;
+ *  - its teeth and tongue sets by name (FEAT-233 T6: `headFace.teeth`, `headFace.tongue`; models/teethSet.js,
+ *    tongueSet.js): resolveObjectHead gives them resolved (teethSet, tongueSet: null while not read or none);
  *  - a recorded speech line becomes visemes (faceAnim's visemesOf / lipTrack) → jawOpen and
  *    the mouth shapes (mouthAt).
  */
 
 import { pieceFaces } from './pieces.js';
 import { lcg } from '../sim/rng.js';
+import { teethSetId, teethSet } from '../models/teethSet.js';
+import { tongueSetId, tongueSet } from '../models/tongueSet.js';
 
 // Re-export the face / lip-sync helpers so callers need only this module.
 export {
@@ -140,7 +144,7 @@ export function objectHeadContext(entry, pieces, mesh) {
   return { hasEyes, hasTeeth, colour: colour ?? '#c8a88a', morphs: DEFAULT_MORPHS.slice() };
 }
 
-/** A stored object head face cleaned: { v: 1, morphs, rig, track, speech } or null. */
+/** A stored object head face cleaned: { v: 1, morphs, rig, track, speech, expression, teeth, tongue } or null. */
 export function normalizeObjectHead(h) {
   if (!h || typeof h !== 'object') return null;
   const morphs = Array.isArray(h.morphs) ? h.morphs.map((s) => String(s)).filter(Boolean) : [];
@@ -148,8 +152,9 @@ export function normalizeObjectHead(h) {
   const track = typeof h.track === 'string' ? h.track : null;
   const speech = typeof h.speech === 'string' ? h.speech : null;
   const expr = typeof h.expression === 'string' ? h.expression : null;
-  if (!morphs.length && !rig && !track && !speech && !expr) return null;
-  return { v: 1, morphs, ...(rig ? { rig } : {}), ...(track ? { track } : {}), ...(speech ? { speech } : {}), ...(expr ? { expression: expr } : {}), object: true };
+  const teeth = teethSetId(h.teeth), tongue = tongueSetId(h.tongue);
+  if (!morphs.length && !rig && !track && !speech && !expr && !teeth && !tongue) return null;
+  return { v: 1, morphs, ...(rig ? { rig } : {}), ...(track ? { track } : {}), ...(speech ? { speech } : {}), ...(expr ? { expression: expr } : {}), ...(teeth ? { teeth } : {}), ...(tongue ? { tongue } : {}), object: true };
 }
 
 /** The head face the brushes/UI produce kept with its marker on the entry. */
@@ -167,6 +172,10 @@ export function resolveObjectHead(entry, pieces, mesh, stored = null) {
     track: s?.track ?? null,
     speech: s?.speech ?? null,
     expression: s?.expression ?? 'calm',
+    teeth: s?.teeth ?? null,
+    tongue: s?.tongue ?? null,
+    teethSet: s?.teeth ? teethSet(s.teeth) : null,
+    tongueSet: s?.tongue ? tongueSet(s.tongue) : null,
     context: ctx,
   };
 }
@@ -174,7 +183,7 @@ export function resolveObjectHead(entry, pieces, mesh, stored = null) {
 /** A head identity for caches. */
 export function objectHeadKey(entry, H) {
   const h = normalizeObjectHead(entry?.headFace ?? null);
-  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', h?.expression ?? '']);
+  return JSON.stringify([H?.morphs ?? [], h?.track ?? '', h?.speech ?? '', h?.expression ?? '', h?.teeth ?? '', h?.tongue ?? '']);
 }
 
 /** The head pieces' triangles by kind. */

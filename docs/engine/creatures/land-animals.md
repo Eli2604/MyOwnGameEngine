@@ -53,7 +53,8 @@ History: [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creat
 A dog (models/dog.js: German shepherd, Malinois, Labrador, husky; its size, its side) is a creature of its own
 (sim/dogs.js), drawn in fur (render/dogs.js: shells over a body of parts, the coat's pattern by breed, models/dog.js
 `BREEDS`; drawn at its breed's withers × its size, its fur as long). Gaits by speed: walk, trot, gallop. Acts: sit,
-lie, sniff with its nose to the ground, bark, bite and hold, pant after a run.
+lie, sniff with its nose to the ground, bark, bite and hold, pant after a run (its pant's jaw, breath and depth from the
+dog's tongue set: [tongue sets](../people/hair-and-faces.md#tongue-sets)).
 
 - **Senses**: smell above all. Everyone leaves scent (`w.scent`: a crumb every ~0.6 m, `SCENT_EVERY`, fading over
   half an hour, `SCENT_LIFE` 1800 s) and gives it off into the air, which the wind carries: downwind of you a dog has
@@ -119,7 +120,9 @@ More species of the animal, with their own bodies, gaits and fears (sim/animals.
   as the snake goes forward (`slither()`: sweep wider, beat quicker the faster it goes, so the body runs along its own
   track); they bask stretched out on warm stones and lie coiled. They feel a man's footsteps and slither off into
   cover; an adder a man comes too close to coils, rises with its head in an S and strikes (you: hit and slowed,
-  `w.playerBitten`; an agent: hurt), but never follows him.
+  `w.playerBitten`; an agent: hurt), but never follows him. Alert or standing its ground it tastes the air: its forked
+  tongue flicks out and in by the snake's tongue set's flick (its time, pause and the tines' flicker:
+  [tongue sets](../people/hair-and-faces.md#tongue-sets)).
 - **Birds** (crow, gull, pigeon, buzzard; in feathers: the body an egg of small scallops, each wing an arm and a
   hand, the coverts in rows, the flight feathers' tips rounded and a crow's or buzzard's hand fingered, the underside
   seen from below; a gull's black wing tips, a pigeon's bars and green neck, a buzzard's dark wrist): they walk (a
@@ -420,7 +423,8 @@ school and its bait ball: `hunt=1`).
   chest, throws a torn-up branch, charges and stops short, slapping the ground; a shot sends the troop off, him last.
 - **Sculpted bodies** (render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js; the monkeys on the
   same machinery: render/monkeyAnatomy.js, monkeyPose.js, monkeys.js — macaque, capuchin, langur, a five-bone tail):
-  muscles, hands with fingers, a face with a mouth cut along its line and teeth, eyes open on the iris; the coat as
+  muscles, hands with fingers, a face with a mouth cut along its line and teeth (from a teeth set, `anatomy/teeth/ape`
+  unless the variant names another: [creatures' teeth](../people/hair-and-faces.md#creatures-teeth-and-tongues)), eyes open on the iris; the coat as
   shells with a sheen against the light (render/apes.js `coatMaterial`). The sculpts are built in a worker
   (render/creatureSculpt.worker.js), coarsest first; the nearest built level stands in meanwhile. Detail by the tier
   (render/monkeys.js `MONKEY_TIERS`, from render/quality.js; distances × `creatureLod`).

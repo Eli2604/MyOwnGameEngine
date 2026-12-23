@@ -17,6 +17,8 @@ import { simRandom } from '../sim/rng.js';
 import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
 import { beastFoot, pressFoot, stampBody } from '../sim/groundMarks.js';
 import { tuned } from '../rig/rigTuning.js';
+import { creatureTongueAt, creatureMotion } from '../models/tongueSet.js';
+const _tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
 
 /**
  * A dragon: a big predator on the island, built on real animals.
@@ -2116,7 +2118,9 @@ export class DragonAI {
     d.jaw = approach(d.jaw, jaw, d.biteT > 0 ? 30 : 8, dt);
     d.glow = approach(d.glow, d.breathT > 0 ? 1 : d.windT > 0 ? 0.7 : 0, 6, dt);
     d.tongueT = Math.max(0, (d.tongueT ?? 0) - dt);
-    d.tongue = d.tongueT > 0 && d.jaw < 0.3 ? Math.sin((1 - d.tongueT / 0.6) * Math.PI) : 0;
+    // (its flick: the dragon's tongue set's, FEAT-233 T9, models/tongueSet.js: out and in over the flick's time; tongueT counts
+    // down from 0.6)
+    d.tongue = d.tongueT > 0 && d.jaw < 0.3 ? creatureTongueAt('dragon', 'flick', (1 - d.tongueT / 0.6) * creatureMotion('dragon', 'flick').dur, _tmo).out : 0;
   }
 
   /** The chest leaves a trail that the trunk and tail follow. */

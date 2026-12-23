@@ -23,6 +23,7 @@
 // (an agent's statuses, defined once: story/agentStatus.js: dead, down, asleep, alerted, fled, joined, alive;
 // faceStateOf reads them there, so a sleeping or down man's face is the rig's 'asleep' / pain, as the Story counts him)
 import { statusOf } from '../story/agentStatus.js';
+import { tongueMotionAt } from '../models/tongueSet.js';
 
 /**
  * Mouth shapes: jaw 0..1 open, wide -1 pursed .. 1 spread, lipUp 0..1 the upper lip raised; w how long it is held. Close
@@ -432,9 +433,12 @@ export class FaceAnim {
     this.B = [0, 0, 0, 0];
     this.G = [0, 0, 0, 0];
     // close up (FEAT-233 T3, faceRig.js; garment.js uFT, uFR): T (tongueUp, tongueOut, funnel, press), R (rollUpper,
-    // rollLower, 0, 0); 0 below level 2. cap: a captured face's pose (setCapture, faceFromArkit) over his own, or null
+    // rollLower, the tongue's side and its tip's flicker: T9's motions); 0 below level 2. cap: a captured face's pose (setCapture, faceFromArkit) over his own, or null
     this.T = [0, 0, 0, 0];
     this.R = [0, 0, 0, 0];
+    // (FEAT-233 T9) a tongue motion playing (tongueMotion: its name, set, time, loop) or null; R[2], R[3] its side and flicker
+    this.tm = null;
+    this.tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
     this.cap = null;
     this.capTrack = null;
     // (PLAN3 ET) the life besides the pose: L (flare, ear, tears, red), M (blindL, blindR, flush, freckles) (garment.js
@@ -529,6 +533,15 @@ export class FaceAnim {
     if (!this.capTrack) this.cap = null;
     return this;
   }
+  /**
+   * A tongue motion played (FEAT-233 T9, models/tongueSet.js: flick, pant, lick, shot, curl) with his tongue set's timing
+   * (set: resolved; null: the motion's defaults), once or looped (pant always loops) until another or null. Close up only
+   * (level 2): further out it waits, as speech does. The tongue out over speech's, the jaw open at least as it needs.
+   */
+  tongueMotion(name, set = null, { loop = false } = {}) {
+    this.tm = name ? { name, set, t: 0, loop: loop || name === 'pant' } : null;
+    return this;
+  }
   get speaking() {
     return !!this.track && this.speechT <= this.track.dur;
   }
@@ -553,7 +566,7 @@ export class FaceAnim {
     this.G[0] = this.G[1] = 0;
     this.G[2] = E.squint;
     this.G[3] = 0; // (no lashes: faceRig.js lashAt)
-    this.T[0] = this.T[1] = this.T[2] = this.T[3] = this.R[0] = this.R[1] = 0; // (the tongue and the lips' own: close up only)
+    this.T[0] = this.T[1] = this.T[2] = this.T[3] = this.R[0] = this.R[1] = this.R[2] = this.R[3] = 0; // (the tongue and the lips' own: close up only)
     Object.assign(this.cur, E);
     // (the nostrils and the ears at rest; the tears, the red, the flush as they are: colours, no cost)
     this.L[0] = this.L[1] = 0;
@@ -699,6 +712,24 @@ export class FaceAnim {
     T[3] = Math.max(0, Math.min(1, C.press * (sp ? 0.3 : 1) + (sp ? M.press : 0)));
     R[0] = sp ? M.rollU : 0;
     R[1] = sp ? M.rollL : 0;
+    // (FEAT-233 T9) his tongue's own motion over it: out past speech's, its tip up or down, to the side, a forked tip's
+    // flicker; the jaw open as it needs
+    R[2] = R[3] = 0;
+    const tm = this.tm;
+    if (tm && !stillFace) {
+      tm.t += dt;
+      const o = tongueMotionAt(tm.set, tm.name, tm.t, this.tmo);
+      if (o.done) {
+        if (tm.loop) tm.t = 0;
+        else this.tm = null;
+      } else {
+        T[1] = Math.max(T[1], o.out);
+        T[0] = Math.max(-1, Math.min(1, T[0] + o.up));
+        R[2] = o.side;
+        R[3] = o.flicker;
+        if (o.jaw > this.A[0]) this.A[0] = o.jaw;
+      }
+    }
     if (this.eyes) {
       // the gaze: to what he looks at, or glances of his own (small, every second or so); a saccade
       // is quick (the eyes there in ~50 ms), and a large one takes a blink with it

@@ -45,7 +45,7 @@ export const TEETH_STATES = ['present', 'missing', 'gold', 'filled', 'broken', '
 export const TEETH_FILLINGS = ['amalgam', 'gold'];
 export const TEETH_FOLDER = 'anatomy/teeth';
 /** The sets in the library (public/library/objects/anatomy/teeth/). */
-export const TEETH_SET_IDS = ['human-adult', 'pirate', 'gap-toothed', 'old', 'vampire', 'ogre'].map((n) => `${TEETH_FOLDER}/${n}`);
+export const TEETH_SET_IDS = ['human-adult', 'pirate', 'gap-toothed', 'old', 'vampire', 'ogre', 'ape'].map((n) => `${TEETH_FOLDER}/${n}`);
 export const BASE_TEETH = `${TEETH_FOLDER}/human-adult`;
 
 /** A human row's classes from his right (16). */

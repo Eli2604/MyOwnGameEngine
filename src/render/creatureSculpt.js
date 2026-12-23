@@ -1,6 +1,7 @@
 import { sculpt, mergeSculpts } from './sculpt.js';
 import { BI, apeVariant } from './apeAnatomy.js';
 import { monkeyVariant } from './monkeyAnatomy.js';
+import { teethSet } from '../models/teethSet.js';
 
 /**
  * A creature's sculpt made whole (pure JS, no three.js: it runs in a worker, creatureSculpt.worker.js,
@@ -16,6 +17,8 @@ import { monkeyVariant } from './monkeyAnatomy.js';
  *   cutMouth(part, F, cell)  the head's skin cut along the mouth's line: the lips part as the jaw drops
  *   faceParts(F, o)          the lids, the mouth's inside, the teeth (a sculpt part of their own)
  *   saddle(M, B, rest)       a silverback's silver back
+ *   creatureSlot(row, i)     a creature's tooth (12 a row) → its teeth set's slot (FEAT-233 T6)
+ *   CREATURE_TEETH           kind → the teeth set its figures name when their variant names none
  *   SCULPT_KINDS             kind → (build, k, data) → the sculpt (what the worker is asked for; it is sent the data)
  *
  * A sculpt (sculpt.js): { position, normal, index, skinIndex, skinWeight, color, fur, bare,
@@ -264,8 +267,11 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
   }
   if (teeth) {
     // the teeth along an arc behind the lips, in their gums: broad chisel incisors, the canines
-    // (long, a male's longest), the cheek teeth low and square; yellowed, on dark gums
+    // (long, a male's longest), the cheek teeth low and square; yellowed, on dark gums. FEAT-233 T6: each tooth a slot of
+    // its teeth set (F.teeth.set: resolved, models/teethSet.js; none: as a human-adult's), its class, state, size, length
+    // and colour from it: a missing one not drawn, a stump short, a broken one shorter, a fang or tusk long and pointed
     const T = F.teeth;
+    const S = T.set && typeof T.set === 'object' ? T.set : null;
     const front = F.mouth[2] - T.back;
     const ivory = [0.3, 0.25, 0.14], gumC = [0.09, 0.035, 0.035];
     const prism = (x, z, y0, len, rw, rd, tipK, dir, bone, col, code) => {
@@ -294,11 +300,16 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
         const ang = [0.13, 0.38, 0.66, 0.92, 1.12, 1.3][j];
         // (the lower row a little inside the upper: the bite)
         const x = sd * T.w * Math.sin(ang) * (row ? 0.94 : 1), z = front - T.w * (1 - Math.cos(ang)) * 1.6 - (row ? 0.002 * F.hk : 0);
-        const canine = j === 2, cheek = j > 2;
-        const len = (canine ? T.canine * (row ? 0.8 : 1) : cheek ? T.len * 0.55 : T.len) + 0.0045 * F.hk;
-        const rw = T.r * (canine ? 1.05 : cheek ? 1.25 : 1.15), rd = T.r * (canine ? 1.1 : cheek ? 1.25 : 0.55);
-        const shade = ivory.map((c) => c * (0.85 + 0.15 * Math.cos(i * 2.3)));
-        prism(x, z, y0, len, rw, rd, canine ? 0.22 : cheek ? 0.85 : 0.8, dir, bone, shade, 2.25);
+        const s = S?.slots?.[creatureSlot(row, i)] ?? null;
+        const gone = s?.state === 'missing';
+        const cls = s?.class;
+        const canine = cls ? cls === 'canine' || cls === 'fang' || cls === 'tusk' : j === 2, cheek = cls ? cls === 'premolar' || cls === 'molar' : j > 2;
+        const lk = s ? s.len * (s.state === 'stump' ? 0.15 : s.state === 'broken' ? 1 - s.chip : 1) : 1, sz = s?.size ?? 1;
+        const len = (canine ? T.canine * (row ? 0.8 : 1) : cheek ? T.len * 0.55 : T.len) * lk + 0.0045 * F.hk;
+        const rw = T.r * sz * (canine ? 1.05 : cheek ? 1.25 : 1.15), rd = T.r * sz * (canine ? 1.1 : cheek ? 1.25 : 0.55);
+        const tint = s ? toothTint(s.colour ?? (s.state === 'gold' ? GOLD_TOOTH : S.shade)) : null;
+        const shade = ivory.map((c, k) => c * (tint ? tint[k] : 1) * (0.85 + 0.15 * Math.cos(i * 2.3)));
+        if (!gone) prism(x, z, y0, len, rw, rd, canine ? 0.22 : cheek ? 0.85 : 0.8, dir, bone, shade, 2.25);
         // its gum: a dark band at its root
         prism(x, z, y0 - dir * 0.0015 * F.hk, 0.005 * F.hk, rw * 1.25, rd * 1.3, 1.05, dir, bone, gumC, 2);
       }
@@ -309,6 +320,34 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
     position: Float32Array.from(P), normal: Float32Array.from(N), index: Uint16Array.from(I), skinIndex: Uint16Array.from(SI), skinWeight: Float32Array.from(SW),
     color: Float32Array.from(C), fur: Float32Array.from({ length: nv }, (_, i) => FU[i] ?? 0), bare: Float32Array.from(BA), vertices: nv, triangles: I.length / 3,
   };
+}
+
+/** The teeth set each kind's figures name when their variant names none (FEAT-233 T6: an ape's as a human-adult's). */
+export const CREATURE_TEETH = { ape: 'anatomy/teeth/ape', monkey: 'anatomy/teeth/ape' };
+/**
+ * A creature's tooth (faceParts: row 0 upper, 1 lower; i 0..11, 0..5 on its left (+x) from the middle out, 6..11 on its
+ * right) → its slot in a teeth set (models/teethSet.js: 0..15 the upper row from his right, 16..31 the lower): the
+ * incisors 7, 8 and 6, 9, the canines 5, 10, the cheek teeth 4..2 and 11..13 (+16 below). The third molars, 0, 1, 14, 15:
+ * not drawn.
+ */
+export function creatureSlot(row, i) {
+  const j = i % 6;
+  return (i < 6 ? 8 + j : 7 - j) + (row ? 16 : 0);
+}
+const GOLD_TOOTH = '#d4a640', BASE_SHADE = '#e6e0cc';
+const lin3 = (hex) => [16, 8, 0].map((b) => Math.pow(((parseInt(hex.slice(1), 16) >> b) & 255) / 255, 2.2));
+/** A tooth's colour as a tint of the creature's ivory (linear; 1: a human-adult's shade). */
+function toothTint(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex ?? '') || hex.toLowerCase() === BASE_SHADE) return null;
+  const a = lin3(hex), b = lin3(BASE_SHADE);
+  return a.map((c, k) => c / b[k]);
+}
+/** A variant with its teeth set resolved into it (F.teeth.set: its own id, else the kind's; not read yet: as it is). */
+function withTeethSet(V, kind) {
+  const T = V?.face?.teeth;
+  if (!T || (T.set && typeof T.set === 'object')) return V;
+  const S = teethSet(T.set ?? CREATURE_TEETH[kind]);
+  return S ? { ...V, face: { ...V.face, teeth: { ...T, set: S } } } : V;
 }
 
 /** A silverback's saddle: silver over his back, his loins and the backs of his thighs, shorter hair there. */
@@ -365,4 +404,4 @@ export function monkeySculpt(build, k = 1, data = monkeyVariant(build)) {
 /** What the worker can be asked for: kind → (build, k, data) → a sculpt. */
 export const SCULPT_KINDS = { ape: apeSculpt, monkey: monkeySculpt };
 /** The figure's variant a kind's build is sculpted from (sent to the worker with the ask); null while it is coming. */
-export const sculptData = (kind, build) => (kind === 'ape' ? apeVariant(build) : monkeyVariant(build));
+export const sculptData = (kind, build) => withTeethSet(kind === 'ape' ? apeVariant(build) : monkeyVariant(build), kind);

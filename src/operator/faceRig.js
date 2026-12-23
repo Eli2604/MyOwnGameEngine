@@ -39,7 +39,7 @@
  *   deformHead(h, id, uv, pose, out)   where a vertex goes for a pose (the vertex shader's maths, for the tests)
  *   FACE_VERT               the same in GLSL (garment.js puts it in the operator's vertex shader)
  */
-import { addTeeth, teethPartPoint, isTeethPart, teethRow, TEETH_SHOW, TEETH_VERT } from './faceTeeth.js';
+import { addTeeth, teethPartPoint, isTeethPart, teethRow, TEETH_SHOW, TONGUE_TE, TEETH_VERT } from './faceTeeth.js';
 
 export const FC = {
   // the eyes: the middle of the left one (the right mirrored), the eyeball's and the lids' radii
@@ -316,7 +316,10 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
       }
     }
     if (id === FID.mouth && uv[1] > 2.5) {
-      w = tongueAt(x, uv[1], pose.T, _lc);
+      // (FEAT-233 T9: its set's shape, the motions' side and flicker; then T3's shapes)
+      const S = pose.TE ? pose.TE.subarray(TONGUE_TE, TONGUE_TE + 8) : null;
+      [x, y, z] = tongueShape([x, y, z], uv[0], uv[1], S, pose.R);
+      w = tongueAt(x, uv[1], pose.T, _lc, S);
       x += _lc[0];
       y += _lc[1];
       z += _lc[2];
@@ -377,12 +380,52 @@ export function lipChannels(x, y, z, w0, T, R, d = [0, 0, 0]) {
  * the lower teeth and narrower. Back: drawn back, its back bunched up to the soft palate, the tip dropped. → its move
  * in d, and its jaw weight (1; the tip let go of the jaw as it rises).
  */
-export function tongueAt(x, ty, T, d = [0, 0, 0]) {
+export function tongueAt(x, ty, T, d = [0, 0, 0], S = null) {
   const v = ty > 4.5 ? ty - 5 : ty - 3, up = T?.[0] ?? 0, o = T?.[1] ?? 0, op = Math.max(o, 0), bk = Math.max(-o, 0);
-  d[0] = -x * 0.3 * op * v;
-  d[1] = up * (0.011 * v * v + 0.002 * Math.sin(Math.PI * v)) + op * 0.006 * v + bk * (0.006 * Math.exp(-sq((v - 0.35) / 0.3)) - 0.002 * v);
-  d[2] = up * 0.003 * v * v + op * (0.012 + 0.016 * v) - bk * 0.008 * (0.4 + 0.6 * v);
-  return 1 - up * 0.85 * sstep(0.35, 1, v);
+  // (FEAT-233 T9: a longer tongue's set reaches further out, the rest of its length (S[0]: length − 1) out with tongueOut)
+  const tl = Math.max(S?.[0] ?? 0, 0);
+  d[0] = -x * 0.3 * Math.min(op, 1) * v;
+  d[1] = up * (0.011 * v * v + 0.002 * Math.sin(Math.PI * v)) * (1 + tl * op) + op * 0.006 * v + bk * (0.006 * Math.exp(-sq((v - 0.35) / 0.3)) - 0.002 * v);
+  d[2] = up * 0.003 * v * v + op * (0.012 + 0.016 * v) - bk * 0.008 * (0.4 + 0.6 * v) + tl * FC.TL * v * Math.min(op, 1);
+  return 1 - Math.max(up, 0) * 0.85 * sstep(0.35, 1, v);
+}
+
+/**
+ * The tongue set's shape at a tongue vertex at rest (FEAT-233 T9; models/tongueSet.js packTongue: S its 8 numbers, all 0 a
+ * human's, as the shader's uTE[36..37]): its width and thickness, its tip (pointed: narrowed; forked: split back from the
+ * tip by the fork's depth, the tines a little apart; club: a sticky bulb behind the tip); and the motions' own channels
+ * (R[2] the tip to his left +, a lick's sweep; R[3] a forked tip's flicker: the tines apart, the tip up). p its place
+ * ([x, y, z] head-local), u across it (aUV.x), ty its aUV.y. → p moved (the shader's FACE_VERT, for the tests).
+ */
+export function tongueShape(p, u, ty, S, R, out = p) {
+  const v = ty > 4.5 ? ty - 5 : ty - 3;
+  let [x, y, z] = p;
+  const s3 = S?.[3] ?? 0, tip = Math.floor(s3 + 1e-4), fork = Math.max(s3 - tip, 0.01);
+  if (S && (S[0] || S[1] || S[2] || S[3])) {
+    const yc = FC.MY - FC.TY + 0.001 * v;
+    x *= 1 + S[1];
+    y = yc + (y - yc) * (1 + S[2]);
+    if (tip === 1) (x *= 1 - 0.55 * sstep(0.45, 1, v)), (z += 0.002 * sstep(0.6, 1, v) * (1 - u * u));
+    else if (tip === 2) {
+      const g = sstep(1 - fork, 1, v);
+      z -= fork * FC.TL * g * (1 - sstep(0, 0.6, Math.abs(u)));
+      x *= 1 + 0.25 * g;
+    } else if (tip === 3) {
+      const k = 1 + 1.3 * Math.exp(-sq((v - 0.85) / 0.12));
+      x *= k;
+      y = yc + (y - yc) * k;
+    }
+  }
+  const side = R?.[2] ?? 0, fl = R?.[3] ?? 0;
+  if (side !== 0 || fl !== 0) {
+    const g = tip === 2 ? sstep(1 - fork, 1, v) : sstep(0.7, 1, v);
+    x += side * 0.012 * v * v + Math.sign(u) * fl * 0.004 * g;
+    y += fl * 0.003 * v * v;
+  }
+  out[0] = x;
+  out[1] = y;
+  out[2] = z;
+  return out;
 }
 
 /**
@@ -519,8 +562,14 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
    h+=d;}
   else{if(fid==${FID.teeth}){${TEETH_VERT}}else w=aUV.x;if(fid==${FID.teeth}){float y0=w>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
   if(fid==${FID.mouth}&&aUV.y>2.5){float tv=aUV.y>4.5?aUV.y-5.:aUV.y-3.,op=max(uFT.y,0.),bk=max(-uFT.y,0.);
-   h+=vec3(-h.x*.3*op*tv,uFT.x*(.011*tv*tv+.002*sin(3.14159265*tv))+op*.006*tv+bk*(.006*exp(-sq((tv-.35)/.3))-.002*tv),uFT.x*.003*tv*tv+op*(.012+.016*tv)-bk*.008*(.4+.6*tv));
-   w=1.-uFT.x*.85*smoothstep(.35,1.,tv);}
+   vec4 TS=uTE[36];float tl=max(TS.x,0.),tp=floor(TS.w+1e-4),fk=max(TS.w-tp,.01);
+   if(TS!=vec4(0.)){float yc=${f(FC.MY - FC.TY)}+.001*tv;h.x*=1.+TS.y;h.y=yc+(h.y-yc)*(1.+TS.z);
+    if(tp==1.){h.x*=1.-.55*smoothstep(.45,1.,tv);h.z+=.002*smoothstep(.6,1.,tv)*(1.-aUV.x*aUV.x);}
+    else if(tp==2.){float g=smoothstep(1.-fk,1.,tv);h.z-=fk*${f(FC.TL)}*g*(1.-smoothstep(0.,.6,abs(aUV.x)));h.x*=1.+.25*g;}
+    else if(tp==3.){float k=1.+1.3*exp(-sq((tv-.85)/.12));h.x*=k;h.y=yc+(h.y-yc)*k;}}
+   if(uFR.z!=0.||uFR.w!=0.){float g=tp==2.?smoothstep(1.-fk,1.,tv):smoothstep(.7,1.,tv);h.x+=uFR.z*.012*tv*tv+sign(aUV.x)*uFR.w*.004*g;h.y+=uFR.w*.003*tv*tv;}
+   h+=vec3(-h.x*.3*min(op,1.)*tv,uFT.x*(.011*tv*tv+.002*sin(3.14159265*tv))*(1.+tl*op)+op*.006*tv+bk*(.006*exp(-sq((tv-.35)/.3))-.002*tv),uFT.x*.003*tv*tv+op*(.012+.016*tv)-bk*.008*(.4+.6*tv)+tl*${f(FC.TL)}*tv*min(op,1.));
+   w=1.-max(uFT.x,0.)*.85*smoothstep(.35,1.,tv);}
   float a=uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
  if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+${f(EYE_SCALE)}*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);

@@ -1,0 +1,45 @@
+{
+  "id": "anatomy/teeth/ape",
+  "name": "Teeth: ape (a great ape's or a monkey's; its canines by its figure)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "ape",
+    "creature"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): apes' and monkeys' figures name it (render/creatureSculpt.js CREATURE_TEETH: their canines' and teeth's sizes by their figure, × the set's); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "base": "ape",
+    "slots": []
+  }
+}

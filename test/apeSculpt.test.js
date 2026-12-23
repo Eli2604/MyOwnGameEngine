@@ -313,7 +313,10 @@ test('the apes and monkeys from their files (FEAT-200): every build a variant of
     assert.equal(F.data.kind, 'sculpt');
     assert.deepEqual(F.data.bones, BONES.map(([n]) => n), 'its bones the skeleton’s');
     assert.ok(F.data.variants[b], `${b}: a variant of ${apeFigureOf(b)}`);
-    assert.equal(sculptData('ape', b), apeVariant(b));
+    // (FEAT-233 T6: the variant, its teeth set resolved into it for the worker: the kind's, anatomy/teeth/ape)
+    const D = sculptData('ape', b), V = apeVariant(b), noSet = (X) => ({ ...X, face: { ...X.face, teeth: { ...X.face.teeth, set: null } } });
+    assert.deepEqual(noSet(D), noSet(V));
+    assert.equal(D.face.teeth.set.id, 'anatomy/teeth/ape');
   }
   for (const b of MONKEY_SPECIES) assert.deepEqual(readFigure(read(monkeyFigureOf(b))).data.bones, MBONES.map(([n]) => n));
   for (const id of ['creatures/animals/gorilla-silverback', 'creatures/animals/chimpanzee', ...MONKEY_SPECIES.map(monkeyFigureOf)]) {
