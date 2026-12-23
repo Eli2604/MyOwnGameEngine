@@ -78,7 +78,7 @@ async function write() {
   const out = writeFigure({
     name: 'swarms',
     geometries: Object.fromEntries(species.map((sp) => [sp, { attributes: Object.fromEntries(ATTRS.map((a) => [a, G[sp].attributes[a]])), index: null }])),
-    data: { kind: 'swarms', unit: 'a unit long along +z (scaled by the species length); aWing 1 on a wing (it beats about the body’s long axis)', species },
+    data: { kind: 'swarms', unit: 'a unit long along +z (scaled by the species length); aWing 1 on a wing (it beats about the body’s long axis)', species, default: 'swarms', variants: { swarms: { geometries: species } } },
   });
   const tmp = join(mkdtempSync(join(tmpdir(), 'swarms-')), 'figure.glb');
   writeFileSync(tmp, out);
