@@ -1,6 +1,6 @@
 /**
  * The Port city railway's train (the contract the simulation runs it by): its numbers and walk
- * colliders as data (src/rail/trainData.js: no three.js, for the simulation and the tests) and
+ * colliders as data (src/vehicles/rail/trainData.js: no three.js, for the simulation and the tests) and
  * its model (render/railTrain.js: three.js meshes for the renderer).
  *
  *   TRAIN                         the dimensions: car length 20 m, pitch 20.5 m, width 2.84 m,
@@ -16,4 +16,4 @@
  * pose, `open` its open doors ({ left0: true, left1: true }).
  */
 export * from './trainData.js';
-export { buildTrain } from '../render/railTrain.js';
+export { buildTrain } from '../../render/railTrain.js';

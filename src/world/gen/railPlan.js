@@ -1,22 +1,22 @@
-import RAIL from '../../public/examples/scenes/portCity/railway.json' with { type: 'json' };
+import RAIL from '../../../public/examples/scenes/portCity/railway.json' with { type: 'json' };
 
 /**
  * The railway's plan (no three.js: its numbers the Port city's railway file, public/examples/scenes/portCity/railway.json; the coast, the cities' layouts, the line and the
  * models share it): where the two tracks lie, how the line rises and falls between the cities,
  * and a station's parts in its city's frame.
  *
- * The line (src/rail/line.js gives it as tracks in the world): a double-track electric line from
+ * The line (src/world/routes/railLine.js gives it as tracks in the world): a double-track electric line from
  * the Port city's station east along the coast to Eastgate's, through a place of its own between
  * them (the railway: the Port city's file). Left-hand running (as in Belgium): track A, the northern
  * one, eastbound; track B, the southern one, westbound. Both stations are termini (buffer stops),
- * a scissors crossover in each station's throat (both platforms in use: src/rail/line.js).
+ * a scissors crossover in each station's throat (both platforms in use: src/world/routes/railLine.js).
  *
  * A station lies in a strip along its city's north edge (the city's layout keeps it clear of
  * roads: src/city/layout.js `rail`), the tracks running east-west through it. The city's level
  * is one voxel over its ground (models/cityStreets.js); the tracks lie on the ground itself, in a
  * trough a metre below the streets, so the platforms are the city's level: level with the street
  * (no step from the road to the platform) and level with the train's floor (the car's floor 0.8 m
- * over the rails: src/rail/trainData.js). A footbridge with stairs crosses to the far platform.
+ * over the rails: src/vehicles/rail/trainData.js). A footbridge with stairs crosses to the far platform.
  *
  *   z (the city's frame: metres from its north edge) ↓
  *     0 ┄ the place's edge; a verge, the fence at 4.5
@@ -79,7 +79,7 @@ export const BRIDGE = RAIL.bridge;
 export const RIDGE = RAIL.ridge;
 /** The level crossing: a lane north-south across the line. */
 export const CROSSING = RAIL.crossing;
-/** The railway's file (its line's stations, speeds and signals, the train: src/rail/line.js, trainData.js). */
+/** The railway's file (its line's stations, speeds and signals, the train: src/world/routes/railLine.js, trainData.js). */
 export { RAIL };
 /** The bed's rise over the land along the railway place: up on its embankment to the bridge, down again. */
 export function bedRise(u) {

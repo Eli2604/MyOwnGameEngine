@@ -1,7 +1,7 @@
-import { railLine, pointAt, trackById } from './line.js';
+import { railLine, pointAt, trackById } from './railLine.js';
 
 /**
- * The trains' routes over the line (src/rail/line.js; no three.js): the way a train goes from
+ * The trains' routes over the line (src/world/routes/railLine.js; no three.js): the way a train goes from
  * one terminus to the other, as one distance x along it (metres, from the departure platform's
  * buffer stop), over the tracks it runs on.
  *
@@ -28,7 +28,7 @@ import { railLine, pointAt, trackById } from './line.js';
  *   routeAt(route, x) -> { track, s, p, dir (the way of travel, unit), grade (rise per m, that way) }
  */
 
-export const TRAIN_LEN = 3 * 20.5; // (src/rail/trainData.js TRAIN: 3 cars at a pitch of 20.5 m)
+export const TRAIN_LEN = 3 * 20.5; // (src/vehicles/rail/trainData.js TRAIN: 3 cars at a pitch of 20.5 m)
 /** How far short of a platform's end the head stops (line.js stations' stop: 2 m). */
 const STOP_SHORT = 2;
 

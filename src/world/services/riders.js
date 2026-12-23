@@ -1,12 +1,12 @@
-import { TRAIN } from './trainData.js';
-import { routeAt } from './route.js';
-import { bodiesOf } from './aboard.js';
-import { STATIONS } from './line.js';
-import { STATION } from './plan.js';
-import { footbridgeBoxes } from '../models/rail.js';
+import { TRAIN } from '../../vehicles/rail/trainData.js';
+import { routeAt } from '../routes/railRoute.js';
+import { bodiesOf } from '../../vehicles/rail/aboard.js';
+import { STATIONS } from '../routes/railLine.js';
+import { STATION } from '../gen/railPlan.js';
+import { footbridgeBoxes } from '../../models/rail.js';
 import { depAt, slotAt, trainNo, DAY, routeOf, unitOn } from './timetable.js';
-import { fromBody } from '../sim/walkBodies.js';
-import { CIVIL_KIT } from '../city/life.js';
+import { fromBody } from '../../sim/walkBodies.js';
+import { CIVIL_KIT } from '../../city/life.js';
 
 /**
  * The people who take the trains (no three.js): travellers (each departure's few, more in the
@@ -204,7 +204,7 @@ function spawnTravellers(svc, t) {
 
 const _q = [0, 0, 0, 0];
 
-/** The riders on by the clock (svc.t), each by his state (src/rail/trains.js advanceRail). */
+/** The riders on by the clock (svc.t), each by his state (src/world/services/trains.js advanceRail). */
 export function stepRiders(svc, dtc) {
   const RS = riders(svc);
   const t = svc.t;

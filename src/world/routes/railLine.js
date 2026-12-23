@@ -1,5 +1,5 @@
-import { SEA_Y, LAND, CITY, CITY2, RAILWAY } from '../models/portCoast.js';
-import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RAIL } from './plan.js';
+import { SEA_Y, LAND, CITY, CITY2, RAILWAY } from '../../models/portCoast.js';
+import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RAIL } from '../gen/railPlan.js';
 
 /**
  * The railway of the Port city world as tracks (the contract the trains run by; no three.js):
@@ -42,19 +42,19 @@ import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE, RA
  * So a train can come in at either platform and goes out again from the one it came in at, the
  * other way (its driver walks to the other cab): from the platform of the track out straight
  * along it; from the other one back along its own track (against its direction: the platform
- * road, its starter facing that way) and over Y onto the track out (src/rail/route.js).
+ * road, its starter facing that way) and over Y onto the track out (src/world/routes/railRoute.js).
  *
  * stations: one per platform (its track, the platform's middle `at` along it, its length; the
  * side the doors open on, relative to the track's direction: 'left'; `stop`: where the head of a
  * train running in the track's direction stops, its whole length then along the platform). The
- * platforms' top is the train's floor (level boarding: src/rail/trainData.js).
+ * platforms' top is the train's floor (level boarding: src/vehicles/rail/trainData.js).
  * signals: at the platforms' line ends (starters, facing the trains leaving: `dir` −1 where that
  * is against the track's direction), before each station's throat (home), half way along
  * the line (block); `at` along the track, on its left. crossings: where a road crosses (the lane
  * in the railway place), `half` the road's half-width along the track.
  */
 
-/** The cars of a train (src/rail/trainData.js TRAIN) and the floor over the rails, for the platforms. */
+/** The cars of a train (src/vehicles/rail/trainData.js TRAIN) and the floor over the rails, for the platforms. */
 export const LINE_CARS = RAIL.line.cars;
 /** The line's speeds (m/s), its stops' and signals' offsets (m): the railway's file's. */
 const LN = RAIL.line;

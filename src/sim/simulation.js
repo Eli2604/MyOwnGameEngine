@@ -84,7 +84,7 @@ import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
 import { stepCity } from '../city/life.js';
-import { stepRail } from '../rail/trains.js';
+import { stepRail } from '../world/services/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
@@ -630,7 +630,7 @@ export class Simulation {
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
-    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
+    if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/services/trains.js)
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/city/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)

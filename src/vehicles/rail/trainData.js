@@ -1,7 +1,7 @@
 /**
  * The electric multiple unit of the Port city railway as data (no three.js: the simulation, the
  * walk-through and the tests take it from here; render/railTrain.js models it from the same
- * numbers, src/rail/train.js gives both).
+ * numbers, src/vehicles/rail/train.js gives both).
  *
  * A unit of 3 (or 4) cars, after a modern regional EMU (a Desiro, a FLIRT): steel-and-glass
  * bodies 20 m long, 2.84 m wide, two pairs of sliding plug doors a side on every car, a cab at
@@ -13,11 +13,11 @@
  *    across (+z to the right, facing +x); its middle at the origin;
  *  - the train's: the head (the front of car 0's cab) at x = 0, the cars behind it along -x: car
  *    k's middle at x = -(k + 0.5) · TRAIN.pitch.
- *  On a track (src/rail/line.js pointAt): a car's middle at s_head − (k + 0.5) · pitch along it,
+ *  On a track (src/world/routes/railLine.js pointAt): a car's middle at s_head − (k + 0.5) · pitch along it,
  *  turned to the track there (its yaw: atan2(−dir.z, dir.x), as three.js turns about y).
  *
  * Level boarding: the floor is TRAIN.floor (0.8 m) over the rails, which is the platforms' top
- * (src/rail/plan.js: the cities' level, a metre over the ground the tracks lie on, the rails 0.2
+ * (src/world/gen/railPlan.js: the cities' level, a metre over the ground the tracks lie on, the rails 0.2
  * over it). The doors' sills carry a gap filler a little out over the platform's edge.
  *
  * Walking in it (fully accessible): trainColliders gives every car's walk colliders: boxes in
@@ -27,7 +27,7 @@
  * trainSeats gives the seats (where one sits, the way one faces) for sim/acts.js.
  */
 
-import { RAIL } from './plan.js';
+import { RAIL } from '../../world/gen/railPlan.js';
 
 /**
  * The train's numbers: the railway's file's (public/examples/scenes/portCity/railway.json train): cars, a unit's;
@@ -162,7 +162,7 @@ export function carDoors() {
   return out;
 }
 
-/** A car's pose on a track (src/rail/line.js pointAt at its middle): its origin and yaw. */
+/** A car's pose on a track (src/world/routes/railLine.js pointAt at its middle): its origin and yaw. */
 export function carPose(at) {
   return { origin: at.p.slice(), yaw: Math.atan2(-at.dir[2], at.dir[0]) };
 }

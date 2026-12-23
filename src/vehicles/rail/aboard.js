@@ -1,12 +1,12 @@
 import { TRAIN, carOf, carColliders, carSeats } from './trainData.js';
-import { board, footprint } from './trains.js';
-import { overlaps } from './route.js';
-import { STATIONS } from './line.js';
-import { departures as ttDepartures, hm, DAY } from './timetable.js';
+import { board, footprint } from '../../world/services/trains.js';
+import { overlaps } from '../../world/routes/railRoute.js';
+import { STATIONS } from '../../world/routes/railLine.js';
+import { departures as ttDepartures, hm, DAY } from '../../world/services/timetable.js';
 
 /**
  * The trains in a place's world (no three.js): what the walk-through, the renderer and the
- * people there see of the service (src/rail/trains.js), put into world.rail and the world's
+ * people there see of the service (src/world/services/trains.js), put into world.rail and the world's
  * lists each step, in the place's frame.
  *
  *   world.rail.clock          the clock (s since the year's first midnight: render/rail.js takes it mod a day)
@@ -14,7 +14,7 @@ import { departures as ttDepartures, hm, DAY } from './timetable.js';
  *   world.rail.crossings      { 'lane-A': { down 0..1, warning }, 'lane-B': … } (the barriers, the lights)
  *   world.rail.departures     [{ time (s of the day), to, platform, status, station, no }] (the boards)
  *   world.rail.units          the units ({ cars: [{ origin, yaw }], doors, … }: render/trains.js draws them)
- *   world.walkBodies          each car near the place a walk body (src/rail/trainData.js carColliders):
+ *   world.walkBodies          each car near the place a walk body (src/vehicles/rail/trainData.js carColliders):
  *                             its floor, walls, seats, the doors (open on the platform's side when they are)
  *   world.seats               each car's seats (sim/acts.js seatNear: you sit down with E)
  *

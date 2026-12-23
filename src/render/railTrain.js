@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { textTexture, panel } from './railKit.js';
-import { TRAIN, carOf, trainColliders, carDoors } from '../rail/trainData.js';
+import { TRAIN, carOf, trainColliders, carDoors } from '../vehicles/rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
 import { drawsFrom, objectModel, objectFileReady, loadObjectFiles } from './objectFiles.js';
 import { mergeByMaterial } from './mergeStatic.js';
@@ -8,13 +8,13 @@ import { rigOf } from '../rig/rigFiles.js';
 import { layoutParts, readParts, layoutOf } from '../rig/rigLayout.js';
 
 /**
- * The Port city railway's electric multiple unit, drawn from its files (FEAT-200, PLAN3 GX; src/rail/trainData.js
- * gives its numbers; src/rail/train.js gives this with them):
+ * The Port city railway's electric multiple unit, drawn from its files (FEAT-200, PLAN3 GX; src/vehicles/rail/trainData.js
+ * gives its numbers; src/vehicles/rail/train.js gives this with them):
  *
  *   buildTrain(cars = 3, { doors, destination }) -> {
  *     group,                        a THREE.Group: one child group per car (car k's: cars[k].group)
  *     cars: [{ k, group, x, cab, doors: [{ id, side, i, leaves, open }], light, shut, parts }],
- *     colliders: trainColliders(cars) (per car: its walk boxes and seats, src/rail/trainData.js),
+ *     colliders: trainColliders(cars) (per car: its walk boxes and seats, src/vehicles/rail/trainData.js),
  *     setDoors(side, k),            'left' | 'right' | 'both' | 'none', k open 0..1 (the leaves slide)
  *     setLights(on),                headlights, the saloon's lights
  *   }

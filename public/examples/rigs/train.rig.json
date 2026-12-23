@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The Port city railway's electric multiple unit (render/railTrain.js draws it): a car put together from its parts by its layout (PLAN3 HH, FEAT-206 R3): the body, a cab at either end where the car has one (turned round at the back), the pantograph, and the door leaves (one per doorway, both sides, two leaves each: mirrored across the car's middle, flipped for the other leaf). The context a car gives: cabFront, cabBack, pantograph, motors (rail/trainData.js carOf). Its door positions and floor are rail/trainData.js TRAIN's (doors, floor, width/2 less 0.03), until the train's numbers move to its tuning (WP-3).",
+  "note": "The Port city railway's electric multiple unit (render/railTrain.js draws it): a car put together from its parts by its layout (PLAN3 HH, FEAT-206 R3): the body, a cab at either end where the car has one (turned round at the back), the pantograph, and the door leaves (one per doorway, both sides, two leaves each: mirrored across the car's middle, flipped for the other leaf). The context a car gives: cabFront, cabBack, pantograph, motors (vehicles/rail/trainData.js carOf). Its door positions and floor are vehicles/rail/trainData.js TRAIN's (doors, floor, width/2 less 0.03), until the train's numbers move to its tuning (WP-3).",
   "rigs": {
     "emu": {
       "id": "emu",
@@ -73,7 +73,7 @@
         "bounds": {
           "min": [-10,0,-1.42],
           "max": [10,3.92,1.42],
-          "note": "The car body's extent (rail/trainData.js TRAIN: length, width, roof): its sides' words (bow, port …) read it"
+          "note": "The car body's extent (vehicles/rail/trainData.js TRAIN: length, width, roof): its sides' words (bow, port …) read it"
         },
         "parts": [
           {

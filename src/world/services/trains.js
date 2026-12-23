@@ -1,14 +1,14 @@
-import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from './route.js';
-import { stepMotion, EMU, PLAN_B } from './dynamics.js';
+import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from '../routes/railRoute.js';
+import { stepMotion, EMU, PLAN_B } from '../../vehicles/rail/dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
-import { railLine } from './line.js';
-import { yearSeconds, timeOf } from '../sim/clock.js';
-import { syncWorld } from './aboard.js';
+import { railLine } from '../routes/railLine.js';
+import { yearSeconds, timeOf } from '../../sim/clock.js';
+import { syncWorld } from '../../vehicles/rail/aboard.js';
 import { stepRiders, riderRecords } from './riders.js';
 
 /**
  * The trains running (PLAN: the Port city world's railway; no three.js): the units of the
- * timetable (src/rail/timetable.js) on their routes (src/rail/route.js), the signals and their
+ * timetable (src/world/services/timetable.js) on their routes (src/world/routes/railRoute.js), the signals and their
  * blocks, the level crossing, the doors, the people aboard. One service for the whole world of
  * places (like a city kept going: src/city/life.js), stepped by whichever of the line's places
  * is the one running (only the place you are in is simulated: main.js activateZone).
@@ -21,7 +21,7 @@ import { stepRiders, riderRecords } from './riders.js';
  *  - a unit whose way (from its tail to well past its head: it must see the signals ahead in
  *    time) is not in the place you are in is where the timetable has it (schedulePos: the run's
  *    profile, shifted by its delay): pure arithmetic, no physics, no signals;
- *  - in the place (or coming into it) its dynamics run (src/rail/dynamics.js): the traction, the
+ *  - in the place (or coming into it) its dynamics run (src/vehicles/rail/dynamics.js): the traction, the
  *    brakes, the resistance, the grade, driven by its automatic driver (or by you, from its cab)
  *    to the limits, the signals and the stop at the platform. Leaving the place it goes back to
  *    the timetable, its delay what it is then (how far behind its profile it is).
@@ -42,7 +42,7 @@ import { stepRiders, riderRecords } from './riders.js';
  */
 
 export const RAIL = {
-  pitch: 20.5, // (src/rail/trainData.js TRAIN.pitch)
+  pitch: 20.5, // (src/vehicles/rail/trainData.js TRAIN.pitch)
   cars: 3,
   bogies: 7.0, // ± from a car's middle (TRAIN.bogies)
   substep: 0.05, // s: the dynamics' step
@@ -218,7 +218,7 @@ export function advanceRail(svc, dtc, fast = false) {
   for (const u of svc.units) if (u.mode !== 'physics') placeByTimetable(svc, u);
   for (const u of svc.units) poses(svc, u);
   if (svc.place === 'railway') stepLane(svc, dtc);
-  // the people taking the trains (src/rail/riders.js)
+  // the people taking the trains (src/world/services/riders.js)
   stepRiders(svc, dtc);
   svc.stats.physics = nPhys;
   svc.stats.timetable = svc.units.length - nPhys;

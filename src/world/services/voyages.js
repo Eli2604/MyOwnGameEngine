@@ -19,7 +19,7 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  * ashore and either makes camp or goes to the tavern (src/world/services/ashore.js), then they come back,
  * board and sail on to the next.
  *
- * One service for a world of places (as the railway's: src/rail/trains.js), stepped by whichever
+ * One service for a world of places (as the railway's: src/world/services/trains.js), stepped by whichever
  * place is the one running (only the place you are in is simulated: main.js activateZone);
  * attached to each place's simulation as it runs (world.voyages = { svc, place, origin, box }).
  * Level of detail:

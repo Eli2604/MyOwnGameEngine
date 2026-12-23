@@ -385,7 +385,7 @@
   "belly": 0.24,
   "ink": 28
  },
- "src/rail/dynamics.js#EMU": {
+ "src/vehicles/rail/dynamics.js#EMU": {
   "mass": 132000,
   "perPassenger": 75,
   "rot": 1.06,
