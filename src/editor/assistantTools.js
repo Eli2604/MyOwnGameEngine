@@ -68,8 +68,8 @@ const V3 = (description) => ({ type: 'array', items: { type: 'number', descripti
 const NAME = str('Agent name [the Rig’s].');
 /** PLAN3 FT's lists (test/assistantScripts.test.js checks them against the engine's own). */
 export const GROOM_BRUSHES = ['comb', 'grow', 'cut', 'fill', 'thin', 'clump', 'curl', 'straighten', 'paint', 'pattern', 'reset', 'mask', 'unmask'];
-export const SCULPT_KEYS = ['soldier', 'marksman', 'medic', 'officer', 'civilian', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'legionary', 'phalangite', 'horseArcher'];
-export const ARCHETYPE_KEYS = ['soldier', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'legionary', 'phalangite', 'horseArcher'];
+export const SCULPT_KEYS = ['soldier', 'marksman', 'medic', 'officer', 'civilian', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'ninja', 'legionary', 'phalangite', 'horseArcher'];
+export const ARCHETYPE_KEYS = ['soldier', 'knight', 'king', 'magician', 'kungfu', 'samurai', 'ninja', 'legionary', 'phalangite', 'horseArcher'];
 export const GARMENT_OPS = ['set', 'movePoint', 'setBulge', 'insertPoint', 'deletePoint', 'dart', 'sew', 'unpick', 'pin', 'unpin', 'live', 'placePanel', 'addPanel', 'removePanel', 'reset', 'remove'];
 export const CLIP_OPS = ['setKey', 'deleteKey', 'moveKey', 'ease', 'setRoot', 'deleteRoot', 'addEvent', 'deleteEvent', 'set'];
 export const CLIP_BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'upperArmR', 'upperArmL', 'foreArmR', 'foreArmL', 'handR', 'handL', 'thighR', 'thighL', 'shinR', 'shinL', 'footR', 'footL'];
