@@ -2,6 +2,7 @@
  "id": "kit/tools/backpack",
  "name": "Assault pack",
  "tags": [
+  "gear",
   "worn:back",
   "pack",
   "bag"
@@ -2417,5 +2418,6 @@
    "tags": []
   }
  ],
- "savedAt": "2026-12-23T07:41:30.784Z"
+ "savedAt": "2026-12-23T07:41:30.784Z",
+ "category": "Kit (gear, garments, helmets, weapons)"
 }

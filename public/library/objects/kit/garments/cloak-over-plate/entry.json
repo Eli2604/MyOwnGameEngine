@@ -1162,6 +1162,7 @@
   ],
   "tris": 1676
  },
+ "category": "Kit (gear, garments, helmets, weapons)",
  "design": {
   "crease": 180
  },
@@ -1249,5 +1250,5 @@
   "off": 0.056,
   "ease": 1
  },
- "savedAt": "2026-12-23T07:54:57.811Z"
+ "savedAt": "2026-12-23T08:00:16.435Z"
 }

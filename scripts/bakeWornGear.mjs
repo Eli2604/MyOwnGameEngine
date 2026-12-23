@@ -35,7 +35,7 @@ const want = (k) => !only.size || only.has(k);
 const { ModelStore } = await import('../src/editor/modelStore.js');
 const { saveDesign, saveLevelMesh } = await import('../src/objects/library.js');
 const { normalizeGarment } = await import('../src/objects/garmentTag.js');
-const { KIT_EXAMPLES } = await import('../src/objects/kit/index.js');
+const { KIT_EXAMPLES, KIT_CATEGORY } = await import('../src/objects/kit/index.js');
 /** Its recipe's notes (objects/kit/index.js), what Objects says of it. */
 const notesOf = (id, d) => KIT_EXAMPLES.find((r) => r.id === id)?.notes ?? d;
 
@@ -50,6 +50,7 @@ async function entryOf(id, name, tags, kg) {
     id,
     name: had?.name ?? name,
     tags: [...new Set([...(had?.tags ?? []), ...tags])],
+    category: had?.category ?? KIT_CATEGORY,
     source: 'designed',
     created: had?.created ?? 1767225600000,
     ...(had?.notes ? { notes: had.notes } : {}),
@@ -155,7 +156,7 @@ if (want('helmet') || want('pack')) {
   }
   const GEAR = {
     helmet: { id: W.HELMET_ID, name: 'Military helmet', kg: 1.5, tags: ['garment', 'helmet', 'worn:head'], garment: { kind: 'headwear', fit: 'rigid', cloth: 'nylon' }, notes: 'The soldier’s helmet (his sculpt’s, operator/sculpt.js, at the four spacings he is sculpted at: object.glb full, lod1 game, lod2 far, lod3 low), authored at the head point (the crown’s seat): Shell, Rails, Chin straps, NVG mount, Flag patch and Counterweight pouch, each drawn by his own shader’s material ([op id]: operator/wornGear.js), his occlusion in its colours. It hides his hair and stops most cuts, arrows and pistol rounds (HEADGEAR military).' },
-    pack: { id: W.PACK_ID, name: 'Assault pack', kg: 6, tags: ['worn:back', 'pack', 'bag'], garment: null, notes: 'The soldier’s pack (his sculpt’s, at the four spacings he is sculpted at), authored at the back point: Pack, Buckles and Webbing straps (his own shader’s materials, [op id]), and what hangs on it, shown by his loadout: the radio’s Antenna, the Rope coil and its Coil strap, the rucksack’s Bedroll, the Manpack radio and its Whip antenna (operator/rig.js setLoadout).' },
+    pack: { id: W.PACK_ID, name: 'Assault pack', kg: 6, tags: ['gear', 'worn:back', 'pack', 'bag'], garment: null, notes: 'The soldier’s pack (his sculpt’s, at the four spacings he is sculpted at), authored at the back point: Pack, Buckles and Webbing straps (his own shader’s materials, [op id]), and what hangs on it, shown by his loadout: the radio’s Antenna, the Rope coil and its Coil strap, the rucksack’s Bedroll, the Manpack radio and its Whip antenna (operator/rig.js setLoadout).' },
   };
   for (const [k, C] of Object.entries(GEAR)) {
     if (!want(k)) continue;
