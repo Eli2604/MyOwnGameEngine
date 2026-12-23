@@ -19,6 +19,9 @@ editor to build scenes in.
 Built with [three.js](https://threejs.org) and [lil-gui](https://lil-gui.georgealways.com). The simulation core
 (`src/sim`) has no dependencies and also runs headless in Node.
 
+**The documentation starts at [docs/README.md](docs/README.md)**: the engine as it is now ([docs/engine](docs/engine/README.md)),
+the plans and their history ([docs/plans](docs/plans/README.md)), the local AI setup and the showcase.
+
 ## Running it
 
 ```bash
@@ -39,7 +42,7 @@ Then open:
 and `lil-gui`; nothing is built. Where Vite can run, `npm run dev` does the same with a bundler,
 and `npm run build` makes a static build in `dist/` (relative paths, works on GitHub Pages).
 `npm run headless -- campfire 600` runs a scenario without rendering and prints what happens.
-Deep links open a scene directly, e.g. `?scenario=catacombs` (a key of `src/scenarios.js`).
+Deep links open a scene directly, e.g. `?scenario=catacombs` (a scene of `public/examples/scenes/`).
 
 ## Tests
 
@@ -73,7 +76,7 @@ Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others)
 | `src/rig/` | the character and vehicle stage (the editor's Rig mode) |
 | `src/cinema/` | film cameras and the in-game movie |
 | `src/camp/` | the drone operations camp stage |
-| `src/main.js`, `src/scenarios.js` | the app (panels, HUD, tools, zones) and the built-in scenes |
+| `src/main.js` | the app (panels, HUD, tools, zones); the built-in scenes are files in `public/examples/scenes/` |
 | `scripts/`, `test/` | the dev server, headless runner and profiler; the node:test suites |
 
 The full layout is in [docs/engine](docs/engine/README.md#project-layout).
@@ -100,7 +103,7 @@ zones, new human acts, the catapult, the military vehicles) are described by the
 
 Where the engine stands next to Blender, Godot and Jolt, and what we do about it: [docs/positioning.md](docs/positioning.md).
 
-What is still open is in three plans, indexed by [docs/TODO.md](docs/TODO.md):
+What is still open is in three plans, indexed by [docs/plans](docs/plans/README.md):
 
 - [the AAA plan](docs/plans/AAA-plan.md): the look (people, fur and feathers, foliage, terrain, water, light,
   shadows, sky, post-processing), its roadmap A0–A15, the decisions it needs, and the look notes as AAA-n items;
@@ -109,6 +112,5 @@ What is still open is in three plans, indexed by [docs/TODO.md](docs/TODO.md):
 - [the features plan](docs/plans/features-plan.md): what you can do (the open requests, the editor's and the
   assistant's gaps, showcases, missing behaviour, the known bugs), as FEAT-n items.
 
-The plans themselves are in [docs/plans](docs/plans/): [PLAN1](docs/plans/PLAN1.md) and
-[PLAN2](docs/plans/PLAN2.md) with a status line per phase, and [PLAN3](docs/plans/PLAN3.md), the
-next round.
+What was planned and built before (PLAN1, PLAN2, and PLAN3's phases M–HO with a one-line result each) is in
+[the plans' history](docs/plans/history/README.md).

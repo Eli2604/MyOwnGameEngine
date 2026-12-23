@@ -1,10 +1,31 @@
 # What the engine supports
 
-The detailed description of the engine, by topic. These pages were the project's README; the
-[README](../../README.md) now gives the overview, and [docs/TODO.md](../TODO.md) the index of what is still
-missing, in three plans: [the AAA plan](../plans/AAA-plan.md) (the look: what stands between it and AAA, and the open
+The engine **as it is now**, by subsystem: what it does, how to use it, its files and its limits. This is the engine's
+index; the map of all the documentation is [docs/README.md](../README.md), the overview the project's
+[README](../../README.md). Which phase built what, and what was tried, is in [the plans' history](../plans/history/README.md)
+and in git. What is still missing is in [the plans](../plans/README.md), mainly three: [the AAA plan](../plans/AAA-plan.md) (the look: what stands between it and AAA, and the open
 data and tools to close it), [the engine plan](../plans/engine-plan.md) (how it runs) and
 [the features plan](../plans/features-plan.md) (what you can do, and the known bugs). Where the engine stands next to Blender, Godot and Jolt: [positioning.md](../positioning.md).
+
+## The subsystems, one folder each
+
+The large pages below are being split, one subject per file of readable size, into a folder per subsystem (the
+documentation round WP-K of [the next agents](../plans/next-agents.md)). Until each folder lands, its subject is still
+in the page it comes from:
+
+| Folder | Its subjects | Comes from |
+|---|---|---|
+| `editor/` | the editor and its modes, the Objects editor, the Rig, the terrain tools, the assistant | [editor-and-tools.md](editor-and-tools.md) |
+| `people/` | bodies, clothes, animation, behaviour, senses, skills, weapons, tactics | [people-and-ai.md](people-and-ai.md) |
+| `creatures/` | the walk-through, the guards, the dragon and every animal | [walk-through-and-creatures.md](walk-through-and-creatures.md) |
+| `vehicles/` | cars, bikes, aircraft, trains, the frigate and boats | [vehicles.md](vehicles.md) |
+| `physics/` | impacts, rigid bodies, floating, ragdolls, the collision rule | [physics-and-sound.md](physics-and-sound.md) |
+| `sound/` | sound synthesised from the physics, a scene's sound | [physics-and-sound.md](physics-and-sound.md) |
+| `rendering/` | performance, the world drawn, quality tiers, culling, shader compiles | [performance-and-rendering.md](performance-and-rendering.md) |
+| `weather/` | the sky, clouds, weather, water and the sea | [weather-sky-water.md](weather-sky-water.md) |
+| `world/` | places, zones, models, terrain, the scene file format | [world-and-places.md](world-and-places.md) |
+
+## The pages
 
 | Page | What it covers |
 |---|---|
@@ -24,6 +45,9 @@ data and tools to close it), [the engine plan](../plans/engine-plan.md) (how it 
 | [Open-source tools: what they could bring, and how to integrate them](open-source-tools.md) | LATO.2, AutoRemesher, QuadriFlow, Flecs ECS, Jolt Physics, Lua scripting, Gaussian Splat Lite and Kimodo: what each is, its licence, what it could bring to the engine, its limits, and the steps to integrate it. Also the 2026-12-21 check of Humanoit, Voicebox, AC9 Cloth Sim, Mesh2Hair and Foil, with a recommendation for each: embed, use as a local service, or only add the feature in our editor (written from the projects' own pages; none was installed or tested) |
 | [Floor plans and map areas as 3D content](floorplan-and-map-tools.md) | Tools for a 3D house from a floor plan (PlanTo3D, CAD-BLENDER-UNREAL-auto-flat, Floorplan CAD, PlanForge) and for a map area as terrain with buildings (three-map-terrain, map2threejs, ilu, meshcity and others); licences, inputs, outputs, and how to expose them as tools the editor's assistant and MCP clients can call |
 | [Free asset sources](free-asset-sources.md) | External free 3D, 2D and audio assets (Kenney, NVIDIA SimReady and others): licences, formats, where to get them and how to bring them into the engine as GLB/STL/voxel objects |
+| [Engine audit: one system for each thing](engine-audit.md) | The audit of 2026-12-04 behind "one engine for all scenes": each thing the engine does (ground marks, water, vehicles, bodies, sound, particles, navigation, materials…), where it was done more than one way, and the merge that made it one; what is left is in [the engine plan](../plans/engine-plan.md) |
+| [A photo to a 3D model, a video to a clip](local-3d-generation.md) | The two local features that run without an NVIDIA GPU: a 3D model from a photo or text, and an animation clip from a video; their setup and limits |
+| [Lip reading, lip sync and face capture](lip-sync-and-lip-reading-tools.md) | Tools for capturing a film's lip, eye and head motion onto a head model, and for reading speech from a silent video |
 
 ## Not yet described here
 
@@ -65,7 +89,7 @@ src/cinema/     film cameras and the movie: lenses, depth of field, the look, ke
                 shot list (pure), and the director that plays it (render/cinePost.js: effects)
 src/ui/         menu helpers (what is relevant in a menu), settings, overlays, the frigate's orders panel
 src/main.js     app, controls panel, HUD, tools, zones
-src/scenarios.js  built-in scenes
+public/examples/scenes/  the built-in scenes, as files (src/scenarios.js was removed in PLAN3 HE)
 src/*.js        the big scenes and worlds: fantasyWorld.js, portCity.js
 scripts/        headless runner, profiler and tracing helpers, bench.js (a scenario's step times)
 test/           node:test suites

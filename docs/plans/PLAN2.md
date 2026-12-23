@@ -1,5 +1,7 @@
 # Plan 2 — showcases that show it, and the next round of the world
 
+> **History.** This plan is done (J in part) and kept as it was written; it is indexed in [the plans' history](history/README.md). What is planned now: [the plans index](README.md).
+
 Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K and L **done**. The next round is [PLAN3.md](PLAN3.md).
 
 Branch `plan-humans-world`, after [PLAN1.md](PLAN1.md) (all its phases built). This plan answers two things:

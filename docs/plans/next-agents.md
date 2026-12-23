@@ -6,7 +6,8 @@ and the user's ivy and route-network work into main. Each package is meant for *
 They can run in parallel. Run them from any PC with this repository: nothing here depends on the machine that wrote it.
 
 Items are tracked in the [features plan](features-plan.md) by their `FEAT-n`; what is done goes under its phase in
-[PLAN3](PLAN3.md). When a package is finished, tick it here (`[x]`) with its merge commit.
+the newest PLAN3 history file (`docs/plans/history/plan3-*.md`, see [the history index](history/README.md); PLAN3.md
+itself is now only a map of the phases). When a package is finished, tick it here (`[x]`) with its merge commit.
 
 ## How to run a round
 
@@ -142,7 +143,7 @@ The documentation has grown by appending: `docs/plans/PLAN3.md` is 1.2 MB, `docs
 - [ ] **One subject per file, of readable size** (aim under ~60 kB). Split the large engine docs by subsystem (for example
   `editor-and-tools.md` into the editor, the Objects editor, the Rig, the terrain tools, the assistant; `people-and-ai.md`
   into bodies, clothes, animation, behaviour). Keep anchors that other docs and code comments link to, or redirect them.
-- [ ] **PLAN3 split by year-half or by phase group** into `docs/plans/history/`, with an index of phases and their
+- [x] **PLAN3 split by year-half or by phase group** (wp-k5) into `docs/plans/history/`, with an index of phases and their
   one-line results.
 - [ ] **One entry point**: `docs/README.md` maps the documentation (start here, engine, plans, local AI, showcase);
   `README.md` at the root points to it. The plans folder gets an index of the active plans (features, AAA, engine,

@@ -1,5 +1,7 @@
 # To do: the index of the three plans
 
+> **History.** This list was split on 2026-12-11 into the [features](plans/features-plan.md), [AAA](plans/AAA-plan.md) and [engine](plans/engine-plan.md) plans and is kept as the index it became; it is indexed in [the plans' history](plans/history/README.md). What is planned now: [the plans index](plans/README.md).
+
 Where the engine stands next to Blender, Godot and Jolt: [positioning.md](positioning.md) (its items are in the features plan).
 
 What is still open lives in three plans (split from this file on 2026-12-11, PLAN3 FX):

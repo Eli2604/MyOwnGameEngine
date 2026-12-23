@@ -1,5 +1,7 @@
 # Plan: webs, gas, humans and skill trees, ambush, climbing, comms, anatomy, sound, temple, SUV
 
+> **History.** This plan is done and kept as it was written; it is indexed in [the plans' history](history/README.md). What is planned now: [the plans index](README.md).
+
 Status: **Done.** All its phases are built (on branch `plan-humans-world`), and so are magic and telekinesis. The steps it left for later are listed as open in [the three plans](../TODO.md). The next round is [PLAN2.md](PLAN2.md).
 
 When it was written: plan only, nothing implemented yet. "Squats" in the request is read as **squads**.
@@ -446,7 +448,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 **Today.**
 - No command-centre entity exists for squads.
 - The drone camp stage ([camp/stage.js](../../src/camp/stage.js)) has monitors per drone, and jammers that cut the link to "the central": a ready UI and link model.
-- `HQ_AT` and `HQ_PLACE` are geometry only ([campIsland.js:49](../../src/campIsland.js#L49)).
+- `HQ_AT` and `HQ_PLACE` are geometry only (`src/campIsland.js`:49, a file since removed).
 - The headset is sculpted into the face chunk and cannot be separated.
 
 **Design.**
@@ -619,7 +621,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
   - Hanging cloth banners: the `sway` props, now driven by `airAt`.
   - Cobwebs in the corners (1).
   - Its own drawing in a props case, like `church`, for carved detail.
-- **The scene**: the `SCENARIOS.temple` key ([scenarios.js](../../src/scenarios.js)), and also a place in the fantasy world. Weather: steady wind about 6 m/s from the door's side, light gusts, dusk lighting (so going dark when the candles go out is dramatic).
+- **The scene**: the `SCENARIOS.temple` key (`src/scenarios.js`, since replaced by the scene files), and also a place in the fantasy world. Weather: steady wind about 6 m/s from the door's side, light gusts, dusk lighting (so going dark when the candles go out is dramatic).
   - The walk-through opens the door with E as usual.
   - A *Wind* slider in the scene's weather panel shows the effect live.
 
