@@ -617,10 +617,25 @@ engine (no 2D); we close the gaps that stop a game maker from shipping a game ma
   counters, rule fires, scripts' state, trace, errors. **Assistant** (src/logic/logicTools.js, a `logic` tool group):
   listLogic, checkLogic, setLogicRule, deleteLogicRule, setLogicScript, deleteLogicScript — previewed, one undo step,
   refused with what is wrong so it can fix it. Tests: test/logic.test.js, test/logicTools.test.js.
-  **Left:** the editor's own panel (a rule list/editor and a script editor with its errors, the debug view of
-  fires/trace); a node-graph view of the rules; the behaviour-tree editor and the AI decisions' debug view; scripts
-  on library objects (saved in their library files, not only the scene's); a worker-run sandbox (a loop that never
-  ends still holds the page; a script from someone else should not run in the page); a browser check in Play.
+  *WP-G (2026-12-23):* **the sandbox and the editor's pane done.** The scripts run in a **Web Worker with a time
+  limit** (src/logic/scriptSandbox.js SandboxHost, src/logic/scriptHost.worker.js): one request per frame (the
+  scripts when changed, the new events, dt, the clock, flags, counters, rules on/off, and the world's agents, groups,
+  objects the scripts read by name), answered with the effects and what the scripts changed, taken in at the next
+  frame (a script's effect one frame after a rule's). A request not answered in 1000 ms (LOGIC_LIMIT_MS: an endless
+  loop in a load, a handler, a timer) ends that worker: the script that was running is stopped and reported ("did
+  not finish in 1000 ms: an endless loop?"), a new worker takes the others on (their stores and started state kept,
+  their timers anew), the stopped one stays stopped till its code changes. The editor never waits on a script. In
+  node (and where there is no Worker) the scripts run in the page as before (makeScriptHost); a worker that cannot
+  start falls back to the page, reported. **The Game logic pane** (src/editor/logicPanel.js, ⚙ Logic in the scene's
+  tools, Edit world and Play): the rules in words with on/off, ✎ edit as JSON checked as typed (Save refused while it
+  does not check), ✕, + Rule from a trigger; the scripts with their target, on/off, state (running, handlers,
+  errors; stopped in red with why), ✎ a code editor checked as typed (Tab indents), name and target, ✕, + Script from
+  an example; while playing: flags, counters, the rules' fires, errors and the trace, twice a second; each save one
+  undo step of the scene. Tests: test/logicSandbox.test.js (a real worker_threads endless loop stopped),
+  test/logicPanel.test.js. **To check in a browser:** the pane in Edit world and Play; a script with `for (;;) {}`
+  stopped and shown in red while the game goes on.
+  **Left:** a node-graph view of the rules; the behaviour-tree editor and the AI decisions' debug view; scripts on
+  library objects (saved in their library files, not only the scene's).
 - **FEAT-153** · open · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of
   the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen
   later).

@@ -13,7 +13,7 @@ const ANY_OBJ = (description) => ({ type: 'object', description });
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
 const RULE_HELP = `{ id, name?, on: { event, match?, count? } | { start: true } | { every: s } | { after: s } | { when: condition }, if?: condition (the story's: flag/is, counter/atLeast|below, agent/state, group/state, object/state, item, said, met, all/any/not; chance), do: [actions: say, set { flags, add, counters }, emit + fields, wait (s), if/then/else, enable, disable, log, or a world action: ${WORLD_ACTIONS.join(', ')}], once?, cooldown?, enabled? }`;
-const SCRIPT_HELP = 'JavaScript run in a guarded sandbox: on(type, [match], fn), every(s, fn), after(s, fn), cancel(id), onStart(fn), onFrame(fn), flag/setFlag, counter/add/setCounter, say, emit(type, fields), act(worldAction), enableRule/disableRule, log, world { time, place, agent(n), group(n), object(n), player() }, self, store (kept on hot reload), random(). No eval, import, constructor, prototype.';
+const SCRIPT_HELP = 'JavaScript run in a sandbox (a worker; an endless loop is stopped): on(type, [match], fn), every(s, fn), after(s, fn), cancel(id), onStart(fn), onFrame(fn), flag/setFlag, counter/add/setCounter, say, emit(type, fields), act(worldAction), enableRule/disableRule, log, world { time, place, agent(n), group(n), object(n), player() }, self, store (kept on hot reload), random(). No eval, import, constructor, prototype.';
 
 /** The tool table's entries (editor/assistantTools.js TOOLS). */
 export const LOGIC_TOOLS = [
