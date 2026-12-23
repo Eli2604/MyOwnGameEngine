@@ -26,9 +26,8 @@ export function partFigure(id) {
       FIGURES.set(id, r);
       return r;
     }
-    FIGURES.set(
-      id,
-      figureFile(id, FIGURE_FILE)
+    const retry = f instanceof Error;
+    const p = figureFile(id, FIGURE_FILE)
         .then((b) => {
           const r = readFigure(b);
           FIGURES.set(id, r);
@@ -40,16 +39,20 @@ export function partFigure(id) {
           E.at = Date.now();
           FIGURES.set(id, E);
           return null;
-        }),
-    );
+        });
+    // (asked again after it failed: still given up on while the retry is out, or a scene said ready with it would say
+    // its files are not in every RETRY_MS, PLAN3 leftover: the reef's and the harbour's files:false)
+    if (retry) RETRYING.add(p);
+    FIGURES.set(id, p);
   }
   return null;
 }
+const RETRYING = new WeakSet();
 
-/** Is it read, or given up on for now (a scene does not wait on a file that failed)? */
+/** Is it read, or given up on for now (a scene does not wait on a file that failed, nor on its retry)? */
 export const partFigureSettled = (id) => {
   const f = FIGURES.get(id);
-  return !!f && !(f instanceof Promise);
+  return !!f && (!(f instanceof Promise) || RETRYING.has(f));
 };
 
 /** These figures read (a scene's creatures asked for at once). → Promise. */

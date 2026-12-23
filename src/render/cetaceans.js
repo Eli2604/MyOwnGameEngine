@@ -173,14 +173,16 @@ export function cetaceanLook(kind) {
     (e) => {
       console.warn(`cetaceans: the ${kind}'s file`, e);
       LOOK_P[kind] = null;
-      LOOK_FAILED[kind] = true;
+      LOOK_FAILED[kind] = Date.now();
       return null;
     },
   ));
 }
+// (a look whose file failed asked again only after LOOK_RETRY_MS: it was asked again every frame, a fetch and a warning each)
+const LOOK_RETRY_MS = 5000;
 /** A kind's look if it is loaded, else null (and its load started). */
 export function cetaceanLookNow(kind) {
-  if (!LOOK[kind]) cetaceanLook(kind);
+  if (!LOOK[kind] && !(LOOK_FAILED[kind] && Date.now() - LOOK_FAILED[kind] < LOOK_RETRY_MS)) cetaceanLook(kind);
   return LOOK[kind] ?? null;
 }
 const lookIn = (kind) => !!cetaceanLookNow(kind) || !!LOOK_FAILED[kind];
