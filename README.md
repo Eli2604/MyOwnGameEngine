@@ -52,6 +52,7 @@ git submodule update --init             # once: vendor/drones, which test/camp.t
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
 they are listed in [performance: known limits](docs/engine/performance-and-rendering.md#known-limits).
 
+The next round of agent work, decided and ready to run (one worktree per package): [docs/plans/next-agents.md](docs/plans/next-agents.md).
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
 The Ollama benchmark script, its results and the best performance settings: [docs/local-ai-benchmark.md](docs/local-ai-benchmark.md).
 Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others): [docs/engine/gpu-offload.md](docs/engine/gpu-offload.md).
