@@ -925,7 +925,7 @@ Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done,
 
 ## Phase HO — The motion map in the Rig (`motionMap`)
 
-Branch `motionMap`; P1 items of the [features plan](../features-plan.md): FEAT-165 (the motion map) done, FEAT-169 (a mapped
+Branch `motionMap`; P1 items of the [features plan](features-plan.md): FEAT-165 (the motion map) done, FEAT-169 (a mapped
 object in the Rig) in progress, and FEAT-181's acceptance test walked again through them.
 
 - **The parts' forces (FEAT-165)** (objects/motionMap.js, pure): each mapped part sways as a damped spring pushed by the

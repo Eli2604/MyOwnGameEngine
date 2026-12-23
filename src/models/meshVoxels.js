@@ -1,5 +1,5 @@
 /**
- * A model's voxels from its file's mesh (FEAT-200, PLAN3 GZ, package V of docs/plans/code-to-files.md): each part a
+ * A model's voxels from its file's mesh (FEAT-200, PLAN3 GZ, package V of docs/plans/history/code-to-files.md): each part a
  * closed mesh of its own material, filled at the world's voxel size, so a building read from its file burns, falls
  * and smokes by what each of its parts is made of (a timber frame burns, the brick stands, the glass breaks, the
  * tiles fall), as the prims of the code that built it did.

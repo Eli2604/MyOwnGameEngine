@@ -4,8 +4,8 @@
 split by phase group into the files below; [history/README.md](history/README.md) lists every phase with its one-line
 result. The phase headings stay on this page so that links to `PLAN3.md#phase-…` (in the docs and in code comments)
 still land here; each points to where its text now is. A new phase is written at the end of the newest
-history file ([plan3-hg-ho.md](history/plan3-hg-ho.md)), or in a new file once that one passes ~150 kB, and added to the index. New work is planned in [the features plan](features-plan.md)
-and [the next agents' round](next-agents.md); see [the plans index](README.md).
+history file ([plan3-hg-ho.md](history/plan3-hg-ho.md)), or in a new file once that one passes ~150 kB, and added to the index. New work is planned in [the features plan](history/features-plan.md)
+and [the next agents' round](history/next-agents.md); see [the plans index](README.md).
 
 - [Plan 3, phases M–AZ](history/plan3-m-az.md)
 - [Plan 3, phases BA–BZ](history/plan3-ba-bz.md)

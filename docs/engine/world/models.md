@@ -4,7 +4,7 @@ A **model** (src/models/*.js, registered in src/models/index.js) builds an objec
 parameters: simple shapes of real materials that the voxelizer (models/voxelizer.js) lays into the grid at any
 position, rotation and voxel size. The ground is a model too ([terrain](terrain-and-vegetation.md#terrain)). Where a
 model's look comes from a library file (📦 public/library/objects/), the file is drawn over the voxels
-([code-to-files](../../plans/code-to-files.md)).
+([code-to-files](../../plans/PLAN.md#area-files)).
 
 ## Models and their parameters
 

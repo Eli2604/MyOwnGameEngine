@@ -115,7 +115,7 @@ launch (`ships/boats/motor-launch`, named by boats.rig.json `motorBoat`), the sw
 `creatures/animals/swarms`) and the drone camp's bastions and tents (`props/military/hesco-bastion`, `tent-command`,
 `tent-crew`, made by `scripts/makeCampFiles.mjs`, laid by `models/droneCamp.js` and drawn instanced by
 `render/villageDrawing.js`). What the world's own builders still make in code is listed in
-[code to files](../../plans/code-to-files.md).
+[code to files](../../plans/PLAN.md#area-files).
 
 ## Creatures as objects
 

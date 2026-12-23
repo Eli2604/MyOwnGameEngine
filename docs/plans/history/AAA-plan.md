@@ -712,7 +712,7 @@ Added 2026-12-11 (branch `todoPlans`, PLAN3 FX) when [docs/TODO.md](TODO.md) was
 look note of the old list (the "not AAA" verdicts, the look bugs, the old "Later" rendering line) is here, mapped to
 the roadmap step (section 4) that closes it, or "no step yet". The roadmap A0–A15 and the decisions D1–D12 above are
 unchanged. How the engine runs is in the [engine plan](engine-plan.md); what you can do and the behaviour bugs, in the
-[features plan](../features-plan.md).
+[features plan](features-plan.md).
 
 **How an item reads.** `AAA-n` is its stable ID; "(was TODO 32)" its number in the old list (the list before the split
 is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, done — with its PLAN3 phase), its
@@ -808,7 +808,7 @@ the screenshots of [docs/showcase/rescue-team-script.md](../../showcase/rescue-t
 - **AAA-23** · open · P2 · L · A10 — **Animation** (old "Later"): motion-captured clips and smooth blending; full-body
   IK on uneven ground (done: a driver's hands on the wheel, operator/rig.js `wheelHands`; the crew's hands and feet on
   ropes, bars, rungs and footropes, `setIKPose`; a rider's hips, grips and pegs, render/riderIK.js); facial animation
-  beyond the rig (BV). Motion capture from video: [FEAT-3](../features-plan.md#open-requests).
+  beyond the rig (BV). Motion capture from video: [FEAT-3](features-plan.md#open-requests).
 
 ### Animals and plants
 
