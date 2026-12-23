@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '../sim/buoyancy.js';
 import { gustAt } from '../sim/wind.js';
-import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText } from '../sim/flightEnv.js';
+import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../sim/flightEnv.js';
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment } from './rigWorkbench.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
@@ -578,6 +578,9 @@ export class RigBench {
   }
   /** Whole again: the kind's reset, the broken parts back, the effects out, the body at rest. */
   reset() {
+    // (a flyer blown away goes home: the environment's drift undone, the stage's camera brought back with it, WP-B)
+    const B = this.body, Y = this.T?.flyer;
+    if (B?.fly && Y && !Y.off()) this.flyHome = bringHome(B.p, B.fly.v, (dp) => Y.move(dp)) > 1 || !!this.flyHome;
     this.T?.reset?.();
     this.restoreBroken();
     this.fires = [];
@@ -747,6 +750,11 @@ export class RigBench {
     const p = Y.pos();
     if (!F || !p) return;
     const S = B.fly;
+    // (its own revive or a new act put it back at its start: the drift is gone, the camera goes back with it)
+    if (jumpedHome(S, p)) {
+      this.flyHome = Math.hypot(B.p[0], B.p[1], B.p[2]) > 1 || !!this.flyHome;
+      B.p[0] = B.p[1] = B.p[2] = 0;
+    }
     S.p = p;
     S.ground = Y.ground(p[0], p[2]);
     S.airborne = Y.airborne();
@@ -766,6 +774,8 @@ export class RigBench {
     stepFlightEnv(F, S, E, dt);
     Y.move(S.dp);
     for (let i = 0; i < 3; i++) B.p[i] += S.dp[i];
+    const q = Y.pos();
+    S.last = q ? [q[0], q[1], q[2]] : null;
     B.spec = F;
   }
   /** A flyer's forces now (View › Forces): each wing's or its rotor's lift (its rig file's clip at its phase), the wind on it, its weight. */
