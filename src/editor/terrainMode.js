@@ -44,7 +44,8 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
 import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
-import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow } from '../models/waterPaths.js';
+import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
+import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -699,6 +700,8 @@ export class TerrainMode {
     const w = C.sim?.world;
     const ob = ed.node();
     if (!w || !ob || !isTakeover(ob) || !isTakeover({ type: 'terrain', params: old })) return false;
+    // (structures on its water paths: the scene built again, so that they follow the paths: FEAT-235 W2)
+    if (hasPathLinks(C.scene?.objects)) return false;
     const rec0 = w.objectTree?.[ed.sel]?.rec;
     if (!rec0) return false;
     const rec = rec0 === ob ? ob : { ...rec0, params: ob.params };
@@ -847,6 +850,30 @@ export class TerrainMode {
       // (the panel and the arrows again: the kept river's speed text and controls as they are now)
       this.refresh();
     }
+  }
+  /**
+   * A structure of the water works (FEAT-235 W2, models/pathStructures.js) put on the picked path at its picked waypoint:
+   * linked to it (its place along it), placed and fitted by it when the scene builds (its width, depth, its turn across
+   * the flow). One undo step.
+   */
+  addPathStructure(type) {
+    const T = this.cur();
+    if (!T || !PATH_STRUCTURES[type]) return;
+    const ed = this.ed, C = ed.ctx;
+    const D = layerFor(T.p);
+    const r = D.rivers?.[+this.river.pick];
+    if (!r || r.points.length < 2) return;
+    const prof = pathProfile(r, D.water ?? -0.2);
+    const i = Math.max(0, Math.min(prof.length - 1, +this.river.wp || 0));
+    // (at the last waypoint: a little before it, still on the path)
+    const s = Math.max(0, Math.min(prof[prof.length - 1].s - 0.5, prof[i].s));
+    const ti = C.scene.objects.indexOf(T.ob);
+    ed.snapshot();
+    const o = { type, params: defaultParams(type), rotation: 0, ignite: false, onPath: { path: r.id, s: Math.round(s * 1000) / 1000, ...(ti >= 0 ? { terrain: ti } : {}) } };
+    C.scene.objects.push(o);
+    ed.rebuild();
+    this.hint(`${PATH_STRUCTURES[type].label} put on ${r.name} at waypoint ${i + 1} (${o.onPath.s} m along it): its width the path's, it follows the path when you edit it. Edit world: pick it for its other values, drag it along the path.`);
+    this.refresh();
   }
   /** Remove a kept river from the list (the painted water stays; the arrows go). */
   removeRiver() {
@@ -1351,6 +1378,12 @@ export class TerrainMode {
           wf.add(wv, 'ownLevel').name('Its own water level').onChange((v) => this.setWaypointProp(R.wp, 'level', v ? wv.level : null));
           if (wv.ownLevel) wf.add(wv, 'level', -30, 60, 0.05).name('Water level here (m)').onFinishChange((v) => this.setWaypointProp(R.wp, 'level', v));
           wf.add(wv, 'clear').name('Back to the path’s values');
+          // its structures (FEAT-235 W2): a gate, a weir, a wheel, a lock or a culvert put on it here, following it
+          const SV = (this.pathStructure ??= { type: 'sluice' });
+          wf.add(SV, 'type', Object.fromEntries(Object.entries(PATH_STRUCTURES).map(([k, d]) => [d.label, k]))).name('Structure');
+          wf.add({ add: () => this.addPathStructure(SV.type) }, 'add').name('+ Structure at this waypoint');
+          const on = (ed.ctx.scene?.objects ?? []).filter((o) => o.onPath?.path === cur.id);
+          if (on.length) wf.add({ n: on.map((o) => `${PATH_STRUCTURES[o.type]?.label ?? o.type} at ${o.onPath.s} m`).join(' · ') }, 'n').name('On this path').disable();
           const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} waypoints · ${(pathFlow(cur, D0.water) * 1000).toFixed(0)} l/s · ${speeds.map((v) => v.toFixed(2)).join(' → ')} m/s`);
           rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove path (keep the water)');
           P.append(info);

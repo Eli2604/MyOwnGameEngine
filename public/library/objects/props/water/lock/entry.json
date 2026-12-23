@@ -1,0 +1,243 @@
+{
+ "id": "props/water/lock",
+ "name": "Lock (a chamber between two gates)",
+ "tags": [
+  "water",
+  "lock",
+  "gate",
+  "canal",
+  "path structure"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "Across a water path: its chamber the channel’s width, an upper gate (x −length/2) and a lower one (+length/2), each a sluice gate’s leaf held by its latch until its time (sim/waterForce.js sluices).",
+ "params": {
+  "width": {
+   "value": 4,
+   "min": 1,
+   "max": 30,
+   "step": 0.1,
+   "label": "Chamber width (m; on a path: the channel’s)"
+  },
+  "length": {
+   "value": 12,
+   "min": 4,
+   "max": 80,
+   "step": 0.5,
+   "label": "Chamber length between its gates (m)"
+  },
+  "wallHeight": {
+   "value": 2.5,
+   "min": 0.8,
+   "max": 8,
+   "step": 0.05,
+   "label": "Wall height over the bed (m)"
+  },
+  "wall": {
+   "value": 0.6,
+   "min": 0.3,
+   "max": 2,
+   "step": 0.05,
+   "label": "Wall thickness (m)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "wall",
+    "shape": "box",
+    "min": [
+     "=-$length/2-0.6",
+     0,
+     "=-$width/2-$wall"
+    ],
+    "max": [
+     "=$length/2+0.6",
+     "$wallHeight",
+     "=-$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "floor",
+    "shape": "box",
+    "min": [
+     "=-$length/2-0.6",
+     "=-max($h,0.2)",
+     "=-$width/2"
+    ],
+    "max": [
+     "=$length/2+0.6",
+     0,
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "upper gate",
+    "shape": "box",
+    "min": [
+     "=-$length/2",
+     0,
+     "=-$width/2"
+    ],
+    "max": [
+     "=-$length/2+max($h,0.12)",
+     "=$wallHeight-0.05",
+     "=$width/2"
+    ],
+    "material": "wood",
+    "color": [
+     0.36,
+     0.26,
+     0.17
+    ],
+    "variation": 0.1
+   },
+   {
+    "name": "lower gate",
+    "shape": "box",
+    "min": [
+     "=$length/2-max($h,0.12)",
+     0,
+     "=-$width/2"
+    ],
+    "max": [
+     "=$length/2",
+     "=$wallHeight-0.05",
+     "=$width/2"
+    ],
+    "material": "wood",
+    "color": [
+     0.36,
+     0.26,
+     0.17
+    ],
+    "variation": 0.1
+   },
+   {
+    "name": "gate post",
+    "shape": "box",
+    "min": [
+     -0.1,
+     "$wallHeight",
+     "=-$width/2-0.25"
+    ],
+    "max": [
+     0.1,
+     "=$wallHeight+0.9",
+     "=-$width/2-0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ],
+    "repeat": {
+     "axis": "x",
+     "at": [
+      "=-$length/2",
+      "=$length/2"
+     ]
+    }
+   },
+   {
+    "name": "balance beam",
+    "shape": "box",
+    "min": [
+     "=-$length/2-3",
+     "=$wallHeight+0.5",
+     "=-$width/2-0.2"
+    ],
+    "max": [
+     "=-$length/2",
+     "=$wallHeight+0.75",
+     "=-$width/2-0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "balance beam",
+    "shape": "box",
+    "min": [
+     "=$length/2",
+     "=$wallHeight+0.5",
+     "=-$width/2-0.2"
+    ],
+    "max": [
+     "=$length/2+3",
+     "=$wallHeight+0.75",
+     "=-$width/2-0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ]
+   }
+  ]
+ }
+}

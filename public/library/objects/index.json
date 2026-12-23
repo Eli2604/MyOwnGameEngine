@@ -5655,42 +5655,6 @@
    ]
   },
   {
-   "id": "generated/hoseJet/69d479b9-h25",
-   "name": "Hose jet (pushes what it hits) (as made)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:56.174Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/hoseJet/3a892fc4-h25",
-   "name": "Hose jet (pushes what it hits) (elevation -6)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:56.021Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/hoseJet/33c96d64-h25",
-   "name": "Hose jet (pushes what it hits) (height 1, elevation -3)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.775Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/hoseJet/1f8cd511-h25",
-   "name": "Hose jet (pushes what it hits) (height 1.25, elevation 0)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.917Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
    "id": "buildings/city/hospital-42x18-5x3_6-1dkwzb",
    "name": "Hospital (42 × 18 m, 5 floors)",
    "rev": 2,
@@ -7361,42 +7325,6 @@
    ]
   },
   {
-   "id": "generated/sluice/908b7286-h25",
-   "name": "Sluice gate and reservoir (as made)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:57.691Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/sluice/964ac803-h25",
-   "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:56.742Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/sluice/4b0b7039-h25",
-   "name": "Sluice gate and reservoir (length 12, width 9, wallHeight 2,",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:57.199Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/sluice/01085f2b-h25",
-   "name": "Sluice gate and reservoir (refill 400, apron 6, apronWalls 0",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:57.474Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
    "id": "buildings/smithy",
    "name": "Smithy",
    "rev": 8,
@@ -7537,51 +7465,6 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
-  },
-  {
-   "id": "generated/spout/c095b167-h25",
-   "name": "Spout (a pump or a pipe pouring water) (as made)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.537Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/spout/06d16900-h25",
-   "name": "Spout (a pump or a pipe pouring water) (kind pipe, flow 3)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.442Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/spout/8f458b33-h25",
-   "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 1.",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.244Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/spout/f45527ba-h25",
-   "name": "Spout (a pump or a pipe pouring water) (kind pipe, height 2.",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.354Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/spout/d53139aa-h25",
-   "name": "Spout (a pump or a pipe pouring water) (kind pump, height 0.",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:55.101Z",
-   "files": [
-    "object.glb"
    ]
   },
   {
@@ -8078,24 +7961,6 @@
    ]
   },
   {
-   "id": "generated/tipFrame/44947607-h25",
-   "name": "Tipping trough on its frame (under a spout) (as made)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.615Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/tipFrame/f8332c38-h25",
-   "name": "Tipping trough on its frame (under a spout) (axle 1.55, span",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.536Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
    "id": "kit/tools/torch",
    "name": "Torch",
    "rev": 4,
@@ -8563,51 +8428,6 @@
    ]
   },
   {
-   "id": "generated/waterWheel/72d83ecc-h25",
-   "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:57.910Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/waterWheel/e08319cc-h25",
-   "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.036Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/waterWheel/9cb27a28-h25",
-   "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.154Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/waterWheel/4dfb8a4c-h25",
-   "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.249Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
-   "id": "generated/waterWheel/4a1243e0-h25",
-   "name": "Water wheel (undershot in a race, or overshot under a flume)",
-   "rev": 6,
-   "savedAt": "2026-12-23T10:35:58.334Z",
-   "files": [
-    "object.glb"
-   ]
-  },
-  {
    "id": "generated/waystone/55fa8da4-h50",
    "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
    "rev": 8,
@@ -8816,6 +8636,76 @@
     "lod1.glb",
     "lod2.glb"
    ]
+  },
+  {
+   "id": "props/water/spout",
+   "name": "Spout (a pump or a pipe pouring water)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/hose-jet",
+   "name": "Hose jet on its stand (pushes what it hits)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/sluice-gate",
+   "name": "Sluice gate (its leaf, frame and latch)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/reservoir",
+   "name": "Reservoir (stone walls, its floor, a yard before it)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/water-wheel",
+   "name": "Water wheel (undershot or overshot; its piers, axle and flume)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/mill-race",
+   "name": "Mill race (stone walls and bed, a head race and its culvert)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/tipping-trough",
+   "name": "Tipping trough’s frame (under a spout)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/weir",
+   "name": "Weir (a stone sill across the channel, its sloping face)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/lock",
+   "name": "Lock (a chamber between two gates)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "props/water/culvert",
+   "name": "Culvert (the water under a bank in a stone bore)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
   }
  ]
 }

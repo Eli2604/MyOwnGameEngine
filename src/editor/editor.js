@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
+import { PATH_STRUCTURES, linkToPath } from '../models/pathStructures.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
 import { cloneScene, pageScenes } from './sceneKeys.js';
@@ -1609,6 +1610,8 @@ export class Editor {
         Object.assign(o.params, { width: sx, depth: sz });
       }
       if (M.children) o.children = M.children(o.params);
+      // a structure of the water works dropped near a water path: on it, following it (FEAT-235 W2, models/pathStructures.js)
+      const onPath = PATH_STRUCTURES[type] && !this.placeInside ? linkToPath(C.scene.objects, o, C.sim.world.h) : null;
       uniquifyPlaces(o, placeKeys(C.scene));
       this.snapshot();
       // inside the selected object: in its frame
@@ -1628,7 +1631,7 @@ export class Editor {
       } else C.scene.objects.push(o);
       this.selectNode(o);
       this.rebuild();
-      this.setHint('Placed. Drag the arrows to move it, the ring to turn it.');
+      this.setHint(onPath ? `Placed on the water path “${onPath.path}”, ${onPath.s} m along it: it takes the path's width and follows it when the path is edited (drag it along the path; off it, it lets go).` : 'Placed. Drag the arrows to move it, the ring to turn it.');
       return;
     }
     if (!hit) return this.select(-1);
@@ -1729,6 +1732,13 @@ export class Editor {
     if (Object.entries(fields).every(([k, v]) => (k === 'rotation' ? o[k] ?? 0 : o[k]) === v)) return;
     this.snapshot();
     applyRecord(o, fields);
+    // (a water structure dragged: on the path nearest where it was let go, at its place along it; far from any, free:
+    // FEAT-235 W2, models/pathStructures.js)
+    if (!pp && PATH_STRUCTURES[o.type] && C.scene.objects.includes(o)) {
+      const was = o.onPath?.path;
+      const link = linkToPath(C.scene.objects, o, w.h);
+      if (link || was) this.setHint(link ? `On the water path “${link.path}”, ${link.s} m along it.` : 'Off the water path: it stands where you put it.');
+    }
     this.rebuild();
   }
 

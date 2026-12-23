@@ -38,6 +38,18 @@
  *               a village fence's posts and rails along its length (PLAN3 HN)
  *   { param, min?, max?, is? }  a condition on a parameter of the context (a prop's second barrel: { param: 'count', min: 2 })
  *
+ * A layout with parameters (FEAT-235 W2: a library object laid for any value of its parameters, the brazier's way grown):
+ *   the entry's `params` { <name>: { value, min, max, step, label } | { value, options } | { value: true|false } } and
+ *   its layout's numbers "=…" of them; layoutContext(params, given) the context for a placement (its defaults filled,
+ *   each number clamped to its min and max, an option not listed its default). A part may be a shape in place of an
+ *   object (shape parts: laid as the voxelizer's prims, models/voxelizer.js, by layoutShapes):
+ *     { name, shape: 'box', min: [x, y, z], max: [x, y, z] }     (or size: [x, y, z] about `at`)
+ *     { name, shape: 'cylinder', a: [x, y, z], b: [x, y, z], r }  flat-ended, any axis
+ *     { name, shape: 'wedge', min, max, down: 'x' | '-x' | 'z' | '-z' }  a box whose top falls to its min y that way
+ *   each with material, color ([r, g, b] 0..1 or '#rrggbb'), variation, anchored, hidden, mode ('carve', 'fill'),
+ *   fill; placed by at, rot, scale, repeat, mirror, when as any part. Every number of them may be "=…" or "$name": data,
+ *   no code (layoutExpr reads only numbers, the context's names, + - * / ( ) and its functions).
+ *
  * The building files' own table (models/buildingFile.js: layout [{ id, at, rot, scale, part }], a stored piece put into
  * a building part) is read as parts: { object: id, into: part, at, rot, scale } (readParts).
  *
@@ -103,7 +115,7 @@ function num(v, ctx, d = 0) {
  * A layout's arithmetic on its context (PLAN3 HN: a part laid by a length, a count): numbers, $name (the context's),
  * + - * / and brackets, and floor, ceil, round, min, max, abs, clamp(x, lo, hi). "=-$length/2 + 2*$bay". NaN when wrong.
  */
-const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)) };
+const FN = { floor: Math.floor, ceil: Math.ceil, round: Math.round, min: Math.min, max: Math.max, abs: Math.abs, clamp: (x, a, b) => Math.min(b, Math.max(a, x)), sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos };
 export function layoutExpr(src, ctx = {}) {
   const T = String(src).match(/\$?[A-Za-z_]\w*|\d*\.?\d+(?:e[+-]?\d+)?|[-+*/(),]/g) ?? [];
   let i = 0;
@@ -118,6 +130,7 @@ export function layoutExpr(src, ctx = {}) {
     if (t === '-') return -atom();
     if (t === '+') return atom();
     if (t?.startsWith('$')) return +(ctx?.[t.slice(1)] ?? NaN);
+    if (t === 'pi') return Math.PI;
     if (t && FN[t]) {
       take(); // (
       const args = [];
@@ -142,6 +155,27 @@ export function layoutExpr(src, ctx = {}) {
   };
   const v = sum();
   return i === T.length ? v : NaN;
+}
+/** A layout's number: a number, "$name" or "=…" of the context (d: when it is none or wrong). */
+export const layoutNum = (v, ctx = {}, d = 0) => num(v, ctx, d);
+
+/**
+ * A placement's context from an entry's parameters (FEAT-235 W2): each its given value or its default, a number clamped
+ * to its min and max (a number not a number: its default), an option not among its options its default, a yes/no a
+ * boolean. Names the entry does not have are passed on as they are (the model's own: its times, its flow).
+ */
+export function layoutContext(params = {}, given = {}) {
+  const out = { ...given };
+  for (const [k, S] of Object.entries(params ?? {})) {
+    const v = given?.[k] ?? S.value;
+    if (Array.isArray(S.options)) out[k] = S.options.includes(v) ? v : S.value;
+    else if (typeof S.value === 'boolean') out[k] = typeof v === 'boolean' ? v : !!v && v !== 'false';
+    else if (typeof S.value === 'number') {
+      const x = Number.isFinite(+v) && v !== null && v !== '' ? +v : S.value;
+      out[k] = Math.max(S.min ?? -Infinity, Math.min(S.max ?? Infinity, x));
+    } else out[k] = v;
+  }
+  return out;
 }
 const vec = (v, ctx, d = 0) => (Array.isArray(v) ? [0, 1, 2].map((k) => num(v[k], ctx, d)) : [d, d, d]);
 const scaleOf = (s, ctx) => (s == null ? [1, 1, 1] : Array.isArray(s) ? vec(s, ctx, 1) : [num(s, ctx, 1), num(s, ctx, 1), num(s, ctx, 1)]);
@@ -257,6 +291,78 @@ export function layoutParts(rig, ctx = {}) {
   return out;
 }
 
+const SHAPES = new Set(['box', 'cylinder', 'wedge']);
+const rgbOf = (c) => {
+  if (Array.isArray(c)) return c.map((v) => +v);
+  const v = parseInt(String(c ?? '#999999').replace('#', ''), 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+};
+/** A matrix that only moves, stretches and mirrors along the axes (a box stays a box)? */
+const axisAligned = (m) => [1, 2, 4, 6, 8, 9].every((k) => Math.abs(m[k]) < 1e-9) && [0, 5, 10].every((k) => Math.abs(m[k]) > 1e-9);
+/** The inverse of a placing matrix (rotation, scale, move), for a point. */
+function inverseOf(m) {
+  const [a, b, c, d, e, f, g, h, i] = [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]];
+  const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+  const det = a * A + b * B + c * C || 1e-12;
+  const inv = [A, -(b * i - c * h), b * f - c * e, B, a * i - c * g, -(a * f - c * d), C, -(a * h - b * g), a * e - b * d].map((v) => v / det);
+  return (x, y, z) => {
+    const px = x - m[12], py = y - m[13], pz = z - m[14];
+    return [inv[0] * px + inv[1] * py + inv[2] * pz, inv[3] * px + inv[4] * py + inv[5] * pz, inv[6] * px + inv[7] * py + inv[8] * pz];
+  };
+}
+
+/**
+ * Its shape parts (FEAT-235 W2) placed for a context as the voxelizer's prims (models/voxelizer.js), in the host's
+ * frame: a box (axis-aligned where its placing keeps it so; else a 'custom' prim), a cylinder (its ends placed, its
+ * radius by the placing's mean scale), a wedge (a 'custom' prim). Each its material, colour, variation, anchored,
+ * hidden, mode, fill; `part` its name. A shape too small (a size ≤ 0) is left out.
+ */
+export function layoutShapes(rig, ctx = {}) {
+  const L = layoutOf(rig);
+  const out = [];
+  for (const E of readParts(L.parts)) {
+    if (!SHAPES.has(E.shape)) continue;
+    const look = { material: E.material ?? 'wood', ...(E.color != null ? { color: rgbOf(E.color) } : {}), ...(E.variation != null ? { variation: num(E.variation, ctx) } : {}), ...(E.anchored ? { anchored: true } : {}), ...(E.hidden ? { hidden: true } : {}), ...(E.mode ? { mode: E.mode } : {}), ...(E.fill != null ? { fill: num(E.fill, ctx, 1) } : {}), part: E.name ?? E.id };
+    for (const P of place(L, { ...E, at: E.at ?? [0, 0, 0] }, ctx)) {
+      const m = P.matrix;
+      if (E.shape === 'cylinder') {
+        const a = applyMatrix(m, vec(E.a, ctx)), b = applyMatrix(m, vec(E.b, ctx));
+        const s = (Math.abs(P.scale[0]) + Math.abs(P.scale[1]) + Math.abs(P.scale[2])) / 3;
+        const r = num(E.r, ctx) * s;
+        if (r > 0 && Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 0) out.push({ shape: 'cylinder', a, b, r, ...look });
+        continue;
+      }
+      let lo, hi;
+      if (E.size != null) {
+        const sz = vec(E.size, ctx);
+        lo = sz.map((v) => -v / 2);
+        hi = sz.map((v) => v / 2);
+      } else (lo = vec(E.min, ctx)), (hi = vec(E.max, ctx));
+      if (!(hi[0] > lo[0] && hi[1] > lo[1] && hi[2] > lo[2])) continue;
+      if (E.shape === 'box' && axisAligned(m)) {
+        const A = applyMatrix(m, lo), B = applyMatrix(m, hi);
+        out.push({ shape: 'box', min: A.map((v, k) => Math.min(v, B[k])), max: A.map((v, k) => Math.max(v, B[k])), ...look });
+        continue;
+      }
+      // (a wedge, or a box turned: inside where its own frame says)
+      const down = String(E.down ?? 'x'), ax = down.endsWith('z') ? 2 : 0, neg = down.startsWith('-');
+      const inside = E.shape === 'wedge'
+        ? (q) => {
+            if (q[0] < lo[0] || q[0] > hi[0] || q[1] < lo[1] || q[2] < lo[2] || q[2] > hi[2]) return false;
+            const t = (q[ax] - lo[ax]) / (hi[ax] - lo[ax]);
+            return q[1] <= hi[1] - (hi[1] - lo[1]) * (neg ? 1 - t : t);
+          }
+        : (q) => q[0] >= lo[0] && q[0] <= hi[0] && q[1] >= lo[1] && q[1] <= hi[1] && q[2] >= lo[2] && q[2] <= hi[2];
+      const back = inverseOf(m);
+      const corners = [];
+      for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) corners.push(applyMatrix(m, [x, y, z]));
+      const bounds = [[0, 1, 2].map((k) => Math.min(...corners.map((c) => c[k]))), [0, 1, 2].map((k) => Math.max(...corners.map((c) => c[k])))];
+      out.push({ shape: 'custom', bounds, test: (x, y, z) => inside(back(x, y, z)), ...look });
+    }
+  }
+  return out;
+}
+
 /** The typed points (all, or those of a type or types) placed: [{ name, type, …its data, matrix, position, rotation, scale, i, … }]. */
 export function layoutPoints(rig, type = null, ctx = {}) {
   const L = layoutOf(rig);
@@ -349,7 +455,8 @@ export function checkLayout(layout) {
       frameOk(E, `${key} ${n}`);
     }
   readParts(L.parts).forEach((E, k) => {
-    if (!E.object && !E.model) out.push(`part ${k}: no object`); // (or a code model laid in: a building's furniture, models/buildingFile.js)
+    if (!E.object && !E.model && !E.shape) out.push(`part ${k}: no object`);
+    if (E.shape && !SHAPES.has(E.shape)) out.push(`part ${k}: no shape “${E.shape}” (box, cylinder, wedge)`); // (or a code model laid in: a building's furniture, models/buildingFile.js)
     frameOk(E, `part ${k}`);
     for (const R of E.repeat == null ? [] : Array.isArray(E.repeat) ? E.repeat : [E.repeat]) if (!(R.axis in AX)) out.push(`part ${k}: repeat along “${R.axis}”`);
   });

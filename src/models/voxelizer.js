@@ -21,6 +21,7 @@ import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
 import { linkPlaces } from '../ai/placeAreas.js';
+import { followPaths } from './pathStructures.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -267,6 +268,8 @@ export function expandVegetation(objects = [], h = 0.25) {
 
 export function buildScene(scene) {
   const ws = scene.world;
+  // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
+  followPaths(scene.objects ?? [], ws.h);
   const world = new World({ size: ws.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
   const { nx, nz } = world;
   // a ground layer (soil, concrete...), or none for a ship floating at sea
