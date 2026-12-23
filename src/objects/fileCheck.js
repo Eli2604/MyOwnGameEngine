@@ -4,7 +4,8 @@
  * instead of comparing it with code:
  *
  *   - its entry.json reads, its id is its folder's, its files are listed and there;
- *   - its main file is a .glb with a mesh (objects/glb.js' form: render/fileModels.js reads it), or another model file;
+ *   - its main file is a .glb with a mesh (objects/glb.js' form: render/fileModels.js reads it), or another model file
+ *     (an entry of data only, `main` null and no files, has none);
  *   - its pieces name regions the mesh has; its rig's pivots move pieces (or parts) it has;
  *   - its levels of detail (FEAT-199): each level's file there and a mesh, its thresholds as many as its levels;
  *   - a rig file that names it (rig/rigFiles.js: the kraken's) finds in it what it draws (its parts' regions),
@@ -56,9 +57,12 @@ export async function checkObjectFiles(read, id, index = null) {
     return [`${id}: entry.json does not read (${e.message})`];
   }
   if (E.id !== id) bad.push(`${id}: its entry's id is ${E.id}`);
-  const main = E.main ?? 'object.glb';
   const files = new Set((E.files ?? []).map((f) => f.name));
-  if (!files.has(main)) bad.push(`${id}: its main file ${main} is not in its files`);
+  // (an entry of data only, no model: `main` null and no files: ships/parts/frigate-cabin-light, its pieces' light
+  // schedule that render/frigate.js reads, models/pieceLightWorld.js entryLightOn)
+  const dataOnly = E.main === null && !files.size;
+  const main = E.main ?? 'object.glb';
+  if (!dataOnly && !files.has(main)) bad.push(`${id}: its main file ${main} is not in its files`);
   for (const f of files) if (!(await read(id, f))) bad.push(`${id}: ${f} is missing`);
   let mesh = null;
   if (/\.glb$/i.test(main)) {
