@@ -43,6 +43,9 @@ orbit radius, call sign, paint.
   enemy). Of the hostiles identified and in sight out of his door the gunner picks the most dangerous
   (`threatScore`: shooting at them ×4, a dragon or helicopter over a man, nearer and more exposed
   first); a friendly in the line of fire holds it; unidentified or friendly contacts are never fired at.
+  Armed (ai/heliArms.js), its chin gun's rounds, rockets and missiles are heli.rig.json's munitions (their lumped drag
+  `drag.kv` and game numbers: rate, spread, damage, HE energy, flight life, minRange, turnG, nav;
+  [munitions](../editor/rig-files.md#munitions-what-it-fires-as-data)), its flares its `flare.*` tuning.
   With a door open the **gunner** fires the pintle machine gun (bursts, spread by the helicopter's speed
   and vibration) and the **troop by the door** (on one knee, weapon ready, covering below and outward;
   during a fast-rope the next man down) fires his own weapon, both through `sim/wounds.js shoot`: real

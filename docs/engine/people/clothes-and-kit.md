@@ -241,7 +241,7 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
 - **Limbs** (`limbEffects`): a paralysed leg × 0.38 his pace (× 0.55 on a crutch), a weak one × 0.85; a dead arm takes his
   climbing and his two-handed grip (a two-handed weapon strikes × 0.6); both legs: he crawls. Applied on `m.paceK` and
   `m.mob`, so every AI that moves him by them follows.
-- **Tools**: a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through (`m.pry`),
+- **Tools** (each a group of public/examples/rigs/tools.rig.json's tuning: label, kg, use, long; live): a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through (`m.pry`),
   a pickaxe or a shovel sets `m.dig`, a gas mask worn `m.maskOn`; a wand's or a staff's focus (`m.spellFocus`).
 
 ### How it is drawn
