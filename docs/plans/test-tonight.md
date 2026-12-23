@@ -115,3 +115,21 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - **WP-W1, water paths (FEAT-235 W1):** test/waterPaths.test.js, water, terrain, terrainMode, riverBank, waterfall; in a scene with a Terrain: 〰 River, lay a stream (4 m, 0.8 m deep, 2 m³/s), change kind and lining, give a waypoint its own width, drag a handle, its own level with a fall; in Edit world put loose crates and a rock in it and Play (crates drift, fetch up on the rock and slide round it, white water; a 200 kg drum grounds in shallow water); undo, save and reload; on Port City (a taken-over ground) a path updates in place.
 - **WP-T2, teeth close up:** test/faceTeeth.test.js; faces.html?quality=ultra&jaw=0.8&teeth=pirate|vampire|ogre&dist=0.3&cy=-0.045, the ogre shut (&teeth=ogre&dist=0.35&yaw=25), &teethClose=0 (the strip), quality=low (the strip). Look to tune: the ogre's tusks long and thin; the mouth's inside still mostly black at jaw 0.8; the switch from the strip (a pop?); the figures' shader compile time (operator-v21).
 - **Seen, not from today:** in fantasy's opening view the shore by the jetty shows as voxel steps and the middle house as coarse voxels (as at 7e93bf9d this morning; smooth on Dec 17): find what changed between Dec 17 and today. The green boat by the jetty stands tilted (so on Dec 17 too).
+
+### Tongue sets and creatures' teeth (WP-T69, FEAT-233 T9 + T6)
+
+- Tests: `tongueSet` (9), plus `faceTeeth`, `faceTongue`, `faceAnim`, `teethSet`, `apeSculpt`, `apeFace`, `headFace`, `dogs`, `dragon`, `animals`, `assistantMcpLoad` (43795 of 43800).
+- faces.html (checked here 2026-12-23 at ultra, no shader errors): `?quality=high&tongueSet=snake&tongueMotion=flick`, `?tongueSet=chameleon&tongueMotion=shot`, `?tongueSet=dog&tongueMotion=pant`, `?tongueSet=lizard&tongueMotion=flick`, `?tongueMotion=lick`, `?tongueMotion=curl`. Do not add `jaw=` or `tongue=` with `tongueMotion`: a held pose wins. In the console: `faceLab.tongueSet('frog'); faceLab.tongueMotion('shot')`.
+- Seen here: the snake's static tongue (`?jaw=0.6&tongue=0,1&tongueSet=snake`) comes out thin and near black but at the lip's corner, its fork not seen. Check it from the front and tune.
+- Rig › Face tab › Teeth: the Tongue set picker, then speak a line.
+- Creatures: a snake when alerted (flick), a dog after a run (pant), the dragon in its lair (flick, purple tongue), apes and monkeys close up (teeth as before).
+
+### Water structures on paths (WP-W2, FEAT-235 W2)
+
+- Tests: `waterStructures` (7), `primFiles`, `waterPaths`, `waterForce`, `brazierFile`, `rigLayout`, `libraryFiles`, `libraryLayout`; `node scripts/makeWaterStructures.mjs --check`.
+- `?scenario=waterWorks`: the pond, yard, flume, both wheels with their races, pumps, pipes, tip frame as before; the gate still surges and recloses.
+- Terrain mode › 〰 River: lay a channel, pick a waypoint, + Structure at this waypoint for each kind (sluice gate, weir, water wheel, lock, culvert): on the bed, across the flow, at the channel's width, listed in the panel. Drag the waypoint and change the width: they move and refit; Ctrl+Z / Ctrl+Y.
+- Edit world: + Add a Weir near a path: it snaps; drag away: it lets go.
+- 📦 Objects › Props › Water works: 10 entries. Save and reload a scene with a gate on a path: still linked.
+- Seen here 2026-12-23 (loads, files ready, no errors): the pond looked mostly drained with water spread outside its wall at 150 s. Compare with the scene at 9ff267ef (before W2) at the same time: the gate surge, or the reservoir's walls or sill changed.
+- Known: a structure on a path is not yet driven by the path's water (W3).
