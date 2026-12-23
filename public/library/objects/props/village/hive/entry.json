@@ -72,10 +72,10 @@
     "moisture:0.05"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -93,10 +93,10 @@
     "moisture:0.05"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -118,10 +118,10 @@
     "moisture:0.05"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -183,10 +183,10 @@
     "moisture:0.06"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -203,11 +203,11 @@
     "look:bark"
    ],
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -244,10 +244,10 @@
     "moisture:0.06"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -264,11 +264,11 @@
     "look:bark"
    ],
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -305,10 +305,10 @@
     "moisture:0.06"
    ],
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -325,11 +325,11 @@
     "look:bark"
    ],
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -2230,7 +2230,7 @@
   }
  },
  "motion": {
-  "model": "plant",
+  "model": "rigid",
   "parts": [
    {
     "name": "Wood (voxels)",
@@ -2248,10 +2248,10 @@
    {
     "name": "Twigs (voxels)",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2261,10 +2261,10 @@
    {
     "name": "Twigs (voxels) 2",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2274,10 +2274,10 @@
    {
     "name": "Twigs (voxels) 3",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2313,10 +2313,10 @@
    {
     "name": "Skep (straw, drawn)",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2326,11 +2326,11 @@
    {
     "name": "Bark (bark, drawn)",
     "phys": {
-     "role": "trunk",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -2352,10 +2352,10 @@
    {
     "name": "Skep (straw, drawn, when count ≥ 2)",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2365,11 +2365,11 @@
    {
     "name": "Bark (bark, drawn, when count ≥ 2)",
     "phys": {
-     "role": "trunk",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -2391,10 +2391,10 @@
    {
     "name": "Skep (straw, drawn, when count ≥ 3)",
     "phys": {
-     "role": "branch",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.35,
+     "wind": "none",
+     "stiffness": 1,
      "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
@@ -2404,11 +2404,11 @@
    {
     "name": "Bark (bark, drawn, when count ≥ 3)",
     "phys": {
-     "role": "trunk",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -2518,10 +2518,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2537,10 +2537,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2556,10 +2556,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2613,10 +2613,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2632,11 +2632,11 @@
    ],
    "material": "bark",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -2670,10 +2670,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2689,11 +2689,11 @@
    ],
    "material": "bark",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -2727,10 +2727,10 @@
    ],
    "material": "twigs",
    "phys": {
-    "role": "branch",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.35,
+    "wind": "none",
+    "stiffness": 1,
     "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
@@ -2746,11 +2746,11 @@
    ],
    "material": "bark",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0

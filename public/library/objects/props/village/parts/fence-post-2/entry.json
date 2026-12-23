@@ -43,11 +43,11 @@
     "look:bark"
    ],
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0
@@ -409,16 +409,16 @@
  "savedAt": "2026-12-19T08:11:15.317Z",
  "kind": "thing",
  "motion": {
-  "model": "plant",
+  "model": "rigid",
   "parts": [
    {
     "name": "Post 1 (bark, drawn)",
     "phys": {
-     "role": "trunk",
+     "role": "body",
      "body": "rigid",
-     "wind": "bend",
-     "stiffness": 0.6,
-     "hit": "vital",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
      "bounce": 0.1,
      "friction": 0.6,
      "damping": 0
@@ -488,11 +488,11 @@
    ],
    "material": "bark",
    "phys": {
-    "role": "trunk",
+    "role": "body",
     "body": "rigid",
-    "wind": "bend",
-    "stiffness": 0.6,
-    "hit": "vital",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
     "bounce": 0.1,
     "friction": 0.6,
     "damping": 0

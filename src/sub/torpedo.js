@@ -39,17 +39,19 @@ import { munition } from '../rig/munitions.js';
  */
 /** The torpedo as a munition (PLAN3 HH, FEAT-206 R5): its size, run, range, warhead and seeker. */
 export const TORPEDO_MUNITION = munition('submarine#submarine', 'torpedo');
-/** What the run reads of it: { length, radius, speed, range, homeRange, E (J) }. */
+/** What the run reads of it: { length, radius, speed, range, homeRange, homeCone (rad: half its seeker's fov), E (J) }. */
 export const torpedoOfMunition = (m) => ({
   length: m.length,
   radius: m.calibre / 2,
   speed: m.speed,
   range: m.range,
   homeRange: m.seeker?.range ?? 0,
+  homeCone: ((m.seeker?.fov ?? 0) * Math.PI) / 360,
   E: (m.warhead?.tnt ?? 0) * 4.184e6,
 });
 /**
- * Its numbers: its munition's, and its run's (accel, arm, turn, climb, homeCone, start, trailEvery) its rig's tuning
+ * Its numbers: its munition's (its seeker's cone too: homeCone, from its fov), and its run's (accel, arm, turn, climb,
+ * start, trailEvery) its rig's tuning
  * 'torpedo.*' (public/examples/rigs/submarine.rig.json; PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning).
  */
 export const TORPEDO = tuned('submarine#submarine', torpedoOfMunition(TORPEDO_MUNITION), { group: 'torpedo' });

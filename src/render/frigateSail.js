@@ -96,6 +96,9 @@ export function driveFrigate(d, dt) {
     const tw = ship.trueWind(12), b = ship.body, R = b.R;
     const ax = tw[0] - b.vx, az = tw[2] - b.vz;
     d.wind = [R[0] * ax + R[6] * az, R[1] * ax + R[7] * az, R[2] * ax + R[8] * az];
+    // her flags down the apparent wind at the gaff's peak (in her frame), as in the Rig (render/rigShipWeather.js);
+    // left at render/frigate.js's default they always streamed aft
+    d.flagWind = ship.flagWind(d.flagWind ?? [0, 0, 0]);
   }
   const launchOut = F.abandoned?.boats?.some((B) => B.afloat && B.id === 'launch');
   if (!!launchOut !== !!d.launchAway) setLaunchAway(d, launchOut);

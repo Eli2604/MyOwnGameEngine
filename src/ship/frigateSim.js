@@ -55,6 +55,8 @@ export const LOD = { near: 320 }; // m from the camera: cloth sails, rigging loa
 const GRAV = 9.81;
 const Z0 = 2e-4;
 const LOG2 = 1 / Math.log(2 / Z0);
+/** Where her flags' wind is taken: the gaff's peak, in her frame (m). */
+export const FLAG_AT = [-21.6, 21, 0];
 
 export class Frigate {
   constructor({ x = 0, z = 0, heading = 0, level = 0, sails = 'furled', hold = null } = {}) {
@@ -118,6 +120,19 @@ export class Frigate {
     o[0] = Math.cos(a) * U * f;
     o[1] = 0;
     o[2] = Math.sin(a) * U * f;
+    return o;
+  }
+
+  /**
+   * Her flags' wind: the apparent wind at the gaff's peak (the ensign's head), level, in her frame: what her flags
+   * stream down (render/frigate.js waveFlags' flagWind; the world's, render/frigateSail.js, and the Rig's,
+   * render/rigShipWeather.js).
+   */
+  flagWind(o = [0, 0, 0]) {
+    const a = this.apparent(FLAG_AT);
+    o[0] = a[0];
+    o[1] = 0;
+    o[2] = a[2];
     return o;
   }
 

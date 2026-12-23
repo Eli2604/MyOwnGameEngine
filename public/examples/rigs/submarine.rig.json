@@ -295,12 +295,6 @@
           "min": 0,
           "note": "m/s up or down to its depth"
         },
-        "torpedo.homeCone": {
-          "value": 0.61,
-          "unit": "rad",
-          "min": 0,
-          "note": "A homing one's seeker: the half-angle of its cone ahead (±35°)"
-        },
         "torpedo.start": {
           "value": 0.9,
           "unit": "s",
@@ -334,7 +328,7 @@
             "range": 450,
             "fov": 70
           },
-          "note": "sub/torpedo.js runs it: out of the tube on the air's push (v0), its motor started after its tuning's torpedo.start, up to its speed for its range; a homing one turns for the loudest thing in its seeker's cone (the cone's half-angle its tuning's torpedo.homeCone); its warhead's energy tnt × 4.184 MJ; its magnetic pistol fires within a metre and a half of a submarine"
+          "note": "sub/torpedo.js runs it: out of the tube on the air's push (v0), its motor started after its tuning's torpedo.start, up to its speed for its range; a homing one turns for the loudest thing in its seeker's cone (its seeker's fov, the whole cone ahead: 70°, ±35°); its warhead's energy tnt × 4.184 MJ; its magnetic pistol fires within a metre and a half of a submarine"
         }
       },
       "layout": {
