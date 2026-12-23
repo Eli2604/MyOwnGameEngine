@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js draws the 📦 object vehicles/military/rocket-truck, FEAT-200): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, each a joint (pivot in its parent's frame, as the object's pivots of those names have them; axis; drive: the launcher's state in the simulation, sim/launchers.js c.rl). tubes: the pod's tube pieces, in firing order, drawn in emptied's look once fired; paint: the body colour the file was made in (a truck of another colour tinted from it); anchors.flash: the muzzle flash, in the cradle's frame.",
+  "note": "The rocket launcher truck's rig (rig/rocketTruckMesh.js draws the 📦 object vehicles/military/rocket-truck, FEAT-200): the launcher's turntable over the rear axles and the cradle that lifts the pod about its rear, each a joint (pivot in its parent's frame, as the object's pivots of those names have them; axis; drive: the launcher's state in the simulation, sim/launchers.js c.rl). tubes: the pod's tube pieces, in firing order, drawn in emptied's look once fired; paint: the body colour the file was made in (a truck of another colour tinted from it); anchors.flash: the muzzle flash, in the cradle's frame. tuning (PLAN3 HH, FEAT-206 WP-3): pod.* the launcher pod's ripple, drives and reload (what was POD, sim/launchers.js).",
   "rigs": {
     "rocketTruck": {
       "id": "rocketTruck",
@@ -28,6 +28,43 @@
       "emptied": {"kind": "iron", "draw": {"color": "#3c3e38", "rough": 0.6, "dirt": 0.3, "wear": 0.25}},
       "paint": {"kind": "paint", "color": "#5e6448"},
       "anchors": {"flash": [3.3,0.42,0]},
+      "tuning": {
+        "pod.rockets": {
+          "value": 6,
+          "min": 0,
+          "note": "Rockets in the pod (a ripple)"
+        },
+        "pod.rate": {
+          "value": 0.6,
+          "unit": "s",
+          "min": 0,
+          "note": "Between two rockets of the ripple"
+        },
+        "pod.traverse": {
+          "value": 0.35,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The turntable round"
+        },
+        "pod.elevate": {
+          "value": 0.18,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The cradle up"
+        },
+        "pod.reload": {
+          "value": 60,
+          "unit": "s",
+          "min": 0,
+          "note": "A new pod"
+        },
+        "pod.muzzle": {
+          "value": 30,
+          "unit": "m/s",
+          "min": 0,
+          "note": "A rocket out of the pod (its motor after)"
+        }
+      },
       "animations": [],
       "events": []
     }

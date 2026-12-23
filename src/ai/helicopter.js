@@ -108,6 +108,7 @@ import { battleCtx, gridSight } from '../sim/ordnance.js';
 import { xorshift32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
 import { surfaceY } from '../sim/ground.js';
+import { tuned } from '../rig/rigTuning.js';
 
 const G = 9.81;
 /**
@@ -117,60 +118,14 @@ const G = 9.81;
  */
 export function heliMass(o = {}) {
   const guns = { both: 2, left: 1, right: 1, none: 0 }[o.doorGuns ?? 'both'] ?? 2;
-  return HELI_MASS + ((o.fuel ?? 1) - 1) * 1360 + ((o.soldiers ?? 6) - 6) * 110 + (guns - 2) * 45 + ({ none: -150, standard: 0, armoured: 450 }[o.armour ?? 'standard'] ?? 0) + armsMass(o.armsSpec);
+  return HELI.mass + ((o.fuel ?? 1) - 1) * 1360 + ((o.soldiers ?? 6) - 6) * 110 + (guns - 2) * 45 + ({ none: -150, standard: 0, armoured: 450 }[o.armour ?? 'standard'] ?? 0) + armsMass(o.armsSpec);
 }
-const HELI_MASS = 7000;
-/** The helicopter's numbers (a UH-60-sized machine). */
-export const HELI = {
-  mass: HELI_MASS, // kg, loaded (heliMass: with what it carries)
-  rotorR: 8, // main rotor radius (m)
-  rotorRev: 4.3, // main rotor rev/s at 100 % (258 rpm)
-  tailRev: 19.8, // tail rotor rev/s
-  blades: 4,
-  cruise: 45, // m/s (~90 kt)
-  climb: 7, // m/s up
-  sink: 5, // m/s down (normal)
-  accel: 3.5, // m/s² across
-  vAccel: 3, // m/s² up / down
-  decel: 2.2, // m/s² the approach plans with (the flare)
-  yawRate: 0.6, // rad/s the pilot turns it at
-  spinUp: 9, // s from still to flight rpm
-  floor: 0.75, // the cabin floor above the skids (m)
-  hoverAlt: 12, // over the landing zone for a fast-rope (m)
-  ropeLength: 20, // m
-  ropeGap: 1.4, // s between two men on one rope
-  bladeChance: 0.3, // a round through the spinning main rotor's disc that meets a blade
-  tailBladeChance: 0.5,
-  doorRate: 0.7, // door travel per second (0 shut … 1 open)
-  // failures
-  tailSpin: 1.4, // rad/s² the fuselage spins up at with no tail rotor
-  tailSpinMax: 4.2, // rad/s (two-thirds of a turn a second)
-  tailLift: 0.78, // of g: the collective lowered (less torque)
-  autoSink: 9, // m/s down in autorotation
-  glide: 26, // m/s forward in autorotation
-  flareAlt: 12, // m: the autorotation's flare starts here
-  dragK: G / 45 ** 2, // quadratic drag of the falling airframe (terminal ~45 m/s)
-  burn: 14, // s from a burning fuel tank to the explosion (if still in the air)
-  // touchdown speeds (m/s, down): a landing below `safe`, a hard landing below `hard`, a crash below `fatal`
-  safe: 3.5,
-  hard: 8.5,
-  fatal: 16,
-  // the guns
-  gunRange: 160,
-  gunRate: 10, // rounds/s (a 7.62 mm pintle gun)
-  gunBurst: 12,
-  rifleRate: 3,
-  rifleBurst: 3,
-  senseEvery: 0.2, // s between the crew's looks round (ai/perception.js perceive, the time between made up)
-  forgetAfter: 20, // s unseen: an identified contact is no longer known
-  // flown by you (stepPlayer)
-  collective: 0.4, // of g more (or less) lift at the collective's ends (0: holds its height, level or tilted)
-  thrustMax: 1.5, // of g at full power
-  tiltMax: 0.42, // rad the cyclic tilts the disc (nose down / up, banked)
-  dragH: 0.0011, // quadratic drag across (s²/m²: ~63 m/s at full forward cyclic)
-  dragV: 0.5, // per s: the disc's damping of a climb or a sink
-  pedalRate: 0.95, // rad/s at full pedal
-};
+/**
+ * The helicopter's numbers (a UH-60-sized machine): its rig's tuning 'heli.*' (public/examples/rigs/heli.rig.json; PLAN3
+ * HH, FEAT-206 WP-3; live: the Rig workbench's Tuning): its mass, rotors, flight, fast-rope, failures and
+ * autorotation, touchdown speeds, door guns, the crew's looks, and its handling flown by you.
+ */
+export const HELI = tuned('heli#heli', {}, { group: 'heli' });
 
 /** Where the men are, in the helicopter's frame (front +x, right +z, skids at y = 0). face: yaw offset (0 forward, +π/2 left, -π/2 right). */
 const F = HELI.floor;

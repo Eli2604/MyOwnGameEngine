@@ -62,30 +62,19 @@
 import { O2_AIR, F_ANCHOR, F_HIDDEN, F_BURNING } from './world.js';
 import { MAT, MATERIALS, cpAt, heatTo } from './materials.js';
 import { makeMovingBody, restamp, needsRestamp } from './movingBody.js';
+import { tuned } from '../rig/rigTuning.js';
 
 const LV = 2.257e6; // J/kg, water
 const SIGMA = 5.670374e-8;
 const CW = 4186;
 const RHO_AIR = 1.2;
 
-export const FORGE = {
-  draught: 0.0025, // kg/s of air through the tuyere by the chimney's draught alone
-  stroke: 0.012, // kg of air per stroke of the bellows
-  blastMax: 0.015, // kg/s the bellows can blow through the tuyere
-  jet: 0.004, // m²: the tuyere's jet where it comes up into the bed (~7 cm across)
-  restock: 0.85, // he tops the pot up when this share of its charcoal voxels is left (the heart burns out first)
-};
+// its numbers: public/examples/rigs/smithy.rig.json, rig smithy's tuning (PLAN3 HH, FEAT-206 WP-5; live: the Rig
+// workbench's Tuning): 'forge.*' its air (draught, stroke, blastMax, jet, restock), 'heats.*' the heats he works by
+// (°C), 'contact.*' the blade on the anvil, 'work.*' his pace, 'danger.*' the heat he flees (SMITH_HEAT)
+export const FORGE = tuned('smithy#smithy', {}, { group: 'forge' });
 
-export const HEATS = {
-  forging: 1000, // °C: forging heat (yellow-orange) over the part of the blade in the fire
-  working: 760, // °C: below this he stops hammering (dull cherry)
-  hardening: 830, // °C: heated to this to quench (cherry, just above the steel's Ac3)
-  austenite: 780, // °C: above this the steel is austenite (hardenable)
-  pumpForge: 1250, // he keeps the bed at least this hot while he forges
-  pumpHarden: 1050,
-  cold: 60, // °C: the quenched blade is cold; a blade on the rack this cool joins the display
-  burning: 1250, // °C: steel this hot starts to burn (sparkles, scale): he takes it out of the fire
-};
+export const HEATS = tuned('smithy#smithy', {}, { group: 'heats' });
 
 /**
  * What he makes (the sword is the one he forges here: its voxels; the others stock the shop).
@@ -135,22 +124,16 @@ export function swordVoxels(h) {
  * face (hot steel with its scale on steel: ~1–5 kW/m²K); the rest of what lies over the face is
  * held a hair off it by the smith's tongs (a gap of a mm or so: radiation and air across it).
  */
-export const CONTACT = {
-  press: 3000, // W/m²K: pressed flat on the anvil's face under the hammer
-  gap: 120, // W/m²K: over the face, not pressed (εσ(T⁴−T_anvil⁴)/ΔT ≈ 100 at forging heat, + air across ~2 mm)
-  rest: 500, // W/m²K: lying loosely on anything else (the charcoal, the rack)
-  spot: 1, // voxels pressed at a time (the hammer's face covers ~4 cm of the blade)
-  blowsPerSpot: 3, // blows on a spot before he moves the blade along under the hammer
-};
+export const CONTACT = tuned('smithy#smithy', {}, { group: 'contact' });
 
-const WORK = 0.35; // the blade's working length: from this share of it to the point (in the fire's heart)
-const WALK = 1.0; // m/s
-const BLOW = 0.6; // s between hammer blows
-// a heat's work in blows at full forging heat (from forging heat down to working heat, ~12–15 s on
-// the thin blade, he strikes ~15–18 blows, the cooler the steel the less each moves it): with
-// WEAPONS[].heats heats at a journeyman's skill the blade is shaped
-const HEAT_BLOWS = 9.5;
-const STROKE = 1.1; // s a stroke of the bellows
+/**
+ * The smith's pace (the rig's tuning 'work.*'): work (the blade's working length: from this share of it to the point, in
+ * the fire's heart), walk (m/s), blow (s between hammer blows), heatBlows (a heat's work in blows at full forging heat:
+ * from forging heat down to working heat, ~12–15 s on the thin blade, he strikes ~15–18 blows, the cooler the steel the
+ * less each moves it; with WEAPONS[].heats heats at a journeyman's skill the blade is shaped), stroke (s a stroke of the
+ * bellows).
+ */
+export const SMITH_WORK = tuned('smithy#smithy', {}, { group: 'work' });
 const SHOP_SLOTS = 14;
 
 /** Specific heat of steel (J/(kg·K)) at T °C: the steel's own c(T) (materials.js CP: rising, the magnetic peak at ~750 °C). */
@@ -402,7 +385,7 @@ function bladeThin(w, S, b, hammering) {
     }
     if (on.length) {
       // (the working length first: the part he heats and works)
-      const work = on.filter((k) => b.spec[k].s >= WORK);
+      const work = on.filter((k) => b.spec[k].s >= SMITH_WORK.work);
       const list = work.length ? work : on;
       // he works along it and back: one spot per few blows
       const n = Math.max(1, Math.ceil(list.length / CONTACT.spot));
@@ -785,7 +768,7 @@ function metallurgy(w, S, b) {
     }
     // (the working length: the part he heats in the fire and works; the base by the tang is
     // reported apart)
-    if (v.s < WORK) continue;
+    if (v.s < SMITH_WORK.work) continue;
     n++;
     sum += T;
     const hk = hardnessOf({ martensite: X.mart[k], temperMax: X.temperMax[k] });
@@ -880,7 +863,7 @@ export function stepSmith(S, dt, env) {
     }
     case 'walk': {
       sm.pose = 'walk';
-      let left = WALK * dt;
+      let left = SMITH_WORK.walk * dt;
       while (left > 0 && sm.path.length) {
         const q = sm.path[0];
         const dx = q[0] - sm.p[0];
@@ -944,7 +927,7 @@ export function stepSmith(S, dt, env) {
       sm.pose = pumping ? 'pump' : 'stand';
       if (pumping) {
         const prev = sm.phase;
-        sm.phase += dt / STROKE;
+        sm.phase += dt / SMITH_WORK.stroke;
         if (Math.floor(sm.phase) > Math.floor(prev)) {
           pumpBellows(S, 1);
           ev('bellows', { pos: S.bellowsBox.slice(), quiet: true, air: F.air });
@@ -982,7 +965,7 @@ export function stepSmith(S, dt, env) {
         b.heatBlows = 0;
       }
       const prev = sm.phase;
-      sm.phase += (dt * (S.pace ?? 1)) / BLOW;
+      sm.phase += (dt * (S.pace ?? 1)) / SMITH_WORK.blow;
       if (Math.floor(sm.phase) > Math.floor(prev)) {
         sm.blows++;
         const top = S.stations.anvil.top;
@@ -994,7 +977,7 @@ export function stepSmith(S, dt, env) {
           // a blow: the hotter the steel, the more it moves
           const soft = Math.min(1.25, Math.max(0.05, (b.T - 650) / (HEATS.forging - 650)));
           // (a skilled smith moves more steel a blow: models/smithy.js smithSkill, 0.5 a journeyman)
-          b.progress = Math.min(1, b.progress + (soft / (b.heats * HEAT_BLOWS)) * (0.5 + (S.skill ?? 0.5)));
+          b.progress = Math.min(1, b.progress + (soft / (b.heats * SMITH_WORK.heatBlows)) * (0.5 + (S.skill ?? 0.5)));
           b.blows = (b.blows ?? 0) + 1;
           b.heatBlows++;
           const at = S.hammerAt ?? top;
@@ -1134,7 +1117,7 @@ export function stepSmithies(sim, dt) {
       // its real geometry for heat exchange; on the anvil the hammered spot pressed flat
       // (with no smith: b.hammering, the blows at his rhythm)
       const hammering = b.place === 'anvil' && (S.smith ? S.smith.state === 'hammer' : !!b.hammering);
-      if (hammering && !S.smith) b.blows = (b.blows ?? 0) + (dt * 0.75) / BLOW;
+      if (hammering && !S.smith) b.blows = (b.blows ?? 0) + (dt * 0.75) / SMITH_WORK.blow;
       S.hammerAt = bladeThin(w, S, b, hammering);
       if (b.place === 'water') q = quench(w, S, b, dt);
       b.fromBed = b.place === 'fire' ? bedRadiation(w, b, dt) : 0;
@@ -1169,7 +1152,7 @@ export function stepSmithies(sim, dt) {
  * to death: he falls (S.smith.dead, the routine stops). Events: smithBurnt, smithFlees, smithBack,
  * smithDied. Returns true while it has him (no routine).
  */
-export const SMITH_HEAT = { air: 70, rate: 0.12, flame: 60, run: 3.2, away: 9, calm: 8 };
+export const SMITH_HEAT = tuned('smithy#smithy', {}, { group: 'danger' });
 function smithDanger(sim, S, dt) {
   const w = sim.world, sm = S.smith;
   if (sm.dead) return true;

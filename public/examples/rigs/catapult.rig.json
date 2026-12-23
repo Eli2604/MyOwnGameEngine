@@ -1,0 +1,51 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The siege catapult and its crew (models/catapult.js places it, sim/catapult.js plays its shots: wind, light, loose, the swing): its arm's and bolt's masses, its angles and the windlass's time as its tuning (PLAN3 HH, FEAT-206 WP-3; what was CATAPULT in sim/catapult.js). The arm's length, its springs' stiffness and the release angle are the placed one's parameters.",
+  "rigs": {
+    "catapult": {
+      "id": "catapult",
+      "label": "Catapult (siege)",
+      "object": null,
+      "driver": "sim/catapult.js",
+      "tuning": {
+        "armKg": {
+          "value": 60,
+          "unit": "kg",
+          "min": 0,
+          "note": "The arm (its inertia a rod's about the pivot)"
+        },
+        "boltKg": {
+          "value": 6,
+          "unit": "kg",
+          "min": 0,
+          "note": "The bolt in the cup"
+        },
+        "cocked": {
+          "value": -110,
+          "unit": "°",
+          "note": "The arm wound down (from the vertical, forward positive)"
+        },
+        "stop": {
+          "value": 30,
+          "unit": "°",
+          "note": "Where the padded crossbar stops it (the bolt let go before, at the placed one's release angle)"
+        },
+        "overSpring": {
+          "value": 20,
+          "unit": "°",
+          "min": 0,
+          "note": "Past the stop the springs' twist would still drive it this much more"
+        },
+        "wind": {
+          "value": 8,
+          "unit": "s",
+          "min": 0,
+          "note": "Two men at the windlass haul it down in this"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

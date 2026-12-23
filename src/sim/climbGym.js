@@ -10,6 +10,7 @@ import { LEAD_CLIPS } from '../models/climbGym.js';
 import { simRandom, mulberryOn } from './rng.js';
 import { search } from './navSearch.js';
 import { toggleDoor } from './doors.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -46,28 +47,17 @@ import { toggleDoor } from './doors.js';
  * queue, drinks, taken routes and spots, stats. Events: 'gymArrive', 'gymLeave', 'matLand' (a drop
  * or a fall onto the mats), 'ropeClip', 'drinkOrder', 'cardPay', 'coffeeMachine', 'beerTap', 'glassWash'.
  */
-export const GYM = {
-  cap: 22, // (the most people in at once on a medium machine: × LIVE.crowdNear)
-  open: 7, close: 23,
-  walk: [1.15, 1.45],
-  arriveEvery: 9, // (s between arrivals when it is at its busiest and far from full)
-  stay: [420, 1000], // (s: a session)
-  checkin: 4, change: 24, warm: [18, 34], chalk: 2.2, read: 10, climbMax: 150, rest: [14, 38], hang: [7, 10], campus: 6,
-  drinkFor: [40, 110], collectAt: 2,
-};
-/** The drinks of the bar: what it is, how long it takes, where he makes it, its price. */
-export const DRINKS = {
-  coffee: { label: 'a flat white', at: 'coffee', make: 16, price: 3.4 },
-  tea: { label: 'a mint tea', at: 'coffee', make: 8, price: 2.8 },
-  beer: { label: 'a pint of lager', at: 'tap', make: 9, price: 5.5 },
-  soda: { label: 'a bottle of lemonade', at: 'fridge', make: 4, price: 3.0 },
-  water: { label: 'a bottle of water', at: 'fridge', make: 3, price: 2.0 },
-};
-const DRINK_MIX = [['coffee', 4], ['beer', 3], ['soda', 2], ['water', 1.5], ['tea', 1]];
-/** How busy it is at hour h (0 closed … 1 packed). */
-const BUSY = [[0, 0], [6.9, 0], [7, 0.15], [9, 0.25], [11, 0.3], [12.5, 0.5], [14, 0.3], [16, 0.45], [17.5, 0.85], [18.5, 1], [20.5, 0.95], [21.5, 0.6], [22.5, 0.25], [23, 0], [24, 0]];
+// its numbers: public/examples/rigs/climb-gym.rig.json, rig climbGym's tuning 'gym.*' (PLAN3 HH, FEAT-206 WP-5; live:
+// the Rig workbench's Tuning): cap, open, close, walk, arriveEvery, stay, checkin, change, warm, chalk, read, climbMax,
+// rest, hang, campus, drinkFor, collectAt
+export const GYM = tuned('climb-gym#climbGym', {}, { group: 'gym' });
+/** The drinks of the bar: what it is, how long it takes, where he makes it, its price (the rig's tuning 'drinks.*'). */
+export const DRINKS = tuned('climb-gym#climbGym', {}, { group: 'drinks' });
+/** What they order ([drink, weight]: drinkMix) and how busy it is by the hour ([hour, 0 closed … 1 packed]: busy): 'day.*'. */
+export const GYM_DAY = tuned('climb-gym#climbGym', {}, { group: 'day' });
 export function busyAt(h) {
   h = ((h % 24) + 24) % 24;
+  const BUSY = GYM_DAY.busy;
   for (let i = 1; i < BUSY.length; i++) if (h <= BUSY[i][0]) {
     const [a, va] = BUSY[i - 1], [b, vb] = BUSY[i];
     return va + ((vb - va) * (h - a)) / (b - a || 1);
@@ -231,7 +221,7 @@ function newMember(G, R, o = {}) {
     walk: GYM.walk[0] + R() * (GYM.walk[1] - GYM.walk[0]),
     stay: GYM.stay[0] + R() * (GYM.stay[1] - GYM.stay[0]),
     thirsty: R() < 0.72,
-    drink: pickWeighted(DRINK_MIX, R),
+    drink: pickWeighted(GYM_DAY.drinkMix, R),
     climbs: 0, falls: 0, sends: 0,
   };
 }

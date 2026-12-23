@@ -11670,9 +11670,23 @@ move), notes and units from the code's comments, `min: 0` on the magnitudes:
   an acoustic seeker of 450 m), TORPEDO's length, radius, speed, range, homeRange and E read from it
   (`torpedoOfMunition`). kraken.rig.json `kraken`: sim/kraken.js KRAKEN (its size, arms, radii and mass stay its
   file's body and chains). train.rig.json `emu`: rail/dynamics.js EMU.
-- **WP-3, the land.** Only the train's EMU (above). The tank (TANK), the bikes (BIKES), the helicopter's and the tank
-  crew's AI tables, the launchers and the catapult are left: their rig files (tank, motorcycle, heli, vehicles) were
-  being changed on another branch (skeletons, ragdolls) at the time.
+- **WP-3, the land.** The train's EMU (above), and (second pass, 2026-12-23) the vehicles' tables, each on its own
+  rig's tuning beside its joints, `core` and `flight` (untouched): tank.rig.json `tank` (44 keys): drive (sim/
+  tankDynamics.js TANK), crush (sim/tankCrush.js: snapR, blockR, carRoof, climb), armour (sim/tankGun.js ARMOUR: by
+  the face struck), crew and targets (ai/tankCrew.js CREW and its target weights, now `CREW_TARGETS`), watch (sim/
+  launchers.js WATCH, the fire control's sector watch) and range (its `DANGER`, now `RANGE_DANGER`: a range's check
+  fire). heli.rig.json `heli` (63): heli (ai/helicopter.js HELI; `heliMass` reads its mass), combat (ai/heliCombat.js
+  COMBAT) and targets (its W_KIND, now `KIND_WEIGHT`). motorcycle.rig.json `motorcycle` (53): motorcycle and bicycle
+  (sim/bikeDynamics.js BIKES; the bicycle's `engine: null` the code's default, a file value cannot be null) and ride
+  (`RIDE`: FOOT_V, MOUNT_T, VAULT_SETTLE, STAND_ROLL, FOOT_ROLL, DOWN_ROLL). rocket-truck.rig.json `rocketTruck`: pod
+  (sim/launchers.js POD, 6). New files, in the index: naval-launcher.rig.json `navalLauncher` (NAVAL, 5) and
+  catapult.rig.json `catapult` (sim/catapult.js CATAPULT, 6; the arm's length, springs and release angle stay the
+  placed one's parameters). Scalars the module exported keep their names (the file's values at load: CLIMB, SNAP_R,
+  FOOT_V …) for their callers; the module's own uses read the live table (`CRUSH.climb`, `RIDE.footV`). Left in WP-3:
+  the rounds, rockets and missiles as munitions (R5: sim/tankGun.js ROUNDS and ai/heliArms.js ROUNDS, ROCKETS,
+  MISSILES, FLARE, ARMAMENTS: their drag is a lumped k (1/m) or 1/s, not a cd and an area, so they move with a reader
+  that gives the same flight, not by copying), the door gun's, mounts' and seats' places (functions of the side:
+  layout), the SUV and the small tools.
 - **WP-4, creatures.** dragon.rig.json `dragon`: plan (ai/dragon.js PLAN), wing (WING), snatch (ai/dragonAir.js
   SNATCH), blows (BLOWS), walls (ai/dragonWalls.js WALLS; its sweep's numbers stay its forces' clip). phoenix.rig.json:
   ai (ai/phoenix.js PHOENIX: its flight and perch heights, speed, keep, ash and rebirth times, health; the code reads
@@ -11684,16 +11698,35 @@ move), notes and units from the code's comments, `min: 0` on the magnitudes:
   reach, the delay, how long a shout and an alarm hold it) on doors.rig.json `drawbridge`'s tuning; the feast
   (feast.rig.json, new): its hours (from, to), the jester's acts and the fire breath (sim/feast.js FEAST; the show's
   length `showT()` from the file as it is now). The old export names stay (the file's values at load) for their callers.
+  Second pass (2026-12-23), each a new rig file in the index: smithy.rig.json `smithy` (29: forge, heats, contact, work
+  (its routine's WORK, WALK, BLOW, HEAT_BLOWS, STROKE, now `SMITH_WORK`), danger (SMITH_HEAT); what he makes, WEAPONS,
+  and the physical constants stay code), cenote.rig.json `cenote` (12: sim/cenote.js CENOTE_WX, its weather),
+  climb-gym.rig.json `climbGym` (24: gym (GYM), drinks (DRINKS), day (DRINK_MIX and BUSY, now `GYM_DAY`: `busyAt`
+  reads it live)). The impact lab, the fairground and the camp stage have no table to move: the lab's numbers are its
+  placed parameters, the fairground's are inline in its routine (retie after 5 / 8 s, the darts' spread: routines,
+  below), the stage is a page.
 Tests: test/rigTuningMoved.test.js (7: each table the code's; groups; a grouped live edit reaching its group only;
 every rig file's tuning checks clean; the torpedo munition; the volcano's routine; the drawbridge and the feast, edited
 live and back). The suites of what moved pass as before (340 tests of the ships, sub, kraken, rail and rig suites; the
 dragon, phoenix, volcano, feast and castle court suites), but frigateDrawingGolden's draw-call count (60 against 59),
 which fails the same on the base. WP-4's species tables were moved before (GY, HM: the animals, dogs, primates, spider,
-sea creatures, the phoenix's head); with the dragon's, the phoenix's AI and the volcano WP-4 is done. Left: WP-3 (the vehicles' tables above), the rest of WP-2 (nations, the sub's SUB
-layout sizes, crew clips and drills as orders, the shipyard's routine), WP-5's impact lab, fairground, cenote, smithy, climb
-gym, terminal and camp stage, and the routines beyond the volcano's (the feast's hours as clock events, the alarm as a
-rig event); the Rig workbench shows a group's keys with their group's name (no group headers yet), and the volcano
-and the feast have no workbench item of their own (their tuning is edited in their files).
+sea creatures, the phoenix's head); with the dragon's, the phoenix's AI and the volcano WP-4 is done. The second pass
+(WP-3's vehicles, WP-5's smithy, cenote and climbing gym) the same way: its tables recorded into the fixture from the
+code first (a commit of its own; the module-private ones, DANGER, W, W_KIND, BLOCK_R, the smithy's pace, DRINK_MIX and
+BUSY, from their literals), then moved: 64 tables in the fixture, each the code's to the bit; test/rigTuningMoved.test.js
+9 (+ the land: groups, a live edit of the tank's drive and crush and of the bicycle and riding reaching their tables
+and not the crew's or the motorcycle's, the bicycle's engine kept null; + the places: the gym's day edited live, busyAt
+from the file). The suites of what moved pass (the tank crew, motorcycle, riders, bike look, catapult, helicopter,
+heli hits, player, sound, battle, the rig files, index, tuning and workbench, armour range, military, fire support,
+squad vehicle, smithy, smith sound, cenote, climbing gym, …: 132 + 24 + 271 + 44 tests) but what fails the same on the
+pre-move code: heliTreeFall's "a branch snapped on his way down", vehicleWorld's debris dent (0.059), seamlessAhead's
+bare "three" in the prebuild worker, vehicleForces' golden (and the pre-move code fails tyres' spike strip and
+vehiclePerf's timing besides). Left: WP-3's munitions (above), the SUV and small tools; the rest of WP-2 (nations, the
+sub's SUB layout sizes, crew clips and drills as orders, the shipyard's routine); WP-5's fairground numbers (inline in
+its routine) and the smithy's WEAPONS; and the routines beyond the volcano's (the feast's hours as clock events, the
+alarm as a rig event); the Rig workbench shows a group's keys with their group's name (no group headers yet), and the
+volcano, the feast, the catapult, the naval launcher, the smithy, the cenote and the climbing gym have no workbench item
+of their own (their tuning is edited in their files).
 ## Phase HG — A reef painted with the terrain editor (`reefPaint`)
 
 Branch `reefPaint` (FEAT-207). The reef was code (models/seaLife.js `reefCoast`); now it is drawn in Terrain mode where

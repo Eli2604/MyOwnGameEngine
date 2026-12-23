@@ -1,0 +1,180 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The climbing gym's day (models/climbGym.js places it, sim/climbGym.js plays it): its hours, crowd and the climbers' times (gym.*), the bar's drinks (drinks.*), what they order and how busy it is by the hour (day.*), as its tuning (PLAN3 HH, FEAT-206 WP-5; what was GYM, DRINKS, DRINK_MIX and BUSY in sim/climbGym.js).",
+  "rigs": {
+    "climbGym": {
+      "id": "climbGym",
+      "label": "Climbing gym",
+      "object": null,
+      "driver": "sim/climbGym.js",
+      "tuning": {
+        "gym.cap": {
+          "value": 22,
+          "min": 0,
+          "note": "The most people in at once on a medium machine (× the quality's crowd scale)"
+        },
+        "gym.open": {
+          "value": 7,
+          "unit": "h",
+          "note": "The desk and the bar open"
+        },
+        "gym.close": {
+          "value": 23,
+          "unit": "h",
+          "note": "And close"
+        },
+        "gym.walk": {
+          "value": [1.15,1.45],
+          "unit": "m/s",
+          "note": "A climber walks at (from, to)"
+        },
+        "gym.arriveEvery": {
+          "value": 9,
+          "unit": "s",
+          "min": 0,
+          "note": "Between arrivals when it is at its busiest and far from full"
+        },
+        "gym.stay": {
+          "value": [420,1000],
+          "unit": "s",
+          "note": "A session (from, to)"
+        },
+        "gym.checkin": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "note": "At the desk"
+        },
+        "gym.change": {
+          "value": 24,
+          "unit": "s",
+          "min": 0,
+          "note": "Changing"
+        },
+        "gym.warm": {
+          "value": [18,34],
+          "unit": "s",
+          "note": "Warming up (from, to)"
+        },
+        "gym.chalk": {
+          "value": 2.2,
+          "unit": "s",
+          "min": 0,
+          "note": "Chalking up"
+        },
+        "gym.read": {
+          "value": 10,
+          "unit": "s",
+          "min": 0,
+          "note": "Reading a route before it"
+        },
+        "gym.climbMax": {
+          "value": 150,
+          "unit": "s",
+          "min": 0,
+          "note": "The longest on a route"
+        },
+        "gym.rest": {
+          "value": [14,38],
+          "unit": "s",
+          "note": "Between routes (from, to)"
+        },
+        "gym.hang": {
+          "value": [7,10],
+          "unit": "s",
+          "note": "On the hangboard (on, off)"
+        },
+        "gym.campus": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "On the campus board"
+        },
+        "gym.drinkFor": {
+          "value": [40,110],
+          "unit": "s",
+          "note": "Over a drink (from, to)"
+        },
+        "gym.collectAt": {
+          "value": 2,
+          "min": 0,
+          "note": "Empties on the tables before the barman collects them (when the queue is empty)"
+        },
+        "drinks.coffee": {
+          "value": {
+            "label": "a flat white",
+            "at": "coffee",
+            "make": 16,
+            "price": 3.4
+          },
+          "note": "A drink of the bar: what it is, where he makes it, how long it takes (s), its price"
+        },
+        "drinks.tea": {
+          "value": {
+            "label": "a mint tea",
+            "at": "coffee",
+            "make": 8,
+            "price": 2.8
+          }
+        },
+        "drinks.beer": {
+          "value": {
+            "label": "a pint of lager",
+            "at": "tap",
+            "make": 9,
+            "price": 5.5
+          }
+        },
+        "drinks.soda": {
+          "value": {
+            "label": "a bottle of lemonade",
+            "at": "fridge",
+            "make": 4,
+            "price": 3
+          }
+        },
+        "drinks.water": {
+          "value": {
+            "label": "a bottle of water",
+            "at": "fridge",
+            "make": 3,
+            "price": 2
+          }
+        },
+        "day.drinkMix": {
+          "value": [
+            ["coffee",4],
+            ["beer",3],
+            ["soda",2],
+            ["water",1.5],
+            ["tea",1]
+          ],
+          "note": "What they order: [drink, weight]"
+        },
+        "day.busy": {
+          "value": [
+            [0,0],
+            [6.9,0],
+            [7,0.15],
+            [9,0.25],
+            [11,0.3],
+            [12.5,0.5],
+            [14,0.3],
+            [16,0.45],
+            [17.5,0.85],
+            [18.5,1],
+            [20.5,0.95],
+            [21.5,0.6],
+            [22.5,0.25],
+            [23,0],
+            [24,0]
+          ],
+          "note": "How busy it is by the hour: [hour, 0 closed … 1 packed], between them straight"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

@@ -108,3 +108,63 @@ test('the places (WP-5): the drawbridge\'s numbers on its rig (doors#drawbridge)
   assert.equal(FEAST.from, 18.5);
   assert.equal(showT(), 34);
 });
+
+test('the land (WP-3): the tank\'s, the bikes\', the helicopter\'s, the launchers\' and the catapult\'s tables in their rig files, kept live', async () => {
+  assert.deepEqual(tuningGroups(tuningTable('tank#tank')), ['drive', 'crush', 'armour', 'crew', 'targets', 'watch', 'range']);
+  assert.deepEqual(tuningGroups(tuningTable('heli#heli')), ['heli', 'combat', 'targets']);
+  assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'bicycle', 'ride']);
+  assert.deepEqual(tuningGroups(tuningTable('rocket-truck#rocketTruck')), ['pod']);
+  for (const f of ['catapult', 'naval-launcher']) assert.ok(RIG_FILE_NAMES.includes(f), `${f} in the index`);
+  const { TANK } = await import('../src/sim/tankDynamics.js');
+  const { CREW } = await import('../src/ai/tankCrew.js');
+  const { CRUSH, CLIMB } = await import('../src/sim/tankCrush.js');
+  const { BIKES, RIDE, FOOT_V } = await import('../src/sim/bikeDynamics.js');
+  const { HELI, heliMass } = await import('../src/ai/helicopter.js');
+  const { CATAPULT } = await import('../src/sim/catapult.js');
+  assert.equal(BIKES.bicycle.engine, null, 'a bicycle has no engine (the code\'s default; the file has none)');
+  assert.equal(heliMass({}), HELI.mass, 'the loaded mass its file\'s');
+  const T0 = tuningTable('tank#tank');
+  const M0 = tuningTable('motorcycle#motorcycle');
+  try {
+    retune('tank#tank', setTuningValue(setTuningValue(T0, 'drive.vmax', 20), 'crush.climb', 1.3));
+    assert.equal(TANK.vmax, 20);
+    assert.equal(CRUSH.climb, 1.3, 'its own uses read the live table');
+    assert.equal(CLIMB, 1.1, 'the old name: the value at load');
+    assert.equal(CREW.range, 1500, 'its crew\'s as they were');
+    retune('motorcycle#motorcycle', setTuningValue(setTuningValue(M0, 'bicycle.vmax', 16), 'ride.footV', 1));
+    assert.equal(BIKES.bicycle.vmax, 16);
+    assert.equal(BIKES.bicycle.engine, null, 'kept under the edit');
+    assert.equal(BIKES.motorcycle.vmax, 46);
+    assert.equal(RIDE.footV, 1);
+    assert.equal(FOOT_V, 1.2);
+  } finally {
+    retune('tank#tank', T0);
+    retune('motorcycle#motorcycle', M0);
+  }
+  assert.equal(TANK.vmax, 19.4);
+  assert.equal(CRUSH.climb, 1.1);
+  assert.equal(RIDE.footV, 1.2);
+  assert.equal(CATAPULT.cocked, -110);
+});
+
+test('the places (WP-5): the smithy\'s, the cenote\'s and the climbing gym\'s numbers in their own rig files, kept live', async () => {
+  for (const f of ['smithy', 'cenote', 'climb-gym']) assert.ok(RIG_FILE_NAMES.includes(f), `${f} in the index`);
+  assert.deepEqual(tuningGroups(tuningTable('smithy#smithy')), ['forge', 'heats', 'contact', 'work', 'danger']);
+  assert.deepEqual(tuningGroups(tuningTable('climb-gym#climbGym')), ['gym', 'drinks', 'day']);
+  assert.deepEqual(tuningGroups(tuningTable('cenote#cenote')), ['']);
+  const { busyAt, GYM } = await import('../src/sim/climbGym.js');
+  const { SMITH_WORK } = await import('../src/sim/smithy.js');
+  assert.equal(busyAt(18.5), 1);
+  assert.equal(busyAt(8), 0.2, 'between 7 (0.15) and 9 (0.25)');
+  const T0 = tuningTable('climb-gym#climbGym');
+  try {
+    retune('climb-gym#climbGym', setTuningValue(setTuningValue(T0, 'day.busy', [[0, 0.5], [24, 0.5]]), 'gym.cap', 30));
+    assert.equal(busyAt(3), 0.5, 'its day from the file, edited');
+    assert.equal(GYM.cap, 30);
+  } finally {
+    retune('climb-gym#climbGym', T0);
+  }
+  assert.equal(busyAt(3), 0);
+  assert.equal(GYM.cap, 22);
+  assert.equal(SMITH_WORK.heatBlows, 9.5);
+});

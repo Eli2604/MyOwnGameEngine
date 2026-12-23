@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "The tank mesh's rig (rig/tankMesh.js draws the 📦 object vehicles/military/tank, FEAT-200: its pivots turret, gun and the wheels): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). paint: the body colour the file was made in (a tank of another colour tinted from it); shoes: the look of the track's running shoes (drawn in code, near); anchors.muzzle: the flash, in the gun's frame. Its hatches are in parts.rig.json (tank).",
+  "note": "The tank mesh's rig (rig/tankMesh.js draws the 📦 object vehicles/military/tank, FEAT-200: its pivots turret, gun and the wheels): the turret on its ring and the gun in its mantlet on the 📦 object vehicles/military/tank, each a joint (pivot in its parent's frame, axis, drive: the simulation's laid angle, sim/tankDrive c.td; rate: how fast the drawn one follows, rad/s) and the barrel's recoil (a slide back along x, travel m). paint: the body colour the file was made in (a tank of another colour tinted from it); shoes: the look of the track's running shoes (drawn in code, near); anchors.muzzle: the flash, in the gun's frame. Its hatches are in parts.rig.json (tank). tuning (PLAN3 HH, FEAT-206 WP-3): drive.* its tracks and gun (what was TANK, sim/tankDynamics.js), crush.* what it snaps, climbs and crushes (sim/tankCrush.js), armour.* what a hit does by the face struck (sim/tankGun.js ARMOUR), crew.* and targets.* its crew at war (ai/tankCrew.js CREW and its target weights), watch.* the fire control's sector watch and range.* a range's danger area (sim/launchers.js WATCH, DANGER).",
   "rigs": {
     "tank": {
       "id": "tankMesh",
@@ -43,6 +43,268 @@
       "forces": {
         "ram": {"length": 0.35, "tracks": [{"contact": "hull", "kind": "ram", "mass": 62000, "share": 0.85, "note": "½ m v² of the tank (its own mass) closing on what it hit, its share into the structure: its hull hardly gives"}]},
         "crush": {"length": 1, "loop": true, "tracks": [{"contact": "glacis", "kind": "push", "dir": [1,0,0], "keys": [[0,450000]], "share": 0.85, "note": "Its tracks' push (N) on what is ahead: what does not break in bending against it, or is too heavy to shove, blocks it; what gives is broken out by the work (push × the way it goes over the tick × share)"}]}
+      },
+      "tuning": {
+        "drive.mass": {
+          "value": 62000,
+          "unit": "kg",
+          "min": 0,
+          "note": "Its mass, loaded (a Leopard 2 class tank)"
+        },
+        "drive.power": {
+          "value": 1100000,
+          "unit": "W",
+          "min": 0,
+          "note": "Its engine's power (1.1 MW)"
+        },
+        "drive.eta": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "note": "The drive's efficiency, engine to tracks"
+        },
+        "drive.vmax": {
+          "value": 19.4,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Top speed forward (70 km/h)"
+        },
+        "drive.vrev": {
+          "value": 8.3,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Top speed in reverse"
+        },
+        "drive.turnRate": {
+          "value": 0.62,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The skid steer's turn at full lock, on the spot (less at speed)"
+        },
+        "drive.B": {
+          "value": 2.95,
+          "unit": "m",
+          "min": 0,
+          "note": "Between the tracks' middles (the skid steer's track)"
+        },
+        "drive.contact": {
+          "value": 4.95,
+          "unit": "m",
+          "min": 0,
+          "note": "The track's length on the ground (its pitch from the ground under its ends)"
+        },
+        "drive.mu": {
+          "value": 0.75,
+          "min": 0,
+          "note": "The tracks' grip where the ground says none"
+        },
+        "drive.reload": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "The gun's reload (its crew's skill scales it)"
+        },
+        "drive.range": {
+          "value": 2500,
+          "unit": "m",
+          "min": 0,
+          "note": "The gun's range"
+        },
+        "drive.gunLen": {
+          "value": 5.3,
+          "unit": "m",
+          "min": 0,
+          "note": "The barrel (120 mm): the muzzle this far out of the trunnions"
+        },
+        "drive.traverse": {
+          "value": 0.6981317007977318,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The turret's traverse on its ring (40°/s)"
+        },
+        "drive.elevate": {
+          "value": 0.06981317007977318,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The gun on its trunnions (4°/s)"
+        },
+        "drive.elMin": {
+          "value": -0.15707963267948966,
+          "unit": "rad",
+          "note": "The gun's lowest (-9°)"
+        },
+        "drive.elMax": {
+          "value": 0.3490658503988659,
+          "unit": "rad",
+          "note": "The gun's highest (+20°)"
+        },
+        "crush.snapR": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "note": "The thickest trunk it snaps (a thicker one, to blockR, it pushes against)"
+        },
+        "crush.blockR": {
+          "value": 0.4,
+          "unit": "m",
+          "min": 0,
+          "note": "A trunk this thick or more stops it"
+        },
+        "crush.carRoof": {
+          "value": 3,
+          "min": 0,
+          "note": "A car's roof holds this many times its car's weight (more of the tank's, it is crushed)"
+        },
+        "crush.climb": {
+          "value": 1.1,
+          "unit": "m",
+          "min": 0,
+          "note": "The highest step its tracks climb (a main battle tank's vertical obstacle: what is lower it rides over)"
+        },
+        "armour.apfsds": {
+          "value": {
+            "front": 0.2,
+            "side": 1,
+            "rear": 1.4
+          },
+          "note": "The share of an APFSDS hit's damage a tank takes, by the face struck (front, side, rear): its front stops most, its back least"
+        },
+        "armour.he": {
+          "value": {
+            "front": 0.08,
+            "side": 0.2,
+            "rear": 0.35
+          },
+          "note": "And of an HE hit"
+        },
+        "crew.scan": {
+          "value": 0.5,
+          "unit": "s",
+          "min": 0,
+          "note": "The commander looks round this often"
+        },
+        "crew.range": {
+          "value": 1500,
+          "unit": "m",
+          "min": 0,
+          "note": "What he takes on, within this"
+        },
+        "crew.keep": {
+          "value": 1.6,
+          "min": 0,
+          "note": "The target it is on kept unless another scores this many times better"
+        },
+        "crew.tol": {
+          "value": 0.35,
+          "unit": "m",
+          "min": 0,
+          "note": "Laid within this at the target, the gunner fires"
+        },
+        "crew.haltAbove": {
+          "value": 250,
+          "unit": "m",
+          "min": 0,
+          "note": "On the move at more than this, the driver halts for the shot (closer it fires on the move)"
+        },
+        "crew.halt": {
+          "value": 2.5,
+          "unit": "s",
+          "min": 0,
+          "note": "The short halt"
+        },
+        "crew.close": {
+          "value": 150,
+          "unit": "m",
+          "min": 0,
+          "note": "Lost sight of: it drives to where the enemy was, to this of it"
+        },
+        "crew.memory": {
+          "value": 30,
+          "unit": "s",
+          "min": 0,
+          "note": "How long it goes after one unseen"
+        },
+        "crew.button": {
+          "value": 8,
+          "unit": "s",
+          "min": 0,
+          "note": "The commander down inside, the hatch shut, when shot at"
+        },
+        "crew.exposed": {
+          "value": 40,
+          "unit": "m",
+          "min": 0,
+          "note": "Or with hostile men on foot within this"
+        },
+        "targets.armour": {
+          "value": 5,
+          "min": 0,
+          "note": "A tank or armour: its weight as a target (the higher the sooner)"
+        },
+        "targets.car": {
+          "value": 2.5,
+          "min": 0,
+          "note": "Another vehicle"
+        },
+        "targets.man": {
+          "value": 1,
+          "min": 0,
+          "note": "Men on foot"
+        },
+        "watch.rate": {
+          "value": 0.2617993877991494,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The fire control's sector watch: the turret swept across its arc at this (15°/s)"
+        },
+        "watch.pause": {
+          "value": 1.5,
+          "unit": "s",
+          "min": 0,
+          "note": "A pause at each end of the sweep"
+        },
+        "watch.arc": {
+          "value": 0.8726646259971648,
+          "unit": "rad",
+          "min": 0,
+          "note": "Either side of its bearing (50°)"
+        },
+        "watch.lay": {
+          "value": 4.5,
+          "unit": "s",
+          "min": 0,
+          "note": "Before a shot the gunner lays on the target this early"
+        },
+        "watch.lookEvery": {
+          "value": 16,
+          "unit": "s",
+          "min": 0,
+          "note": "A crewed tank looks for a target on the range this often"
+        },
+        "watch.lookFor": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "And stays laid on it this long"
+        },
+        "range.side": {
+          "value": 6,
+          "unit": "m",
+          "min": 0,
+          "note": "A range's check fire: the danger area either side of the line of fire"
+        },
+        "range.aim": {
+          "value": 20,
+          "unit": "m",
+          "min": 0,
+          "note": "And round the point of aim (the burst's fragments)"
+        },
+        "range.ahead": {
+          "value": 2,
+          "unit": "s",
+          "min": 0,
+          "note": "Where another vehicle will be this far ahead counted too"
+        }
       },
       "animations": [],
       "events": []

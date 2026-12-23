@@ -526,5 +526,446 @@
    1.35,
    2.2
   ]
+ },
+ "src/sim/tankDynamics.js#TANK": {
+  "mass": 62000,
+  "power": 1100000,
+  "eta": 0.55,
+  "vmax": 19.4,
+  "vrev": 8.3,
+  "turnRate": 0.62,
+  "B": 2.95,
+  "contact": 4.95,
+  "mu": 0.75,
+  "reload": 6,
+  "range": 2500,
+  "gunLen": 5.3,
+  "traverse": 0.6981317007977318,
+  "elevate": 0.06981317007977318,
+  "elMin": -0.15707963267948966,
+  "elMax": 0.3490658503988659
+ },
+ "src/sim/tankGun.js#ARMOUR": {
+  "apfsds": {
+   "front": 0.2,
+   "side": 1,
+   "rear": 1.4
+  },
+  "he": {
+   "front": 0.08,
+   "side": 0.2,
+   "rear": 0.35
+  }
+ },
+ "src/sim/tankCrush.js#SNAP_R": 0.22,
+ "src/sim/tankCrush.js#CAR_ROOF": 3,
+ "src/sim/tankCrush.js#CLIMB": 1.1,
+ "src/ai/tankCrew.js#CREW": {
+  "scan": 0.5,
+  "range": 1500,
+  "keep": 1.6,
+  "tol": 0.35,
+  "haltAbove": 250,
+  "halt": 2.5,
+  "close": 150,
+  "memory": 30,
+  "button": 8,
+  "exposed": 40
+ },
+ "src/sim/launchers.js#POD": {
+  "rockets": 6,
+  "rate": 0.6,
+  "traverse": 0.35,
+  "elevate": 0.18,
+  "reload": 60,
+  "muzzle": 30
+ },
+ "src/sim/launchers.js#NAVAL": {
+  "canisters": 4,
+  "angle": 35,
+  "boost": 45,
+  "burn": 6,
+  "energy": 2200000
+ },
+ "src/sim/launchers.js#WATCH": {
+  "rate": 0.2617993877991494,
+  "pause": 1.5,
+  "arc": 0.8726646259971648,
+  "lay": 4.5,
+  "lookEvery": 16,
+  "lookFor": 6
+ },
+ "src/sim/bikeDynamics.js#BIKES": {
+  "motorcycle": {
+   "name": "Motorcycle",
+   "L": 2.15,
+   "W": 0.8,
+   "H": 1.2,
+   "wb": 1.45,
+   "mass": 165,
+   "power": 48000,
+   "eta": 0.85,
+   "vmax": 46,
+   "CdA": 0.6,
+   "Crr": 0.018,
+   "cgH": 0.72,
+   "seatX": -0.2,
+   "seatH": 0.86,
+   "pillion": true,
+   "maxSteer": 0.6,
+   "leanMax": 0.85,
+   "wheelR": 0.32,
+   "fuel": 13,
+   "color": "#b0262a",
+   "hop": 2.2,
+   "wheelie": 0.55,
+   "grip": 0.8,
+   "engine": {
+    "kind": "petrol",
+    "cyl": 2,
+    "strokes": 4,
+    "idle": 1300,
+    "redline": 9500,
+    "stall": 0,
+    "tmax": 70,
+    "inertia": 0.05,
+    "bsfc": 7.777777777777778e-8,
+    "idleFlow": 0.00011111111111111112,
+    "rho": 0.74
+   }
+  },
+  "bicycle": {
+   "name": "Bicycle",
+   "L": 1.75,
+   "W": 0.6,
+   "H": 1.05,
+   "wb": 1.05,
+   "mass": 13,
+   "power": 420,
+   "eta": 0.95,
+   "vmax": 14,
+   "CdA": 0.5,
+   "Crr": 0.012,
+   "cgH": 1,
+   "seatX": -0.22,
+   "seatH": 0.95,
+   "pillion": false,
+   "maxSteer": 0.7,
+   "leanMax": 0.75,
+   "wheelR": 0.34,
+   "fuel": 0,
+   "color": "#2a7fb8",
+   "hop": 2.5,
+   "wheelie": 0.4,
+   "grip": 0.6,
+   "engine": null
+  }
+ },
+ "src/sim/bikeDynamics.js#FOOT_V": 1.2,
+ "src/sim/bikeDynamics.js#MOUNT_T": 1.3,
+ "src/sim/bikeDynamics.js#VAULT_SETTLE": 0.35,
+ "src/sim/bikeDynamics.js#STAND_ROLL": -0.17,
+ "src/sim/bikeDynamics.js#FOOT_ROLL": -0.07,
+ "src/sim/bikeDynamics.js#DOWN_ROLL": 1.45,
+ "src/ai/helicopter.js#HELI": {
+  "mass": 7000,
+  "rotorR": 8,
+  "rotorRev": 4.3,
+  "tailRev": 19.8,
+  "blades": 4,
+  "cruise": 45,
+  "climb": 7,
+  "sink": 5,
+  "accel": 3.5,
+  "vAccel": 3,
+  "decel": 2.2,
+  "yawRate": 0.6,
+  "spinUp": 9,
+  "floor": 0.75,
+  "hoverAlt": 12,
+  "ropeLength": 20,
+  "ropeGap": 1.4,
+  "bladeChance": 0.3,
+  "tailBladeChance": 0.5,
+  "doorRate": 0.7,
+  "tailSpin": 1.4,
+  "tailSpinMax": 4.2,
+  "tailLift": 0.78,
+  "autoSink": 9,
+  "glide": 26,
+  "flareAlt": 12,
+  "dragK": 0.004844444444444445,
+  "burn": 14,
+  "safe": 3.5,
+  "hard": 8.5,
+  "fatal": 16,
+  "gunRange": 160,
+  "gunRate": 10,
+  "gunBurst": 12,
+  "rifleRate": 3,
+  "rifleBurst": 3,
+  "senseEvery": 0.2,
+  "forgetAfter": 20,
+  "collective": 0.4,
+  "thrustMax": 1.5,
+  "tiltMax": 0.42,
+  "dragH": 0.0011,
+  "dragV": 0.5,
+  "pedalRate": 0.95
+ },
+ "src/ai/heliCombat.js#COMBAT": {
+  "engageR": 2600,
+  "dogfightGunR": 1000,
+  "gunR": 1300,
+  "breakR": 320,
+  "extendR": 900,
+  "standoff": {
+   "atgm": 2400,
+   "gun": 1100,
+   "rockets": 1300,
+   "vsMounted": 1550
+  },
+  "maskAgl": 6,
+  "popAgl": 22,
+  "burst": 8,
+  "burstPause": 0.6,
+  "hurt": 0.5
+ },
+ "src/sim/catapult.js#CATAPULT": {
+  "armKg": 60,
+  "boltKg": 6,
+  "cocked": -110,
+  "stop": 30,
+  "overSpring": 20,
+  "wind": 8
+ },
+ "src/sim/launchers.js#RANGE_DANGER": {
+  "side": 6,
+  "aim": 20,
+  "ahead": 2
+ },
+ "src/ai/tankCrew.js#CREW_TARGETS": {
+  "armour": 5,
+  "car": 2.5,
+  "man": 1
+ },
+ "src/ai/heliCombat.js#KIND_WEIGHT": {
+  "heli": 3,
+  "car": 1.6,
+  "boat": 1.4,
+  "player": 1.3,
+  "human": 0.7,
+  "soldier": 0.7,
+  "dragon": 2,
+  "target": 0.5
+ },
+ "src/sim/tankCrush.js#BLOCK_R": 0.4,
+ "src/sim/smithy.js#FORGE": {
+  "draught": 0.0025,
+  "stroke": 0.012,
+  "blastMax": 0.015,
+  "jet": 0.004,
+  "restock": 0.85
+ },
+ "src/sim/smithy.js#HEATS": {
+  "forging": 1000,
+  "working": 760,
+  "hardening": 830,
+  "austenite": 780,
+  "pumpForge": 1250,
+  "pumpHarden": 1050,
+  "cold": 60,
+  "burning": 1250
+ },
+ "src/sim/smithy.js#CONTACT": {
+  "press": 3000,
+  "gap": 120,
+  "rest": 500,
+  "spot": 1,
+  "blowsPerSpot": 3
+ },
+ "src/sim/smithy.js#SMITH_HEAT": {
+  "air": 70,
+  "rate": 0.12,
+  "flame": 60,
+  "run": 3.2,
+  "away": 9,
+  "calm": 8
+ },
+ "src/sim/cenote.js#CENOTE_WX": {
+  "hz": 10,
+  "reach": 2.5,
+  "hold": 6,
+  "take": 0.6,
+  "drain": 240,
+  "dripShare": 0.6,
+  "wetIn": 45,
+  "dry": 900,
+  "mistT": 40,
+  "rings": 8,
+  "sites": 40,
+  "streams": 8
+ },
+ "src/sim/climbGym.js#GYM": {
+  "cap": 22,
+  "open": 7,
+  "close": 23,
+  "walk": [
+   1.15,
+   1.45
+  ],
+  "arriveEvery": 9,
+  "stay": [
+   420,
+   1000
+  ],
+  "checkin": 4,
+  "change": 24,
+  "warm": [
+   18,
+   34
+  ],
+  "chalk": 2.2,
+  "read": 10,
+  "climbMax": 150,
+  "rest": [
+   14,
+   38
+  ],
+  "hang": [
+   7,
+   10
+  ],
+  "campus": 6,
+  "drinkFor": [
+   40,
+   110
+  ],
+  "collectAt": 2
+ },
+ "src/sim/climbGym.js#DRINKS": {
+  "coffee": {
+   "label": "a flat white",
+   "at": "coffee",
+   "make": 16,
+   "price": 3.4
+  },
+  "tea": {
+   "label": "a mint tea",
+   "at": "coffee",
+   "make": 8,
+   "price": 2.8
+  },
+  "beer": {
+   "label": "a pint of lager",
+   "at": "tap",
+   "make": 9,
+   "price": 5.5
+  },
+  "soda": {
+   "label": "a bottle of lemonade",
+   "at": "fridge",
+   "make": 4,
+   "price": 3
+  },
+  "water": {
+   "label": "a bottle of water",
+   "at": "fridge",
+   "make": 3,
+   "price": 2
+  }
+ },
+ "src/sim/smithy.js#SMITH_WORK": {
+  "work": 0.35,
+  "walk": 1,
+  "blow": 0.6,
+  "heatBlows": 9.5,
+  "stroke": 1.1
+ },
+ "src/sim/climbGym.js#GYM_DAY": {
+  "drinkMix": [
+   [
+    "coffee",
+    4
+   ],
+   [
+    "beer",
+    3
+   ],
+   [
+    "soda",
+    2
+   ],
+   [
+    "water",
+    1.5
+   ],
+   [
+    "tea",
+    1
+   ]
+  ],
+  "busy": [
+   [
+    0,
+    0
+   ],
+   [
+    6.9,
+    0
+   ],
+   [
+    7,
+    0.15
+   ],
+   [
+    9,
+    0.25
+   ],
+   [
+    11,
+    0.3
+   ],
+   [
+    12.5,
+    0.5
+   ],
+   [
+    14,
+    0.3
+   ],
+   [
+    16,
+    0.45
+   ],
+   [
+    17.5,
+    0.85
+   ],
+   [
+    18.5,
+    1
+   ],
+   [
+    20.5,
+    0.95
+   ],
+   [
+    21.5,
+    0.6
+   ],
+   [
+    22.5,
+    0.25
+   ],
+   [
+    23,
+    0
+   ],
+   [
+    24,
+    0
+   ]
+  ]
  }
 }
