@@ -1,8 +1,8 @@
 /**
  * The service (FEAT-238 RT2, FEAT-236 SR2; no three.js, no DOM): one runtime for every line of a scene, of any mode —
  * a bus or a tram on a road, a train or a metro on a railway, a ferry on a sea route, a flight on an air route (its
- * phases, its gates and the runway's occupancy: world/transport/air/flights.js, WP-RT5). It runs vehicles between the stations of each line (world/transport/schedule.js) at the times of its
- * schedules, along the routes the stations stand on (world/transport/routes.js), keeps them to time (a vehicle in
+ * phases, its gates and the runway's occupancy: world/transport/air/flights.js, WP-RT5). It runs vehicles between the stations of each line (world/transport/routes/schedule.js) at the times of its
+ * schedules, along the routes the stations stand on (world/transport/routes/routes.js), keeps them to time (a vehicle in
  * early waits for its time; one in late leaves as soon as its least dwell is over and runs a little faster until it is
  * back on time), and passengers arrive at the stations, board the vehicle going their way and leave it at theirs.
  *
@@ -30,8 +30,8 @@
  */
 import { stationsOf, polyline, pointAt, VEHICLE_KINDS } from './routes.js';
 import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, DAY, hhmm } from './schedule.js';
-import { yearSeconds } from '../../sim/clock.js';
-import { airLeg, parkAt, startFlight, stepFlight } from './air/flights.js';
+import { yearSeconds } from '../../../sim/clock.js';
+import { airLeg, parkAt, startFlight, stepFlight } from '../air/flights.js';
 
 export const SERVICE = {
   /** The longest step (s). */
@@ -425,7 +425,7 @@ export function stepTransit(sim, dt) {
   const clock = W?.clock === 'running' ? yearSeconds(W) : null;
   // (the clock set back, or on more than a day: the service begun again from it)
   if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + DAY)) T.svc = null;
-  // (the routing panel's preview of a time of day, world/transport/routing.js: Play begins its own)
+  // (the routing panel's preview of a time of day, world/transport/routes/routing.js: Play begins its own)
   if (T.svc?.preview) T.svc = null;
   if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600 });
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)

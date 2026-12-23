@@ -1,7 +1,7 @@
 import { rng } from '../gen/city/layout.js';
 import { buildingIn, entranceFor } from '../gen/city/indoor.js';
 import { pedNear, freeSlot } from '../gen/city/streets.js';
-import { carOnRoad, patrolLoop, sendCar, lanePointNear, removeCar, driveCar } from './traffic.js';
+import { carOnRoad, patrolLoop, sendCar, lanePointNear, removeCar, driveCar } from '../transport/routes/traffic.js';
 import { hourOfDay as hourOf } from '../../sim/clock.js';
 import { posNow, clockText, sendResident, runFrom, releaseResident, holdResident, homeSpotOf, shopNear } from './life.js';
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
@@ -20,7 +20,7 @@ import { cursor } from '../../sim/events.js';
  *
  * Patrols: police cars (white, a blue band, a light bar on the roof: render/cityLife.js) out of the
  * police station, two officers in each, round a loop of the roads of their beat (one of six
- * sectors of the city round its middle: a few junctions of it, src/world/life/traffic.js patrolLoop),
+ * sectors of the city round its middle: a few junctions of it, src/world/transport/routes/traffic.js patrolLoop),
  * part of the traffic (on their lanes far off; the world's car dynamics near the player). More of
  * them at night (POLICE.patrols); at each shift change (06:00, 14:00, 22:00) they come back to the
  * station and go out again with a new crew ('shiftChange').
@@ -895,7 +895,7 @@ export function reportPlayer(city, kind, p, delay = 20) {
 /**
  * A car thief at the wheel of the car he took: where it is, its heading, in its driver's seat;
  * a person of the world near you while it is under the world's dynamics (the car's own drawing,
- * he seated in it: src/world/life/traffic.js makes him its driver), out of sight in it further off (its
+ * he seated in it: src/world/transport/routes/traffic.js makes him its driver), out of sight in it further off (its
  * instanced box).
  */
 function thiefAtWheel(city, r) {

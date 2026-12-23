@@ -59,3 +59,23 @@ The user's check before FEAT-201 closes.
 - **A missed blow into cloth**: place two fighters (a fight pair) beside hanging laundry (`?scenario=laundry`, add them in the editor): a missed kick that goes into a sheet tears it (the close-combat event "– into the cloth: it tears"). The console free of errors from sim/closeCombat.js.
 - Save the game in the storm after a sail split, load it: the sail as torn as it was.
 - **The intro film** (`http://localhost:5173/?scenario=intro`, FEAT-241 (3) and (4)): in the night beat our ship's square sails fill from aft (not aback: she was braced for the departure's wind before); the topsails split in the gale. Close on a sail: aback it lies against its mast, not through it; a torn piece falls on her deck or hangs down her side, not through her hull. Still left: the pirates' yards stay braced for the wind they had while their crew's brace order waits behind beat-to-quarters (a few seconds aback in the pirates' and kraken beats).
+
+## Traffic on every road, the density slider, the city's cars on the flow model (WP-TRAFFIC2, FEAT-238)
+
+- Tests: `routeTraffic`, `roadTrafficHook`, `transportRouting`, `cityFlow`, `cityLife`, `cityFromFile`, `crowdAvoid`,
+  `crowdPaths`, `railRiders`, `transportService`, `carDynamics`, `portCity`, `routeNet`, `srcLayout`; `cityPolice`,
+  `cityPursuit`, `riots` (known failing on main: compare with main's failures, not more).
+- `?scenario=airfield` (or any scene): ⛰ Terrain › Polyline › ⛙ Route, draw a road of 4 lanes ~800 m with an open end
+  at each side, Enter. Play: vehicles come in at both ends with nothing set (the defaults: every road has traffic).
+  Stop; 🚆 Routing › Road traffic: the road listed with "(the defaults)", its slider at × 1.00. Drag it to 0: "none";
+  Play: no vehicles come in. Ctrl+Z: back to × 1 (the defaults) and traffic again. Slider to 2: about twice as many.
+  Untick *traffic*: none; tick it: the × 2 is back. The same two controls in ⛰ Terrain › Polyline › Routes in this
+  terrain (the road picked): *Traffic (off: none)* and *Traffic density*.
+- In Play with the 🚆 Routing pane open: move the slider: the change is live (no restart), one undo step.
+- Draw a crossroads (a 4-lane road west–east and a 2-lane one north–south meeting it): near the camera, the cars
+  turning left gather in the inner lane, those turning right in the outer, in the last 150 m before the junction.
+- `?scenario=portCity&deploy=city` at 08:00: the city's cars drive as before near the player (lights, crossings,
+  parking, the buses at their stops, the police); walk to a corner of the city: the far cars still move, stop at red
+  lights and park (they are flow now: no jumps when you come back near them); on a two-lane avenue near you some
+  cars change lane, eased across (no sideways jump). The 🚆 Routing pane in Play shows queues named `avenue <n>` /
+  `street <n>` from the city's streets.

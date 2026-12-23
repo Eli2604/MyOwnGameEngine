@@ -1,7 +1,7 @@
 {
  "format": "fireSim.roadTraffic",
  "version": 1,
- "note": "Traffic on the routes (FEAT-238 RT3, world/life/flow.js): the vehicle kinds a road's mix names, each a library vehicle whose size and road manners are its rig file's tuning (rig: file#rig; group: the tuning group its manners are in; its size: the tuning's length/width/height, or L/W/H (of sizeGroup, when its size is another group's), else the rig's made; object: its 📦 vehicle when not its rig's, the bicycle's: the two-wheelers share one rig); the defaults a road takes when its traffic is switched on without a curve or a mix (curve: vehicles an hour entering at each of its open ends, by hour of the day 0..23, a morning and an evening peak; mix: each kind's share); and the model's numbers (MOBIL's politeness, its threshold, the braking a lane change may ask of the one behind, how often a driver thinks of changing; the radius near the camera within which vehicles are simulated one by one and the margin before they go back to flow; how many at most; the substep; far, how many vehicles a metre a lane a road holds, and the share of a lane's capacity a lane drop lets through: its merge).",
+ "note": "Traffic on the routes (FEAT-238 RT3, world/transport/routes/flow.js): the vehicle kinds a road's mix names, each a library vehicle whose size and road manners are its rig file's tuning (rig: file#rig; group: the tuning group its manners are in; its size: the tuning's length/width/height, or L/W/H (of sizeGroup, when its size is another group's), else the rig's made; object: its 📦 vehicle when not its rig's, the bicycle's: the two-wheelers share one rig); the defaults a road takes when its traffic is switched on without a curve or a mix (curve: vehicles an hour entering at each of its open ends, by hour of the day 0..23, a morning and an evening peak; mix: each kind's share); and the model's numbers (MOBIL's politeness, its threshold, the braking a lane change may ask of the one behind, how often a driver thinks of changing; the radius near the camera within which vehicles are simulated one by one and the margin before they go back to flow; how many at most; the substep; far, how many vehicles a metre a lane a road holds, and the share of a lane's capacity a lane drop lets through: its merge). The model's turnLane: within how many metres of a junction a driver keeps to its turn's lane (keep right: a left turn from the innermost, a right from the outermost; WP-TRAFFIC2). slider: the top of a road's density slider (× its curve; 0: none). city: the city's own cars (world/transport/routes/traffic.js) beyond near m of the focus (back within near − margin) run as flow (the far model's speed by the room ahead); MOBIL on its streets with the model's politeness and threshold, a driver thinking of it every think s.",
  "kinds": {
   "car": {
    "name": "Car",
@@ -80,6 +80,14 @@
   "maxNear": 600,
   "substep": 0.5,
   "jamDensity": 0.14,
-  "mergeCap": 0.6
+  "mergeCap": 0.6,
+  "turnLane": 150
+ },
+ "slider": {
+  "max": 3
+ },
+ "city": {
+  "near": 150,
+  "margin": 30
  }
 }

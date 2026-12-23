@@ -8,16 +8,16 @@ passengers. The railway ([rail.md](../vehicles/rail.md)) and the boats' voyages
 ([ship-crew-and-voyages.md](../vehicles/ship-crew-and-voyages.md)) are two users of the same schedule and keep-to-time
 code; a bus, a tram or a metro on a drawn route runs on the service itself.
 
-Code (no three.js, no DOM): `src/world/transport/routes.js` (the route record, its stops, geometry along it, snapping),
-`src/world/transport/schedule.js` (lines and schedules), `src/world/transport/service.js` (the runtime),
-`src/world/transport/routing.js` (what the routing pane and the assistant read: the network, timetables, the
+Code (no three.js, no DOM): `src/world/transport/routes/routes.js` (the route record, its stops, geometry along it, snapping),
+`src/world/transport/routes/schedule.js` (lines and schedules), `src/world/transport/routes/service.js` (the runtime),
+`src/world/transport/routes/routing.js` (what the routing pane and the assistant read: the network, timetables, the
 time–distance graph, the preview of a time of day, departure boards, live counts; RT4).
 
 ## The route record
 
 One record for every kind, kept in its terrain's brush layer (`models/terrainLayer.js` `D.routes`, in the terrain's
 frame; saved with the scene, undone and redone with it). `normalizeRoute` gives the terrain's fields, then
-`world/transport/routes.js` `normalizeTransport` the transport ones:
+`world/transport/routes/routes.js` `normalizeTransport` the transport ones:
 
 ```js
 { id, name, kind,            // kind: road | path | railway | river (a canal) | sea | air
@@ -73,7 +73,7 @@ rail route's stations are drawn by `render/routeProps.js` (a bus shelter, a stat
 
 ## Lines and schedules
 
-A **line** (`world/transport/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
+A **line** (`world/transport/routes/schedule.js`) is kept in the scene: `scene.transport = { lines, firstWeekday }`, saved
 with it and undone and redone with it; an old scene has none.
 
 ```js
@@ -98,7 +98,7 @@ at its time; one in late leaves as soon as its least dwell is over.
 
 ## The service
 
-`world/transport/service.js` runs a scene's lines: `makeService({ routes, transport, t })` (t: the clock, seconds since
+`world/transport/routes/service.js` runs a scene's lines: `makeService({ routes, transport, t })` (t: the clock, seconds since
 the year's first midnight), `stepService(svc, dt)`. For each day it lays out the trips of each line (a there-and-back
 line: from both ends at each scheduled time); a trip is given a vehicle of its line standing at its first station, or a
 new one (up to its fleet); the vehicle runs each leg along the route between the two stations' places (a loop route:
@@ -132,7 +132,7 @@ next vehicle going their way while it has room and leave it at theirs.
   them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's `stay` its dwell. A voyage with
   none goes round as before. (A frigate's route, `sea/ships.js`, has no timetable: her stops are the marks of her
   cruise.)
-- **The city's bus** (`world/life/traffic.js`): `world/transport/cityBus.js timetableBus(c, { every, t0 })` gives a bus
+- **The city's bus** (`world/transport/routes/traffic.js`): `world/transport/routes/cityBus.js timetableBus(c, { every, t0 })` gives a bus
   departures from each of its stops; at a stop it keeps to them by `keepToTime` (with none, its 20 s as before).
 
 ## The routing pane
@@ -159,8 +159,14 @@ floating pane (module `scene`, id `routing`; open in Edit world, the Terrain mod
   line.
 - **Road traffic** (WP-RT3's, through a hook: `routing.js registerRoadTraffic({ read, write, counts })`): `read(scene,
   routeId)` → `{ density: [24 vehicles an hour], mix: { car: share, … } }` shown as a road's curve (the hour of the time
-  of day lit) and its mix; `counts(world)` → `{ avgSpeed, queues: [{ route, name, length }] }` in Play; `write` for the
-  curve's editor. Until the traffic registers it the pane says so.
+  of day lit) and its mix; `counts(world)` → `{ avgSpeed, vehicles, queues: [{ route, name, length }] }` in Play (the
+  routes' traffic and the city's own streets', `city-<edge>`); `write(scene, routeId, { density, mix, limit, scale, on,
+  reset }, { world })`. Until the traffic registers it the pane says so.
+- **A road's density slider** (WP-TRAFFIC2): every road has the defaults unless its setting says none; under the
+  road's curve a slider × its curve (0 to 3, step 0.05; 0: none), a *traffic* checkbox (off: none, its curve and
+  scale kept) and *defaults* (not set again). Each change is one undo step of the scene (the editor's snapshot) and
+  live at once (in Play the running traffic's spawn rate on that road; its vehicles on it drive on). The same two
+  controls are in the road's properties in Terrain › Polyline › Routes in this terrain.
 
 ## Departure boards
 

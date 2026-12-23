@@ -17,7 +17,7 @@
  *     altitude }                        an air route's cruising height (m over the sea; 0 for the others)
  *
  *   stop: { id, name, kind, s, lat, platforms, dwell }
- *     id         unique in the scene (lines refer to it: world/transport/schedule.js)
+ *     id         unique in the scene (lines refer to it: world/transport/routes/schedule.js)
  *     name       shown in the editor, on the boards, to the assistant
  *     kind       STOP_KINDS: railStation | metroStation | tramStop | busStop | port | pier | landingStage | beach |
  *                anchorage | airport
@@ -31,8 +31,8 @@
  *
  * Airports (WP-RT5, built on this): an airport is a stop of kind 'airport' on an 'air' route (its platforms its
  * gates), placed at the route's ends; its runways, taxiways and stands are an optional `layout` of the stop
- * (air/layout.js: by parameters, or its own), and a flight a line of mode 'air' (world/transport/schedule.js) whose
- * service vehicle (world/transport/service.js) flies the phases of a flight (air/flights.js, air/flightPhases.js).
+ * (air/layout.js: by parameters, or its own), and a flight a line of mode 'air' (world/transport/routes/schedule.js) whose
+ * service vehicle (world/transport/routes/service.js) flies the phases of a flight (air/flights.js, air/flightPhases.js).
  *
  *   MODE_OF_KIND, TRANSPORT_MODES, VEHICLE_KINDS, STOP_KINDS
  *   normalizeTransport(r, kind)    the transport fields of a record (models/terrainLayer.js normalizeRoute spreads them)
@@ -48,7 +48,7 @@
  *   stopId(name, taken)            an id for a new stop
  */
 
-import { normalizeAirportLayout } from './air/layout.js';
+import { normalizeAirportLayout } from '../air/layout.js';
 
 /** The transport kinds, and each terrain kind's. */
 export const TRANSPORT_MODES = ['rail', 'road', 'sea', 'air'];

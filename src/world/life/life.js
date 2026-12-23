@@ -3,7 +3,7 @@ import { rng } from '../gen/city/layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from '../gen/city/streets.js';
 import { routeNetFromCityLayout, cityLayoutRoutes } from '../../models/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from '../gen/city/indoor.js';
-import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from '../transport/routes/traffic.js';
 import { yearSeconds, hourOfDay, timeOf } from '../../sim/clock.js';
 import { toggleDoor } from '../../sim/doors.js';
 import { F_BURNING } from '../../sim/world.js';
@@ -17,7 +17,7 @@ import { cursor, eventsOf } from '../../sim/events.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
- * its residents, their days by the world's clock, and its traffic (src/world/life/traffic.js), on the
+ * its residents, their days by the world's clock, and its traffic (src/world/transport/routes/traffic.js), on the
  * city's layout (src/world/gen/city/layout.js) placed in the world at `origin`.
  *
  *   const city = cityLife(sim, layout, { residents: 400, cars: 120, seed: 1, origin: [x, y, z] })
@@ -46,7 +46,7 @@ import { cursor, eventsOf } from '../../sim/events.js';
  * building and along the pavements to a safe distance (a flee field: from every pavement point,
  * the way to safety), wait there a while and only go back once it is over; the first to see it
  * calls the fire brigade or the police (world.events: { type: 'call', service }), who come
- * (src/world/life/traffic.js dispatch; the police: the nearest free patrol car, src/world/life/police.js).
+ * (src/world/transport/routes/traffic.js dispatch; the police: the nearest free patrol car, src/world/life/police.js).
  * A riot (src/world/life/riot.js): those out of doors near it go indoors (home, if it is near, else
  * the nearest shop), those right by it run.
  *
@@ -73,7 +73,7 @@ import { cursor, eventsOf } from '../../sim/events.js';
 
 export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
 /**
- * The buses (src/world/life/traffic.js addBus): a resident takes one when it gets him there sooner than
+ * The buses (src/world/transport/routes/traffic.js addBus): a resident takes one when it gets him there sooner than
  * his feet would, his liking for it counted (the old and the children like it more; in the rain
  * everyone): from the stop nearest his door (within `reach` m) to the one nearest where he goes,
  * the bus's real time to his stop counted as his wait. At most `seats` aboard; given up after
@@ -1638,6 +1638,8 @@ export function advanceCity(city, sim, dt, dtc) {
   for (const r of city.residents) stepResident(city, r, t, dtc);
   P.residents += now() - tp;
   tp = now();
+  // (the ordinary cars far from the focus as flow: world/transport/routes/traffic.js on world/transport/routes/flow.js's far model)
+  city.flowFocus = focusOf(city, sim);
   stepTraffic(city, dtc, t);
   for (const c of city.cars) carPose(city, c);
   trafficExhaust(city, sim, dtc);

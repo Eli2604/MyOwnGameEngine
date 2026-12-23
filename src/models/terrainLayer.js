@@ -5,7 +5,7 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
 import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
 // (the ivy's kinds and defaults are the ivy model's own, models/ivyPaint.js: one place for both)
 import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
-import { normalizeTransport } from '../world/transport/routes.js';
+import { normalizeTransport } from '../world/transport/routes/routes.js';
 import { normalizeSeaRoute } from '../world/transport/sea/drawnRoute.js';
 import { normalizePathFields, pathHasLevels, pathFlow, pathSpeeds, pathProfile, profileAt, PATH_KIND_DEFAULTS, LINING_SURFACE, LINING_BANK } from './waterPaths.js';
 
@@ -67,7 +67,7 @@ export function riverSpeed(r) {
 }
 /** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
  *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel); a sea route and an air
- *  route change no ground (their line only: ferries, ships, flights; world/transport/routes.js). */
+ *  route change no ground (their line only: ferries, ships, flights; world/transport/routes/routes.js). */
 export const ROUTE_KINDS = ['road', 'railway', 'path', 'river', 'sea', 'air'];
 /** Each route kind's defaults: width (m), shoulder (m, blending in), surface, depth (canal, m). */
 export const ROUTE_DEFAULTS = {
@@ -91,7 +91,7 @@ const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'roc
  *  bus | train), roundabout and crossing (procedurally generated at its waypoint: models/routeNet.js),
  *  streetlight (none | right | middle: lights along it), waypoints (waypoints for AI routing),
  *  showcase (a showcase object's name at its waypoint). Then its transport fields (FEAT-236 SR2 / FEAT-238 RT1,
- *  world/transport/routes.js normalizeTransport): mode (rail | road | sea | air), vehicles, stops, loop, altitude. */
+ *  world/transport/routes/routes.js normalizeTransport): mode (rail | road | sea | air), vehicles, stops, loop, altitude. */
 export function normalizeRoute(r = {}, k = 0) {
   const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
   const raw = legacy[r.kind] ?? r.kind;
@@ -124,8 +124,9 @@ export function normalizeRoute(r = {}, k = 0) {
     waypoints: bool(r.waypoints),
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
     ...normalizeTransport({ ...r, points: pts }, kind),
-    // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/life/flowSpec.js reads it)
-    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
+    // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/transport/routes/flowSpec.js reads it)
+    // (false kept as none: a road with no traffic set has the defaults, WP-TRAFFIC2)
+    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic === false ? { traffic: { on: false } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */

@@ -1,6 +1,6 @@
 /**
  * The aircraft a flight flies, and the airports' rules (FEAT-238 RT5; no three.js, no DOM). A flight line's vehicle
- * kind (world/transport/routes.js VEHICLE_KINDS: plane, helicopter) is a library aircraft whose numbers are its rig
+ * kind (world/transport/routes/routes.js VEHICLE_KINDS: plane, helicopter) is a library aircraft whose numbers are its rig
  * file's tuning (src/files/rules/airports.json `aircraft`: plane → jet.rig.json's 'flight.*', helicopter →
  * heli.rig.json's 'heli.*'): the speeds and rates of each phase of a flight. The runway's rules (separation, the
  * longest hold, a go-around's time), the approach fix and an airport's layout by parameters are the rules file's.

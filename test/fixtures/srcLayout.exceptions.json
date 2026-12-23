@@ -99,7 +99,7 @@
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/player/horseRide.js -> src/models/animal.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/vehicles/ship/frigateWorld.js -> src/models/fantasyIsland.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/life/life.js -> src/models/routeNet.js",
-    "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/life/traffic.js -> src/models/routeNet.js",
+    "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/routes/traffic.js -> src/models/routeNet.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/port/terminal.js -> src/models/port.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/rail/line.js -> src/models/portCoast.js",
     "vehicles/, world/ (not gen/), player/ import nothing from models/: src/world/transport/rail/riders.js -> src/models/rail.js",

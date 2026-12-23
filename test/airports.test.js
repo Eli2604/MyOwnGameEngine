@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer } from '../src/models/terrainLayer.js';
-import { addStop, polyline } from '../src/world/transport/routes.js';
-import { normalizeSceneTransport } from '../src/world/transport/schedule.js';
-import { makeService, stepService, serviceVehicles } from '../src/world/transport/service.js';
+import { addStop, polyline } from '../src/world/transport/routes/routes.js';
+import { normalizeSceneTransport } from '../src/world/transport/routes/schedule.js';
+import { makeService, stepService, serviceVehicles } from '../src/world/transport/routes/service.js';
 import { shortestPath } from '../src/world/transport/air/taxiPath.js';
 import { polylineLength, pointAtDistance, headingAt } from '../src/world/transport/air/polyline.js';
 import { verticalProfile } from '../src/world/transport/air/profile.js';
