@@ -25,6 +25,11 @@ import { waterStirAt } from './stirrers.js';
  * What floats goes with the current (riverCurrent: sim/stirrers.js waterStirAt, for loose things
  * and a swimmer), and it turns the water mills.
  *
+ * The Terrain editor's water paths are rivers too (FEAT-235 W1, models/waterPaths.js pathRivers). What
+ * stands in a river and pierces its surface (a rock, a pier, a wreck, a heavy thing sunk on its bed) the
+ * stream goes round (findObstacles, every second; roundObstacles in riverCurrent: potential flow past a
+ * disc, faster beside it, a slack eddy behind it), and it is white water there (r.foam).
+ *
  * A water wheel (undershot: its paddles dip into the current): the water pushes on the
  * immersed paddles with the drag of the flow relative to them, F = ½ ρ Cd A (v − u)|v − u|, u = ωR
  * the paddles' own speed; against that the friction of its bearings, gears and millstones (a
@@ -179,6 +184,12 @@ function updateRiver(sim, r, T) {
   }
   r.Q = Q0;
   r.Qout = Q;
+  // what stands in it (looked at every OBS_EVERY s: a rock rolled in, a pier built, a heavy thing sunk on its bed)
+  r._obsAcc = (r._obsAcc ?? OBS_EVERY) + T;
+  if (r._obsAcc >= OBS_EVERY) {
+    findObstacles(w, r);
+    r._obsAcc = 0;
+  }
   // the spray off the foot of the fall wets what is round it (the ledge behind it too)
   const F = r.fall;
   if (F && r.fallQ > 0) {
@@ -199,19 +210,9 @@ function block(r, k) {
 export function riverCurrent(w, x, z, out = [0, 0]) {
   for (const r of w.rivers ?? []) {
     if (!r.v) continue;
-    let best = -1;
-    let bd = Infinity;
-    const st = r.stations;
-    for (let k = 0; k < st.length; k++) {
-      const s = st[k];
-      const d2 = (x - s.p[0]) ** 2 + (z - s.p[2]) ** 2;
-      if (d2 < bd) {
-        bd = d2;
-        best = k;
-      }
-    }
-    if (best < 0 || bd > 36) continue;
-    const s = st[best];
+    const best = nearestStation(r, x, z);
+    if (best < 0) continue;
+    const s = r.stations[best];
     const dx = x - s.p[0];
     const dz = z - s.p[2];
     const along = dx * s.t[0] + dz * s.t[2];
@@ -221,8 +222,11 @@ export function riverCurrent(w, x, z, out = [0, 0]) {
     const prof = d < s.half ? 1.1 * (1 - 0.3 * (d / s.half) ** 2) : 0.7 * (1 - (d - s.half) / 0.4);
     const sp = r.v[best] * prof;
     const inward = -0.15 * sp * Math.max(-1, Math.min(1, lat / Math.max(0.3, s.half)));
-    out[0] += s.t[0] * sp - s.t[2] * inward;
-    out[1] += s.t[2] * sp + s.t[0] * inward;
+    const ux = s.t[0] * sp - s.t[2] * inward;
+    const uz = s.t[2] * sp + s.t[0] * inward;
+    // (round what stands in it: a rock, a pier, a wreck; FEAT-235 W1)
+    if (r.obstacles?.length) roundObstacles(r, x, z, ux, uz, out);
+    else (out[0] += ux), (out[1] += uz);
   }
   return out;
 }
@@ -354,4 +358,203 @@ function overshot(m, dt) {
   m.waterKg = tot;
   m.waterTorque = tau;
   return tau;
+}
+
+/* ---------------- what stands in the stream (FEAT-235 W1) ---------------- */
+
+const OBS_EVERY = 1; // s between looks at what stands in a river (rocks, piers, a wreck, heavy things on its bed)
+
+/**
+ * What stands in a river and pierces its surface: solid voxels at its top water layer, inside its
+ * channel (not its banks), gathered in clumps (a rock, a pier, a wreck: each a disc of its area), and
+ * heavy loose things lying on its bed (sunk, too heavy to float). → r.obstacles [{ x, z, R, k }], k the
+ * station it stands at; r.foam[k] 0..1 (white water where the stream meets one: render/waterworks.js).
+ * A clump that fills most of the width is a weir or a dam, not an obstacle: the section's area has it.
+ */
+export function findObstacles(w, r) {
+  const { nx, ny, h, mat } = w;
+  const sec = sections(w, r);
+  const water = MAT.water;
+  const N = r.stations.length;
+  const seen = new Map(); // column → the station it was found at
+  // (a water wheel's own race and frame are not in its way: its mill's voxels left out)
+  const mills = new Set((w.mills ?? []).map((m) => m.owner).filter((o) => o != null));
+  for (const [col, k] of channelColumns(w, r)) {
+    const y = sec[k].y1;
+    if (y < 0 || y >= ny) continue;
+    const x = col % nx;
+    const z = (col - x) / nx;
+    const i = x + nx * (y + ny * z);
+    const m = mat[i];
+    if (m && m !== water && !(mills.size && w.owner && mills.has(w.owner[i]))) seen.set(col, k);
+  }
+  // the clumps (4-neighbours), each a disc of its area
+  const out = [];
+  const left = new Set(seen.keys());
+  for (const c0 of seen.keys()) {
+    if (!left.has(c0)) continue;
+    left.delete(c0);
+    const stack = [c0];
+    let n = 0, sx = 0, sz = 0, kk = seen.get(c0);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    while (stack.length) {
+      const c = stack.pop();
+      const x = c % nx, z = (c - x) / nx;
+      n++;
+      sx += x;
+      sz += z;
+      (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (z0 = Math.min(z0, z)), (z1 = Math.max(z1, z));
+      for (const d of [1, -1, nx, -nx]) {
+        const q = c + d;
+        if (left.has(q)) {
+          left.delete(q);
+          stack.push(q);
+        }
+      }
+    }
+    const s = r.stations[kk];
+    // (across the stream: how much of its width the clump takes)
+    const span = (Math.abs((x1 - x0 + 1) * s.t[2]) + Math.abs((z1 - z0 + 1) * s.t[0])) * h;
+    if (span > 1.6 * s.half) continue;
+    // (in the stream, not a bump of its bank: open water on both sides of it, the stream splits round it)
+    const cxw = (sx / n + 0.5) * h, czw = (sz / n + 0.5) * h;
+    const R0 = h * (Math.sqrt(n / Math.PI) + 0.15);
+    const y = sec[kk].y1;
+    const wetAt = (sg) => {
+      const e = sg * (R0 + 1.5 * h);
+      const X = Math.floor((cxw - s.t[2] * e) / h), Z = Math.floor((czw + s.t[0] * e) / h);
+      return X >= 0 && Z >= 0 && X < nx && Z < w.nz && mat[X + nx * (y + ny * Z)] === water;
+    };
+    if (!wetAt(1) || !wetAt(-1)) continue;
+    out.push({ x: cxw, z: czw, R: R0, k: kk });
+  }
+  // heavy loose things on its bed
+  for (const o of w.loose ?? []) {
+    if (o.gone || o.held || o.flying || !o.onBed || !(o.r >= 0.25)) continue;
+    const k = nearestStation(r, o.p[0], o.p[2]);
+    if (k < 0) continue;
+    const s = r.stations[k];
+    const lat = Math.abs(-(o.p[0] - s.p[0]) * s.t[2] + (o.p[2] - s.p[2]) * s.t[0]);
+    if (lat < s.half && o.p[1] + o.half > s.p[1] - h) out.push({ x: o.p[0], z: o.p[2], R: o.r, k, loose: o });
+  }
+  r.obstacles = out;
+  const foam = (r.foam ??= new Float32Array(N));
+  foam.fill(0);
+  for (const b of out) {
+    const reach = Math.ceil((b.R * 3) / 0.5);
+    for (let j = Math.max(0, b.k - 1); j <= Math.min(N - 1, b.k + reach); j++) foam[j] = Math.max(foam[j], Math.min(1, (b.R / Math.max(0.3, r.stations[j].half)) * 1.5) * (1 - (j - b.k) / (reach + 1)));
+  }
+  return out;
+}
+
+/**
+ * The columns of a river's channel, its banks left out (each with its station): between its stations
+ * too (their sections are lines across it). Made once (the stations do not move).
+ */
+function channelColumns(w, r) {
+  if (r._chan && r._chanH === w.h) return r._chan;
+  const { h, nx, nz } = w;
+  const N = r.stations.length;
+  const out = new Map();
+  for (let k = 0; k < N; k++) {
+    const s = r.stations[k];
+    if (s.kind === 'sea' || s.kind === 'fall' || s.kind === 'sill') continue;
+    const nb = r.stations[k + 1] ?? r.stations[k - 1];
+    const gap = nb ? Math.hypot(nb.p[0] - s.p[0], nb.p[2] - s.p[2]) : h;
+    const margin = Math.max(1.5 * h, 0.2 * s.half);
+    const ax = -s.t[2], az = s.t[0];
+    for (let a = -gap / 2; a <= gap / 2 + 1e-6; a += h * 0.5)
+      for (let d = -(s.half - margin); d <= s.half - margin + 1e-6; d += h * 0.5) {
+        const cx = Math.floor((s.p[0] + s.t[0] * a + ax * d) / h);
+        const cz = Math.floor((s.p[2] + s.t[2] * a + az * d) / h);
+        if (cx >= 0 && cz >= 0 && cx < nx && cz < nz && !out.has(cx + nx * cz)) out.set(cx + nx * cz, k);
+      }
+  }
+  r._chan = out;
+  r._chanH = h;
+  return out;
+}
+
+/** The nearest station of a river to (x, z) within 6 m (−1: none), by a grid of its stations. */
+export function nearestStation(r, x, z) {
+  const G = (r._grid ??= stationGrid(r));
+  const gx = Math.floor(x / 6), gz = Math.floor(z / 6);
+  let best = -1;
+  let bd = 36;
+  for (let a = gx - 1; a <= gx + 1; a++)
+    for (let b = gz - 1; b <= gz + 1; b++) {
+      const L = G.get(a * 73856093 + b);
+      if (!L) continue;
+      for (const k of L) {
+        const s = r.stations[k];
+        const d2 = (x - s.p[0]) ** 2 + (z - s.p[2]) ** 2;
+        if (d2 < bd || (d2 === bd && k < best)) (bd = d2), (best = k);
+      }
+    }
+  return best;
+}
+function stationGrid(r) {
+  const G = new Map();
+  r.stations.forEach((s, k) => {
+    const key = Math.floor(s.p[0] / 6) * 73856093 + Math.floor(s.p[2] / 6);
+    let L = G.get(key);
+    if (!L) G.set(key, (L = []));
+    L.push(k);
+  });
+  return G;
+}
+
+/**
+ * The stream round what stands in it, added to the current (ux, uz) at (x, z): the flow past a
+ * cylinder (potential flow: stopped at its nose, up to ~1.6 × as fast beside it: 2 × in theory, less
+ * by the separation a real stream has), and its wake: a slack eddy behind it (downstream), the water
+ * there turning back on itself at the middle, widening and filling in over ~6 radii. → out [vx, vz].
+ */
+function roundObstacles(r, x, z, ux, uz, out) {
+  let vx = ux, vz = uz;
+  const U = Math.hypot(ux, uz);
+  if (U < 1e-4) return (out[0] += ux), (out[1] += uz), out;
+  const ex = ux / U, ez = uz / U;
+  for (const b of r.obstacles) {
+    const dx = x - b.x, dz = z - b.z;
+    const R = b.R;
+    if (dx * dx + dz * dz > 64 * R * R) continue;
+    const xi = dx * ex + dz * ez; // along the stream
+    const eta = -dx * ez + dz * ex; // across it
+    const r2 = xi * xi + eta * eta;
+    if (r2 < R * R) return out; // (inside it: still)
+    const k = (R * R) / (r2 * r2);
+    // (W' = U (1 − R²/z²): its change from the free stream, 0.6 of it)
+    let du = -U * k * (xi * xi - eta * eta) * 0.6;
+    let dv = -U * k * 2 * xi * eta * 0.6;
+    // the wake: behind it, a slack eddy
+    if (xi > 0) {
+      const bw = R * (1 + (0.15 * xi) / R);
+      const a = Math.abs(eta) / bw;
+      if (a < 1 && xi < 7 * R) {
+        const g = Math.exp(-Math.max(0, xi - R) / (2.5 * R)) * (1 - a * a);
+        const slack = U * 1.15 * g; // (more than the stream's speed at its middle: it turns back there)
+        du -= slack;
+        dv += -Math.sign(eta) * U * 0.25 * g * a; // (the eddy's water drawn in behind it)
+        du = Math.max(du, -U * 1.2);
+      }
+    }
+    vx += du * ex - dv * ez;
+    vz += du * ez + dv * ex;
+  }
+  out[0] += vx;
+  out[1] += vz;
+  return out;
+}
+
+/** Is (x, z) on a river's sill or the brink of its fall (the water running thin and fast over the rock)? */
+export function onSill(w, x, z) {
+  for (const r of w.rivers ?? []) {
+    const k = nearestStation(r, x, z);
+    if (k < 0) continue;
+    const s = r.stations[k];
+    if (s.kind !== 'sill' && s.kind !== 'fall') continue;
+    if (Math.abs(-(x - s.p[0]) * s.t[2] + (z - s.p[2]) * s.t[0]) <= s.half + 0.2) return true;
+  }
+  return false;
 }

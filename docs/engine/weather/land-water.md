@@ -30,7 +30,7 @@ over (small cascades), and out over the beach into the sea.
 - Its water is voxels (it soaks, boils off, freezes); the source gives a steady 1 m³/s, and through every
   cross-section of the river v = Q / A (A the open water there, less any ice): slow in the deep pool, faster in
   the narrow race at the mill.
-- What floats (a crate, a swimmer) is carried down to the sea.
+- What floats (a crate, a swimmer) is carried down to the sea ([what is in the stream](#things-in-the-stream)).
 - A dam (anything solid filling a section) stops the river below it; frozen to the bottom it is shut too;
   dried out (lava, a crater in the bank) the source fills it again. Running water freezes more slowly than
   still water.
@@ -45,6 +45,71 @@ stone: it spins up over seconds, runs a little slower than the water (~4 rpm), a
 river is dammed or dry, the ice grips it, or it is out of the water. The mill is an object of its own: put it
 on any river bank, or in a whirlpool's current. Overshot wheels and other currents:
 [water with weight and force](water-force.md#spouts-sluices-wheels).
+
+## Water paths: the current and what is in it
+
+FEAT-235 W1: models/waterPaths.js, sim/river.js, sim/stirrers.js. The Terrain editor's water paths
+([terrain tools › water paths](../editor/terrain-tools.md#water-paths)) become rivers of sim/river.js when the
+terrain builds. They work like the island's river: v = Q / A through each cross-section, the source filling
+it again, dammed or frozen shut.
+
+### One current for everything
+
+`flowAt(world, x, z)` (sim/stirrers.js) returns `{ v: [vx, vz], surface, depth }`. The current is
+`waterStirAt` (the rivers', the whirlpools' and the run-off sheet's), with the water's surface and its depth to
+the bed there. Boats drifting (sim/boats.js), swimmers and bodies (sim/waterBody.js), waders (sim/wading.js),
+blood in the water and things afloat all read the same current, and the water works on a path (W3) will too.
+`riverCurrent` finds its station through a 6 m grid of the river's stations: a query costs ~0.5 µs.
+
+### What stands in the stream
+
+Every second sim/river.js `findObstacles` looks at the channel's columns (its banks left out) at the top water
+layer. Anything solid there pierces the surface (a rock, a bridge pier, a wreck, a placed structure). Clumps of
+such columns become discs of their area. A clump only counts when there is open water on both sides of it,
+because the stream must split round it: a bump of the bank does not count. A clump across most of the width is
+a weir or a dam, which the section's area handles. A mill's own voxels are left out (its wheel turns in its
+race). Heavy loose things lying still on the bed count too (`onBed`). Round each disc the current is:
+
+- **potential flow past a cylinder**, W' = U(1 − R²/z²), at 0.6 of its change from the free stream: stopped at
+  its nose, the water parting round it, up to ~1.6 × as fast beside it. The continuity of the section adds to
+  that: the rock takes part of the open area, so v = Q / A is higher there;
+- **its wake**: behind it (downstream) a slack eddy over ~6 radii, widening and filling in. Right behind it the
+  water turns back on itself (−0.2 × the stream at the middle) and is drawn in from the sides.
+
+With a 1.2 m rock in a 4 m stream running 1 m/s (test/waterPaths.test.js): 1.76 m/s beside it, −0.2 m/s right
+behind it, 0.35 m/s 2.5 m behind it, 0.86 m/s 5 m behind it.
+
+White water shows on the surface where the stream meets a rock and for a few radii below it (`r.foam`, the
+ribbon's foam in render/waterworks.js).
+
+### Things in the stream
+
+A loose thing in the water (sim/stirrers.js `streamStep`; `hullOf`: a crate is a box 2r × 2r × 2half, a drum
+or barrel a standing cylinder, a log or a body a lying one):
+
+- **Float or sink**: it floats if it weighs less than the water it can displace. Its draft is its mass over the
+  water's density and its footprint. An empty 25 kg crate (0.9 m) draws 3 cm, a 3 m pine log half its 0.4 m.
+  A stone of 1.5 t/m³ sinks.
+- **Pushed with the stream**: the water drags it towards its velocity over the part of it that is in the
+  water, by ½ρ·Cd·A·|u − v|(u − v) on its wetted breadth plus skin friction on its wetted bottom (and ~0.15 m/s
+  of the water's eddies, so it comes up to speed). The water it sees is the surface current, slower towards
+  the bed (a 1/7 power profile), averaged over its draft. The air holds back the part out of the water, or
+  pushes it in a wind. Its inertia includes the water it takes with it (added mass). An empty crate drifts at
+  ~0.8–0.9 of the surface current in still air. A log is slower to get going.
+- **Turns with the flow**: the stream's shear across it spins it (half the curl). A long thing (a log) swings
+  to lie along its way.
+- **Fetches up** against a bank or a rock: anything solid at its waterline and above it, ahead of it. It slides
+  along it, or stops at a rock's nose until the parting water carries it off to one side. It can catch in the
+  slack water behind a rock. A rock awash is something it rides over. Over a sill or the brink of a fall it is
+  swept on at the current, as before. In a whirlpool it goes round with the water, as before.
+- **Aground**: in water shallower than its draft (or sunk) it presses on the bed with its weight less its
+  buoyancy. The water's drag on it is weighed against friction (μ 0.5): it is dragged along the bed, or it
+  stays. A 400 kg crate in a 0.3 m stream grounds and stays, while an empty one floats on. The same 400 kg crate
+  floats in 1.2 m of water. Its mass and the depth decide.
+- **Let go over open water** (placed or dropped there), it comes down onto the water.
+
+The cost (test/waterPaths.test.js): one 36 m river (73 stations), two rocks and ten crates take 0.15–0.35 ms a
+step together. A look for rocks takes 0.15 ms once a second.
 
 ## Run-off, mudflows, evaporation and floods
 
@@ -201,3 +266,9 @@ Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sin
   loose objects, trees or agents as one mass (the sheet's current reaches people, loose bodies and cars only by
   its drag, and a car only where the water stands over its sills), and it does not rip a tree out of the
   ground (the trees are voxels the sheet runs past) (FEAT-197).
+- Water paths (FEAT-235 W1): the flow round what stands in a stream is a formula (potential flow past a disc
+  and an empirical wake), not the voxel water moving. Its voxels hold their level as before. The obstacles
+  are clumps that pierce the surface. A submerged rock does not deflect the surface current, though it does
+  take its share of the section's area. Loose things in the stream do not collide with each other. A log or
+  a body as a loose thing (`kind: 'log'`, `'body'`) has its hull in `hullOf`, but the library has no loose log
+  yet and render/loose.js draws none.

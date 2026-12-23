@@ -101,7 +101,7 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **🌲 Plant** (8) | Trees by kind or a mix (density, age, how much the ages vary), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones: the settings are each stroke's. Planting nothing clears it, the areas' vegetation too. The three forests and the bamboo grove in one click (below). |
 | **⌫ Erase** (9) | Undoes the brushes where you paint (heights back, paint and planting away). |
 | **⛙ Road** (0) | Click the points of a road or path; **Enter** (or a double click) lays it: a strip of its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (smoothed along it), blending back over its shoulders, its vegetation cleared. **Backspace** takes back the last point, **Esc** drops it. |
-| **〰 River** | Polyline: a water channel with flow arrows (width, depth, flow, bank, name; the assistant's `paintRiver` / `editRiver`, kept in `models/terrainLayer.js`). |
+| **〰 River** | Polyline: a water path along waypoints, a stream, mill race, channel or canal. Fields: width, depth, banks, lining, level and fall, flow and its source and mouth. Each waypoint can set its own values, and its handles can be dragged. The simulation gets its current ([water paths](#water-paths)). The assistant's `paintRiver` / `editRiver` set the older fields. Kept in `models/terrainLayer.js`. |
 | **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
 | **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
@@ -120,6 +120,47 @@ point away, Esc: drop).
 **Under the tool's settings**: **Water level** (where painted water stands: a painted pond is dug at least
 40 cm under it; the base surface's water or lava), **Ground** (the terrain's own size, base, surface,
 grass), **Brush layer** (how many cells are shaped, painted, planted; clear it).
+
+### Water paths
+
+The **〰 River** tool lays water paths along waypoints (FEAT-235 W1, `models/waterPaths.js`). Click the
+waypoints, **Enter** lays the path: its channel is dug, its water painted and the simulation gets its current.
+The **New path** fields:
+
+| Field | What it does |
+|---|---|
+| Kind | stream (earth bed, low banks), race (a mill race: timber), channel (stone), canal (stone, wide banks). Choosing a kind sets its lining and bank height. |
+| Width, Depth | The channel's width (m) and the bed's depth under the water (m). An earth bed is rounded across, a lined one square. |
+| Banks over the water | The bank's height over the water (m). Where the land is lower than that, an earth bank is raised as a levee. A lined path gets a wall and a towpath at that height (masonry or planking). |
+| Lining | earth (mud, sand, gravel or rock banks: the *Earth bank surface*), stone (an `ashlar` bed: the `channelStone` surface) or timber (an oak bed: `channelTimber`). The lining also sets the roughness used for flow by the fall (Manning n 0.03, 0.017, 0.013). |
+| Its own water level, Level at the start | Off: the water stands at the layer's painted water level, as before W1. On: the level (m over the terrain's base) at the first waypoint. |
+| Fall to the end | How far the level falls (m) from the first waypoint to the last. Between them it falls by the distance along the path. A drop of more than 0.25 m between two stations is a sill the water pours over. |
+| Flow | The discharge in m³/s. The panel shows it in l/s too. **0**: set by the fall (Manning's v = R^⅔·√S / n at the first waypoint, times its cross-section). |
+| Source, Fed from | spring, sea, lake, pump or none. With **none** the water is still. Fed from names a terrain area with water (a pond, a reservoir), kept for W3. |
+| Runs out into, Its mouth | none, sea or lake (and which area). A path into the sea runs on a few metres into it. |
+
+**A kept path** (the *Water paths in this terrain* folder) has the same fields. A change to its shape (kind,
+width, depth, banks, lining, level, fall) lays its channel again, as one undo step. Its **waypoints** show as
+handles in the view. Drag one to move it, and the path is laid again along the new points. Pick one (click it,
+or use the Waypoint list) to give it its own width, depth, bank height, lining from there on, and water level.
+The path's values apply between the waypoints that set none, and **Back to the path's values** clears a
+waypoint's own values. The info line gives the flow and the speed at each waypoint. The arrows in the view show
+the speed along the path: faster where it is narrower or shallower.
+
+**The water in the simulation.** When the terrain builds, each path becomes a river of `sim/river.js` (stations
+every 0.5 m, at the level the water was laid to). Its current is v = Q / A through each cross-section, so the
+water runs faster in the narrows and in shallow reaches. Where a path crosses a pond or lake (open water wider
+than the path at its level), that station spans the water, so the current is slow there. The water surface
+shows the flow: foam streaks move at the water's speed (render/waterworks.js), with white water at sills and
+round rocks. Things in the stream are described on [water on the land](../weather/land-water.md#water-paths-the-current-and-what-is-in-it).
+
+A path laid on a taken-over ground updates in place (models/terrainRebuild.js `relayRivers`). Its current is
+laid again with the ground.
+
+Saved in the scene: each path in the layer's `rivers` with `kind`, `bankHeight`, `lining`, `level`, `fall`,
+`source`, `sourceArea`, `mouth`, `mouthArea`, and `wp` (per waypoint: `width`, `depth`, `bankHeight`, `lining`,
+`level` or `bed`) when a waypoint has values of its own. A river saved before W1 (name, points, width, depth,
+flow, bank) loads as an earth stream from a spring at the painted level, with no fall.
 
 ### Route features and the waypoint network
 
@@ -252,6 +293,8 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
   `src/models/terrainHeightmap.js` (the taken-over height map), `src/models/groundTakeover.js` (sampling),
   `src/models/terrainRebuild.js` (in-place rebuild), `src/models/voxelizer.js` (`buildScene`,
   `placeObject`, `expandVegetation`).
+- `src/models/waterPaths.js`: water paths (their fields, profile, stations, the rivers they give the simulation);
+  `src/sim/river.js` (their current, what stands in it), `src/sim/stirrers.js` (`flowAt`, `streamStep`); test/waterPaths.test.js.
 - `src/models/routeNet.js`, `src/render/routeProps.js`, `src/ui/routeMinimap.js`: routes and their network.
 - `src/models/reef.js`, `src/render/underseaDressing.js`, `src/render/reefMeshes.js`,
   `src/render/coverFigures.js`, `src/render/coverLod.js`, `src/sim/seaLife.js`: the reef.
@@ -273,10 +316,15 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 - The number keys reach only the first ten tools.
 - The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
   group (2026-12-23, WP-M).
-- **Water works are not terrain yet.** The 〰 River tool lays a channel with flow arrows, but a sluice, a weir, a water
-  wheel or a lock is an object placed apart from it in Edit world (models/waterWorks.js), its reservoir and race built by the
-  object. Planned: water paths with structures placed on them from the terrain editor, sized to the path and fed by its
-  flow ([FEAT-235](../../plans/PLAN.md#feat-235)).
+- **Water works are not on the paths yet.** The 〰 River tool lays water paths with a current (W1, above). A sluice, a
+  weir, a water wheel or a lock is still an object placed apart from them in Edit world (models/waterWorks.js), with its
+  reservoir and race built by the object. Planned: structures placed on a path from the terrain editor, sized to it and fed
+  by its flow (W2, W3), and the assistant's tool for paths (W4) ([FEAT-235](../../plans/PLAN.md#feat-235)).
+- **Water paths:** a waypoint moved or a path narrowed leaves its old channel dug and painted with water. Smooth or
+  fill it with the brushes. The current has no lateral detail at the surface: the foam streaks run across the
+  whole width, and the white water at a rock covers that whole stretch, not just the rock.
+  The source's pond, lake or pump, and the mouth's area, are only recorded (W3 feeds the sim from them).
+  A pump draws no power yet.
 
 ## History
 

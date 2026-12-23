@@ -15,7 +15,7 @@
  * All of it is a function of the world's time and the stirrers' settings: deterministic.
  */
 import { MAT } from './materials.js';
-import { riverCurrent } from './river.js';
+import { riverCurrent, onSill } from './river.js';
 import { groundAt } from './ground.js';
 
 const TAU = Math.PI * 2;
@@ -306,6 +306,7 @@ export function stepStirrers(sim, dt) {
     const ground = groundUnder(w, o);
     const water = waterSurfaceAt(w, o.p[0], o.p[2], o.p[1] + o.half);
     const afloat = water != null && floats(o) && water > ground && o.p[1] - o.half <= water + 0.05 && !o.whirled;
+    const inWater = water != null && water > ground + 0.01 && o.p[1] - o.half <= water + 0.05 && !o.whirled;
     const A = Math.PI * o.r * Math.max(o.r, o.half) * 1.2;
     const m = o.mass ?? 50;
     const k = (0.5 * 1.2 * 1.0 * A) / m;
@@ -345,8 +346,22 @@ export function stepStirrers(sim, dt) {
       }
       continue;
     }
+    // in the water (FEAT-235 W1): carried by the stream by its drag, or on the bed (streamStep)
+    // (let go over open water, not on anything: down onto it, and the stream has it from the next step)
+    if (water != null && water > ground + 0.01 && !o.flying && o.p[1] - o.half > water + 0.05) {
+      o.p[1] = water + o.half;
+      continue;
+    }
+    // (in a whirlpool's reach a floating thing goes round with its water, as before: drawn in down the funnel)
+    const inPool = afloat && list.some((s) => s.kind === 'vortex' && Math.hypot(o.p[0] - s.p[0], o.p[2] - s.p[2]) < reachOf(s));
+    if (inWater && !inPool && !w.rigid?.loose?.has?.(o) && !(floats(o) && w.rivers?.length && onSill(w, o.p[0], o.p[2]))) {
+      let dip = 0;
+      for (const s of list) if (s.kind === 'vortex') dip += funnelDepth(s, Math.hypot(o.p[0] - s.p[0], o.p[2] - s.p[2]));
+      streamStep(w, o, water, ground, dt, u, cur, dip);
+      continue;
+    }
     // over a river's sill (the water running thin over the rock): swept along and over it
-    if (!afloat && w.rivers?.length && floats(o) && o.p[1] - o.half <= ground + 0.3) {
+    if ((!afloat || inWater) && w.rivers?.length && floats(o) && o.p[1] - o.half <= ground + 0.3) {
       cur[0] = cur[1] = 0;
       riverCurrent(w, o.p[0], o.p[2], cur);
       if (Math.hypot(cur[0], cur[1]) > 0.1) {
@@ -432,4 +447,144 @@ export function swirlPoint(w, x, y, z, age, out = [0, 0]) {
     out[1] = s.p[2] + (-dx * sn + dz * c) * k;
   }
   return out;
+}
+
+/* ---------------- things in a stream (FEAT-235 W1) ---------------- */
+
+const RHO_W = 1000;
+const RHO_A = 1.2;
+const MU_BED = 0.5; // a thing's friction on a stream's bed (wet wood or stone on gravel and mud)
+
+/**
+ * The water at (x, z): its current v [vx, vz] (m/s: waterStirAt, the rivers' round what stands in
+ * them, the whirlpools', the sheet's), its surface (m; null: no water there) and its depth there (m,
+ * to the bed or whatever is under it). The one call for what needs the stream: things in it, a
+ * structure on a water path (FEAT-235 W3), a boat, a swimmer.
+ */
+export function flowAt(w, x, z, out = { v: [0, 0], surface: null, depth: 0 }) {
+  waterStirAt(w, x, z, out.v);
+  const s = waterSurfaceAt(w, x, z);
+  out.surface = s;
+  out.depth = s == null ? 0 : Math.max(0, s - (groundAt(w, x, z, { from: s - 0.01, through: 'none', bodies: false, ice: false, sea: false })?.y ?? 0));
+  return out;
+}
+
+/**
+ * A loose thing's hull for the water: its volume (m³), its footprint on the water (m²), its height
+ * (m), its breadth across and length along (m). A crate is a box 2r × 2r × 2half, a drum or a barrel
+ * a cylinder standing, a log or a body a cylinder lying (2half long).
+ */
+export function hullOf(o) {
+  const r = o.r ?? 0.3;
+  const half = o.half ?? 0.3;
+  if (o.kind === 'log' || o.kind === 'body') return { V: Math.PI * r * r * 2 * half, foot: 4 * r * half, height: 2 * r, width: 2 * r, length: 2 * half, vert: r };
+  if (o.kind === 'drum' || o.kind === 'barrel' || o.kind === 'cylinder') return { V: Math.PI * r * r * 2 * half, foot: Math.PI * r * r, height: 2 * half, width: 2 * r, length: 2 * r, vert: half };
+  return { V: 4 * r * r * 2 * half, foot: 4 * r * r, height: 2 * half, width: 2 * r, length: 2 * r, vert: half };
+}
+
+/**
+ * One step of a loose thing in the water (FEAT-235 W1; the user: an empty crate is pushed with the
+ * stream, a large rock stays and the water goes round it):
+ *
+ *  - it floats if it is lighter than the water it can displace (its draft: its mass over the water's
+ *    density and its footprint), else it lies on the bed;
+ *  - the water drags it towards the water's velocity over the part of it in the water (the surface
+ *    current, slower down towards the bed: a 1/7 power profile, so a deep-drafted log is carried a
+ *    little slower than a high-floating crate) by its wetted breadth, and skin friction on its wetted
+ *    bottom; the air holds back (or with a wind pushes) the part out of it: ½ρ·Cd·A·|u − v|(u − v)
+ *    each, against its mass and the water it takes with it (added mass); so a crate drifts at nearly
+ *    the water's speed, a heavy log takes longer to get going;
+ *  - it turns with the flow: spun by the stream's shear across it, a long thing swung to lie along
+ *    its way;
+ *  - it fetches up against a bank or what stands in the stream (solid at its waterline ahead of it:
+ *    it slides along it or stops) and can catch in the slack water behind a rock (the current there);
+ *  - in water shallower than its draft (or sunk) it is on the bed: its weight less its buoyancy
+ *    presses it down, friction against the water's drag: dragged along the bed, or it stays (its mass
+ *    and the depth decide). Lying still on the bed, a big one is something the stream goes round
+ *    (o.onBed: sim/river.js findObstacles).
+ */
+export function streamStep(w, o, water, ground, dt, air, cur, dip = 0) {
+  const H = hullOf(o);
+  const m = o.mass ?? 50;
+  const D = water - ground;
+  const buoyant = floats(o) && m < RHO_W * H.V;
+  const draft = buoyant ? (m / (RHO_W * H.V)) * H.height : H.height;
+  const sub = Math.max(0.005, Math.min(draft, D));
+  const onBed = !buoyant || draft >= D - 0.005;
+  waterStirAt(w, o.p[0], o.p[2], cur);
+  // (the mean of the 1/7 power profile over the depth it reaches down to)
+  const top = D, bot = Math.max(0, D - sub);
+  const fz = D > 1e-3 ? (Math.pow(top, 8 / 7) - Math.pow(bot, 8 / 7)) / ((8 / 7) * (top - bot) * Math.pow(D, 1 / 7)) : 1;
+  const uwx = cur[0] * fz, uwz = cur[1] * fz;
+  const Aw = H.width * sub;
+  const Aa = H.width * Math.max(0, H.height - sub);
+  const kw = 0.5 * RHO_W * (1.0 * Aw + (buoyant ? 0.004 * H.foot : 0));
+  const ka = 0.5 * RHO_A * 1.0 * Aa;
+  const mEff = m + 0.5 * RHO_W * Math.min(H.V, H.foot * sub);
+  const v = o.v;
+  // (the water's pull: quadratic in the slip, and a little more from its eddies, ~0.15 m/s: it comes up to the stream's speed)
+  const dw = Math.hypot(uwx - v[0], uwz - v[2]) + 0.15;
+  const da = Math.hypot(air[0] - v[0], air[2] - v[2]);
+  if (onBed) {
+    // pressed on the bed by its weight less its buoyancy; the drag on it against friction
+    const disp = Math.min(H.V, H.foot * Math.min(D, H.height));
+    const N = Math.max(0, (m - RHO_W * disp) * 9.81);
+    const fx = kw * dw * (uwx - v[0]) + ka * da * (air[0] - v[0]);
+    const fzz = kw * dw * (uwz - v[2]) + ka * da * (air[2] - v[2]);
+    const F = Math.hypot(fx, fzz);
+    const vh = Math.hypot(v[0], v[2]);
+    if (vh < 0.02 && F <= MU_BED * N) {
+      v[0] = v[2] = 0;
+    } else {
+      // (implicit in the drag; friction against the way it slides, never pushing it back)
+      let nx = (mEff * v[0] + dt * (kw * dw * uwx + ka * da * air[0])) / (mEff + dt * (kw * dw + ka * da));
+      let nz = (mEff * v[2] + dt * (kw * dw * uwz + ka * da * air[2])) / (mEff + dt * (kw * dw + ka * da));
+      const s = Math.hypot(nx, nz);
+      const dv = (MU_BED * N * dt) / mEff;
+      const k = s > dv ? (s - dv) / s : 0;
+      v[0] = nx * k;
+      v[2] = nz * k;
+    }
+  } else {
+    v[0] = (mEff * v[0] + dt * (kw * dw * uwx + ka * da * air[0])) / (mEff + dt * (kw * dw + ka * da));
+    v[2] = (mEff * v[2] + dt * (kw * dw * uwz + ka * da * air[2])) / (mEff + dt * (kw * dw + ka * da));
+  }
+  v[1] = 0;
+  // against a bank or a rock: solid at its waterline ahead of it (each way on its own: it slides along)
+  const yl = Math.floor((water - sub * 0.5) / w.h);
+  // (a wall: solid at its waterline and over it; a rock awash it rides over)
+  const solidAt = (x, z) => solid1(x, z, yl) && solid1(x, z, yl + 1);
+  const solid1 = (x, z, y) => {
+    const i = w.voxelAt ? w.voxelAt(x, (y + 0.5) * w.h, z) : -1;
+    const mm = i >= 0 ? w.mat[i] : 0;
+    // (a water wheel's paddles turn: what floats goes under and through them, not stopped by them)
+    return !!mm && mm !== MAT.water && !(w.mills?.length && w.owner && w.mills.some((m) => m.owner === w.owner[i]));
+  };
+  const reach = H.width * 0.5;
+  let hit = false;
+  if (v[0] && solidAt(o.p[0] + v[0] * dt + Math.sign(v[0]) * reach, o.p[2])) (v[0] = 0), (hit = true);
+  if (v[2] && solidAt(o.p[0], o.p[2] + v[2] * dt + Math.sign(v[2]) * reach)) (v[2] = 0), (hit = true);
+  o.p[0] += v[0] * dt;
+  o.p[2] += v[2] * dt;
+  const sp = Math.hypot(v[0], v[2]);
+  // it turns: the stream's shear across it (half its curl), a long thing swung along its way
+  if (sp > 0.03 || Math.hypot(cur[0], cur[1]) > 0.05) {
+    const e = Math.max(0.25, H.length * 0.5);
+    const a = waterStirAt(w, o.p[0] + e, o.p[2], [0, 0]), b = waterStirAt(w, o.p[0] - e, o.p[2], [0, 0]);
+    const c = waterStirAt(w, o.p[0], o.p[2] + e, [0, 0]), d = waterStirAt(w, o.p[0], o.p[2] - e, [0, 0]);
+    const curl = (a[1] - b[1]) / (2 * e) - (c[0] - d[0]) / (2 * e);
+    o.rot[1] -= 0.5 * curl * fz * dt * (onBed ? 0.3 : 1);
+    if (H.length > 1.3 * H.width && sp > 0.05) {
+      // (a long thing lies along the stream: its yaw towards its way, either end first)
+      const want = Math.atan2(-v[2], v[0]);
+      let dlt = want - o.rot[1];
+      dlt = Math.atan2(Math.sin(2 * dlt), Math.cos(2 * dlt)) / 2;
+      o.rot[1] += dlt * Math.min(1, dt * 0.8);
+    }
+  }
+  o.p[1] = onBed ? ground + H.vert : water - dip - draft + H.vert;
+  o.afloat = !onBed;
+  o.onBed = onBed && sp < 0.05;
+  o.aground = buoyant && onBed;
+  o.against = hit;
 }

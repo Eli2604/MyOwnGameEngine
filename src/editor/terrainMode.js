@@ -44,6 +44,7 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
 import { startTakeover, isTakeover, landOwners } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
+import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow } from '../models/waterPaths.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -79,7 +80,7 @@ export const TOOLS = [
   ['vegetation', '🌲 Plant', 'Paint vegetation: trees (a kind or a mix), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones (nothing: clears it)'],
   ['erase', '⌫ Erase', 'Undo the brushes where you paint (heights back, paint and planting away)'],
   ['road', '⛙ Road', 'Click the points of a road or path, Enter lays it (Esc: drop it)'],
-    ['river', '〰 River', 'Click the points of a river, Enter lays it: a water channel with flow arrows (Esc: drop it)'],
+    ['river', '〰 River', 'Click the points of a water path (a stream, a mill race, a channel, a canal), Enter lays it: its channel, its water and its current; drag a kept one\'s waypoints (Esc: drop it)'],
   ['route', '⛙ Route', 'Click the points of a route (a highway, a rail line, a path, a canal), Enter lays it (Esc: drop it)'],
   ['railway', '🛤 Railway', 'Click the points of a railway line, Enter lays it: a ballast strip for tracks (Esc: drop it)'],
   ['reef', '🪸 Reef', 'Paint a reef where there is water (the sea, a lake): the bed lowered to a few metres, outcrops, a crest along the seaward edge, the slope to deep water; coral, sea grass, reef sand and kelp by its zones, and its sea life (on land: nothing, a warning)'],
@@ -236,7 +237,8 @@ export class TerrainMode {
     this.lava = { width: 4, depth: 0.8, flow: 8 };
     this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
     this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
-    this.river = { width: 4, depth: 0.8, flow: 8, bank: 'mud', name: '', pick: 0 };
+    // (a water path, FEAT-235 W1: models/waterPaths.js; level null: the layer's painted water level)
+    this.river = { kind: 'stream', width: 4, depth: 0.8, flow: 8, bank: 'mud', bankHeight: 0.2, lining: 'earth', ownLevel: false, level: 0, fall: 0, source: 'spring', sourceArea: '', mouth: 'none', mouthArea: '', name: '', pick: 0, wp: 0 };
     this.route = { kind: 'road', width: 12, shoulder: 2, surface: 'paving', depth: 1.2, name: '', pick: 0, lanes: 4, height: 0, station: 'none', roundabout: false, crossing: false, trafficLights: false, streetlight: 'none', waypoints: false, showcase: '' };
     this.tilt = false;
     this.k = -1; // the terrain edited (its number in the world, as the editor numbers objects)
@@ -593,6 +595,7 @@ export class TerrainMode {
     if (!T) return;
     const q = this.terrainPoint(e, T);
     if (this.tool === 'areas') return this.areaDown(e, T, q);
+    if (this.tool === 'river' && !this.riverPts?.length && this.waypointDown(e, T)) return;
     if (!q) return;
     if (this.tool === 'road' || this.tool === 'river' || this.tool === 'route' || this.tool === 'railway' || this.tool === 'lava' || this.tool === 'lavaStream' || this.tool === 'lavaRiver') {
       const pts = this.tool === 'road' ? this.roadPts : this.tool === 'river' ? (this.riverPts ??= []) : this.tool === 'route' || this.tool === 'railway' ? (this.routePts ??= []) : (this.lavaPts ??= []);
@@ -706,6 +709,8 @@ export class TerrainMode {
     if (r.box) C.view?.surface?.markColumns?.(r.box, seen);
     // (its reefs' life and their beds' dressing taken again: the areas the ground's new layout gave, FEAT-207)
     if (relaySeaSpawns(w, ed.sel) || this.tool === 'reef') C.view?.undersea?.setWorld?.(w);
+    // (its water paths' running water, laid again with the ground: drawn again, FEAT-235 W1)
+    if (this.tool === 'river') C.view?.waterworks?.setWorld?.(w);
     this.lastReground = r;
     if (r.box) this.hint(`Ground laid again in ${r.box[2] - r.box[0] + 1} × ${r.box[3] - r.box[1] + 1} columns (${r.changed} voxels) in ${r.ms.toFixed(0)} ms.`);
     ed.select(ed.sel);
@@ -782,13 +787,45 @@ export class TerrainMode {
     const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
     const D = layerFor(T.p);
     const R = this.river;
-    applyStroke(D, { tool: 'river', points: P, width: R.width, depth: R.depth, flow: R.flow, bank: R.bank, base: T.p.base ?? 1, name: R.name || undefined }, ground);
+    const path = { kind: R.kind, width: R.width, depth: R.depth, flow: R.flow, bank: R.bank, bankHeight: R.bankHeight, lining: R.lining, level: R.ownLevel ? R.level : null, fall: R.fall, source: R.source, sourceArea: R.sourceArea, mouth: R.mouth, mouthArea: R.mouthArea };
+    applyStroke(D, { tool: 'river', points: P, ...path, base: T.p.base ?? 1, name: R.name || undefined }, ground);
     ed.snapshot();
     const old = { ...T.ob.params };
     T.ob.params.layer = encodeLayer(D);
     if (!this.reground(old)) ed.rebuild();
-    this.hint(`River laid: ${P.length} points, ${R.width} m wide, depth ${R.depth} m, flow ${R.flow} m³/s (${riverSpeed(R).toFixed(2)} m/s).`);
+    this.river.pick = Math.max(0, D.rivers.length - 1);
+    this.hint(`${R.kind[0].toUpperCase() + R.kind.slice(1)} laid: ${P.length} points, ${R.width} m wide, depth ${R.depth} m, ${R.lining}, flow ${(pathFlow(path) * 1000).toFixed(0)} l/s (${riverSpeed(path).toFixed(2)} m/s).`);
     this.refresh();
+  }
+  /**
+   * A kept water path laid again (its channel dug and its banks shaped to its fields now, FEAT-235 W1):
+   * next its new fields (normalizeRiver), k its place in the list. One undo step.
+   */
+  relayRiver(k, next) {
+    const T = this.cur();
+    if (!T) return;
+    const ed = this.ed;
+    const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
+    const D = layerFor(T.p);
+    D.rivers[k] = next;
+    applyStroke(D, { ...next, tool: 'river', base: T.p.base ?? 1 }, ground);
+    ed.snapshot();
+    const old = { ...T.ob.params };
+    T.ob.params.layer = encodeLayer(D);
+    if (!this.reground(old)) ed.rebuild();
+    this.refresh();
+  }
+  /** One waypoint's own value of the picked path (null: the path's), its channel laid again. */
+  setWaypointProp(i, key, val) {
+    const T = this.cur();
+    if (!T) return;
+    const k = +this.river.pick;
+    const r = layerFor(T.p).rivers?.[k];
+    if (!r || i < 0 || i >= r.points.length) return;
+    const wp = Array.from({ length: r.points.length }, (_, j) => ({ ...(r.wp?.[j] ?? {}) }));
+    if (val === null || val === undefined) delete wp[i][key];
+    else wp[i][key] = val;
+    this.relayRiver(k, normalizeRiver({ ...r, wp }, k));
   }
   /** Change a kept river's properties (arrows and speed follow at once; Relight? no: layout again to reshape). */
   setRiverProp(key, val) {
@@ -798,12 +835,15 @@ export class TerrainMode {
     const r = D.rivers?.[+this.river.pick];
     if (!r) return;
     const next = normalizeRiver({ ...r, [key]: val }, +this.river.pick);
-    if (key === 'name' || key === 'width' || key === 'depth' || key === 'flow' || key === 'bank') {
+    // (its shape: the channel laid again; FEAT-235 W1)
+    if (['kind', 'width', 'depth', 'bankHeight', 'lining', 'level', 'fall'].includes(key)) return this.relayRiver(+this.river.pick, next);
+    if (['name', 'flow', 'bank', 'source', 'sourceArea', 'mouth', 'mouthArea'].includes(key)) {
       D.rivers[+this.river.pick] = next;
       const ed = this.ed;
       ed.snapshot();
+      const old = { ...T.ob.params };
       T.ob.params.layer = encodeLayer(D);
-      ed.rebuild();
+      if (!this.reground(old)) ed.rebuild();
       // (the panel and the arrows again: the kept river's speed text and controls as they are now)
       this.refresh();
     }
@@ -910,6 +950,52 @@ export class TerrainMode {
     T.ob.params.layer = encodeLayer(D);
     this.ed.rebuild();
     this.refresh();
+  }
+
+  /**
+   * The River tool: a kept water path's waypoint under the pointer picked (its fields in the panel)
+   * and dragged; let go, the path is laid again along its new points (FEAT-235 W1). → handled.
+   */
+  waypointDown(e, T) {
+    let h = null;
+    let bd = 12;
+    for (const hd of this.handleList) {
+      const [sx, sy, sz] = this.screen(hd.p);
+      if (sz > 1) continue;
+      const d = Math.hypot(sx - e.clientX, sy - e.clientY);
+      if (d < bd) (bd = d), (h = hd);
+    }
+    if (!h || h.n === undefined) return false;
+    const k = +this.river.pick;
+    const r = layerFor(T.p).rivers?.[k];
+    if (!r) return false;
+    this.river.wp = h.n;
+    let moved = false;
+    let to = null;
+    this.drag = {
+      move: (ev) => {
+        if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 3) return;
+        const p = this.terrainPoint(ev, T);
+        if (!p) return;
+        moved = true;
+        to = [r2(p[0]), r2(p[1])];
+        const hd = this.handleList.find((q) => q.n === h.n);
+        if (hd) {
+          hd.p = this.drape(T, to[0], to[1], 0.3);
+          const g = this.handles.geometry;
+          g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.handleList.flatMap((q) => q.p)), 3));
+        }
+      },
+      up: () => {
+        this.drag = null;
+        if (!moved || !to) return void this.refresh();
+        const points = r.points.map((P, n) => (n === h.n ? to : P.slice()));
+        this.relayRiver(k, normalizeRiver({ ...r, points }, k));
+        this.hint(`Waypoint ${h.n + 1} moved: the path laid again along it (the old channel stays dug: smooth or fill it with the brushes).`);
+      },
+    };
+    this.refresh();
+    return true;
   }
 
   /* ---------------- areas: picking and their handles ---------------- */
@@ -1060,6 +1146,9 @@ export class TerrainMode {
   drawHandles(T = this.cur()) {
     const a = T && this.tool === 'areas' ? T.areas[this.ed.terrain.area] : null;
     this.handleList = a ? areaHandles(a).map((hd) => ({ ...hd, p: this.drape(T, hd.x, hd.z, 0.2) })) : [];
+    // (the River tool: the picked water path's waypoints, its picked one orange; none while one is being drawn)
+    const rv = T && this.tool === 'river' && !this.riverPts?.length ? layerFor(T.p).rivers?.[+this.river.pick] : null;
+    if (rv) this.handleList = rv.points.map(([x, z], n) => ({ kind: n === +this.river.wp ? 'centre' : 'point', n, x, z, p: this.drape(T, x, z, 0.3) }));
     const COL = { centre: [1, 0.7, 0.28], width: [0.3, 0.8, 1], depth: [0.3, 0.8, 1], turn: [0.4, 1, 0.45], point: [1, 1, 1] };
     const g = this.handles.geometry;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.handleList.flatMap((hd) => hd.p)), 3));
@@ -1191,41 +1280,85 @@ export class TerrainMode {
       gui.add({ lay: () => this.layRoad() }, 'lay').name('Lay the road (Enter)');
       this.hint('Click the points of the road · Enter or double click lays it · Backspace: its last point · Esc: drop it');
     } else if (this.tool === 'river') {
-      gui.add(this.river, 'width', 0.5, 60, 0.1).name('Width (m)').onChange(redraw);
-      gui.add(this.river, 'depth', 0.2, 6, 0.05).name('Depth (m)');
-      gui.add(this.river, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)');
-      gui.add(this.river, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Bank surface');
-      gui.add(this.river, 'name').name('Name (new river)');
-      const drawn = (T.p.layer?.rivers ?? layerFor(T.p).rivers ?? []);
+      // a water path (FEAT-235 W1, models/waterPaths.js): its kind gives its lining and banks
+      const R = this.river;
+      const D0 = layerFor(T.p);
+      if (!R.ownLevel) R.level = D0.water ?? -0.2;
+      const waters = ['', ...T.areas.filter((a) => a && SURFACES[a.surface]?.fluid === 'water').map((a) => a.name)];
+      const nf = gui.addFolder('New path');
+      nf.add(R, 'kind', PATH_KINDS).name('Kind').onChange((k) => {
+        Object.assign(R, { lining: PATH_KIND_DEFAULTS[k].lining, bankHeight: PATH_KIND_DEFAULTS[k].bankHeight });
+        this.refresh();
+      });
+      nf.add(R, 'width', PATH_LIMITS.width[0], 60, 0.1).name('Width (m)').onChange(redraw);
+      nf.add(R, 'depth', 0.2, 6, 0.05).name('Depth under the water (m)');
+      nf.add(R, 'bankHeight', 0, 4, 0.05).name('Banks over the water (m)');
+      nf.add(R, 'lining', PATH_LININGS).name('Lining');
+      nf.add(R, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Earth bank surface');
+      nf.add(R, 'ownLevel').name('Its own water level').onChange(() => this.refresh());
+      if (R.ownLevel) nf.add(R, 'level', -30, 60, 0.05).name('Level at the start (m over the base)');
+      nf.add(R, 'fall', 0, 60, 0.05).name('Fall to the end (m)');
+      nf.add(R, 'flow', 0, 1000, 0.01).name('Flow (m³/s; 0: by its fall)');
+      nf.add(R, 'source', PATH_SOURCES).name('Source');
+      if (waters.length > 1) nf.add(R, 'sourceArea', waters).name('Fed from (pond, lake)');
+      nf.add(R, 'mouth', PATH_MOUTHS).name('Runs out into');
+      if (waters.length > 1) nf.add(R, 'mouthArea', waters).name('Its mouth (pond, lake)');
+      nf.add(R, 'name').name('Name');
+      const drawn = D0.rivers ?? [];
       const sp = el('p', { class: 'muted small' });
       const showSpeed = () => {
-        const keep = drawn[this.river.pick];
-        const a = riverSpeed(this.river), b = keep ? riverSpeed(keep) : null;
-        sp.textContent = `New river: ${a.toFixed(2)} m/s (strength ${Math.min(1, a / 5).toFixed(2)})` + (keep ? ` · ${keep.name}: ${b.toFixed(2)} m/s` : '');
+        const keep = drawn[R.pick];
+        const nw = { ...R, level: R.ownLevel ? R.level : null };
+        const a = riverSpeed(nw), b = keep ? riverSpeed(keep) : null;
+        sp.textContent = (R.source === 'none' ? 'New path: still water' : R.flow > 0 ? `New path: ${(R.flow * 1000).toFixed(0)} l/s, ${a.toFixed(2)} m/s` : 'New path: its flow by its fall (laid, the panel gives it)') + (keep ? ` · ${keep.name}: ${b.toFixed(2)} m/s` : '');
       };
       showSpeed();
-      gui.add({ lay: () => this.layRiver() }, 'lay').name('Lay the river (Enter)');
+      gui.add({ lay: () => this.layRiver() }, 'lay').name('Lay the path (Enter)');
       gui.onChange?.(showSpeed);
       if (drawn.length) {
-        const rf = gui.addFolder('Rivers in this terrain');
-        this.river.pick = Math.min(+this.river.pick || 0, drawn.length - 1);
-        rf.add(this.river, 'pick', Object.fromEntries(drawn.map((r, k) => [`${k + 1}. ${r.name}`, k]))).name('River').onChange(() => this.refresh());
-        const cur = drawn[this.river.pick];
+        const rf = gui.addFolder('Water paths in this terrain');
+        R.pick = Math.min(+R.pick || 0, drawn.length - 1);
+        rf.add(R, 'pick', Object.fromEntries(drawn.map((r, k) => [`${k + 1}. ${r.name} (${r.kind})`, k]))).name('Path').onChange(() => ((R.wp = 0), this.refresh()));
+        const cur = drawn[R.pick];
         if (cur) {
-          const view = { name: cur.name, width: cur.width, depth: cur.depth, flow: cur.flow, bank: cur.bank };
+          const view = { name: cur.name, kind: cur.kind, width: cur.width, depth: cur.depth, bankHeight: cur.bankHeight, lining: cur.lining, ownLevel: cur.level != null, level: cur.level ?? D0.water ?? -0.2, fall: cur.fall, flow: cur.flow, bank: cur.bank, source: cur.source, sourceArea: cur.sourceArea, mouth: cur.mouth, mouthArea: cur.mouthArea };
           rf.add(view, 'name').name('Name').onFinishChange((v) => this.setRiverProp('name', v));
-          rf.add(view, 'width', 0.5, 60, 0.1).name('Width (m)').onFinishChange((v) => this.setRiverProp('width', v));
+          rf.add(view, 'kind', PATH_KINDS).name('Kind').onChange((v) => this.setRiverProp('kind', v));
+          rf.add(view, 'width', PATH_LIMITS.width[0], 60, 0.1).name('Width (m)').onFinishChange((v) => this.setRiverProp('width', v));
           rf.add(view, 'depth', 0.2, 6, 0.05).name('Depth (m)').onFinishChange((v) => this.setRiverProp('depth', v));
-          rf.add(view, 'flow', 0.05, 1000, 0.05).name('Flow (m³/s)').onFinishChange((v) => this.setRiverProp('flow', v));
-          rf.add(view, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Bank surface').onChange((v) => this.setRiverProp('bank', v));
-          const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} points · ${riverSpeed(cur).toFixed(2)} m/s`);
-          rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove river (keep the water)');
+          rf.add(view, 'bankHeight', 0, 4, 0.05).name('Banks over the water (m)').onFinishChange((v) => this.setRiverProp('bankHeight', v));
+          rf.add(view, 'lining', PATH_LININGS).name('Lining').onChange((v) => this.setRiverProp('lining', v));
+          rf.add(view, 'ownLevel').name('Its own water level').onChange((v) => this.setRiverProp('level', v ? view.level : null));
+          if (view.ownLevel) rf.add(view, 'level', -30, 60, 0.05).name('Level at the start (m)').onFinishChange((v) => this.setRiverProp('level', v));
+          rf.add(view, 'fall', 0, 60, 0.05).name('Fall to the end (m)').onFinishChange((v) => this.setRiverProp('fall', v));
+          rf.add(view, 'flow', 0, 1000, 0.01).name('Flow (m³/s; 0: by its fall)').onFinishChange((v) => this.setRiverProp('flow', v));
+          rf.add(view, 'bank', ['mud', 'sand', 'gravel', 'rock']).name('Earth bank surface').onChange((v) => this.setRiverProp('bank', v));
+          rf.add(view, 'source', PATH_SOURCES).name('Source').onChange((v) => this.setRiverProp('source', v));
+          if (waters.length > 1) rf.add(view, 'sourceArea', waters).name('Fed from (pond, lake)').onChange((v) => this.setRiverProp('sourceArea', v));
+          rf.add(view, 'mouth', PATH_MOUTHS).name('Runs out into').onChange((v) => this.setRiverProp('mouth', v));
+          if (waters.length > 1) rf.add(view, 'mouthArea', waters).name('Its mouth (pond, lake)').onChange((v) => this.setRiverProp('mouthArea', v));
+          // its waypoints: each its own width, depth, level or bed, banks and lining (blank: the path's)
+          R.wp = Math.max(0, Math.min(cur.points.length - 1, +R.wp || 0));
+          const wf = rf.addFolder(`Waypoint ${R.wp + 1} of ${cur.points.length} (drag it in the view)`);
+          wf.add(R, 'wp', Object.fromEntries(cur.points.map((_, n) => [`${n + 1}`, n]))).name('Waypoint').onChange(() => this.refresh());
+          const q = cur.wp?.[R.wp] ?? {};
+          const speeds = pathSpeeds(cur, D0.water ?? -0.2);
+          const wv = { width: q.width ?? cur.width, depth: q.depth ?? cur.depth, bankHeight: q.bankHeight ?? cur.bankHeight, lining: q.lining ?? cur.lining, level: q.level ?? cur.level ?? D0.water ?? -0.2, ownLevel: q.level != null, clear: () => this.relayRiver(+R.pick, normalizeRiver({ ...cur, wp: (cur.wp ?? []).map((o, n) => (n === R.wp ? {} : o)) }, +R.pick)) };
+          wf.add(wv, 'width', PATH_LIMITS.width[0], 60, 0.1).name('Width here (m)').onFinishChange((v) => this.setWaypointProp(R.wp, 'width', v));
+          wf.add(wv, 'depth', 0.2, 6, 0.05).name('Depth here (m)').onFinishChange((v) => this.setWaypointProp(R.wp, 'depth', v));
+          wf.add(wv, 'bankHeight', 0, 4, 0.05).name('Banks here (m)').onFinishChange((v) => this.setWaypointProp(R.wp, 'bankHeight', v));
+          wf.add(wv, 'lining', PATH_LININGS).name('Lining from here').onChange((v) => this.setWaypointProp(R.wp, 'lining', v));
+          wf.add(wv, 'ownLevel').name('Its own water level').onChange((v) => this.setWaypointProp(R.wp, 'level', v ? wv.level : null));
+          if (wv.ownLevel) wf.add(wv, 'level', -30, 60, 0.05).name('Water level here (m)').onFinishChange((v) => this.setWaypointProp(R.wp, 'level', v));
+          wf.add(wv, 'clear').name('Back to the path’s values');
+          const info = el('p', { class: 'muted small' }, `${cur.name}: ${cur.points.length} waypoints · ${(pathFlow(cur, D0.water) * 1000).toFixed(0)} l/s · ${speeds.map((v) => v.toFixed(2)).join(' → ')} m/s`);
+          rf.add({ remove: () => this.removeRiver() }, 'remove').name('Remove path (keep the water)');
           P.append(info);
           this.riverInfoEl = info;
         }
       }
       box.append(sp);
-      this.hint('Click the points of the river · Enter or double click lays it · Backspace: its last point · Esc: drop it · Arrows show flow direction and strength');
+      this.hint('Click the points of a water path · Enter or double click lays it · Backspace: its last point · Esc: drop it · a kept path: drag its waypoints, pick one for its own width, depth, level · arrows: the flow');
     } else if (this.tool === 'lava') {
       gui.add(this.lava, 'width', 0.5, 60, 0.1).name('Width (m)').onChange(redraw);
       gui.add(this.lava, 'depth', 0.2, 6, 0.05).name('Depth (m)');

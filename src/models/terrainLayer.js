@@ -5,6 +5,7 @@ import { DUNE_SURFACES, DUNE_SURFACE_KEYS, DUNE_DEFAULTS, duneFieldOptions } fro
 import { applySwarm, eraseSwarms, normalizeSwarm, copySwarm } from './swarmPaint.js';
 // (the ivy's kinds and defaults are the ivy model's own, models/ivyPaint.js: one place for both)
 import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
+import { normalizePathFields, pathHasLevels, pathFlow, pathSpeeds, pathProfile, profileAt, PATH_KIND_DEFAULTS, LINING_SURFACE, LINING_BANK } from './waterPaths.js';
 
 /**
  * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
@@ -37,8 +38,8 @@ import { IVY_KINDS, IVY_DEFAULTS } from './ivyPaint.js';
  */
 
 export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road', 'river', 'route', 'reef', 'dune', 'ivy', 'lava', 'lavaStream', 'lavaRiver', 'snow', 'avalanche', 'swarm'];
-/** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s). */
-export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0.05, 1000] };
+/** A river's limits: width (m), depth of its bed under the painted water (m), flow (m³/s; 0: by its fall, models/waterPaths.js). */
+export const RIVER_LIMITS = { width: [0.5, 60], depth: [0.2, 6], flow: [0, 1000] };
 const clamp = (v, [lo, hi], d) => Math.max(lo, Math.min(hi, Number.isFinite(+v) ? +v : d));
 /** One river kept clean: { id, name, points: [[x, z], …], width, depth, flow, bank }. */
 export function normalizeRiver(r = {}, k = 0) {
@@ -52,12 +53,15 @@ export function normalizeRiver(r = {}, k = 0) {
     depth: clamp(r.depth, RIVER_LIMITS.depth, 0.8),
     flow: clamp(r.flow, RIVER_LIMITS.flow, 8),
     bank: String(r.bank ?? 'mud'),
+    // (FEAT-235 W1: a water path's kind, banks, lining, levels, flow's source and mouth, each waypoint's own: models/waterPaths.js)
+    ...normalizePathFields(r, pts.length),
   };
 }
-/** The flow speed a river's cross-section gives (m/s): v = flow / (width × depth × 0.6). */
+/** The flow speed a river's cross-section gives (m/s): v = flow / (width × depth × 0.6) (flow 0: by its fall; no source: still). */
 export function riverSpeed(r) {
   const a = Math.max(0.1, (r.width ?? 4) * (r.depth ?? 0.8) * 0.6);
-  return Math.min(12, (r.flow ?? 8) / a);
+  const Q = r.source === 'none' ? 0 : (r.flow ?? 8) > 0 ? r.flow ?? 8 : pathFlow(r);
+  return Math.min(12, Q / a);
 }
 /** A route's kinds (the Terrain editor's Route tool): a highway (a wide paved strip), a railway
  *  (a ballast strip for tracks), a path (a narrow dirt strip) and a canal (a dug water channel). */
@@ -119,6 +123,9 @@ export function riverArrows(r, spacing = 1.5) {
   const R = normalizeRiver(r);
   const out = [];
   const P = R.points;
+  // (each waypoint's own speed, FEAT-235 W1: faster where it is narrower or shallower; still with no source)
+  const V = pathSpeeds(R);
+  const W = pathProfile(R).map((q) => q.width);
   let carry = spacing * 0.5;
   for (let n = 1; n < P.length; n++) {
     const [ax, az] = P[n - 1], [bx, bz] = P[n];
@@ -128,7 +135,8 @@ export function riverArrows(r, spacing = 1.5) {
     let s = carry;
     while (s <= L) {
       const x = ax + dx * s, z = az + dz * s;
-      out.push({ x, z, dx, dz, speed: riverSpeed(R), flow: R.flow, strength: riverStrength(R), width: R.width });
+      const t = s / L, speed = V[n - 1] + (V[n] - V[n - 1]) * t;
+      out.push({ x, z, dx, dz, speed, flow: R.flow, strength: Math.min(1, speed / 5), width: W[n - 1] + (W[n] - W[n - 1]) * t });
       s += spacing;
     }
     carry = s - L;
@@ -289,7 +297,8 @@ export function applyLayer(F, p, S) {
       tall[c] = Sf.grass ? p.tall ?? 0 : 0;
       snow[c] = Sf.snow ? p.snow ?? 0.3 : 0;
       // (a reef's cells: its water's level, the sea's or a lake's, PLAN3 HG; else the painted water's)
-      const lvl = Sf.fluid ? reefLevel(D, x, z) ?? base + D.water : -Infinity;
+      // (a water path's cells: the level it holds there, falling along it: FEAT-235 W1)
+      const lvl = Sf.fluid ? reefLevel(D, x, z) ?? pathLevelAt(D, x, z, base) ?? base + D.water : -Infinity;
       fluid[c] = lvl;
       if (Sf.fluid) ground[c] = Math.min(ground[c], lvl - 0.4);
       // (PLAN3 CW: a hot ground's or hot spring's heat, a glacier's snow that stays; the areas' characters leave it)
@@ -516,23 +525,30 @@ export function polylineNearest(P, x, z) {
 }
 
 /**
- * A river: a water channel along a polyline. The bed is dug under the painted water level
- * (D.water) to the river's depth, the water surface is painted, the vegetation cleared, and the
- * river is kept in D.rivers (points, width, depth, flow, bank) for flow arrows and properties.
- * stroke: { points, width, depth, flow, bank, id, name, base }.
+ * A river, a water path (FEAT-235 W1): a water channel along a polyline. The bed is dug under the
+ * water's level to the path's depth (each waypoint's own width, depth, level or bed, bank height
+ * and lining between them: models/waterPaths.js; a path with no levels of its own stands at the
+ * painted water level D.water, as before), the water surface is painted (under a stone or timber
+ * lining the lining's surface, a square section; an earth bed rounded), the vegetation cleared;
+ * its banks: an earth bank eased down to the water, or raised to the bank height where the land is
+ * lower (a levee); a lined path's walls and towpath at the bank height. The path is kept in
+ * D.rivers (normalizeRiver) for the flow arrows, its properties and the simulation's current.
+ * stroke: { points, width, depth, flow, bank, id, name, base, kind, bankHeight, lining, level,
+ * fall, source, sourceArea, mouth, mouthArea, wp, bankWidth }.
  */
 export function applyRiver(D, s, ground) {
   const P = (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]);
   const cells = new Map();
   if (P.length < 2) return cells;
-  const half = Math.max(0.3, (s.width ?? 4) / 2);
-  const depth = clamp(s.depth, RIVER_LIMITS.depth, 0.8);
+  const id = s.id || `river-${D.rivers.length + 1}`;
+  const { tool, base: _b, ...fields } = s;
+  const river = normalizeRiver({ ...fields, id, name: s.name ?? s.id ?? `River ${D.rivers.length + 1}`, points: P, width: Math.max(0.6, s.width ?? 4), bank: s.bank ?? s.surface ?? 'mud' }, D.rivers.length);
   const base = Number.isFinite(+s.base) ? +s.base : 1;
-  const bank = Math.max(0, Math.min(2, s.bankWidth ?? 1));
-  const sid = surfaceId(D, 'water');
+  const bank = Math.max(0, Math.min(4, s.bankWidth ?? PATH_KIND_DEFAULTS[river.kind].bankWidth));
+  const prof = pathProfile(river, D.water ?? -0.2);
   const vid = vegId(D, BARE);
-  const waterY = base + (D.water ?? -0.2);
-  const R = half + bank;
+  const wide = Math.max(...prof.map((q) => q.width)) / 2;
+  const R = Math.max(0.3, wide) + bank;
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
   const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
@@ -540,33 +556,56 @@ export function applyRiver(D, s, ground) {
   for (let k = k0; k <= k1; k++)
     for (let i = i0; i <= i1; i++) {
       const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
-      const { d } = polylineNearest(P, x, z);
-      if (d >= R) continue;
+      const q = profileAt(prof, x, z);
+      const half = Math.max(0.3, q.width / 2);
+      const d = q.d;
+      if (d >= half + bank) continue;
       const c = i + D.nx * k;
+      const waterY = base + q.level;
+      const g = ground(x, z);
+      const lined = q.lining !== 'earth';
       if (d <= half) {
-        // (the bed: flat across the channel, at the water level less the river's depth)
-        const t = depth * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (d / half) ** 2)));
-        const bed = waterY - t;
-        D.dh[c] += (bed - ground(x, z)) * 0.9;
-        D.surf[c] = sid;
+        // (the bed: an earth bed rounded across the channel, a lined one flat, at the water level less the depth)
+        const t = lined ? q.depth : q.depth * (0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - (d / half) ** 2)));
+        D.dh[c] += (waterY - t - g) * (lined ? 1 : 0.9);
+        D.surf[c] = surfaceId(D, LINING_SURFACE[q.lining] ?? 'water');
         D.veg[c] = vid;
         cells.set(c, 1);
       } else {
-        // (the bank: the ground eases down to the water's edge, bare earth)
+        // (the bank: an earth one eased down to the water's edge, or raised to the bank height where
+        // the land is lower; a lined one's wall and towpath at the bank height)
         const w = 1 - (d - half) / bank;
         const ww = w * w * (3 - 2 * w);
-        D.dh[c] += Math.min(0, waterY - 0.05 - ground(x, z)) * ww * 0.4;
+        const top = waterY + q.bankHeight;
+        if (lined) D.dh[c] += (top - g) * Math.min(1, ww * 2);
+        else if (g < top) D.dh[c] += (top - g) * ww;
+        else D.dh[c] += Math.min(0, waterY - 0.05 - g) * ww * 0.4;
         if (ww > 0.4) D.veg[c] = vid;
+        if (lined && ww > 0.4 && LINING_BANK[q.lining]) D.surf[c] = surfaceId(D, LINING_BANK[q.lining]);
         cells.set(c, ww);
       }
     }
   // (keep or update the river in the list)
-  const id = s.id || `river-${D.rivers.length + 1}`;
-  const river = normalizeRiver({ id, name: s.name ?? s.id ?? `River ${D.rivers.length + 1}`, points: P, width: half * 2, depth, flow: s.flow, bank: s.bank ?? s.surface ?? 'mud' }, D.rivers.length);
   const at = D.rivers.findIndex((r) => r.id === river.id || (s.name && r.name === s.name));
   if (at >= 0) D.rivers[at] = river;
   else D.rivers.push(river);
   return cells;
+}
+
+/**
+ * The water's level (m in the terrain's frame) a water path holds at (x, z) when it sets its own
+ * (models/waterPaths.js); null: none there (the layer's painted water level holds).
+ */
+const PROFS = new WeakMap(); // (a path's profile, once per decoded path)
+export function pathLevelAt(D, x, z, base = 1) {
+  for (const r of D.rivers ?? []) {
+    if (!pathHasLevels(r) || (r.points?.length ?? 0) < 2) continue;
+    let prof = PROFS.get(r);
+    if (!prof) PROFS.set(r, (prof = pathProfile(r, D.water ?? -0.2)));
+    const q = profileAt(prof, x, z);
+    if (q && q.d <= q.width / 2 + 0.6) return base + q.level;
+  }
+  return null;
 }
 const r2v = (v) => Math.round(v * 100) / 100;
 
