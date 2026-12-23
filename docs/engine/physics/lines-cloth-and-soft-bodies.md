@@ -389,7 +389,9 @@ Kinds (`SOFT_KINDS`): balloon (latex, rubber's pair, 400 N/m, bursts at γ 1400 
 (rubber, 0.6 bar), beachBall, jelly (no skin of its own, its shape matched), waterBed (vinyl over ~650 kg
 of water), sandbag (fabric that only pulls, 3/4 full of sand, plastic). The showcase `fairground`
 (models/fairground.js, sim/fairground.js): a balloon seller's bunch, a darts stall, a ball, jelly, a water
-bed.
+bed. Its run's times and sizes (the darts, the shots, a balloon let go, the balls, the table knocked, the hand on the
+bed, the sandbags, the man's balloon) are its rig file's, public/examples/rigs/fairground.rig.json
+([rig files](../editor/rig-files.md#tuning-a-kinds-numbers)).
 
 `jiggle(J, a, dt)`: a lump of fat or muscle as one point's spring against its bone's acceleration (the
 shape match's cheapest rung). On the figures: eight lumps a figure at the ladder's close rung

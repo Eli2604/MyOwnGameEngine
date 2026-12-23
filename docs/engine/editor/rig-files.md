@@ -70,14 +70,14 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 
 ## The files
 
-46 files in the index (public/examples/rigs/). By what they rig:
+56 files in the index (public/examples/rigs/). By what they rig:
 
 | File | Rigs | Played by |
 |------|------|-----------|
 | dragon, phoenix, heli | acts, sliders, weapons, ground targets, tuning (grouped), forces; heli's mesh core | rig/dragonStage.js, phoenixStage.js, heliStage.js |
 | vehicles | the Rig stage's vehicles: names, cameras, the jet's flight | rig/vehicles.js |
 | parts | car, suv, van, tank, helicopter, boat, jet, door, doorSliding, doorDouble, gate: parts, seats, boarding | rig/rigParts.js (partsRig.js draws them) |
-| suv, tank, rocket-truck, motorcycle, car, shaped-cars, jet | their meshes' joints; the bikes' LOD and looks; tank and rocket truck tuning | the meshes in rig/, render/carShape.js, render/jetMesh.js, bikeKit.js |
+| suv, tank, rocket-truck, motorcycle, car, shaped-cars, jet | their meshes' joints; the bikes' LOD and looks; the SUV's, tank's and rocket truck's tuning | the meshes in rig/, render/carShape.js, render/jetMesh.js, bikeKit.js |
 | boats | motor and row boat: moving parts, cores | rig/vehicleMeshes.js |
 | vehicle | the car's, tank's and row boat's interactions | rig/vehicleInteractions.js |
 | doors | castle gate, drawbridge (tuned), portcullis, glass and sliding doors | rig/doors.js |
@@ -90,9 +90,9 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
 | blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
-| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions | vehicles/ship/frigateLayout.js, vehicles/sub/layout.js, render/railTrain.js |
+| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the frigate's nations and their flags; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
-| tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js |
+| tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym, fairground | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js, sim/fairground.js |
 
 Each file's `note` says what it is and who plays it.
 
@@ -181,13 +181,24 @@ A kind whose code has several tables keeps them in its one rig as groups, `'<gro
 `"sail.canvas"`): a driver reads its own with `tuned(ref, defaults, { group: 'gun' })` (keys without the group's name;
 a table without a group reads the keys with no dot).
 
-- Grouped: the frigate (gun, sail, hull, damage, fire, battle, tactics, anchor, crew, rigging, yard), the submarine
-  (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls), the phoenix (ai), the helicopter (heli,
-  combat, targets), the tank (drive, crush, armour, crew, targets, watch, range), the motorcycle (motorcycle, bicycle,
-  ride), the rocket truck (pod), the smithy (forge, heats, contact, work, danger), the climbing gym (gym, drinks, day).
+- Grouped: the frigate (gun, sail, hull, damage, fire, battle, tactics, anchor, crew, rigging, yard; flag and nation:
+  the ships' flags, below), the submarine (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls),
+  the phoenix (ai), the helicopter (heli, combat, targets), the tank (drive, crush, armour, crew, targets, watch,
+  range), the motorcycle (motorcycle, bicycle, ride), the rocket truck (pod), the SUV (body, susp, tyre, engine, torque,
+  drive: sim/suvDynamics.js `suvSpec`, `suvEngineTorque`; models/suv.js's size and tank defaults), the smithy (forge,
+  heats, contact, work, danger, make: what he makes, `weapons()`), the climbing gym (gym, drinks, day), the fairground
+  (tie, dart, shot, letGo, ball, kick, knock, press, sand, carried: its run, sim/fairground.js `FAIR`; the placement's
+  dartEvery, shotEvery and letGoEvery defaults and ranges are the file's).
 - Plain: the tea cup (sim/tea.js `TEA`), the gun rest, the kraken, the train (emu), the volcano, the feast, the
   drawbridge (doors.rig.json), the catapult, the cenote, the naval launcher, the cranes' STS crane, the animals, primates,
   fish, sea creatures and the giant spider.
+- **The ships' flags** (frigate.rig.json, read by ai/nations.js for the frigate and the submarine): `nation.<id>` is a
+  nation (`name`, `adjective`, `hostile`, its `ensign` and `pennant` as rules), `flag.colours` the colours by name,
+  `flag.patterns` the patterns a flag lays in a part of it (the union). A flag is rules in order, the first that holds
+  gives its colour (ai/flagPaint.js `flagColour`): conditions `'u<'`, `'u>'`, `'v<'`, `'v>'` (u from the hoist, v
+  from the top), `cross: [a, b]`, `saltire: d`, `disc: { at, stretch, off, r }`, `bones: { at, stretch, mid, slope,
+  half }`; a result `colour` (a name or [r, g, b]), `then` (rules) or `pattern` with its `scale`. A new flag is an
+  entry, no code.
 
 ## Layout: where things are on it
 
@@ -242,7 +253,8 @@ degrees (Euler XYZ, three.js's order), in the entry's `frame` (the host's when n
 - **bounds** (optional): `{ min, max }`, its extent, which the sides' words read (else the union of its boxes, spaces,
   points and parts).
 - **A driver's own sections** sit beside them, carried as they are (checkLayout reads only the ones above): the
-  submarine's `dims` and `decks` (vehicles/sub/layout.js), the frigate's `hull`, `masts`, `spars`, `guns` and
+  submarine's `dims`, `decks` and `sizes` (vehicles/sub/layout.js: her walk boxes' and fittings' sizes, a deck plate, the
+  slices, the ladders' rise and headroom, the decks' insets, the lamps, the sides, ends and bulkheads), the frigate's `hull`, `masts`, `spars`, `guns` and
   `fittings` (vehicles/ship/frigateLayout.js) (FEAT-205 (e)(3): their layouts are their files'; the code keeps only the
   rules that work the rest out).
 - `checkLayout(rig)` says what is wrong (no type, no frame, a table's rows).

@@ -178,7 +178,9 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
 Scenario **Test track** (`suvTrack`): a large luxury all-wheel-drive SUV (~4.93 m, 2.1 t, a turbo V6 of
 ~250 kW, an 8-speed automatic, air suspension; an original vehicle). Drive it like the other cars. It runs
 on its own per-wheel dynamics (the other cars keep their axle model). Its empty mass is its `mass` param;
-0 (the editor's default, "by its size") means its own 2.1 t (`sim/suvDynamics.js suvSpec`).
+0 (the editor's default, "by its size") means its own 2.1 t (`sim/suvDynamics.js suvSpec`). Its numbers are its rig
+file's, public/examples/rigs/suv.rig.json's tuning (`body.*`, `susp.*`, `tyre.*`, `engine.*`, `torque.*`, `drive.*`;
+[rig files](../editor/rig-files.md#tuning-a-kinds-numbers)): edited in the Rig workbench's Tuning, live.
 
 - **Body and corners**: a sprung body with heave, pitch and roll on four unsprung corners (air springs for
   ~1.3 Hz, digressive dampers, bump and rebound stops, anti-roll bars, roll centres). It dives under
