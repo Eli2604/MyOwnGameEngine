@@ -3,14 +3,20 @@
  * scene is built (models/buildingFile.js BUILDING_FILES). Written by the make…Files.mjs scripts: not edited by hand.
  */
 export const PRIM_FILES = [
-  "generated/carrierBelow/1d3ae097",
-  "generated/carrierBelow/ba8e6a6e",
-  "generated/catacombs/ec54bede",
-  "generated/hallway/26ccb19b",
-  "generated/hallway/7b9bb7e3",
-  "generated/hallway/a025515e",
-  "generated/hallway/c4c46ff9",
-  "generated/hallway/dffa5000",
-  "generated/spaceship/9765ac5c",
-  "generated/spaceship/a6d44ce5"
+  "generated/carrierBelow/1d3ae097-h20",
+  "generated/carrierBelow/ba8e6a6e-h20",
+  "generated/catacombs/ec54bede-h20",
+  "generated/causeway/12e85627-h50",
+  "generated/causeway/30003fbe-h50",
+  "generated/hallway/26ccb19b-h10",
+  "generated/hallway/7b9bb7e3-h10",
+  "generated/hallway/a025515e-h10",
+  "generated/hallway/c4c46ff9-h10",
+  "generated/hallway/dffa5000-h10",
+  "generated/seaColossus/5c298c83-h50",
+  "generated/seaColossus/9d9cbf23-h50",
+  "generated/spaceship/9765ac5c-h20",
+  "generated/spaceship/a6d44ce5-h20",
+  "generated/waystone/55fa8da4-h25",
+  "generated/waystone/55fa8da4-h50"
 ];

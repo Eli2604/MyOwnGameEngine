@@ -1,0 +1,465 @@
+{
+ "id": "generated/waystone/55fa8da4-h25",
+ "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+ "tags": [
+  "generated",
+  "waystone"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6468
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.1
+ },
+ "parts": [
+  {
+   "name": "object / stone #1",
+   "color": "#999485",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.6,
+      0.58,
+      0.52
+     ],
+     "variation": 0.12,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#6b665c",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "stone",
+     "color": [
+      0.42,
+      0.4,
+      0.36
+     ],
+     "variation": 0.12,
+     "anchored": true,
+     "mode": "replace"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #3",
+   "color": "#2e2b29",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.18,
+      0.17,
+      0.16
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -0.625,
+   0,
+   -0.375
+  ],
+  "max": [
+   0.625,
+   3.25,
+   0.375
+  ],
+  "size": [
+   1.25,
+   3.25,
+   0.75
+  ],
+  "cell": 0.1,
+  "origin": [
+   -0.65,
+   -0.025000000000000133,
+   -0.4
+  ],
+  "n": [
+   13,
+   33,
+   8
+  ],
+  "cells": "aAECAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQcAAwMKAAMDBQBoAQIACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQAAQEHAgEBBAABAQcAAQEEAAEBBwABAQQAAQEHAAEBBAABAQcAAQEEAAEBBwIBAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBwADAwoAAwMFAGgBAgAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAABAQcCAQEEAAEBBwABAQQAAQEHAAEBBAABAQcAAQEEAAEBBwABAQQAAQEHAgEBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkDBAAJAwIAaAECAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAEBBwIBAQQAAQEHAAEBBAABAQcAAQEEAAEBBwABAQQAAQEHAAEBBAABAQcCAQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQMEAAkDAgBoAQIACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQAAQEHAgEBBAABAQcAAQEEAAEBBwABAQQAAQEHAAEBBAABAQcAAQEEAAEBBwIBAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAwQACQMCAGgBAgAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAABAQcCAQEEAAEBBwABAQQAAQEHAAEBBAABAQcAAQEEAAEBBwABAQQAAQEHAgEBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkDBAAJAwIAaAECAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAEBBwIBAQQAAQEHAAEBBAABAQcAAQEEAAEBBwABAQQAAQEHAAEBBAABAQcCAQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQcAAwMKAAMDBQBoAQIACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBAAJAQQACQEEAAkBBwADAwoAAwMFAA==",
+  "count": 2416,
+  "hull": [
+   [
+    0,
+    0,
+    1,
+    0.375
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    3.25
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.625
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.375
+   ],
+   [
+    -0.99504,
+    0.0995,
+    0,
+    0.69653
+   ],
+   [
+    0.57735,
+    0.57735,
+    0.57735,
+    2.16506
+   ],
+   [
+    1,
+    0,
+    0,
+    0.625
+   ],
+   [
+    -0.98788,
+    0.10976,
+    0.10976,
+    0.74091
+   ],
+   [
+    -0.98788,
+    0.10976,
+    -0.10976,
+    0.74091
+   ],
+   [
+    0.98788,
+    0.10976,
+    0.10976,
+    0.74091
+   ],
+   [
+    0.99504,
+    0.0995,
+    0,
+    0.69653
+   ],
+   [
+    -0.57735,
+    0.57735,
+    0.57735,
+    2.16506
+   ],
+   [
+    -0.57735,
+    0.57735,
+    -0.57735,
+    2.16506
+   ],
+   [
+    0.98788,
+    0.10976,
+    -0.10976,
+    0.74091
+   ],
+   [
+    0.57735,
+    0.57735,
+    -0.57735,
+    2.16506
+   ]
+  ],
+  "tris": 72
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:33:02.769Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0.5,
+     0
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "heaters": [
+      {
+       "pos": [
+        0,
+        2.75,
+        0
+       ],
+       "power": 1800,
+       "radius": 0.12,
+       "height": 0.45,
+       "light": true,
+       "label": "torch"
+      }
+     ],
+     "portals": [
+      {
+       "p": [
+        0,
+        0,
+        0
+       ],
+       "r": 1.2,
+       "to": "there",
+       "label": "Waystone",
+       "kind": "road",
+       "arrive": {
+        "p": [
+         1.6,
+         0,
+         0
+        ],
+        "yaw": 0
+       }
+      }
+     ],
+     "spawn": {
+      "p": [
+       1.8,
+       0.5,
+       0.6
+      ],
+      "yaw": 3.141592653589793
+     }
+    },
+    "h": 0.25,
+    "made": {
+     "rev": "9c705e08",
+     "owner": 0
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "stone #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #3",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-stone-1",
+   "name": "stone #1",
+   "shape": "box",
+   "center": [
+    0,
+    1.5,
+    0
+   ],
+   "size": [
+    1.25,
+    3,
+    0.75
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "stone #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-stone-1",
+   "name": "stone #1",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-3",
+   "name": "steel #3",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -113,9 +113,12 @@ export async function sampledGeometry(p, h) {
   const { insideFn } = await import('../src/models/voxelizer.js');
   const { bounds, test } = insideFn(p, h);
   const [lo, hi] = bounds;
-  const i0 = Math.ceil(lo[0] / h - 1e-6), i1 = Math.floor(hi[0] / h + 1e-6);
-  const j0 = Math.ceil(lo[1] / h - 0.5 - 1e-6), j1 = Math.floor(hi[1] / h - 0.5 + 1e-6);
-  const k0 = Math.ceil(lo[2] / h - 1e-6), k1 = Math.floor(hi[2] / h + 1e-6);
+  // (the voxels models/voxelizer.js visits: a voxel past its bounds each way (a test true outside them fills it), the
+  // model's origin on a voxel's middle across and on a voxel's bottom face (the ground layer under it); in the model's
+  // frame a voxel's middle at i h across and (j + 0.5) h up)
+  const i0 = Math.floor(lo[0] / h + 0.5) - 1, i1 = Math.ceil(hi[0] / h + 0.5) + 1;
+  const j0 = Math.max(p.inGround ? -1 : 0, Math.floor(lo[1] / h + 1) - 1 - 1), j1 = Math.ceil(hi[1] / h + 1) + 1 - 1;
+  const k0 = Math.floor(lo[2] / h + 0.5) - 1, k1 = Math.ceil(hi[2] / h + 0.5) + 1;
   const boxes = [];
   for (let j = j0; j <= j1; j++)
     for (let k = k0; k <= k1; k++) {
@@ -171,16 +174,22 @@ export async function primsDesign(prims, h) {
     const props = propsOf(p);
     // (a door's prims each a part: the world's door counts each prim's voxels, as it did)
     const key = props.door ? `door ${n + 1}` : JSON.stringify(props);
-    if (!run || run.key !== key) {
+    // (a box as the voxels it filled: its faces out to the cells of the middles it took in; any other shape its voxels)
+    const g = p.shape === 'box' ? snappedBox(p, h) : await sampledGeometry(p, h);
+    if (p.shape !== 'box') sampled[p.shape] = (sampled[p.shape] ?? 0) + 1;
+    if (!g) continue;
+    g.computeBoundingBox();
+    const bb = g.boundingBox.clone().expandByScalar(-1e-4);
+    // (a new part where the fields change, or where it overlaps a shape of the run: overlapping closed meshes in one
+    // part would read as outside where they overlap, models/meshVoxels.js counting the faces crossed)
+    if (!run || run.key !== key || run.boxes.some((q) => q.intersectsBox(bb))) {
       const name = `${props.material ?? 'stone'} #${++n}`;
       b.part(name, props.material === 'air' || !props.material ? 'stone' : props.material, Array.isArray(props.color) ? props.color : undefined, []);
       gens[name] = props;
-      run = { key, name };
+      run = { key, name, boxes: [] };
     }
-    // (a box as the voxels it filled: its faces out to the cells of the middles it took in; any other shape its voxels)
-    let g = p.shape === 'box' ? snappedBox(p, h) : await sampledGeometry(p, h);
-    if (p.shape !== 'box') sampled[p.shape] = (sampled[p.shape] ?? 0) + 1;
-    if (g) b.parts.get(run.name).g.add(new THREE.Mesh(g.index ? g.toNonIndexed() : g, b.parts.get(run.name).mat));
+    run.boxes.push(bb);
+    b.parts.get(run.name).g.add(new THREE.Mesh(g.index ? g.toNonIndexed() : g, b.parts.get(run.name).mat));
   }
   return { b, gens, sampled, dropped: [...dropped] };
 }
@@ -213,7 +222,7 @@ function plain(v) {
 
 /** The old builder of a model at rev, run as the scene builder runs it: → what it returned. */
 /** A model's module and export (def.module: its file's name under src/models, else the model's; def.export, else default). */
-const where = (model, def = {}) => ({ path: `src/models/${def.module ?? model}.js`, name: def.export ?? (def.module && def.module !== model ? model : 'default') });
+const where = (model, def = {}) => ({ path: `src/models/${def.module ?? model}.js`, name: def.export ?? (def.module ? model : 'default') });
 export async function oldModel(model, rev, def = {}) {
   const W = where(model, def);
   return (await oldModule(rev, W.path, { siblings: def.siblings ?? [] }))[W.name];
@@ -239,7 +248,7 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }
 export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, tags = [], category = 'From the code: places' }) {
   const { primFileId } = await import('../src/models/primFile.js');
   const { M, P, built } = await runOld(model, rev, { params, h, owner, def });
-  const id = primFileId(model, P, { ...def, params: M.params });
+  const id = primFileId(model, P, { ...def, params: M.params }, h);
   const { prims = [], ...rest } = built;
   const { b, gens, sampled, dropped } = await primsDesign(prims, h);
   const origin = stand(b);
@@ -382,7 +391,7 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (one file a set of parameters: the first placement's h and owner)
   const seen = new Map();
   for (const c of cases) {
-    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params });
+    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h);
     if (!seen.has(id)) seen.set(id, c);
   }
   if (!process.argv.includes('--check')) {
@@ -399,7 +408,7 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
   // (every case: a placement whose free parameters differ reads the same file through the model's pass)
   const checked = new Set();
   for (const c of cases) {
-    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params });
+    const id = primFileId(model, resolveParams(M, c.params), { ...def, params: M.params }, c.h);
     const key = JSON.stringify([c.params, c.h, c.owner]);
     if (checked.has(key)) continue;
     checked.add(key);

@@ -11,6 +11,7 @@
  */
 import { buildingPrims, buildingRig } from './buildingFile.js';
 import { layoutPoint } from '../rig/rigLayout.js';
+import { PRIM_FILES } from './generatedFiles.js';
 
 /** A short hash of a string (FNV-1a, 32 bits, hex). */
 function hash(s) {
@@ -28,9 +29,25 @@ export function shapeParams(params, def = {}) {
   return out;
 }
 
-/** Its file's id for these parameters (resolved: the model's defaults filled in). */
-export function primFileId(model, params, def = {}) {
-  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}`;
+/**
+ * Its file's id for these parameters (resolved: the model's defaults filled in) at the voxel size h it was made for
+ * (its thin parts, its round ones as voxels: made at the size of the world it stands in): <hash>-h<cm>.
+ */
+export function primFileId(model, params, def = {}, h = 0.1) {
+  return `generated/${model}/${hash(JSON.stringify(shapeParams(params, def)))}-h${Math.round(h * 1000) / 10}`;
+}
+
+/** The file for these parameters at h, else the one of them made at the nearest voxel size (null: none). */
+export function primFileNear(model, params, def, h) {
+  const id = primFileId(model, params, def, h);
+  if (PRIM_FILES.includes(id)) return id;
+  const stem = id.slice(0, id.lastIndexOf('-h') + 2);
+  let best = null, d = Infinity;
+  for (const f of PRIM_FILES) if (f.startsWith(stem)) {
+    const dd = Math.abs(Math.log(parseFloat(f.slice(stem.length)) / (h * 100)));
+    if (dd < d) (d = dd), (best = f);
+  }
+  return best;
 }
 
 /** What the old builder returned, from the file: its prims (voxels of its parts, in order) and what else it built. */
@@ -56,10 +73,11 @@ export function primModel(model, def) {
     // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
     bake: def.bake ?? {},
     build(p, { h }) {
-      const id = primFileId(model, p, def);
-      const out = primFileBuild(id, h);
+      // (made at another voxel size: the nearest's, its shapes voxelized again at this one)
+      const id = primFileNear(model, p, def, h);
+      const out = id && primFileBuild(id, h);
       if (!out) {
-        console.warn(`${model}: no file for these parameters (${id}: scripts/primFiles.mjs ${model} makes one)`);
+        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h)}: scripts/make…Files.mjs makes one)`);
         return { prims: [] };
       }
       return def.pass ? def.pass(out, p, { h }) : out;

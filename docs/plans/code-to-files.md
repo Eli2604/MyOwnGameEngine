@@ -96,7 +96,7 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   `free`, put back by its `pass`). Each model's `scripts/make<Model>Files.mjs --check` builds the scene with the old
   builder and with the file: voxel by voxel (material, density, flags) and what else it built. Another set of
   parameters (the editor's) wants its file made by the script. Moved so far:
-  - **catacombs** (`makeCatacombsFiles.mjs`, from fc89c188; `exitTo` free): 1 file, 259 prims in 196 runs; 0 of
+  - **catacombs** (`makeCatacombsFiles.mjs`, from fc89c188; `exitTo` free, made with a way out): 1 file, 259 prims in 196 runs; 0 of
     68 355 voxels differ, its phoenix, heaters, plaques, barrels, portals and spawn the same.
   - **carrierBelow** (models/carrier.js; `makeCarrierBelowFiles.mjs`, from a464b647): 2 files (the scenes' ladders, the
     defaults'), 327 prims in 67 runs; its rack fire's and gas line's times, the burst's place and power, the sprinklers
@@ -109,6 +109,13 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **spaceship** (`makeSpaceshipFiles.mjs`, from 7190ba42): 2 files (the carrier's, the tests' 24 m ship); her cable
     fire, loose cargo and doors' sealing `free`; at another voxel size than 0.2 m her voxels shown and not drawn from
     vehicles/air/spaceship, as before (its pass); 0 voxels differ in four cases.
+  - **seaColossus, causeway, waystone** (models/seaColossus.js; `makeSeaColossusFiles.mjs`, from 9c705e08): the giant's
+    round limbs and the rock's custom shapes as their voxels at 0.5 m (the voxels the voxelizer visits: a voxel past a
+    custom shape's bounds each way); its torch, the waystone's fire, where it takes you and where you come ashore
+    `free`; 0 voxels differ in eight cases.
+
+  A file's id carries the voxel size it was made at (`<hash>-h<cm>`): a world of another size reads the nearest's,
+  its shapes voxelized again at its own (exact only at the size made for: the --check's).
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes

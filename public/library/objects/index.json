@@ -719,46 +719,46 @@
    ]
   },
   {
-   "id": "generated/hallway/dffa5000",
+   "id": "generated/hallway/dffa5000-h10",
    "name": "Building hallway (gas pipe burst) (length 12, roomDepth 3, e",
    "rev": 2,
-   "savedAt": "2026-12-23T08:24:02.026Z",
+   "savedAt": "2026-12-23T08:32:52.814Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/hallway/c4c46ff9",
+   "id": "generated/hallway/c4c46ff9-h10",
    "name": "Building hallway (gas pipe burst) (length 6, exitTo out, spr",
    "rev": 2,
-   "savedAt": "2026-12-23T08:24:02.546Z",
+   "savedAt": "2026-12-23T08:32:53.559Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/hallway/a025515e",
+   "id": "generated/hallway/a025515e-h10",
    "name": "Building hallway (gas pipe burst) (length 7, exitTo out, spr",
    "rev": 2,
-   "savedAt": "2026-12-23T08:24:02.240Z",
+   "savedAt": "2026-12-23T08:32:53.070Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/hallway/7b9bb7e3",
+   "id": "generated/hallway/7b9bb7e3-h10",
    "name": "Building hallway (gas pipe burst) (length 7, pipeIn wall, ce",
    "rev": 2,
-   "savedAt": "2026-12-23T08:24:02.366Z",
+   "savedAt": "2026-12-23T08:32:53.335Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/hallway/26ccb19b",
+   "id": "generated/hallway/26ccb19b-h10",
    "name": "Building hallway (gas pipe burst) (length 8, exitTo out, spr",
    "rev": 2,
-   "savedAt": "2026-12-23T08:24:02.709Z",
+   "savedAt": "2026-12-23T08:32:53.741Z",
    "files": [
     "object.glb"
    ]
@@ -874,19 +874,19 @@
    ]
   },
   {
-   "id": "generated/carrierBelow/1d3ae097",
+   "id": "generated/carrierBelow/1d3ae097-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
    "rev": 2,
-   "savedAt": "2026-12-23T08:26:58.825Z",
+   "savedAt": "2026-12-23T08:32:49.824Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/carrierBelow/ba8e6a6e",
+   "id": "generated/carrierBelow/ba8e6a6e-h20",
    "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
    "rev": 2,
-   "savedAt": "2026-12-23T08:26:59.240Z",
+   "savedAt": "2026-12-23T08:32:50.226Z",
    "files": [
     "object.glb"
    ]
@@ -937,10 +937,10 @@
    ]
   },
   {
-   "id": "generated/catacombs/ec54bede",
+   "id": "generated/catacombs/ec54bede-h20",
    "name": "Catacombs (exitTo up)",
-   "rev": 6,
-   "savedAt": "2026-12-23T08:23:36.861Z",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:32:45.394Z",
    "files": [
     "object.glb"
    ]
@@ -987,6 +987,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/causeway/12e85627-h50",
+   "name": "Causeway (stone blocks out through the sea, awash) (as made)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:33:02.111Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/causeway/30003fbe-h50",
+   "name": "Causeway (stone blocks out through the sea, awash) (length 8",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:33:01.676Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6575,6 +6593,24 @@
    ]
   },
   {
+   "id": "generated/seaColossus/5c298c83-h50",
+   "name": "Sea colossus (a stone giant on a rock in the sea) (lit true)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:33:00.966Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/seaColossus/9d9cbf23-h50",
+   "name": "Sea colossus (a stone giant on a rock in the sea) (sea 8.75,",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:32:59.594Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/sea/sea-creatures",
    "name": "Sea creatures",
    "rev": 2,
@@ -6919,19 +6955,19 @@
    ]
   },
   {
-   "id": "generated/spaceship/a6d44ce5",
+   "id": "generated/spaceship/a6d44ce5-h20",
    "name": "Spaceship (vacuum outside) (fireAfter 40, cargo true)",
    "rev": 2,
-   "savedAt": "2026-12-23T08:28:17.729Z",
+   "savedAt": "2026-12-23T08:32:55.931Z",
    "files": [
     "object.glb"
    ]
   },
   {
-   "id": "generated/spaceship/9765ac5c",
+   "id": "generated/spaceship/9765ac5c-h20",
    "name": "Spaceship (vacuum outside) (length 24, fireAfter 40, cargo t",
    "rev": 2,
-   "savedAt": "2026-12-23T08:28:17.911Z",
+   "savedAt": "2026-12-23T08:32:56.127Z",
    "files": [
     "object.glb"
    ]
@@ -7842,6 +7878,24 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "generated/waystone/55fa8da4-h50",
+   "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:33:02.553Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/waystone/55fa8da4-h25",
+   "name": "Waystone (a carved standing stone with a fire on it) (lit tr",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:33:02.769Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
