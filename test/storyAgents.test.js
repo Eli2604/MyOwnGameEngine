@@ -73,6 +73,7 @@ test('the statuses (story/agentStatus.js): asleep and down however the sim sets 
   assert.equal(holds({ group: 'Watch', state: 'dead', count: 1 }, run, ctx), true);
 });
 
+test('a talk with a character: the met condition takes an edge, a replay keeps it, a reply shown only if met or a conversation ended', () => {
   const s = newStory('The gate');
   const c = newConversation('The guard', 'guard', { id: 'gate' });
   addLine(c, { id: 'l.bye', text: 'Off with you.' });
