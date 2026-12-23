@@ -3,7 +3,7 @@
  * 18 parameters (models/house.js once built it from them at runtime) write a house file once, its parts and its layout
  * table, into the 📦 library (public/library/objects/buildings/houses/<name>/); the scenes place those files and nothing
  * builds a house at runtime. The editor's House parameters call it (editor/editor.js), the assistant's house tool too
- * (editor/assistantSceneTools.js house_generate), and scripts/makeBuildingFiles.mjs writes the scenes' houses with it.
+ * (editor/assistantSceneTools.js house_generate), and tools/authoring/makeBuildingFiles.mjs writes the scenes' houses with it.
  *
  * A house made of parts, each a closed mesh of one sim material at its real thickness (models/buildingDesign.js):
  *   Slab (15 cm concrete), Walls (brick, wood or concrete of the wall's thickness, round their openings), Gable walls,
@@ -19,7 +19,7 @@
  *   HOUSE_PARAMS                    the parameters (the editor's House panel), each { value, min, max, step, options, label }
  *   houseParams(p)                  p filled in with the defaults
  *   houseFileId(p)                  the file's id: buildings/houses/house (the defaults), else house-<hash of p>
- *   houseDesign(p)                  what scripts/makeBuildingFiles.mjs and bakeBuilding take: { b, layout, kg, … }
+ *   houseDesign(p)                  what tools/authoring/makeBuildingFiles.mjs and bakeBuilding take: { b, layout, kg, … }
  *   makeHouseFile(p, id?)           → { id, entry, files }: the file, written by the caller (writeObject, /__dev/objects)
  *   houseFileFor(p, id?)            node and the page: the file made and kept in memory (models/buildingFile.js
  *                                   registerBuildingFile) unless it is there already: its id. Tests and the editor's

@@ -127,18 +127,18 @@ so scenes, the editor and the assistant place and edit it as before.
   shapes, voxelized again at its own (exact only at the size made for). A placement turned by other than a right
   angle may differ at its edges by a voxel. What a model lays under its own floor (piles, foundations, a pond's floor)
   is in its file: on the ground the ground layer has it, as before; put up off the ground it is laid.
-- **Making one**: `scripts/primFiles.mjs` (one way for all) runs a model's old builder from git, at the commit before
+- **Making one**: `tools/authoring/primFiles.mjs` (one way for all) runs a model's old builder from git, at the commit before
   its move, for every set of parameters the example scenes place it with and for its defaults, at its world's voxel
-  size and with the scene builder's rng. Each model has `scripts/make<Model>Files.mjs`; `--check` builds the scenes
+  size and with the scene builder's rng. Each model's old revision and extra cases are its `MAKERS` entry there (`node tools/authoring/primFiles.mjs <model>`; they were a `scripts/make<Model>Files.mjs` each, git e0001b44); `--check` builds the scenes
   with the old builder and with the file and compares them **voxel by voxel** (material, density, flags) and what else
   it built (test/primFiles.test.js). A new set of parameters (the editor's) has no file till the script makes one:
-  the model then lays nothing and warns (`no file for these parameters … scripts/make…Files.mjs makes one`).
+  the model then lays nothing and warns (`no file for these parameters … tools/authoring/primFiles.mjs <model> makes one`).
 
 **Read from their files**: the catacombs, the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
 sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
 altar, the frigate (in her berth), the catapult's frame and the castle's court: 0 voxels differ in every check (the
 castle's scenes: up to 3 % of two roofs' boards, where a shape's edge falls on a voxel's middle). The drone camp's
-pieces are modelled library objects laid by a layout (`scripts/makeCampFiles.mjs`:
+pieces are modelled library objects laid by a layout (`git e0001b44:scripts/makeCampFiles.mjs`:
 [the camp island](carrier-world.md#the-camp-island)).
 
 **Not converted, and why**: the car, the motorcycle and the jet (any colour, size, fuel, load: their parameters shape
@@ -184,7 +184,7 @@ bronze brazier's way, grown to shapes).
 - **The water works'**: public/library/objects/props/water/ (📦 Objects › Props › Water works): `spout`, `hose-jet`,
   `sluice-gate` (its leaf, posts and latch), `reservoir` (a scene's own pond: walls, floor, yard, flume),
   `water-wheel` (piers, hidden axle, an overshot one's flume on trestles; the wheel itself drawn), `mill-race` (a
-  wheel's own race), `tipping-trough`, `weir`, `lock`, `culvert`; written by `scripts/makeWaterStructures.mjs`
+  wheel's own race), `tipping-trough`, `weir`, `lock`, `culvert`; written by `git e0001b44:scripts/makeWaterStructures.mjs`
   (`--check`) from the old builders' shapes: the waterWorks scene's voxels the same, voxel for voxel
   (test/waterStructures.test.js).
 

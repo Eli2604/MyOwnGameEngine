@@ -14,7 +14,7 @@
  */
 import { primModel } from './primFile.js';
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 482bb6a5 for the scenes' parameters and its defaults,
-// generated/castle/<hash>: scripts/makeCastleFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/castle/<hash>: tools/authoring/primFiles.mjs castle; read by models/primFile.js)
 export default primModel('castle', {
   label: 'Castle (curtain wall, towers, gatehouse and portcullis, keep, hall, stables)',
   // (its portcullis down or up and its gates open or shut do not shape it: its doors' state, put on them here)

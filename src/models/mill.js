@@ -2,7 +2,7 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
 
 /**
  * A water mill, read from its file (FEAT-200, PLAN3 HI: public/library/objects/buildings/mill, written by
- * scripts/makeBuildingFiles.mjs): a small mill house of rubble stone with a timbered gable and a shingle roof,
+ * tools/authoring/makeBuildingFiles.mjs): a small mill house of rubble stone with a timbered gable and a shingle roof,
  * millstones, a hopper and sacks inside, and an undershot water wheel on its river side, its axle through the wall to
  * the gearing. The wheel's outer bearing sits on a low stone wall in the river (the race wall): it narrows the river
  * at the wheel, so the water runs faster there (sim/river.js: v = Q / A).

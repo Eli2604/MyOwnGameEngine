@@ -10,7 +10,7 @@ import { groundSampler } from '../src/editor/terrainMode.js';
 import { followPaths, linkToPath, pathPlace, PATH_STRUCTURES } from '../src/models/pathStructures.js';
 import { WATER_FILES } from '../src/models/waterWorks.js';
 import { PRIM_FILES } from '../src/models/generatedFiles.js';
-import { STRUCTURES, entryOf } from '../scripts/makeWaterStructures.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 /**
  * The water structures as library objects with parameters (FEAT-235 W2): their entries' layouts of shapes sized by
@@ -61,15 +61,34 @@ test('a placement\'s context: its defaults, any value in range, clamped beyond, 
   assert.ok(checkLayout({ layout: { parts: [{ shape: 'torus' }] } }).length > 0);
 });
 
-test('the structures\' entries: data only, as their maker writes them, every layout whole; no prim files left', () => {
-  for (const [key, S] of Object.entries(STRUCTURES)) {
-    const E = objectEntry(`props/water/${key}`);
-    assert.ok(E, key);
-    assert.equal(E.main, null);
-    assert.deepEqual(E, JSON.parse(JSON.stringify(entryOf(key, S))), `${key}: as made (node scripts/makeWaterStructures.mjs)`);
-    assert.deepEqual(checkLayout(E), [], key);
+test('the structures\' entries: data only, parameters with ranges, every layout whole; all listed; no prim files left', () => {
+  // (written once from the old builders' shapes, git e0001b44:scripts/makeWaterStructures.mjs; the files are the source)
+  const dir = new URL('../public/library/objects/props/water/', import.meta.url);
+  const onDisk = readdirSync(dir).map((k) => `props/water/${k}`).sort();
+  assert.deepEqual([...WATER_FILES].sort(), onDisk, 'every water structure on disk is listed, and every one listed is there');
+  const index = JSON.parse(readFileSync(new URL('../public/library/objects/index.json', import.meta.url), 'utf8'));
+  for (const id of WATER_FILES) {
+    const E = objectEntry(id);
+    assert.ok(E, id);
+    assert.equal(E.id, id);
+    assert.ok(index.items.some((it) => it.id === id), `${id}: in the library's index`);
+    assert.equal(E.main, null, `${id}: no mesh, its layout only`);
+    assert.deepEqual(E.files, []);
+    assert.equal(E.category, 'Water works');
+    assert.equal(E.design?.from, 'layout with parameters');
+    assert.equal(E.collision?.mode, 'voxels');
+    assert.ok(typeof E.name === 'string' && E.name && Array.isArray(E.tags), id);
+    // (its parameters: a value each, a number's in its range)
+    assert.ok(Object.keys(E.params ?? {}).length > 0, `${id}: parameters`);
+    for (const [k, p] of Object.entries(E.params)) {
+      assert.ok('value' in p && typeof p.label === 'string', `${id} ${k}`);
+      if (p.options) assert.ok(p.options.includes(p.value), `${id} ${k}: its value an option`);
+      if (typeof p.value === 'number' && p.min != null) assert.ok(p.value >= p.min && p.value <= p.max, `${id} ${k}: ${p.value} in [${p.min}, ${p.max}]`);
+    }
+    // (its layout: shape parts, each well formed: src/rig/rigLayout.js checkLayout; the model passes its own values too)
+    assert.ok(E.layout?.parts?.length > 0, `${id}: shape parts`);
+    assert.deepEqual(checkLayout(E), [], id);
   }
-  assert.equal(WATER_FILES.length, Object.keys(STRUCTURES).length);
   assert.ok(!PRIM_FILES.some((f) => /^generated\/(spout|hoseJet|sluice|waterWheel|tipFrame)\//.test(f)), 'the per-size files retired');
 });
 

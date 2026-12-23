@@ -92,7 +92,7 @@ over them. Her place: 53 × 15 × 31 m at 0.25 m (with the docks beside her), he
 floor. Model params include `sails` (set/furled: how she is drawn until worked; at anchor furled),
 `nation`, `hull` (false: no voxels, a ship at sea), `cruise`, `way`, `land`/`landX`/`landZ`, `crew`,
 `crewDemo`, `gunPace`, `crewGroup`. In her berth the voxels are read from her library file
-(`generated/frigate/…`, furnished or unfurnished, made by `scripts/makeFrigateFiles.mjs`, models/primFile.js
+(`generated/frigate/…`, furnished or unfurnished, made by `tools/authoring/primFiles.mjs frigate`, models/primFile.js
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel)); her flag, sails,
 looks, course, land, crew, gear, load and boat's way do not shape her, and her pass makes the prop that carries them
 and the entry port's portal. At sea (`hull` off) she lays nothing and has no file.

@@ -34,8 +34,8 @@ import { rigOf, compileJoints, jointsPose } from '../rig/rigFiles.js';
 export const HELI_OBJECT = 'vehicles/air/helicopter-detailed';
 drawsFrom(HELI_OBJECT);
 /**
- * Its guns and weapons are a library file too (WP-L): vehicles/air/heli-weapons, made by scripts/makeRenderFiles.mjs
- * from the code that made them here (scripts/renderFiles/heliMesh.mjs): the door gun and its ammunition box, the stub
+ * Its guns and weapons are a library file too (WP-L): vehicles/air/heli-weapons, made by git e0001b44:scripts/makeRenderFiles.mjs
+ * from the code that made them here (git e0001b44:scripts/renderFiles/heliMesh.mjs): the door gun and its ammunition box, the stub
  * wing, the rocket pod, a missile, the chin gun; each piece in the frame it is laid in here (render/fileShapes.js).
  */
 export const HELI_WEAPONS = 'vehicles/air/heli-weapons';

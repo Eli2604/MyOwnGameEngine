@@ -518,7 +518,7 @@ export function furnishFrom(placed, { f = 0, bodies = false } = {}) {
 }
 
 /**
- * The furniture of a building's rooms as data (scripts/makeCity.mjs writes it into a scene's building: its
+ * The furniture of a building's rooms as data (tools/authoring/makeCity.mjs writes it into a scene's building: its
  * `furniture` param): { rooms: { <room id>: placements }, ignite?: [room id, x, y, z] (y from its floor) }. P: its plan
  * (src/world/gen/city/plan.js, its file's), seed: the building's (one style a unit), floors: [lo, hi) of them.
  */

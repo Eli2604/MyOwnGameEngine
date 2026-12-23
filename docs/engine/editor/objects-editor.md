@@ -115,15 +115,15 @@ list shows is a file and every rig the Rig lists is a rig file. The last pieces 
 launch (`ships/boats/motor-launch`, named by boats.rig.json `motorBoat`), the swarms' shapes (one figure file,
 `creatures/animals/swarms`) and the drone camp's bastions, tents and small pieces (`props/military/hesco-bastion`,
 `tent-command`, `tent-crew`, `ops-desk`, `launch-pad`, `mast-foot`, `jammer-case`, `power-panel`, `lamp-pole`,
-`sandbag-wall`, made by `scripts/makeCampFiles.mjs [--check]`, laid by `models/droneCamp.js` and drawn instanced by
+`sandbag-wall`, made by `git e0001b44:scripts/makeCampFiles.mjs [--check]`, laid by `models/droneCamp.js` and drawn instanced by
 `render/villageDrawing.js`: [the camp island](../world/carrier-world.md#the-camp-island)).
 
 Two more kinds of file are made from code that used to draw or lay them, each by a script whose `--check` holds the
 file to the old code: what the renderers drew (the city's and routes' props, the bus stops, the guard, the jet pilot,
-the ossuary's bones, the crew's tools, the helicopter's weapons, the railway's sleepers; `scripts/makeRenderFiles.mjs`,
+the ossuary's bones, the crew's tools, the helicopter's weapons, the railway's sleepers; `git e0001b44:scripts/makeRenderFiles.mjs`,
 read by `render/fileShapes.js`: [shapes from library files](../rendering/renderer-core.md#shapes-from-library-files)),
 and the places and big things whose models laid prims (the catacombs, the castle, the frigate, the water works …:
-`generated/<model>/…`, `scripts/primFiles.mjs` and a `scripts/make<Model>Files.mjs` each, read by `models/primFile.js`
+`generated/<model>/…`, made by `tools/authoring/primFiles.mjs <model>`, read by `models/primFile.js`
 `primModel`: [models from their files](../world/models.md#models-from-their-files-primmodel), which also lists what is
 not converted and why). What is left in code is listed in [code to files](../../plans/PLAN.md#area-files).
 

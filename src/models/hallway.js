@@ -22,7 +22,7 @@ import { primModel } from './primFile.js';
 const WALLS = { concrete: 'concrete', brick: 'brick', plasterboard: 'plaster' };
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 96ffe937 for the scenes' parameters and its defaults,
-// generated/hallway/<hash>: scripts/makeHallwayFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/hallway/<hash>: tools/authoring/primFiles.mjs hallway; read by models/primFile.js)
 export default primModel('hallway', {
   label: 'Building hallway (gas pipe burst)',
   // (its gas line's burst, the way out, the extinguisher's agent and the sprinklers do not shape it: one file for all,

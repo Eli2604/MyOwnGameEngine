@@ -1,5 +1,5 @@
 // WP-E (FEAT-200, code-to-files): the code models that laid prims read library files now (models/primFile.js
-// primModel; made by scripts/make<Model>Files.mjs through scripts/primFiles.mjs, whose --check compares them with the old
+// primModel; made by tools/authoring/primFiles.mjs (its MAKERS), whose --check compares them with the old
 // builders voxel by voxel). Here: the files' ids (the shaping parameters, the voxel size, a placement's offset between two
 // voxels' middles), every listed file there, and the passes putting back what does not shape a model.
 import { test } from 'node:test';

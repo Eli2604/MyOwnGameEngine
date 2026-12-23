@@ -31,7 +31,7 @@ function moved(built, d) {
 }
 
 // (its frame's shape is a file now: FEAT-200, WP-E; what its builder laid at 24d18cbb (the brazier left out: its own
-// file), generated/catapult/<hash>-h<cm>: scripts/makeCatapultFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js.
+// file), generated/catapult/<hash>-h<cm>: tools/authoring/primFiles.mjs catapult; read by models/primFile.js.
 // Drawn from 📦 vehicles/siege/catapult-frame over its voxels, hidden, as before: render/catapult.js)
 export default primModel('catapult', {
   label: 'Catapult (a mangonel, with its crew)',

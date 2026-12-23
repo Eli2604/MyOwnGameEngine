@@ -149,7 +149,7 @@ island). The HQ corridor (sprinklers) is an indoor place in the camp, drawn with
   lattice is the radio mast's file), `jammer-case`, `power-panel`, `lamp-pole` and `sandbag-wall`. Their hidden parts
   are the voxels (they burn and are blown away with them); their drawn parts are drawn instanced
   (render/villageDrawing.js kind `camp`: one draw a piece's part, ~30 draws for the camp). The screens, drones, lamp
-  heads and lights stay render/campPower.js's. Made by `scripts/makeCampFiles.mjs` (`--check`: each file's voxels'
+  heads and lights stay render/campPower.js's. Made by `git e0001b44:scripts/makeCampFiles.mjs` (`--check`: each file's voxels'
   volume against the old prims'). The camp stage below draws the same files.
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the camp's screens and
   lights by their size on the screen; frames, cables, drones and antennas go first; the soldiers are the characters'

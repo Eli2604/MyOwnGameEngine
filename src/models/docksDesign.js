@@ -1,5 +1,5 @@
 /**
- * The docks' files (FEAT-200, PLAN3 HI): written by scripts/makeBuildingFiles.mjs.
+ * The docks' files (FEAT-200, PLAN3 HI): written by tools/authoring/makeBuildingFiles.mjs.
  *
  *  - the quay (models/docks.js DOCKS_FILE): its bollards (stone, 0.4 m across, 0.7 m high: the mesh), and as R3 points
  *    (src/rig/rigLayout.js) what models/docks.js docksLayout reads: `bollard` (each one's foot), `mooring` (a hawser's

@@ -12,7 +12,7 @@
  *
  * Its built: prims (the path, the cart, the stall and its board, the table, the shop and the bed's frame: voxels, a
  * library file now: FEAT-200, WP-E, generated/fairground/<hash>-h<cm>, what its builder laid at e381db53;
- * scripts/makeFairgroundFiles.mjs, read by models/primFile.js: no parameter shapes it), softs (sim/softBodies.js
+ * tools/authoring/primFiles.mjs fairground, read by models/primFile.js: no parameter shapes it), softs (sim/softBodies.js
  * addBuiltSofts), enemies (the man with the balloon), fairground: { points (in its frame: the thrower, the gun, the
  * drops), every } for sim/fairground.js: those its pass's, from the placement's parameters.
  */

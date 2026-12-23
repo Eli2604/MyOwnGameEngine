@@ -17,7 +17,7 @@ import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
  * visors one instanced draw in their colours, its Red, Amber and Green Light one each, lit or dim by the junction.
  */
 export const SIGNAL_FILE = 'props/signs/traffic-signal';
-/** The buses' stops: a library file (WP-L: scripts/renderFiles/cityLife.mjs), its post and its sign (turned square to the road in the file). */
+/** The buses' stops: a library file (WP-L: git e0001b44:scripts/renderFiles/cityLife.mjs), its post and its sign (turned square to the road in the file). */
 export const BUS_STOP_FILE = 'props/signs/bus-stop';
 drawsShapesFrom(BUS_STOP_FILE);
 export const SIGNAL_LIGHTS = [['Red Light', 'red', 0xff2a20], ['Amber Light', 'amber', 0xffb020], ['Green Light', 'green', 0x20e060]];

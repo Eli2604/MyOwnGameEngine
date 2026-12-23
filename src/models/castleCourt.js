@@ -24,7 +24,7 @@
  */
 import { primModel } from './primFile.js';
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 8d06aff6 for the scenes' parameters and its defaults,
-// generated/castleCourt/<hash>: scripts/makeCastleCourtFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/castleCourt/<hash>: tools/authoring/primFiles.mjs castleCourt; read by models/primFile.js)
 export default primModel('castleCourt', {
   label: 'Castle court: the pond and its fountain wall, the ditch and the drawbridge',
   // (how much its spouts pour and its drawbridge up or down do not shape it: put on its spouts, its doors and its

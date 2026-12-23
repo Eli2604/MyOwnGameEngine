@@ -131,7 +131,7 @@ shader too. On a graphics card that is a stutter; in software rendering 20–40 
 ## Shapes from library files
 
 What the renderers drew from code, geometry by geometry, is library objects now (public/library/objects/<id>/), each
-made from the old code itself: `scripts/makeRenderFiles.mjs`, one recipe a renderer in `scripts/renderFiles/`
+made from the old code itself: `git e0001b44:scripts/makeRenderFiles.mjs`, one recipe a renderer in `git e0001b44:scripts/renderFiles/`
 (cityLife, cityProps, enemies, frigateCrew, heliMesh, ossuary, pilotFigure, rail, routeProps), builds the renderer at
 a fixed git revision and bakes its meshes piece by piece, each piece's look the material it was drawn with;
 `--check` (and test/renderFiles.test.js) holds each stored file to the old code: its pieces, triangles and pivots.

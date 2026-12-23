@@ -1,5 +1,5 @@
 // WP-E (FEAT-200, code-to-files): the drone camp's bastions and tents are library objects (props/military/*, made by
-// scripts/makeCampFiles.mjs), the camp (models/droneCamp.js) lays them out by its radius and gate, their voxels hidden
+// git e0001b44:scripts/makeCampFiles.mjs), the camp (models/droneCamp.js) lays them out by its radius and gate, their voxels hidden
 // and drawn over by render/villageDrawing.js (kind 'camp', instanced), each copy tied to its voxels.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

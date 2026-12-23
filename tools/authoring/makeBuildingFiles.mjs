@@ -4,27 +4,27 @@
  * its source (models/buildingFile.js voxelizes it). Pieces stored once (buildings/parts/timber) are placed by the
  * building's layout table (its entry's `layout`). Run it to remake one after changing it here:
  *
- *   node scripts/makeBuildingFiles.mjs [id …]     (none: all of them)
+ *   node tools/authoring/makeBuildingFiles.mjs [id …]     (none: all of them)
  *
  * Helpers (src/models/buildingDesign.js, shared with the editor's house generator, models/houseGenerator.js): Building()
  * part, box, hexa (8 corners), prism, gable (a roof's two slopes), plate and wall (round their openings); bakeBuilding.
  * The scenes' houses are written here by the house generator from their parameters (SCENE_HOUSES); the city's
- * buildings by scripts/makeCity.mjs (models/cityBuildingDesign.js, a file a parameter set, their pieces shared).
+ * buildings by tools/authoring/makeCity.mjs (models/cityBuildingDesign.js, a file a parameter set, their pieces shared).
  */
-import { Building, bakeBuilding, standBuilding } from '../src/models/buildingDesign.js';
-import { houseDesign } from '../src/models/houseGenerator.js';
-import { TEMPLE_FILES } from '../src/models/temple.js';
-import { VILLAGE_HOUSES } from '../src/models/villageHouse.js';
-import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../src/models/villageHouseDesign.js';
-import { DOCK_DESIGNS } from '../src/models/docksDesign.js';
-import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../src/models/furnishedHouseDesign.js';
-import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../src/models/officeBlockDesign.js';
-import { readGlbMesh } from '../src/render/fileModels.js';
-import { writeObject } from '../scripts/devObjects.mjs';
+import { Building, bakeBuilding, standBuilding } from '../../src/models/buildingDesign.js';
+import { houseDesign } from '../../src/models/houseGenerator.js';
+import { TEMPLE_FILES } from '../../src/models/temple.js';
+import { VILLAGE_HOUSES } from '../../src/models/villageHouse.js';
+import { villageHouseDesign, villageShapeDesign, VILLAGE_SHAPES } from '../../src/models/villageHouseDesign.js';
+import { DOCK_DESIGNS } from '../../src/models/docksDesign.js';
+import { furnishedHouseDesign, FURNISHED_HOUSE_FILE } from '../../src/models/furnishedHouseDesign.js';
+import { officeBlockDesign, OFFICE_BLOCK_FILE } from '../../src/models/officeBlockDesign.js';
+import { readGlbMesh } from '../../src/render/fileModels.js';
+import { writeObject } from '../../scripts/devObjects.mjs';
 import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
 
 const B = {};
 
@@ -251,7 +251,7 @@ B['buildings/mill'] = async () => {
   // the wheel as the world draws it turning (render/waterworks.js), on its pivot: not voxels (its tag drawn)
   const wheel = { type: 'axle', axis: [0, 0, 1], radius: R, width: ww, paddle: pd, paddles: 12, cd: 1.8, note: 'the water wheel (sim/river.js): undershot, a flat paddle across the flow' };
   const hub = [0, 0.4, (z0 + z1) / 2];
-  const { WaterworksRenderer } = await import('../src/render/waterworks.js');
+  const { WaterworksRenderer } = await import('../../src/render/waterworks.js');
   const whl = new WaterworksRenderer(new THREE.Group()).buildWheel({ ...wheel, p: hub });
   whl.simple.visible = false;
   b.part('Water wheel', 'wood', [0.4, 0.3, 0.2], ['drawn']).g.add(whl.root);
@@ -954,7 +954,7 @@ B[FURNISHED_HOUSE_FILE] = furnishedHouseDesign;
 // (the office block: its parts at their real thickness, its furniture, its points the office movie reads)
 B[OFFICE_BLOCK_FILE] = officeBlockDesign;
 
-// (the city's buildings: scripts/makeCity.mjs writes them, a file a parameter set, their pieces shared in buildings/city/parts/)
+// (the city's buildings: tools/authoring/makeCity.mjs writes them, a file a parameter set, their pieces shared in buildings/city/parts/)
 const want = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(B);
 for (const id of want.filter((i) => B[i])) {
   const R = await B[id]();

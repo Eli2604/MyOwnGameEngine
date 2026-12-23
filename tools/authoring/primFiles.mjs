@@ -14,16 +14,24 @@
  *   4. the file is generated/<model>/<hash of its parameters> (models/primFile.js primFileId), listed in
  *      src/models/generatedFiles.js (read before a scene is built), and the model reads it (models/primFile.js primModel).
  *
- * The check (each model's make…Files.mjs --check): the scene's voxels from the old builder against the file's, each
- * material's volume (m³ of it: a voxel's share times its size) and its voxels' count, at the size it was made for.
+ * The check (--check): the scene's voxels from the old builder against the file's, each material's volume (m³ of it: a
+ * voxel's share times its size) and its voxels' count, at the size it was made for.
+ *
+ * An authoring tool (docs/engine/scripts.md), not an engine script: the files it wrote are committed and are the source.
+ * Run it again only to make a file for a set of parameters no scene had (models/primFile.js warns when one is missing),
+ * or to check a file against its old builder. Each model's revision and extra cases are MAKERS below (they were a
+ * scripts/make<Model>Files.mjs each: git e0001b44).
+ *
+ *   node tools/authoring/primFiles.mjs <name …>           write the files of those (a MAKERS name or one of its models)
+ *   node tools/authoring/primFiles.mjs <name …> --check   compare them with the old builder, voxel by voxel
  */
 import * as THREE from 'three';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { oldModule, ROOT } from './creatureFigures/lib.mjs';
-import { Building, bakeBuilding } from '../src/models/buildingDesign.js';
-import { writeObject } from './devObjects.mjs';
+import { oldModule, ROOT } from '../../scripts/creatureFigures/lib.mjs';
+import { Building, bakeBuilding } from '../../src/models/buildingDesign.js';
+import { writeObject } from '../../scripts/devObjects.mjs';
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 /** A prim's fields that are its shape (the rest are what it is: kept whole on its part). */
@@ -141,7 +149,7 @@ export async function primCells(p, h) {
     for (let j = R[1][0]; j <= R[1][1]; j++) for (let k = R[2][0]; k <= R[2][1]; k++) for (let i = R[0][0]; i <= R[0][1]; i++) out.push([i, j, k]);
     return out;
   }
-  const { insideFn } = await import('../src/models/voxelizer.js');
+  const { insideFn } = await import('../../src/models/voxelizer.js');
   const { bounds, test } = insideFn(p, h);
   const up = (v) => [v[0], v[1] + PHASE, v[2]];
   const [[i0, i1], [j0, j1], [k0, k1]] = visitRange(p, up(bounds[0]), up(bounds[1]), h);
@@ -302,7 +310,7 @@ export async function oldModel(model, rev, def = {}) {
 }
 export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }) {
   const M = await oldModel(model, rev, def);
-  const { resolveParams } = await import('../src/models/index.js');
+  const { resolveParams } = await import('../../src/models/index.js');
   const P = resolveParams(M, params);
   let seed = (P.seed ?? 1) * 7919 + owner * 104729 + 17;
   const rng = () => {
@@ -311,7 +319,7 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }
   };
   let rig = null;
   if (M.rig != null) {
-    const { sceneObjectRig } = await import('../src/rig/rigFiles.js');
+    const { sceneObjectRig } = await import('../../src/rig/rigFiles.js');
     rig = sceneObjectRig({ type: model, params }, M);
   }
   return { M, P, built: M.build(P, { h, rng, rig }) };
@@ -319,7 +327,7 @@ export async function runOld(model, rev, { params = {}, h, owner = 0, def = {} }
 
 /** One placement's file: made from the old builder's output, written; → { id, entry, report }. */
 export async function bakePrimFile({ model, rev, params, h, owner, def, name, notes, y = 0, tags = [], category = 'From the code: places' }) {
-  const { primFileId, yPhase } = await import('../src/models/primFile.js');
+  const { primFileId, yPhase } = await import('../../src/models/primFile.js');
   const { M, P, built: all } = await runOld(model, rev, { params, h, owner, def });
   // (def.strip: what of the old output is another file's, put in by the model's pass (the catapult's brazier, its own
   // file): left out of this one)
@@ -345,7 +353,7 @@ export async function bakePrimFile({ model, rev, params, h, owner, def, name, no
     b, layout, kg: null, hp: 400, zones: 1, levels: false, kind: 'thing', category,
     name: name ?? `${M.label} (${Object.entries(params).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ') || 'as made'})`,
     tags: ['generated', model, ...tags],
-    notes: notes ?? `${M.label}: what models/${model}.js built at ${rev} for these parameters (${JSON.stringify(params)}), at ${h} m, its prims a part a run (FEAT-200, WP-E: scripts/primFiles.mjs); models/${model}.js reads it.`,
+    notes: notes ?? `${M.label}: what models/${model}.js built at ${rev} for these parameters (${JSON.stringify(params)}), at ${h} m, its prims a part a run (FEAT-200, WP-E: tools/authoring/primFiles.mjs); models/${model}.js reads it.`,
   };
   const { entry, files } = await bakeBuilding(id, R, old);
   const own = (p) => p.name.split(' / ').pop();
@@ -374,7 +382,7 @@ export function listFiles(model, ids) {
   const n = I.items.length;
   I.items = I.items.filter((q) => !q.id.startsWith(`generated/${model}/`) || ids.includes(q.id));
   if (I.items.length !== n) writeFileSync(ip, JSON.stringify(I, null, 1) + '\n');
-  const body = `/**\r\n * The library files made from code models' builders (scripts/primFiles.mjs; models/primFile.js reads them): read before a\r\n * scene is built (models/buildingFile.js BUILDING_FILES). Written by the make…Files.mjs scripts: not edited by hand.\r\n */\r\nexport const PRIM_FILES = ${JSON.stringify(all, null, 2).replace(/\n/g, '\r\n')};\r\n`;
+  const body = `/**\r\n * The library files made from code models' builders (tools/authoring/primFiles.mjs; models/primFile.js reads them): read before a\r\n * scene is built (models/buildingFile.js BUILDING_FILES). Written by tools/authoring/primFiles.mjs: not edited by hand.\r\n */\r\nexport const PRIM_FILES = ${JSON.stringify(all, null, 2).replace(/\n/g, '\r\n')};\r\n`;
   writeFileSync(path, body);
 }
 
@@ -383,15 +391,15 @@ export function listFiles(model, ids) {
  * → { lines, worst } (worst: the largest share a material's volume is off by, of those over 0.05 m³).
  */
 export async function compareOld({ model, rev, params, h, owner, def, size, y = 0 }) {
-  const { buildScene } = await import('../src/models/voxelizer.js');
-  const { MODELS } = await import('../src/models/index.js');
-  const { MATERIALS } = await import('../src/sim/materials.js');
+  const { buildScene } = await import('../../src/models/voxelizer.js');
+  const { MODELS } = await import('../../src/models/index.js');
+  const { MATERIALS } = await import('../../src/sim/materials.js');
   const { M, built: oldBuilt } = await runOld(model, rev, { params, h, owner, def });
   // (put up off the ground by as much as it goes under its floor: what it lays there compared too)
-  const { insideFn } = await import('../src/models/voxelizer.js');
+  const { insideFn } = await import('../../src/models/voxelizer.js');
   const under = Math.max(0, ...oldBuilt.prims.map((q) => -insideFn(q, h).bounds[0][1]));
   // (and by the placement's offset between two voxels' middles: the file made for it)
-  const { yPhase } = await import('../src/models/primFile.js');
+  const { yPhase } = await import('../../src/models/primFile.js');
   const lift = (under > 0 ? Math.min(40, Math.ceil(under / h + 2) * h) : 0) + yPhase(y, h) / 1000;
   const count = (type) => {
     // (the same owner index: the old builder's rng as the scene's)
@@ -464,22 +472,22 @@ function rngOf(P, owner) {
 const sortKeys = (v) => (Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])])) : v);
 
 /**
- * A model's make…Files.mjs: `node scripts/make<Model>Files.mjs` writes its files (the scenes' placements and its
- * defaults), `--check` compares each with the old builder (exit 1 past `tolerance`).
+ * A model's files: writes them (the scenes' placements, `extra` and its defaults), or with `--check` compares each
+ * with the old builder (exit 1 past `tolerance`).
  */
 export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40], tolerance = 0.1, extra = [] }) {
   // (the parameters it is not shaped by: the model's own say, models/primFile.js primModel's `free`)
   const W = where(model, given);
   // (the models' index first: a model's module read first may come round to it half made, the frigate's by her world steps)
-  await import('../src/models/index.js');
-  const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../${W.path}`));
+  await import('../../src/models/index.js');
+  const now = W.name.split('.').reduce((o, k) => o?.[k], await import(`../../${W.path}`));
   const def = { free: now.free ?? [], flags: now.flags ?? [], bake: now.bake ?? {}, ...given };
   const P = placements(model);
   // (and its defaults: what the editor places, at the scenes' first voxel size)
   const cases = [...P, ...extra, { scene: 'defaults', params: {}, h: def.h ?? P[0]?.h ?? 0.2, owner: 0 }];
-  const { primFileId } = await import('../src/models/primFile.js');
+  const { primFileId } = await import('../../src/models/primFile.js');
   const M = await oldModel(model, rev, def);
-  const { resolveParams } = await import('../src/models/index.js');
+  const { resolveParams } = await import('../../src/models/index.js');
   // (one file a set of parameters: the first placement's h and owner)
   const seen = new Map();
   for (const c of cases) {
@@ -517,4 +525,116 @@ export async function runMaker({ model, rev, def: given = {}, size = [40, 12, 40
     console.log(`${bad} off by more than ${(tolerance * 100).toFixed(0)} %`);
     process.exitCode = 1;
   }
+}
+
+/* ---------------------------------------------------------------- the models made so (their old builders' revisions) */
+
+const fantasyCastle = { width: 24, depth: 26, keepHeight: 11, well: false, hall: false, foundation: 6 };
+const hallwayTests = [{ length: 7 }, { length: 7, pipeIn: 'wall', ceiling: 'plain' }, { length: 6 }, { length: 8 }];
+/** name → the runMaker calls (rev: the commit before the model's move to files; extra: cases the scenes do not place). */
+export const MAKERS = {
+  carrierBelow: [{
+    model: 'carrierBelow', rev: 'a464b647', def: { module: 'carrier' }, extra: [
+      // (its fire, gas line and systems set otherwise: test/carrier.test.js's rack fire after 1 s; the burst elsewhere, no sprinklers)
+      { scene: 'test: rack fire after 1 s', params: { rackFireAfter: 1 }, h: 0.2, owner: 0 },
+      { scene: 'burst at 0.7, no sprinklers', params: { gasPipeBurstAt: 0.7, gasPipePower: 300000, gasPipeBurstAfter: 60, sprinklers: false, inertSystem: false }, h: 0.2, owner: 0 },
+      { scene: 'gas line only by fire', params: { gasPipeBurst: 'only by fire or blast' }, h: 0.2, owner: 0 },
+      // (a second carrier's below decks: models/carrier.js gives its ladder down its own zone, test/carrierObject.test.js)
+      { scene: 'a second carrier', params: { downTo: 'lower2', upTo: '..' }, h: 0.2, owner: 0 },
+    ],
+  }],
+  castle: [{
+    model: 'castle', rev: '482bb6a5', def: {}, size: [44, 22, 44], extra: [
+      // (test/fantasy.test.js's: the fantasy castle with its portcullis down; its gates shut)
+      { scene: 'the fantasy castle, portcullis down, gates shut', params: { ...fantasyCastle, portcullisDown: true, gateOpen: false }, h: 0.3, owner: 1 },
+    ],
+  }],
+  castleCourt: [{
+    model: 'castleCourt', rev: '8d06aff6', def: {}, size: [44, 12, 30], extra: [
+      // (test/castleCourt.test.js's and test/shores.test.js's: the defaults at 0.3 m, put up 4.5 m)
+      { scene: 'the tests\' court, put up 4.5 m', params: {}, h: 0.3, owner: 0, y: 4.5 },
+      { scene: 'raised, its spouts pouring harder', params: { raised: true, spoutRate: 1.5 }, h: 0.3, owner: 0, y: 4.5 },
+    ],
+  }],
+  catacombs: [{ model: 'catacombs', rev: 'fc89c188', size: [44, 6, 44] }],
+  catapult: [{
+    // (its frame: the old builder's first 18 prims; the brazier's after them)
+    model: 'catapult', rev: '24d18cbb', def: { strip: (b) => ({ ...b, prims: b.prims.slice(0, 18), heaters: [] }) }, size: [12, 6, 16], extra: [
+      { scene: 'no crew, a blue one, cold bolts', params: { crew: false, side: 'blue', burning: false, arm: 5, power: 40000 }, h: 0.25, owner: 0 },
+    ],
+  }],
+  cryptChapel: [{ model: 'cryptChapel', rev: '3b48ab19', def: {}, size: [40, 8, 30], extra: [{ scene: 'no benches, a short passage', params: { benches: 0, passage: 3 }, h: 0.2, owner: 0 }] }],
+  dustyAltar: [{
+    model: 'dustyAltar', rev: '16f1383c', def: {}, size: [14, 6, 24], extra: [
+      { scene: 'thick dust, no map, no webs, a clean gallery', params: { dust: 5, map: false, webs: false, galleryDust: 0 }, h: 0.1, owner: 0 },
+      { scene: 'no torches, a short gallery', params: { torches: false, gallery: 2 }, h: 0.1, owner: 0 },
+    ],
+  }],
+  fairground: [{
+    model: 'fairground', rev: 'e381db53', def: {}, size: [26, 6, 14], extra: [
+      { scene: 'fewer balloons, no man, quicker darts', params: { balloons: 3, board: 5, dartEvery: 1.5, carried: false }, h: 0.15, owner: 0 },
+    ],
+  }],
+  frigate: [{
+    model: 'frigate', rev: 'ba9d7d29', def: { module: 'frigate' }, size: [60, 16, 20], extra: [
+      // (test/frigate.test.js's; and her gear, load and crew, which do not shape her)
+      { scene: 'the test\'s, at 0.25 m', params: {}, h: 0.25, owner: 0 },
+      { scene: 'British, veteran crew, rum aboard, her boat to the village', params: { nation: 'britain', crewLevel: 'veteran', cargo: 'rum', cargoKg: 20000, powder: 3000, boatTo: 'village', boatLabel: 'Ashore', sails: 'furled' }, h: 0.25, owner: 2 },
+      { scene: 'unfurnished', params: { furnished: false }, h: 0.25, owner: 0 },
+    ],
+  }],
+  guardedOffice: [{
+    model: 'guardedOffice', rev: '7ee04adf', def: { module: 'surveillance', export: 'SURVEIL_MODELS.guardedOffice' }, size: [18, 6, 12], extra: [
+      { scene: 'brick, red', params: { wallMaterial: 'brick', color: '#a05040' }, h: 0.25, owner: 0 },
+      { scene: 'at 0.2 m', params: {}, h: 0.2, owner: 0 },
+    ],
+  }],
+  hallway: [{
+    model: 'hallway', rev: '96ffe937', size: [40, 8, 30], extra: [
+      // (its burst, way out, extinguisher and sprinklers set otherwise: they read the same file)
+      { scene: 'burst by fire only, powder, no way out', params: { burstTrigger: 'only by fire or blast', extinguisher: 'powder', sprinklers: false }, h: 0.1, owner: 0 },
+      { scene: 'burst after 5 s at 300 kW, a way out', params: { burstAfter: 5, burstPower: 300000, exitTo: 'street', exitLabel: 'Door: the street' }, h: 0.1, owner: 0 },
+      // (the tests' hallways: test/hallway.test.js, gpuAir.test.js, rooms.test.js)
+      ...hallwayTests.map((params) => ({ scene: `the tests' ${JSON.stringify(params)}`, params, h: 0.1, owner: 0 })),
+    ],
+  }],
+  militaryBase: [
+    { model: 'hqBuilding', size: [30, 14, 20], extra: [{ scene: 'a door to nowhere', params: { width: 14, depth: 8, doorX: -3, doorTo: '' }, h: 0.5, owner: 6 }] },
+    { model: 'barracks', size: [20, 8, 14] },
+    { model: 'helipad', size: [20, 6, 20] },
+    { model: 'guardPost', size: [16, 8, 16], extra: [{ scene: 'Kilo, no remote, lockdown', params: { roadWidth: 6, side: '-z', unit: 'Kilo', remote: false, lockdown: true }, h: 0.5, owner: 14 }] },
+  ].map((o) => ({ ...o, rev: 'f015e5af', def: { module: 'militaryBase' } })),
+  riverCamp: [{ model: 'riverCamp', rev: '16f1383c', def: {}, size: [40, 10, 60] }],
+  seaColossus: [
+    { model: 'seaColossus', size: [50, 46, 50], extra: [{ scene: 'its torch out', params: { sea: 8.75, bed: 7.5, rock: 9.5, lit: false }, h: 0.5, owner: 1 }] },
+    { model: 'causeway', size: [180, 14, 20] },
+    { model: 'waystone', size: [10, 6, 10], extra: [{ scene: 'a marker, unlit, no start', params: { lit: false, to: '', start: false }, h: 0.5, owner: 3 }, { scene: 'to the harbour, facing east', params: { to: 'harbour', label: 'Waystone: the harbour', facing: 90 }, h: 0.25, owner: 0 }] },
+  ].map((o) => ({ ...o, rev: '9c705e08', def: { module: 'seaColossus' } })),
+  shipSection: [{
+    model: 'shipSection', rev: '39ad647f', def: {}, size: [20, 8, 10], extra: [
+      // (test/decompression.test.js's and test/rooms.test.js's)
+      { scene: 'the tests\' 12 m section', params: { length: 12, beam: 6, burstAfter: 9999 }, h: 0.2, owner: 0 },
+      { scene: 'sprinklers, no stores, no blast, no ladder, a cooler burst', params: { sprinklers: true, cargo: false, burstBlast: 0, upTo: '', burstPower: 80000, burstAfter: 5 }, h: 0.2, owner: 0 },
+      { scene: 'unfurnished', params: { furnished: false }, h: 0.2, owner: 0 },
+    ],
+  }],
+  spaceship: [{
+    model: 'spaceship', rev: '7190ba42', size: [40, 8, 20], extra: [
+      // (her fire, cargo and sealing set otherwise: they read the same file)
+      { scene: 'no fire, no cargo, no sealing', params: { fireAfter: 0, cargo: false, autoSeal: false }, h: 0.2, owner: 0 },
+      { scene: 'a fire after 5 s', params: { fireAfter: 5 }, h: 0.2, owner: 0 },
+      // (test/spaceshipDrawn.test.js: a ship of another size, drawn as her voxels)
+      { scene: 'the tests\' 24 m ship', params: { length: 24, fireAfter: 0 }, h: 0.2, owner: 0 },
+    ],
+  }],
+};
+
+if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('tools/authoring/primFiles.mjs')) {
+  const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  const all = Object.values(MAKERS).flat();
+  const runs = names.flatMap((n) => MAKERS[n] ?? all.filter((m) => m.model === n));
+  if (!names.length || runs.length === 0) {
+    console.log(`node tools/authoring/primFiles.mjs <name …> [--check]: one of ${Object.keys(MAKERS).join(', ')} (or a model of one: ${all.map((m) => m.model).join(', ')})`);
+    process.exitCode = names.length ? 1 : 0;
+  } else for (const m of runs) await runMaker(m);
 }

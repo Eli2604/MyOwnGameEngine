@@ -10,7 +10,7 @@
  * `opsLoad`, the floodlights `lightsLoad` at night. Short of power the lights go out first, then
  * the monitors go dark (render/campPower.js).
  *
- * The bastions and tents are library objects (FEAT-200, WP-E: CAMP_FILES, made by scripts/makeCampFiles.mjs): a HESCO
+ * The bastions and tents are library objects (FEAT-200, WP-E: CAMP_FILES, made by git e0001b44:scripts/makeCampFiles.mjs): a HESCO
  * cell (its mesh cage, liner and fill) and the command and crew frame tents (canvas on an aluminium frame, guy ropes).
  * The camp lays them out by its parameters (the ring round its radius, the gap at its gate) as a file of its layout kept
  * in memory (campFile: models/buildingFile.js registerLayoutFile); their voxels the pieces' (the earth fill, anchored;
@@ -83,7 +83,7 @@ export function campLayout(R, gate, drones = 4, jammers = 2) {
     parts.push({ object: CREW_TENT, inst: 'crewTent', at: [r * Math.cos(phi) + w[0], w[1], r * Math.sin(phi) + w[2]], rot: [0, (yaw * 180) / Math.PI, 0], name: `crew tent ${s < 0 ? 'north' : 'south'}` });
   }
   // the small pieces, each its file where campSpots puts it (unturned, as the camp's boxes were): its maker's origin
-  // (its layout's point `origin`, in its file's frame: scripts/makeCampFiles.mjs) at the spot
+  // (its layout's point `origin`, in its file's frame: git e0001b44:scripts/makeCampFiles.mjs) at the spot
   const S = campSpots(R, gate, drones, jammers);
   const put = (object, inst, [x, y, z], name) => {
     const q = mid(object), E = buildingRig(object), o = (E && layoutPoint(E, 'origin')?.position) ?? [0, 0, 0];

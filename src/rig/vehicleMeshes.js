@@ -151,7 +151,7 @@ drawsFrom(BOAT_OBJECT);
 
 /**
  * The Rig's motor launch drawn from its library object (FEAT-200, WP-E: ships/boats/motor-launch, made by
- * scripts/makeMotorLaunchFile.mjs from the code that built it here): the island's rowing-boat size with a small cabin and
+ * git e0001b44:scripts/makeMotorLaunchFile.mjs from the code that built it here): the island's rowing-boat size with a small cabin and
  * an outboard; its hull's paint its own (params.color), its glass its own (wet in the rain: render/glassRain.js); the
  * outboard and its propeller on the file's pivots, driven by the rig file's joints (FEAT-176). Throws when the file is not
  * read yet (main.js reads it before a scene opens: render/objectFiles.js drawsFrom).

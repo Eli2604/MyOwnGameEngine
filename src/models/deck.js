@@ -2,7 +2,7 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
 
 /**
  * A raised deck (a lookout), read from its file (FEAT-200, PLAN3 HI: public/library/objects/buildings/deck, written by
- * scripts/makeBuildingFiles.mjs): a concrete slab on pillars, a straight staircase up from the ground at one end of its
+ * tools/authoring/makeBuildingFiles.mjs): a concrete slab on pillars, a straight staircase up from the ground at one end of its
  * +z side, and glass rails round the deck and along the flight (they stop you, and at ~1 m high you look out over
  * them), open at the head of the stairs. Made for voxels of 0.2 m (the squad range's): its faces between voxels'
  * middles, the steps a solid flight (a column of voxels a step), each one voxel layer up: the guards' and soldiers' 3D

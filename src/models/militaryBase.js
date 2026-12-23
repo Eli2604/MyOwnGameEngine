@@ -53,7 +53,7 @@ export function hqCorridorPlace(key = 'headquarters', { width = 14, depth = 8 } 
 }
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at f015e5af for the scenes' parameters and its defaults,
-// generated/hqBuilding/<hash>: scripts/makeMilitaryBaseFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/hqBuilding/<hash>: tools/authoring/primFiles.mjs militaryBase; read by models/primFile.js)
 export const hqBuilding = primModel('hqBuilding', {
   // (where its door leads does not shape it: made with a door that leads in, the placement's put here)
   free: ['doorTo', 'doorLabel'],
@@ -78,7 +78,7 @@ export const hqBuilding = primModel('hqBuilding', {
 });
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at f015e5af for the scenes' parameters and its defaults,
-// generated/barracks/<hash>: scripts/makeMilitaryBaseFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/barracks/<hash>: tools/authoring/primFiles.mjs militaryBase; read by models/primFile.js)
 export const barracks = primModel('barracks', {
   label: 'Barracks hut',
   params: {
@@ -92,7 +92,7 @@ export const barracks = primModel('barracks', {
 });
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at f015e5af for the scenes' parameters and its defaults,
-// generated/helipad/<hash>: scripts/makeMilitaryBaseFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/helipad/<hash>: tools/authoring/primFiles.mjs militaryBase; read by models/primFile.js)
 export const helipad = primModel('helipad', {
   label: 'Helipad (its ring, the H, lights round the ring)',
   params: {
@@ -102,7 +102,7 @@ export const helipad = primModel('helipad', {
 });
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at f015e5af for the scenes' parameters and its defaults,
-// generated/guardPost/<hash>: scripts/makeMilitaryBaseFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/guardPost/<hash>: tools/authoring/primFiles.mjs militaryBase; read by models/primFile.js)
 export const guardPost = primModel('guardPost', {
   // (who mans it, its radio and its lockdown do not shape it: the placement's put on its gate here)
   free: ['unit', 'callsign', 'remote', 'lockdown'],

@@ -14,7 +14,7 @@
  */
 import { primModel } from './primFile.js';
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 16f1383c for the scenes' parameters and its defaults,
-// generated/riverCamp/<hash>: scripts/makeRiverCampFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/riverCamp/<hash>: tools/authoring/primFiles.mjs riverCamp; read by models/primFile.js)
 export default primModel('riverCamp', {
   label: 'River patrol base (tents, fire ring, jetty, footbridge)',
   params: {

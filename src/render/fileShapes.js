@@ -4,7 +4,7 @@ import { drawsFrom } from './objectFiles.js';
 /**
  * Library objects as shapes for the renderers that draw many copies of them, instanced or merged (WP-L: what
  * render/* made in code, three.js geometry by geometry, is now files: public/library/objects/<id>/, made by
- * scripts/makeRenderFiles.mjs from the code that made it, `--check`: the same triangles). Each piece of an
+ * git e0001b44:scripts/makeRenderFiles.mjs from the code that made it, `--check`: the same triangles). Each piece of an
  * object's file is one geometry (position, normal: the file's, its sharp edges split; color where the file has its own
  * vertex colours), in the file's own frame (a piece on a pivot: in the pivot's, its origin there: a kit of things
  * laid out side by side in the file, each drawn about its own origin),

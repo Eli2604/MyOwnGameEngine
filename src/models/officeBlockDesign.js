@@ -1,6 +1,6 @@
 /**
  * The office block as a file (FEAT-200, PLAN3 HI group 5; models/officeBlock.js reads it): written by
- * scripts/makeBuildingFiles.mjs from its plan (OFFICE_PLAN: its sizes, rooms, windows, partitions). Its parts at their
+ * tools/authoring/makeBuildingFiles.mjs from its plan (OFFICE_PLAN: its sizes, rooms, windows, partitions). Its parts at their
  * real thickness: the ground slab (25 cm concrete), the precast concrete outer walls (25 cm, painted inside: a
  * `finish:plaster` part over them) round the main entrance and the lab's door, the upper floor (a 33 cm concrete slab,
  * a timber floor of 22 mm boards on 5 × 15 cm battens a 40 cm: it creaks, sim/boards.js), the roof (a 25 cm slab, its

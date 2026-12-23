@@ -609,8 +609,8 @@ function glowMat() {
   return MAT.glow;
 }
 /**
- * The heads, ends and things held are a library file (WP-L): kit/tools/ship-tools, made by scripts/makeRenderFiles.mjs
- * from the code that made them here (scripts/renderFiles/frigateCrew.mjs), a piece each (render/fileShapes.js: asked
+ * The heads, ends and things held are a library file (WP-L): kit/tools/ship-tools, made by git e0001b44:scripts/makeRenderFiles.mjs
+ * from the code that made them here (git e0001b44:scripts/renderFiles/frigateCrew.mjs), a piece each (render/fileShapes.js: asked
  * for now, the scene waits for it); the staves stay made here (a rod or a blade scaled to the staff's length).
  */
 export const CREW_TOOLS = 'kit/tools/ship-tools';

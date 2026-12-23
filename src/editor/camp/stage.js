@@ -168,7 +168,7 @@ export function mountCamp(root, opts = {}) {
     parent.add(o);
     return o;
   }
-  // the bastions and tents: the library's files (FEAT-200, WP-E: props/military/*, scripts/makeCampFiles.mjs), the world's
+  // the bastions and tents: the library's files (FEAT-200, WP-E: props/military/*, git e0001b44:scripts/makeCampFiles.mjs), the world's
   // camp's own; each drawn part one instanced mesh, the parts that are only the world's voxels left out
   async function placeFile(id, list) {
     await wantObjectFile(id);

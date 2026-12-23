@@ -18,7 +18,7 @@
  *
  * Their shapes are library objects with parameters (FEAT-235 W2): public/library/objects/props/water/<name>, each a
  * layout of boxes, cylinders and wedges sized by its parameters, laid for any value (models/layoutModel.js;
- * scripts/makeWaterStructures.mjs wrote them from the old builders' shapes). What they pour, push and turn stays here:
+ * git e0001b44:scripts/makeWaterStructures.mjs wrote them from the old builders' shapes). What they pour, push and turn stays here:
  * each one's `pass` puts its water (spouts, jets, gates, ponds, mills) on the shape from the placement's parameters.
  * On a water path (models/pathStructures.js) a placement's width, depth and place follow the path.
  *

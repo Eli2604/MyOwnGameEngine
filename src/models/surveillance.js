@@ -152,7 +152,7 @@ export const OFFICE = {
 };
 
 // (its shape is a file now: FEAT-200, WP-E; what its builder laid at 7ee04adf for the scene's colour and its defaults,
-// generated/guardedOffice/<hash>-h<cm>: scripts/makeGuardedOfficeFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/guardedOffice/<hash>-h<cm>: tools/authoring/primFiles.mjs guardedOffice; read by models/primFile.js)
 const guardedOffice = primModel('guardedOffice', {
   label: 'Guarded office (lobby, guard room, server room, corridor)',
   params: {
