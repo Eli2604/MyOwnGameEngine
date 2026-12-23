@@ -3,7 +3,8 @@
  * The documentation's links checked (WP-K): every relative markdown link `[text](target)` and reference link
  * `[id]: target` in README.md and docs/**.md resolved to a file or folder, and its `#anchor` (if any, into a .md)
  * found among the target's headings by GitHub's slug rules (or an explicit `<a name|id="…">`); plus the doc
- * links cited in code comments under src/ (`docs/….md` or `docs/….md#anchor`, read from the repository root).
+ * links cited in the code under src/, test/ and scripts/ (`docs/….md` or `docs/….md#anchor` in a comment or a
+ * message, read from the repository root).
  *
  *   node scripts/checkDocLinks.mjs [--quiet] [--json]
  *
@@ -123,8 +124,8 @@ export function checkDocLinks(root = ROOT) {
     for (const { line, target } of linksOf(readFileSync(file, 'utf8'))) check(file, line, target, path.dirname(file));
   }
 
-  // the doc links cited in code comments: docs/…md(#anchor), read from the repository root
-  const codeFiles = walk(path.join(root, 'src'), (n) => /\.(m?js|cjs|ts|glsl|html|css)$/i.test(n));
+  // the doc links cited in the code (comments, messages): docs/…md(#anchor), read from the repository root
+  const codeFiles = ['src', 'test', 'scripts'].flatMap((d) => walk(path.join(root, d), (n) => /\.(m?js|cjs|ts|glsl|html|css|ps1|sh)$/i.test(n)));
   for (const file of codeFiles) {
     readFileSync(file, 'utf8').split(/\r?\n/).forEach((l, i) => {
       for (const m of l.matchAll(/(?<![\w./-])(docs\/[\w./-]*?\.md)(#[\w%-]+)?/g)) check(file, i + 1, m[1] + (m[2] ?? ''), root);

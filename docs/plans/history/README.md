@@ -2,7 +2,8 @@
 
 What was planned and built before the current plans, kept as it was written: the record of which phase did what and
 what was tried. How the engine works **now** is in [the engine docs](../../engine/README.md); what is planned next is in
-[the plans index](../README.md). Git keeps the rest.
+[the plans index](../README.md). Git keeps the rest. A new phase is written at the end of the newest file
+(now [plan3-hg-ho.md](plan3-hg-ho.md)), or in a new file once that one passes ~150 kB, and added to this index.
 
 ## The older plans
 
