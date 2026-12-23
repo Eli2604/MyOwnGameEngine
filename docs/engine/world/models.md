@@ -61,6 +61,7 @@ model's look comes from a library file (📦 public/library/objects/), the file 
 | Tree growth (`treeGrowth`) | what a tree within 1.5 m carries: [trees close up](terrain-and-vegetation.md#trees-close-up) |
 | Dead wood (`deadWood`) | fallen logs, stumps and snags: [the forest floor](terrain-and-vegetation.md#the-forest-floor) |
 | Brazier (`brazier`) | height, bowl radius; its shape the file props/lights/bronze-brazier, its fire at the file's heater point |
+| Water works (`spout`, `hoseJet`, `sluice`, `waterWheel`, `tipFrame`, `weir`, `canalLock`, `culvert`) | each a [layout with parameters](#layouts-with-parameters-a-library-object-for-any-value) (props/water/…), its water code ([water-force.md](../weather/water-force.md)); the gate, weir, wheel, lock and culvert go [on a water path](../editor/terrain-tools.md#structures-on-a-water-path) |
 | City building (`cityBuilding`) | [the city](port-city.md#the-city-its-layout-its-buildings-their-insides) |
 | Climbing gym, climbing rock (`climbGym`, `climbRock`) | [the climbing gym](port-city.md#the-climbing-gym) |
 
@@ -134,9 +135,7 @@ so scenes, the editor and the assistant place and edit it as before.
   the model then lays nothing and warns (`no file for these parameters … scripts/make…Files.mjs makes one`).
 
 **Read from their files**: the catacombs, the carrier's lower decks (`carrierBelow`), the hallway, the spaceship, the
-sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the water
-works' spout, hose jet, sluice, water wheel and tip frame (the water they pour and turn stays code, made by their
-pass), the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
+sea colossus, causeway and waystone, the military base's headquarters, barracks, helipad and guard post, the crypt chapel, the ship section, the fairground, the guarded office, the castle, the river camp, the dusty
 altar, the frigate (in her berth), the catapult's frame and the castle's court: 0 voxels differ in every check (the
 castle's scenes: up to 3 % of two roofs' boards, where a shape's edge falls on a voxel's middle). The drone camp's
 pieces are modelled library objects laid by a layout (`scripts/makeCampFiles.mjs`:
@@ -147,9 +146,47 @@ them), the port's kinds, the crash barriers and the light masts (any length; the
 cloth works' curtains, banners, flags, stalls, tents and tarpaulins (kinds of many colours and sizes), the
 surveillance cameras, cabinets, racks, monitors and mirrors (a box or two each), the furniture and the couch (kinds),
 the island (its rng by its place in the scene), the base's blast walls and roads (any length), trees and climbing rock
-(procedural by choice). For kinds like these a layout with parameters (the brazier's way) suits better than a file a
-parameter set. What src/render drew in code is files too:
+(procedural by choice). For kinds like these a layout with parameters ([below](#layouts-with-parameters-a-library-object-for-any-value))
+suits better than a file a parameter set; the water works went that way (FEAT-235 W2: their per-size files and
+scripts/makeWaterWorksFiles.mjs retired). What src/render drew in code is files too:
 [shapes from library files](../rendering/renderer-core.md#shapes-from-library-files).
+
+## Layouts with parameters: a library object for any value
+
+A kind shaped by its numbers (a sluice gate as wide as its channel, a wheel of any radius; later crash barriers and
+light masts of any length) is **one** library object whose entry holds its parameters and how its parts depend on
+them, laid for whatever values a placement gives: no file per size, nothing missing for a new size (FEAT-235 W2; the
+bronze brazier's way, grown to shapes).
+
+- **Its parameters**: the entry's `params`, as a model's: `{ value, min, max, step, label }` (a number),
+  `{ value, options }`, `{ value: true | false }`. A placement's context is `layoutContext(params, given)`
+  (src/rig/rigLayout.js): each given value or its default, a number clamped to its min and max (any value between, not
+  only the steps), an option not listed its default; names the entry does not have pass on (the model's own).
+- **Its parts**: the layout's `parts` (FEAT-206 R3, [the layout](../editor/rig-files.md)), each a piece of another library
+  object (`object`, as the brazier's legs and bowl) or a **shape**: `{ name, shape: 'box', min, max }` (or `size`
+  about `at`), `{ shape: 'cylinder', a, b, r }`, `{ shape: 'wedge', min, max, down: 'x' | '-x' | 'z' | '-z' }` (its top
+  falling that way), with `material`, `color` ([r, g, b] or '#rrggbb'), `variation`, `anchored`, `hidden`,
+  `mode` ('carve' clears what is there: a culvert's bore through its bank), `fill`; placed by `at`, `rot`, `scale`,
+  `repeat` (a trestle every so far), `mirror` (a post each side: `['z']`) and `when` (`{ param: 'kind', is: 'pump' }`,
+  `{ param: 'apron', min: 0.001 }`, `all`, `any`, `not`), as any part. Its points (an axle, a hinge, a crest) as any layout's.
+- **Its numbers**: any number may be `"$name"` (a parameter) or `"=…"`: `layoutExpr`, a tiny evaluator of numbers,
+  the context's `$names`, `+ - * / ( )`, `pi` and `floor ceil round min max abs clamp sqrt sin cos` (radians):
+  `"=$height+0.45"`, `"=clamp(0.02+sqrt($flow/1000)*0.4,0.05,0.3)"`. Nothing else is read: no code runs from a file
+  (anything else gives NaN, the number's default). `$h` is the world's voxel size.
+- **Laid as**: `layoutShapes` turns the shapes into the voxelizer's prims (a box stays a box where its placing only
+  moves, stretches or mirrors it; a turned box or a wedge a `custom` prim), laid by models/buildingFile.js
+  `buildingPrims` after the entry's mesh and its pieces: the same voxelizer, the same materials, drawn as the world's
+  voxels. An entry of data only (`main: null`, no files) is read as a file with no mesh of its own.
+- **The model**: models/layoutModel.js `layoutModel(file, def)`: its `params` the file's then its own (`def.params`:
+  what only the simulation reads, a flow, a time); `def.derive(ctx, h)` adds numbers its kind decides (a wheel's
+  axle: "$axle"); `def.also(ctx, h)` lays another file with it (a scene's own pond); `def.pass(out, ctx)` what it
+  builds besides its voxels (its water). `layoutFilePrims(file, given, h)` lays a file for a placement.
+- **The water works'**: public/library/objects/props/water/ (📦 Objects › Props › Water works): `spout`, `hose-jet`,
+  `sluice-gate` (its leaf, posts and latch), `reservoir` (a scene's own pond: walls, floor, yard, flume),
+  `water-wheel` (piers, hidden axle, an overshot one's flume on trestles; the wheel itself drawn), `mill-race` (a
+  wheel's own race), `tipping-trough`, `weir`, `lock`, `culvert`; written by `scripts/makeWaterStructures.mjs`
+  (`--check`) from the old builders' shapes: the waterWorks scene's voxels the same, voxel for voxel
+  (test/waterStructures.test.js).
 
 ## Adding a model
 
@@ -173,4 +210,5 @@ Materials live in `src/sim/materials.js`, with all properties documented at the 
 should be a library file (a building, prop or machine) keeps its voxels in code and draws the file over them
 ([PLAN3 GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)); the
 scenes that use it are files ([the scene file](places-and-zones.md#the-scene-file)). A model whose prims are fixed
-for its parameters is better a file read by `primModel` ([above](#models-from-their-files-primmodel)).
+for its parameters is better a file read by `primModel` ([above](#models-from-their-files-primmodel)); one shaped by
+its numbers a [layout with parameters](#layouts-with-parameters-a-library-object-for-any-value).

@@ -4,7 +4,15 @@ The water carries its mass and its momentum into the mechanics, through the one 
 one current (sim/stirrers.js `waterStirAt`) and the one rigid-body world (physics/simPhysics.js, the
 furniture's bodies). Nothing here is a water of its own. Files: `src/sim/waterForce.js`,
 `src/render/waterForce.js`, `src/models/waterWorks.js`, `src/sim/river.js`, `src/render/waterworks.js`.
-Showcase: `?scenario=waterWorks` (**Water works**). Tests: test/waterForce.test.js.
+Showcase: `?scenario=waterWorks` (**Water works**). Tests: test/waterForce.test.js, test/waterStructures.test.js.
+
+**Their shapes** are library objects with parameters (FEAT-235 W2): public/library/objects/props/water/ (`spout`,
+`hose-jet`, `sluice-gate`, `reservoir`, `water-wheel`, `mill-race`, `tipping-trough`, `weir`, `lock`,
+`culvert`), laid for any size ([layouts with parameters](../world/models.md#layouts-with-parameters-a-library-object-for-any-value));
+what they pour, push and turn is each model's `pass` here. A sluice gate's pond (`length` > 0: the reservoir's walls,
+floor, yard and flume) and a wheel's race (`raceLength` > 0: the mill race) are laid with them only when a placement
+asks, as the showcase's do; on a water path (0, the default) the path's banks are the race and the pond
+([structures on a water path](../editor/terrain-tools.md#structures-on-a-water-path)).
 
 History: [PLAN3 FL](../../plans/history/plan3-fa-fn.md#phase-fl--water-with-weight-and-force-flow-that-pushes-containers-that-fill-wheels-a-sluice-a-hose).
 
@@ -65,8 +73,8 @@ poured }.
   until, feed }): the stream's arc every 0.5 s (or at once when what it feeds moves) to a container's mouth, an
   overshot wheel's top (`mill.inflow`), a water surface or the ground: the sheet's water there (`pourIntoSheet`,
   across its width for a wide one). A pond's feed (`feed`) is shut while its flushing gate is open.
-- **Sluice gates** (`w.sluices`: models/waterWorks.js `sluice`): the leaf is wood voxels across an opening in the
-  pond's front wall; the sheet stands against it (`reservoirs`: the pond's water laid on the sheet up to its level
+- **Sluice gates** (`w.sluices`: models/waterWorks.js `sluice`, and a lock's two, `canalLock`): the leaf is wood
+  voxels across an opening in the pond's front wall (or across a channel); the sheet stands against it (`reservoirs`: the pond's water laid on the sheet up to its level
   when the world is whole, `fillSheet`). The depths each side (`up`, `down`), the force and the moment are kept;
   let go at `openAt` or when the force beats `latch` (or `S.release`): its planks leave the grid, the sheet is
   laid again, and the leaf swings on its top hinge, I·θ̈ = M_water − m·g·(H/2)·sin θ − c·θ̇ (M_water the
@@ -81,8 +89,9 @@ poured }.
     it comes down, held down the loaded side (to ~110° past the top), spilled towards the bottom (`m.spilled`,
     onto the sheet under it), the torque −g·R·Σ m_k·cos a_k, the water's inertia added;
   - `damping` is its load (the work it drives: power = damping·ω²);
-  - models/waterWorks.js `waterWheel`: a race with its walls and a bed falling `fall` m in voxel steps to an
-    undershot wheel (the water gathers speed down it, up to critical flow), or a flume over an overshot one.
+  - models/waterWorks.js `waterWheel`: its piers and axle (its axle `axleHeight` over the bed, or by its kind), a
+    flume on trestles over an overshot one; with `raceLength` its own race (props/water/mill-race): walls, a bed and
+    a head race raised `fall` m to its culvert's mouth before an undershot wheel.
 
 In the showcase the undershot wheel turns at ~3.5 rpm in 260 l/s, the overshot at ~10 rpm on 35 l/s with a load
 of 650 N·m·s (~700 W of fall at ~80 %); a faster stream turns a wheel faster.

@@ -1,0 +1,220 @@
+{
+ "id": "props/water/water-wheel",
+ "name": "Water wheel (undershot or overshot; its piers, axle and flume)",
+ "tags": [
+  "water",
+  "wheel",
+  "mill",
+  "path structure"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. Its race of its own (a scene without a path): props/water/mill-race.",
+ "params": {
+  "kind": {
+   "value": "undershot",
+   "options": [
+    "undershot",
+    "overshot"
+   ],
+   "label": "Kind"
+  },
+  "radius": {
+   "value": 1.2,
+   "min": 0.5,
+   "max": 3,
+   "step": 0.05,
+   "label": "Wheel radius (m)"
+  },
+  "width": {
+   "value": 0.8,
+   "min": 0.3,
+   "max": 2,
+   "step": 0.05,
+   "label": "Wheel width (m; on a path: within the channel)"
+  },
+  "axleHeight": {
+   "value": 0,
+   "min": 0,
+   "max": 8,
+   "step": 0.05,
+   "label": "Axle over the bed (m; 0: by its kind)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "pier",
+    "shape": "box",
+    "min": [
+     -0.3,
+     "$wallTop",
+     "=-$b-$T"
+    ],
+    "max": [
+     0.3,
+     "=$axle-0.12",
+     "=-$b"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "axle",
+    "shape": "cylinder",
+    "a": [
+     0,
+     "$axle",
+     "=-$b-$T*0.5"
+    ],
+    "b": [
+     0,
+     "$axle",
+     "=$b+$T*0.5"
+    ],
+    "r": 0.12,
+    "material": "wood",
+    "color": [
+     0.4,
+     0.3,
+     0.2
+    ],
+    "hidden": true
+   },
+   {
+    "name": "flume",
+    "shape": "box",
+    "min": [
+     -6,
+     "=$axle+$radius+0.17",
+     "=-$width*0.4-0.05"
+    ],
+    "max": [
+     "=0.35*$radius",
+     "=$axle+$radius+0.22",
+     "=$width*0.4+0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "when": {
+     "param": "kind",
+     "is": "overshot"
+    }
+   },
+   {
+    "name": "flume side",
+    "shape": "box",
+    "min": [
+     -6,
+     "=$axle+$radius+0.22",
+     "=-$width*0.4-0.05"
+    ],
+    "max": [
+     "=0.35*$radius",
+     "=$axle+$radius+0.47",
+     "=-$width*0.4"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ],
+    "when": {
+     "param": "kind",
+     "is": "overshot"
+    }
+   },
+   {
+    "name": "trestle",
+    "shape": "box",
+    "min": [
+     -0.08,
+     0,
+     -0.08
+    ],
+    "max": [
+     0.08,
+     "=$axle+$radius+0.17",
+     0.08
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "when": {
+     "param": "kind",
+     "is": "overshot"
+    },
+    "repeat": {
+     "axis": "x",
+     "at": [
+      -5.5,
+      -3.5,
+      -1.6
+     ]
+    }
+   }
+  ],
+  "points": {
+   "axle": {
+    "type": "axle",
+    "at": [
+     0,
+     "$axle",
+     0
+    ],
+    "radius": "$radius",
+    "note": "the wheel’s axle (sim/river.js mills)"
+   }
+  }
+ }
+}

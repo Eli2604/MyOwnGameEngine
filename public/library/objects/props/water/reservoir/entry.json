@@ -1,0 +1,304 @@
+{
+ "id": "props/water/reservoir",
+ "name": "Reservoir (stone walls, its floor, a yard before it)",
+ "tags": [
+  "water",
+  "reservoir",
+  "pond",
+  "walls"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "A walled pond with a sluice gate’s opening in its front wall (x = 0), a paved yard and its walls before it, a flume over its back wall when a stream feeds it. The waterWorks scene’s; on a water path the path’s banks and a paved area are these.",
+ "params": {
+  "length": {
+   "value": 9,
+   "min": 3,
+   "max": 30,
+   "step": 0.5,
+   "label": "Reservoir length (m, behind the gate)"
+  },
+  "width": {
+   "value": 7,
+   "min": 2,
+   "max": 30,
+   "step": 0.5,
+   "label": "Reservoir width (m)"
+  },
+  "wallHeight": {
+   "value": 1.7,
+   "min": 0.6,
+   "max": 3.5,
+   "step": 0.05,
+   "label": "Wall height (m)"
+  },
+  "gateWidth": {
+   "value": 1.6,
+   "min": 0.5,
+   "max": 4,
+   "step": 0.1,
+   "label": "Gate width (m)"
+  },
+  "apron": {
+   "value": 0,
+   "min": 0,
+   "max": 40,
+   "step": 0.5,
+   "label": "Paved yard in front of it (m; 0: none)"
+  },
+  "apronWalls": {
+   "value": 0,
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "label": "Walls along the yard (m high; 0: none)"
+  },
+  "refill": {
+   "value": 0,
+   "min": 0,
+   "max": 5000,
+   "step": 50,
+   "label": "Stream into the pond (l/s; 0: none)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "wall",
+    "shape": "box",
+    "min": [
+     "=-$length-max(0.5,2*$h)",
+     0,
+     "=-$width/2-max(0.5,2*$h)"
+    ],
+    "max": [
+     0,
+     "$wallHeight",
+     "=-$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "back wall",
+    "shape": "box",
+    "min": [
+     "=-$length-max(0.5,2*$h)",
+     0,
+     "=-$width/2"
+    ],
+    "max": [
+     "=-$length",
+     "$wallHeight",
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "front wall",
+    "shape": "box",
+    "min": [
+     "=-max(0.5,2*$h)",
+     0,
+     "=-$width/2"
+    ],
+    "max": [
+     0,
+     "$wallHeight",
+     "=-$gateWidth/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "mirror": [
+     "z"
+    ]
+   },
+   {
+    "name": "floor",
+    "shape": "box",
+    "min": [
+     "=-$length",
+     "=-$h",
+     "=-$width/2"
+    ],
+    "max": [
+     0,
+     0,
+     "=$width/2"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "yard",
+    "shape": "box",
+    "min": [
+     0,
+     "=-$h",
+     "=-$width/2-max(0.5,2*$h)-2"
+    ],
+    "max": [
+     "$apron",
+     0,
+     "=$width/2+max(0.5,2*$h)+2"
+    ],
+    "material": "concrete",
+    "color": [
+     0.6,
+     0.58,
+     0.55
+    ],
+    "variation": 0.08,
+    "anchored": true,
+    "when": {
+     "param": "apron",
+     "min": 0.001
+    }
+   },
+   {
+    "name": "yard wall",
+    "shape": "box",
+    "min": [
+     0,
+     0,
+     "=-$width/2-max(0.5,2*$h)-2.3"
+    ],
+    "max": [
+     "$apron",
+     "$apronWalls",
+     "=-$width/2-max(0.5,2*$h)-2"
+    ],
+    "material": "brick",
+    "color": [
+     0.55,
+     0.35,
+     0.28
+    ],
+    "anchored": true,
+    "mirror": [
+     "z"
+    ],
+    "when": {
+     "all": [
+      {
+       "param": "apron",
+       "min": 0.001
+      },
+      {
+       "param": "apronWalls",
+       "min": 0.001
+      }
+     ]
+    }
+   },
+   {
+    "name": "flume",
+    "shape": "box",
+    "min": [
+     "=-$length-max(0.5,2*$h)-3",
+     "=$wallHeight-0.05",
+     "=-min($width-0.4,2.5)/2-0.08"
+    ],
+    "max": [
+     "=-$length",
+     "=$wallHeight+0.02",
+     "=min($width-0.4,2.5)/2+0.08"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "when": {
+     "param": "refill",
+     "min": 0.001
+    }
+   },
+   {
+    "name": "flume side",
+    "shape": "box",
+    "min": [
+     "=-$length-max(0.5,2*$h)-3",
+     "$wallHeight",
+     "=-min($width-0.4,2.5)/2-0.08"
+    ],
+    "max": [
+     "=-$length",
+     "=$wallHeight+0.3",
+     "=-min($width-0.4,2.5)/2"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ],
+    "when": {
+     "param": "refill",
+     "min": 0.001
+    }
+   }
+  ]
+ }
+}

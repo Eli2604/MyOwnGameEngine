@@ -1,0 +1,198 @@
+{
+ "id": "props/water/sluice-gate",
+ "name": "Sluice gate (its leaf, frame and latch)",
+ "tags": [
+  "water",
+  "sluice",
+  "gate",
+  "path structure"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "Across a water path: its width the channel’s. Held shut by its latch until its time or the water’s push beats it (sim/waterForce.js sluices). Its pond, when a scene gives it one of its own: props/water/reservoir.",
+ "params": {
+  "gateWidth": {
+   "value": 1.6,
+   "min": 0.5,
+   "max": 12,
+   "step": 0.1,
+   "label": "Gate width (m; on a path: the channel’s)"
+  },
+  "wallHeight": {
+   "value": 1.7,
+   "min": 0.6,
+   "max": 5,
+   "step": 0.05,
+   "label": "Gate height (m; on a path: the water and its banks)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "leaf",
+    "shape": "box",
+    "min": [
+     "=-0.75*max(0.5,2*$h)",
+     0,
+     "=-$gateWidth/2"
+    ],
+    "max": [
+     "=-0.75*max(0.5,2*$h)+max($h,0.12)",
+     "=$wallHeight-0.05",
+     "=$gateWidth/2"
+    ],
+    "material": "wood",
+    "color": [
+     0.36,
+     0.26,
+     0.17
+    ],
+    "variation": 0.1
+   },
+   {
+    "name": "post",
+    "shape": "box",
+    "min": [
+     "=-0.6*max(0.5,2*$h)",
+     "$wallHeight",
+     "=-$gateWidth/2-0.25"
+    ],
+    "max": [
+     "=-0.6*max(0.5,2*$h)+0.2",
+     "=$wallHeight+0.9",
+     "=-$gateWidth/2-0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ],
+    "when": {
+     "param": "length",
+     "min": 0.001
+    }
+   },
+   {
+    "name": "post",
+    "shape": "box",
+    "min": [
+     "=-0.6*max(0.5,2*$h)",
+     0,
+     "=-$gateWidth/2-0.25"
+    ],
+    "max": [
+     "=-0.6*max(0.5,2*$h)+0.2",
+     "=$wallHeight+0.9",
+     "=-$gateWidth/2-0.05"
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "mirror": [
+     "z"
+    ],
+    "when": {
+     "not": {
+      "param": "length",
+      "min": 0.001
+     }
+    }
+   },
+   {
+    "name": "latch",
+    "shape": "box",
+    "min": [
+     "=-0.6*max(0.5,2*$h)+0.2",
+     "=$wallHeight-0.3",
+     "=$gateWidth/2+0.05"
+    ],
+    "max": [
+     "=-0.6*max(0.5,2*$h)+0.2+max($h,0.06)",
+     "=$wallHeight-0.15",
+     "=$gateWidth/2+0.25"
+    ],
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ]
+   },
+   {
+    "name": "sill",
+    "shape": "box",
+    "min": [
+     "=-max(0.5,2*$h)",
+     "=-max($h,0.1)",
+     "=-$gateWidth/2-0.25"
+    ],
+    "max": [
+     0,
+     0,
+     "=$gateWidth/2+0.25"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "when": {
+     "not": {
+      "param": "length",
+      "min": 0.001
+     }
+    }
+   }
+  ],
+  "points": {
+   "hinge": {
+    "type": "hinge",
+    "at": [
+     "=-0.75*max(0.5,2*$h)+max($h,0.12)/2",
+     "=$wallHeight-0.05",
+     0
+    ],
+    "note": "the leaf swings about this, downstream (+x)"
+   }
+  }
+ }
+}

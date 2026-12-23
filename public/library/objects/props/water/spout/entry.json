@@ -1,0 +1,260 @@
+{
+ "id": "props/water/spout",
+ "name": "Spout (a pump or a pipe pouring water)",
+ "tags": [
+  "water",
+  "pump",
+  "pipe",
+  "spout"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "params": {
+  "kind": {
+   "value": "pump",
+   "options": [
+    "pump",
+    "pipe"
+   ],
+   "label": "Kind"
+  },
+  "height": {
+   "value": 0.75,
+   "min": 0.2,
+   "max": 4,
+   "step": 0.05,
+   "label": "Spout height (m)"
+  },
+  "reach": {
+   "value": 0.35,
+   "min": 0.1,
+   "max": 1.5,
+   "step": 0.05,
+   "label": "Spout reach from its post (m)"
+  },
+  "flow": {
+   "value": 0.6,
+   "min": 0.05,
+   "max": 300,
+   "step": 0.05,
+   "label": "Flow (l/s; a pipe’s bore by it)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "base",
+    "shape": "box",
+    "min": [
+     -0.35,
+     0,
+     -0.35
+    ],
+    "max": [
+     0.35,
+     0.12,
+     0.35
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true,
+    "when": {
+     "param": "kind",
+     "is": "pump"
+    }
+   },
+   {
+    "name": "barrel",
+    "shape": "cylinder",
+    "a": [
+     0,
+     0.12,
+     0
+    ],
+    "b": [
+     0,
+     "=$height+0.45",
+     0
+    ],
+    "r": 0.11,
+    "material": "steel",
+    "color": [
+     0.16,
+     0.24,
+     0.2
+    ],
+    "when": {
+     "param": "kind",
+     "is": "pump"
+    }
+   },
+   {
+    "name": "cap",
+    "shape": "cylinder",
+    "a": [
+     0,
+     "=$height+0.45",
+     0
+    ],
+    "b": [
+     0,
+     "=$height+0.55",
+     0
+    ],
+    "r": 0.14,
+    "material": "steel",
+    "color": [
+     0.16,
+     0.24,
+     0.2
+    ],
+    "when": {
+     "param": "kind",
+     "is": "pump"
+    }
+   },
+   {
+    "name": "handle",
+    "shape": "box",
+    "min": [
+     -0.6,
+     "=$height+0.48",
+     -0.03
+    ],
+    "max": [
+     0,
+     "=$height+0.52",
+     0.03
+    ],
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ],
+    "when": {
+     "param": "kind",
+     "is": "pump"
+    }
+   },
+   {
+    "name": "spout",
+    "shape": "cylinder",
+    "a": [
+     0.08,
+     "=$height+0.05",
+     0
+    ],
+    "b": [
+     "$reach",
+     "=$height+0.02",
+     0
+    ],
+    "r": 0.045,
+    "material": "steel",
+    "color": [
+     0.16,
+     0.24,
+     0.2
+    ],
+    "when": {
+     "param": "kind",
+     "is": "pump"
+    }
+   },
+   {
+    "name": "post",
+    "shape": "box",
+    "min": [
+     -0.1,
+     0,
+     -0.1
+    ],
+    "max": [
+     0.1,
+     "=$height+0.25",
+     0.1
+    ],
+    "material": "wood",
+    "color": [
+     0.42,
+     0.31,
+     0.2
+    ],
+    "variation": 0.08,
+    "when": {
+     "param": "kind",
+     "is": "pipe"
+    }
+   },
+   {
+    "name": "pipe",
+    "shape": "cylinder",
+    "a": [
+     -0.05,
+     "$height",
+     0
+    ],
+    "b": [
+     "$reach",
+     "$height",
+     0
+    ],
+    "r": "=clamp(0.02+sqrt($flow/1000)*0.4,0.05,0.3)",
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ],
+    "when": {
+     "param": "kind",
+     "is": "pipe"
+    }
+   }
+  ],
+  "points": {
+   "mouth": {
+    "type": "spout",
+    "at": [
+     "=$reach+0.02",
+     "$height",
+     0
+    ],
+    "note": "where the water leaves it (models/waterWorks.js spout pass)"
+   }
+  }
+ }
+}

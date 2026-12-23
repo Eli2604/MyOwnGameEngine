@@ -1,0 +1,206 @@
+{
+ "id": "props/water/hose-jet",
+ "name": "Hose jet on its stand (pushes what it hits)",
+ "tags": [
+  "water",
+  "hose",
+  "jet",
+  "hydrant"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "params": {
+  "height": {
+   "value": 1.1,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.05,
+   "label": "Nozzle height (m)"
+  },
+  "elevation": {
+   "value": 4,
+   "min": -20,
+   "max": 45,
+   "step": 1,
+   "label": "Aim up (°)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "hydrant",
+    "shape": "cylinder",
+    "a": [
+     -1.6,
+     0,
+     0.3
+    ],
+    "b": [
+     -1.6,
+     0.75,
+     0.3
+    ],
+    "r": 0.12,
+    "material": "steel",
+    "color": [
+     0.62,
+     0.1,
+     0.08
+    ]
+   },
+   {
+    "name": "hydrant cap",
+    "shape": "cylinder",
+    "a": [
+     -1.6,
+     0.75,
+     0.3
+    ],
+    "b": [
+     -1.6,
+     0.85,
+     0.3
+    ],
+    "r": 0.08,
+    "material": "steel",
+    "color": [
+     0.62,
+     0.1,
+     0.08
+    ]
+   },
+   {
+    "name": "hose",
+    "shape": "cylinder",
+    "a": [
+     -1.5,
+     0.05,
+     0.3
+    ],
+    "b": [
+     -0.1,
+     0.05,
+     0.05
+    ],
+    "r": 0.04,
+    "material": "rubber",
+    "color": [
+     0.75,
+     0.7,
+     0.6
+    ]
+   },
+   {
+    "name": "stand",
+    "shape": "cylinder",
+    "a": [
+     0,
+     0,
+     0
+    ],
+    "b": [
+     0,
+     "=$height-0.05",
+     0
+    ],
+    "r": 0.05,
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ]
+   },
+   {
+    "name": "leg",
+    "shape": "cylinder",
+    "a": [
+     -0.35,
+     0,
+     -0.3
+    ],
+    "b": [
+     0,
+     "=$height*0.55",
+     0
+    ],
+    "r": 0.025,
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ]
+   },
+   {
+    "name": "leg",
+    "shape": "cylinder",
+    "a": [
+     -0.35,
+     0,
+     0.3
+    ],
+    "b": [
+     0,
+     "=$height*0.55",
+     0
+    ],
+    "r": 0.025,
+    "material": "steel",
+    "color": [
+     0.2,
+     0.2,
+     0.22
+    ]
+   },
+   {
+    "name": "monitor",
+    "shape": "cylinder",
+    "a": [
+     -0.15,
+     "$height",
+     0
+    ],
+    "b": [
+     "=0.35*cos($elevation*pi/180)",
+     "=$height+0.35*sin($elevation*pi/180)",
+     0
+    ],
+    "r": 0.05,
+    "material": "brass",
+    "color": [
+     0.62,
+     0.48,
+     0.22
+    ]
+   }
+  ]
+ }
+}

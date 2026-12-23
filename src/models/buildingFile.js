@@ -36,7 +36,10 @@
  *           part `into` names (else the piece's own part names), its `tags` added to that part's; or a code model laid
  *           in ({ model: 'livingRoom' | 'bedroom' | 'bed', room: { x0, x1, z0, z1, f } }: the furniture, until
  *           furniture files exist: models/furniture.js); or a piece of furniture placed as a body ({ model: 'piece',
- *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture)
+ *           kind, at, yaw (°), o: its options, "$name" the ctx's, "$seed+1" }: models/furniturePieces.js; buildingFurniture);
+ *           or a shape ({ shape: 'box' | 'cylinder' | 'wedge', …, material, color }: sized by the ctx's numbers, laid as
+ *           the voxelizer's prims after the rest: src/rig/rigLayout.js layoutShapes; FEAT-235 W2, models/layoutModel.js).
+ *           An entry of data only (`main` null, no files: its shapes and pieces are it) is read with no mesh of its own
  *   points  its named points: `ignite` (where its fire starts: { at, radius, power, materials }), door, seat, spawn,
  *           heater, lookout, axle …; `origin`: where its maker's origin is (a building made about its floor, its
  *           footing below: its prims and points are given back in that frame, as its scenes place it)
@@ -59,7 +62,7 @@
 import { meshParts } from './meshVoxels.js';
 import { readGlbMesh } from '../render/fileModels.js';
 import { resolveObjectId, objectPath } from '../objects/libraryIds.js';
-import { layoutParts, layoutPoints, readParts, layoutHolds } from '../rig/rigLayout.js';
+import { layoutParts, layoutPoints, readParts, layoutHolds, layoutShapes } from '../rig/rigLayout.js';
 import { livingRoomPrims, bedroomPrims, bedPrims } from './furniture.js';
 import { placed as placedPiece } from './furniturePieces.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
@@ -75,8 +78,10 @@ export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'bui
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
 /** The drone camp's bastion and tents (models/droneCamp.js lays them; scripts/makeCampFiles.mjs made them: WP-E). */
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
+/** The water works' structures, library objects with parameters (models/waterWorks.js; FEAT-235 W2). */
+export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'mill-race', 'tipping-trough', 'weir', 'lock', 'culvert'].map((k) => `props/water/${k}`);
 /** The buildings the scenes place from their files (read before a scene is built: main.js). */
-export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...PRIM_FILES];
+export const BUILDING_FILES = ['buildings/garage', 'buildings/greenhouse', 'buildings/tiled-shed', 'buildings/veranda', 'buildings/mill', 'buildings/smithy', 'buildings/temple', 'buildings/temple-hall', 'buildings/deck', 'buildings/church', ...HOUSE_FILES, ...VILLAGE_HOUSE_FILES, ...DOCKS_FILES, ...PROP_FILES, 'props/lights/bronze-brazier', ...CAMP_FILES, 'buildings/furnished-house', 'buildings/office-block', 'ships/ships/carrier-deck', ...WATER_FILES, ...PRIM_FILES];
 
 /** The files whose entry alone a model reads (their mesh not wanted: the scanned statue's solid cells, models/statue.js). */
 export const ENTRY_FILES = ['scans/gothic-statue'];
@@ -105,7 +110,8 @@ export async function loadBuildingFiles(ids = null) {
         return new Uint8Array(await r.arrayBuffer());
       };
       const entry = JSON.parse(new TextDecoder().decode(await get('entry.json')));
-      FILES.set(id, { entry, mesh: readGlbMesh(await get(entry.main ?? 'object.glb')) });
+      // (an entry of data only, its layout's shapes and pieces: no mesh of its own, FEAT-235 W2)
+      FILES.set(id, { entry, mesh: entry.main === null ? EMPTY_MESH() : readGlbMesh(await get(entry.main ?? 'object.glb')) });
       // (the pieces its layout places)
       const pieces = piecesOf(entry);
       if (pieces.length) await loadBuildingFiles(pieces);
@@ -139,6 +145,9 @@ export function objectEntry(old) {
     return null;
   }
 }
+
+/** No mesh of its own (an entry of data only: `main` null; its layout's shape parts and pieces are it). */
+const EMPTY_MESH = () => ({ pos: new Float32Array(0), regions: [] });
 
 /** The pieces a file's layout places (their library ids). */
 const piecesOf = (entry) => [...new Set(readParts(Array.isArray(entry.layout) ? entry.layout : entry.layout?.parts).map((L) => L.object).filter(Boolean))];
@@ -175,7 +184,7 @@ function fileOf(old) {
   const dir = new URL(`../../public/library/objects/${objectPath(id)}/`, import.meta.url);
   try {
     const entry = JSON.parse(fs.readFileSync(new URL('entry.json', dir), 'utf8'));
-    const F = { entry, mesh: readGlbMesh(new Uint8Array(fs.readFileSync(new URL(entry.main ?? 'object.glb', dir)))) };
+    const F = { entry, mesh: entry.main === null ? EMPTY_MESH() : readGlbMesh(new Uint8Array(fs.readFileSync(new URL(entry.main ?? 'object.glb', dir)))) };
     FILES.set(id, F);
     return F;
   } catch {
@@ -358,7 +367,21 @@ export function buildingPrims(id, h, ctx = {}) {
     else if (L.model === 'bedroom') prims.push(...bedroomPrims(L.room, { h }).prims);
     else if (L.model === 'bed') prims.push(...bedPrims(L.room.x1, L.room.z0, L.room.f, h));
   }
-  return unshift(prims, originOf(F.entry, ctx));
+  // (its shape parts, FEAT-235 W2: boxes, cylinders, wedges sized by its parameters, laid as the voxelizer's prims
+  // after its mesh's, in its maker's frame: src/rig/rigLayout.js layoutShapes)
+  const o = originOf(F.entry, ctx);
+  const shapes = Array.isArray(F.entry.layout) ? [] : layoutShapes(F.entry, ctx).map((p) => shiftShape(p, o));
+  return [...unshift(prims, o), ...shapes];
+}
+
+/** A shape prim moved into its maker's frame (o: where its origin is in the file's; null: the same). */
+function shiftShape(p, o) {
+  if (!o || o.every((v) => Math.abs(v) < 1e-9)) return p;
+  const m = (v) => v.map((x, a) => x - o[a]);
+  if (p.shape === 'box') return { ...p, min: m(p.min), max: m(p.max) };
+  if (p.shape === 'cylinder') return { ...p, a: m(p.a), b: m(p.b) };
+  const t = p.test;
+  return { ...p, bounds: p.bounds.map(m), test: (x, y, z) => t(x + o[0], y + o[1], z + o[2]) };
 }
 
 /**

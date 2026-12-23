@@ -162,6 +162,30 @@ Saved in the scene: each path in the layer's `rivers` with `kind`, `bankHeight`,
 `level` or `bed`) when a waypoint has values of its own. A river saved before W1 (name, points, width, depth,
 flow, bank) loads as an earth stream from a spring at the painted level, with no fall.
 
+### Structures on a water path
+
+A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on** a path (FEAT-235 W2,
+`models/pathStructures.js`). They are library objects with parameters (props/water/…:
+[layouts with parameters](../world/models.md#layouts-with-parameters-a-library-object-for-any-value)), laid for any size.
+
+- **From the terrain editor**: in the *Water paths in this terrain* folder, pick the path and a waypoint, choose the
+  **Structure** and press **+ Structure at this waypoint**. It is put on the path there (one undo step).
+- **From Edit world**: place one from *+ Add* near a path (within 2 m of its banks), or drag one there. It snaps to the
+  nearest point of the nearest path. Dragged away from every path, it lets go and stands where it was put.
+- **On the path** it stands on the bed, on the path's line, turned so that its x runs with the flow (its gate, its
+  sill, its wheel's axle across the channel), and takes the path's size there: a gate's or a lock's width is the
+  channel's and its height the water's plus the banks'; a weir's width is the channel's, its crest no higher than the
+  banks; a wheel is no wider than the channel (less 0.3 m), and an undershot one has its axle at the water level (never
+  so low that the wheel would cut its bed); a culvert's bore is the channel's width. Its other values (a gate's time and
+  latch, a wheel's paddles and load, a weir's apron) are set in Edit world.
+- **It follows the path.** The link is saved with the object: `onPath: { path: <the path's id>, s: <m along it>,
+  terrain: <the terrain's index> }` (`lat`: m to the path's left). Every time the scene builds
+  (models/voxelizer.js `buildScene` → `followPaths`) the structure is placed and fitted again from the path as it
+  is now: drag a waypoint, narrow the path, and what is on it moves and fits with it. A path change on a taken-over
+  ground rebuilds the scene when anything stands on a path. Undo and redo restore the link with the scene.
+- The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
+  its structures where they stood, their link kept (it holds again if a path of that id comes back).
+
 ### Route features and the waypoint network
 
 The Route and Railway tools (`models/routeNet.js`) take: how many **lanes** (1: one way); its **height**
@@ -316,10 +340,11 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 - The number keys reach only the first ten tools.
 - The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
   group (2026-12-23, WP-M).
-- **Water works are not on the paths yet.** The 〰 River tool lays water paths with a current (W1, above). A sluice, a
-  weir, a water wheel or a lock is still an object placed apart from them in Edit world (models/waterWorks.js), with its
-  reservoir and race built by the object. Planned: structures placed on a path from the terrain editor, sized to it and fed
-  by its flow (W2, W3), and the assistant's tool for paths (W4) ([FEAT-235](../../plans/PLAN.md#feat-235)).
+- **Structures on a path are placed and sized, not yet fed by it** (W2, above). A gate on a path holds back the
+  water-force sheet's water (sim/waterForce.js), not the path's current; an undershot wheel on a path has no race of
+  its own and is not yet turned by the path's flow; a weir and a lock do not set the path's level. The simulation fed
+  by the path, the waterWorks scene rebuilt from paths, and the assistant's tool are W3 and W4
+  ([FEAT-235](../../plans/PLAN.md#feat-235)).
 - **Water paths:** a waypoint moved or a path narrowed leaves its old channel dug and painted with water. Smooth or
   fill it with the brushes. The current has no lateral detail at the surface: the foam streaks run across the
   whole width, and the white water at a rock covers that whole stretch, not just the rock.

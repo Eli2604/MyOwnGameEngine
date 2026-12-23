@@ -1,0 +1,158 @@
+{
+ "id": "props/water/weir",
+ "name": "Weir (a stone sill across the channel, its sloping face)",
+ "tags": [
+  "water",
+  "weir",
+  "path structure"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Water works",
+ "kind": "thing",
+ "design": {
+  "from": "layout with parameters"
+ },
+ "rev": 1,
+ "notes": "Across a water path: the water stands to its crest behind it and pours over it. Its width the channel’s, its wings into the banks.",
+ "params": {
+  "width": {
+   "value": 4,
+   "min": 0.5,
+   "max": 60,
+   "step": 0.1,
+   "label": "Width across the channel (m)"
+  },
+  "height": {
+   "value": 0.6,
+   "min": 0.1,
+   "max": 4,
+   "step": 0.05,
+   "label": "Crest over the bed (m)"
+  },
+  "thickness": {
+   "value": 0.6,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.05,
+   "label": "Crest thickness (m)"
+  },
+  "apron": {
+   "value": 1.5,
+   "min": 0,
+   "max": 10,
+   "step": 0.1,
+   "label": "Its sloping face downstream (m)"
+  },
+  "wings": {
+   "value": 0.4,
+   "min": 0,
+   "max": 2,
+   "step": 0.05,
+   "label": "Into the banks either side (m)"
+  }
+ },
+ "layout": {
+  "parts": [
+   {
+    "name": "crest",
+    "shape": "box",
+    "min": [
+     "=-$thickness/2",
+     0,
+     "=-$width/2-$wings"
+    ],
+    "max": [
+     "=$thickness/2",
+     "$height",
+     "=$width/2+$wings"
+    ],
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "face",
+    "shape": "wedge",
+    "min": [
+     "=$thickness/2",
+     0,
+     "=-$width/2"
+    ],
+    "max": [
+     "=$thickness/2+$apron",
+     "$height",
+     "=$width/2"
+    ],
+    "down": "x",
+    "material": "stone",
+    "color": [
+     0.56,
+     0.54,
+     0.5
+    ],
+    "variation": 0.12,
+    "anchored": true
+   },
+   {
+    "name": "footing",
+    "shape": "box",
+    "min": [
+     "=-$thickness/2",
+     "=-max($h,0.2)",
+     "=-$width/2-$wings"
+    ],
+    "max": [
+     "=$thickness/2+$apron",
+     0,
+     "=$width/2+$wings"
+    ],
+    "material": "stone",
+    "color": [
+     0.5,
+     0.48,
+     0.45
+    ],
+    "variation": 0.12,
+    "anchored": true
+   }
+  ],
+  "points": {
+   "crest": {
+    "type": "crest",
+    "at": [
+     0,
+     "$height",
+     0
+    ],
+    "note": "the water stands to it behind"
+   }
+  }
+ }
+}
