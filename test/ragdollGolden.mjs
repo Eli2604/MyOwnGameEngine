@@ -34,6 +34,10 @@ function dragon(o = {}) {
 function dragonRun({ start = 'fly', length = 9, age = undefined, steps = 140 } = {}) {
   const sim = createSimulation({ world: { size: [60, 8, 40], h: 0.4, ground: 'soil' }, objects: [{ type: 'dragon', params: { ...(start ? { start } : {}), length, ...(age ? { age } : {}) }, x: 15, z: 20, rotation: 90 }], noFire: true, rigidBodies: true });
   const w = sim.world;
+  // (the flight before it is killed held level, as it was recorded: the world's flyers' lift (sim/flyerLift.js,
+  // FEAT-201) bobs a dragon some decimetres with its wings' beat, which would move the ragdoll's start; that
+  // flight is test/flyerLift's, this file's the ragdoll's masses, joints and fall. Dead, the lift is off anyway.)
+  w.flyerLift = false;
   const d = w.dragons[0];
   for (let i = 0; i < 20; i++) sim.step(0.05);
   d.health = 0;
