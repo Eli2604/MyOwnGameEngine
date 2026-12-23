@@ -267,3 +267,38 @@ test('a figure that failed stays given up on while it is asked again: a scene sa
     console.warn = warn;
   }
 });
+
+test('creatures a placed prop makes at the sim’s first step, and the insects: their files asked for and waited on from the start, each read once (FEAT-223: the fantasy scene said ready, then files: false)', async () => {
+  const G = () => new THREE.Group();
+  const { partFigureSettled, partFigure: fig } = await import('../src/objects/figureCache.js');
+  const { InsectRenderer, INSECTS_FIGURE, insectsWanted } = await import('../src/render/insects.js');
+  const { MonkeyRenderer } = await import('../src/render/monkeys.js');
+  const { monkeyFigureOf } = await import('../src/render/monkeyAnatomy.js');
+  const { ApeRenderer } = await import('../src/render/apes.js');
+  const { APE_FIGURES } = await import('../src/render/apeAnatomy.js');
+  const { GiantSpiderRenderer, SPIDER_FIGURE } = await import('../src/render/giantSpider.js');
+  const { KrakenRenderer, krakenModel } = await import('../src/render/kraken.js');
+  // a world as built, before its first step: the props placed, nothing made of them yet; trees (ants), flowers (bees)
+  const w = {
+    trees: [{}],
+    props: [
+      { type: 'monkeys', p: [0, 0, 0], params: { species: 'capuchin', coat: 'auto' } },
+      { type: 'apes', p: [0, 0, 0], params: { species: 'chimpanzee' } },
+      { type: 'giantSpider', p: [0, 0, 0], params: {} },
+      { type: 'kraken', p: [0, 0, 0], params: {} },
+    ],
+  };
+  assert.ok(insectsWanted(w) && !insectsWanted({}) && insectsWanted({ props: [{ type: 'village', kind: 'hive' }] }));
+  for (const R of [InsectRenderer, MonkeyRenderer, ApeRenderer, GiantSpiderRenderer]) assert.equal(new R(G()).filesReady(w), true, `${R.name}: node reads the figure at once`);
+  for (const id of [INSECTS_FIGURE, monkeyFigureOf('capuchin'), APE_FIGURES.chimpanzee, SPIDER_FIGURE]) {
+    assert.ok(partFigureSettled(id), `${id} asked for before its creatures are made`);
+    assert.equal(fig(id), fig(id), `${id}: one read`);
+  }
+  const K = new KrakenRenderer(G());
+  assert.equal(K.filesReady(w), false, 'the kraken’s look asked for and waited on before it is made');
+  await krakenModel();
+  assert.equal(K.filesReady(w), true, 'the kraken’s look in');
+  assert.equal(krakenModel(), krakenModel(), 'the kraken’s look: one load');
+  // made: the prop's own (pr.troop, pr.spider, pr.kraken) no longer counted; nothing placed: nothing waited on
+  for (const R of [MonkeyRenderer, ApeRenderer, GiantSpiderRenderer, KrakenRenderer]) assert.equal(new R(G()).filesReady({ props: [] }), true);
+});

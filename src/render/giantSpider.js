@@ -784,7 +784,9 @@ export class GiantSpiderRenderer {
 
   /** The scene ready once its spiders' figure is in (render/sceneReady.js). */
   filesReady(world) {
-    return !world?.giantSpiders?.length || (partFigure(SPIDER_FIGURE), partFigureSettled(SPIDER_FIGURE));
+    // (and one placed but not yet made: sim/giantSpider.js makes it at the first step: FEAT-223)
+    const want = world?.giantSpiders?.length || world?.props?.some((pr) => pr.type === 'giantSpider' && !pr.spider);
+    return !want || (partFigure(SPIDER_FIGURE), partFigureSettled(SPIDER_FIGURE));
   }
 
   /** Its shared geometries (its figure's) and materials; false while its figure is coming. */

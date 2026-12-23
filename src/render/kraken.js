@@ -1042,7 +1042,8 @@ export class KrakenRenderer {
    * look is loaded (or its file could not be read: nothing to wait for then). Starts the load.
    */
   filesReady(world) {
-    if (!world?.krakens?.length) return true;
+    // (and one placed but not yet made: sim/kraken.js makes it at the first step: FEAT-223)
+    if (!world?.krakens?.length && !world?.props?.some((pr) => pr.type === 'kraken' && !pr.kraken)) return true;
     return !!krakenModelNow() || FAILED;
   }
 
