@@ -13,16 +13,24 @@
  *    with the rules file's `defaults` for what is not set (a morning and an evening peak; mostly cars).
  *
  *   trafficKinds()                      { kind: { kind, name, object, rig, len, w, h, cruise, accel, decel, headway, gap } }
- *   normalizeTrafficSpec(spec)          the spec kept clean (null: off); true → the defaults
+ *   normalizeTrafficSpec(spec)          the spec kept clean (null: off, or scaled to 0); true → the defaults
+ *   trafficSetting(raw)                 undefined: not set (the defaults); null: none, said so; else the spec
+ *   effectiveTraffic(raw, defaults)     the spec in effect (every road has the defaults unless it says none)
+ *   keptTraffic(spec)                   what a route keeps for a spec (off kept as off, with its curve and scale)
  *   curveAt(curve, hour)                vehicles an hour at that hour (between the hours' values, linearly; the day wraps)
- *   layerRouteTraffic(layer, routeId)   a saved terrain layer's route's traffic (null: none)
- *   layerWithRouteTraffic(layer, routeId, spec)   a copy of the layer with that route's traffic set (null: taken off)
+ *   layerRouteTraffic(layer, routeId)   a saved terrain layer's route's traffic in effect (null: none)
+ *   layerWithRouteTraffic(layer, routeId, spec)   a copy of the layer with that route's traffic set (undefined: unset)
+ *
+ * Every road has traffic (WP-TRAFFIC2, the user 2026-12-23: "if the setting determines a road has no traffic it has
+ * none"): a road whose `traffic` is not set has the defaults; `{ on: false }`, `false`, `scale: 0` or a curve of
+ * zeros is none. `scale` (0..SCALE_MAX, the density slider) multiplies the curve.
  *
  * Pure: no three.js, no DOM.
  */
 import RULES from '../../files/rules/traffic.json' with { type: 'json' };
 import { rigRef } from '../../rig/rigFiles.js';
 import { tuningOf } from '../../rig/rigTuning.js';
+import { densityScale } from './densityScale.js';
 
 export const TRAFFIC_RULES = RULES;
 /** The kinds a mix may name, in the rules file's order. */
@@ -62,11 +70,19 @@ export function trafficKinds(fresh = false) {
 
 const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
 
-/** A road's traffic kept clean: { on, curve: [24], mix: { kind: share } (sums to 1), limit? } or null (off). */
+/** The density slider's top (× the road's curve; FEAT-238 WP-TRAFFIC2): the rules file's. */
+export const SCALE_MAX = RULES.slider?.max ?? 3;
+
+/**
+ * A road's traffic kept clean: { on, curve: [24], mix: { kind: share } (sums to 1), limit?, scale? } or null (none:
+ * off, or its density scaled to 0). `scale` multiplies the curve (the slider; 1 is left out).
+ */
 export function normalizeTrafficSpec(spec) {
   if (spec == null || spec === false) return null;
   const S = spec === true ? {} : typeof spec === 'object' ? spec : null;
   if (!S || S.on === false) return null;
+  const scale = densityScale(S.scale, SCALE_MAX);
+  if (scale === 0) return null;
   const D = RULES.defaults;
   let curve = Array.isArray(S.curve) && S.curve.length ? S.curve.map((v) => Math.max(0, Math.min(20000, num(v, 0)))) : D.curve.slice();
   // (fewer than 24 values: spread over the day, each held for its share of it)
@@ -83,7 +99,42 @@ export function normalizeTrafficSpec(spec) {
   const out = { on: true, curve, mix };
   const lim = num(S.limit, NaN);
   if (lim > 0) out.limit = Math.min(200, lim);
+  if (scale !== 1) out.scale = scale;
   return out;
+}
+
+/**
+ * What a route's saved `traffic` says (every road has traffic unless its setting says none):
+ *   undefined  not set: the defaults (a road drawn and left alone has the rules file's curve and mix)
+ *   null       none, said so: false, { on: false }, its density scaled to 0 (`scale: 0`), or a curve of zeros
+ *   a spec     normalized
+ */
+export function trafficSetting(raw) {
+  if (raw === undefined || raw === null) return undefined;
+  if (raw === false) return null;
+  if (typeof raw === 'object' && Array.isArray(raw.curve) && raw.curve.length && raw.curve.every((v) => !(+v > 0))) return null;
+  return normalizeTrafficSpec(raw);
+}
+
+/** A route's traffic in effect: its own setting, else (not set) the defaults when `defaults` (true), else none. */
+export function effectiveTraffic(raw, defaults = true) {
+  const S = trafficSetting(raw);
+  return S === undefined ? (defaults ? normalizeTrafficSpec(true) : null) : S;
+}
+
+/**
+ * What a route keeps as its `traffic` for a spec (undefined: nothing kept, the defaults again). Off is kept as off,
+ * with its curve, mix and scale (switched on again, they come back): { on: false, curve, mix, scale? }; a scale of 0
+ * likewise ({ on: true, scale: 0, … }: none). Else the normalized spec.
+ */
+export function keptTraffic(spec) {
+  if (spec === undefined) return undefined;
+  if (spec === null || spec === false) return { on: false };
+  if (spec === true) return normalizeTrafficSpec(true);
+  if (typeof spec !== 'object') return undefined;
+  const scale = densityScale(spec.scale, SCALE_MAX);
+  const base = normalizeTrafficSpec({ ...spec, on: true, scale: 1 });
+  return { ...base, on: spec.on !== false, ...(scale !== 1 ? { scale } : {}) };
 }
 
 /** Vehicles an hour at `hour` (0..24, any day): each hour's value at its middle, linearly between them, round midnight. */
@@ -97,20 +148,29 @@ export function curveAt(curve, hour) {
 /** A saved terrain layer's (its params.layer) route by id or name. */
 const routeIn = (layer, routeId) => (Array.isArray(layer?.routes) ? layer.routes.findIndex((r) => r?.id === routeId || r?.name === routeId) : -1);
 
-/** The traffic a saved terrain layer keeps on a route (normalized), or null. */
-export function layerRouteTraffic(layer, routeId) {
+/**
+ * The traffic a saved terrain layer's route has in effect (normalized), or null (none: said so, or no such route).
+ * A road whose traffic is not set has the defaults (o.defaults false: none). o.raw: what it keeps, as it is.
+ */
+export function layerRouteTraffic(layer, routeId, o = {}) {
   const i = routeIn(layer, routeId);
-  return i < 0 ? null : normalizeTrafficSpec(layer.routes[i].traffic);
+  if (i < 0) return null;
+  const raw = layer.routes[i].traffic;
+  if (o.raw) return raw;
+  return ROAD_KINDS.has(layer.routes[i].kind ?? 'road') ? effectiveTraffic(raw, o.defaults ?? true) : normalizeTrafficSpec(raw);
 }
+/** The route kinds that carry road traffic (world/life/flow.js's links). */
+export const ROAD_KINDS = new Set(['road', 'highway', 'street', 'avenue']);
 
 /**
- * A copy of a saved terrain layer (a terrain's params.layer) with one route's traffic set (spec null: taken off).
- * The layer's other fields are shared with the old one (only its routes list is new). Null: no such route.
+ * A copy of a saved terrain layer (a terrain's params.layer) with one route's traffic set: spec undefined: not set
+ * (the defaults again); null or { on: false }: none, kept as said; else the spec (keptTraffic). The layer's other
+ * fields are shared with the old one (only its routes list is new). Null: no such route.
  */
 export function layerWithRouteTraffic(layer, routeId, spec) {
   const i = routeIn(layer, routeId);
   if (i < 0) return null;
-  const T = normalizeTrafficSpec(spec);
+  const T = keptTraffic(spec);
   const routes = layer.routes.slice();
   const r = { ...routes[i] };
   if (T) r.traffic = T;

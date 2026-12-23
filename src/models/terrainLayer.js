@@ -125,7 +125,8 @@ export function normalizeRoute(r = {}, k = 0) {
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
     ...normalizeTransport({ ...r, points: pts }, kind),
     // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/life/flowSpec.js reads it)
-    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
+    // (false kept as none: a road with no traffic set has the defaults, WP-TRAFFIC2)
+    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic === false ? { traffic: { on: false } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */

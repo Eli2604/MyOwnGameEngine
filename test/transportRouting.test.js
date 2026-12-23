@@ -328,3 +328,49 @@ test('the service’s vehicles drawn from the library: the bus and the train by 
   assert.equal(trainCars('train'), 3);
   assert.equal(trainCars('metro'), 4);
 });
+
+test('the routing pane’s density slider (WP-TRAFFIC2): a road left alone at × 1 (the defaults); 0 empties it, live; one undo step a change', async () => {
+  const { mountRoutingPanel } = await import('../src/editor/routingPanel.js');
+  const { createFlow, routeTraffic } = await import('../src/world/life/flow.js');
+  const { routeNet } = await import('../src/models/routeNet.js');
+  const road = normalizeRoute({ id: 'hs', name: 'High Street', kind: 'road', points: [[0, 0], [400, 0]], lanes: 2 }, 0);
+  const node = { type: 'terrain', params: { layer: { cell: 2, nx: 2, nz: 2, routes: [road] } } };
+  const scene = { objects: [node] };
+  const world = { roadTraffic: createFlow(routeNet([road]), { hour: 8 }) };
+  const undo = [];
+  const root = document.createElement('div');
+  mountRoutingPanel(root, {
+    scene: () => scene,
+    routes: () => [{ ...road, mode: 'road' }],
+    clock: () => 0,
+    world: () => world,
+    editRoadTraffic: (id, v) => {
+      undo.push(node.params.layer);
+      return roadTraffic().write(scene, id, v, { world });
+    },
+  });
+  const q = (s) => root.querySelector(s);
+  assert.ok(routeTraffic(world.roadTraffic, 'hs'), 'every road: the defaults');
+  const range = q('[data-role="densityScale"]');
+  assert.equal(+range.value, 1);
+  assert.match(q('[data-role="densityRow"]').textContent, /the defaults/);
+  range.value = 0;
+  range.dispatch('change');
+  assert.equal(undo.length, 1, 'one undo step');
+  assert.equal(routeTraffic(world.roadTraffic, 'hs'), null, 'none, at once');
+  assert.match(q('[data-role="densityText"]').textContent, /none/);
+  const r2 = q('[data-role="densityScale"]');
+  r2.value = 2;
+  r2.dispatch('change');
+  assert.equal(undo.length, 2);
+  assert.equal(routeTraffic(world.roadTraffic, 'hs').scale, 2);
+  // off: none, its density kept
+  const on = q('[data-role="trafficOn"]');
+  on.checked = false;
+  on.dispatch('change');
+  assert.equal(routeTraffic(world.roadTraffic, 'hs'), null);
+  assert.equal(node.params.layer.routes[0].traffic.scale, 2);
+  // undo (the first snapshot back): not set, the defaults
+  node.params = { ...node.params, layer: undo[0] };
+  assert.equal(node.params.layer.routes[0].traffic, undefined);
+});

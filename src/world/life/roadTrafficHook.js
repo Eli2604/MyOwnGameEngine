@@ -1,11 +1,13 @@
 /**
  * The road traffic's side of the routing hook (FEAT-238: WP-RT4's registerRoadTraffic, world/transport/routing.js,
  * filled from WP-RT3's model, flow.js and flowSpec.js). A road's traffic is kept on its route in the terrain's saved
- * layer (params.layer.routes[k].traffic: { on, curve: [24], mix, limit }); the routing panel calls the curve its
- * density. Imported for its effect (editor/routingPanel.js): it registers itself.
+ * layer (params.layer.routes[k].traffic: { on, curve: [24], mix, limit, scale }); the routing panel calls the curve
+ * its density. Every road has traffic unless its setting says none (WP-TRAFFIC2): a road left alone has the defaults
+ * (read gives them, `default: true`); its density slider (`scale`, × the curve, 0: none) and its on/off are kept
+ * with it. Imported for its effect (editor/routingPanel.js): it registers itself.
  */
 import { registerRoadTraffic } from '../transport/routing.js';
-import { layerRouteTraffic, layerWithRouteTraffic } from './flowSpec.js';
+import { layerRouteTraffic, layerWithRouteTraffic, trafficSetting, normalizeTrafficSpec, SCALE_MAX } from './flowSpec.js';
 import { flowCounts, setRouteTraffic } from './flow.js';
 
 /** Every terrain node of a scene's object tree (children too). */
@@ -21,23 +23,43 @@ function terrainWith(scene, routeId) {
   return null;
 }
 
-/** A road's traffic as the panel reads it: { density: [24], mix }, or null (no traffic on it). */
+/**
+ * A road's traffic as the panel reads it: { density: [24] (the curve, unscaled), mix, limit?, scale (the slider: ×
+ * the curve), on (false: off, said so), default (true: not set, the defaults) }, or null (no such road).
+ */
 export function readRoadTraffic(scene, routeId) {
   const o = terrainWith(scene, routeId);
-  const S = o ? layerRouteTraffic(o.params.layer, routeId) : null;
-  return S ? { density: S.curve.slice(), mix: { ...S.mix }, ...(S.limit ? { limit: S.limit } : {}) } : null;
+  if (!o) return null;
+  const raw = layerRouteTraffic(o.params.layer, routeId, { raw: true });
+  const set = trafficSetting(raw);
+  // (off or scaled to 0: its kept curve and mix shown, the defaults where it kept none)
+  const S = set ?? normalizeTrafficSpec({ ...(raw && typeof raw === 'object' ? raw : {}), on: true, scale: 1 }) ?? normalizeTrafficSpec(true);
+  const shown = set === undefined ? normalizeTrafficSpec(true) : S;
+  const scale = raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : 1;
+  return {
+    density: shown.curve.slice(), mix: { ...shown.mix }, ...(shown.limit ? { limit: shown.limit } : {}),
+    scale, on: !(raw === false || raw?.on === false), default: set === undefined, none: set === null, max: SCALE_MAX,
+  };
 }
 
 /**
- * A road's density curve or mix changed (the other kept; a road without traffic gets the defaults for what is not
- * given). The terrain's params.layer is replaced (not changed in place: the caller's undo keeps the old one). A live
- * world (o.world) has its traffic on that road changed at once. False: no such road.
+ * A road's density curve, mix, limit, density slider (scale: × the curve, 0: none) or on/off changed (the rest
+ * kept; a road whose traffic is not set starts from the defaults); `reset: true`: not set again (the defaults). The
+ * terrain's params.layer is replaced (not changed in place: the caller's undo keeps the old one). A live world
+ * (o.world) has its traffic on that road changed at once. False: no such road.
  */
-export function writeRoadTraffic(scene, routeId, { density, mix, limit, on } = {}, o = {}) {
+export function writeRoadTraffic(scene, routeId, { density, mix, limit, on, scale, reset } = {}, o = {}) {
   const node = terrainWith(scene, routeId);
   if (!node) return false;
-  const was = layerRouteTraffic(node.params.layer, routeId) ?? {};
-  const spec = on === false ? null : { ...was, ...(density ? { curve: density } : {}), ...(mix ? { mix } : {}), ...(limit != null ? { limit } : {}) };
+  let spec;
+  if (reset) spec = undefined;
+  else {
+    const raw = layerRouteTraffic(node.params.layer, routeId, { raw: true });
+    const was = raw && typeof raw === 'object' ? raw : raw === true || raw == null ? normalizeTrafficSpec(true) : {};
+    spec = { ...was, ...(density ? { curve: density } : {}), ...(mix ? { mix } : {}), ...(limit != null ? { limit } : {}), ...(scale != null ? { scale } : {}) };
+    if (on != null) spec.on = !!on;
+    else if (raw === false) spec.on = false;
+  }
   const L = layerWithRouteTraffic(node.params.layer, routeId, spec);
   if (!L) return false;
   node.params = { ...node.params, layer: L };
@@ -58,4 +80,4 @@ export function roadTrafficCounts(world) {
   };
 }
 
-registerRoadTraffic({ read: readRoadTraffic, write: (scene, routeId, v) => writeRoadTraffic(scene, routeId, v), counts: roadTrafficCounts });
+registerRoadTraffic({ read: readRoadTraffic, write: (scene, routeId, v, o) => writeRoadTraffic(scene, routeId, v, o), counts: roadTrafficCounts });

@@ -30,7 +30,8 @@
  *    the most room ahead of it; its drawn place eases across (lat).
  *
  *   const T = createFlow(net, { specs, defaults, lod, seed, hour })   specs: { routeId: spec } over the routes' own;
- *                                       defaults: every road with the defaults; lod 'auto' | 'near' | 'far'
+ *                                       defaults (true): a road whose traffic is not set has the defaults (false:
+ *                                       none); a road set to none has none; lod 'auto' | 'near' | 'far'
  *   stepFlow(T, dt)                     dt s of the clock on (substeps of `substep` s, at most 60 a call)
  *   T.focus = [x, z]                    where the camera is (lod 'auto')
  *   setRouteTraffic(T, routeId, spec)   a road's curve and mix now (null: its traffic off; the ones on it drive on)
@@ -40,13 +41,16 @@
  *   addIncident(T, { link | route, s, lane, until }) / clearIncident(T, id)   a lane (lane -1: all) blocked at s
  *   vehiclePose(T, c, out)              { x, z, y, yaw } of a vehicle (y: its road's height over the net's base)
  *   attachRoadTraffic(world, net, o)    the world's traffic (world.roadTraffic) for a net, made once a net; null
- *                                       when no road has traffic; the world step 'roads' runs it on the sim's clock
+ *                                       when no road has traffic (every road has the defaults unless it says none;
+ *                                       world.roadTrafficDefaults false: only the roads set); the world step
+ *                                       'roads' runs it on the sim's clock
  *
  * Pure: no three.js, no DOM. The numbers are files': src/files/rules/traffic.json (model, defaults) and the rigs.
  */
-import { trafficKinds, normalizeTrafficSpec, curveAt, TRAFFIC_RULES } from './flowSpec.js';
+import { trafficKinds, normalizeTrafficSpec, effectiveTraffic, trafficSetting, curveAt, TRAFFIC_RULES } from './flowSpec.js';
 import { onWorldStep } from '../../sim/worldSteps.js';
 import { timeOf } from '../../sim/clock.js';
+import { turnAt } from './turnAt.js';
 
 const M = TRAFFIC_RULES.model;
 const DAY = 86400;
@@ -104,11 +108,17 @@ function buildLinks(net) {
     L.out = byNode.get(L.to).out.filter((o) => o.edge !== L.edge);
     // (a lane drop at its end: its lanes out there, the fewest of the links it goes on into)
     L.outLanes = Math.min(L.lanes, ...L.out.map((o) => o.lanes));
+    // (a lane drop: the road goes on as one with fewer lanes; at a junction (more than one way on) every lane goes
+    // on into the lane of its turn: WP-TRAFFIC2)
+    L.drop = L.out.length === 1 && L.outLanes < L.lanes;
   }
   // (each node's widest road coming in: the major road at a junction without lights)
   for (const q of byNode.values()) q.wide = Math.max(0, ...q.in.map((o) => o.edgeLanes));
   return { links, byNode };
 }
+
+/** The lanes of L that go on into nx: at a lane drop its lanes there, else all (each into its turn's lane of nx). */
+const lanesOn = (L, nx) => (L.drop ? nx.lanes : L.lanes);
 
 /** A link's capacity a lane (veh/s) at its limit: 1 / (T + (length + gap) / v), by the mean kind. */
 function laneCap(T, L) {
@@ -127,7 +137,7 @@ export function createFlow(net, o = {}) {
   const T = {
     net, links, nodes: byNode, kinds, meanK, rand: rng(o.seed ?? 1), t: ((o.hour ?? 8) * 3600) % DAY, clock: 0,
     vehs: [], nid: 0, specs: new Map(), spawners: [], sinks: [], trees: new Map(), signals: new Map(),
-    focus: o.focus ?? null, lod: o.lod ?? 'auto', lodT: -1, incidents: [], iid: 0, defaults: !!o.defaults,
+    focus: o.focus ?? null, lod: o.lod ?? 'auto', lodT: -1, incidents: [], iid: 0, defaults: o.defaults ?? true, none: new Set(),
     stats: { spawned: 0, exited: 0, byKind: {}, spawnedByKind: {} }, model: { ...M, ...(o.model ?? {}) },
   };
   for (const L of links) L.q = laneCap(T, L);
@@ -135,11 +145,16 @@ export function createFlow(net, o = {}) {
   for (const q of byNode.values()) if (q.deg === 1) T.sinks.push(q.id);
   if (!T.sinks.length) T.sinks = [...byNode.keys()];
   makeSignals(T, net);
-  // the roads' traffic: their own (the route's `traffic`), then o.specs over them; o.defaults: every road on
+  // the roads' traffic: every road has it unless its setting says none (WP-TRAFFIC2: its own `traffic`; not set:
+  // the defaults, o.defaults false: none), then o.specs over them
   const roads = new Set(links.map((L) => L.route));
-  for (const r of net?.routes ?? []) if (roads.has(r.id) && r.traffic) setRouteTraffic(T, r.id, r.traffic);
+  const own = new Map((net?.routes ?? []).map((r) => [r.id, r.traffic]));
+  for (const id of roads) {
+    const set = trafficSetting(own.get(id));
+    if (set === null) T.none.add(id);
+    else setRouteTraffic(T, id, effectiveTraffic(own.get(id), T.defaults));
+  }
   for (const [id, s] of Object.entries(o.specs ?? {})) setRouteTraffic(T, id, s);
-  if (T.defaults) for (const id of roads) if (!T.specs.has(id)) setRouteTraffic(T, id, true);
   setLod(T, true);
   return T;
 }
@@ -161,8 +176,10 @@ export function setRouteTraffic(T, routeId, spec) {
   const S = normalizeTrafficSpec(spec);
   const old = T.spawners.filter((p) => p.route === routeId);
   T.spawners = T.spawners.filter((p) => p.route !== routeId);
+  if (S) T.none?.delete(routeId);
   if (!S) {
     T.specs.delete(routeId);
+    T.none?.add(routeId);
     for (const p of old) T.stats.waitingDropped = (T.stats.waitingDropped ?? 0) + p.queue.length;
     return null;
   }
@@ -241,7 +258,8 @@ function spawn(T, h) {
   const hour = (T.t / 3600) % 24;
   for (const p of T.spawners) {
     const S = T.specs.get(p.route);
-    const rate = (curveAt(S.curve, hour) * p.share) / 3600;
+    // (× its density slider: scale)
+    const rate = (curveAt(S.curve, hour) * (S.scale ?? 1) * p.share) / 3600;
     p.acc += rate * h;
     while (p.acc >= p.need) {
       p.acc -= p.need;
@@ -410,7 +428,7 @@ function ahead(T, c, L, l, k, nx) {
   if (!q && toEnd < 150) {
     if (!nx) {
       /* the sink: it drives out */
-    } else if (l >= nx.lanes || !mayGo(T, L, nx, c)) (gap = toEnd), (dv = c.v);
+    } else if (l >= lanesOn(L, nx) || !mayGo(T, L, nx, c)) (gap = toEnd), (dv = c.v);
     else {
       // the last on the next link (in the lane it goes on in; far: its last)
       let r = null;
@@ -421,7 +439,7 @@ function ahead(T, c, L, l, k, nx) {
       if (r) (gap = toEnd + r.s - r.K.len / 2), (dv = c.v - r.v);
       if (!nx.near && roomAt(T, nx, c) < 0 && toEnd < gap) (gap = toEnd), (dv = c.v);
     }
-  } else if (nx && l >= nx.lanes && toEnd < gap) (gap = toEnd), (dv = c.v);
+  } else if (nx && l >= lanesOn(L, nx) && toEnd < gap) (gap = toEnd), (dv = c.v);
   // an incident in the lane
   for (const I of L.incidents ?? []) {
     if ((I.lane < 0 || I.lane === l) && I.s > c.s) {
@@ -438,7 +456,7 @@ function accIn(T, c, L, l, k, nx) {
   let a = idm(c, want(c, L), gap, dv);
   // a zip at a lane drop: the frontmost of the ending lane beside it, ahead of it near the end, counts as in front
   // (only one wholly ahead of it: one alongside goes in behind it; the others of its lane drive on by their own)
-  if (nx && nx.lanes < L.lanes && l === nx.lanes - 1 && L.len - c.s < 120) {
+  if (nx && L.drop && l === nx.lanes - 1 && L.len - c.s < 120) {
     const m = L.lane[l + 1][0];
     const g = m ? m.s - c.s - (m.K.len + c.K.len) / 2 : -1;
     if (g > 1 && L.len - m.s < 110) a = Math.min(a, idm(c, want(c, L), g, c.v - m.v));
@@ -463,18 +481,32 @@ function inFront(L, l, c) {
   return q;
 }
 
-/** MOBIL: does c change lane (to l2), and does it go (safe; worth it, or it must: its lane ends)? */
+/**
+ * The lane c keeps to for its turn at L's end (WP-TRAFFIC2: keep right, the left turn from the innermost lane, the
+ * right from the outermost; turnAt.js), within `turnLane` m of it; null: any (straight, one lane, far from the end).
+ */
+function turnLaneOf(T, c, L, nx) {
+  if (!nx || L.lanes < 2 || L.len - c.s > T.model.turnLane) return null;
+  const r = turnAt(L.ux, L.uz, nx.ux, nx.uz, L.lanes);
+  return r.lane;
+}
+
+/** MOBIL: does c change lane (to l2), and does it go (safe; worth it, or it must: its lane ends, or it turns)? */
 function laneChange(T, c, L, nx) {
   const l = c.lane;
-  const ends = nx && l >= nx.lanes;
+  const drop = nx && l >= lanesOn(L, nx);
+  const turn = turnLaneOf(T, c, L, nx);
+  const ends = drop || (turn != null && turn !== l);
   const P = T.model;
   let best = -1, bestGain = ends ? -Infinity : P.threshold;
   for (const l2 of [l - 1, l + 1]) {
     if (l2 < 0 || l2 >= L.lanes) continue;
+    // (in its turn's lane near the end: it stays; else only towards it)
+    if (turn != null && (turn === l || Math.sign(l2 - l) !== Math.sign(turn - l))) continue;
     // (not into a lane that ends ahead, unless leaving one that ends sooner)
-    const ends2 = nx && l2 >= nx.lanes;
-    if (ends2 && !ends) continue;
-    if (ends && l2 > l) continue;
+    const ends2 = nx && l2 >= lanesOn(L, nx);
+    if (ends2 && !drop) continue;
+    if (drop && l2 > l) continue;
     const f = inFront(L, l2, c), b = behind(L, l2, c);
     if (f && f.s - c.s - (f.K.len + c.K.len) / 2 < (ends ? 0.5 : c.K.gap * 0.5)) continue;
     if (b && c.s - b.s - (b.K.len + c.K.len) / 2 < (ends ? 0.5 : b.K.gap * 0.5)) continue;
@@ -522,7 +554,7 @@ function subStep(T, h) {
   for (const L of T.links) {
     // (its capacity as tokens: out of its end and into its start, a lane's worth a substep at most banked)
     // (far: a lane drop lets its lanes out through at the merge's capacity, as the drivers near do)
-    const out = L.outLanes < L.lanes ? L.outLanes * T.model.mergeCap : L.lanes;
+    const out = L.drop ? L.outLanes * T.model.mergeCap : L.lanes;
     L.outTok = Math.min(L.lanes, L.outTok + out * L.q * h);
     L.inTok = Math.min(L.lanes, L.inTok + L.lanes * L.q * h);
     if (L.near) for (const A of L.lane) sortDesc(A);
@@ -544,9 +576,11 @@ function subStep(T, h) {
         if (T.clock < c.think) continue;
         c.think = T.clock + T.model.think * (0.7 + 0.6 * T.rand());
         const nx = nextOf(T, c);
-        // (a lane that ends ahead: think of leaving it every substep)
-        if (nx && c.lane >= nx.lanes) c.think = T.clock;
-        laneChange(T, c, L, nx);
+        // (a lane that ends ahead, or not its turn's: think of leaving it every substep)
+        if (nx && (c.lane >= lanesOn(L, nx) || (turnLaneOf(T, c, L, nx) ?? c.lane) !== c.lane)) c.think = T.clock;
+        const must = nx && !L.drop && (turnLaneOf(T, c, L, nx) ?? c.lane) !== c.lane;
+        // (its turn's lane not to be had (one alongside): it eases off to fall in behind)
+        if (!laneChange(T, c, L, nx) && must && c.v > 3) c.a = Math.min(c.a, -1.5);
       }
     }
   }
@@ -814,19 +848,21 @@ export function flowCounts(T) {
 
 /**
  * The world's road traffic for net (world.roadTraffic): made once a net (a route edited: a new net, the traffic made
- * again), null when no road has traffic (o.defaults or world.roadTrafficDefaults: every road with the defaults).
+ * again), null when no road has traffic. Every road has the defaults unless its setting says none (WP-TRAFFIC2;
+ * o.defaults or world.roadTrafficDefaults false: only the roads whose traffic is set).
  */
 export function attachRoadTraffic(world, net, o = {}) {
   if (!world) return null;
   if (!net?.edges?.length || net.city) return (world.roadTraffic = null);
   const was = world.roadTraffic;
   if (was?.net === net) return was;
-  const defaults = o.defaults ?? !!world.roadTrafficDefaults;
-  const any = defaults || (net.routes ?? []).some((r) => r.traffic) || Object.keys(o.specs ?? {}).length;
+  const defaults = o.defaults ?? world.roadTrafficDefaults !== false;
+  const roads = new Set(net.edges.filter((E) => ROADS.has(E.kind)).map((E) => E.route));
+  const any = (net.routes ?? []).some((r) => roads.has(r.id) && effectiveTraffic(r.traffic, defaults)) || Object.keys(o.specs ?? {}).length;
   if (!any) return (world.roadTraffic = null);
   const T = createFlow(net, { ...o, defaults, focus: was?.focus ?? o.focus, hour: was ? was.t / 3600 : o.hour });
   // (the live specs set through the API kept over a rebuild)
-  if (was) for (const [id, s] of was.specs) if (!T.specs.has(id)) setRouteTraffic(T, id, s);
+  if (was) for (const [id, s] of was.specs) if (!T.specs.has(id) && !T.none.has(id)) setRouteTraffic(T, id, s);
   return (world.roadTraffic = T);
 }
 

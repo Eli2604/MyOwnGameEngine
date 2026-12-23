@@ -13,7 +13,8 @@
  *   mountRoutingPanel(el, o) → { el, refresh(), tick(), state }
  *     o: { scene() → the scene, routes() → its routes in the world's frame, live() → the running service or null,
  *          clock() → the clock now (s), preview(t | null) (the view shows the service at t; null: no preview),
- *          editTransport(fn(transport) → transport) (one undo step), world() → the world (the road traffic's counts) }
+ *          editTransport(fn(transport) → transport) (one undo step), world() → the world (the road traffic's counts),
+ *          editRoadTraffic(routeId, { scale | on | reset }) (a road's density slider: one undo step, live in Play) }
  *   RoutingPanel(ed)   the pane in the editor (module 'scene', id 'routing'), refreshed twice a second while open
  *
  * No three.js; the DOM only (test/transportRouting.test.js drives it with test/fakeDom.js).
@@ -250,8 +251,32 @@ export function mountRoutingPanel(root, o) {
         box.append(el('div', {}, `Density (vehicles an hour, peak ${Math.round(max)})`), bars);
       }
       if (T?.mix) box.append(el('div', { class: 'muted' }, `Mix: ${Object.entries(T.mix).map(([k, v]) => `${k} ${Math.round(v * 100)} %`).join(', ')}`));
+      if (T && api.write) box.append(densityRow(T));
     }
     return box;
+  }
+
+  /**
+   * A road's density slider (WP-TRAFFIC2): × its curve over the day (0: none), traffic on or off, back to the
+   * defaults; each change one undo step of the scene, live in Play (o.editRoadTraffic).
+   */
+  function densityRow(T) {
+    const write = (v) => (o.editRoadTraffic ? o.editRoadTraffic(state.road, v) : roadTraffic().write(o.scene(), state.road, v, { world: o.world?.() })) && refresh();
+    const peak = Math.max(0, ...T.density);
+    const none = !T.on || T.scale === 0;
+    const range = el('input', { type: 'range', min: 0, max: T.max ?? 3, step: 0.05, 'data-role': 'densityScale', class: 'grow', title: 'The road’s density: × its curve over the day (0: no traffic)' });
+    range.value = T.scale;
+    range.disabled = !T.on;
+    const out = el('span', { 'data-role': 'densityText' }, none ? 'none' : `× ${(+T.scale).toFixed(2)} (peak ${Math.round(peak * T.scale)} an hour)`);
+    range.addEventListener('input', () => (out.textContent = +range.value === 0 ? 'none' : `× ${(+range.value).toFixed(2)} (peak ${Math.round(peak * range.value)} an hour)`));
+    range.addEventListener('change', () => write({ scale: +range.value }));
+    const on = el('input', { type: 'checkbox', 'data-role': 'trafficOn', title: 'Traffic on this road (off: none, its density kept)' });
+    on.checked = !!T.on;
+    on.addEventListener('change', () => write({ on: !!on.checked }));
+    const row = el('div', { class: 'row', 'data-role': 'densityRow' }, el('label', { class: 'small' }, on, ' traffic'), range, out);
+    if (!T.default) row.append(el('button', { 'data-role': 'densityReset', title: 'Not set: the defaults (every road has them unless it says none)', onclick: () => write({ reset: true }) }, 'defaults'));
+    else row.append(el('span', { class: 'muted small' }, ' (the defaults)'));
+    return row;
   }
 
   /** While open: the live counts and the board again (in Play). */
@@ -289,6 +314,13 @@ export class RoutingPanel {
         const w = C().sim?.world;
         if (!w?.transit) return;
         w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t);
+      },
+      // (a road's density slider, on/off, defaults: one undo step, live in Play: world/life/roadTrafficHook.js)
+      editRoadTraffic: (routeId, v) => {
+        const api = roadTraffic();
+        if (!api?.write) return false;
+        ed.snapshot();
+        return api.write(C().scene, routeId, v, { world: C().sim?.world });
       },
       editTransport: (fn) => {
         const next = fn(C().scene.transport);
