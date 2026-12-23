@@ -9,6 +9,43 @@
       "object": "vehicles/road/sedan",
       "driver": "render/carShape.js",
       "made": [4.2,1.8,1.45],
+      "tuning": {
+        "cruise": {
+          "value": 36,
+          "unit": "m/s",
+          "min": 1,
+          "max": 60,
+          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+        },
+        "accel": {
+          "value": 1.5,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 6,
+          "note": "Road traffic: its pull-away (the car-following model’s a)"
+        },
+        "decel": {
+          "value": 2.5,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 8,
+          "note": "Road traffic: its comfortable braking (b)"
+        },
+        "headway": {
+          "value": 1.3,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "Road traffic: the time gap it keeps to the one in front (T)"
+        },
+        "gap": {
+          "value": 2,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "Road traffic: the gap it stops at behind the one in front (s0)"
+        }
+      },
       "joints": {
         "steerFL": {
           "label": "Steering (front left)",
@@ -199,6 +236,43 @@
       "object": "vehicles/road/van",
       "driver": "render/carShape.js",
       "made": [5.2,2,2.1],
+      "tuning": {
+        "cruise": {
+          "value": 33,
+          "unit": "m/s",
+          "min": 1,
+          "max": 60,
+          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+        },
+        "accel": {
+          "value": 1.2,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 6,
+          "note": "Road traffic: its pull-away (the car-following model’s a)"
+        },
+        "decel": {
+          "value": 2.2,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 8,
+          "note": "Road traffic: its comfortable braking (b)"
+        },
+        "headway": {
+          "value": 1.4,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "Road traffic: the time gap it keeps to the one in front (T)"
+        },
+        "gap": {
+          "value": 2.2,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "Road traffic: the gap it stops at behind the one in front (s0)"
+        }
+      },
       "joints": {
         "steerFL": {
           "label": "Steering (front left)",
@@ -294,6 +368,43 @@
       "object": "vehicles/road/truck",
       "driver": "render/carShape.js",
       "made": [7.5,2.4,3],
+      "tuning": {
+        "cruise": {
+          "value": 25,
+          "unit": "m/s",
+          "min": 1,
+          "max": 60,
+          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+        },
+        "accel": {
+          "value": 0.7,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 6,
+          "note": "Road traffic: its pull-away (the car-following model’s a)"
+        },
+        "decel": {
+          "value": 2,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 8,
+          "note": "Road traffic: its comfortable braking (b)"
+        },
+        "headway": {
+          "value": 1.7,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "Road traffic: the time gap it keeps to the one in front (T)"
+        },
+        "gap": {
+          "value": 3,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "Road traffic: the gap it stops at behind the one in front (s0)"
+        }
+      },
       "joints": {
         "steerFL": {
           "label": "Steering (front left)",

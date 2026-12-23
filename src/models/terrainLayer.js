@@ -114,6 +114,8 @@ export function normalizeRoute(r = {}, k = 0) {
     streetlight: ROUTE_LIGHTS.includes(r.streetlight) ? r.streetlight : 'none',
     waypoints: bool(r.waypoints),
     showcase: String(r.showcase ?? '').trim().slice(0, 40),
+    // (its traffic, FEAT-238 RT3: { on, curve, mix, limit }, kept as it is: world/life/flowSpec.js reads it)
+    ...(r.traffic === true ? { traffic: { on: true } } : r.traffic && typeof r.traffic === 'object' ? { traffic: JSON.parse(JSON.stringify(r.traffic)) } : {}),
   };
 }
 /** The flow strength of a river as 0..1 (for colours: 0 slow, 1 fast). */

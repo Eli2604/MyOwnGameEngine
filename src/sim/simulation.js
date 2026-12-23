@@ -638,6 +638,7 @@ export class Simulation {
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/transport/port/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
+    if (w.roadTraffic) runWorldSteps('roads', this, dt); // the traffic on the routes drawn in the Terrain editor (src/world/life/flow.js, registered: sim/worldSteps.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
