@@ -134,8 +134,9 @@ world is all but held while you talk; he stops and faces you. When it ends his a
 
 ## The example stories
 
-An empty library starts with the examples of `story/examples.js` (also files in
-`public/examples/stories/`, listed in its `index.json`):
+An empty library starts with the example stories, their files the source (`public/examples/stories/`, listed in its
+`index.json`; read by `story/examples.js` through files/exampleItems.js, FEAT-205; their ids stable, `example-gate`,
+`example-riot`, `example-wreck`):
 
 - **The castle gate**: the guard at the Fantasy castle's gate, talked past (with the smith's errand), bribed
   with the story's gold, asked for another way in (the postern) or fought.

@@ -12,6 +12,13 @@ render/submarine.js.
 
 ## Her shape and her decks (src/vehicles/sub/layout.js)
 
+All of it is her rig file's layout (public/examples/rigs/submarine.rig.json, `layout`; FEAT-205 (e)(3)), read by
+src/vehicles/sub/layout.js: her lines as offset tables (`tables`), her dimensions (`dims`: `SUB`), her decks
+(`decks`: each deck's height and extent, the holes over the ladders and the conning tower's through the casing), her
+ladders, hatches, tubes, racks, bulkheads, stations and boarding point (`points` by type), her compartments
+(`spaces`) and what stands on her decks (`boxes`, typed by kind). The code keeps the rules: a deck's width (the
+hull's), the holes cut over the ladders, the lamps along each compartment, the walk boxes (`subDeckBoxes`).
+
 - **The outer hull**: each station a super-ellipse about the axis 2 m under the waterline (3.2 m out to each
   side, 3 m down to the keel, 3 m up), fine at the bow, drawn out to the shafts at the stern
   (`outerHalf`). Over it the free-flooding casing (its deck 1.65 m up, 2.8 m wide amidships, rising and
