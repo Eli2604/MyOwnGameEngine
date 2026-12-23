@@ -23,7 +23,10 @@
     "motorBoat": {
       "id": "motorBoat",
       "label": "Motor boat (the Rig's): outboard and propeller",
+      "object": "ships/boats/motor-launch",
       "driver": "rig/vehicleMeshes.js",
+      "paint": { "pieces": ["Hull"], "kind": "paint", "draw": { "color": "#b3332a", "rough": 0.5, "side": 2, "wear": 0.2, "dirt": 0.15 } },
+      "glass": { "pieces": ["Glass"], "kind": "glass", "draw": { "color": "#1b2a33", "rough": 0.05, "opacity": 0.55 } },
       "joints": {
         "motor": { "label": "Outboard (steers)", "parent": "body", "axis": "y", "drive": "steer", "scale": -1, "min": -0.7, "max": 0.7, "pivot": [-2.45, 0.55, 0] },
         "prop": { "label": "Propeller", "parent": "motor", "axis": "x", "drive": "prop", "pivot": [-0.24, -0.75, 0] }

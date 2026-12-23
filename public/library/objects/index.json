@@ -5664,6 +5664,15 @@
    ]
   },
   {
+   "id": "ships/boats/motor-launch",
+   "name": "Motor launch (the Rig’s)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:33:44.402Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/two-wheel/motorcycle",
    "name": "Motorcycle",
    "rev": 2,
