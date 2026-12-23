@@ -86,6 +86,7 @@ import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
 import { CityMarks } from './cityMarks.js';
 import { CityProps } from './cityProps.js';
+import { RouteProps } from './routeProps.js';
 import { TrainsRenderer } from './trains.js';
 import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
@@ -121,6 +122,7 @@ import { setDebrisTier } from '../sim/crush.js';
 import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
+import { IvyRenderer } from './ivy.js';
 import { WaveSprayRenderer } from './waveSpray.js';
 import { windAt, weatherWind } from '../sim/wind.js';
 import { BreathRenderer } from './breath.js';
@@ -405,6 +407,7 @@ export class View {
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
+    this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/harbour/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
@@ -591,9 +594,19 @@ export class View {
         this.shoreR.setWorld(w);
       },
     });
+    // climbing plants: the Terrain mode's Ivy brush, on the ground and up the climb faces it makes (render/ivy.js; models/ivyPaint.js)
+    R.add('ivyR', { dispose: () => this.ivyR?.dispose?.() }, {
+      setWorld: (w) => {
+        const has = w?.ivy?.vines?.length || w?.climbRocks?.some((r) => r.spec?.ivy);
+        if (!(has || this.ivyR)) return;
+        this.ivyR ??= new IvyRenderer(this.root);
+        this.ivyR.setWorld(w);
+      },
+    });
     plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'waterForceR', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
+    R.add('routeProps', this.routeProps, { setWorld: () => this.routeProps.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
     R.add('debrisTier', {}, { setWorld: (w) => this.preset?.name && setDebrisTier(w, this.preset.name) });
@@ -2251,6 +2264,7 @@ export class View {
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
+    this.routeProps.update(this.world);
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);

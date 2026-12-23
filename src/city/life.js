@@ -1,6 +1,7 @@
 import { LIVE as QUALITY } from '../render/quality.js';
 import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
+import { routeNetFromCityLayout, cityLayoutRoutes } from '../models/routeNet.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
 import { yearSeconds, hourOfDay, timeOf } from '../sim/clock.js';
@@ -100,8 +101,11 @@ export function cityLife(sim, layout, o = {}) {
   layout = { ...layout, buildings: (layout.buildings ?? []).map(framed) };
   const opts = { residents: 300, cars: 100, seed: 1, origin: [0, 0, 0], buses: true, ...o };
   const S = buildStreets(layout, opts.origin);
+  // (the city's roads as the shared route network: AI routing, traffic and the HUD mini map)
+  const routeNet = routeNetFromCityLayout(layout, { origin: opts.origin });
+  const routes = cityLayoutRoutes(layout, { origin: opts.origin });
   const city = {
-    sim, layout, S, opts, rand: rng(opts.seed * 7919 + 13), seed: opts.seed,
+    sim, layout, S, routeNet, routes, opts, rand: rng(opts.seed * 7919 + 13), seed: opts.seed,
     residents: [], incidents: [], events: [], cross: new Map(), stats: { near: 0, phys: 0 },
     year: sim?.weather?.year ?? 2026, lodT: 0, noiseSeen: w?.noises?.length ?? 0,
     floorLift: opts.floorLift ?? 0,

@@ -38,6 +38,7 @@ import { generateMethods } from './assistantGenerate.js';
 import { worldMethods } from './assistantWorld.js';
 import { lipSyncMethods } from './assistantLipsync.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
+import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
@@ -88,6 +89,7 @@ export class AssistantApi {
     this.listeners = new Set();
     this.confirmRemote = false;
     this.tools = TOOLS;
+    for (const n of ['listWaypointProps', 'bakeWaypointProps', 'bakeRouteProps', 'proceduralPropsAtWaypoint', 'propsAtWaypoint', 'routePropsAt', 'nodeProps']) this[n] = this.waypointProps.bind(this);
   }
   on(fn) {
     this.listeners.add(fn);
@@ -120,6 +122,18 @@ export class AssistantApi {
     } catch (e) {
       return { error: String(e?.message ?? e) };
     }
+  }
+
+  /** The procedural components generated at a waypoint of a route network (read-only). */
+  async waypointProps(a = {}) {
+    const w = this.ed.ctx?.sim?.world ?? this.ed.ctx?.scene?.world ?? null;
+    const net = worldRouteNet(w);
+    if (!net) return { error: 'The scene has no route network.' };
+    const at = (a && (a.node !== undefined || a.waypoint !== undefined || a.id !== undefined))
+      ? (a.node ?? a.waypoint ?? a.id)
+      : (Number.isFinite(a?.x) && Number.isFinite(a?.z) ? { x: a.x, z: a.z } : null);
+    const props = waypointPropsFn(net, at);
+    return { network: 'routeNet', count: props.length, props };
   }
 
   // ------------------------------------------------------------------ edits: preview, apply
@@ -868,9 +882,9 @@ AssistantApi.prototype.plans = {
   async paintTerrain(a, T) {
     const { node, k } = this.terrainIn(T.scene, a.id);
     const r = a.radius ?? 3;
-    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.tool === 'dune' ? a.surface : a.surface ?? 'grass' });
+    const done = await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.tool === 'dune' ? a.surface : a.surface ?? 'grass', ...(a.tool === 'ivy' ? { kind: a.kind, density: a.density, climb: a.climb } : {}) });
     if (done?.refused === 'land') throw new Error('A reef goes only under water: there is land there (paint it where the sea or a lake is; placeReef finds the water off the beach).');
-    return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
+    return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}${a.tool === 'ivy' ? ` (${a.kind ?? 'ivy'}${a.climb === false ? ', not climbable' : ', climbable where steep'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
   },
   /** A reef (PLAN3 HG): the Reef brush at a point, or off the beach (models/reef.js reefSpot), only under water. */
   async placeReef(a, T) {
@@ -955,6 +969,27 @@ AssistantApi.prototype.plans = {
     return { summary: `A lava stream ${width} m wide, ${r2(len)} m long on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0xff4020 }, select: node };
   },
   async placeLava(a, T) { return this.placeLavaStream(a, T); },
+  /** Ivy (models/ivyPaint.js): the Ivy brush at a point (or a stroke along a length); its vines, leaves, and a climbable rock face on a steep cliff. */
+  async placeIvy(a, T) {
+    const { node, k } = this.terrainIn(T.scene, a.id);
+    const { IVY_KINDS, IVY_DEFAULTS } = await import('../models/ivyPaint.js');
+    const r = Math.max(0.3, Math.min(40, a.radius ?? 3));
+    const kind = IVY_KINDS.includes(a.kind) ? a.kind : IVY_DEFAULTS.kind;
+    const density = Math.max(0.05, Math.min(1, Number.isFinite(+a.density) ? +a.density : IVY_DEFAULTS.density));
+    const climb = !(a.climb === false || a.climb === 0 || a.climb === 'false');
+    let pts = [this.toTerrain(node, a.x, a.z)];
+    const len = Math.max(0, a.length ?? 0);
+    const half = Math.max(0, len / 2 - r);
+    if (half > 0) {
+      const [cx, cz] = pts[0];
+      pts = [[cx - half, cz], [cx + half, cz]];
+    }
+    const done = await this.strokeOn(node, { tool: 'ivy', points: pts.map(([x, z]) => [r2(x), r2(z)]), radius: r, falloff: 0.6, kind, density, climb, seed: (Math.round(pts[0][0] * 7 + pts[0][1] * 13) % 997) + 1 });
+    // (the points back in the world, for the ghost)
+    const R = rotationMatrix(node.rotation ?? 0, 0, 0);
+    const world = pts.map(([x, z]) => [r2((node.x ?? 0) + R[0] * x + R[2] * z), r2((node.z ?? 0) + R[6] * x + R[8] * z)]);
+    return { summary: `Ivy (${kind}) ${r} m across on terrain ${k} at ${world[0].join(', ')}: ${done?.size ?? 0} cells${climb ? ', a climbable rock face where the ground is a steep cliff' : ', not climbable'}`, ghost: { rings: world.map(([x, z]) => [x, z, r]), colour: 0x3f7d2a }, select: node };
+  },
   async placeForest(a, T) {
     const kind = FORESTS.includes(a.forest) ? a.forest : 'broadleaf';
     const r = a.radius ?? 10;

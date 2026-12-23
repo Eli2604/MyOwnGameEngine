@@ -2,8 +2,9 @@
  * The editor's top bar, in two levels (editor/editor.js builds it, the panels add to it):
  *
  *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story, and at its
- *                end ▦ View (the module's panes shown or hidden, Hide all: Tab, Reset layout: ui/panes.js) and
- *                ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
+ *                end ↶ Undo and ↷ Redo of the scene's edits (onUndo, onRedo: editor/editor.js; Ctrl+Z,
+ *                Ctrl+Shift+Z / Ctrl+Y), ▦ View (the module's panes shown or hidden, Hide all: Tab, Reset
+ *                layout: ui/panes.js) and ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
  *                what is selected in it (the scene, the character or vehicle, the group, the object, the
  *                storyline): its name
  *                makes the module active, its selection (▾) opens the module's picker.
@@ -111,7 +112,18 @@ export class TopBar {
     view.dataset.view = '';
     view.title = 'The panes of this module: show or hide each (each also has its ✕, and a tab when hidden); Tab hides them all and brings them back';
     view.addEventListener('click', (e) => (e?.stopPropagation?.(), this.toggleView()));
-    top.append(view, help);
+    // ↶ Undo / ↷ Redo of the scene's edits: in the top row, in every mode (Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y)
+    const undoBtn = (this.undoBtn = make('button', 'undoBtn', '↶ Undo'));
+    undoBtn.dataset.undo = '';
+    undoBtn.title = 'Undo the last change (Ctrl+Z)';
+    undoBtn.disabled = true;
+    undoBtn.addEventListener('click', () => this.o.onUndo?.());
+    const redoBtn = (this.redoBtn = make('button', 'redoBtn', '↷ Redo'));
+    redoBtn.dataset.redo = '';
+    redoBtn.title = 'Redo the change undone last (Ctrl+Shift+Z or Ctrl+Y)';
+    redoBtn.disabled = true;
+    redoBtn.addEventListener('click', () => this.o.onRedo?.());
+    top.append(undoBtn, redoBtn, view, help);
     this.viewMenu = make('div', 'viewMenu');
     this.viewMenu.hidden = true;
     onPanes(() => !this.viewMenu.hidden && this.drawView());
@@ -132,6 +144,12 @@ export class TopBar {
     this.setActive('scene');
   }
 
+  /** The Undo and Redo buttons enabled or disabled (the scene's undo stacks not empty). */
+  setUndo(canUndo, canRedo) {
+    if (this.undoBtn) this.undoBtn.disabled = !canUndo;
+    if (this.redoBtn) this.redoBtn.disabled = !canRedo;
+  }
+
   /** The View menu shown (or hidden: show false). */
   toggleView(show = this.viewMenu.hidden) {
     this.viewMenu.hidden = !show;
@@ -144,7 +162,8 @@ export class TopBar {
     const m = this.viewMenu;
     const key = this.active;
     m.replaceChildren(make('h4', null, `Panes of ${MODULES.find((q) => q.key === key)?.name ?? key}`));
-    const L = panesOf(key);
+    // (the Terrain mode edits the ground: the film and the movie timeline are not its panes)
+    const L = panesOf(key).filter((P) => !(key === 'scene' && this.mode === 'terrain' && (P.id === 'film' || P.id === 'movie')));
     for (const P of L) {
       const b = make('button', `pane${P.hidden ? '' : ' on'}`);
       b.dataset.paneId = P.id;
@@ -230,6 +249,7 @@ export class TopBar {
 
   /** The editor's mode: its module made active, the Scene's mode button lit. */
   setMode(mode) {
+    this.mode = mode;
     for (const b of this.rows.scene.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === mode);
     this.setActive(moduleOf(mode));
   }

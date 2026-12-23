@@ -4,6 +4,7 @@ import { applyLayer, decodeLayer, cellCentre, strokeCells } from './terrainLayer
 import { reefLife } from './reef.js';
 import { duneField, marramCover } from './dunes.js';
 import { duneFieldOptions } from './dunePaint.js';
+import { terrainIvy } from './ivyPaint.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
@@ -103,6 +104,9 @@ export const AREA_PARAMS = {
   ...CHARACTER_PARAMS,
   // what grows on it (models/vegetation.js: trees by kind or a mix, their age, shrubs, flowers, stones)
   ...VEG_PARAMS,
+  // (wildlife: the animals to populate this area with, and their density, PLAN3)
+  wildlife: { value: '', label: 'Wildlife (species, comma-separated)' },
+  wildlifeDensity: { value: 1, min: 0, max: 100, step: 0.1, label: 'Wildlife density (per ha)' },
 };
 const AREA_DEFAULTS = Object.fromEntries(Object.entries(AREA_PARAMS).map(([k, s]) => [k, s.value]));
 
@@ -584,6 +588,10 @@ export default {
     const seaLife = terrainReefs(p, F).filter((r) => (r.life ?? 1) > 0).map((r) => reefLife(r));
     // the dunes' marram tufts (models/dunePaint.js): its areas' and its Dunes brush's, drawn by render/shore.js
     const marram = terrainMarram(p, F);
-    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}), ...(marram.length ? { shore: { marram } } : {}) };
+    // the Ivy brush's climbing plants (models/ivyPaint.js): their vines and leaves, and the climbable
+    // rock faces the steep painted cliffs make (climbRocks: placed at their point of the terrain)
+    const iD = decodeLayer(p.layer);
+    const ivy = iD?.ivies?.length ? terrainIvy(iD, F) : { vines: [], climbs: [] };
+    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea, ...(seaLife.length ? { seaLife } : {}), ...(marram.length ? { shore: { marram } } : {}), ...(ivy.vines.length ? { ivy: { vines: ivy.vines } } : {}), ...(ivy.climbs.length ? { climbRocks: ivy.climbs } : {}) };
   },
 };

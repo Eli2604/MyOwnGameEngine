@@ -3066,7 +3066,7 @@ a shop stood by, or slipped away from (*The city's police and riots* in
 **⛰ Terrain**, the fifth mode beside Play, Edit world, the Rig and Story (editor/terrainMode.js),
 edits the world's ground seen from above. The scene's terrain is picked by itself (several: a list
 at the top of the panel; none: **⛰ Take over this ground** or **+ New terrain**, flat, covering the
-world, put first in the scene with what stood on the ground set on it). The camera looks straight
+world, put first in the scene with what stood on the ground set on it; in a scene whose ground is built in code (objects lay its natural ground) only **Take over this ground** is offered, as a new flat terrain laid first would lie under the generator's ground and its brush strokes would not show). The camera looks straight
 down over the whole terrain; the wheel zooms, the right button pans, **V** tilts it to look at it in
 3D (the middle button, or Alt + drag, then turns it), **F** fits it again. `?mode=terrain` opens it.
 
@@ -3146,7 +3146,10 @@ as the fourth (the island: 69 voxels of the volcano's basalt under its soil). Le
 what the generators placed by their own ground heights (trees, props with a fixed height) stays at
 that height when the ground under it is lowered or raised.
 
-The panel on the left holds the tools (**1**–**0**):
+The panel on the left holds the tools (**1**–**0**), grouped under **Brushes** (Areas, the ground
+and paint brushes, Reef, Dunes, Lava stream, Snow field, Avalanche slope) and **Polyline** (Road,
+River, Route, Railway). Top, Tilt 3D, Fit and Wind are in the top bar's **▦ View** menu while the
+Terrain mode is on (V, F, W still work); the film and the movie timeline are not Terrain panes.
 
 - **◩ Areas**: the terrain's areas as in Edit world (the list, + Hill / Pit-lake / Plateau / Patch /
   Polygon, the picked one's fields, its vegetation). In the view their outlines, and on the picked
@@ -3161,6 +3164,23 @@ The panel on the left holds the tools (**1**–**0**):
   too), ⌫ erase (what the brushes did there). A radius (**[** **]**), a strength and a falloff
   (0: a hard edge). The stroke is previewed over the ground as you draw (its cells, coloured by the
   tool) and applied when you let go: one undo step, the scene rebuilt once.
+- **Route features** (the Route and Railway tools; models/routeNet.js): how many **lanes** it has
+  (1: one way), its **height** in metres above the base (above 0.5: a bridge, so another route
+  crosses underneath; below −0.5: an underground way), a **bus** or **train** station at its
+  ends, a **roundabout** at its waypoints (a ring with one arm per route meeting there), a
+  pedestrian **crossing** (the route splits in two with a crossing waypoint in the middle),
+  **streetlights** along its right side or down its middle, **waypoints** every ~15 m for the
+  AI, and a named **showcase object** at its first waypoint. The routes become one waypoint
+  network (models/routeNet.js): two routes that cross at different heights pass over and under
+  one another (no junction), and the network drives the AI's routing (ai/carDriver.js
+  `planRouteNet`), the city's traffic (city/life.js `routeNetFromCityLayout`, city/traffic.js
+  `planRoute`) and the HUD's mini map (ui/routeMinimap.js). The network's showcase objects are
+  real meshes in the scene (render/routeProps.js): streetlight poles with lit lanterns along the
+  routes, bus shelters and stop signs, train station platforms with a canopy, building and its
+  named sign, crossing and roundabout signs, and the route's showcase object by name (bus stop,
+  train station, streetlight, sign, billboard, bench, fountain, statue, flag, kiosk, arch, planter,
+  bin; any other name is a sign with that name on it). The mini map marks each showcase object in
+  its kind's colour.
 - **⛙ Road**: click the points of a road or path, **Enter** (or a double click) lays it: a strip of
   its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (that line's
   height smoothed along it), blending back over its shoulders, its vegetation cleared. Backspace
