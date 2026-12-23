@@ -304,7 +304,7 @@ outliner's Acts list, the same for every kind. A section opened by the stage its
 (`sectionOfAgentPane`; `agentPaneOf` maps the other way).
 
 Every rig of every rig file is a workbench item (rig/rigItems.js): the folder's index (public/examples/rigs/index.json
-`items`, 63 rigs of 46 files) names one item per rig, and test/rigWorkbenchItems.test.js holds every rig file to an
+`items`, 120 rigs of 56 files) names one item per rig, and test/rigWorkbenchItems.test.js holds every rig file to an
 item. The Rig's Object list and the Open dialog's cards are built from the same list (`rigObjectList`), each rig once:
 the Rig's own kinds and the stand-in picks carry their rig, every other rig (the volcano, the feast, the smithy, the
 cenote, the catapult, the doors, the cranes …) sits in the group of what it is (places & routines, vehicles, weapons,

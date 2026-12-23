@@ -16,7 +16,9 @@ All of it is her rig file's layout (public/examples/rigs/submarine.rig.json, `la
 src/vehicles/sub/layout.js: her lines as offset tables (`tables`), her dimensions (`dims`: `SUB`), her decks
 (`decks`: each deck's height and extent, the holes over the ladders and the conning tower's through the casing), her
 ladders, hatches, tubes, racks, bulkheads, stations and boarding point (`points` by type), her compartments
-(`spaces`) and what stands on her decks (`boxes`, typed by kind). The code keeps the rules: a deck's width (the
+(`spaces`), what stands on her decks (`boxes`, typed by kind) and her walk boxes' and fittings' sizes (`sizes`: a deck
+plate, the slices, the ladders' rise, headroom and holes, the decks' insets, the lamps, the sides, ends, sail, tower
+ring and bulkheads). The code keeps the rules: a deck's width (the
 hull's), the holes cut over the ladders, the lamps along each compartment, the walk boxes (`subDeckBoxes`).
 
 - **The outer hull**: each station a super-ellipse about the axis 2 m under the waterline (3.2 m out to each
