@@ -130,6 +130,30 @@ export const FACE_FX_UNIFORM = 'uFX';
  */
 export const TEETH_UNIFORMS = { uTE: TEETH_TC.NTE, uTP: TEETH_TC.NTP };
 
+/**
+ * The mouth's inside (id 21; faceRig.js addMouth): its colour (sRGB) times back .. front by its depth at rest (z), its floor
+ * (aUV.y < 0) × floor, a little of the light through the lips as emission (em × the colour, at the front). With its
+ * occlusion (faceRig.js MOUTH_AO: the sky's light it gets) a dark red-brown at the front, near black at the back.
+ */
+export const MOUTH_IN = { rgb: [0.5, 0.17, 0.17], back: 0.15, front: 0.7, floor: 1.3, em: 0.06, z: [0.06, 0.088] };
+const ss = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * The mouth's inside as the fragment shades it (GARMENT_FRAG's id 21), for the tests: hz its depth at rest (head-local z),
+ * uvy its aUV.y, ao its aAO, E the light from the sky on it (1: as much as on the face's front). → { albedo, emissive,
+ * radiance } (linear rgb; radiance: the indirect light's diffuse after the occlusion (shader.js aoD) plus the emission).
+ */
+export function mouthInside(hz, uvy, ao, E = 1) {
+  const M = MOUTH_IN, tg = 1 - ss(-0.6, -0.15, uvy), fd = ss(M.z[0], M.z[1], hz), aoD = ao * ao * (3 - 2 * ao);
+  const mc = M.rgb.map(lin1);
+  const albedo = mc.map((c) => c * (M.back + (M.front - M.back) * fd) * (1 + (M.floor - 1) * tg));
+  const emissive = mc.map((c) => c * M.em * fd);
+  const radiance = albedo.map((c, i) => c * (1 - 0.45 + 0.45 * aoD) * E * aoD + emissive[i] * aoD);
+  return { albedo, emissive, radiance };
+}
+
 /** The uniforms' names (shader.js: each figure's material its own). */
 export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG', 'uFL', 'uFM', 'uFT', 'uFR'];
 
@@ -446,8 +470,8 @@ export const GARMENT_FRAG = `
     sc=mix(vec3(dot(sc,vec3(.3333))),sc,.75+.25*oc)*oc;sr=mix(.35,sr,oc*oc);}}}
  // (the mouth's inside: dark red-pink, not black (FEAT-233 T2's browser check: the teeth read against it), darker towards the
  // back (its depth at rest, fd), its floor pinker; a little of the light through the lips (sEm), most at the front)
- else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);float fd=smoothstep(.06,.088,headL(p).z);vec3 mc=lin(vec3(.5,.17,.17));
-  sc=mc*mix(.1,.55,fd)*mix(1.,1.3,tg);sr=.55;sm=0.;sSheen=vec3(0.);sEm=mc*.06*fd;sh=0.;
+ else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);float fd=smoothstep(${MOUTH_IN.z[0]},${MOUTH_IN.z[1]},headL(p).z);vec3 mc=lin(vec3(${MOUTH_IN.rgb.join(',')}));
+  sc=mc*mix(${MOUTH_IN.back},${MOUTH_IN.front},fd)*mix(1.,${MOUTH_IN.floor},tg);sr=.55;sm=0.;sSheen=vec3(0.);sEm=mc*${MOUTH_IN.em}*fd;sh=0.;
   // (the tongue, faceRig.js addTongue: aUV.y 3 + v its top, 5 + v its underside; wet, darker towards its root, its underside darker)
   if(vUV.y>2.5){float tv=vUV.y>4.5?vUV.y-5.:vUV.y-3.;sc=lin(vec3(.66,.3,.3))*(.88+.18*vn(p*900.))*mix(.3,1.,smoothstep(0.,.75,tv))*(vUV.y>4.5?.6:1.);sr=.38;}}
  // (the teeth close up, FEAT-233 T2: a mesh a tooth and the gums, faceTeeth.js; cross-faded with the strip by uTE[33].w)

@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FC, FID, deformHead, FACE_VERT } from '../src/operator/faceRig.js';
+import { FC, FID, deformHead, FACE_VERT, MOUTH_AO, mouthAO } from '../src/operator/faceRig.js';
 import { TC, TEETH_SHOW, HUMAN_TEETH, teethLayout, teethUniforms, teethPartPoint, teethPartNormal, isTeethPart, teethRow, TEETH_VERT_DECL, TEETH_FRAG_SURF } from '../src/operator/faceTeeth.js';
 import { resolveTeethSet, packTeethState, BASE_TEETH, TEETH_CLASSES } from '../src/models/teethSet.js';
 import { SC } from '../src/operator/sculpt.js';
-import { GARMENT_FRAG, GARMENT_FRAG_FN, GARMENT_VERT_DECL, TEETH_UNIFORMS } from '../src/operator/garment.js';
+import { GARMENT_FRAG, GARMENT_FRAG_FN, GARMENT_VERT_DECL, TEETH_UNIFORMS, MOUTH_IN, mouthInside } from '../src/operator/garment.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { RUNG, rungAllows, peopleTier } from '../src/render/people.js';
 
@@ -314,4 +314,54 @@ test('the teeth show in an open mouth: the upper incisors’ edge 3 mm under the
     assert.ok(upLow - up >= 0.003, `jaw ${jaw}: the upper edge ${((upLow - up) * 1000).toFixed(1)} mm under the upper lip`);
     assert.ok(lo > loTop - 0.0015, `jaw ${jaw}: the lower edge ${((lo - loTop) * 1000).toFixed(1)} mm from the lower lip's top`);
   }
+});
+
+test('the ogre’s tusks stand up out of his lower jaw by the mouth’s corners, in front of the lips (shut) or in the open mouth: 10 mm and more seen', () => {
+  const m = head();
+  const O = uni('anatomy/teeth/ogre');
+  for (const k of [21, 26])
+    for (const jaw of [0, 0.8]) {
+      const p = pose({ ...O, jaw });
+      const P = posed(m, p);
+      const front = skinFront(m, P);
+      // (its axis from its root to its tip, as the shader places it (the cap's maths along t), the jaw turned)
+      const ax = Array.from({ length: 41 }, (_, s) => deformHead([0, 0, 0], FID.teeth, [5.5, 8 + 2 * k + s / 40], p, []));
+      // (seen: in front of the skin, or where there is none: the open mouth)
+      const seen = ax.map((q) => q[2] > front(q[0], q[1]) + 0.0005);
+      let len = 0;
+      for (let s = 1; s < ax.length; s++) if (seen[s] && seen[s - 1]) len += Math.hypot(ax[s][0] - ax[s - 1][0], ax[s][1] - ax[s - 1][1], ax[s][2] - ax[s - 1][2]);
+      const tp = ax.at(-1);
+      console.log(`# the tusk ${k} at jaw ${jaw}: ${(len * 1000).toFixed(1)} mm seen, its tip at x ${(tp[0] * 1000).toFixed(1)} y ${((tp[1] - FC.MY) * 1000).toFixed(1)} (over the mouth's line) mm`);
+      assert.ok(len > 0.01, `tusk ${k} jaw ${jaw}: ${(len * 1000).toFixed(1)} mm seen`);
+      assert.ok(Math.abs(tp[0]) > 0.5 * FC.MW && Math.abs(tp[0]) < FC.MW, `by the mouth's corner, not on the cheek: x ${tp[0]}`);
+      assert.ok(Math.sign(tp[0]) === (k < 24 ? -1 : 1));
+      if (jaw === 0) {
+        assert.ok(tp[1] > FC.MY + 0.005, 'shut: up over the mouth’s line');
+        assert.ok(tp[2] > front(tp[0], tp[1]) + 0.001, 'shut: its tip in front of the upper lip');
+      }
+    }
+});
+
+test('the mouth’s inside reads dark red at the front, not black (its colour, its occlusion by depth), near black at the back', () => {
+  const m = head();
+  // its occlusion in the mesh: by its depth at rest
+  let fr = 0, bk = 1;
+  for (let i = 0; i < m.id.length; i++) {
+    if (m.id[i] !== FID.mouth || m.uv[i * 2 + 1] > 2.5) continue;
+    assert.ok(Math.abs(m.ao[i] - mouthAO(m.pos[i * 3 + 2])) < 1e-6);
+    fr = Math.max(fr, m.ao[i]);
+    bk = Math.min(bk, m.ao[i]);
+  }
+  assert.ok(fr > 0.75 && bk < 0.35, `its occlusion ${bk}..${fr}`);
+  // the fragment's colour (garment.js mouthInside: GARMENT_FRAG's id 21) under the sky's light on the face's front (1)
+  const zf = MOUTH_AO.z[1], F = mouthInside(zf, -1, mouthAO(zf)), B = mouthInside(0.06, 0, mouthAO(0.06));
+  console.log(`# the mouth's inside: front ${F.radiance.map((v) => v.toFixed(3))}, back ${B.radiance.map((v) => v.toFixed(4))} (linear)`);
+  assert.ok(F.radiance[0] > 0.08, `the front's red: ${F.radiance[0]}`);
+  assert.ok(F.radiance[0] > 3 * F.radiance[1], 'red, not grey');
+  assert.ok(B.radiance[0] < 0.1 * F.radiance[0], 'darker to the back');
+  // (its emission alone: a little, so it does not glow in the dark)
+  assert.ok(F.emissive[0] < 0.02);
+  // the GLSL with the same numbers
+  const g = GARMENT_FRAG.slice(GARMENT_FRAG.indexOf('else if(id==21)'));
+  for (const v of [MOUTH_IN.back, MOUTH_IN.front, MOUTH_IN.floor, MOUTH_IN.em, ...MOUTH_IN.z, ...MOUTH_IN.rgb]) assert.ok(g.slice(0, 400).includes(String(v)), `${v} in the shader`);
 });

@@ -154,7 +154,8 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   towards the line, and the lower lip kept up with the upper whatever the jaw: m, b, p; ARKit `mouthPress`, `mouthClose`),
   and each lip **rolled in** (`mouthRollUpper` / `Lower`; the lower one up to the upper teeth: f, v). Anger and strain
   press the lips; the apes' hoot is a funnel.
-- **The mouth's inside:** a half-ellipsoid, dark red-pink (darker towards the back, a little of the light through the lips); gums close up only ([teeth close up](#teeth-close-up)).
+- **The mouth's inside:** a half-ellipsoid, dark red-brown: its occlusion by depth (0.8 at the lips to 0.3 at the back,
+  `mouthAO`), its colour likewise (`MOUTH_IN`, `mouthInside` in garment.js), a little of the light through the lips; gums close up only ([teeth close up](#teeth-close-up)).
 - **Tongue** (FEAT-233 T3): a small closed lens on the inside's floor, its root behind the back wall, its tip behind
   the lower teeth (faceRig.js `addTongue`, the mouth's own id and material: no new material, no morph targets). It turns
   with the jaw and has four shapes from two numbers (`uFT.x`, `uFT.y`): **up** (the tip to the ridge behind the upper
@@ -285,7 +286,8 @@ dental arch and the gums, drawn from the face's teeth set. Beyond it the painted
   gums' outer side leans in towards the roots; every set's teeth and gums stay 1 mm inside the skin, the jaw shut or
   open (a tusk's crown excepted: it is meant to stand out).
 - **A tooth by class:** an incisor a chisel (thin at its edge), a canine and a fang pointed (a fang longer, a little
-  inward), a premolar and a molar with a dipped top, a tusk a cone curved out (the ogre's lower tusks out past his lips),
+  inward), a premolar and a molar with a dipped top, a tusk a cone that runs forward out of its slot and bends up (the ogre's lower tusks: by the mouth's corners, in front
+  of the upper lip when shut, about 2 cm of them seen, shut or open),
   a peg small. Length by class × `len` (worn shorter by `wear`), leant out by class and `tilt`; broken: the tip cut on a
   slant by `chip`; a stump just out of the gum. The upper row and gum with the skull, the lower with the jaw; the face
   sculpt's teeth size scales them as it scales the strip.
@@ -304,7 +306,8 @@ dental arch and the gums, drawn from the face's teeth set. Beyond it the painted
 uniforms), `src/operator/rig.js` (`applyFace`, `updateFace`), `src/render/quality.js` and `src/render/people.js`
 (`figureLadder.teeth`, `rungAllows().teeth`). **Tests:** test/faceTeeth.test.js (the mesh folded and opened, the arch,
 classes and states, the uniforms against `packTeethState`, the rows with the skull and jaw, the tiers; every set inside
-the skin at jaw 0, 0.8 and 1, the mouth's inside too; the upper edge 3.5 mm under the upper lip and the lower edge at the
+the skin at jaw 0, 0.8 and 1, the mouth's inside too; the ogre's tusks over 10 mm seen by the mouth's corners; the
+inside's front dark red, not black (`mouthInside`, the shader's numbers); the upper edge 3.5 mm under the upper lip and the lower edge at the
 lower lip's top with the jaw open).
 
 ## Face sculpt
