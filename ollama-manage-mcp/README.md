@@ -131,11 +131,11 @@ an error that lists them; fields an action does not use are reported under `warn
 | `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept`, `model` (the plan's default), `notes` |
 | `plan_list` | – | `status`, `limit` |
 | `plan_get`, `plan_report` | `plan_id` | – |
-| `plan_update` | `plan_id` | `status` (draft/active/done/cancelled), `notes`, `title`, `goal`, `context`, `auto_accept`, `model` |
+| `plan_update` | `plan_id` | `status` (draft/active/done/cancelled), `notes`, `title`, `goal`, `context`, `auto_accept`, `model`, `clear` |
 | `plan_propose` | `plan_id` | `model`, options, `max_chunks`, `prompt` (extra guidance) |
 | `plan_accept` | `plan_id` | `chunk_ids` (default: all proposed) |
 | `chunk_add` | `plan_id`, `title` | `instructions`, `acceptance`, `depends_on`, `order`, `assignee`, `status`, `notes`, `model` (the chunk's default) |
-| `chunk_update` | `chunk_id` | `title`, `instructions`, `acceptance`, `depends_on`, `order`, `status`, `assignee`, `notes`, `result_summary`, `model` |
+| `chunk_update` | `chunk_id` | `title`, `instructions`, `acceptance`, `depends_on`, `order`, `status`, `assignee`, `notes`, `result_summary`, `model`, `clear` |
 | `chunk_run` | `chunk_id` | `model`, options, `force` |
 | `chunk_next` | – | `plan_id`, `assignee` |
 | `chunk_review` | `chunk_id`, `verdict` (accept/reject) | `feedback` (required to reject), `result_summary`, `reviewer` |
@@ -149,9 +149,12 @@ an error that lists them; fields an action does not use are reported under `warn
   given in the call, else the chunk's, else the plan's, else the server's `OLLAMA_MODEL`, and
   returns it with `model_source` (given/chunk/plan/server). `plan_propose` uses the given model,
   else the plan's, else `OLLAMA_MODEL`.
-- **Clearing fields**: an empty string means "not given". An explicit `null` clears a text field
-  in `plan_update` (`notes`, `context`, `model`) and `chunk_update` (`notes`, `result_summary`,
-  `model`; `instructions` and `acceptance` become empty). `title` and `goal` cannot be cleared.
+- **Clearing fields**: `null`, an empty string and an omitted field all mean "not given" (some
+  MCP clients send `null` for every optional field). Clearing is explicit: `plan_update` takes
+  `clear: ["notes", "context", "model"]` (any of them) and `chunk_update` takes `clear` with
+  `notes`, `instructions`, `acceptance`, `result_summary`, `model`. `instructions` and
+  `acceptance` clear to an empty string, the rest to NULL. An unknown field in `clear`, or a field
+  both given a value and listed in `clear`, is an error. `title` and `goal` cannot be cleared.
 - `chunk_run` builds the prompt from the plan goal and context, the results of the chunks it
   depends on, and the chunk's instructions, acceptance criteria and notes. It refuses when
   dependencies are not done, the chunk is still `proposed`, or it is assigned to someone else
