@@ -664,7 +664,7 @@ export class Kraken {
     const e = { type: 'kraken', kind: ev, time: w.time ?? 0, pos: this.p.slice(), name: more.name ?? `the kraken: ${ev}`, ...more };
     this.log.push([+this.t.toFixed(1), ev]);
     if (ev !== 'state') w.events?.push(e);
-    // its voice (src/audio/sound.js plays a 'roar'; TODO: a kraken's own, deeper and wetter, with the ship sounds)
+    // its voice: a 'roar' event; the kraken's own roar, groan and shriek are krakenRoar in src/audio/seaVoices.js (played by the intro's sound, audio/introSound.js)
     if (ev === 'surfaced' || ev === 'seized' || ev === 'fled' || ev === 'snatched') w.events?.push({ type: 'roar', kind: 'kraken', pos: this.p.slice(), time: w.time ?? 0, name: 'the kraken roars' });
     for (const fn of this.listeners[ev] ?? []) fn(e, this);
     return e;
