@@ -32,35 +32,15 @@
  */
 import * as THREE from 'three';
 import { Building, bakeBuilding } from './buildingDesign.js';
-import { floorPlan, WT, IW, CORE_W } from '../world/gen/city/plan.js';
-import RULES from '../files/rules/cityRules.json' with { type: 'json' };
+import { WT, IW, CORE_W } from '../world/gen/city/plan.js';
+import { CITY_WALLS, cityFabric, cityBuildingFileId, CITY_PARTS, planOf, r4, v4 } from './cityBuildingIds.js';
 
-/** The walls by kind: [material, palette] (src/files/rules/cityRules.json's walls). */
-export const CITY_WALLS = Object.fromEntries(Object.entries(RULES.walls).filter(([k]) => k !== 'note'));
+// (the three-free part, models/cityBuildingIds.js: the prebuild worker reads the city's files by their ids)
+export { CITY_WALLS, cityFabric, cityBuildingFileId, CITY_PARTS };
 
 const ST = 0.2; // a floor slab
 const PT = 0.25; // a flat roof's parapet
 const FLIGHT = (CORE_W - 0.2) / 2;
-const r4 = (v) => Math.round(v * 1e4) / 1e4;
-const v4 = (a) => a.map(r4);
-const DEFAULTS = { kind: 'apartments', width: 20, depth: 14, floors: 3, floorH: 2.8, mixed: false, seed: 1 };
-
-/** The parameters that make its fabric, filled in; seed: the plan's (a flat's size). */
-export function cityFabric(p = {}) {
-  const q = { ...DEFAULTS, ...p };
-  return { kind: q.kind, width: +q.width, depth: +q.depth, floors: Math.max(1, Math.round(q.floors)), floorH: +q.floorH, mixed: !!q.mixed, seed: q.seed };
-}
-
-/** Its plan (src/world/gen/city/plan.js), as its parameters make it. */
-const planOf = (f) => floorPlan({ id: 'b', width: f.width, depth: f.depth, floors: f.floors, floorH: f.floorH, kind: f.kind, mixed: f.mixed, seed: f.seed });
-
-const hash = (s) => {
-  let x = 2166136261;
-  for (let k = 0; k < s.length; k++) x = Math.imul(x ^ s.charCodeAt(k), 16777619) >>> 0;
-  return x.toString(36).slice(0, 6);
-};
-/** Where the city buildings' shared pieces are (their ids: <name>-<hash of their shape>). */
-export const CITY_PARTS = 'buildings/city/parts/';
 
 /** A piece's shape about its middle (its parts' names, materials, colours, tags and every corner): its file's hash. */
 function shapeHash(b, mid) {
@@ -86,17 +66,6 @@ function shapeHash(b, mid) {
     c = (Math.imul(c, 33) + s.charCodeAt(k)) >>> 0;
   }
   return a.toString(36).padStart(6, '0').slice(0, 6) + c.toString(36).padStart(6, '0').slice(0, 6);
-}
-
-/** What of the plan its fabric is (its rooms' kinds, rects and outer sides, its doors, its core): two seeds with one plan share a file. */
-const planKey = (P) => JSON.stringify([P.W, P.D, P.floorH, P.core.rect, P.core.entry, P.levels.map((L) => [L.rooms.map((r) => [r.kind, r.rect, r.outer, r.unit]), L.doors.map((d) => [d.id, d.a, d.b, d.p, d.axis, d.w, d.kind])])]);
-
-/** Its file's id (one for each plan its parameters make). */
-export function cityBuildingFileId(p = {}) {
-  const f = cityFabric(p);
-  const P = planOf(f);
-  const n = (v) => String(r4(v)).replace('.', '_');
-  return `buildings/city/${f.kind}-${n(f.width)}x${n(f.depth)}-${f.floors}x${n(f.floorH)}${f.mixed ? '-mixed' : ''}-${hash(planKey(P))}`;
 }
 
 /** Does room rect b lie across side `side` of rect a (sharing some of that wall)? */
