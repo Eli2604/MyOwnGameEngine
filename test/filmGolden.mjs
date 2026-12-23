@@ -7,7 +7,10 @@
 // spills: the frigate's hull lines as offset tables to the millimetre (GW, 1e79b647: the intro's ships a few cm
 // apart, the kraken's and the wreck's ends 0.2–0.4 s) and the office block from its file with a timber floor of
 // boards upstairs (HI, 65cb0567: the office's upstairs creaks, the car park's spills); motorway, arrival, heliCall
-// and roof came out the same.
+// and roof came out the same. The intro's departure, night, pirates and kraken re-recorded 2026-12-23 (WP-TEAR) after
+// three: a ship sailed on by a film braced for the wind she feels after her next step (cinema/vesselActions.js sailOn,
+// Frigate trim(rate, true): she was braced aback for the last beat's wind), a gale splitting her sails and the
+// kraken's arms tearing them (FEAT-201): the same marks, the kraken's last three 2–3 s apart, the ships a few m.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);

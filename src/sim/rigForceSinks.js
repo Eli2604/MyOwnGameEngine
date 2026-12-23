@@ -23,6 +23,9 @@ export { rigRam } from './rigRam.js';
  *                                            toughness): the ones over it part ('load': a balloon bursts, a hold
  *                                            is holed, a sail's tear runs on from there by its own tearFront).
  *                                            → { q, strength, over, parted, held }
+ *   rigTearAt(w, contact, F, pos, o)         the same on whatever sheet of the world's nets is at pos (a hanging
+ *                                            cloth, a balloon: a missed blow going on into it, sim/closeCombat.js)
+ *                                            → the threads parted
  *   contactMass(contact, k)                  the kg behind a contact's strike at scale k
  */
 export const contactMass = (contact, k = 1) => contactAt(contact, k).mass;
@@ -66,6 +69,26 @@ export function rigTear(N, contact, F, pos, o = {}) {
   if (hit) (N.asleep = false), (N.stir = Math.max(N.stir ?? 0, 60));
   out.held = out.parted === 0;
   return out;
+}
+
+/**
+ * A contact pressing with F N at pos (the world's) on whatever sheet of the world's nets is there (world.lines: a
+ * hanging cloth, a curtain, laundry on a line, a balloon's or a water bed's skin): the net with a point within the
+ * contact's radius and `reach` m of pos, rigTear on it. → the threads parted (all nets).
+ */
+export function rigTearAt(w, contact, F, pos, o = {}) {
+  if (!(F > 0) || !w?.lines?.length) return 0;
+  const R = contactRim(contact, o.k ?? 1) / (2 * Math.PI) + (o.reach ?? 0.15);
+  let parted = 0;
+  for (const N of w.lines) {
+    if ((N.type !== 'cloth' && N.type !== 'soft') || !N.nc || N.popped) continue;
+    const x = N.x;
+    let near = false;
+    for (let i = 0, n = N.n ?? x.length / 3; i < n && !near; i++) near = Math.hypot(x[i * 3] - pos[0], x[i * 3 + 1] - pos[1], x[i * 3 + 2] - pos[2]) <= R;
+    if (!near) continue;
+    parted += rigTear(N, contact, F, pos, o).parted;
+  }
+  return parted;
 }
 
 export function rigBlow(sim, man, contact, o = {}) {

@@ -157,7 +157,16 @@
   "seams": 1.4,
   "flogs": 0.25,
   "burnWeak": 0.8,
-  "braceMax": 0.61
+  "braceMax": 0.61,
+  "gustPeak": 4.5,
+  "chainShot": {
+   "shape": "capsule",
+   "size": [
+    0.06,
+    1.6
+   ]
+  },
+  "ramT": 0.2
  },
  "src/physics/floating/hullDynamics.js#HULL_DYN": {
   "dx": 1,

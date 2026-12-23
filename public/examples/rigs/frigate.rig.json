@@ -285,6 +285,21 @@
           "min": 0,
           "note": "rad (35°): the yards braced up sharp, as far as the shrouds and stays let them"
         },
+        "sail.gustPeak": {
+          "value": 4.5,
+          "min": 0,
+          "note": "A sail's cloth load at a gust's snap over its steady hoop load (the wind's pressure × its belly's radius, p·R): how it fills with a jerk after a lull. Tuned so a sound topsail splits in a whole gale (~21 m/s at 2 m over the sea) and holds in a stiff breeze (16 m/s); a reefed sail (its shorter span) holds (sails.js sailClothLoad)"
+        },
+        "sail.chainShot": {
+          "value": { "shape": "capsule", "size": [0.06, 1.6] },
+          "note": "Chain or bar shot's contact on a sail: two balls (radius m) on a chain spread out to its length (m) as it spins: a slit across the cloth, not a hole (sails.js shotThroughSail)"
+        },
+        "sail.ramT": {
+          "value": 0.2,
+          "unit": "s",
+          "min": 0,
+          "note": "A ram's blow: the time her bowsprit and jib boom drive through his sails in (the force on his cloth: the ram's impulse over it; sails.js sparThroughSails)"
+        },
         "hull.dx": {
           "value": 1,
           "unit": "m",
