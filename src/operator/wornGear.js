@@ -154,9 +154,13 @@ export async function loadWornGear(lod, chest) {
   const level = GEAR_LEVEL[lod] ?? 1;
   try {
     const F = await import('../render/fileModels.js');
-    const read = async (id) => F.fileModelNow(id) ?? (await F.fileModel(id));
-    const [H, Pk] = await Promise.all([read(HELMET_ID), read(PACK_ID)]);
-    const h = H?.levels?.[Math.min(level, (H?.levels?.length ?? 1) - 1)], p = Pk?.levels?.[Math.min(level, (Pk?.levels?.length ?? 1) - 1)];
+    // (only the level wanted: its file, the page's 📦 copy when edited there; the full ones are megabytes)
+    const read = async (id) => {
+      const E = JSON.parse(new TextDecoder().decode(await F.fileBytes(id, 'entry.json')));
+      const names = [E.main ?? 'object.glb', ...(E.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
+      return F.readGlbMesh(await F.fileBytes(id, names[Math.min(level, names.length - 1)]));
+    };
+    const [h, p] = await Promise.all([read(HELMET_ID), read(PACK_ID)]);
     if (!h?.pos?.length || !p?.pos?.length) return null;
     const helmet = opPartData(h, HELMET_AT);
     const pack = opPartData(p, [PACK_AT[0] + chest[0], PACK_AT[1] + chest[1], PACK_AT[2] + chest[2]]);
