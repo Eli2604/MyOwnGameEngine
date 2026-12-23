@@ -145,8 +145,8 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   corners and the colour (sim/faceSculpt.js). The colour is a painted mask in the skin shader, not a piece of its own.
 - **The mouth's inside:** a dark half-ellipsoid; the tongue only painted on its floor; no gums.
 - **Teeth:** two curved strips (the upper fixed to the skull, the lower turning with the jaw), ten teeth a row painted on
-  them with a shade, gaps and a mask of missing teeth; the `pirate` preset (four missing, stained). No tooth is a shape of
-  its own: no fillings, gold teeth, fangs or tusks.
+  them with a shade, gaps, a mask of missing teeth and a mask of gold ones, from his **teeth set** (below) and the
+  sliders. No tooth is a shape of its own yet (T2): fillings, chips, fangs and tusks are in the set's data, not drawn.
 - **Lip sync:** 15 visemes and the expressions move the jaw, the mouth's width and the upper lip (operator/faceAnim.js);
   nothing moves the tongue.
 - **Objects' heads** ([FEAT-213](../../plans/PLAN.md#feat-213)): a teeth piece is found by its name; a simple jaw and
@@ -158,6 +158,47 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
 expressions, LOD), `src/render/apeFace.js`.
 History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-that-move)
 
+### Teeth sets
+
+A mouth's teeth as data ([FEAT-233](../../plans/PLAN.md#feat-233) T1, `src/models/teethSet.js`): a 📦 library object of
+data only, `public/library/objects/anatomy/teeth/<id>/entry.json` (`main: null`, no files, its `teethSet`), so every
+mouth is one base with changes.
+
+- **Shipped:** `human-adult` (the base, all 32 slots), `pirate` (amalgam and gold fillings, a gold canine, four gone, a
+  chip, a stump, stained), `gap-toothed`, `old` (worn, several gone, receded gums), `vampire` (upper fangs), `ogre`
+  (lower tusks, an underbite, wide arch).
+- **Schema** (`teethSet` v1): `base`, `arch {width, depth, bite}` (m; a negative bite an underbite), `gum {colour,
+  recede}`, `shade` (#rrggbb), `wear` and `gap` (0..1), `slots[32]`: `i` (0..15 the upper row from his right third
+  molar to his left, 16..31 the lower, also from his right), `row`, `class` (incisor, canine, premolar, molar, fang,
+  tusk, peg), `state` (present, missing, gold, filled, broken, stump, fang, tusk), `size`, `len`, `tilt`, `colour`,
+  `filling` (amalgam, gold), `chip`.
+- **`from`:** a set names the set it extends and lists only the slots, and only the fields, that differ. A slot that
+  repeats its from's is an error, so there is no duplicated data. A base (no `from`) lists all 32 slots. `resolveTeethSet`
+  lays the chain (it reports a loop, a missing set and bad fields); the defaults fill the rest (a fang 1.6 long, a
+  tusk 2.5).
+- **A face names one:** `looks.face.teeth = 'anatomy/teeth/pirate'` (or `'pirate'`). The face sculpt's teeth sliders
+  and `missing` override the set when given (`faceTeeth`). The `pirate` (Old salt) and `aged` (Weathered) presets name
+  the `pirate` and `old` sets: same shade, gaps and missing teeth as their old sliders, plus the pirate's gold canine.
+- **Today's strip** (`stripOfSet`): its 20 teeth are slots 3..12 and 19..28. A missing tooth or a stump is dark, a gold
+  one gold (uFX[12].w, a bit a tooth, metal in garment.js). The shade is the set's colour on the white-to-stained
+  line, the size is the strip teeth's mean, and the gap is the set's. Fillings, chips, fangs, tusks, tilt, wear, the
+  gums and the arch are not on the strip; they wait for T2's meshes.
+- **For T2's shader:** `packTeethState(set)`: 32 RGBA float texels, one a slot. r is state + 8 × class, g the colour
+  as 0xrrggbb, b wear, a filling (1 amalgam, 2 gold) + chip × 0.99.
+- **Read:** node reads the entry from the disk. The browser fetches it and its chain on first use
+  (`loadTeethSet`); the figure applies the face again once it is read (`OperatorFigure.applyFace`).
+- **Use:** the **😀 Face** tab's 🦷 Teeth group has a *Teeth set* picker (it clears the teeth sliders and toggles; the
+  toggles show the set's missing teeth). The assistant has `sculptFace { teeth }` and `setAgentLooks { looks: { face:
+  { teeth } } }`; `listLooks` lists the sets.
+- **Still to do:** per-tooth meshes, gums and enamel at the close rung (T2); creatures' and objects' heads on the sets
+  (T6: render/creatureSculpt.js's dog, ape and horse teeth as sets, `headFace.teeth`); a tooth chart and
+  `makeTeethSet` (T7).
+
+**Files:** `src/models/teethSet.js` (load, resolve, validate, pack), `public/library/objects/anatomy/teeth/`,
+`src/sim/faceSculpt.js` (`faceTeeth`), `src/operator/garment.js` (the strip's gold).
+**Tests:** test/teethSet.test.js (the shipped sets, from chains, validation, the state texture, the strip, a face
+naming a set), test/sculptPanel.test.js (the picker), test/assistantScripts.test.js (`sculptFace { teeth }`).
+
 ## Face sculpt
 
 Sliders, presets and the body's brushes in the sculpt mode's **😀 Face** tab (sim/faceSculpt.js, rig/facePanel.js), kept in
@@ -168,8 +209,8 @@ squads with his looks, `agentToMan`).
 - **Eyes**: iris colour (null: his seed's, garment.js `faceOf`), pupil, sclera yellowed and bloodshot, limbal ring; the
   eyes' size, spacing, height, tilt; upper and lower lid arc, a hood, a monolid.
 - **Mouth**: width, upper and lower lip fullness, cupid's bow, corners, lip colour.
-- **Teeth**: shade (white to stained), size, gaps, and which of the twenty are missing (0..9 the upper row from his right,
-  10..19 the lower).
+- **Teeth**: a teeth set (`teeth`, [above](#teeth-sets)), and over it shade (white to stained), size, gaps, and which
+  of the twenty are missing (0..9 the upper row from his right, 10..19 the lower).
 - **Brows**: arch, angle (a peak at the outer third), thickness, height, the gap between them, colour (null: his hair's).
 - **The rest**: nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out), forehead, face width, age
   lines over his age's; and **fem**, the woman's head.

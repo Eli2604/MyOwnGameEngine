@@ -71,6 +71,7 @@ import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey } from '../sim/faceSculpt.js';
+import { teethSetReady, loadTeethSet } from '../models/teethSet.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
@@ -6474,6 +6475,8 @@ export class OperatorFigure {
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
     this.faceKeyNow = faceKey(f, ctx);
     if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
+    // (his teeth set not read yet, models/teethSet.js: his face again once it is, if it still names it)
+    if (f?.teeth && !teethSetReady(f.teeth)) loadTeethSet(f.teeth).then(() => (face !== undefined ? face : this.looks?.face)?.teeth === f.teeth && this.applyFace(rebuild, face), () => {});
     return this;
   }
   setLooks(L) {

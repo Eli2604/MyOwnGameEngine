@@ -1,0 +1,94 @@
+{
+  "id": "anatomy/teeth/old",
+  "name": "Teeth: old (worn, several missing)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "old",
+    "worn"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "gum": {
+      "colour": "#a86070",
+      "recede": 0.6
+    },
+    "shade": "#c7b28c",
+    "wear": 0.8,
+    "gap": 0.3,
+    "slots": [
+      {
+        "i": 0,
+        "state": "missing"
+      },
+      {
+        "i": 1,
+        "state": "missing"
+      },
+      {
+        "i": 6,
+        "state": "missing"
+      },
+      {
+        "i": 13,
+        "state": "stump"
+      },
+      {
+        "i": 15,
+        "state": "missing"
+      },
+      {
+        "i": 16,
+        "state": "missing"
+      },
+      {
+        "i": 21,
+        "state": "missing"
+      },
+      {
+        "i": 24,
+        "state": "broken",
+        "chip": 0.3
+      },
+      {
+        "i": 30,
+        "state": "filled",
+        "filling": "amalgam"
+      },
+      {
+        "i": 31,
+        "state": "missing"
+      }
+    ]
+  }
+}

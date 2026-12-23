@@ -226,12 +226,21 @@ export const authoringPlans = {
       next = normalizeAgent({ ...next, looks: { ...(next.looks ?? {}), face: F.applyFacePreset(clone(next.looks?.face ?? {}), a.preset) } });
       words.push(`the face preset ${a.preset}`);
     }
+    // (a teeth set, models/teethSet.js: the face names it, its strip sliders and missing teeth cleared)
+    if (a.teeth) {
+      const TS = await import('../models/teethSet.js');
+      const id = TS.teethSetId(a.teeth);
+      if (!id || !(await TS.loadTeethSet(id))?.found) throw new Error(`No teeth set "${a.teeth}" (${TS.TEETH_SET_IDS.map((x) => x.split('/').pop()).join(', ')}).`);
+      const { teethShade: _s, teethSize: _z, teethGap: _g, missing: _m, ...f } = next.looks?.face ?? {};
+      next = normalizeAgent({ ...next, looks: { ...(next.looks ?? {}), face: { ...f, teeth: id } } });
+      words.push(`the teeth set ${id}`);
+    }
     const asked = a.strokes ?? [];
     for (const s of asked) if (!FACE_SPOTS[s.at]) throw new Error(`No face spot "${s.at}" (${FACE_SPOT_KEYS.join(', ')}).`);
     // (mirrored by the face's own spots: the head is sculpted turned, its middle not the figure's x = 0)
     const other = (k) => (/L$/.test(k) ? k.slice(0, -1) + 'R' : /R$/.test(k) ? k.slice(0, -1) + 'L' : null);
     const strokes = a.symmetry === false ? asked : asked.flatMap((s) => (other(s.at) && FACE_SPOTS[other(s.at)] ? [s, { ...s, at: other(s.at), offset: s.offset ? [-s.offset[0], s.offset[1], s.offset[2]] : undefined, along: s.along ? [-s.along[0], s.along[1], s.along[2]] : undefined }] : [s]));
-    if (!strokes.length && !a.preset) throw new Error('Give strokes (a brush at a spot of the face) or a preset.');
+    if (!strokes.length && !a.preset && !a.teeth) throw new Error('Give strokes (a brush at a spot of the face), a preset or a teeth set.');
     words.push(...asked.map((s) => `${s.brush} at ${s.at}${(s.dabs ?? 1) > 1 ? ` ×${s.dabs}` : ''}`));
     if (!strokes.length || !T.live) {
       T.lib[i] = next;

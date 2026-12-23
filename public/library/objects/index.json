@@ -7608,6 +7608,48 @@
    ]
   },
   {
+   "id": "anatomy/teeth/gap-toothed",
+   "name": "Teeth: gap-toothed",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/human-adult",
+   "name": "Teeth: human adult",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/ogre",
+   "name": "Teeth: ogre (lower tusks)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/old",
+   "name": "Teeth: old (worn, several missing)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/pirate",
+   "name": "Teeth: pirate (fillings, a gold canine, gaps, stained)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/teeth/vampire",
+   "name": "Teeth: vampire (fangs)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "buildings/temple",
    "name": "Temple (the fantasy isle’s)",
    "rev": 11,

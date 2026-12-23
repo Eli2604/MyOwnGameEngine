@@ -182,6 +182,19 @@ test("the 😀 Face tab: its sliders, presets, iris swatches and teeth set his f
   body.querySelector('[data-id="tooth-4"]').click();
   assert.deepEqual(saved.face.missing, [4]);
   assert.equal(U.value[28], 16);
+  // a teeth set (FEAT-233 T1): the strip's missing teeth and gold its, the toggles cleared; back to the base
+  const ts = body.querySelector('[data-id="faceTeethSet"]');
+  ts.value = 'anatomy/teeth/pirate';
+  ts.dispatch('change');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(saved.face.teeth, 'anatomy/teeth/pirate');
+  assert.equal(saved.face.missing, undefined);
+  assert.equal(U.value[28], (1 << 2) | (1 << 5) | (1 << 11) | (1 << 16), "the pirate's missing teeth");
+  assert.equal(U.value[51], 1 << 7, 'his gold one');
+  body.querySelector('[data-id="faceTeethSet"]').value = '';
+  body.querySelector('[data-id="faceTeethSet"]').dispatch('change');
+  assert.equal(saved.face.teeth, undefined);
+  assert.equal(U.value[28], 0);
   body.querySelector('[data-id="preset-mono"]').click();
   assert.equal(U.value[15], 1);
   body.querySelector('[data-id="preset-arched"]').click();

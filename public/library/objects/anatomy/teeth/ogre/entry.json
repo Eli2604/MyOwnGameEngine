@@ -1,0 +1,93 @@
+{
+  "id": "anatomy/teeth/ogre",
+  "name": "Teeth: ogre (lower tusks)",
+  "tags": [
+    "teeth",
+    "anatomy",
+    "ogre",
+    "tusks",
+    "fantasy"
+  ],
+  "source": "designed",
+  "created": 1798070400000,
+  "files": [],
+  "main": null,
+  "transform": {
+    "scale": 1,
+    "height": null,
+    "up": "y",
+    "rot": [
+      0,
+      0,
+      0
+    ],
+    "pivot": "base"
+  },
+  "collision": {
+    "mode": "voxels",
+    "cell": 0.05
+  },
+  "parts": [],
+  "kg": null,
+  "shape": null,
+  "thumb": null,
+  "category": "Anatomy: teeth",
+  "design": {
+    "from": "teethSet"
+  },
+  "rev": 0,
+  "about": "A teeth set (PLAN FEAT-233, src/models/teethSet.js): a face names it (looks.face.teeth); data only, no model.",
+  "teethSet": {
+    "v": 1,
+    "from": "anatomy/teeth/human-adult",
+    "base": "ogre",
+    "arch": {
+      "width": 0.05,
+      "depth": 0.036,
+      "bite": -0.006
+    },
+    "gum": {
+      "colour": "#6e5a48",
+      "recede": 0.4
+    },
+    "shade": "#c9b083",
+    "wear": 0.6,
+    "gap": 0.5,
+    "slots": [
+      {
+        "i": 7,
+        "state": "missing"
+      },
+      {
+        "i": 21,
+        "state": "tusk",
+        "len": 3,
+        "tilt": 0.3
+      },
+      {
+        "i": 26,
+        "state": "tusk",
+        "len": 3,
+        "tilt": 0.3
+      },
+      {
+        "i": 22,
+        "size": 1.2
+      },
+      {
+        "i": 23,
+        "state": "broken",
+        "size": 1.2,
+        "chip": 0.5
+      },
+      {
+        "i": 24,
+        "size": 1.2
+      },
+      {
+        "i": 25,
+        "size": 1.2
+      }
+    ]
+  }
+}

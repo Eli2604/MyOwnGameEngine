@@ -10,8 +10,10 @@
  *    pupil's size, the sclera's tint (yellowed, bloodshot), the eyes' size, spacing, height and tilt,
  *    their shape (the upper lid's arc, the lower lid's, a hood over the lid, a monolid).
  *  - **Mouth**: its width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
- *  - **Teeth**: their colour (white to stained), size, the gaps between them, missing teeth (0..9 the
- *    upper row from his right to his left, 10..19 the lower).
+ *  - **Teeth**: a teeth set by name (`teeth: 'anatomy/teeth/pirate'`: a 📦 library object of data only,
+ *    models/teethSet.js: its shade, gaps, missing and gold teeth painted on the strip), and over it the sliders:
+ *    their colour (white to stained), size, the gaps between them, missing teeth (0..9 the upper row from his
+ *    right to his left, 10..19 the lower; given: in place of the set's).
  *  - **Brows**: arch, angle (a peak), thickness, height, the gap between them, colour (null: his hair's).
  *  - **The rest**: the nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out),
  *    forehead, the face's width, age lines (over his age's).
@@ -23,7 +25,10 @@
  *   normalizeFace(f)           → the compact face (null: the base)
  *   faceUniforms(f, ctx)       → Float32Array(FX_N * 4): the shader's uFX ({ woman, age })
  *   faceKey(f, ctx)            a short key (the hair's shells cached by it)
+ *   faceTeeth(f)               his teeth on the painted strip: his teeth set's under his sliders
  */
+import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
+
 export const FX_N = 13;
 
 /** The sliders: key → [group, label, min, max] (each 0 at the base face but where noted). */
@@ -95,8 +100,9 @@ export const FACE_PRESETS = {
   rugged: { label: 'Rugged', face: { jaw: 0.8, chin: 0.6, cheekbones: 0.5, noseWidth: 0.4, noseBridge: 0.5, browThick: 0.6, browHeight: -0.5, browArch: -0.6, eyeSize: -0.2, forehead: -0.3 } },
   broad: { label: 'Broad', face: { faceWidth: 0.8, jaw: 0.6, noseWidth: 0.6, mouthWidth: 0.4, eyeSpacing: 0.4, ears: 0.3 } },
   narrow: { label: 'Narrow, long', face: { faceWidth: -0.7, jaw: -0.4, noseLength: 0.6, chin: 0.5, eyeSpacing: -0.4, mouthWidth: -0.3 } },
-  aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teethShade: 0.7, teethGap: 0.3, missing: [3, 12], hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
-  pirate: { label: 'Old salt', face: { lines: 0.5, teethShade: 0.9, teethGap: 0.45, missing: [2, 5, 11, 16], noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
+  // (their teeth: a teeth set, models/teethSet.js: the shade, gaps and missing ones these sliders had, and more)
+  aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teeth: 'anatomy/teeth/old', hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
+  pirate: { label: 'Old salt', face: { lines: 0.5, teeth: 'anatomy/teeth/pirate', noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
   // the eyes' shapes
   almond: { label: 'Almond eyes', part: true, face: { eyeOpen: -0.15, eyeLower: -0.25, eyeTilt: 0.35, hood: 0, monolid: 0 } },
   round: { label: 'Round eyes', part: true, face: { eyeOpen: 0.7, eyeLower: 0.6, eyeTilt: 0, hood: 0, monolid: 0 } },
@@ -127,7 +133,7 @@ const lin = (hex) => {
   return [16, 8, 0].map((b) => Math.pow(((v >> b) & 255) / 255, 2.2));
 };
 
-/** A face made whole: the sliders in range (2 decimals), the colours hex, the missing teeth sorted; only what is set. null: the base. */
+/** A face made whole: the sliders in range (2 decimals), the colours hex, its teeth set's id, the missing teeth sorted; only what is set. null: the base. */
 export function normalizeFace(f) {
   if (!f || typeof f !== 'object') return null;
   const o = {};
@@ -143,9 +149,12 @@ export function normalizeFace(f) {
     const h = hexOf(f[k]);
     if (h) o[k] = h;
   }
+  const t = teethSetId(f.teeth);
+  if (t) o.teeth = t;
   if (Array.isArray(f.missing)) {
     const m = [...new Set(f.missing.filter((i) => Number.isInteger(i) && i >= 0 && i < TEETH))].sort((a, b) => a - b);
-    if (m.length) o.missing = m;
+    // (with a set: [] kept, every tooth there in place of the set's missing ones)
+    if (m.length || t) o.missing = m;
   }
   return Object.keys(o).length ? o : null;
 }
@@ -170,12 +179,25 @@ export function faceValue(f, k, ctx = {}) {
 }
 
 /**
+ * His teeth on the painted strip: his teeth set's (models/teethSet.js stripOfSet; none, or not read yet: the
+ * base's, all 0) with his sliders over it (a slider set, or `missing`, wins). → { shade, size, gap, missing, gold }.
+ */
+export function faceTeeth(f) {
+  const S = f?.teeth ? teethSet(f.teeth) : null;
+  const st = S ? stripOfSet(S) : { missing: [], gold: [], shade: 0, size: 0, gap: 0 };
+  const own = (k, d) => (Number.isFinite(f?.[k]) ? faceValue(f, k) : d);
+  const missing = Array.isArray(f?.missing) ? f.missing : st.missing;
+  return { shade: own('teethShade', st.shade), size: own('teethSize', st.size), gap: own('teethGap', st.gap), missing, gold: st.gold.filter((k) => !missing.includes(k)) };
+}
+
+/**
  * The shader's uniform array (FX_N vec4s; operator/faceRig.js and garment.js read it by these slots):
  *  0 iris rgb (linear), iris on · 1 pupil, sclera, scleraRed, limbal · 2 eyeSize, eyeSpacing, eyeHeight, eyeTilt
  *  3 eyeOpen, eyeLower, hood, monolid · 4 mouthWidth, upperLip, lowerLip, bow · 5 lips rgb, lips on
  *  6 corners, teethShade, teethSize, teethGap · 7 missing (a bit a tooth), browArch, browAngle, browThick
  *  8 browHeight, browGap, brows on, lines · 9 brows rgb, fem · 10 noseLength, noseWidth, noseBridge, noseTip
- *  11 cheekbones, jaw, chin, ears · 12 earsOut, forehead, faceWidth, 0
+ *  11 cheekbones, jaw, chin, ears · 12 earsOut, forehead, faceWidth, gold teeth (a bit a tooth)
+ *  (the teeth's, 6 and 7 and 12.w: faceTeeth, his teeth set's under his sliders)
  */
 export function faceUniforms(f, ctx = {}, out = new Float32Array(FX_N * 4)) {
   out.fill(0);
@@ -187,16 +209,18 @@ export function faceUniforms(f, ctx = {}, out = new Float32Array(FX_N * 4)) {
   put(3, v('eyeOpen'), v('eyeLower'), v('hood'), v('monolid'));
   put(4, v('mouthWidth'), v('upperLip'), v('lowerLip'), v('bow'));
   if (f?.lips) put(5, ...lin(f.lips), 1);
-  put(6, v('corners'), v('teethShade'), v('teethSize'), v('teethGap'));
-  let bits = 0;
-  for (const i of f?.missing ?? []) bits |= 1 << i;
+  const T = faceTeeth(f);
+  put(6, v('corners'), T.shade, T.size, T.gap);
+  let bits = 0, gold = 0;
+  for (const i of T.missing) bits |= 1 << i;
+  for (const i of T.gold) gold |= 1 << i;
   put(7, bits, v('browArch'), v('browAngle'), v('browThick'));
   put(8, v('browHeight'), v('browGap'), f?.brows ? 1 : 0, v('lines'));
   if (f?.brows) out.set(lin(f.brows), 36);
   out[39] = femOf(f, ctx);
   put(10, v('noseLength'), v('noseWidth'), v('noseBridge'), v('noseTip'));
   put(11, v('cheekbones'), v('jaw'), v('chin'), v('ears'));
-  put(12, v('earsOut'), v('forehead'), v('faceWidth'), 0);
+  put(12, v('earsOut'), v('forehead'), v('faceWidth'), gold);
   return out;
 }
 /** Is a uniform array the base face's (every slot 0)? */
