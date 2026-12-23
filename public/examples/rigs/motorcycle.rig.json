@@ -279,6 +279,41 @@
           "min": 0,
           "note": "Top speed"
         },
+        "motorcycleTraffic.cruise": {
+          "value": 34,
+          "unit": "m/s",
+          "min": 1,
+          "max": 60,
+          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+        },
+        "motorcycleTraffic.accel": {
+          "value": 2.5,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 6,
+          "note": "Road traffic: its pull-away (the car-following model’s a)"
+        },
+        "motorcycleTraffic.decel": {
+          "value": 3,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 8,
+          "note": "Road traffic: its comfortable braking (b)"
+        },
+        "motorcycleTraffic.headway": {
+          "value": 1.2,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "Road traffic: the time gap it keeps to the one in front (T)"
+        },
+        "motorcycleTraffic.gap": {
+          "value": 1.5,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "Road traffic: the gap it stops at behind the one in front (s0)"
+        },
         "motorcycle.CdA": {
           "value": 0.6,
           "unit": "m²",
@@ -423,6 +458,41 @@
           "unit": "m/s",
           "min": 0,
           "note": "Top speed"
+        },
+        "bicycleTraffic.cruise": {
+          "value": 5.5,
+          "unit": "m/s",
+          "min": 1,
+          "max": 60,
+          "note": "Road traffic (world/life/flow.js): the speed it wants on an open road (the road’s limit caps it)"
+        },
+        "bicycleTraffic.accel": {
+          "value": 0.8,
+          "unit": "m/s²",
+          "min": 0.2,
+          "max": 6,
+          "note": "Road traffic: its pull-away (the car-following model’s a)"
+        },
+        "bicycleTraffic.decel": {
+          "value": 1.5,
+          "unit": "m/s²",
+          "min": 0.5,
+          "max": 8,
+          "note": "Road traffic: its comfortable braking (b)"
+        },
+        "bicycleTraffic.headway": {
+          "value": 1.2,
+          "unit": "s",
+          "min": 0.5,
+          "max": 3,
+          "note": "Road traffic: the time gap it keeps to the one in front (T)"
+        },
+        "bicycleTraffic.gap": {
+          "value": 1,
+          "unit": "m",
+          "min": 0.5,
+          "max": 6,
+          "note": "Road traffic: the gap it stops at behind the one in front (s0)"
         },
         "bicycle.CdA": {
           "value": 0.5,

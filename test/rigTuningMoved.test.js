@@ -115,7 +115,8 @@ test('the places (WP-5): the drawbridge\'s numbers on its rig (doors#drawbridge)
 test('the land (WP-3): the tank\'s, the bikes\', the helicopter\'s, the launchers\' and the catapult\'s tables in their rig files, kept live', async () => {
   assert.deepEqual(tuningGroups(tuningTable('tank#tank')), ['drive', 'crush', 'armour', 'crew', 'targets', 'watch', 'range']);
   assert.deepEqual(tuningGroups(tuningTable('heli#heli')), ['heli', 'combat', 'targets']);
-  assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'bicycle', 'ride']);
+  // (and each one's road manners, FEAT-238 RT3: world/life/flowSpec.js)
+  assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'motorcycleTraffic', 'bicycle', 'bicycleTraffic', 'ride']);
   assert.deepEqual(tuningGroups(tuningTable('rocket-truck#rocketTruck')), ['pod']);
   for (const f of ['catapult', 'naval-launcher']) assert.ok(RIG_FILE_NAMES.includes(f), `${f} in the index`);
   const { TANK } = await import('../src/sim/tankDynamics.js');
