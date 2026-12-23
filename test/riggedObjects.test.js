@@ -21,7 +21,7 @@ const { standsIn, standInKey, clipMotion, skillRows } = await import('../src/rig
 const { animationGroups } = await import('../src/editor/animations.js');
 const { sectionsFor } = await import('../src/rig/agentPanel.js');
 const { readItemFile, objectOfRecord, resolveItemFiles, toItemFile, itemFileText, objectRecord, referenceFiles } = await import('../src/editor/libraryFiles.js');
-const { frigateLayout } = await import('../src/vehicles/water/frigateLayout.js');
+const { frigateLayout } = await import('../src/vehicles/ship/frigateLayout.js');
 
 // (the kraken as its file has it: its mesh, its regions named as its parts, its rig its entry's)
 const KDIR = new URL('../public/library/objects/creatures/fantasy/kraken/', import.meta.url);

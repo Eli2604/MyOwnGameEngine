@@ -13,7 +13,7 @@
 import { writeFileSync } from 'node:fs';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { damageOf } from '../src/vehicles/core/shipDamage.js';
+import { damageOf } from '../src/vehicles/ship/damage.js';
 import { seedRandom } from '../src/sim/rng.js';
 
 /** fn run on the simulation's stream seeded (and Math.random), given back after. */

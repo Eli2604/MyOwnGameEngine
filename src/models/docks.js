@@ -20,7 +20,7 @@
  *                     the frigate alongside, her entry port at the brow's head
  */
 import { buildingPoints, buildingRig } from './buildingFile.js';
-import { frigatePoints } from '../vehicles/water/frigateLayout.js';
+import { frigatePoints } from '../vehicles/ship/frigateLayout.js';
 
 export const DOCKS_SIZE = { length: 51, depth: 15 };
 
@@ -42,7 +42,7 @@ const r6 = (v) => Math.round(v * 1e6) / 1e6;
 /**
  * The quay's points from its file, for a level and a berth: { bollards: [[x, z]], moorings: [{ at, line, ship, bollard }],
  * browFoot, frames }. A mooring's `line` names the point of the frigate's it is made fast to (her rig file's
- * layout.points: vehicles/water/frigateLayout.js frigatePoints), `ship` that point in her frame; `frames` the hull on the
+ * layout.points: vehicles/ship/frigateLayout.js frigatePoints), `ship` that point in her frame; `frames` the hull on the
  * stocks' (its table `slipFrames`: [{ x, y, b, h }], y over the sea).
  */
 export function docksPoints(lv = 1.25, shipX = 24) {

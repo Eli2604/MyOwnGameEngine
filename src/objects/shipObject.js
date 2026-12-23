@@ -1,5 +1,5 @@
 /**
- * The frigates of the intro movie (models/frigate.js; her layout src/vehicles/water/frigateLayout.js, drawn by render/frigate.js)
+ * The frigates of the intro movie (models/frigate.js; her layout src/vehicles/ship/frigateLayout.js, drawn by render/frigate.js)
  * as objects of the 📦 Objects library, their moving parts named and rigged on pivots (objects/rigFit.js 'pivots'):
  * one frigate, her flags her looks: the Spanish (her default), the British, the French, the Dutch and the pirates' (nations.js).
  *
@@ -25,7 +25,7 @@
  *                       each look's flags a PNG file of it (flag-<nation>-ensign.png, …); her default's in her .glb too
  */
 import * as THREE from 'three';
-import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../vehicles/water/frigateLayout.js';
+import { frigateLayout, railY, sternX, stemX, KEEL_Y, DECK_Y } from '../vehicles/ship/frigateLayout.js';
 import { hullPoint } from '../render/frigateHull.js';
 import { NATIONS } from '../ai/nations.js';
 import { MeshBuild, bar, block, hexOf, centreOnBase } from './meshBuild.js';

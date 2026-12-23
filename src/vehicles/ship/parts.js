@@ -1,5 +1,5 @@
-import { damageOf } from '../core/shipDamage.js';
-import { startFire, SHIPFIRE } from './shipFire.js';
+import { damageOf } from './damage.js';
+import { startFire, SHIPFIRE } from './fire.js';
 import { DECK_Y, halfBreadth, railY } from './frigateLayout.js';
 import { spread, tearSail, sailNet, readTorn } from './sails.js';
 import { blow, outcome } from '../../sim/injury.js';
@@ -7,18 +7,18 @@ import { shipPosts } from '../../ai/crewSkills.js';
 import { LINE_KINDS, haulLine, pullLine, igniteNet, stepNetFire } from '../../sim/lines.js';
 
 /**
- * A ship damaged piece by piece (PLAN3 DG), on top of src/vehicles/core/shipDamage.js (her hull's soundness,
+ * A ship damaged piece by piece (PLAN3 DG), on top of src/vehicles/ship/damage.js (her hull's soundness,
  * the holes and the sea through them, a mast shot over the side, the sails torn) and
- * src/vehicles/water/shipFire.js (a fire on her deck, fought by her men): her rigging line by line, her masts
+ * src/vehicles/ship/fire.js (a fire on her deck, fought by her men): her rigging line by line, her masts
  * by the load on them, her sails by what is left of them, her rudder, her gear and load, the
  * wreckage alongside, her carpenter's party. Kept cheap: numbers on her ship and F, no new
- * simulation; what it changes, her ship's own step feels (src/vehicles/water/frigateSim.js: a sail's s.keep,
+ * simulation; what it changes, her ship's own step feels (src/vehicles/ship/frigateSim.js: a sail's s.keep,
  * ship.rudderK, ship.partLoads).
  *
  *  - Lines (ship.parted: id → { by, t }): cut by a blade (cutLine), parted by a ball passing within
- *    PARTS.shotR of one (src/vehicles/core/shipDamage.js rigStruck → shotThroughLines), by an arrow within
+ *    PARTS.shotR of one (src/vehicles/ship/damage.js rigStruck → shotThroughLines), by an arrow within
  *    PARTS.arrowR (a chance), burnt through by a sail burning on them, or snapped by overload (its
- *    tension, src/vehicles/water/rigging.js, or its sail's pull: near the eye an engine line of its hemp
+ *    tension, src/vehicles/ship/rigging.js, or its sail's pull: near the eye an engine line of its hemp
  *    (sim/lines.js LINE_KINDS.hemp_<kind>, haulLine) hauled by that load parts when it passes its
  *    breaking load, chafe and all; far off the estimate over that load for PARTS.overT s). What goes with it: a sheet or a tack parted, its sail flogs
  *    (it draws PARTS.flog of its pull, and a flogging sail in a breeze tears itself to rags); a
@@ -57,7 +57,7 @@ import { LINE_KINDS, haulLine, pullLine, igniteNet, stepNetFire } from '../../si
  *    PARTS.plugT s (× their skill) a hole plugged, the lowest first; every PARTS.spliceT s a line
  *    spliced (sheets and halyards first); the wreckage cut away.
  *
- *   stepShipParts(sim, F, dt)       each step under way (src/vehicles/water/frigateWorld.js)
+ *   stepShipParts(sim, F, dt)       each step under way (src/vehicles/ship/frigateWorld.js)
  *   cutLine(sim, F, id, by)         a line parted ('blade', 'shot', 'arrow', 'fire', 'overload')
  *   shotThroughLines(sim, F, a, b)  a ball's way a → b (her frame): the lines it parts
  *   igniteSail(sim, F, id, why)     a sail set burning
@@ -293,7 +293,7 @@ function stepSails(sim, F, dt) {
     const area = Math.max(1, P.size[q.def.id]?.area ?? q.def.area ?? 50);
     const p = Math.hypot(q.F?.[0] ?? 0, q.F?.[2] ?? 0) / (area * Math.max(0.05, spread(q)));
     const on = spread(q) > 0.03;
-    // a holed sail in a breeze splits further (its cloth stepped near the eye: its own tears run, src/vehicles/water/sails.js,
+    // a holed sail in a breeze splits further (its cloth stepped near the eye: its own tears run, src/vehicles/ship/sails.js,
     // PLAN3 GD; torn across by them it has blown out); a flogging one tears itself apart
     const netTears = q.net && q.lod === 'sim';
     if (q.blownOut && !q._blownNoted) {
@@ -364,7 +364,7 @@ const deckAt = (x) => (x < -9 || x > 13 ? DECK_Y.quarterdeck : DECK_Y.upper);
 
 function stepLoads(sim, F, dt) {
   const s = F.ship, P = partsOf(F);
-  // lines: their tension (near the camera: src/vehicles/water/rigging.js) or their sail's pull
+  // lines: their tension (near the camera: src/vehicles/ship/rigging.js) or their sail's pull
   for (const [id, l] of Object.entries(P.lines)) {
     if (s.parted?.[id]) continue;
     const lim = PARTS.breakN(l.r.kind);
@@ -487,7 +487,7 @@ function stepLoad(sim, F, dt) {
   const out = [];
   const Ld = F.load;
   if (Ld) {
-    // (each gun fired: its charge and its ball, an 18-pounder's: src/weapons/cannon.js)
+    // (each gun fired: its charge and its ball, an 18-pounder's: src/vehicles/ship/cannon.js)
     for (const e of s.fx) {
       if (e.id <= (F._loadSeen ?? 0)) continue;
       if (e.kind === 'muzzle') (Ld.powder = Math.max(0, (Ld.powder ?? 0) - 2.7)), (Ld.shot = Math.max(0, (Ld.shot ?? 0) - 8.2));
@@ -569,7 +569,7 @@ function stepRepairs(sim, F, dt) {
   }
 }
 
-/** Each step under way (src/vehicles/water/frigateWorld.js, after her fires). */
+/** Each step under way (src/vehicles/ship/frigateWorld.js, after her fires). */
 export function stepShipParts(sim, F, dt) {
   if (F.wreck) return;
   const s = F.ship;
@@ -599,7 +599,7 @@ export function stepShipParts(sim, F, dt) {
 /* ------------------------------------------------------------------ a blast */
 
 /**
- * A burst at c (world) of E J near her (a shell, a grenade, a mine alongside: src/vehicles/water/frigateWorld.js
+ * A burst at c (world) of E J near her (a shell, a grenade, a mine alongside: src/vehicles/ship/frigateWorld.js
  * shipBlast): within r = PARTS.blastR·∛(E / 1 MJ) of it her lines parted, her sails torn (and set
  * burning, a heavy one), a mast within r/2 of its foot or partners struck: a heavy blast
  * (> PARTS.blastMast J) breaks it. Returns what it did.

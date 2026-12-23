@@ -98,7 +98,7 @@ export function bladeStroke(sim, m, move = 'cut', o = {}) {
     b1 = at(m, yaw, -0.42, 0.62, 0.45 + len);
   }
   const out = w.lines?.length ? strokeThroughLines(w, a0, b0, a1, b1, tool, !!o.quiet) : { cut: 0, nets: [] };
-  // (a ship's sails in its way: their nets in her own frame, src/vehicles/water/sails.js; a slit there runs on in a gale: PLAN3 GD)
+  // (a ship's sails in its way: their nets in her own frame, src/vehicles/ship/sails.js; a slit there runs on in a gale: PLAN3 GD)
   out.sails = 0;
   for (const F of w.frigates ?? []) {
     const s = F.ship;

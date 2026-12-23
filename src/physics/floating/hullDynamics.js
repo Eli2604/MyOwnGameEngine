@@ -1,9 +1,9 @@
-import { halfBreadth, stemX, sternX, KEEL_Y, KEEL_DEPTH, railY } from '../../vehicles/water/frigateLayout.js';
+import { halfBreadth, stemX, sternX, KEEL_Y, KEEL_DEPTH, railY } from '../../vehicles/ship/frigateLayout.js';
 import { rot, G as GRAV, RHO_SEA, waveHeight } from '../../sim/buoyancy.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * The frigate's hull as a rigid body in six degrees of freedom on the sea (src/vehicles/water/frigateSim.js
+ * The frigate's hull as a rigid body in six degrees of freedom on the sea (src/vehicles/ship/frigateSim.js
  * puts the sails, anchors and guns on it).
  *
  * Archimedes cell by cell (as sim/buoyancy.js floats a boat): the hull's shape (frigateLayout

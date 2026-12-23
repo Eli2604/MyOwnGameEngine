@@ -1,5 +1,5 @@
 import { REST, FRAME_RAG, makeFrameWorld, standingRagdoll, frameBones, settleFrameBody, stepFrameWorld, snatchMan, releaseMan, stepSnatched, snatchedOf } from '../../sim/bodyRagdoll.js';
-import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from '../water/frigateLayout.js';
+import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from '../ship/frigateLayout.js';
 import { fling, flungHit, holdBody, restoreBody, FLUNG, frameFalls } from '../../sim/flung.js';
 import { PART_MASS } from '../../sim/injury.js';
 
@@ -8,7 +8,7 @@ import { PART_MASS } from '../../sim/injury.js';
  * sim/bodyRagdoll.js throws a crash victim's: BODY_SPEC), not into the wounded pose:
  *
  *  - on her decks (struck by splinters or the ball, cut down or shot in a boarding, thrown down by
- *    a ram or the kraken's blows: src/vehicles/core/shipDamage.js, tactics.js, sim/kraken.js), each in a
+ *    a ram or the kraken's blows: src/vehicles/ship/damage.js, tactics.js, sim/kraken.js), each in a
  *    physics world of hers, in her own frame: her decks (the gun deck, the upper deck, the
  *    quarterdeck and forecastle, the gangways) and her bulwarks as boxes, gravity turned into her
  *    frame as she rolls and heels (a body slides to her low side). He falls from where he stood,

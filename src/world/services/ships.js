@@ -1,5 +1,5 @@
 import { makeRoute, planRoute, legOf, legCount } from '../routes/sea.js';
-import { frigateLayout } from '../../vehicles/water/frigateLayout.js';
+import { frigateLayout } from '../../vehicles/ship/frigateLayout.js';
 
 /**
  * Ships on a route (PLAN3 BK): a frigate (her sailing master: src/ai/commanders/sailingMaster.js Pilot)

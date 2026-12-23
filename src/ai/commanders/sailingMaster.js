@@ -1,5 +1,5 @@
 /**
- * A sailing master's orders for the frigate (src/vehicles/water/frigateSim.js), step by step. Given her
+ * A sailing master's orders for the frigate (src/vehicles/ship/frigateSim.js), step by step. Given her
  * crew (src/ai/crews/crew.js), his orders go through it (crewHands: crew.order setSail / furl /
  * brace / letGo / weigh): the men act them out and the sails, yards and capstan move only while
  * they haul and heave. Without one (shipHands) they are done through the ship's own controls at
@@ -29,7 +29,7 @@
  * With the crew, casting takes longer: the boats hold her head off the wind while the topmen loose
  * the sails and the gangs sheet them home; she is let go to sail once her topsails are set.
  */
-import { braceFor } from '../../vehicles/water/sails.js';
+import { braceFor } from '../../vehicles/ship/sails.js';
 
 const CLOSE = (70 * Math.PI) / 180;
 const TOW = 30000; // N: her boats towing her head round

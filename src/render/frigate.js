@@ -6,7 +6,7 @@ import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
 import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { waitingForFile, unwaiting } from './fileWait.js';
-import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/water/frigateLayout.js';
+import { frigateLayout, DECK_Y, halfBreadth } from '../vehicles/ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
 import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
@@ -38,7 +38,7 @@ export function jointValue(J, v) {
 }
 
 /**
- * The frigate drawn (models/frigate.js; its layout src/vehicles/water/frigateLayout.js), in the ship's frame
+ * The frigate drawn (models/frigate.js; its layout src/vehicles/ship/frigateLayout.js), in the ship's frame
  * (x forward, y up from the waterline, z to port) under one group the props renderer places:
  *
  *  - the hull (render/frigateHull.js) over its voxels, following them as they char and burn
@@ -966,7 +966,7 @@ export class FrigateDrawing {
   }
 
   /**
-   * A mast gone over the side (src/vehicles/core/shipDamage.js rigStruck: ship.mastLost): its spars aloft, its yards,
+   * A mast gone over the side (src/vehicles/ship/damage.js rigStruck: ship.mastLost): its spars aloft, its yards,
    * its sails and the rigging that went up to it gone; a stump of the lower mast left standing, broken off a
    * few metres over the deck. (Only when one goes: the still parts are merged again without it.)
    */
@@ -1537,7 +1537,7 @@ export class FrigateDrawing {
 
   /**
    * Drawn on in another place's world (render/props.js FRIGATE_DRAWN: she was carried there with you
-   * aboard, src/vehicles/water/frigateWorld.js carryFrigate): her simulation looked up there again; her hull
+   * aboard, src/vehicles/ship/frigateWorld.js carryFrigate): her simulation looked up there again; her hull
    * stays as it is (unbound under way, tied to her voxels again once she is berthed at home).
    */
   rehome(world) {

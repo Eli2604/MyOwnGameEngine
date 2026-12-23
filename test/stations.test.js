@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { Crew, deckOf } from '../src/ai/crews/crew.js';
 import { stationsOf, stationAt, matchStations, slotStations, stationWorld, holdStation, memberWorld, isStationSlot, stationIdOf } from '../src/ai/stations.js';
 import { subLayout } from '../src/vehicles/water/subLayout.js';

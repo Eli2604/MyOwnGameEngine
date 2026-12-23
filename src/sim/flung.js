@@ -39,7 +39,7 @@ import { shieldAbsorb } from '../ai/bookMagic.js';
  *
  *   fling(sim, m, { v, spin, tilt, from, at, cause, kind, stun, phase, car, seat, dv, onGlass, on, ship })
  *   stepFlung(sim, dt)             every simulation step (sim/simulation.js): nothing with none flung
- *   stepFlungOn(sim, F, dt)        a ship's men down on her decks (vehicles/water/frigateWorld.js)
+ *   stepFlungOn(sim, F, dt)        a ship's men down on her decks (vehicles/ship/frigateWorld.js)
  *   flungHit(sim, m, hit)          an impact on him (the one rule); applyHarm(sim, m, hp, injuries, pos)
  *   standUp(sim, m, hurt)          come to rest: up, or down a long while
  *

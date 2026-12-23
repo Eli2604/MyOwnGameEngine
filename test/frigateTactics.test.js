@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
-import { damageOf, damageState, repair, rigStruck, hullStruck } from '../src/vehicles/core/shipDamage.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
+import { damageOf, damageState, repair, rigStruck, hullStruck } from '../src/vehicles/ship/damage.js';
 import { chooseWhenBeaten, ableMen, intercept } from '../src/ai/commanders/naval.js';
 import { captainSays } from '../src/ui/frigateOrders.js';
 

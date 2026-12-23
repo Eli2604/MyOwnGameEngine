@@ -9,7 +9,7 @@ import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
 import { shoalFactor, shoreWave, SWASH_RUN } from '../sim/seaState.js';
 import { SHORE_UNIFORMS, SHORE_GLSL, SWASH_GLSL, ShoreField } from './oceanShore.js';
-import { halfBreadth, stemX, sternX } from '../vehicles/water/frigateLayout.js';
+import { halfBreadth, stemX, sternX } from '../vehicles/ship/frigateLayout.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
@@ -63,7 +63,7 @@ export function oceanOffset(cam, center, snap) {
   return [Math.round((cam[0] - center[0]) / s) * s, Math.round((cam[2] - center[1]) / s) * s];
 }
 
-/** The frigate's waterline (src/vehicles/water/frigateLayout.js): half her length on it, her half beam, its middle (her frame's x). */
+/** The frigate's waterline (src/vehicles/ship/frigateLayout.js): half her length on it, her half beam, its middle (her frame's x). */
 export function frigateWaterline() {
   if (FRIGATE_WL) return FRIGATE_WL;
   const xf = stemX(0), xs = sternX(0);

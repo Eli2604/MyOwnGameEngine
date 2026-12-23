@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { Pilot, headToWind } from '../src/ai/commanders/sailingMaster.js';
 
 test('a circuit of the bay: weighed, cast off the wind by her boats, all plain sail, across the wind and back (wearing), home to the anchorage’s line, rounded up head to wind and anchored', () => {

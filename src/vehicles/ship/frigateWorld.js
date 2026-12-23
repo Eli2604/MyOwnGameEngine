@@ -12,14 +12,14 @@ import { emitSound } from '../../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from '../../ai/commanders/sailingMaster.js';
 import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from '../../physics/floating/hullDynamics.js';
-import { hullStruck } from '../core/shipDamage.js';
+import { hullStruck } from './damage.js';
 import { stepBattle, shotThroughRigs } from '../../ai/commanders/battle.js';
 import { stepFlungOn } from '../../sim/flung.js';
 import '../core/deckRagdoll.js'; // (her men's falls on her decks registered with sim/flung.js)
 import './register.js'; // (her world step, the shipyards' and the kraken's prey registered with the engine)
 import { swellFn } from '../../sim/swells.js';
-import { wadFire, stepShipFire } from './shipFire.js';
-import { stepShipParts, arrowAboard, blastAboard } from './shipParts.js';
+import { wadFire, stepShipFire } from './fire.js';
+import { stepShipParts, arrowAboard, blastAboard } from './parts.js';
 import { rateCrew, shipPosts } from '../../ai/crewSkills.js';
 import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from '../../ai/commanders/naval.js';
 import { captainOrder } from '../../ai/commanders/battle.js';
@@ -31,7 +31,7 @@ import { CLOTH_TIERS } from '../../sim/lines.js';
 import { shotThroughSails } from './sails.js';
 
 /**
- * The frigate in the simulation's world (src/vehicles/water/frigateSim.js): every 'frigate' prop
+ * The frigate in the simulation's world (src/vehicles/ship/frigateSim.js): every 'frigate' prop
  * (models/frigate.js) gets a ship, stepped with the world's weather (its wind, its sea's waves:
  * sim/waveSpray.js seaWaves), the sea bed under her (the voxels), the camera's distance (w.eye:
  * cloth sails near it). On w.frigates: [{ pr, ship }]; the drawing follows it
@@ -42,7 +42,7 @@ import { shotThroughSails } from './sails.js';
  * heading (ship.hold): she heaves, rolls and pitches to the waves and the guns, swings a little,
  * but does not sail off from under her decks. To sail she gets under way (getUnderWay): her voxels
  * taken up with their state, her decks a walk body that sails, heels and pitches with her
- * (src/vehicles/water/frigateDecks.js); warpToBerth brings her back and puts them down again. sailDemo has
+ * (src/vehicles/ship/frigateDecks.js); warpToBerth brings her back and puts them down again. sailDemo has
  * a sailing master (src/ai/commanders/sailingMaster.js) take her round the bay and home.
  *
  * What she does to the world:
@@ -84,8 +84,8 @@ export function stepFrigates(sim, dt) {
   // (ropes between ships, a stem fouled in a side: their pull this step, src/ai/commanders/naval.js)
   for (const F of w.frigates) F.ship.extra = [];
   if (w.shipLinks?.length) stepLinks(w);
-  // her sails' cloth (nets of the one line simulation, src/vehicles/water/sails.js): the tier's sail points shared out over the
-  // fleet, the nearest ship to the camera first (the rest sway, far off none: src/vehicles/water/frigateSim.js)
+  // her sails' cloth (nets of the one line simulation, src/vehicles/ship/sails.js): the tier's sail points shared out over the
+  // fleet, the nearest ship to the camera first (the rest sway, far off none: src/vehicles/ship/frigateSim.js)
   const clothBudget = { points: (CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high).sailPoints ?? 1800 };
   let order = w.frigates;
   if (w.eye && w.frigates.length > 1) {
@@ -135,12 +135,12 @@ export function stepFrigates(sim, dt) {
     else if (F.voyage && !F.struck) F.voyage.step(dt);
     // (ordered in to the quay: toQuay)
     if (F.toQuay) stepToQuay(sim, F, dt);
-    // the sea battle: her lookout, her captain, her damage (src/ai/commanders/battle.js, src/vehicles/core/shipDamage.js)
+    // the sea battle: her lookout, her captain, her damage (src/ai/commanders/battle.js, src/vehicles/ship/damage.js)
     shotThroughRigs(sim, F);
     stepBattle(sim, F, dt);
-    // her fires at sea (src/vehicles/water/shipFire.js), her men who went down (src/vehicles/core/deckRagdoll.js)
+    // her fires at sea (src/vehicles/ship/fire.js), her men who went down (src/vehicles/core/deckRagdoll.js)
     if (F.fires?.length) stepShipFire(sim, F, dt);
-    // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/vehicles/water/shipParts.js)
+    // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/vehicles/ship/parts.js)
     if (F.mode !== 'berth') stepShipParts(sim, F, dt);
     stepFlungOn(sim, F, dt); // (her men down on her decks: src/vehicles/core/deckRagdoll.js through sim/flung.js)
     for (const e of ship.fx) {
@@ -218,7 +218,7 @@ export function addFrigate(sim, pr, opts = {}) {
       shipPosts(F);
     }
   }
-  // her gear and load (src/vehicles/water/shipParts.js), when the scene gives one
+  // her gear and load (src/vehicles/ship/parts.js), when the scene gives one
   if (cp.cargo || cp.powder != null || cp.shot != null || opts.load) {
     F.load = opts.load ?? { cargo: cp.cargo ? { kind: cp.cargo, kg: cp.cargoKg ?? 0, secured: cp.cargoSecured !== false } : null, powder: cp.powder ?? 6000, shot: cp.shot ?? 30000 };
   }
@@ -410,7 +410,7 @@ export function worldHooks(sim, F) {
       w.listDirty = true;
     }
     impactRec(w, { p: H.p, n: H.n, kind: 'apfsds', mat, id: ball.from, ground: GROUND.has(mat) });
-    // (a ship at her berth struck in her voxels: her hull, holes, splinters: src/vehicles/core/shipDamage.js)
+    // (a ship at her berth struck in her voxels: her hull, holes, splinters: src/vehicles/ship/damage.js)
     const G = (w.frigates ?? []).find((q) => q !== F && q.mode === 'berth' && q.owner === ownerHit);
     if (G) {
       const q = G.ship.toShip(H.p);
@@ -491,7 +491,7 @@ export function frigateSpray(w, F, dt, spec, t) {
 /**
  * Under way: her voxels (the decks you walk at her berth) taken up, every one with its state
  * (heat, char, moisture, damage) kept to be put back; her decks a walk body that sails with her
- * (src/vehicles/water/frigateDecks.js); the spring that held her over them let go. The drawing stops
+ * (src/vehicles/ship/frigateDecks.js); the spring that held her over them let go. The drawing stops
  * following the voxels (it keeps its last look). What is lost under way: fire and damage on
  * board (no voxels to burn or break: round shot passes through her, a fire aboard waits for her
  * berth), and the hold's ballast as voxels (her ballast is in her simulated mass).
@@ -847,7 +847,7 @@ export function strikeUnderWay(sim, F, ball, H) {
     if (E <= 0) out = false;
   }
   const keep = out ? Math.sqrt(Math.max(0, E / E0)) : 0;
-  // what it did to her: her hull, the sea through it, the splinters among her men (src/vehicles/core/shipDamage.js)
+  // what it did to her: her hull, the sea through it, the splinters among her men (src/vehicles/ship/damage.js)
   {
     const L = Math.hypot(dq[0], dq[1], dq[2]) || 1;
     hullStruck(sim, F, H.q, dq.map((v) => v / L), E0 - E * (out ? 1 : 0));
@@ -878,7 +878,7 @@ export function missileHitsHer(sim, p, type, g) {
   if (type !== 'arrow' && type !== 'rocket') return false;
   for (const F of w.frigates ?? []) {
     if (F.mode === 'berth' || F.wreck) continue;
-    // (an arrow over her: a sail, a man, a line, her deck: src/vehicles/water/shipParts.js)
+    // (an arrow over her: a sail, a man, a line, her deck: src/vehicles/ship/parts.js)
     if (type === 'arrow' && arrowAboard(sim, F, p, g)) {
       F.hits = (F.hits ?? 0) + 1;
       return true;
@@ -1131,7 +1131,7 @@ export function shipRay(w, from, d, L) {
 export function shipShot(sim, from, d, tMax, weapon = 'rifle') {
   const w = sim.world;
   const r = shipRay(w, from, d, tMax);
-  // (through her canvas on its way: a hole in each sail's net it passes, src/vehicles/water/sails.js)
+  // (through her canvas on its way: a hole in each sail's net it passes, src/vehicles/ship/sails.js)
   roundThroughSails(w, from, d, r ? r.t ?? Math.hypot(r.p[0] - from[0], r.p[1] - from[1], r.p[2] - from[2]) : tMax);
   if (!r) return null;
   r.F.hits = (r.F.hits ?? 0) + 1;
@@ -1187,7 +1187,7 @@ export function shipBlast(sim, c, r, E, name = '') {
   let broke = 0;
   for (const F of w.frigates ?? []) {
     if (F.mode === 'berth' || F.wreck) continue;
-    // (her rig: the lines it parts, a mast it breaks, the sails it tears: src/vehicles/water/shipParts.js)
+    // (her rig: the lines it parts, a mast it breaks, the sails it tears: src/vehicles/ship/parts.js)
     blastAboard(sim, F, c, E);
     if (!F.stash) continue;
     const q = [0, 0, 0];

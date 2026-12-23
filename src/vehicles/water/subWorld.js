@@ -5,7 +5,7 @@ import { stepCaptain } from '../../ai/commanders/subCaptain.js';
 import { launchTorpedo, stepTorpedoes } from '../../weapons/torpedo.js';
 import { seaWaves } from '../../sim/waveSpray.js';
 import { pushSpray } from '../../sim/hullSpray.js';
-import { floorAt } from './frigateWorld.js';
+import { floorAt } from '../ship/frigateWorld.js';
 import { emitSound } from '../../ai/perception.js';
 import { mulv } from '../../physics/floating/subDynamics.js';
 

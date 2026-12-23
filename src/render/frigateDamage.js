@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { halfBreadth, railY, stemX, KEEL_Y } from '../vehicles/water/frigateLayout.js';
+import { halfBreadth, railY, stemX, KEEL_Y } from '../vehicles/ship/frigateLayout.js';
 import { villageMaterial } from './villageDrawing.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
@@ -9,7 +9,7 @@ import { cullDynamic } from './culling.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
- * src/vehicles/core/shipDamage.js, `damage.marks`, the sails' `torn` and `shotAway`; the boats:
+ * src/vehicles/ship/damage.js, `damage.marks`, the sails' `torn` and `shotAway`; the boats:
  * src/ai/commanders/naval.js abandonShip), in her own frame, batched:
  *
  *  - shot holes in her side where the balls struck (a mark each: its place, the shot's way): a

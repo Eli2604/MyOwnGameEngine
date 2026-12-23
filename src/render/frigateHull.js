@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Parts, clean, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, merge, mat4, tint } from './villageKit.js';
-import { halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../vehicles/water/frigateLayout.js';
+import { halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, BEAM_DEPTH, KEEL_Y, KEEL_DEPTH, HULL, inOutline } from '../vehicles/ship/frigateLayout.js';
 
 /**
- * The frigate's hull modelled (src/vehicles/water/frigateLayout.js; drawn over its voxels by
+ * The frigate's hull modelled (src/vehicles/ship/frigateLayout.js; drawn over its voxels by
  * render/frigate.js through render/villageDrawing.js): everything of the ship that stands still
  * and has voxels under it, as parts (render/villageKit.js) that char, burn away and fall with them.
  *

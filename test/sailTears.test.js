@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { makeCloth, makeMeshCloth, stepNet, part, seamCloth, clothHeld, frontOf, tearFront, addNet, CLOTHS, TEAR } from '../src/sim/lines.js';
 import { addBuiltNets } from '../src/sim/hangingCloth.js';
 import { bladeStroke } from '../src/sim/clothCut.js';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 
 /*
  * PLAN3 GD: a hole or a slit in a cloth of the one line solver (sim/lines.js) widens under its load,
  * thread by thread from its ends (tearFront), faster loaded harder and wet or weak; a seam, a hem, a
- * reef band, a bolt rope stops it (seamCloth); a sail torn right across blows out (vehicles/water/sails.js).
+ * reef band, a bolt rope stops it (seamCloth); a sail torn right across blows out (vehicles/ship/sails.js).
  */
 
 const D = Math.PI / 180;
@@ -91,7 +91,7 @@ test('a hole is where a tear starts; the clothes (a cloth of any mesh) tear on t
   N.force = new Float64Array(N.n * 3);
   for (let i = 0; i < N.cols; i++) N.force[(i + (N.rows - 1) * N.cols) * 3 + 1] = (-1000 * 9.81) / N.cols;
   for (let k = 0; k < 60; k++) stepNet(N, 1 / 60, {});
-  // (a round's hole: the threads of its cell weakened, as sim/lines.js roundThroughLines and vehicles/water/sails.js leave them)
+  // (a round's hole: the threads of its cell weakened, as sim/lines.js roundThroughLines and vehicles/ship/sails.js leave them)
   for (const c of [10 + 10 * (N.cols - 1), N.downStart + 10 + 10 * N.cols, N.downStart + 11 + 10 * N.cols]) N.dmg[c] = 0.6;
   N._front = undefined;
   for (let k = 0; k < 60 * 20; k++) stepNet(N, 1 / 60, {});
@@ -185,7 +185,7 @@ test('wet canvas splits sooner; a reef band and the foot\'s bolt rope stop a tea
   assert.ok(across(6), 'the tear ran down to the foot');
   assert.ok(!across(3) && !across(7), 'and stopped at the reef band and at the foot\'s bolt rope');
   assert.ok(!v.blownOut, 'down its cloth it has not blown out: its head and its clews still joined');
-  // a round shot's hole (its threads as vehicles/water/sails.js shotThroughSails leaves them: 0.15 + 9 r)
+  // a round shot's hole (its threads as vehicles/ship/sails.js shotThroughSails leaves them: 0.15 + 9 r)
   const hole = (r) => (net) => {
     for (const c of [3 + 3 * (NS - 1), 3 + 4 * (NS - 1), net.downStart + 3 + 3 * NS, net.downStart + 4 + 3 * NS]) net.dmg[c] = Math.min(0.9, 0.15 + 9 * r);
     net._front = undefined;

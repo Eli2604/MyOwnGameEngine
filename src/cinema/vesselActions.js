@@ -39,12 +39,12 @@
 import { makeHullBody } from '../physics/floating/hullDynamics.js';
 import { Pilot } from '../ai/commanders/sailingMaster.js';
 import { cut, endBoarding } from '../ai/commanders/naval.js';
-import { damageOf, rigStruck, repair } from '../vehicles/core/shipDamage.js';
+import { damageOf, rigStruck, repair } from '../vehicles/ship/damage.js';
 import { spawnKraken } from '../sim/kraken.js';
-import { elevate } from '../weapons/cannon.js';
+import { elevate } from '../vehicles/ship/cannon.js';
 import { layFor, sideOf } from '../ai/commanders/battle.js';
 import { registerFilmActions, spotPoint } from './filmScript.js';
-import { berthAtOnce, getUnderWay } from '../vehicles/water/frigateWorld.js';
+import { berthAtOnce, getUnderWay } from '../vehicles/ship/frigateWorld.js';
 import { SHIP_SPOTS } from '../world/services/shipyard.js';
 
 const DEG = Math.PI / 180;
@@ -95,7 +95,7 @@ export function batter(sim, F, { hull = 0.42, water = 140, mast = 'mizzen', mast
   for (const q of Object.values(F.ship.sails)) if (!q.lost) q.torn = Math.max(q.torn ?? 0, 0.35);
   return D;
 }
-/** Her masts over the side (src/vehicles/core/shipDamage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
+/** Her masts over the side (src/vehicles/ship/damage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
 export function dismast(sim, F, masts) {
   for (const id of masts) {
     const x = { fore: 15.5, main: 1, mizzen: -14 }[id];

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
-import { frigateSpray } from '../src/vehicles/water/frigateWorld.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
+import { frigateSpray } from '../src/vehicles/ship/frigateWorld.js';
 import { waveSpectrum } from '../src/sim/buoyancy.js';
-import { linePointsNow, sagLine } from '../src/vehicles/water/rigging.js';
+import { linePointsNow, sagLine } from '../src/vehicles/ship/rigging.js';
 
 const D = Math.PI / 180;
 /** The weather's windDir (degrees, where it blows to) for the wind from `twa` degrees off her bow (+ from starboard), her heading 0. */
@@ -299,7 +299,7 @@ test('her sails are nets of the one line solver; the force on her is the same wh
 });
 
 test('a round holes a sail; a blade slits it; a torn sail drives less', async () => {
-  const { shotThroughSails, bladeThroughSails } = await import('../src/vehicles/water/sails.js');
+  const { shotThroughSails, bladeThroughSails } = await import('../src/vehicles/ship/sails.js');
   const { s, env } = heldShip(90);
   s.braceAll(-0.5, 10);
   for (let k = 0; k < 30 * 10; k++) s.step(1 / 30, env);

@@ -204,7 +204,7 @@ export const FX_TIERS = {
  *                     (the most cloth points stepped a step: the nearest cloths first, the rest sway), fray (m within which
  *                     a cut's or a tear's loose threads are drawn), holes (the round holes a cloth keeps), normals (frames
  *                     between a simulated cloth's normals: 1 every frame), sub (the solver's small steps a step), hz (its steps a second);
- *                     a ship's sails (vehicles/water/sails.js, nets of the same solver; PLAN3 FG): sailSim (m within which her sails' cloth
+ *                     a ship's sails (vehicles/ship/sails.js, nets of the same solver; PLAN3 FG): sailSim (m within which her sails' cloth
  *                     is simulated), sailSway (m: past sailSim laid as it fills and swayed by the drawing; past this no net, the
  *                     one filled shape), sailPoints (the most sail points stepped a step over the fleet: the nearest ship first)
  *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the

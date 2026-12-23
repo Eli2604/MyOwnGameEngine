@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { Crew } from '../src/ai/crews/crew.js';
-import { hullStruck, rigStruck, stepDamage, damageOf, DAMAGE } from '../src/vehicles/core/shipDamage.js';
+import { hullStruck, rigStruck, stepDamage, damageOf, DAMAGE } from '../src/vehicles/ship/damage.js';
 import { NATIONS, friends } from '../src/ai/nations.js';
 import { BATTLE, layFor, visibility } from '../src/ai/commanders/battle.js';
 

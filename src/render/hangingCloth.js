@@ -16,7 +16,7 @@ import { cullDynamic } from './culling.js';
  *    or bands, a banner's device, a flag's design (drawn once into a texture, the weave's threads
  *    and their relief over it), canvas, a tarpaulin's sheen, a strip curtain's clear PVC, a bead
  *    curtain's beads (an instanced bead a point). By material: silk and nylon smoother, wet darker.
- *    A ship's sail ('sail': vehicles/water/sails.js nets, render/frigateSail.js; PLAN3 FG): its cloths sewn
+ *    A ship's sail ('sail': vehicles/ship/sails.js nets, render/frigateSail.js; PLAN3 FG): its cloths sewn
  *    side by side (a seam every ~0.6 m), the tabling round its edges, its reef bands with their
  *    points, the linings at its corners, a patch or two, weathered towards the foot.
  *  - A round's holes (net.holes, in the cloth's own grid): small dark frayed marks that move with it.

@@ -3,7 +3,7 @@ import { cullDynamic } from './culling.js';
 import { mat } from './materials.js';
 
 /**
- * A ship's damage piece by piece drawn (PLAN3 DG; the simulation: src/vehicles/water/shipParts.js), over
+ * A ship's damage piece by piece drawn (PLAN3 DG; the simulation: src/vehicles/ship/parts.js), over
  * render/frigate.js (which already hides a lost mast's spars, yards, sails and rigging and leaves
  * its stump) and render/frigateDamage.js (shot holes, torn sails, tatters):
  *  - a mast falling (ship.mastFall): its spar, its yards and the rags of its sails, pivoting over

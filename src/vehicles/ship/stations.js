@@ -3,7 +3,7 @@ import { registerStations, station } from '../../ai/stations.js';
 
 /**
  * The frigate's stations (PLAN3 GO, FEAT-190: ai/stations.js), in her frame, from her layout
- * (src/vehicles/water/frigateLayout.js crewStations, the guns' crew spots): what a group's formation slot
+ * (src/vehicles/ship/frigateLayout.js crewStations, the guns' crew spots): what a group's formation slot
  * names as `station:<id>`.
  *
  *   gun.<gun>.<role>        a gun's crew: captain, loader, sponger, tackle, tackle2 (…), handspike, powder

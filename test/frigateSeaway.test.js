@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { seaWaves } from '../src/sim/waveSpray.js';
 import { waveHeight } from '../src/sim/buoyancy.js';
 import { gerstnerAt, SEA_WAVES } from '../src/render/ocean.js';
@@ -10,7 +10,7 @@ import { PropsRenderer, FRIGATE_DRAWN } from '../src/render/props.js';
 import { FrigateDrawing } from '../src/render/frigate.js';
 
 /*
- * The frigate under way across the places of a world (src/vehicles/water/frigateWorld.js carryFrigate, main.js
+ * The frigate under way across the places of a world (src/vehicles/ship/frigateWorld.js carryFrigate, main.js
  * followShip): one sea under her in every place (the waves' phases from the place's origin in the
  * world of places: sim/buoyancy.js waveSpectrum, render/ocean.js uSeaOrigin), so carried into the
  * next place she sails on as if nothing had happened; and her drawing carried with her, not built

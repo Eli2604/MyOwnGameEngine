@@ -175,7 +175,7 @@ test('into deep water: the ragdoll hands him to the point body, which plunges hi
 });
 
 test('a ship: her man down falls in her frame through the same fling (far from the camera: laid at once)', async () => {
-  const { DECK_Y } = await import('../src/vehicles/water/frigateLayout.js');
+  const { DECK_Y } = await import('../src/vehicles/ship/frigateLayout.js');
   const F = { ship: { toWorld: (p) => p, body: { R: [1, 0, 0, 0, 1, 0, 0, 0, 1] } }, crew: { men: [] } };
   const m = { name: 'gunner', p: [0, DECK_Y.upper, 0], yaw: 0, dead: true };
   const sim = { world: { time: 0, events: [], eye: [500, 0, 0] } };

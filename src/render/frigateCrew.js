@@ -13,7 +13,7 @@ import { alwaysDrawn, figureCulled } from './culling.js';
 import { fileShape, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The frigate's crew drawn (src/ai/crews/crew.js: F.crew, stepped with her in src/vehicles/water/frigateWorld.js),
+ * The frigate's crew drawn (src/ai/crews/crew.js: F.crew, stepped with her in src/vehicles/ship/frigateWorld.js),
  * in her own frame (a group under her drawing's: they ride her heave and roll, and go where she
  * goes), each frame from render/frigate.js FrigateDrawing.update:
  *

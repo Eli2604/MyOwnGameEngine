@@ -9,7 +9,7 @@ import { sculptStatus } from './operator/rig.js';
 import { Walkthrough } from './player/walk.js';
 import { attachRail } from './world/services/trains.js';
 import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/services/voyages.js';
-import { carryFrigate, shipPlaceAt } from './vehicles/water/frigateWorld.js';
+import { carryFrigate, shipPlaceAt } from './vehicles/ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -380,7 +380,7 @@ function followTrain() {
 
 /**
  * Aboard the frigate under way (player/trainRide.js: you stand on her deck body): when she sails out
- * of the place you are in into another place in the open (src/vehicles/water/frigateWorld.js shipPlaceAt),
+ * of the place you are in into another place in the open (src/vehicles/ship/frigateWorld.js shipPlaceAt),
  * the world changes place with her as with a train (followTrain): she is carried across
  * (carryFrigate: the same ship, crew and deck body, in the new place's frame; you where you were
  * on her deck); the places she is coming up to built in the background first.

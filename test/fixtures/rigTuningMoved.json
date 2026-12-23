@@ -94,7 +94,7 @@
   "start": 0.9,
   "trailEvery": 0.12
  },
- "src/weapons/cannon.js#GUN": {
+ "src/vehicles/ship/cannon.js#GUN": {
   "muzzleV": {
    "gun": 480,
    "upper": 450
@@ -131,7 +131,7 @@
    "primed"
   ]
  },
- "src/vehicles/water/sails.js#SAIL": {
+ "src/vehicles/ship/sails.js#SAIL": {
   "n": 8,
   "canvas": 2,
   "cnMax": {
@@ -198,7 +198,7 @@
    "pitch": 0.8
   }
  },
- "src/vehicles/core/shipDamage.js#DAMAGE": {
+ "src/vehicles/ship/damage.js#DAMAGE": {
   "sinkE": 5000000,
   "hole": 0.014,
   "wash": 0.6,
@@ -209,7 +209,7 @@
   "mastHits": 3,
   "sternX": -20.2
  },
- "src/vehicles/water/shipFire.js#SHIPFIRE": {
+ "src/vehicles/ship/fire.js#SHIPFIRE": {
   "chance": 0.004,
   "close": 45,
   "closeChance": 0.05,
@@ -287,7 +287,7 @@
    "rope": 1.6
   }
  },
- "src/vehicles/water/anchors.js#ANCHOR": {
+ "src/vehicles/ship/anchors.js#ANCHOR": {
   "wSub": 60,
   "EA": 25000000,
   "holdOnBottom": 2,
@@ -326,7 +326,7 @@
   "hurtFor": 12,
   "near": 0.6
  },
- "src/vehicles/water/rigging.js#RIG": {
+ "src/vehicles/ship/rigging.js#RIG": {
   "standing": 4000,
   "running": 300,
   "ropeDensity": 1000,

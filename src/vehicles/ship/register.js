@@ -9,7 +9,7 @@ import { stepFrigates } from './frigateWorld.js';
 import { stepShipyards } from '../../world/services/shipyard.js';
 import { PREY } from '../../sim/kraken.js';
 import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y } from './frigateLayout.js';
-import { hullStruck, rigStruck, damageOf } from '../core/shipDamage.js';
+import { hullStruck, rigStruck, damageOf } from './damage.js';
 import { getUnderWay, floorAt } from './frigateWorld.js';
 import { abandonShip } from '../../ai/commanders/naval.js';
 import '../core/deckRagdoll.js'; // (her men's falls on her decks: registered with sim/flung.js)

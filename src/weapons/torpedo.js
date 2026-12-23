@@ -1,7 +1,7 @@
 import { emitSound } from '../ai/perception.js';
 import { pushSpray } from '../sim/hullSpray.js';
-import { hullHit } from '../vehicles/water/frigateWorld.js';
-import { hullRammed, hullStruck } from '../vehicles/core/shipDamage.js';
+import { hullHit } from '../vehicles/ship/frigateWorld.js';
+import { hullRammed, hullStruck } from '../vehicles/ship/damage.js';
 import { holeBoat, boatBlast, toLocal } from '../sim/boats.js';
 import { inOuterHull } from '../vehicles/water/subLayout.js';
 import { idCounter } from '../sim/ids.js';
@@ -20,12 +20,12 @@ import { munition } from '../rig/munitions.js';
  * ±35° ahead, ~450 m) turns for the loudest thing in its cone once it is armed.
  *
  * It is armed 30 m from the tube. It hits what its way passes through: a frigate's hull (her
- * shape, src/vehicles/water/frigateWorld.js hullHit), a boat's (within its hull's plan and draught), a
+ * shape, src/vehicles/ship/frigateWorld.js hullHit), a boat's (within its hull's plan and draught), a
  * submarine's (her outer hull, src/vehicles/water/subLayout.js inOuterHull, its magnetic pistol firing within
  * a metre and a half). Its warhead (280 kg of TNT, ~1.2 GJ):
  *  - a column of water (the spray's column, render/waveSpray.js; and render/submarine.js draws the
  *    blast's own: the flash, the gas bubble, the dome and the plume), the boom heard far;
- *  - a frigate: her side stove in under the waterline (src/vehicles/core/shipDamage.js hullRammed: a breach
+ *  - a frigate: her side stove in under the waterline (src/vehicles/ship/damage.js hullRammed: a breach
  *    of ~3 m², most of her soundness), splinters among her men (hullStruck), lifted bodily;
  *  - a boat: its planking blown in (sim/boats.js holeBoat, boatBlast): swamped and sunk;
  *  - a submarine: her pressure hull holed by the blast (Submarine.struck: near misses too, less by

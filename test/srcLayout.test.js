@@ -63,7 +63,7 @@ const PLACE_FOLDERS = ['ship', 'sub', 'voyage', 'rail', 'walk', 'city', 'camp', 
 const PLACE_FOLDERS_LEFT = new Set(KNOWN.placeFoldersLeft);
 
 // Leaks src-layout.md §0 names that an import rule does not catch (kept here so they are not forgotten):
-//   sim/kraken.js PREY is patched by vehicles/water/register.js (the kraken should read a generic vessel interface);
+//   sim/kraken.js PREY is patched by vehicles/ship/register.js (the kraken should read a generic vessel interface);
 //   vehicles/water/sub* use the frigate's internals (physics/floating/hullDynamics mulv, frigateWorld floorAt,
 //   ai/nations, ai/commanders/battle visibility); world/gen/city/layout.js imports world/gen/railPlan.js.
 

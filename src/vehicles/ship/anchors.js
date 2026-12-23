@@ -1,7 +1,7 @@
 import { elasticCatenary } from '../../sim/lines.js';
 import { tuned } from '../../rig/rigTuning.js';
 /**
- * The frigate's ground tackle (src/vehicles/water/frigateLayout.js anchors, capstan): two bower anchors of
+ * The frigate's ground tackle (src/vehicles/ship/frigateLayout.js anchors, capstan): two bower anchors of
  * 2.4 t at the catheads, their hemp cables (17 cm, 219 m) in through the hawse holes, round the
  * riding bitts and the capstan's drum.
  *
