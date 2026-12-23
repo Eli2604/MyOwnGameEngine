@@ -80,6 +80,213 @@
         "mg": 34,
         "rifle": 25
       },
+      "munitions": {
+        "m230": {
+          "label": "30 mm cannon (HEDP)",
+          "kind": "round",
+          "calibre": 0.03,
+          "mass": 0.23,
+          "charge": 0.05,
+          "v0": 805,
+          "range": 1700,
+          "drag": {
+            "kv": 0.22
+          },
+          "warhead": {
+            "type": "he",
+            "radius": 1.8,
+            "fuse": "impact"
+          },
+          "game": {
+            "rate": 10,
+            "spread": 0.006,
+            "damage": 120,
+            "he": 150000,
+            "fragDamage": 30,
+            "hole": 0.004,
+            "weapon": "cannon",
+            "life": 6
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec): v0, the lumped drag kv (1/s), game.life (s); game: rate (rounds/s), spread (rad), damage (VEHICLE_WEAPONS’ scale), he (J) with warhead.radius its fragments’ reach (m) and fragDamage, hole (m²: a boat’s), weapon (its damage class). mass and charge the recoil’s (sim/reaction.js)."
+        },
+        "m197": {
+          "label": "20 mm cannon (HE)",
+          "kind": "round",
+          "calibre": 0.02,
+          "mass": 0.1,
+          "charge": 0.04,
+          "v0": 1030,
+          "range": 1500,
+          "drag": {
+            "kv": 0.3
+          },
+          "warhead": {
+            "type": "he",
+            "radius": 1.5,
+            "fuse": "impact"
+          },
+          "game": {
+            "rate": 12,
+            "spread": 0.005,
+            "damage": 95,
+            "he": 60000,
+            "fragDamage": 35,
+            "hole": 0.0025,
+            "weapon": "cannon",
+            "life": 5
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec): v0, the lumped drag kv (1/s), game.life (s); game: rate (rounds/s), spread (rad), damage (VEHICLE_WEAPONS’ scale), he (J) with warhead.radius its fragments’ reach (m) and fragDamage, hole (m²: a boat’s), weapon (its damage class). mass and charge the recoil’s (sim/reaction.js)."
+        },
+        "hmg": {
+          "label": "12.7 mm machine gun",
+          "kind": "round",
+          "calibre": 0.0127,
+          "mass": 0.046,
+          "charge": 0.015,
+          "v0": 890,
+          "range": 1400,
+          "drag": {
+            "kv": 0.18
+          },
+          "warhead": {
+            "type": "ball",
+            "fuse": "impact"
+          },
+          "game": {
+            "rate": 9,
+            "spread": 0.004,
+            "damage": 40,
+            "hole": 0.0012,
+            "weapon": "heavy",
+            "life": 4.5
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec): v0, the lumped drag kv (1/s), game.life (s); game: rate (rounds/s), spread (rad), damage (VEHICLE_WEAPONS’ scale), he (J) with warhead.radius its fragments’ reach (m) and fragDamage, hole (m²: a boat’s), weapon (its damage class). mass and charge the recoil’s (sim/reaction.js). Also the pintle mounts’ (ai/mountedGuns.js)."
+        },
+        "mg": {
+          "label": "7.62 mm machine gun",
+          "kind": "round",
+          "calibre": 0.00762,
+          "mass": 0.0095,
+          "charge": 0.0029,
+          "v0": 850,
+          "range": 900,
+          "drag": {
+            "kv": 0.3
+          },
+          "warhead": {
+            "type": "ball",
+            "fuse": "impact"
+          },
+          "game": {
+            "rate": 12,
+            "spread": 0.005,
+            "damage": 31,
+            "hole": 0.0006,
+            "weapon": "mg",
+            "life": 3.5
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec): v0, the lumped drag kv (1/s), game.life (s); game: rate (rounds/s), spread (rad), damage (VEHICLE_WEAPONS’ scale), he (J) with warhead.radius its fragments’ reach (m) and fragDamage, hole (m²: a boat’s), weapon (its damage class). mass and charge the recoil’s (sim/reaction.js). Also the pintle mounts’ (ai/mountedGuns.js)."
+        },
+        "hydra": {
+          "label": "70 mm rocket",
+          "kind": "rocket",
+          "calibre": 0.07,
+          "mass": 11,
+          "v0": 45,
+          "range": 4000,
+          "drag": {
+            "kv": 0.03
+          },
+          "motor": {
+            "accel": 640,
+            "burn": 1.05
+          },
+          "warhead": {
+            "type": "he",
+            "fuse": "impact"
+          },
+          "game": {
+            "damage": 350,
+            "he": 2500000,
+            "spread": 0.009,
+            "minRange": 300,
+            "life": 14
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec): launched at v0, motor.accel (m/s²) for motor.burn s, the lumped drag kv (1/s); game: damage, he (J), spread (rad), minRange (m), life (s). A Hydra-like with a 4 kg HE warhead: ~740 m/s at burn-out."
+        },
+        "atgm": {
+          "label": "anti-tank missile",
+          "kind": "missile",
+          "calibre": 0.178,
+          "mass": 48,
+          "v0": 35,
+          "range": 5000,
+          "drag": {
+            "kv": 0.07
+          },
+          "motor": {
+            "accel": 230,
+            "burn": 2.6
+          },
+          "seeker": {
+            "type": "laser",
+            "lock": 1.2
+          },
+          "warhead": {
+            "type": "heat",
+            "fuse": "proximity"
+          },
+          "game": {
+            "turnG": 14,
+            "nav": 3.5,
+            "damage": 900,
+            "he": 3000000,
+            "proximity": 2.2,
+            "cone": 0.5,
+            "minRange": 400,
+            "life": 24,
+            "vsAir": false
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec), steered by proportional navigation: motor.accel (m/s²) for motor.burn s, the lumped drag kv (1/s), game.turnG (g), game.nav; its seeker’s lock (s), game.cone (rad off the nose it fires at), game.fov (rad, a heat seeker’s view) and game.decoy (a flare’s pull); game.proximity (m) its fuse’s reach; vsAir: against aircraft. Laser / radar guided: flares do nothing to it; against vehicles and boats."
+        },
+        "aam": {
+          "label": "air-to-air missile (heat seeker)",
+          "kind": "missile",
+          "calibre": 0.07,
+          "mass": 15,
+          "v0": 40,
+          "range": 4500,
+          "drag": {
+            "kv": 0.12
+          },
+          "motor": {
+            "accel": 420,
+            "burn": 1.8
+          },
+          "seeker": {
+            "type": "ir",
+            "lock": 1.6
+          },
+          "warhead": {
+            "type": "frag",
+            "fuse": "proximity"
+          },
+          "game": {
+            "turnG": 24,
+            "nav": 4,
+            "damage": 350,
+            "he": 600000,
+            "proximity": 4,
+            "cone": 0.35,
+            "fov": 0.35,
+            "decoy": 0.25,
+            "minRange": 150,
+            "life": 12,
+            "vsAir": true
+          },
+          "note": "Flown by sim/ordnance.js (flightSpec), steered by proportional navigation: motor.accel (m/s²) for motor.burn s, the lumped drag kv (1/s), game.turnG (g), game.nav; its seeker’s lock (s), game.cone (rad off the nose it fires at), game.fov (rad, a heat seeker’s view) and game.decoy (a flare’s pull); game.proximity (m) its fuse’s reach; vsAir: against aircraft. Against helicopters, after its seeker has locked on."
+        }
+      },
       "tuning": {
         "heli.mass": {
           "value": 7000,
@@ -450,6 +657,19 @@
           "value": 0.5,
           "min": 0,
           "note": "A range target"
+        },
+        "flare.burn": {
+          "value": 4.5,
+          "unit": "s",
+          "min": 0,
+          "note": "A decoy flare burns this long (hotter than the engines' exhaust: a heat seeker's best look; ai/heliArms.js FLARE, sim/ordnance.js)"
+        },
+        "flare.strength": {
+          "value": 1,
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "note": "How hard a flare pulls a heat seeker off (× the missile's game.decoy)"
         }
       },
       "animations": [],

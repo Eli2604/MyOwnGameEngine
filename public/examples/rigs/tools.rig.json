@@ -1,0 +1,172 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The small tools an agent carries on his belt or in his hand (ai/agentKit.js TOOLS, read live: the Rig’s edit plays at once; FEAT-206 WP-MUN): per tool, as its tuning’s group, its name, kg, what it lets him do (use) and whether it has a long handle. A new tool is a group here (its kit model: operator/kitGear.js).",
+  "rigs": {
+    "tools": {
+      "id": "tools",
+      "label": "Small tools (hammer, pickaxe, lantern …)",
+      "driver": "ai/agentKit.js",
+      "tuning": {
+        "hammer.label": {
+          "value": "Hammer"
+        },
+        "hammer.kg": {
+          "value": 0.9,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "hammer.use": {
+          "value": "build",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pickaxe.label": {
+          "value": "Pickaxe"
+        },
+        "pickaxe.kg": {
+          "value": 2.7,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "pickaxe.use": {
+          "value": "dig",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pickaxe.long": {
+          "value": true,
+          "note": "A long handle: carried slung on his back, not hung from the belt (operator/kitGear.js)"
+        },
+        "shovel.label": {
+          "value": "Shovel"
+        },
+        "shovel.kg": {
+          "value": 2.2,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "shovel.use": {
+          "value": "dig",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "shovel.long": {
+          "value": true,
+          "note": "A long handle: carried slung on his back, not hung from the belt (operator/kitGear.js)"
+        },
+        "crowbar.label": {
+          "value": "Crowbar (a pry bar)"
+        },
+        "crowbar.kg": {
+          "value": 1.8,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "crowbar.use": {
+          "value": "pry",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "lantern.label": {
+          "value": "Lantern (oil)"
+        },
+        "lantern.kg": {
+          "value": 1.2,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "lantern.use": {
+          "value": "light",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "torch.label": {
+          "value": "Torch (a burning brand)"
+        },
+        "torch.kg": {
+          "value": 0.6,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "torch.use": {
+          "value": "light",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "rope.label": {
+          "value": "Rope coil (30 m)"
+        },
+        "rope.kg": {
+          "value": 3.5,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "rope.use": {
+          "value": "rope",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "flask.label": {
+          "value": "Water flask (1 l)"
+        },
+        "flask.kg": {
+          "value": 1.05,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "flask.use": {
+          "value": "water",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "pouch.label": {
+          "value": "Pouch"
+        },
+        "pouch.kg": {
+          "value": 0.3,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "pouch.use": {
+          "value": "carry",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        },
+        "radio.label": {
+          "value": "Radio (handheld)"
+        },
+        "radio.kg": {
+          "value": 0.5,
+          "unit": "kg",
+          "min": 0,
+          "max": 20,
+          "step": 0.05,
+          "note": "What it weighs: on his belt or in his hand (his load)"
+        },
+        "radio.use": {
+          "value": "radio",
+          "note": "What it lets him do: build, dig, pry, light, rope, water, carry, radio (ai/agentKit.js applyGear)"
+        }
+      }
+    }
+  }
+}

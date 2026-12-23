@@ -967,5 +967,228 @@
     0
    ]
   ]
+ },
+ "src/sim/tankGun.js#ROUNDS": {
+  "he": {
+   "label": "120 mm HE",
+   "v0": 1050,
+   "k": 0.00011,
+   "life": 8,
+   "he": 10000000
+  },
+  "apfsds": {
+   "label": "120 mm APFSDS",
+   "v0": 1700,
+   "k": 0.000035,
+   "pen": 0.65,
+   "life": 6
+  }
+ },
+ "src/ai/heliArms.js#ROUNDS": {
+  "m230": {
+   "label": "30 mm cannon (HEDP)",
+   "v0": 805,
+   "drag": 0.22,
+   "amount": 120,
+   "he": 150000,
+   "heR": 1.8,
+   "fragAmount": 30,
+   "hole": 0.004,
+   "weapon": "cannon",
+   "rate": 10,
+   "range": 1700,
+   "life": 6,
+   "spread": 0.006
+  },
+  "m197": {
+   "label": "20 mm cannon (HE)",
+   "v0": 1030,
+   "drag": 0.3,
+   "amount": 95,
+   "he": 60000,
+   "heR": 1.5,
+   "fragAmount": 35,
+   "hole": 0.0025,
+   "weapon": "cannon",
+   "rate": 12,
+   "range": 1500,
+   "life": 5,
+   "spread": 0.005
+  },
+  "hmg": {
+   "label": "12.7 mm machine gun",
+   "v0": 890,
+   "drag": 0.18,
+   "amount": 40,
+   "hole": 0.0012,
+   "weapon": "heavy",
+   "rate": 9,
+   "range": 1400,
+   "life": 4.5,
+   "spread": 0.004
+  },
+  "mg": {
+   "label": "7.62 mm machine gun",
+   "v0": 850,
+   "drag": 0.3,
+   "amount": 31,
+   "hole": 0.0006,
+   "weapon": "mg",
+   "rate": 12,
+   "range": 900,
+   "life": 3.5,
+   "spread": 0.005
+  }
+ },
+ "src/ai/heliArms.js#ROCKETS": {
+  "hydra": {
+   "label": "70 mm rocket",
+   "v0": 45,
+   "accel": 640,
+   "burn": 1.05,
+   "drag": 0.03,
+   "amount": 350,
+   "he": 2500000,
+   "spread": 0.009,
+   "range": 4000,
+   "minRange": 300,
+   "life": 14
+  }
+ },
+ "src/ai/heliArms.js#MISSILES": {
+  "atgm": {
+   "label": "anti-tank missile",
+   "ir": false,
+   "v0": 35,
+   "accel": 230,
+   "burn": 2.6,
+   "drag": 0.07,
+   "turnG": 14,
+   "nav": 3.5,
+   "amount": 900,
+   "he": 3000000,
+   "fuse": 2.2,
+   "lock": 1.2,
+   "cone": 0.5,
+   "range": 5000,
+   "minRange": 400,
+   "life": 24,
+   "vsAir": false
+  },
+  "aam": {
+   "label": "air-to-air missile (heat seeker)",
+   "ir": true,
+   "v0": 40,
+   "accel": 420,
+   "burn": 1.8,
+   "drag": 0.12,
+   "turnG": 24,
+   "nav": 4,
+   "amount": 350,
+   "he": 600000,
+   "fuse": 4,
+   "lock": 1.6,
+   "cone": 0.35,
+   "fov": 0.35,
+   "decoy": 0.25,
+   "range": 4500,
+   "minRange": 150,
+   "life": 12,
+   "vsAir": true
+  }
+ },
+ "src/ai/heliArms.js#FLARE": {
+  "burn": 4.5,
+  "strength": 1
+ },
+ "src/sim/reaction.js#ROUND_MASS": {
+  "he": {
+   "m": 23,
+   "charge": 7.5
+  },
+  "apfsds": {
+   "m": 8.4,
+   "charge": 8.9
+  },
+  "hmg": {
+   "m": 0.046,
+   "charge": 0.015
+  },
+  "mg": {
+   "m": 0.0095,
+   "charge": 0.0029
+  },
+  "m230": {
+   "m": 0.23,
+   "charge": 0.05
+  },
+  "m197": {
+   "m": 0.1,
+   "charge": 0.04
+  },
+  "mortars": {
+   "m": 13.6,
+   "charge": 0.9,
+   "v": 320
+  },
+  "howitzers": {
+   "m": 43.5,
+   "charge": 12,
+   "v": 820
+  }
+ },
+ "src/ai/agentKit.js#TOOLS": {
+  "hammer": {
+   "label": "Hammer",
+   "kg": 0.9,
+   "use": "build"
+  },
+  "pickaxe": {
+   "label": "Pickaxe",
+   "kg": 2.7,
+   "use": "dig",
+   "long": true
+  },
+  "shovel": {
+   "label": "Shovel",
+   "kg": 2.2,
+   "use": "dig",
+   "long": true
+  },
+  "crowbar": {
+   "label": "Crowbar (a pry bar)",
+   "kg": 1.8,
+   "use": "pry"
+  },
+  "lantern": {
+   "label": "Lantern (oil)",
+   "kg": 1.2,
+   "use": "light"
+  },
+  "torch": {
+   "label": "Torch (a burning brand)",
+   "kg": 0.6,
+   "use": "light"
+  },
+  "rope": {
+   "label": "Rope coil (30 m)",
+   "kg": 3.5,
+   "use": "rope"
+  },
+  "flask": {
+   "label": "Water flask (1 l)",
+   "kg": 1.05,
+   "use": "water"
+  },
+  "pouch": {
+   "label": "Pouch",
+   "kg": 0.3,
+   "use": "carry"
+  },
+  "radio": {
+   "label": "Radio (handheld)",
+   "kg": 0.5,
+   "use": "radio"
+  }
  }
 }
