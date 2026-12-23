@@ -48,16 +48,16 @@ itself is now only a map of the phases). When a package is finished, tick it her
 
 ## The packages
 
-### WP-A · Rig fixes and the Rig's rain (FEAT-169, small fixes)  · P1 · M
-- [ ] **Flags in the world**: the frigate's flags always stream aft, because `flagWind` stays at its default
+### WP-A · Rig fixes and the Rig's rain (FEAT-169, small fixes)  · P1 · M · merged 4fc52b9e
+- [x] **Flags in the world**: the frigate's flags always stream aft, because `flagWind` stays at its default
   (`src/render/frigate.js` ~1455). Set it from the world's wind, as `src/render/rigShipWeather.js` (~235) does in the Rig.
-- [ ] **"mapped: plant" on non-plants**: the Rig lists the Forge, the Beehive, the Hand cart, the Dung heap and fence posts
+- [x] **"mapped: plant" on non-plants**: the Rig lists the Forge, the Beehive, the Hand cart, the Dung heap and fence posts
   as plants. Fix the detection (`mappedInRig` in `src/rig/objects.js`, the motion map in `src/objects/motionMap.js`) so
   only plants get the wind's motion map.
-- [ ] **The palm shows twice** in the Rig (motion map and "rigged by its own skeleton"). Decided: **a plant is shown only
+- [x] **The palm shows twice** in the Rig (motion map and "rigged by its own skeleton"). Decided: **a plant is shown only
   by its motion map**. A skeleton entry stays only for things that are not motion-mapped.
-- [ ] **The torpedo's seeker** reads `fov` from its munition file (70°) instead of the tuned `homeCone` of 0.61 rad.
-- [ ] **Rain in the Rig (FEAT-169)**: rain on the sails, deck and rigging, using the wet traces of FEAT-197
+- [x] **The torpedo's seeker** reads `fov` from its munition file (70°) instead of the tuned `homeCone` of 0.61 rad.
+- [x] **Rain in the Rig (FEAT-169)**: rain on the sails, deck and rigging, using the wet traces of FEAT-197
   (`src/sim/surfaceTrace.js`, `src/render/surfaceTraceFx.js`), wet sails heavier and darker. Then mark FEAT-169 done.
 
 ### WP-B · Flyers in physics (FEAT-179 follow-ups, FEAT-178)  · P1 · M · merged b6188848
@@ -69,7 +69,7 @@ Decided:
 - [x] **The camera follows a flyer that is blown away** (the stage camera, FEAT-178); then drop the stage-edge drift limit
   (dragon 40 m, phoenix 20 m, helicopter 120 m).
 
-### WP-C · Skeleton frames made uniform (FEAT-175 follow-up)  · P1 · M
+### WP-C · Skeleton frames made uniform (FEAT-175 follow-up)  · P1 · M · merged cea86597
 **The problem, explained.** A skeleton stores, for each bone, where it is and how it is turned. That can be written in two
 ways:
 - **object frame**: every bone's place is measured from the object's own origin (as if all bones were loose in the
@@ -87,41 +87,41 @@ Both describe the same skeleton, but a reader must know which one a file uses. T
 - [x] rigPrep writes the parent frame from now on. Drop the `frame` field and its two code paths; a loader may still
   accept an old object-frame file and convert it on load (with a test).
 
-### WP-D · Worn gear as library objects (FEAT-198, FEAT-204)  · P1 · L
+### WP-D · Worn gear as library objects (FEAT-198, FEAT-204)  · P1 · L · merged c0cc6b83
 Decided: all three become library objects, worn through FEAT-204's garment fit.
-- [ ] **Cloaks and hoods** (today pattern cloth made in code).
-- [ ] **The military helmet** (today part of the soldier's sculpt).
-- [ ] **The soldier's pack**, with what hangs on it (today his sculpted pack).
+- [x] **Cloaks and hoods** (today pattern cloth made in code).
+- [x] **The military helmet** (today part of the soldier's sculpt).
+- [x] **The soldier's pack**, with what hangs on it (today his sculpted pack).
 
 The cloth still simulates where it did. The figures look the same before and after (compare screenshots).
 
-### WP-E · Coded content to files: what is left (code-to-files, FEAT-208)  · P1 · M
-- [ ] **The drone camp**: decided, **modelled replacements**. New library objects for the bastions and tents that look like
+### WP-E · Coded content to files: what is left (code-to-files, FEAT-208)  · P1 · M · merged 231cd308
+- [x] **The drone camp**: decided, **modelled replacements**. New library objects for the bastions and tents that look like
   the real thing (better than the smoothed voxels of the boxes today), then the camp built from them.
-- [ ] **The Rig's motor launch** into a rig and figure file, like the other boats (`public/examples/rigs/boats.rig.json`).
-- [ ] **Swarm shapes** (butterflies, dragonflies, midges, moths, fish schools: triangles made in `src/render/swarms.js`)
+- [x] **The Rig's motor launch** into a rig and figure file, like the other boats (`public/examples/rigs/boats.rig.json`).
+- [x] **Swarm shapes** (butterflies, dragonflies, midges, moths, fish schools: triangles made in `src/render/swarms.js`)
   into figure files, read by the swarm renderer.
-- [ ] Update the inventory of what is still built in code in PLAN3 phase HN.
+- [x] Update the inventory of what is still built in code in PLAN3 phase HN.
 
-### WP-F · The Rig workbench: every rig in it (FEAT-170, FEAT-206)  · P1 · M
+### WP-F · The Rig workbench: every rig in it (FEAT-170, FEAT-206)  · P1 · M · merged 72819406
 Decided:
-- [ ] **Group headers**: grouped tuning shows under one header per group, not as flat dotted names (`rudder.turnRate`).
-- [ ] **A workbench item for every rig file**, including the volcano, the feast, the naval launcher, the catapult, the
+- [x] **Group headers**: grouped tuning shows under one header per group, not as flat dotted names (`rudder.turnRate`).
+- [x] **A workbench item for every rig file**, including the volcano, the feast, the naval launcher, the catapult, the
   smithy, the cenote and the climb gym. Each gets the same sections as the others (FEAT-170).
 
-### WP-G · Game logic in a sandbox (FEAT-152)  · P1 · M
-- [ ] Decided: **scripts run in a Web Worker with a time limit**, so an endless loop never freezes the editor. A script
+### WP-G · Game logic in a sandbox (FEAT-152)  · P1 · M · merged 1747c4c9
+- [x] Decided: **scripts run in a Web Worker with a time limit**, so an endless loop never freezes the editor. A script
   that runs out of time is stopped and reported (`src/logic/scriptHost.js`, `src/logic/logicRunner.js`).
-- [ ] An editor panel for the scene's rules and scripts (missing today).
-- [ ] Check the combined assistant tool limit (raised to 43800 for the logic tools) is still met.
+- [x] An editor panel for the scene's rules and scripts (missing today).
+- [x] Check the combined assistant tool limit (raised to 43800 for the logic tools) is still met.
 
-### WP-H · Editor gaps (FEAT-143, FEAT-166, FEAT-202)  · P1 · M
-- [ ] **Modifier stack, undo**: stack edits go into the Objects editor's own undo; undo brings back a removed or applied
+### WP-H · Editor gaps (FEAT-143, FEAT-166, FEAT-202)  · P1 · M · merged 49bd7428
+- [x] **Modifier stack, undo**: stack edits go into the Objects editor's own undo; undo brings back a removed or applied
   modifier (`src/objects/modifiers.js`, `src/objects/modifierPanel.js`).
-- [ ] **Modifier stack, framing**: the camera frames the result after the stack, so a long array stays on screen.
-- [ ] **Person from a picture**: the auto-rig (MediaPipe pose from its CDN) runs **only on a button** ("Rig from the
+- [x] **Modifier stack, framing**: the camera frames the result after the stack, so a long array stays on screen.
+- [x] **Person from a picture**: the auto-rig (MediaPipe pose from its CDN) runs **only on a button** ("Rig from the
   photo"), never by itself on import (`src/objects/photoPose.js`).
-- [ ] **Finger grip**: warm up the first mesh solve while the page loads, so play has no 232 ms hitch on the first grip.
+- [x] **Finger grip**: warm up the first mesh solve while the page loads, so play has no 232 ms hitch on the first grip.
 
 ### WP-I · The Ollama orchestrator MCP  · P2 · S · merged 0fef07e9 (Python tests left for the stronger PC)
 In `ollama-manage-mcp/` (Python, fastmcp; tests in `ollama-manage-mcp/tests/`). Decided:
@@ -129,12 +129,12 @@ In `ollama-manage-mcp/` (Python, fastmcp; tests in `ollama-manage-mcp/tests/`). 
 - [x] **Clearing fields**: an explicit `null` clears `notes` and other text fields (empty still means "not given").
 - [x] Keep `plan_accept`, the `proposed` status and integer plan and chunk ids.
 
-### WP-J · The reef (FEAT-207)  · P1 · M
-- [ ] The reef work held back for the user's terrain edits; those are now in main (`src/models/terrainLayer.js`,
+### WP-J · The reef (FEAT-207)  · P1 · M · merged b624eaa5
+- [x] The reef work held back for the user's terrain edits; those are now in main (`src/models/terrainLayer.js`,
   `src/models/terrain.js`, `src/editor/terrainMode.js` with the ivy and swarm brushes). Read the item in the
   features plan and build it on top of them.
 
-### WP-K · The documentation rewritten and restructured  · P1 · L
+### WP-K · The documentation rewritten and restructured  · P1 · L · merged 9a48b794 (five agents: K1 editor, K2 people and creatures, K3 vehicles and physics, K4 rendering, weather and world, K5 history, entry points and the link checker)
 The documentation has grown by appending: `docs/plans/PLAN3.md` is 1.2 MB, `docs/engine/editor-and-tools.md` 335 kB,
 `people-and-ai.md` 327 kB, `vehicles.md` 270 kB. Finding how a thing works today means reading its history.
 - [x] **Separate what is from what happened.** (wp-k1–k4) The engine docs (`docs/engine/`) describe the engine **as it is now**:
@@ -152,6 +152,14 @@ The documentation has grown by appending: `docs/plans/PLAN3.md` is 1.2 MB, `docs
   ones. Code comments that cite a doc section keep working.
 - [x] No content is lost: the rewrite moves and condenses. What it drops as out of date is listed in its report (and in
   `docs/plans/history/dropped-*.md`, indexed in the history).
+
+### WP-L · What is still made in code, into files (code-to-files, FEAT-208)  · P1 · L
+Started 2026-12-23 on the user's question "when will the remaining ones be converted" (WP-E's inventory in
+[code-to-files](code-to-files.md): 80 src/models files and 164 src/render files still make geometry). No duplicates: one
+library object reused wherever the same kind of thing is made.
+- [ ] **src/models**, biggest first (catacombs, carrier, waterWorks, hallway, spaceship, …), and the drone camp's small
+  pieces (desk, pads, mast, jammers, panel, lamp poles, sandbags) — the wp-e agent.
+- [ ] **src/render** geometry, biggest first (routeProps, cityProps, church, enemies, …) — the wp-l agent.
 
 ## Parked (waiting for the user)
 
