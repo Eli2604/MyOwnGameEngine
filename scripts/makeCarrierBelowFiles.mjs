@@ -14,5 +14,7 @@ const extra = [
   { scene: 'test: rack fire after 1 s', params: { rackFireAfter: 1 }, h: 0.2, owner: 0 },
   { scene: 'burst at 0.7, no sprinklers', params: { gasPipeBurstAt: 0.7, gasPipePower: 300000, gasPipeBurstAfter: 60, sprinklers: false, inertSystem: false }, h: 0.2, owner: 0 },
   { scene: 'gas line only by fire', params: { gasPipeBurst: 'only by fire or blast' }, h: 0.2, owner: 0 },
+  // (a second carrier's below decks: models/carrier.js gives its ladder down its own zone, test/carrierObject.test.js)
+  { scene: 'a second carrier', params: { downTo: 'lower2', upTo: '..' }, h: 0.2, owner: 0 },
 ];
 await runMaker({ model: 'carrierBelow', rev: REV, def: { module: 'carrier' }, extra });

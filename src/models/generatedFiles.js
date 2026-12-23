@@ -3,8 +3,8 @@
  * scene is built (models/buildingFile.js BUILDING_FILES). Written by the make…Files.mjs scripts: not edited by hand.
  */
 export const PRIM_FILES = [
-  "generated/carrierBelow/2398ee8e",
-  "generated/carrierBelow/dba1ea94",
+  "generated/carrierBelow/1d3ae097",
+  "generated/carrierBelow/ba8e6a6e",
   "generated/catacombs/ec54bede",
   "generated/hallway/26ccb19b",
   "generated/hallway/7b9bb7e3",

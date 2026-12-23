@@ -128,7 +128,10 @@ export const carrierBelow = primModel('carrierBelow', {
   // (its fire, its gas line's burst and its systems do not shape it: one file for all their values, made at their
   // defaults; the placement's put back here, where the builder put them)
   free: ['rackFireAfter', 'gasPipeBurst', 'gasPipeBurstAfter', 'gasPipeBurstAt', 'gasPipePower', 'sprinklers', 'inertSystem'],
+  // (where its ladders lead shapes it only by whether they lead anywhere: their portals' `to` the placement's)
+  flags: ['upTo', 'downTo'],
   pass(out, p) {
+    out.portals = (out.portals ?? []).map((q) => ({ ...q, to: q.label === 'Ladder: flight deck' ? p.upTo : p.downTo }));
     const L = p.length, hx = L / 2, H = p.height;
     const gasBurstX = -hx + 2.4 + p.gasPipeBurstAt * (L - 3.4);
     const rack = out.heaters.find((q) => q.event === 'rackFire');

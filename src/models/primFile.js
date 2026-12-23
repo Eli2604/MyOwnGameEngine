@@ -21,9 +21,10 @@ function hash(s) {
 
 /** The parameters that shape it (all but those named `free`: what the old builder only passed on), in a stable order. */
 export function shapeParams(params, def = {}) {
-  const free = new Set(def.free ?? []);
+  const free = new Set(def.free ?? []), flags = new Set(def.flags ?? []);
   const out = {};
-  for (const k of Object.keys(def.params ?? params).sort()) if (!free.has(k) && params[k] !== undefined) out[k] = params[k];
+  // (a `flags` parameter shapes it only by being set or not: a zone a ladder leads to, its hatch cut or not)
+  for (const k of Object.keys(def.params ?? params).sort()) if (!free.has(k) && params[k] !== undefined) out[k] = flags.has(k) ? !!params[k] : params[k];
   return out;
 }
 
@@ -51,6 +52,7 @@ export function primModel(model, def) {
     fromFile: true,
     // (the parameters it is not shaped by: one file for all their values; scripts/primFiles.mjs reads them here)
     free: def.free ?? [],
+    flags: def.flags ?? [],
     // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
     bake: def.bake ?? {},
     build(p, { h }) {

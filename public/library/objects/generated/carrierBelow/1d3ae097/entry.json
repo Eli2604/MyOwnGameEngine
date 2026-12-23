@@ -1,5 +1,5 @@
 {
- "id": "generated/carrierBelow/dba1ea94",
+ "id": "generated/carrierBelow/1d3ae097",
  "name": "Carrier below deck (passageways, gas line, sprinklers, serve",
  "tags": [
   "generated",
@@ -11,7 +11,7 @@
   {
    "name": "object.glb",
    "type": "model/gltf-binary",
-   "size": 267892
+   "size": 267920
   }
  ],
  "main": "object.glb",
@@ -2007,7 +2007,7 @@
   "from": "example"
  },
  "rev": 2,
- "savedAt": "2026-12-23T08:21:30.393Z",
+ "savedAt": "2026-12-23T08:26:58.825Z",
  "kind": "thing",
  "layout": {
   "points": {
@@ -2145,8 +2145,26 @@
         0
        ],
        "r": 0.9,
-       "to": "deck",
+       "to": "..",
        "label": "Ladder: flight deck"
+      },
+      {
+       "p": [
+        13.6,
+        0.2,
+        0
+       ],
+       "r": 0.9,
+       "to": "lower",
+       "label": "Ladder: down to the lower decks",
+       "arrive": {
+        "p": [
+         12.4,
+         0.2,
+         0
+        ],
+        "yaw": 3.141592653589793
+       }
       }
      ],
      "sea": {
