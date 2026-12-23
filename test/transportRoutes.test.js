@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeRoute, emptyLayer, encodeLayer, decodeLayer, applyStroke, ROUTE_KINDS } from '../src/models/terrainLayer.js';
 import { routeNet } from '../src/models/routeNet.js';
+import { addLine, placeStation } from '../src/editor/transitTools.js';
+import { makeService, stepService } from '../src/world/transport/service.js';
 import { MODE_OF_KIND, routeStops, snapToRoute, stopPlace, addStop, stationsOf, pointAt, nearestOn, polyline, normalizeStop } from '../src/world/transport/routes.js';
 
 /**
@@ -116,4 +118,56 @@ test('a stop kept clean: its kind one of its mode, its platforms and dwell in ra
   assert.ok(D.dh.every((v) => v === 0) && D.surf.every((v) => !v));
   assert.equal(D.routes[0].mode, 'sea');
   assert.equal(routeNet(D.routes).edges.length, 0, 'no way for the cars');
+});
+
+test('the Station tool’s line: through a route’s stations in their order, its timetable, saved with the scene and run', () => {
+  let r = normalizeRoute({ kind: 'railway', name: 'Metro 1', points: [[0, 0], [3000, 0]] });
+  r = addStop(r, { name: 'Central', kind: 'metroStation', s: 0 });
+  r = addStop(r, { name: 'Docks', kind: 'metroStation', s: 3000 });
+  r = addStop(r, { name: 'Museum', kind: 'metroStation', s: 1400 });
+  const scene = { objects: [] };
+  assert.equal(addLine(scene, [r], 'nope'), null);
+  const line = addLine(scene, [r], r.id, { vehicle: 'metro', every: 4, first: '06:00', last: '23:56', capacity: 900 });
+  assert.deepEqual(line.stops.map((q) => q.station), r.stops.map((q) => q.id), 'in their order along it');
+  assert.equal(line.name, 'Metro 1 line');
+  assert.deepEqual(line.vehicle, { kind: 'metro', capacity: 900, speed: 16 });
+  assert.equal(scene.transport.lines.length, 1);
+  const back = JSON.parse(JSON.stringify(scene));
+  const svc = makeService({ routes: [r], transport: back.transport, t: 6 * 3600 - 60 });
+  stepService(svc, 30 * 60);
+  assert.ok(svc.log.filter((e) => e.what === 'arrive' && e.station === r.stops[2].id).length >= 5, 'metros in at Docks');
+  // an old route's station at its ends: a line through them too
+  const old = normalizeRoute({ kind: 'road', name: 'Old road', station: 'bus', points: [[0, 0], [500, 0]] });
+  assert.equal(addLine(scene, [old], old.id).stops.length, 2);
+});
+
+test('the Station tool: a click beside a route puts a named station on it, one undo step; far from any, nothing', () => {
+  const D = emptyLayer({ width: 200, depth: 200 });
+  applyStroke(D, { tool: 'route', kind: 'railway', name: 'Coast line', points: [[-90, 0], [90, 0]] }, ground);
+  const ob = { type: 'terrain', params: { width: 200, depth: 200, layer: encodeLayer(D) } };
+  const scene = { objects: [ob] };
+  let snaps = 0, built = 0, said = '';
+  const tm = {
+    ed: { ctx: { scene }, snapshot: () => snaps++, rebuild: () => built++ },
+    cur: () => ({ ob, p: ob.params }),
+    hint: (t) => (said = t),
+    refresh: () => {},
+    station: { kind: 'railStation', name: 'Seaview', platforms: 2, dwell: 40, pick: 0, stop: 0, line: {} },
+  };
+  assert.equal(placeStation(tm, [10, 40]), null);
+  assert.match(said, /No route near/);
+  assert.equal(snaps, 0);
+  const q = placeStation(tm, [10, 3]);
+  assert.equal(q.name, 'Seaview');
+  assert.equal(q.kind, 'railStation');
+  assert.equal(q.s, 100);
+  assert.equal(snaps, 1);
+  assert.equal(built, 1);
+  // (a bus stop asked for on a railway: the railway's own kind; its name made)
+  tm.station.kind = 'busStop';
+  const q2 = placeStation(tm, [-50, -1]);
+  assert.equal(q2.kind, 'railStation');
+  assert.match(q2.name, /Coast line railway station 2/);
+  const kept = decodeLayer(ob.params.layer).routes[0].stops;
+  assert.deepEqual(kept.map((x) => x.name), [q2.name, 'Seaview'], 'in the terrain’s layer, in order along the route');
 });
