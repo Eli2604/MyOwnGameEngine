@@ -117,3 +117,22 @@ test('opDesignMesh and opPartData: the sculpt\'s data through a design mesh and 
     assert.ok(Math.abs(back.uv[v * 2 + 1] - d.uv[i * 2 + 1]) < 1e-6, 'its uv');
   }
 });
+
+test('the figure made from them: his helmet and pack the files\' levels, what hangs on the pack shown by his loadout', async () => {
+  const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  const { fullKit } = await import('../src/ai/loadout.js');
+  const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
+  assert.equal(A.wornFrom, 'file', 'read from the library');
+  assert.equal(A.helmet.index.count / 3, SCULPT_TRIS.helmet.low);
+  assert.equal(A.pack.index.count / 3, SCULPT_TRIS.pack.low);
+  for (const k of ['aId', 'aUV', 'aAO']) assert.ok(A.helmet.attributes[k] && A.pack.attributes[k], `his shader's ${k}`);
+  const fig = new OperatorFigure(A, { zones: false });
+  assert.equal(fig.parts.helmet.children[0].geometry, A.helmet);
+  assert.equal(fig.parts.helmet.children[0].material, fig.mat, 'drawn by his own material');
+  assert.equal(fig.parts.pack.children[0].geometry, A.pack);
+  fig.setLoadout(fullKit(undefined, { pack: 'rucksack', radio: 'manpack', rope: true }));
+  const geos = [];
+  fig.parts.pack.traverse((m) => m.isMesh && m.visible && geos.push(m.geometry));
+  assert.equal(A.coil.length, 1);
+  for (const g of [A.antenna, A.bedroll, A.manpack, A.whip, A.coil[0], A.coilStrap]) assert.ok(g && geos.includes(g), 'what hangs on it, from its file');
+});

@@ -1120,7 +1120,7 @@ export function wearKitGear(fig, kit) {
   /* --- over the armour: a 📦 library garment (its pattern's drape, baked: kit/garments/*), fitted over what he wears (WP-D) --- */
   if (G.over && KIT_GARMENTS.over[G.over]) {
     // (stood off his armour: its layers' thickness, the breastplate's the most; his kit's colour on its cloth)
-    wearGarment(fig, K, put, { object: KIT_GARMENTS.over[G.over], under: thick, look: kitClothPattern(G.over, G.overColour), clothLike: true, noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
+    wearGarment(fig, K, put, { object: KIT_GARMENTS.over[G.over], under: thick, extra: K.coverChest ? { key: 'breastplate', fn: BREAST_SDF } : null, look: kitClothPattern(G.over, G.overColour), clothLike: true, noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
   }
 
   /* --- the head and the face --- */
@@ -1458,6 +1458,11 @@ function skinMerge(fig, K, holders, shareKey = null) {
   K.silhouette = K.silhouette.filter((p) => !hs.has(p)).concat(made.filter((m) => !K.small.includes(m)));
   K.skinned = made.length;
 }
+/** (a knight's breastplate as a distance, for the surcoat to hang over: operator/rig.js's BREASTPLATE) */
+const BREAST_SDF = (p) => {
+  const qx = Math.abs(p[0]) - 0.2 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.2 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.16 + 0.03;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
+};
 /**
  * The pattern a kit cloth over his armour is cut by (sim/clothPattern.js): a cloak (its mantle a short one, cut at
  * 0.85 × 0.42), a tabard (its surcoat wider below the chest, longer, thicker), the hood; col: the kit's colour (else

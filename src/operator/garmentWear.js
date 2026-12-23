@@ -104,9 +104,9 @@ function toSourceFrame(A, garment) {
 const UNDER = (p) => (p[1] < 0.14 ? 0.04 : p[1] < 0.56 ? 0.03 : 0.012);
 
 /** The fit of a garment's parts (one level) on a build: made once, shared. → [{ D, geo }] (null: its parts not read). */
-function fitFor(fig, id, garment, W, level, under = null) {
+function fitFor(fig, id, garment, W, level, under = null, extra = null) {
   const L = fig.flesh?.B?.layers ?? null;
-  const key = `${id}@${W.rev ?? 'file'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}|${under ?? 'u'}`;
+  const key = `${id}@${W.rev ?? 'file'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}|${under ?? 'u'}|${extra?.key ?? ''}`;
   const had = FITS.get(key);
   if (had) {
     GARMENT_STATS.shared++;
@@ -126,7 +126,7 @@ function fitFor(fig, id, garment, W, level, under = null) {
   }
   const t0 = performance.now();
   // (under: what the kit puts under it, m (his armour under a cloak), in place of his own clothes' UNDER)
-  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: under == null ? UNDER : () => under });
+  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: under == null ? UNDER : () => under, extra: extra?.fn ?? null });
   // (a file with its pattern's place (a kit cloak's drape, WP-D: its uv in m, glTF's v turned back): the weave and the
   // seams as the pattern had them, not projected)
   if (garment.source?.pose === 'bind' && A.every((a) => a.uv)) {
@@ -190,7 +190,8 @@ const hardPart = (m) => !!m && ((m.transparent && m.opacity < 0.9) || /glass|len
  * A garment on him (item: { object, name }). Rigid: through put at its point (merged into his kit's skinned mesh);
  * cloth: his own skinned meshes. → true when it is on him. The kit's cloth over his armour (operator/kitGear.js: a
  * cloak, a mantle, a surcoat, a tabard, a hood; WP-D) adds: under (m: what is under it, his armour, in place of his
- * own clothes' stand-off), look (a pattern garment's fields, sim/clothPattern.js: its cloth and the kit's colour),
+ * own clothes' stand-off), extra ({ key, fn: p → m }: what else it hangs over, a breastplate), look (a pattern
+ * garment's fields, sim/clothPattern.js: its cloth and the kit's colour),
  * noCover (his clothes under it not cut away: a tabard's open sides), clothLike (kitCover's mark).
  */
 export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
@@ -239,7 +240,7 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   // (the shape it is fitted on: his flesh as it is now; garmentFrame refits when it changes)
   K.garmentShape = shapeOf(fig);
   for (const [set, tag, level] of WF?.parts?.length ? [[W, 'near', 0], [WF, 'far', far]] : [[W, null, 0]]) {
-    const fits = fitFor(fig, id, garment, set, level, item.under);
+    const fits = fitFor(fig, id, garment, set, level, item.under, item.extra);
     made.stats ??= fits.stats;
     if (tag !== 'far' && !item.noCover) coverOf(K, garment, fits);
     fits.forEach(({ geo, D }, k) => {

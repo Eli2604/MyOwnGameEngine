@@ -112,6 +112,26 @@ test('the kit\'s colour on its cloth; his armour under it pushes it out; its loo
   assert.equal(left, 0);
 });
 
+test('over his armour: as the code draped it off the armour (its thickness, the breastplate\'s shape)', () => {
+  clearGarmentFits();
+  // (operator/kitGear.js's breastplate as a distance, as the old drape hung the surcoat over it)
+  const BREAST = (p) => {
+    const qx = Math.abs(p[0]) - 0.2 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.2 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.16 + 0.03;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
+  };
+  for (const [k, armour, thick, breast] of [['surcoat', ['gambeson', 'mail', 'breastplate'], 0.04, true], ['cloak', ['gambeson', 'mail'], 0.024, false], ['tabard', ['gambeson'], 0.018, false]]) {
+    const fig = new OperatorFigure(assets(), { zones: false, loadout: 'unarmed' });
+    wearKitGear(fig, { gear: { over: k, armour } });
+    const W = worn(fig, KIT_GARMENTS.over[k]);
+    const D = drapeGarment(kitClothPattern(k), { off: 0.016 + thick, extra: breast ? BREAST : undefined, h: 0.03, steps: 60 });
+    const B0 = boxOf(D.pos);
+    let dev = 0;
+    for (let s = 0; s < 2; s++) for (let a = 0; a < 3; a++) dev = Math.max(dev, Math.abs(W.B[s][a] - B0[s][a]));
+    if (process.env.WP_D_DEV) console.log(k, 'over', armour.join('+'), 'bounds off by', dev.toFixed(4), 'm');
+    assert.ok(dev < 0.02, `${k} over ${armour}: ${JSON.stringify(W.B)} against the code's ${JSON.stringify(B0)}`);
+  }
+});
+
 test('the files: garments made on the bind pose, their pattern\'s place kept as their uv', () => {
   for (const id of [...Object.values(KIT_GARMENTS.over), KIT_GARMENTS.head.hood]) {
     const E = ENTRY(id);
