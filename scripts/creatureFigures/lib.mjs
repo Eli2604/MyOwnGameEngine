@@ -1,7 +1,7 @@
 // The creature-figure scripts' shared helpers: the repo's root, and an old builder fetched from git so a figure can be
 // made from (or compared with) the code it replaced.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -12,7 +12,7 @@ export const repo = (p) => import(pathToFileURL(join(ROOT, p)).href);
 /**
  * An old source file at a git revision, imported: written under scripts/creatureFigures/old/<rev>/ with its relative
  * imports pointed at the repo's files now (its helpers as they are today), except `siblings` (other paths from the
- * root, e.g. ['src/render/animals.js']) taken from the same revision too. Bare imports ('three') resolve as usual.
+ * root, e.g. ['src/render/animals.js']) and the helpers no longer at their old path taken from the same revision too. Bare imports ('three') resolve as usual.
  * append: source added at the end of `path` (e.g. 'export { KIND };': what it kept to itself, for a maker to read).
  */
 export async function oldModule(rev, path, { siblings = [], append = '' } = {}) {
@@ -21,11 +21,22 @@ export async function oldModule(rev, path, { siblings = [], append = '' } = {}) 
   const named = (p) => (append && p === path ? p.replace(/\.js$/, `.${[...append].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36)}.js`) : p);
   for (const p of want) {
     const out = join(base, named(p));
-    if (existsSync(out)) continue;
+    if (existsSync(out)) {
+      // (written before: kept unless it points at a repo file moved since, WP-SL/SL1B; its own old helpers fetched too)
+      const had = readFileSync(out, 'utf8');
+      const IMPORT = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"]+)\1/g;
+      const specs = [...had.matchAll(IMPORT)].map((m) => m[2]);
+      if (specs.every((s) => !s.startsWith('file:') || existsSync(fileURLToPath(s)))) {
+        for (const s of specs) if (/^\.{1,2}\//.test(s)) want.add(posix.normalize(posix.join(posix.dirname(p), s)));
+        continue;
+      }
+    }
     const src = execFileSync('git', ['show', `${rev}:${p}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
     const fixed = src.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g, (all, pre, q, spec) => {
       const target = posix.normalize(posix.join(posix.dirname(p), spec));
       if (want.has(target)) return all;
+      // A helper moved or deleted since (the src layout moves): taken from the same revision too.
+      if (!existsSync(join(ROOT, target))) { want.add(target); return all; }
       return `${pre}${q}${pathToFileURL(join(ROOT, target)).href}${q}`;
     });
     mkdirSync(dirname(out), { recursive: true });

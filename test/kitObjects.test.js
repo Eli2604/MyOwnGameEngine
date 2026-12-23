@@ -9,7 +9,7 @@ import { saveDesign } from '../src/objects/library.js';
 import { OBJECT_EXAMPLES } from '../src/objects/examples.js';
 const KIT_EXAMPLES = OBJECT_EXAMPLES.filter((e) => e.id.startsWith('kit/'));
 import { libraryId } from '../src/objects/libraryIds.js';
-import { readObjectDesign } from '../src/objects/fileObjects.js';
+import { readObjectDesign, readObjectFiles } from '../src/objects/fileObjects.js';
 import { HAND_WEAPONS, SHIELD_KINDS, HEADGEAR, ARMOUR_LAYERS, OVER, TOOLS } from '../src/ai/agentKit.js';
 
 test('kit examples: every kit object is a file of the library, with its category, tags and notes in its entry', async () => {
@@ -21,6 +21,15 @@ test('kit examples: every kit object is a file of the library, with its category
     assert.ok(e, X.id);
     assert.equal(e.file, true, `${X.id}: its file its source (FEAT-200)`);
     assert.ok(!e.mesh, `${X.id}: no code builds it`);
+    // (an outfit is data only, no model (WP-SL1B, kit/outfits/seaman): the garments it is made of, each a kit object)
+    if (X.id.startsWith('kit/outfits/')) {
+      const { entry: O } = await readObjectFiles(X.id);
+      assert.equal(O.design?.from, 'outfit', X.id);
+      const garments = Object.values(O.outfit?.garments ?? {}).flatMap((g) => (g && typeof g === 'object' ? Object.values(g) : [g])).filter(Boolean);
+      assert.ok(garments.length >= 3, `${X.id}: its garments`);
+      for (const g of garments) assert.ok(ids.includes(g), `${X.id}: ${g} a kit object`);
+      continue;
+    }
     const { entry: E } = await readObjectDesign(X.id);
     // (the ship's gun crew's tools are the frigate's, under Kit: not a figure's gear)
     if (X.id === 'kit/tools/ship-tools') continue;
