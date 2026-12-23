@@ -281,7 +281,8 @@ function build() {
   const areaItems = (a) => open.filter((i) => areaOf(i.id) === a && !D.PARKED.includes(i.id)).sort(byPri);
   const count = (list, p) => list.filter((i) => i.pri === p).length;
   P.push('# The plan: what is left to do', '');
-  P.push(read(path.join(ROOT, 'scripts', 'planSync.header.md')).trim(), '');
+  const [intro, rules] = read(path.join(ROOT, 'scripts', 'planSync.header.md')).split(/(?=^## How a round runs)/m);
+  P.push(intro.trim(), '');
   P.push('## Overview', '');
   P.push('| focus area | P0 | P1 | P2 | P3 | open |', '|---|---|---|---|---|---|');
   let tot = [0, 0, 0, 0];
@@ -297,7 +298,7 @@ function build() {
 
   P.push('## The round in progress', '', D.ROUND_INTRO, '');
   for (const r of D.ROUND) P.push(`- ${r}`);
-  P.push('');
+  P.push('', rules.trim(), '');
 
   for (const a of D.AREAS) {
     const L = areaItems(a.key);

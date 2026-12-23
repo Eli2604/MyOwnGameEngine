@@ -17,6 +17,34 @@ result. When part of it is done, move that part there and keep the rest here. A 
 with the next `FEAT` id and a priority (the user's first guess, adjusted by the user). Keep the overview table's counts
 right.
 
+## Overview
+
+| focus area | P0 | P1 | P2 | P3 | open |
+|---|---|---|---|---|---|
+| [What is still made in code (code to files)](#area-files) | 4 | 2 | 1 | · | 7 |
+| [People and crews](#area-people) | 4 | · | 4 | 11 | 19 |
+| [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
+| [Vehicles, ships and aircraft](#area-vehicles) | · | · | 5 | 6 | 11 |
+| [World, terrain, water and weather](#area-world) | 2 | · | 2 | 4 | 8 |
+| [Simulation and physics](#area-sim) | 1 | 1 | 4 | 11 | 17 |
+| [Rendering and the AAA look](#area-look) | · | 5 | 13 | 8 | 26 |
+| [Performance, loading and streaming](#area-perf) | · | 5 | 11 | 11 | 27 |
+| [The editor: 📦 Objects, the Rig, terrain, groups, films](#area-editor) | · | · | 11 | 17 | 28 |
+| [The assistant, local AI and outside tools](#area-tools) | · | 1 | 5 | 8 | 14 |
+| [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 4 | 10 |
+| [Showcases and films](#area-showcase) | · | · | · | 5 | 5 |
+| [Tests, checks, saves and stability](#area-quality) | · | 3 | 5 | 1 | 9 |
+| **all** | 12 | 18 | 66 | 90 | 186 |
+
+**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-198](#feat-198) What a figure wears is the library's objects, one copy · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
+
+## The round in progress
+
+The packages being built now, each one agent in its own worktree ([how a round runs](#how-a-round-runs)). A package leaves this list when it is merged: its items are then updated above (what is left) and in [the done items](history/done-items.md). The rounds before: [next-agents](next-agents.md) and git.
+
+- **WP-L · What is still made in code, into files** ([FEAT-200](#feat-200), P1 · L), started 2026-12-23 on the user's question "when will the remaining ones be converted": src/models biggest first (catacombs, carrier, waterWorks, hallway, spaceship …) and the drone camp's small pieces (desk, pads, mast, jammers, panel, lamp poles, sandbags) — the wp-e agent; src/render geometry biggest first (routeProps, cityProps, church, enemies …) — the wp-l agent (first part merged: 23 render files read through render/fileShapes.js). No duplicates: one library object reused wherever the same kind of thing is made.
+- **WP-N · One plan** (this file): the plans merged into PLAN.md, the done items into the history and the engine docs.
+
 ## How a round runs
 
 A round is a set of work packages decided by the user, each for **one agent in its own git worktree**; they can run
@@ -55,34 +83,6 @@ in parallel, from any PC with this repository. The round's packages (with their 
 - Every package ends with: its tests passing; this plan updated (the item's left part, or the item taken out and
   recorded in [the done items](history/done-items.md)); the engine docs describing what was built; and a short report:
   what was done, what is left, and any question for the user.
-
-## Overview
-
-| focus area | P0 | P1 | P2 | P3 | open |
-|---|---|---|---|---|---|
-| [What is still made in code (code to files)](#area-files) | 4 | 2 | 1 | · | 7 |
-| [People and crews](#area-people) | 4 | · | 4 | 11 | 19 |
-| [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
-| [Vehicles, ships and aircraft](#area-vehicles) | · | · | 5 | 6 | 11 |
-| [World, terrain, water and weather](#area-world) | 2 | · | 2 | 4 | 8 |
-| [Simulation and physics](#area-sim) | 1 | 1 | 4 | 11 | 17 |
-| [Rendering and the AAA look](#area-look) | · | 5 | 13 | 8 | 26 |
-| [Performance, loading and streaming](#area-perf) | · | 5 | 11 | 11 | 27 |
-| [The editor: 📦 Objects, the Rig, terrain, groups, films](#area-editor) | · | · | 11 | 17 | 28 |
-| [The assistant, local AI and outside tools](#area-tools) | · | 1 | 5 | 8 | 14 |
-| [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 4 | 10 |
-| [Showcases and films](#area-showcase) | · | · | · | 5 | 5 |
-| [Tests, checks, saves and stability](#area-quality) | · | 3 | 5 | 1 | 9 |
-| **all** | 12 | 18 | 66 | 90 | 186 |
-
-**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-198](#feat-198) What a figure wears is the library's objects, one copy · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves.
-
-## The round in progress
-
-The packages being built now, each one agent in its own worktree ([how a round runs](#how-a-round-runs)). A package leaves this list when it is merged: its items are then updated above (what is left) and in [the done items](history/done-items.md). The rounds before: [next-agents](next-agents.md) and git.
-
-- **WP-L · What is still made in code, into files** ([FEAT-200](#feat-200), P1 · L), started 2026-12-23 on the user's question "when will the remaining ones be converted": src/models biggest first (catacombs, carrier, waterWorks, hallway, spaceship …) and the drone camp's small pieces (desk, pads, mast, jammers, panel, lamp poles, sandbags) — the wp-e agent; src/render geometry biggest first (routeProps, cityProps, church, enemies …) — the wp-l agent (first part merged: 23 render files read through render/fileShapes.js). No duplicates: one library object reused wherever the same kind of thing is made.
-- **WP-N · One plan** (this file): the plans merged into PLAN.md, the done items into the history and the engine docs.
 
 <a id="area-files"></a>
 
