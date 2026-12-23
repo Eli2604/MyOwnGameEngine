@@ -221,7 +221,7 @@ What floats on the sea feels the waves as the depth under it has them, and the t
 The frigate's cases (a fire in her stashed hull under way, a shot skipping and breaking her timbers, the sea
 through her holes, her rig's lines parting, her sails torn and burning, a ram, a reef, her men thrown down)
 are the engine's general laws, each with an engine test (test/shipOnEngine.test.js); the ship's code adapts
-its data to them ([engine plan](../../plans/engine-plan.md) ENG-130 … ENG-134). See also
+its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/done-items.md#eng-130), [left](../../plans/PLAN.md#eng-134)). See also
 [The frigate](../vehicles/frigate.md) and [Damaged piece by piece](../vehicles/vehicle-physics.md#ships-srcshipshippartsjs).
 
 - **Fire on voxels off the grid** (physics/chunkFire.js `stepChunkFire`): besides a flying chunk, any set of

@@ -1,4 +1,4 @@
-// The ship on the engine (docs/plans/engine-plan.md "The ship on the engine", ENG-130 … ENG-134,
+// The ship on the engine (docs/plans/history/engine-plan.md "The ship on the engine", ENG-130 … ENG-134,
 // PLAN3 phase GN): the ship's cases done by the engine's general laws, each proved here on the
 // engine itself (no ship code where it can be helped).
 import { test } from 'node:test';

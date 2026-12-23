@@ -277,7 +277,7 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
 - Five route-network tools (`waypointProps`, `listWaypointProps`, `bakeWaypointProps`, `bakeRouteProps`,
   `proceduralPropsAtWaypoint`) are in the table but in no tool group (the user's route work in progress,
   2026-12-23), so a client started with a subset never gets them.
-- [FEAT-4](../../plans/features-plan.md#open-requests) (models from text or photos) is partly in the
+- [FEAT-4](../../plans/PLAN.md#feat-4) (models from text or photos) is partly in the
   `generate` group; its state is in [assistant-architecture.md](../assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-a-local-gpu-service).
 
 ## History

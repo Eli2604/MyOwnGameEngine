@@ -94,5 +94,5 @@ Tests: `test/modelImport.test.js` (reads the fixtures in `test/fixtures`: `chair
 
 ## History
 
-- [PLAN2 phase L — models from real 3D files](../../plans/PLAN2.md#phase-l--models-from-real-3d-files).
+- [PLAN2 phase L — models from real 3D files](../../plans/history/PLAN2.md#phase-l--models-from-real-3d-files).
 - The 📦 Objects module that grew from it: see [objects-editor.md](objects-editor.md#history).

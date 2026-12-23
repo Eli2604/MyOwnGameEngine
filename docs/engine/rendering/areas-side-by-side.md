@@ -70,4 +70,4 @@ and GF).
   uploads (~1 000 `bufferSubData` in one frame).
 - The Fantasy isle's crossings are heavier (ENG-122): the first time a boat's spec is put on the water, the new area's
   first draws and its people's first figures.
-- See [the engine plan](../../plans/engine-plan.md) for both.
+- See [the plan: performance](../../plans/PLAN.md#area-perf) for both.

@@ -6,7 +6,7 @@ the integration steps are plans, not work done. Check each licence and every mod
 before shipping anything.
 
 The engine is a browser application (three.js 0.187.0, plain ES modules; `npm run serve` and Vite both
-work). Its dependency rule is [decision D2](../plans/AAA-plan.md): small permissive files may be vendored
+work). Its dependency rule is [decision D2](../plans/PLAN.md#decisions-taken): small permissive files may be vendored
 under `src/vendor/` with their licence beside them, and the project keeps its few npm dependencies
 (`three`, `lil-gui`). Tools that are large (a Python/CUDA model, a C++ desktop program, a WASM physics or
 splat bundle) fit best in one of two ways:

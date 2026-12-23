@@ -8,7 +8,7 @@
 Branch `rigFiles`: the per-item rigs stop being JS code in src and become rig files the editor opens, changes and
 saves, each attached to its 📦 library object (public/library/objects/<id>/); the code in src/rig is their driver.
 [Features plan](../features-plan.md): FEAT-178 (b) done; FEAT-171, FEAT-175, FEAT-176 in progress; [engine
-plan](../engine-plan.md) ENG-128.
+plan](engine-plan.md) ENG-128.
 
 - **The files.** public/examples/rigs/<name>.rig.json, one format for all (the rig events' own, `fireSim.rigEvents`
   v1: `rigs: { id: { id, label, object, driver, animations, events, … the driver's tables } }`, `defaults` shared):

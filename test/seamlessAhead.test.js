@@ -19,7 +19,7 @@ import '../src/render/cars.js';
 // (the vehicles drawn from their library files, FEAT-200: read first, as main.js does before a scene opens)
 await loadObjectFiles(worldObjectFiles());
 
-// PLAN3 GF (docs/plans/engine-plan.md ENG-13): the crossing between areas side by side made ahead or kept, so the frames
+// PLAN3 GF (docs/plans/history/engine-plan.md ENG-13): the crossing between areas side by side made ahead or kept, so the frames
 // round it stay within about twice a frame; the areas past a gap built ahead however full the budget; a neighbour city's
 // life drawn within the tier's budget.
 

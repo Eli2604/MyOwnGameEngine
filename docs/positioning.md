@@ -6,9 +6,8 @@
 (The tagline, chosen by the user on 2026-12-12: the live simulation, the AI that builds, the browser and the hardware in one line.)
 
 Written 2026-12-12 from the user's direction: **integrate with Blender for film, lead as a live-world game engine, and
-add what a game maker would otherwise leave for**. The items named here are in the
-[features plan](plans/features-plan.md) ("Next to Blender…" and "Next to Godot…") and the
-[AAA plan](plans/AAA-plan.md). This page is a position, not a feature list: it says what we are, what the others do
+add what a game maker would otherwise leave for**. The items named here are in
+[the plan](plans/PLAN.md) (the editor, the assistant and outside tools, making a game, and the look). This page is a position, not a feature list: it says what we are, what the others do
 better, and what we do about it.
 
 ## In one line each
@@ -104,7 +103,7 @@ ours to them, never compete with them head-on, and never ship them or their cont
 
 - **What it does better.** Light. Ray-traced GI, reflections and soft shadows on a desktop GPU, tuned for a still or a
   walk-through; a large library of lit assets. Our lighting is real-time in a browser on any GPU, from integrated
-  graphics up (a sun, a sky, a fixed light rig, and probe GI planned in the [AAA plan](plans/AAA-plan.md) §1.11, A4,
+  graphics up (a sun, a sky, a fixed light rig, and probe GI planned in [the plan](plans/PLAN.md#area-look) (roadmap A4; the gap analysis in [the AAA plan's §1.11](plans/history/AAA-plan.md#111-lighting-and-global-illumination)),
   A13). It will not match D5's frame on an RTX card, and it doesn't need to.
 - **What we do that it doesn't.** Anything that moves by itself. D5 renders a fixed scene, maybe animated by keys;
   it has no simulation, no game, no agents, and nothing runs in a browser. Our fire, smoke, water, weather and
@@ -215,6 +214,5 @@ here.
 
 ## How to read this with the plans
 
-The look against AAA: the [AAA plan](plans/AAA-plan.md). How the engine runs: the [engine plan](plans/engine-plan.md).
-What you can do: the [features plan](plans/features-plan.md). Revisit this page when one of the items above is done or
+The items, the look against AAA and how the engine runs: [the plan](plans/PLAN.md). Revisit this page when one of the items above is done or
 when one of the three moves (a Godot web renderer on WebGPU, a Blender feature worth taking).

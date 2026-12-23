@@ -39,7 +39,7 @@ fights.
 **Files:** `src/ai/archetypes.js` (archetypes, `archetypeOf`, `archetypeKit`), `src/operator/rig.js`
 (`setOutfit`, `greatHelmGeometry`), `src/models/squad.js` (team and per-man archetype)
 
-History: [PLAN1 §3b Archetypes](../../plans/PLAN1.md#3b-archetypes-l-for-the-first-visual-pass-content-can-grow-afterwards)
+History: [PLAN1 §3b Archetypes](../../plans/history/PLAN1.md#3b-archetypes-l-for-the-first-visual-pass-content-can-grow-afterwards)
 
 ## People dressed for where they are
 
@@ -98,7 +98,7 @@ Drawing:
 bones, not sculpted or draped. A sculpt's first drape takes seconds on the main thread (sim/clothDrape.js; cached
 per design and build after it).
 
-History: [PLAN1 §3b Archetypes](../../plans/PLAN1.md#3b-archetypes-l-for-the-first-visual-pass-content-can-grow-afterwards)
+History: [PLAN1 §3b Archetypes](../../plans/history/PLAN1.md#3b-archetypes-l-for-the-first-visual-pass-content-can-grow-afterwards)
 
 ## The operator figure
 

@@ -1,8 +1,7 @@
 # Costs and known limits
 
 The latest measured step and frame times, what is still too slow, the load time, and the tests that fail under load.
-What is to be done about them is in the plans ([engine plan](../../plans/engine-plan.md), indexed from
-[docs/TODO.md](../../TODO.md)). How to measure: [voxels-and-performance.md](voxels-and-performance.md#measuring).
+What is to be done about them is in [the plan](../../plans/PLAN.md#area-perf). How to measure: [voxels-and-performance.md](voxels-and-performance.md#measuring).
 
 All figures were taken on the test laptop (i5-1335U, Intel UHD, ANGLE D3D11), often with other agents loading it: runs
 swing by up to 2×, frame times come in vsync steps of 16.7 ms; take differences under ~15–20 % as noise. The
@@ -36,7 +35,7 @@ Unpinned and loaded the great forest has measured up to 224 ms a step. What is l
 air cell and solid for what woke (~10 ms: every one each step at 0.2 s steps, the guarantee that a change made from
 outside the step is seen within 0.2 s), labelling the air spaces again every other step (~6 ms; an incremental labelling
 is not done), the rain (~5 ms), the solid passes (~7 ms), the snow (~2 ms). The air on the GPU is the next step
-([ENG-15](../../plans/engine-plan.md#solvers-and-physics-cores)).
+([ENG-15](../../plans/PLAN.md#eng-15)).
 
 Other scenes in node:
 

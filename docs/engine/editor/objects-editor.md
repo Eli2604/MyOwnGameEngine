@@ -482,4 +482,4 @@ Into the scene where Edit world's view looks.
 - Worn gear: [PLAN3 GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear); garments from a piece: [PLAN3 HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer).
 - The look picker: [PLAN3 HL](../../plans/history/plan3-hg-ho.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
 - Library files (an object as a file): [PLAN3 FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
-- Modifiers FEAT-143, hair FEAT-212, head FEAT-213: [features plan](../../plans/features-plan.md).
+- What is left: the modifiers' [FEAT-229](../../plans/PLAN.md#feat-229), hair [FEAT-212](../../plans/PLAN.md#feat-212), head [FEAT-213](../../plans/PLAN.md#feat-213).

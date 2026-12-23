@@ -162,6 +162,14 @@ const areaOf = (() => {
 
 /** Splits an item into { open: bool, left, done } by its status and LEFT. */
 function classify(it) {
+  const c = classify0(it);
+  const L = D.LEFT[it.id] ?? {};
+  const own = it.file ? path.dirname(it.file) : PLANS;
+  c.leftDir = L.left || it.from === 'extra' ? PLANS : own;
+  c.doneDir = L.done ? PLANS : own;
+  return c;
+}
+function classify0(it) {
   const L = D.LEFT[it.id] ?? {};
   let status = L.status ?? it.status;
   if (/^done/.test(status)) return { open: false, done: L.done ?? autoDone(it) };
@@ -217,9 +225,9 @@ function slug(h) {
 }
 
 /** Rewrites a text written for docs/plans/ to be read from toDir: retired plans to their new place, PLAN3 phases to history. */
-function relocate(text, toDir, phases) {
+function relocate(text, toDir, phases, fromDir = PLANS) {
   return mapLinks(text, (t) => {
-    const r = resolve(t, PLANS);
+    const r = resolve(t, fromDir);
     if (!r) return t;
     let { abs, frag } = r;
     if (path.normalize(abs) === path.normalize(path.join(PLANS, 'PLAN3.md')) && frag && phases.has(frag.slice(1))) {
@@ -315,7 +323,7 @@ function build() {
     const was = [it.wasId ? `was a second ${it.wasId}` : '', it.was ? it.was.replace(/^\(|\)$/g, '') : ''].filter(Boolean).join('; ');
     const step = it.step ? ` · ${it.step.replace(/^A/, 'step A')}` : '';
     const from = it.from === 'extra' ? ` *(From ${it.fromNote}.)*` : '';
-    let body = relocate(it.c.left, PLANS, phases);
+    let body = relocate(it.c.left, PLANS, phases, it.c.leftDir);
     body = linkIds(body, it.id, planWhere);
     return `- <a id="${it.id.toLowerCase()}"></a>**${it.id}** · ${it.pri} · ${it.size}${step}${tag}${was ? ` · (${was})` : ''} — **${it.title}**: ${body}${from}`;
   }
@@ -336,7 +344,7 @@ function build() {
     H.push(`## ${a.title}`, '');
     for (const it of L) {
       const partly = it.c.open ? ' *(partly: [what is left](../PLAN.md#' + it.id.toLowerCase() + '))*' : '';
-      let t = relocate(it.c.done, HIST, phases);
+      let t = relocate(it.c.done, HIST, phases, it.c.doneDir);
       t = linkIds(t, it.id, doneWhere);
       const n = srcName[it.from];
       const srcL = n ? ` · the item: [${n}](${relLink(histPath(n), HIST)}${existsSync(histPath(n)) ? '' : ''})` : '';

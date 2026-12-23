@@ -190,5 +190,5 @@ download).
 
 - Parts for rigging, Prepare rig, Make group: [PLAN3 GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects) (FEAT-181).
 - Rig files: [PLAN3 GR](../../plans/history/plan3-gr-hb.md#phase-gr--the-rigs-as-files-rigfiles).
-- The motion map and mapped objects in the Rig: FEAT-165, FEAT-169 in the [features plan](../../plans/features-plan.md).
+- The motion map and mapped objects in the Rig: FEAT-165, FEAT-169 [done](../../plans/history/done-items.md#feat-165); what they left: [FEAT-228](../../plans/PLAN.md#feat-228).
 - The kraken and the frigate as files: [PLAN3 GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures), [GZ](../../plans/history/plan3-gr-hb.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops).
