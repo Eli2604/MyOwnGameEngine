@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
 import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../models/swarmPaint.js';
+import { SWARM_THREATS } from '../sim/swarmThreats.js';
 import { partFigure, partFigureSettled } from './partFigures.js';
 
 /**
@@ -63,6 +64,8 @@ uniform float uTime;
 uniform vec3 uEye;
 uniform vec4 uSp;
 uniform float uReach;
+// (what scares them, sim/swarmThreats.js: the nearest SWARM_THREATS; xyz its centre, w its reach × its fading strength, 0: none)
+uniform vec4 uThreat[${SWARM_THREATS}];
 vec3 swPath(float t) {
   float R = max(aMove.x, 0.05);
   float a = t * aMove.y / R + aHome.w;
@@ -87,10 +90,31 @@ const POSE = /* glsl */ `
   float swCa = cos(swA), swSa = sin(swA);
   swO.xz = vec2(swCa * swO.x - swSa * swO.z, swSa * swO.x + swCa * swO.z);
   swC += swO;
+  // (scattered: pushed out of each threat's sphere, f² of its reach at most, fish mostly sideways; back home as it fades)
+  vec3 swPush = vec3(0.0);
+  for (int i = 0; i < ${SWARM_THREATS}; i++) {
+    vec4 T = uThreat[i];
+    if (T.w <= 0.0) continue;
+    vec3 d = swC - T.xyz;
+#ifdef SW_FISH
+    d.y *= 2.0;
+#endif
+    float L = length(d);
+    float f = 1.0 - L / T.w;
+    if (f <= 0.0) continue;
+    swPush += (L > 1e-3 ? d / L : vec3(1.0, 0.0, 0.0)) * (T.w * f * f * 0.9);
+  }
+#ifdef SW_FISH
+  swPush.y *= 0.25;
+#endif
+  swC += swPush;
 #ifdef SW_FISH
   swF.y *= 0.3;
 #endif
   swF = dot(swF, swF) < 1e-10 ? vec3(0.0, 0.0, 1.0) : normalize(swF);
+  // (and turned to flee, the more the harder they are pushed)
+  vec3 swFl = swF + swPush * 2.0;
+  swF = dot(swFl, swFl) < 1e-8 ? swF : normalize(swFl);
   vec3 swR = cross(vec3(0.0, 1.0, 0.0), swF);
   swR = dot(swR, swR) < 1e-8 ? vec3(1.0, 0.0, 0.0) : normalize(swR);
   vec3 swU = cross(swF, swR);
@@ -119,11 +143,11 @@ const POSE = /* glsl */ `
 #endif
 `;
 
-function swarmMaterial(sp) {
+function swarmMaterial(sp, threats) {
   const S = SWARM_SPECIES[sp];
   const fish = S.kind === 'fish';
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-  const uniforms = { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSp: { value: new THREE.Vector4(S.flap, S.amp, S.bob ?? 0, fish ? 1 : 0) }, uReach: { value: 1 } };
+  const uniforms = { uTime: { value: 0 }, uEye: { value: new THREE.Vector3() }, uSp: { value: new THREE.Vector4(S.flap, S.amp, S.bob ?? 0, fish ? 1 : 0) }, uReach: { value: 1 }, uThreat: { value: threats } };
   m.userData.uniforms = uniforms;
   patchShader(m, 'swarm', (sh) => {
     Object.assign(sh.uniforms, uniforms);
@@ -148,6 +172,8 @@ export class SwarmRenderer {
     this.list = null;
     this.lastEye = null;
     this.shares = {};
+    // (the threats' uniform, one array every species' material shares: sim/swarmThreats.js packThreats)
+    this.threats = new Float32Array(SWARM_THREATS * 4);
     this.cost = { last: 0, mean: 0, n: 0 };
     this.stats = { regions: 0, chunks: 0, instances: 0, draws: 0, refills: 0, spawned: 0, despawned: 0 };
   }
@@ -166,7 +192,7 @@ export class SwarmRenderer {
     if (!base) return null; // (its figure is coming: the next refill)
     const geo = new THREE.InstancedBufferGeometry();
     for (const k of ['position', 'normal', 'color', 'aWing']) geo.setAttribute(k, base.getAttribute(k));
-    const mesh = new THREE.Mesh(geo, swarmMaterial(sp));
+    const mesh = new THREE.Mesh(geo, swarmMaterial(sp, this.threats));
     mesh.name = `swarm-${sp}`;
     mesh.frustumCulled = false; // (each instance is placed in the shader: the mesh's own sphere means nothing)
     mesh.visible = false;
@@ -188,10 +214,13 @@ export class SwarmRenderer {
 
   /**
    * world: its swarms; time (s); eye [x, y, z] (the world's frame); weather: sim/insects.js
-   * insectWeather's (null: all out).
+   * insectWeather's (null: all out); threats: the packed uniform (sim/swarmThreats.js ThreatMemory;
+   * null: none, they keep to their homes).
    */
-  update(world, time, eye, weather = null) {
+  update(world, time, eye, weather = null, threats = null) {
     const t0 = now();
+    if (threats) this.threats.set(threats.subarray(0, this.threats.length));
+    else this.threats.fill(0);
     const list = world?.swarms ?? null;
     if (list !== this.list) (this.list = list), (this.dirty = true), (this.lastEye = null);
     if (!list?.length) {

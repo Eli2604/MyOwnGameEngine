@@ -2,7 +2,7 @@ import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { applyLayer, decodeLayer, cellCentre, strokeCells } from './terrainLayer.js';
 import { reefLife, reefSwarm } from './reef.js';
-import { terrainSwarmLayouts } from './swarmPaint.js';
+import { terrainSwarmLayouts, SWARM_SPECIES, SWARM_DEFAULTS } from './swarmPaint.js';
 import { duneField, marramCover } from './dunes.js';
 import { duneFieldOptions } from './dunePaint.js';
 import { terrainIvy } from './ivyPaint.js';
@@ -451,12 +451,46 @@ export function terrainReefs(p, F = null) {
 }
 
 /**
- * A terrain's swarm regions (models/swarmPaint.js): its Swarm brush's (kept in its layer) and its
- * reefs' small fish (models/reef.js reefSwarm: made from each reef, not kept; FEAT-207). → [region, …].
+ * A terrain's swarm regions (models/swarmPaint.js): its Swarm brush's (kept in its layer), its
+ * reefs' small fish (models/reef.js reefSwarm: made from each reef, not kept; FEAT-207) and the
+ * swarms its areas' Wildlife names (areaSwarms). → [region, …].
  */
 export function terrainSwarmRegions(p, F = null) {
   const fish = terrainReefs(p, F).map(reefSwarm).filter(Boolean);
-  return [...(decodeLayer(p.layer)?.swarms ?? []), ...fish];
+  return [...(decodeLayer(p.layer)?.swarms ?? []), ...fish, ...areaSwarms(p)];
+}
+
+/**
+ * The swarms an area's Wildlife field names (FEAT-207, WP-J: every area marked with life gets it):
+ * swarm species (models/swarmPaint.js SWARM_SPECIES: 'sardine', 'chromis', 'butterfly', …, or
+ * their labels), or a kind ('fish', 'insects': its default mix); other names (deer, …) are not
+ * swarms and are left. A region a kind over the area (its box tiled in discs, those inside it),
+ * its density the area's Wildlife density (groups a hectare); fish laid only where there is water.
+ * → [region, …] (the terrain's frame).
+ */
+export function areaSwarms(p) {
+  const out = [];
+  (p.areas ?? []).forEach((a0, n) => {
+    if (!a0 || a0.enabled === false || !String(a0.wildlife ?? '').trim()) return;
+    const a = resolveArea(a0);
+    const mix = { fish: {}, insects: {} };
+    for (const tok of String(a.wildlife).toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean)) {
+      if (tok === 'fish' || tok === 'insects') Object.assign(mix[tok], Object.fromEntries(Object.entries(SWARM_DEFAULTS[tok].mix).filter(([, v]) => v > 0)));
+      const sp = Object.keys(SWARM_SPECIES).find((k) => k.toLowerCase() === tok || k.toLowerCase() + 's' === tok || SWARM_SPECIES[k].label.toLowerCase().split(' (')[0] === tok);
+      if (sp) mix[SWARM_SPECIES[sp].kind][sp] = 1;
+    }
+    const R = areaRadius(a);
+    const step = Math.max(4, Math.min(16, R / 4));
+    const discs = [];
+    for (let z = a.z - R; z <= a.z + R; z += step) for (let x = a.x - R; x <= a.x + R; x += step) if (areaInside(a, x, z) > -step * 0.3) discs.push([Math.round(x * 100) / 100, Math.round(z * 100) / 100, Math.round(step * 0.72 * 100) / 100]);
+    if (!discs.length) return;
+    for (const kind of ['fish', 'insects']) {
+      if (!Object.keys(mix[kind]).length) continue;
+      const name = String(a.name ?? `Area ${n + 1}`);
+      out.push({ id: `area-${n + 1}-${kind}`, name: `${name}: its ${kind}`.slice(0, 60), kind, discs: discs.slice(0, 400), density: Math.max(0, +a.wildlifeDensity || 0) / 100, mix: mix[kind], seed: ((p.seed ?? 1) * 131 + n * 17 + (kind === 'fish' ? 3 : 5)) % 9973 || 1, near: SWARM_DEFAULTS[kind].near });
+    }
+  });
+  return out;
 }
 
 /**

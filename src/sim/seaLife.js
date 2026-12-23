@@ -72,7 +72,7 @@ export function waterColumn(w, x, z) {
 }
 
 /** The men in the water now: [{ m, depth (of the water where he is), surface, swim }]; you as you are now. */
-function menInWater(sim) {
+export function menInWater(sim) {
   const w = sim.world;
   const out = [];
   const list = [];
