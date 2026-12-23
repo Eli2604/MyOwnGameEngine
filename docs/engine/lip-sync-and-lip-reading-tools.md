@@ -77,7 +77,11 @@ The tools are in `src/rig/faceMocapRun.js` (capture) and `src/editor/assistantLi
 
 The track is a list of frames `{ t, blendshapes, head, gaze }`. `attachLipSyncPlayback`
 drives a model's morph targets by name (the ARKit names, e.g. `jawOpen`, `mouthSmileLeft`)
-and turns its head from the stored pose.
+and turns its head from the stored pose. On the engine's own people the same blendshapes map
+onto the face rig's pose (operator/faceAnim.js `faceFromArkit`, `arkitAt`; a figure's
+`setFaceCapture` a frame, or `playFaceTrack(frames)`): see section 6. The assistant's
+`playLipSyncTrack` still plays only on a 📦 Objects head; playing a track on a placed figure
+from the assistant is not wired yet.
 
 **The configuration page.** The 🤖 Assistant pane's **⚙ Config** button opens one page
 (`src/editor/configPage.js`) for everything the assistant uses: Ollama's URL, model, router
@@ -127,10 +131,19 @@ ogre's tusks, a vampire's fangs) are the engine's own data, whichever tool drive
 | Video to ARKit shapes | MediaPipe Face Landmarker | Apache-2.0 | In the engine; never outputs `tongueOut`, no teeth |
 | Audio to mouth shapes | [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) | MIT | 9 mouth shapes (A–H, X) with timings; no tongue, no geometry |
 | Audio to face, jaw and **tongue** | [NVIDIA Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D) | SDK MIT, training Apache-2.0, models: NVIDIA Open Model License (check its terms); the NIM container is proprietary | 52 face + 16 tongue weights (the microservice); an outside, offline tool on a GPU that could bake tracks |
-| 15 visemes | Meta/Oculus OVR LipSync | proprietary SDK licence | Do not vendor; its 15 visemes match the engine's roughly |
+| 15 visemes (the engine has 16) | Meta/Oculus OVR LipSync | proprietary SDK licence | Do not vendor; its 15 visemes match the engine's roughly |
 | Video lip sync | Wav2Lip | non-commercial | Not usable |
 | Head model | FLAME | non-commercial | Not usable |
 | Characters | Blender Studio characters | CC-BY 4.0 | Reference only (credits needed) |
+
+**What moves now** (FEAT-233 T3, [hair and faces](people/hair-and-faces.md#the-mouth-the-teeth-and-the-lashes-today)).
+The head has a tongue mesh (four shapes from two numbers: up, out, back, down at rest) and the lips have their own
+funnel, press and roll-in (upper, lower) besides the jaw, width, upper lip and corners. The visemes from a line's text
+set them (t, d, n, l up; k, g back; th out; oo, w funnel; m, b, p pressed and rolled; f, v the lower lip in). From ARKit
+names: `tongueOut` → out; `mouthFunnel` → funnel; `mouthPucker` → pursed (the width); `mouthPress`, `mouthClose` →
+press (the lips shut whatever the jaw); `mouthRollUpper`, `mouthRollLower` → each lip rolled in. Nothing in ARKit raises
+the tip, and MediaPipe never outputs `tongueOut`, so a captured video leaves the tongue down; a tool with tongue weights
+(Audio2Face) would need its own mapping onto up, out and back. Close up only (the face's level 2, within faceNear).
 
 **Procedural teeth.** One tooth per slot along a parabolic dental arch, each a tapered rounded prism or a lathe of its
 class's profile (incisor, canine, premolar, molar; fang, tusk, peg), its root in the gum: the idea creatures' teeth already

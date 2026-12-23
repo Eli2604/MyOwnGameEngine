@@ -15,7 +15,7 @@ test('visemes from a line\'s text: the lips shut on m, b, p; vowels open or roun
   assert.deepEqual(v('you'), ['IH', 'OH']); // (spelt, not pronounced: 'ou')
   assert.deepEqual(v('fee'), ['FV', 'EE']);
   assert.deepEqual(v('the ship'), ['TH', 'EH', 'CH', 'IH', 'MBP']);
-  assert.deepEqual(v('make'), ['MBP', 'AA', 'D'], 'a silent e');
+  assert.deepEqual(v('make'), ['MBP', 'AA', 'K'], 'a silent e (k: the tongue\'s back, FEAT-233 T3)');
   assert.deepEqual(v('city'), ['S', 'IH', 'D', 'EE'], 'a soft c, a y at the end');
   // pauses: a short one at a comma, a long one between sentences, none at the end
   const P = visemesOf('Done, and gladly. Up!');

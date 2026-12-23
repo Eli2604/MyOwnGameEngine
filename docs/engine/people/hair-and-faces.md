@@ -118,8 +118,9 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 - **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
   gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
   spacing) and lashes. Every head's skin is cut along the mouth line, with the lips' rims, the mouth's inside and two rows
-  of teeth; below the line the skin turns with the jaw. Brows, mouth corners and lips move by smooth fields. All of it
-  runs in the figures' vertex shader from twelve numbers (`uFA`, `uFB`, `uFG`): no morph targets, no extra bones, no
+  of teeth, and a tongue on the mouth's floor; below the line the skin turns with the jaw. Brows, mouth corners and lips
+  move by smooth fields. All of it runs in the figures' vertex shader from twelve numbers (`uFA`, `uFB`, `uFG`) and,
+  close up, six more for the tongue and the lips (`uFT`, `uFR`: FEAT-233 T3): no morph targets, no extra bones, no
   memory per figure. The soldier's sculpted head has eyes of its own under his worn sunglasses
   ([worn objects](clothes-and-kit.md#worn-objects-at-attach-points)); the far and low sculpts keep the painted face. A beard
   is a shell over the jaw's own skin (faceRig.js `beardShell`), moved by the rig.
@@ -130,8 +131,9 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 - **Level of detail** by tier (render/quality.js `faceNear` / `faceFar`: 9 / 18 m on ultra, 5.5 / 10 high, 4 / 6
   medium, 3 / 5 low, 2 / 3.5 lowest): within faceNear all of it, out to faceFar blinks only, beyond it still. A long lens
   brings a face near; `faceCloseUp` forces it; capped by his rung of [the ladder](#one-ladder-for-a-human) (close rung
-  alive, near rung blinking, below still). The logic costs ~1.6 µs a face a frame animated, 0.3 µs blinking; a rigged
-  head is ~590 vertices more.
+  alive, near rung blinking, below still). The logic costs ~1.6 µs a face a frame animated (the tongue and the lips' own
+  channels added ~0.3 µs: 1.1 → 1.4 µs in a bench of means), 0.3 µs blinking; a rigged head is ~590 vertices more, and
+  the tongue 144 (full sculpt) or 84 (game).
 - Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids, lips, corners; the
   display's bared teeth, the pant-hoot).
 
@@ -143,12 +145,29 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
 - **Lashes:** drawn: 64 upper and 20 lower thin wedges an eye, moved with the lid (operator/faceRig.js).
 - **Lips:** the skin is cut along the mouth line with an inner rim; sliders set width, fullness, the cupid's bow, the
   corners and the colour (sim/faceSculpt.js). The colour is a painted mask in the skin shader, not a piece of its own.
-- **The mouth's inside:** a dark half-ellipsoid; the tongue only painted on its floor; no gums.
+  Besides the jaw, the width (pursed .. spread), the upper lip and the corners, close up they have their own channels
+  (FEAT-233 T3, faceRig.js `lipChannels`): **funnel** (forward and apart in a ring: oo, w, o, sh), **press** (thinner,
+  towards the line, and the lower lip kept up with the upper whatever the jaw: m, b, p; ARKit `mouthPress`, `mouthClose`),
+  and each lip **rolled in** (`mouthRollUpper` / `Lower`; the lower one up to the upper teeth: f, v). Anger and strain
+  press the lips; the apes' hoot is a funnel.
+- **The mouth's inside:** a dark half-ellipsoid; no gums.
+- **Tongue** (FEAT-233 T3): a small closed lens on the inside's floor, its root behind the back wall, its tip behind
+  the lower teeth (faceRig.js `addTongue`, the mouth's own id and material: no new material, no morph targets). It turns
+  with the jaw and has four shapes from two numbers (`uFT.x`, `uFT.y`): **up** (the tip to the ridge behind the upper
+  teeth, let go of the jaw as it rises: t, d, n, l, s), **out** (forward past the teeth, narrower: th, ARKit
+  `tongueOut`), **back** (drawn back, its back bunched up: k, g, ng), and down at rest. Shaded wet pink, darker towards
+  its root.
 - **Teeth:** two curved strips (the upper fixed to the skull, the lower turning with the jaw), ten teeth a row painted on
   them with a shade, gaps and a mask of missing teeth; the `pirate` preset (four missing, stained). No tooth is a shape of
   its own: no fillings, gold teeth, fangs or tusks.
-- **Lip sync:** 15 visemes and the expressions move the jaw, the mouth's width and the upper lip (operator/faceAnim.js);
-  nothing moves the tongue.
+- **Lip sync:** 16 visemes (k and g now their own, `K`) and the expressions move the jaw, the mouth's width, the upper
+  lip, the tongue and the lips' funnel, press and roll (operator/faceAnim.js `VISEMES`, `mouthAt`). A captured face
+  (ARKit blendshapes: MediaPipe, the editor's lip-sync tracks) maps onto the same pose (`faceFromArkit`): `jawOpen`,
+  `mouthFunnel`, `mouthPucker`, `mouthStretch`, `mouthSmile`/`Frown`, `mouthUpperUp`, `mouthPress`, `mouthClose`,
+  `mouthRollUpper`/`Lower`, `tongueOut`, the brows, blinks, squints and the gaze; a figure plays one with
+  `OperatorFigure.setFaceCapture(blendshapes)` a frame or `playFaceTrack(frames)`. No ARKit shape raises the tongue's
+  tip, and MediaPipe never gives `tongueOut`: from a video the tongue stays down. All of it only within faceNear
+  (level 2); blinking and still faces keep the tongue and the lips at rest.
 - **Objects' heads** ([FEAT-213](../../plans/PLAN.md#feat-213)): a teeth piece is found by its name; a simple jaw and
   eyes, no lashes, lip mask or mouth inside. **Creatures** have teeth and gums of their own, in code
   (render/creatureSculpt.js), apart from the humans'.
