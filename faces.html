@@ -18,6 +18,8 @@
     &quality=ultra|high|medium|low|lowest  the tier's numbers for people (render/quality.js LIVE, as the game's view sets
               them): on high and ultra the close eye (FEAT-233: lash cards, tear line, caruncle, occlusion); none given: medium's
     &eyes=2|1   the close eye forced on (2) or off (1) whatever the tier
+    &teethClose=1|0   the teeth close up (FEAT-233 T2: a mesh a tooth and the gums) forced on (1) or off (0: the painted
+              strip) whatever the tier (ultra, high and medium draw them)
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
   window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
     press, rollU, rollL }), teeth(id), quality(name), cost() }
@@ -54,6 +56,7 @@ lab.quality = (q) => {
   const k = levelOf(q);
   if (k != null) applyLive(presetOf(k));
   if (qs.has('eyes')) LIVE.figureLadder = { ...LIVE.figureLadder, eyes: num('eyes', 1) };
+  if (qs.has('teethClose')) LIVE.figureLadder = { ...LIVE.figureLadder, teeth: num('teethClose', 1) };
   return LIVE.figureLadder;
 };
 lab.quality(qs.get('quality'));
@@ -174,7 +177,7 @@ function tick() {
   frame();
   renderer.render(scene, camera);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();
