@@ -23,7 +23,7 @@ const G = [
   // (PLAN3 FB: ai/martialArts.js; the wall moves: ai/wallMoves.js)
   ['Martial arts', /^(tornadoKick|kick540|butterflyKick|hook360|ginga|au$|esquiva|martelo|armada|meiaLua|rasteira|horseStance|palmStrike|chainPunch|sideKick|crescentKick|dragonSweep|tanSao)/],
   ['Wall moves', /^(wallRun|wallFlip|ticTac|catLeap)/],
-  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowDraw)/],
+  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowTake|bowDraw)/],
   ['Gear and acts', /^(dropWeapon|pickupOne|rollPickup|dropPack|packOn|placeCharge|detonate|laserCut|haulRope|drawTorch|stowTorch|setTripwire|deployDrone|droneControl|droneScout|boundIdle|boundWalk)/],
   ['Signals and radio', /^(signal|radio)/],
   ['Ropes', /^(rappel|fastRope|anchorRope|throwRope|zip|ropeFall)/],
@@ -100,7 +100,7 @@ function clipAllowedOwn(id, agent = {}) {
     return { allowed: true, why: node ? `from ${NODES[node].label}` : 'custom' };
   }
   if (FIREARM_CLIP.test(id) && !FIREARMS.has(prim)) return { allowed: false, why: 'needs a firearm' };
-  if (id === 'bowDraw' && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
+  if ((id === 'bowDraw' || id === 'bowTake') && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
   if (/^sword/.test(id) && !SWORDS.has(prim)) return { allowed: false, why: 'needs a sword' };
   if (id === 'spearThrust' && prim !== 'spear') return { allowed: false, why: 'needs a spear' };
   if (id === 'flame' && prim !== 'flamer') return { allowed: false, why: 'needs the flame gun' };

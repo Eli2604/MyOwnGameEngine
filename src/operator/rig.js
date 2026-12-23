@@ -66,6 +66,8 @@ import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToFigure } from '../sim/bikeDynamics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
+import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
+import { makeBow, bowStep } from './bowRig.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
@@ -2782,6 +2784,61 @@ const PACK_K = (() => {
   ];
 })();
 /* ---------- acts (sim/acts.js): the charge, the pack back on, sitting, bound hands, a spear, a cutter, a bow ---------- */
+/* the bow's hand points (figure space, the wrists; ai/archery.js has the bow's): on his back over the left shoulder, held low before him */
+const BOW_BACK_HAND = [0.17, 1.56, -0.1];
+const BOW_LOW_HAND = [0.2, 1.02, 0.24];
+const QUIVER_HAND = [-0.24, 1.0, -0.06];
+/** The bow's grip set before his chest for the nock (figure space, on the aim's line below it): then out to ai/archery.js bowGrip as he draws. */
+const BOW_SET = [-0.04, 1.45, 0.47];
+/** The wrist from a hand's grip point (figure space) with the forearm along the aim: the bow hand's, the string hand's. */
+export const BOW_WRIST = { L: [-0.023, 0.023, -0.066], R: [0.002, -0.07, -0.021] };
+const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+/** The bow on his back (the chest bone's frame): flat across it, the grip between the shoulder blades, the upper tip over his left shoulder. */
+const BOW_BACK = (() => {
+  const y = new THREE.Vector3(0.55, 0.83, 0).normalize(), x = new THREE.Vector3(0.83, -0.55, 0).normalize();
+  return { p: new THREE.Vector3(0.02, 1.24, -0.19).sub(REST.chest), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))) };
+})();
+/** The bow taken off his back (t s into bowTake): the left hand over his shoulder, closing on it, bringing it round low before him. */
+export function bowTakePose(t) {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const u = t / bowTimes().take;
+  const L = u < TAKE_GRAB ? mix3(FREE_L, BOW_BACK_HAND, sm01(u / TAKE_GRAB)) : mix3(BOW_BACK_HAND, BOW_LOW_HAND, sm01((u - TAKE_GRAB) / (1 - TAKE_GRAB)));
+  const look = env(u, 0.1, 0.35, 0.55, 0.8);
+  p.head = [0, 0.35 * look, 0];
+  HANDS_FRONT(p, L, FREE_R.slice());
+  p.lPole = [1, 0.4 * look, -0.2];
+  return p;
+}
+/** The shot at t s into bowDraw (ai/archery.js bowPhase): the bow hand on the aim, the string hand from the quiver to the string and back to the anchor. */
+export function bowDrawPose(t) {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const S = bowPhase(t);
+  // (the bow set before his chest for the nock, in the string hand's reach; pushed out to the aim as he draws)
+  const G = mix3(BOW_SET, bowGrip(), S.loosed ? 1 : S.draw);
+  const nockSet = [BOW_SET[0], BOW_SET[1], BOW_SET[2] - BOW.brace - 0.05];
+  const L = mix3(BOW_LOW_HAND, add3(G, BOW_WRIST.L), S.raise);
+  let R;
+  if (S.fetch < 1) R = mix3(FREE_R, QUIVER_HAND, S.fetch);
+  else if (S.fetch < 2) R = mix3(QUIVER_HAND, add3(nockSet, BOW_WRIST.R), S.fetch - 1);
+  else if (!S.loosed) R = add3(mix3(nockSet, ANCHOR, S.draw), BOW_WRIST.R);
+  else {
+    // (the loose: the hand on back past the jaw, then down to his side as the bow comes down)
+    const f = sm01(S.since / Math.max(0.03, BOW.loose * 2));
+    R = mix3(FREE_R, add3(add3(ANCHOR, BOW_WRIST.R), [-0.03 * f, 0.01 * f, -0.07 * f]), S.raise);
+  }
+  // side-on to the target (the hips and legs turned, his left shoulder to it), the head turned back along the aim
+  p.hips = [0, -1.1 * S.turn, 0];
+  p.chest = [0, -0.1 * S.turn, 0];
+  p.neck = [0, 0.55 * S.turn, 0];
+  p.head = [0.06 * S.raise, 0.65 * S.turn, 0];
+  HANDS_FRONT(p, L, R);
+  p.lPole = [1, -0.15, 0.1];
+  p.rPole = mix3([-1, -0.7, 0.1], [-0.2, 0.05, -1], S.raise);
+  return p;
+}
 const HANDS_FRONT = (p, l, r, w = 1) => {
   p.lW = p.rW = w;
   p.lTW = l;
@@ -3316,16 +3373,13 @@ const ACT_CLIPS = {
     p.spine = [0.12, 0, 0];
     return HANDS_FRONT(p, [0.09, 1.15 + j, 0.45], [-0.07, 1.1, 0.34]);
   }],
-  // a bow drawn: the bow arm out, the string hand back to the cheek, held, loosed
-  bowDraw: [1.6, (t) => {
-    const p = handsFree(stance(pose0()));
-    p.sling2 = 1;
-    const d = sm01(Math.min(1, t / 0.8)), loose = t > 1.3 ? sm01((t - 1.3) / 0.25) : 0;
-    HANDS_FRONT(p, [0.2, 1.45, 0.62], [0.05 - 0.1 * d + 0.08 * loose, 1.47, 0.55 - 0.5 * d + 0.1 * loose]);
-    p.chest = [0, 0.5, 0];
-    p.head = [0, 0.55, 0];
-    return p;
-  }],
+  // a bow (FEAT-216, ai/archery.js: its times and points from the bow's rig file): taken off his back into the left
+  // hand (bowTake: only when it is not in his hand), then the shot (bowDraw): an arrow from the quiver at his right hip
+  // onto the string as he turns side-on and raises the bow on the aim; the string hand drawn back to the anchor under
+  // his jaw (the string and the limbs follow it: operator/bowRig.js), held, loosed (the hand following through) and
+  // the bow lowered. The hands by their targets (figure space, the wrists), the bow arm's elbow out, the draw elbow back.
+  bowTake: [bowTimes().take, (t) => bowTakePose(t)],
+  bowDraw: [bowTimes().shot, (t) => bowDrawPose(t)],
   ...DRILL_CLIPS,
 };
 const GEAR_CLIPS = {
@@ -3482,7 +3536,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', haulRope: 'Haul a windlass' };
 
 const CLIPS = {
   idle: [2.4, (t, u) => {
@@ -3868,7 +3922,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -6631,30 +6685,19 @@ export class OperatorFigure {
     if (kind === 'bow') {
       // a bow in the left fist: its limbs up and down along the grip's axis, curving back to their
       // tips (towards him), the string between them; the grip as the knife's mirrored to the left hand
-      const yew = mat('wood', { color: '#7a5230', rough: 0.65 });
-      let prev = null;
-      for (let k = 0; k <= 16; k++) {
-        const t = -1 + (2 * k) / 16;
-        const pt = new THREE.Vector3(-0.17 * t * t, 0.74 * t, 0);
-        if (prev) {
-          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.011 - 0.005 * Math.abs(t), 0.011 - 0.005 * Math.abs(t), prev.distanceTo(pt), 6), yew);
-          seg.position.copy(prev).add(pt).multiplyScalar(0.5);
-          seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pt.clone().sub(prev).normalize());
-          seg.castShadow = true;
-          g.add(seg);
-        }
-        prev = pt;
-      }
-      add(new THREE.CylinderGeometry(0.017, 0.017, 0.12, 8), dark, 0);
-      const string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.17, 0.74, 0), new THREE.Vector3(-0.17, -0.74, 0)]), new THREE.LineBasicMaterial({ color: 0xe8e2d0 }));
-      g.add(string);
+      // (FEAT-216: operator/bowRig.js: on his back until taken, the string on the draw hand, the limbs bending, the arrow)
       const mx = (v) => new THREE.Vector3(-v.x, v.y, v.z);
       const E = mx(K_E0), Bv = mx(K_B0);
-      const grip = mx(V3(P.rw(P.pg.c))).sub(V3(P.WL));
-      g.position.copy(grip);
-      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(E, Bv, E.clone().cross(Bv)));
-      this.bones.handL.add(g);
-      this.sword = g;
+      // (the grip in the left fist: the right fist's, mirrored, as gripFrame holds a left-hand weapon)
+      const grip = { p: mx(K_G0), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(E, Bv, E.clone().cross(Bv))) };
+      const bow = makeBow({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), leather: dark, steel, grip, back: BOW_BACK, handR: K_G0 });
+      bow.userData.key = key;
+      // (on his back: bowStep takes it into the hand)
+      bow.userData.bow.at = 'back';
+      bow.position.copy(BOW_BACK.p);
+      bow.quaternion.copy(BOW_BACK.q);
+      this.bones.chest.add(bow);
+      this.sword = bow;
       return this;
     }
     if (kind === 'spear') {
@@ -7430,6 +7473,8 @@ export class OperatorFigure {
     // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
     // hand, a dead arm hanging, a stiff leg, the crutch
     if (this.kitGear) kitPose(this);
+    // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
+    if (this.sword?.userData.bow) bowStep(this, dt);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
