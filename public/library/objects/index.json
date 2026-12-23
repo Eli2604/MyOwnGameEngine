@@ -946,6 +946,24 @@
    ]
   },
   {
+   "id": "generated/castleCourt/2b92b75f-h30",
+   "name": "Castle court: the pond and its fountain wall, the ditch and ",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:43:36.981Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/castleCourt/ba90a1f7-h30",
+   "name": "Castle court: the pond and its fountain wall, the ditch and ",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:43:37.306Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/drawbridge",
    "name": "Castle drawbridge",
    "rev": 2,

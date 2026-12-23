@@ -159,6 +159,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
     vehicles/siege/catapult-frame), no parameter shapes it: 1 file. Its brazier is left out of it (`strip`: it is the
     brazier's own file, models/brazier.js), put beside it by its pass with its crew and its sim's numbers: no geometry
     twice. 0 voxels differ in three cases.
+  - **castleCourt** (`makeCastleCourtFiles.mjs`, from 8d06aff6): 2 files (the fantasy castle's court; the tests'
+    defaults); its spouts' flow and its drawbridge up or down `free` (its pass sets its spouts, its doors, its
+    drawbridge and its drawing's parameters); 0 voxels differ in four cases.
 
   What a model lays under its own floor (a camp's piles into the river, a castle's foundations into its hill, a pond's
   floor) is in its file too: on the ground the voxelizer leaves it to the ground layer as before; put up off the
