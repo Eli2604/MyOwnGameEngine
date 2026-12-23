@@ -1,5 +1,5 @@
 /**
- * The HUD layout and the button mappings of each vehicle you can take (walk/carDrive.js, bikeRide.js,
+ * The HUD layout and the button mappings of each vehicle you can take (player/carDrive.js, bikeRide.js,
  * boatRow.js, heliFlight.js, flight.js, horseRide.js, subHelm.js), and the editor page that sets
  * them (editor/vehiclePage.js, the 🚗 Vehicles module).
  *

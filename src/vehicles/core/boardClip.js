@@ -1,7 +1,7 @@
-import { startRun, stepRun, rigKindOf } from '../sim/boarding.js';
-import { carToWorld } from '../sim/carPhysics.js';
-import { setDoor, DOOR_OPEN } from '../sim/occupants.js';
-import { toWorld as hullToWorld } from '../sim/buoyancy.js';
+import { startRun, stepRun, rigKindOf } from '../../sim/boarding.js';
+import { carToWorld } from '../../sim/carPhysics.js';
+import { setDoor, DOOR_OPEN } from '../../sim/occupants.js';
+import { toWorld as hullToWorld } from '../../sim/buoyancy.js';
 
 /**
  * You getting in (PLAN3 DA): the vehicle's getting-in clip played on you before you take the wheel,

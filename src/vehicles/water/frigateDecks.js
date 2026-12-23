@@ -7,7 +7,7 @@ import { innerHalf, railY, DECK_Y, BREAKS } from './frigateLayout.js';
  * walk colliders), moved with her every step (origin: her frame's origin; R: her whole rotation,
  * heading, heel and pitch, so a deck slopes as she heels; yaw: her heading, to turn who rides). The
  * walk-through stands on them and is stopped by them, and is carried with her as in a railway car
- * (walk/trainRide.js rideBody).
+ * (player/trainRide.js rideBody).
  *
  *   deckBoxes(L) -> [{ min, max, kind }]   once: ~700 boxes
  */

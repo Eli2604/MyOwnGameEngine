@@ -46,7 +46,7 @@ test('hit parts: each vehicle has the parts asked for, each found at its own cen
       assert.ok(Z.zone.label && Z.zone.hp > 0 && Z.zone.mult > 0 && Z.zone.effect, `${kind}.${Z.k}`);
       for (const b of Z.boxes) assert.equal(zoneAt(kind, b.c)?.k, Z.k, `${kind}: the middle of ${Z.k}`);
     }
-  // the jet's parts are the flight model's (walk/flight.js PARTS: wingL, wingR, engine, tail, fuel)
+  // the jet's parts are the flight model's (player/flight.js PARTS: wingL, wingR, engine, tail, fuel)
   assert.deepEqual(VEHICLE_ZONES.jet.map((z) => z.sim).filter(Boolean).sort(), ['engine', 'fuel', 'tail', 'wingL', 'wingR']);
   // left is -z
   assert.ok(vehicleZones('jet').find((z) => z.k === 'wingL').boxes[0].c[2] < 0);

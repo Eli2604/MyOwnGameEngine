@@ -8,7 +8,7 @@
  *                below-deck zone)
  *  jet           a jet fighter parked on deck: aluminium airframe, canopy glass,
  *                fuel tank (a pressure vessel), rockets under the wings; it can
- *                be boarded and flown (see walk/flight.js)
+ *                be boarded and flown (see player/flight.js)
  *  carrierBelow  below deck: corridors, mess, berthing, a store room and a server
  *                room (raised floor with cables, racks, suspended ceiling, a locked
  *                glass door and an automatic inert-gas system that floods the room

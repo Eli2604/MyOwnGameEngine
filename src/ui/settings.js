@@ -70,7 +70,7 @@ export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 
 /** Colour palettes (style.css body.palette-*; render/colors.js): normal, safe for red–green and for blue–yellow colour blindness. */
 export const PALETTES = ['normal', 'deutan', 'tritan'];
-/** First or third person (walk/viewMode.js). */
+/** First or third person (player/view/viewMode.js). */
 export const VIEWS = ['first', 'third'];
 export const LANGUAGES = ['en', 'nl'];
 /** The language to start in: the browser's, if the game has it. */
@@ -85,7 +85,7 @@ export function defaults() {
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
     graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', look: '', flare: false, motionBlur: false, dof: false },
     sound: { master: 0.8, effects: 1, ambience: 1 },
-    // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): walk/viewMode.js
+    // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
     // your own character's voice (audio/voice.js: only what was set; the Rig's Agent tab, 🎮 Make it my voice): null, a man's of your own
     voice: null,

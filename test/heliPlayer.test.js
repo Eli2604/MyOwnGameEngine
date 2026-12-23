@@ -5,7 +5,7 @@ import { hostile, sideOf, squadHostiles } from '../src/ai/sides.js';
 import { stepRopes } from '../src/ai/rope.js';
 import { createHeliStage, TARGET_HP } from '../src/rig/heliStage.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { HeliFlight } from '../src/walk/heliFlight.js';
+import { HeliFlight } from '../src/player/heliFlight.js';
 
 /** A bare world and a helicopter in it (ground at 0), stepped with the rope module as the simulation would. */
 function rig(o = {}, extra = {}) {
@@ -80,7 +80,7 @@ test('you board it on the ground and fly it: the collective climbs, the cyclic s
   assert.ok(world.events.some((e) => e.type === 'heliTouchdown'));
 });
 
-test('the keys and the mouse: W climbs, the mouse up raises the nose, A turns left (walk/heliFlight.js)', () => {
+test('the keys and the mouse: W climbs, the mouse up raises the nose, A turns left (player/heliFlight.js)', () => {
   const c = HeliFlight.controlsFrom(new Set(['KeyW', 'KeyA', 'ArrowUp']), [0, 0], 0, 1);
   assert.equal(c.collective, 1);
   assert.equal(c.pedal, 1);

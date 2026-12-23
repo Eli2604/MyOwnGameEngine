@@ -520,7 +520,7 @@ function playerIn(city, sim) {
 }
 /**
  * A stone (or a bottle) thrown at you: it flies (a stone of the world's, sim.throwStone) and, half
- * the time, finds you when it lands (world.playerHits, weapon 'stone' or 'bottle': walk/walk.js
+ * the time, finds you when it lands (world.playerHits, weapon 'stone' or 'bottle': player/walk.js
  * takeHits, where your riot shield and helmet take it).
  */
 function stoneAtPlayer(city, sim, riot, a, me) {
@@ -550,7 +550,7 @@ function landHits(city, sim, riot) {
 /**
  * Riot gear for you (a shield and a helmet, the riot police's: operator/rig.js riotPolice): from
  * the back of a riot police van standing in the street, or at the police station's door; within
- * 5 m of it (walk/walk.js: E). The van (or the station), or null.
+ * 5 m of it (player/walk.js: E). The van (or the station), or null.
  */
 export function riotKitNear(sim, p) {
   const city = sim?.world?.city;
@@ -564,7 +564,7 @@ export function riotKitNear(sim, p) {
   if (st && hyp(st.door[0] - p[0], st.door[1] - p[2]) < 5) return { kind: 'station' };
   return null;
 }
-/** What riot gear does to a blow on you (walk/walk.js): the shield takes what comes at it from the front, the helmet a blow to the head. */
+/** What riot gear does to a blow on you (player/walk.js): the shield takes what comes at it from the front, the helmet a blow to the head. */
 export function riotGearHit(gear, hit, me) {
   if (!gear) return { mult: 1, on: null };
   const blunt = hit.weapon === 'stone' || hit.weapon === 'bottle' || hit.weapon === 'fist' || hit.weapon === 'fragment';

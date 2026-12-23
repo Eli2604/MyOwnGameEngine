@@ -3,7 +3,7 @@
  * diving kit (mask and fins, a closed-circuit oxygen rebreather, a small open-circuit scuba set, a
  * dry bag, lead) carried in the backpack and put on at the water's edge. Pure logic (no three.js):
  * ai/swim.js stepSwim swims the dive each step, ai/squad.js decides when to dive and to gear up,
- * ai/perception.js hides a man under water (and gives away his bubbles), walk/walk.js uses the
+ * ai/perception.js hides a man under water (and gives away his bubbles), player/walk.js uses the
  * same breath and gas rules for the player.
  *
  *  - Breath hold (breathHoldCap): 30–90 s from his fitness and his training (experience), less

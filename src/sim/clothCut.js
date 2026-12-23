@@ -8,7 +8,7 @@ import { PRIMARY } from '../ai/loadout.js';
  *
  *  - A blade's stroke (bladeStroke): a sword's cut or thrust (ai/soldier.js swordFight →
  *    sim/simulation.js slash), a knife's stab (sim/closeCombat.js, the soldiers' knife), a shard's
- *    slash, your own (walk/walk.js G): the surface its edge sweeps, from where he stands and faces,
+ *    slash, your own (player/walk.js G): the surface its edge sweeps, from where he stands and faces,
  *    slits every cloth it passes through (sim/lines.js strokeThroughLines), and the clothes of a man
  *    it lands on (his clothCuts: strokes in his own frame, taken by operator/clothFigure.js into his
  *    garments' nets: sim/clothDrape.js LiveCloth.cut).

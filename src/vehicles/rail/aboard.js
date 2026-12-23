@@ -20,7 +20,7 @@ import { departures as ttDepartures, hm, DAY } from '../../world/services/timeta
  *
  * A car's body and seats are the same objects from step to step (and from place to place: the
  * service keeps them), moved with the car: the walk-through, standing in one, goes with it
- * (walk/walk.js rideBody).
+ * (player/walk.js rideBody).
  */
 
 /** How far outside a place a car still has its body and seats there (m). */

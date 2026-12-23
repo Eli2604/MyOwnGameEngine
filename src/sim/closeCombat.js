@@ -23,10 +23,10 @@ import { bladeStroke } from './clothCut.js';
  *    man taken down flung as a body with the drive of it (sim/flung.js fling: through the air, onto
  *    the ground, into a wall, a ragdoll near the camera), the weapon struck or kicked out falling or
  *    flying onto the floor (a loose weapon), the sound of it (an 'impact' event), the news (a 'close'
- *    event). You as the man it is done to: w.playerHits (walk/walk.js).
+ *    event). You as the man it is done to: w.playerHits (player/walk.js).
  *  - Loose weapons (w.ccLoose): a knife or a pistol on the floor: it falls, slides on its friction
  *    and stops against a wall (stepLoose); kicked away across the floor (kickLoose); picked up by a
- *    man (takeLoose: it is his to use: ai/closeCombat.js giveTo) or by you (E: walk/walk.js).
+ *    man (takeLoose: it is his to use: ai/closeCombat.js giveTo) or by you (E: player/walk.js).
  *  - Fight pairs (models/fightPair.js, the showcase's): two men fighting bout after bout with these
  *    moves and ai/melee.js's, each picking by the situation and the skills he has (stepFightPairs).
  *
@@ -177,12 +177,12 @@ export function landClose(sim, att, def, res) {
   const w = sim.world, now = w.time ?? 0;
   const M = CLOSE[res.kind] ?? MELEE[res.kind];
   emit(w, { type: 'close', pos: def.p.slice(), time: now, kind: res.kind, hit: !!res.hit, countered: res.countered ?? null, disarm: res.disarm ?? null, down: !!res.down, why: res.why ?? '', by: att?.name ?? null, on: def?.name ?? null, name: `${M?.label ?? res.kind}${res.countered ? ' – ' + res.why : res.hit ? '' : ' – ' + (res.why || 'missed')}` });
-  // you, as the man it is done to: walk/walk.js has it (your weapon, your fall)
+  // you, as the man it is done to: player/walk.js has it (your weapon, your fall)
   if (isPlayer(sim, def)) {
     if (res.countered) applyClose(att, def, res, now);
     else if (res.hit) (w.playerHits ??= []).push({ zone: M?.zone === 'arms' ? 'torso' : M?.zone ?? 'torso', time: now, from: [att.p[0], att.p[1] + 1.3, att.p[2]], weapon: 'fist', melee: res.kind, close: true, down: !!res.down, disarm: res.disarm ?? null, to: res.to ?? null, push: res.push ?? 0, drive: res.drive ?? null, dmg: res.dmg ?? 0 });
     if (res.countered && res.back?.down) flingDown(sim, att, res.drive ? [-res.drive[0], -res.drive[1]] : null, 1.6, res.back.stun);
-    // (your weapon twisted out of your hand into his: walk/walk.js takes it out of yours)
+    // (your weapon twisted out of your hand into his: player/walk.js takes it out of yours)
     if (res.hit && res.disarm && res.to === 'hand') giveTo(att, res.disarm, res.disarm === 'pistol' ? 12 : 0);
     return {};
   }

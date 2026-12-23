@@ -5,7 +5,7 @@
  * ground and on steel, a ladder's rung, a splash), short music beds (tension, march, calm), and a
  * clip's imported audio files (decoded once, played at their volume, looped for as long as asked).
  *
- *   setCueSink(cueSinkFor(soundScape, { listener: () => [x, y, z] }))   (rig/stage.js, walk/walk.js)
+ *   setCueSink(cueSinkFor(soundScape, { listener: () => [x, y, z] }))   (rig/stage.js, player/walk.js)
  *
  * Heard by how far the cue is from the listener (the camera): full within a few metres, fading to
  * nothing at 80 m (a guard's footstep cue across the map is not heard); no position: as is.

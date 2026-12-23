@@ -1855,7 +1855,7 @@ export class View {
     this.coverR?.setQuality(P); // (the grass's levels of detail: render/coverLod.js, PLAN3 HG)
     this.undersea?.setQuality(P); // (the sea's plants' and its bed's: the same)
     this.apes?.setQuality?.(P);
-    this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
+    this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; player/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     setMaterialQuality(P); // (the material library: the detail now, the maps of what is made from here on: render/materials.js)

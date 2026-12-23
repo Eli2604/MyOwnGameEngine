@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '../operator/rig.js';
-import { attachGroup } from '../operator/attachMeshes.js';
-import { mat } from '../render/materials.js';
+import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '../../operator/rig.js';
+import { attachGroup } from '../../operator/attachMeshes.js';
+import { mat } from '../../render/materials.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { alwaysDrawn } from '../render/culling.js';
+import { alwaysDrawn } from '../../render/culling.js';
 
 /**
- * Your arms and weapon in first person (walk/walk.js updateGun builds the gun; this fits what is on
+ * Your arms and weapon in first person (player/walk.js updateGun builds the gun; this fits what is on
  * it: ai/attachments.js). The gun's own frame: the barrel along −z, y up, the receiver at 0, the
  * muzzle at z ≈ −0.56. Made again only when what is fitted changes (walk.js keeps the key).
  *
@@ -485,7 +485,7 @@ function trisOn(geo, bones) {
 }
 
 /**
- * The viewmodel for a primary (kind: walk/arms.js gun kind; the compact carbine as the carbine) with
+ * The viewmodel for a primary (kind: player/arms.js gun kind; the compact carbine as the carbine) with
  * what is fitted (attach), from the operator's assets A (operator/rig.js loadOperatorAssets), drawn
  * with mat (the figure's material: operator/shader.js makeOperatorMaterial). Returns { group, mesh,
  * bones: { gun, left, mag }, muzzle (in the frame), hasMag, kind, draws }.

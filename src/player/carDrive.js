@@ -4,7 +4,7 @@ import { carNear, boardCar, leaveCar, driverOf } from '../sim/cars.js';
 import { rippleAt } from '../sim/launchers.js';
 import { pedals, startEngine, stopEngine, carToWorld } from '../sim/carPhysics.js';
 import { gateNear, gatePassable, requestGate, callsignOf } from '../sim/gates.js';
-import { PlayerBoard } from './boardClip.js';
+import { PlayerBoard } from '../vehicles/core/boardClip.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { carRot } from '../sim/carPhysics.js';
 import { driverEye, mirrorWorld, adjustMirror, foldMirrors, hasMirrors, MIRROR_AIM } from '../sim/carMirrors.js';
@@ -323,7 +323,7 @@ export class CarDrive {
     const sx = c.seats[this.seat]?.at[0] ?? 0;
     const sides = [-1, 1].map((s) => carToWorld(c, [sx, 0.2, s * (c.spec.W / 2 + 0.7)]));
     const free = sides.find((p) => !this.walk.blocked?.(p[0], p[2], c.y, 1.6)) ?? sides[0];
-    // stopped, by your own door: out by the getting-out clip (walk/boardClip.js), then on your feet where it leaves you
+    // stopped, by your own door: out by the getting-out clip (vehicles/core/boardClip.js), then on your feet where it leaves you
     const o = !force && Math.abs(c.u) < 0.5 && free === sides[0] ? PlayerBoard.forCar(c, 'out') : null;
     if (o && this.walk.boardByClip) {
       this.dispose();

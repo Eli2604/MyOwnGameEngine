@@ -4,7 +4,7 @@ import { swayState, stepSway, swayAmp, stanceOf, sniperReady, holdMaxOf, BREATH,
 import { sniperTrigger, kit, aimPoint } from '../src/ai/soldier.js';
 import { AGENT_PRESETS, normalizeAgent, agentToMan } from '../src/ai/agents.js';
 import { knows } from '../src/ai/skills.js';
-import { PlayerArms } from '../src/walk/arms.js';
+import { PlayerArms } from '../src/player/arms.js';
 
 /** The largest reticle offset (mrad) over a window of steps. */
 function peak(s, secs, ctx, hold, dt = 1 / 60) {

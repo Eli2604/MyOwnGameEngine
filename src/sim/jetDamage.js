@@ -1,5 +1,5 @@
 /**
- * What happens to a jet that is hit, for any jet (the one you fly: walk/flight.js; a flight's
+ * What happens to a jet that is hit, for any jet (the one you fly: player/flight.js; a flight's
  * members: ai/flight.js; the rig's: rig/vehicles.js), on the jet's hit parts
  * (models/vehicleZones.js VEHICLE_ZONES.jet: cockpit, fuel tanks, engines, tail, left and right wing).
  *
@@ -26,7 +26,7 @@ import { explode } from './explosions.js';
 import { impact, groundMaterial } from './impact.js';
 
 export const JET_PARTS = VEHICLE_ZONES.jet.map((z) => z.k);
-/** The flight model's parts (walk/flight.js PARTS) for each hit part. */
+/** The flight model's parts (player/flight.js PARTS) for each hit part. */
 export const SIM_PART = Object.fromEntries(VEHICLE_ZONES.jet.map((z) => [z.k, z.sim ?? z.k]));
 /** And back. */
 export const HIT_PART = Object.fromEntries(Object.entries(SIM_PART).map(([k, s]) => [s, k]));

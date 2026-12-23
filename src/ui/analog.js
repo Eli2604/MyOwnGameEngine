@@ -1,5 +1,5 @@
 /**
- * Keys held, with how far (PLAN3 phase BU): the walk's set of held key codes (walk/walk.js keys),
+ * Keys held, with how far (PLAN3 phase BU): the walk's set of held key codes (player/walk.js keys),
  * which a gamepad's sticks and triggers also hold part way (ui/input.js). has(code) is a key held
  * (a key, or a stick past half way); level(code) 0..1 is how far: 1 for a key, the stick's or the
  * trigger's travel past its dead zone for the gamepad. What drives, flies and sails reads the

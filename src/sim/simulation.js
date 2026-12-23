@@ -2473,7 +2473,7 @@ export class Simulation {
         const P = portOf(muzzle, [dir[0] / L, dir[1] / L, dir[2] / L]);
         ejectCase(w, P.port, P.right, GUN[gunKey(gun)]?.case ?? 'c556', { back: P.back, rand: () => this.rand() });
         const opts = { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon, ...(fx?.suppressed ? { suppressed: true, dB: fx.dB, velK: fx.velK } : {}) };
-        // the bullet cam on a sniper's shot (cinema/followCam.js; walk/walk.js Shift+F7): a visible round, the hitscan when it arrives
+        // the bullet cam on a sniper's shot (cinema/followCam.js; player/walk.js Shift+F7): a visible round, the hitscan when it arrives
         if (w.followSnipers && weapon === 'marksman') {
           const r = spawnCamRound(this, muzzle, dir, opts);
           w.camWanted = r.id;
@@ -2737,11 +2737,11 @@ export class Simulation {
       // (you: an invisibility on yourself or your circle, ai/magic.js castInvisibility)
       player: () => this.ai?.player ?? null,
       playerMage: () => this.playerMage ?? null,
-      // (one caught in a wall made fluid when it is broken: sim/passThrough.js; you: your own damage, walk/walk.js)
+      // (one caught in a wall made fluid when it is broken: sim/passThrough.js; you: your own damage, player/walk.js)
       hurt: (b, hp) => (b === this.ai?.player ? (this.world.playerHits ??= []).push({ zone: 'torso', time: this.world.time, weapon: 'crush', dmgK: hp / 30 }) : applyHarm(this, b, hp)),
     });
   }
-  /** A spell cast by m (a man of the world, or the player's mage: walk/walk.js): ai/magic.js. */
+  /** A spell cast by m (a man of the world, or the player's mage: player/walk.js): ai/magic.js. */
   castSpell(m, spell, o = {}) {
     return castSpell(this.magicHost(), m, spell, o);
   }

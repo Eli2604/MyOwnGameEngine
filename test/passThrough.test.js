@@ -10,7 +10,7 @@ import { groundAt } from '../src/sim/ground.js';
 import { pathTo } from '../src/sim/nav.js';
 import { dispelAt } from '../src/ai/zoneMagic.js';
 import { ruleOf, magicNodes } from '../src/cinema/spellRules.js';
-import { SPELL_ORDER } from '../src/walk/walk.js';
+import { SPELL_ORDER } from '../src/player/walk.js';
 
 // sim/passThrough.js (PLAN3 ER): a doorway of a wall made fluid for a while.
 

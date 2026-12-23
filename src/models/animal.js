@@ -17,7 +17,7 @@
  *  hunger     (a hunter) the hungrier, the bolder
  *  aloft      (the birds) in the air from the start (auto: a buzzard soars)
  *  males      (a herd) auto: its first a stag (antlers), a ram (curled horns), a tusker (tusks)
- *  tack       (a horse) saddled and bridled: you ride it (E by it: walk/horseRide.js, ai/riding.js)
+ *  tack       (a horse) saddled and bridled: you ride it (E by it: player/horseRide.js, ai/riding.js)
  * The hoofed (red deer, wild boar, horses, cattle, sheep) and the red fox: render/beasts.js draws
  * them, sim/herds.js gives them their days (grazing in a herd, fleeing in one, a boar's charge, a
  * fox's hunt).

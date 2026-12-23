@@ -31,7 +31,7 @@ import { OARS, underPower } from './boats.js';
  *   boatmen(f)              the `crew` param's people (loads without a who): [{ at (hull frame, his
  *                           seat's top), role }]
  *   crewOf(f)               everyone to draw: [{ who (null: a boatman), seat (index or -1), ...seatPose }]
- *   placeCrew(f)            the people in its seats (not you: walk/boatRow.js sits you) put there:
+ *   placeCrew(f)            the people in its seats (not you: player/boatRow.js sits you) put there:
  *                           who.p, yaw, seatYaw, frame, anim, animPhase, boatSeated
  */
 

@@ -4,7 +4,7 @@ import { mat } from '../render/materials.js';
 
 /**
  * What is fitted to a figure's weapon (ai/attachments.js), drawn on it: the Rig's stage (rig/
- * attachPanel.js), your figure in third person (walk/walk.js) and the soldiers (render/enemies.js
+ * attachPanel.js), your figure in third person (player/walk.js) and the soldiers (render/enemies.js
  * with e.kit.attach). Small meshes in the rifle's own frame (x along the barrel from the weapon
  * bone, y up: operator/rig.js gunKit), put on the figure's rifle part (its weapon-bone space) and
  * made again only when what is fitted changes (fig.attachKey).
@@ -66,7 +66,7 @@ const mats = () => (MATS ??= {
 
 /**
  * The meshes for what is fitted (a group in weapon-bone space). o.hollow: the red dot without its
- * glass (the first-person viewmodel looks through it: walk/viewModel.js).
+ * glass (the first-person viewmodel looks through it: player/view/viewModel.js).
  */
 export function attachGroup(attach = {}, kind = 'rifle', o = {}) {
   const M = mats();
@@ -102,7 +102,7 @@ export function attachGroup(attach = {}, kind = 'rifle', o = {}) {
   if (attach.under === 'gl') {
     // the 40 mm launcher (an M203's kind): its barrel (a 40 mm bore, ~55 mm across) hung close
     // under the handguard on a mount, the breech and receiver behind it with its own trigger and
-    // guard, a ring at the muzzle; a leaf sight folded on the rail (its range by your pitch: walk/scopeView.js)
+    // guard, a ring at the muzzle; a leaf sight folded on the rail (its range by your pitch: player/view/scopeView.js)
     const r = 0.028, y = F.under - r - 0.006;
     put(tubeG(r, r, h0 - 0.01, h1 + 0.04, y, 0, 18), M.gl); // the barrel
     put(tubeG(r + 0.004, r + 0.004, h1 + 0.02, h1 + 0.045, y, 0, 18), M.poly); // the muzzle ring

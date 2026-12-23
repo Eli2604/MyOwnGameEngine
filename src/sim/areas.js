@@ -93,7 +93,7 @@ export function borderCrossing(areas, current, p, margin = CROSS_MARGIN, bridge 
 
 /**
  * The area behind current's edge at p (world frame: a point at or just past the edge), or null:
- * the edge of the world there. The walk does not stop at an open edge (walk/walk.js blocked).
+ * the edge of the world there. The walk does not stop at an open edge (player/walk.js blocked).
  */
 export function openEdge(areas, current, p) {
   const to = areaAt(areas, p, current);

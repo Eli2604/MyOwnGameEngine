@@ -9,8 +9,8 @@ import { KEYSETS, keysetLine, makeHud, remapKeys } from './rideHud.js';
 
 /**
  * Riding a motorcycle or a bicycle yourself (PLAN3 AE; sim/bikeDynamics.js). Walk up to one and E
- * by it: you pick it up if it is down, swing a leg over and ride (walk/walk.js boardCar; a car's
- * walk/carDrive.js is what this extends: the world steps it, this puts your hands and feet on it).
+ * by it: you pick it up if it is down, swing a leg over and ride (player/walk.js boardCar; a car's
+ * player/carDrive.js is what this extends: the world steps it, this puts your hands and feet on it).
  *
  *   W / S        throttle (pedal) / both brakes; S held at a standstill: walk it back with your feet
  *   A / D        steer: it leans into the turn (the counter-steer is the bike's own: tan φ = v²/gR)

@@ -145,7 +145,7 @@ test('a rocket takes the tail rotor, the man trips out of the door into the tree
   assert.ok(Math.abs(agent.thrown.v[1]) > 0.3 || Math.hypot(agent.thrown.v[0], agent.thrown.v[2]) > 1, `he went out with a velocity (${agent.thrown.v.map((x) => x.toFixed(1)).join(', ')})`);
 
   // ---- the steering pilot jumps out the other side, with a parachute ----
-  // (a helicopter pilot does not eject on a seat rocket (walk/heliFlight.js): he gets out and
+  // (a helicopter pilot does not eject on a seat rocket (player/heliFlight.js): he gets out and
   //  jumps. The Chute starts in 'free' (man and seat separated), as air/flight.js's stepPilots
   //  steps it: out, a free fall, deployed, open, a canopy descent, a landing.)
   freeMan(pilot);

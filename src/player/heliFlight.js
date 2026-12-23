@@ -11,7 +11,7 @@ import { makeHud, keysetLine, remapKeys } from './rideHud.js';
  * this only puts your hands on the controls (h.controls), follows it with the camera and shows
  * the instruments; its hit parts, failures and crashes are the same as for its own pilot.
  *
- * Controls (as the jet's, walk/flight.js, where they mean the same thing):
+ * Controls (as the jet's, player/flight.js, where they mean the same thing):
  *   W / S        collective up / down (let go: it holds its height)
  *   A / D        pedals: the nose left / right (at speed a bank turns you too)
  *   mouse        cyclic: forward and back tilt the nose (mouse up: nose up, as in the jet),

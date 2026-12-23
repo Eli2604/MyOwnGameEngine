@@ -35,14 +35,14 @@ import { keysetLine, canonicalKey } from './rideHud.js';
 import { hasMirrors } from '../sim/carMirrors.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
-import { PlayerBoard } from './boardClip.js';
+import { PlayerBoard } from '../vehicles/core/boardClip.js';
 import { setCueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
 import { sceneAmbience } from '../audio/ambience.js';
 import { CarDrive } from './carDrive.js';
 import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
-import { RockClimb } from './rockClimb.js';
+import { RockClimb } from './climb.js';
 import { knows } from '../ai/skills.js';
 import { shieldAbsorb } from '../ai/bookMagic.js';
 import { ZONE_SPELLS } from '../ai/zoneMagic.js';
@@ -84,10 +84,10 @@ import { passDrag } from '../sim/passThrough.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
-import { ScopeView } from './scopeView.js';
-import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER, supportOffset } from './viewModel.js';
+import { ScopeView } from './view/scopeView.js';
+import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER, supportOffset } from './view/viewModel.js';
 import { makeOperatorMaterial } from '../operator/shader.js';
-import { nextView } from './viewMode.js';
+import { nextView } from './view/viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
@@ -243,7 +243,7 @@ export class Walkthrough {
     canvas.addEventListener('contextmenu', (e) => {
       if (this.active) e.preventDefault();
     });
-    // the wheel while aiming: the optic's zoom levels (walk/arms.js; a scope 4×, 8×, 12×)
+    // the wheel while aiming: the optic's zoom levels (player/arms.js; a scope 4×, 8×, 12×)
     document.addEventListener('wheel', (e) => {
       // (the spell's circle while I is held: wider or narrower)
       if (this.active && this.spellAiming) {
@@ -339,7 +339,7 @@ export class Walkthrough {
       if (e.code === 'Digit4' && this.ext) this.tool = 'ext';
       if (e.code === 'Digit5' && this.reel) this.tool = 'reel';
       if (e.code === 'Digit6') this.tool = 'bow';
-      // 7 (again, the rifle in hand): to its under-barrel launcher and back (walk/arms.js)
+      // 7 (again, the rifle in hand): to its under-barrel launcher and back (player/arms.js)
       if (e.code === 'Digit7' && !e.repeat) {
         if (this.tool === 'rifle') this.say(this.armsNow().toggleGL().text, 2);
         else this.tool = 'rifle';
@@ -387,7 +387,7 @@ export class Walkthrough {
         this.spraying = false;
       }
       if (e.code === 'KeyM') this.toggleMask();
-      // R: reload (walk/arms.js: in phases, a part-used magazine kept; the launcher's own in its mode)
+      // R: reload (player/arms.js: in phases, a part-used magazine kept; the launcher's own in its mode)
       if (e.code === 'KeyR' && this.tool === 'rifle' && !e.repeat) this.reloadReq = true;
       if (e.code === 'KeyE') this.interact();
       if (e.code === 'KeyO') this.inert();
@@ -520,7 +520,7 @@ export class Walkthrough {
       const got = takeLoose(w, lw);
       if (got) return this.takeWeapon(sim, got.kind, got.rounds);
     }
-    // a magazine on the ground with rounds in it, for your gun (sim/brass.js): picked up, one more spare (walk/arms.js)
+    // a magazine on the ground with rounds in it, for your gun (sim/brass.js): picked up, one more spare (player/arms.js)
     if (!this.seated && w.brass?.items.length) {
       const A = this.armsNow();
       const M = pickMagOffGround(w, [this.pos.x, this.pos.y + 0.1, this.pos.z], 1.4, { gun: A.gun.kind });
@@ -538,7 +538,7 @@ export class Walkthrough {
         return this.say('You pick up a shard of glass: Z / X at a corner holds it out (round the corner in it), G cuts with it', 3);
       }
     }
-    // a train (walk/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
+    // a train (player/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
     // them; at an open door, through it (in, or out onto the platform)
     if (this.trainCab) {
       leaveControls(this);
@@ -553,7 +553,7 @@ export class Walkthrough {
       const D = doorNear(w, here);
       if (D) return this.say(throughDoor(this, w, D), 2);
     }
-    // a submarine (walk/subHelm.js): at her helm, take her; by her side (the quay, the water), aboard
+    // a submarine (player/subHelm.js): at her helm, take her; by her side (the quay, the water), aboard
     if (!this.seated && w.subs?.length) {
       const r = SubHelm.interact(this, sim);
       if (r) return r === true ? undefined : this.say(r, 3);
@@ -616,24 +616,24 @@ export class Walkthrough {
       this.flight.undock();
       return;
     }
-    // a rowing boat afloat within reach: into it, at the oars (walk/boatRow.js); one that takes you
+    // a rowing boat afloat within reach: into it, at the oars (player/boatRow.js); one that takes you
     // somewhere (its portal): Shift+E to row it yourself
     const boat = BoatRow.near(w, [this.pos.x, this.pos.y + 0.5, this.pos.z]);
     if (boat && (!pt || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'))) return this.boardBoat(boat);
     if (pt && this.hooks.onPortal) return this.hooks.onPortal(pt);
-    // a rock face in front of you: onto it (walk/rockClimb.js)
+    // a rock face in front of you: onto it (player/climb.js)
     const rock = RockClimb.near(w, [this.pos.x, this.pos.y, this.pos.z]);
     if (rock) return this.startClimb(rock);
     // the jet: climb in
     const veh = w.vehicles.find((q) => Math.hypot(q.seat[0] - this.pos.x, q.seat[2] - this.pos.z) < 4.5 && Math.abs(q.base[1] - this.pos.y) < 2);
     if (veh) return this.board(veh);
-    // a helicopter on the ground: into the pilot's seat (walk/heliFlight.js)
+    // a helicopter on the ground: into the pilot's seat (player/heliFlight.js)
     const heli = this.heliNear(w);
     if (heli) return this.boardHeli(heli);
-    // a saddled horse: up into the saddle (walk/horseRide.js)
+    // a saddled horse: up into the saddle (player/horseRide.js)
     const horse = HorseRide.near(w, [this.pos.x, this.pos.y, this.pos.z]);
     if (horse) return this.mountHorse(horse);
-    // a car: by its front door, into the driver's seat (walk/carDrive.js)
+    // a car: by its front door, into the driver's seat (player/carDrive.js)
     const car = CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]);
     if (car) return this.boardCar(car);
     let best = null;
@@ -655,7 +655,7 @@ export class Walkthrough {
     const dk = nearestDoor(w, p, bd);
     // (the drawbridge's own doors are worked by its windlass)
     if (dk >= 0 && !w.doors[dk].name?.startsWith('drawbridge')) best = { door: dk };
-    // a placed 📦 object with a rig file (walk/rigOperate.js): operated as its file says (its events: E)
+    // a placed 📦 object with a rig file (player/rigOperate.js): operated as its file says (its events: E)
     const ro = !best && !this.seated ? rigObjectNear(w, [this.pos.x, this.pos.y, this.pos.z]) : null;
     if (ro) {
       const r = operateRigObject(w, ro, { key: 'E', agent: { health: this.health, maxHealth: 100 }, keys: [...(this.carriedKeys ?? [])] });
@@ -857,8 +857,8 @@ export class Walkthrough {
     this.hooks.onView?.(this.third ? 'third' : 'first');
   }
   /**
-   * First or third person (walk/viewMode.js: the game's setting, H / F6): only the camera and what
-   * is drawn change; your weapon, gear and what you reach run the same (walk/arms.js, eyeP).
+   * First or third person (player/view/viewMode.js: the game's setting, H / F6): only the camera and what
+   * is drawn change; your weapon, gear and what you reach run the same (player/arms.js, eyeP).
    */
   setView(v, announce = false) {
     const third = v === 'third';
@@ -868,9 +868,9 @@ export class Walkthrough {
     if (announce) this.say(this.third ? 'From behind you (H: your eyes)' : 'Your eyes (H: from behind you)', 1.5);
     if (!this.third && this.meFig) this.meFig.group.visible = false;
   }
-  /** Your weapon handling (walk/arms.js), made from your kit; made again when the kit changes (a loadout, the Rig's attachments). */
+  /** Your weapon handling (player/arms.js), made from your kit; made again when the kit changes (a loadout, the Rig's attachments). */
   armsNow() {
-    // (a pistol you took off a man: yours till it is taken back, walk/walk.js takeWeapon)
+    // (a pistol you took off a man: yours till it is taken back, player/walk.js takeWeapon)
     const K = this.ccKit ?? this.gear().kit;
     const key = JSON.stringify([K.primary, K.mags, K.attach ?? null]);
     if (!this.arms) this.arms = new PlayerArms(K, { skill: this.me?.skill ?? 'regular', view: this.third ? 'third' : 'first' });
@@ -972,7 +972,7 @@ export class Walkthrough {
       }
     }
     // what you do, played by your figure from the same state as the first-person view's: the reload's
-    // phases, the aim, the shots (walk/arms.js), the crawl, the walk and run
+    // phases, the aim, the shots (player/arms.js), the crawl, the walk and run
     const reloading = !!A?.gun.reload;
     const firing = !!A && (this.armsEv ?? []).some((e) => e.type === 'shot');
     let name = this.crawl ? 'crawl' : !moving || sp < 0.15 ? 'idle' : sp > 2.6 ? 'run' : 'walk';
@@ -1019,7 +1019,7 @@ export class Walkthrough {
     return f;
   }
 
-  /** Onto a rock face (walk/rockClimb.js): you climb it from behind your shoulder. */
+  /** Onto a rock face (player/climb.js): you climb it from behind your shoulder. */
   startClimb(near) {
     const sim = this.hooks.getSim();
     const c = new RockClimb(this, sim, near, { knows: (act) => knows(this.me ?? {}, act) });
@@ -1053,7 +1053,7 @@ export class Walkthrough {
   }
 
   /**
-   * Into a vehicle by its getting-in clip first (walk/boardClip.js: the door, the skid, the gunwale
+   * Into a vehicle by its getting-in clip first (vehicles/core/boardClip.js: the door, the skid, the gunwale
    * step; the Rig's clip), then `then`; false when it has none (in at once).
    */
   boardByClip(o, then) {
@@ -1100,7 +1100,7 @@ export class Walkthrough {
     const sim = this.hooks.getSim();
     this.spraying = false;
     this.arm = null;
-    // (a motorcycle or a bicycle: astride, walk/bikeRide.js)
+    // (a motorcycle or a bicycle: astride, player/bikeRide.js)
     this.flight = c.bk ? new BikeRide(this, sim, c) : new CarDrive(this, sim, c);
     if (this.flight.seat < 0) {
       this.flight.dispose();
@@ -1470,7 +1470,7 @@ export class Walkthrough {
     return this.solidAt(this.pos.x + fx * 0.55, y, this.pos.z + fz * 0.55) && !this.solidAt(this.pos.x + fx * 0.55, y + 0.3, this.pos.z + fz * 0.55);
   }
   /**
-   * What your weapon handling said this step (walk/arms.js), done in the world, the same in either
+   * What your weapon handling said this step (player/arms.js), done in the world, the same in either
    * view: a round from your muzzle to what the sight is on (from behind your shoulder, what the
    * crosshair is on: the same point), bent by its drop and the wind at that range
    * (sim/bulletFlight.js chordDir), its case out of the port (sim/brass.js), suppressed or not; the
@@ -1498,7 +1498,7 @@ export class Walkthrough {
           range = Math.hypot(q[0], q[1], q[2]);
           if (range > 0.8) d = q.map((x) => x / range);
         }
-        // the sway or the hip's scatter (walk/arms.js offset: yaw right +, pitch up +)
+        // the sway or the hip's scatter (player/arms.js offset: yaw right +, pitch up +)
         const [oy, op] = e.offset ?? [0, 0];
         const hl = Math.hypot(d[0], d[2]) || 1;
         const right = [-d[2] / hl, 0, d[0] / hl];
@@ -1604,9 +1604,9 @@ export class Walkthrough {
       this.gunUp ??= 0;
     }
     const g = this.gun;
-    // (in first person: your arms and weapon, its attachments fitted (walk/viewModel.js); through the scope, its picture instead)
+    // (in first person: your arms and weapon, its attachments fitted (player/view/viewModel.js); through the scope, its picture instead)
     const want = this.tool === 'rifle' && !this.downed && !this.flight && !this.third && this.arm?.mode !== 'mask' && !this.scoped && !this.follow;
-    // (the viewmodel from the figure's sculpt once its assets are in: walk/viewModel.js buildViewModel;
+    // (the viewmodel from the figure's sculpt once its assets are in: player/view/viewModel.js buildViewModel;
     // the box model till then)
     if (this.arms && this.opAssets && g.userData.vmKey !== this.arms.kitKey) this.fitSculptVM(g);
     else if (this.arms && !g.userData.vm && g.userData.fitted !== this.arms.kitKey) {
@@ -1621,12 +1621,12 @@ export class Walkthrough {
     const a = this.aimK;
     const sway = this.moving ? Math.sin((this.hooks.getSim()?.world.time ?? 0) * 9) * 0.008 * (1 - 0.7 * a) : 0;
     // at the hip -> at the eye (the dot on the line of sight; the sculpted viewmodel's origin is on it)
-    // (the viewmodel's own: walk/viewModel.js VM_HOLD; at the hip far enough out that both hands and
+    // (the viewmodel's own: player/view/viewModel.js VM_HOLD; at the hip far enough out that both hands and
     // the gun are in view, the pistol out at arm's length)
     const hip = vm ? vm.hip ?? [0.12, -0.085, -0.5] : [0.19, -0.2, -0.4];
     const eye = vm ? vm.eye ?? [0, 0, -0.27] : [0, -0.058, -0.4];
     const lower = (1 - this.gunUp) * 0.45;
-    // (the reload, through its phases: walk/arms.js, ai/weaponState.js; the viewmodel's left hand to the
+    // (the reload, through its phases: player/arms.js, ai/weaponState.js; the viewmodel's left hand to the
     // magazine and the pouch, the magazine with it: viewModel.js reloadPose; the box model tips over)
     const RL = this.arms?.gun.reload;
     const rt = RL ? (this.hooks.getSim()?.world.time ?? 0) - RL.start : 0;
@@ -1651,7 +1651,7 @@ export class Walkthrough {
   }
 
   /**
-   * Your weapon in first person from the figure's sculpt (walk/viewModel.js buildViewModel): the
+   * Your weapon in first person from the figure's sculpt (player/view/viewModel.js buildViewModel): the
    * rifle and what is fitted to it, your gloved hands and sleeves, one skinned mesh with the figure's
    * material on its own camera layer; made again when what you carry changes. The box model's parts
    * hidden, the muzzle flash and its light moved to the muzzle.
@@ -2759,7 +2759,7 @@ export class Walkthrough {
     if (!this.active) return;
     this.warmOperator(); // (your figure's and hands' program, from the start: warmOperator)
     this.updateWalk(dt);
-    // (the rig objects' animations on: walk/rigOperate.js; nothing when none plays)
+    // (the rig objects' animations on: player/rigOperate.js; nothing when none plays)
     const rw = this.hooks.getSim?.()?.world;
     if (rw?.rigObjects?.length) stepRigObjects(rw, dt);
     this.stepFollowCam(dt);
@@ -2839,7 +2839,7 @@ export class Walkthrough {
       if (this.flight instanceof HeliFlight) {
         // at the controls of a helicopter you are in it: the rounds through your side of the
         // cockpit (ai/helicopter.js hit → heliOccupantHit → host.playerHit) hit you now, not
-        // once you are out; down, you let go of the controls (walk/heliFlight.js pilotDown)
+        // once you are out; down, you let go of the controls (player/heliFlight.js pilotDown)
         this.takeHits(w, true);
         if (this.downed) this.flight.pilotDown();
         // and you hear it (and the others): audio/heliSound.js
@@ -2880,7 +2880,7 @@ export class Walkthrough {
       this.thrownStep(sim, dt);
       return;
     }
-    // in a train's car: carried with it (walk/trainRide.js); at its controls, the lever and the display
+    // in a train's car: carried with it (player/trainRide.js); at its controls, the lever and the display
     rideBody(this, w);
     if (this.trainCab) cabStep(this, dt, locked ? this.keys : new Set());
     // hints when you stand at a hatch or next to the jet
@@ -3171,7 +3171,7 @@ export class Walkthrough {
       this.floatVy = 0;
       this.pos.y += (target - this.pos.y) * Math.min(1, dt * (this.dive > 0 ? 6 : this.water.depth > 0.3 ? 2.5 : 10 * Math.sqrt(gN / 9.81))); // settle / fall / float
     }
-    noteBody(this, w); // (where you are in the car you stand in: walk/trainRide.js)
+    noteBody(this, w); // (where you are in the car you stand in: player/trainRide.js)
     const bob = moving ? Math.sin(w.time * 9) * 0.02 : 0;
     const cam = v.camera;
     // a big impact near you (a dragon landing, a crash): the ground shakes, and you with it (sim/impact.js shakeAt)
@@ -3201,7 +3201,7 @@ export class Walkthrough {
       this.shardMirror ??= new ShardMirror(cam, this.view.reflections ?? null);
       this.shardMirror.update(this.mirrorShard && !this.third ? (lean.shard ?? 0) - lean.out : 0, this.mirrorShard?.size ?? 0.08, 256);
     }
-    // where your eyes are (walk/viewMode.js): what you breathe, reach, light and shoot from, whichever view
+    // where your eyes are (player/view/viewMode.js): what you breathe, reach, light and shoot from, whichever view
     (this.eyeP ??= new THREE.Vector3()).copy(cam.position);
     this.eyeCam ??= { position: this.eyeP };
     // third person (H): the camera back over your shoulder, you drawn walking where you go
@@ -3364,7 +3364,7 @@ export class Walkthrough {
       this.el.visor.style.visibility = e > 0.98 ? 'hidden' : '';
     }
     // --- the rifle up to the eye: the view zooms in a little, along its sight
-    // (the rifle: your weapon handling, walk/arms.js, the same in either view: aim, fire, reload, the
+    // (the rifle: your weapon handling, player/arms.js, the same in either view: aim, fire, reload, the
     // launcher, the optic's zoom, the sway and the breath (Shift held while aiming); its events are
     // acted on below, where your eyes and aim are known)
     const rifleIn = this.tool === 'rifle' && !this.downed && this.arm?.mode !== 'mask';
@@ -3402,7 +3402,7 @@ export class Walkthrough {
     this.el.hud?.classList?.toggle('scoped', this.scoped || !!this.follow);
     const overlay = !A || this.follow ? null : this.scoped ? 'scope' : A.mode === 'gl' ? 'gl' : A.fx.overlay === 'reddot' && this.aimK > 0.85 ? 'reddot' : null;
     if (overlay) {
-      // (the reticle where the sway has it: walk/arms.js; the launcher's arc at your pitch)
+      // (the reticle where the sway has it: player/arms.js; the launcher's arc at your pitch)
       (this.scope ??= new ScopeView(this.el.mask)).draw({ kind: overlay, k: this.aimK, sway: [A.sway.x, A.sway.y], fov: cam.fov, zoom, breath: A.sway.breath, range: overlay === 'gl' ? glRange(this.pitch + 0.035, 1.5) : null, text: overlay === 'gl' ? '40 mm · leaf sight' : '' });
     } else if (this.scope && this.scope.shown && this.scope.shown !== 'cam') this.scope.hide();
     if (this.el.cross) this.el.cross.style.opacity = String(overlay ? 0 : 1 - (this.tool === 'rifle' ? this.aimK : 0));
@@ -3614,7 +3614,7 @@ export class Walkthrough {
       } };
     // the rifle: held trigger fires ~9 rounds a second, 30 to a magazine and 4 spare
     // magazines (ammunition is limited, as for the soldiers), R reloads
-    // (walk/arms.js: the magazine round by round, its cases out, the reload in phases, the launcher,
+    // (player/arms.js: the magazine round by round, its cases out, the reload in phases, the launcher,
     // where the sight is; what it says done here, the same in either view)
     if (this.armsEv?.length) this.rifleEvents(sim, w, head, aimFwd);
     // shots that hit you
@@ -3705,7 +3705,7 @@ export class Walkthrough {
     const toolLabel = { hose: '1 HOSE', torch: '2 FIRE TORCH', grenade: '3 GRENADE', ext: `4 EXTINGUISHER ${this.ext ? this.ext.tank.remaining.toFixed(1) : ''}`, reel: '5 HOSE REEL', bow: `6 BOW${this.draw !== undefined ? ' – drawing ' + Math.round((this.draw / 1.2) * 100) + '%' : ' (fire arrows)'}`, fists: '8 BARE HANDS (G punch · V kick · B throw)', rifle: `7 ${({ rifle: 'RIFLE', carbine: 'CARBINE', marksman: 'MARKSMAN RIFLE', mg: 'MACHINE GUN', shotgun: 'SHOTGUN', pistol: 'PISTOL' })[this.arms?.gun.kind] ?? 'RIFLE'} ${this.arms ? this.arms.hud() : ''}${this.arms?.bulletCam ? ' · BULLET CAM' : ''}${this.aimK > 0.5 ? ' · AIMING' : ''}` }[this.tool];
     // the mask off: no display in the visor, only what you know (how you are, what you hold);
     // no firefighter's kit at all (a city's places): a passenger's readout (the train you are on:
-    // walk/trainRide.js), your health only when you are hurt, what is wrong round you
+    // player/trainRide.js), your health only when you are hurt, what is wrong round you
     const bare = this.maskK < 0.6;
     this.el.hud.classList.toggle('bare', bare);
     if (this.civilian) {

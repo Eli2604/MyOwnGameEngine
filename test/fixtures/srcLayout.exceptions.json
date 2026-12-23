@@ -94,6 +94,9 @@
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/zoneTables.js -> src/models/hitZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/zoneTables.js -> src/models/humanZones.js",
     "sim/ and physics/ import nothing from render/, models/, editor/, ui/: src/sim/zoneTables.js -> src/models/vehicleZones.js",
+    "vehicles/, world/, player/, weapons/ import nothing from models/: src/player/climb.js -> src/models/climbRock.js",
+    "vehicles/, world/, player/, weapons/ import nothing from models/: src/player/flight.js -> src/models/voxelizer.js",
+    "vehicles/, world/, player/, weapons/ import nothing from models/: src/player/horseRide.js -> src/models/animal.js",
     "vehicles/, world/, player/, weapons/ import nothing from models/: src/vehicles/water/frigateWorld.js -> src/models/fantasyIsland.js",
     "vehicles/, world/, player/, weapons/ import nothing from models/: src/world/routes/railLine.js -> src/models/portCoast.js",
     "vehicles/, world/, player/, weapons/ import nothing from models/: src/world/services/riders.js -> src/models/rail.js",
@@ -103,7 +106,6 @@
     "vehicles/, world/, player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/voxelizer.js"
   ],
   "placeFoldersLeft": [
-    "walk",
     "city",
     "camp",
     "data"

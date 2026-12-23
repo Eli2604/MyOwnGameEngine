@@ -15,7 +15,7 @@ import { cursor, eventsOf } from '../sim/events.js';
  * playthrough is kept in the browser when it reaches an ending (the Story mode lists them).
  *
  * Conversations (story/dialogue.js): while the story is at a 'talk' node (or for a conversation
- * that is open anytime), the agent it is with, walked up to, is talked to (E: walk/walk.js asks
+ * that is open anytime), the agent it is with, walked up to, is talked to (E: player/walk.js asks
  * talkNear); while the talk goes on he stands facing you; each reply's events go into the world's
  * (so the story takes them as any other), his attitude into his AI.
  *

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 
 /**
- * The shard you hold out round a corner (walk/walk.js stepLean: Z / X with a shard picked up, sim/
+ * The shard you hold out round a corner (player/walk.js stepLean: Z / X with a shard picked up, sim/
  * glassHurt.js pickShard), drawn as a real mirror: the scene drawn again from your eye mirrored in
  * the shard's plane (three's Reflector, as the placed mirrors of render/surveil.js), so what you see
  * in it is what is round the corner from where the shard is, your head still in cover.

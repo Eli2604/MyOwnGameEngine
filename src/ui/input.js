@@ -4,7 +4,7 @@ import { pastDeadZone } from './analog.js';
 /**
  * The input layer (PLAN3 Q) between the player's keys, mouse and gamepad and the game:
  *  - rebound keys: a key's events are turned into its action's canonical code (ui/settings.js)
- *    before anything else sees them (a capture listener), so the game (walk/walk.js, its vehicles)
+ *    before anything else sees them (a capture listener), so the game (player/walk.js, its vehicles)
  *    keeps listening for the codes it knows; a default key moved away is swallowed;
  *  - mouse buttons the same ('Mouse0' / 'Mouse2' may be bound to keys and the other way round);
  *  - the gamepad (the Gamepad API, standard mapping), polled every frame: its buttons and the
@@ -179,7 +179,7 @@ export class InputLayer {
         }
         any ||= on;
       }
-      // the right stick looks round (as the mouse: walk/walk.js, its sensitivity and invert)
+      // the right stick looks round (as the mouse: player/walk.js, its sensitivity and invert)
       const rx = ax(2), ry = ax(3);
       if (rx || ry) {
         any = true;

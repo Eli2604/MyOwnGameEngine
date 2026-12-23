@@ -9,7 +9,7 @@ import { weatherWind } from './wind.js';
 /**
  * The senses dulled (PLAN3 DF): a man blinded by a flash or by dust, deafened and made dizzy by a
  * close bang, coughing in a dust cloud. One state per man (`e.dulled`, made when something first
- * dulls him) and the same pure rules for you (walk/walk.js keeps its own state and steps it with
+ * dulls him) and the same pure rules for you (player/walk.js keeps its own state and steps it with
  * `stepDulledState`):
  *
  *  - **A flash** (a flashbang; `flashAt`): who has it in sight is blinded for up to DULL.flash.blind
@@ -31,7 +31,7 @@ import { weatherWind } from './wind.js';
  *  - sightK: × his sight range (ai/perception.js senses: blinded, he sees a few metres at most);
  *  - hearK: × how far he hears (ai/perception.js senses: deafened, only what is close and loud);
  *  - aim: radians of error added to his shots (sim/simulation.js fire, ai/enemies.js fireAt; your
- *    own aim's wander: walk/walk.js);
+ *    own aim's wander: player/walk.js);
  *  - sway: radians his body and view sway by (dizzy: a slow, uneven roll), stumble (0..1: the
  *    chance a second he stumbles, the AI's step slowed, your view lurching).
  *

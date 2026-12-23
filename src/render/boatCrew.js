@@ -7,7 +7,7 @@ import { figureCulled } from './culling.js';
 
 /**
  * The people in the boats that nobody else draws (render/floats.js owns this): you, when the
- * camera is not at your eyes (a third-person or someone else's view: walk/boatRow.js V, a
+ * camera is not at your eyes (a third-person or someone else's view: player/boatRow.js V, a
  * cinematic camera), anyone seated by other code (the rig, a test), and the boat's `crew` param
  * people (ballast until now) as boatmen: seamen on the bare body (render/bareFigure.js: none of the
  * soldier's ear defenders, goggles or kit), in a seaman's clothes. The squad AI's men aboard are the

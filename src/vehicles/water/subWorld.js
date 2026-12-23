@@ -18,7 +18,7 @@ import { mulv } from '../../physics/floating/subDynamics.js';
  *
  *  - Her decks are a walk body (sim/walkBodies.js: src/vehicles/water/subLayout.js subDeckBoxes, her whole
  *    rotation each step: she pitches as she dives, the walk-through stands on her decks and rides
- *    with her, walk/trainRide.js rideBody), her hatches' covers doors in it (open as they are).
+ *    with her, player/trainRide.js rideBody), her hatches' covers doors in it (open as they are).
  *  - Inside her pressure hull is dry (w.dryAt: the walk-through is not in the sea there, however
  *    deep she is; flooded, the water is in her).
  *  - The torpedoes she fires (src/weapons/torpedo.js) on w.torpedoes, stepped here.
@@ -117,7 +117,7 @@ function moveDecks(S) {
   for (const k of Object.keys(sub.hatch)) S.body.open[`hatch-${k}`] = sub.hatch[k] > 0.6;
 }
 
-/** Inside a submarine's pressure hull is dry (the walk-through: walk/walk.js inSea asks w.dryAt). */
+/** Inside a submarine's pressure hull is dry (the walk-through: player/walk.js inSea asks w.dryAt). */
 function installDry(w) {
   if (w.dryAt?._subs) return;
   const prev = w.dryAt;

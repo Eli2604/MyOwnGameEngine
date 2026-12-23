@@ -490,7 +490,7 @@ export { PATCH, patchRadius, surfaceClutter, patchShow, patchOf };
 
 /**
  * What a man under water lets go as he breathes (an agent: ai/swim.js m.breathOut, the player:
- * walk/walk.js; the same rules for both):
+ * player/walk.js; the same rules for both):
  *  - open circuit (a scuba set, a firefighter's cylinder): his whole breath out every breath, the
  *    rate and the breath's size by his effort (12 a minute of ~1 l resting, ~30 of ~2.5 l working
  *    hard), the same lungful at depth holding (1 + d/10) times the air: a bigger boil deeper;
@@ -659,7 +659,7 @@ function surfacePlume(w, q, now, weather) {
     best.burbleT = now;
     const dB = BUBBLE_DB + 10 * Math.log10(Math.max(0.1, q.litres));
     emitSound(w, { pos: [best.x, best.s, best.z], loudness_dB: dB, kind: 'bubbles', source: q.src });
-    // (and to your ears, close by: audio/burble.js through walk/walk.js)
+    // (and to your ears, close by: audio/burble.js through player/walk.js)
     (w.plantEvents ??= []).push({ kind: 'burble', pos: [best.x, best.s, best.z], time: now, litres: q.litres, gain: Math.min(1, 10 ** ((dB - 50) / 30)), range: 20 });
   }
   return best;

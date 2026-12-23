@@ -18,7 +18,7 @@ import { hexToRgb } from './util.js';
  * The island (models/island.js) moors its boats at its pier with this.
  * Moored (`moored`, a `mooring` line from its stem to a point ahead of it) it swings on its line;
  * cast off it drifts with the current and the wind and can be rowed (sim/boats.js: its seats,
- * boardSeat / leaveSeat / row / rowToward, holes shot in its hull; walk/boatRow.js: you at the oars).
+ * boardSeat / leaveSeat / row / rowToward, holes shot in its hull; player/boatRow.js: you at the oars).
  * On patrol: a route drawn for it (`lap`: [x, z, …] in its frame, from where it lies, as a car's;
  * the patrol panel, editor/patrolPanel.js) and a crew (`crewMen`): a soldier at its helm takes it
  * round the route and back to its berth, over and over, between `dayFrom` and `dayTo` by the

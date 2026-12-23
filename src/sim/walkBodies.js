@@ -18,7 +18,7 @@
  *   bodyFloorAt(w, x, z, from)     the highest top of a box under (x, z) at or below `from`, or −Infinity
  *   bodyAt(w, x, y, z)             the body whose floor is under (x, y, z) (standing in a car), or null
  *
- * The walk-through (walk/walk.js) takes the voxels' floor or a body's, whichever is higher, and is
+ * The walk-through (player/walk.js) takes the voxels' floor or a body's, whichever is higher, and is
  * stopped by either.
  */
 

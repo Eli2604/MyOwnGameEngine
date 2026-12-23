@@ -232,7 +232,7 @@ test('the Rig events panel opens a rig file, saves it back, imports one, and res
 });
 
 test('walk: a placed 📦 object operated through its rig file (the door swings, the crate is picked up, the glass door wants its key)', async () => {
-  const { initRigObjects, rigObjectNear, operateRigObject, stepRigObjects } = await import('../src/walk/rigOperate.js');
+  const { initRigObjects, rigObjectNear, operateRigObject, stepRigObjects } = await import('../src/player/rigOperate.js');
   const at = (id, x, z) => ({ rec: { type: 'imported', params: { id }, x, z } });
   const w = { h: 0.25, objectTree: [at('buildings/parts/door', 5, 5), at('props/pickups/health-crate', 20, 5), at('buildings/parts/glass-door', 40, 5), { rec: { type: 'wall', x: 0, z: 0 } }] };
   const L = initRigObjects(w);

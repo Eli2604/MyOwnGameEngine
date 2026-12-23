@@ -320,7 +320,7 @@ export function stepBodies(sim, dt, prev = null) {
     b.moved = null;
     list.push(b);
   });
-  // the player (walk/walk.js puts himself in: ai.player.moveBy moves him, if he may go there)
+  // the player (player/walk.js puts himself in: ai.player.moveBy moves him, if he may go there)
   const pl = ai?.player;
   if (pl?.p && pl.moveBy && !pl.noBody && !pl.inCar) {
     const b = hidden(w, '_playerBody', () => ({ src: null }));

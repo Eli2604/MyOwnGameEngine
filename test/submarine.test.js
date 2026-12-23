@@ -9,7 +9,7 @@ import { bodyFloorAt, bodySolidAt, bodyAt } from '../src/sim/walkBodies.js';
 import { subBoardingNear } from '../src/vehicles/water/subWorld.js';
 import { intercept } from '../src/ai/commanders/subCaptain.js';
 import { TORPEDO } from '../src/weapons/torpedo.js';
-import { SubHelm } from '../src/walk/subHelm.js';
+import { SubHelm } from '../src/player/subHelm.js';
 
 const DEEP = { floor: () => -2000 };
 const finite = (S) => {

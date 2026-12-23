@@ -12,7 +12,7 @@ import { knows } from './skills.js';
  *  - The host's `takedown(m, h)` (sim/simulation.js) does it: the wound (the neck, from behind:
  *    the carotids; sim/anatomy.js), down at once, a sound of a few dB, a `takedown` event.
  * The AI does it in close combat (ai/soldier.js manage) before going for the knife fight; you do
- * it with G (walk/walk.js) behind a guard who has not seen you.
+ * it with G (player/walk.js) behind a guard who has not seen you.
  */
 export const REACH = 1.3; // m
 export const BEHIND = 120; // degrees off his facing

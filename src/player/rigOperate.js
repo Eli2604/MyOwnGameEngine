@@ -11,7 +11,7 @@
  *                                     (applied: rigEvents.js applyRigResult on the agent's properties: its new values)
  *   stepRigObjects(w, dt)             their animations on: o.playing [{ anim, t }], o.pose { target: 0..1 }
  *
- * Pure: no three.js, no DOM (walk/walk.js asks it; a renderer reads o.pose).
+ * Pure: no three.js, no DOM (player/walk.js asks it; a renderer reads o.pose).
  */
 import { rigsOfObject } from '../rig/rigFiles.js';
 import { normalizeRigDef, dueRigEvents, applyRigResult, rigResultText } from '../rig/rigEvents.js';

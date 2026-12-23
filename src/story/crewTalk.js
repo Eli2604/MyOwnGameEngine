@@ -14,7 +14,7 @@ import { legOf } from '../world/routes/sea.js';
  *   { order: 'board' }           back to the boat (the muster, as 'sail' ashore)
  *   { trade: 'provisions' }      bought from them (give: the item; set.add gold −price)
  *   { join: 'passage' }          your passage to the next stop: the boat waits at the stop till you
- *                                are in it (a seat of its float with you in it: walk/boatRow.js) or
+ *                                are in it (a seat of its float with you in it: player/boatRow.js) or
  *                                CREW_TALK.passage s go by; landed at the next stop
  *
  * A story's own conversation with a crew (its `with` a voyage's name or a crewman's) is used in place
@@ -157,7 +157,7 @@ export function crewConversation(near) {
   return conv;
 }
 
-/** Whether you sit in its boat (a seat of its float with you in it: walk/boatRow.js BoatRow.me). */
+/** Whether you sit in its boat (a seat of its float with you in it: player/boatRow.js BoatRow.me). */
 export function passengerAboard(V) {
   return !!V.f?.seats?.some((s) => s.who?.player);
 }

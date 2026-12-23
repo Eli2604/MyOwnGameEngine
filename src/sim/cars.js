@@ -28,7 +28,7 @@ import { carCoreWorld, attachCar, prepareCar, syncCar, pushCarVelocity, takeImpa
 
 /**
  * Cars in the world: every object of type 'car' (models/car.js: the street's cars, the military
- * base's jeep and trucks) is a vehicle you can drive (walk/carDrive.js), an AI can drive
+ * base's jeep and trucks) is a vehicle you can drive (player/carDrive.js), an AI can drive
  * (ai/carDriver.js driveTo; a squad's: ai/vehicles.js) and that burns as it goes.
  *
  *   initCars(world)        world.cars: one per car object (its voxels' owner, where it was built)
@@ -685,7 +685,7 @@ function collidePeople(c, ctx) {
 
 /* ------------------------------------------------------------------ stepping */
 
-/** Who is at the wheel and what they do: you (c.player: walk/carDrive.js sets c.input), an AI (c.drive), no one (parked). */
+/** Who is at the wheel and what they do: you (c.player: player/carDrive.js sets c.input), an AI (c.drive), no one (parked). */
 function controls(c, dt, ctx) {
   const d = driverOf(c);
   if (c.player) return;
@@ -983,7 +983,7 @@ const angle = (a) => Math.abs(((a + Math.PI) % TAU + TAU) % TAU - Math.PI);
 /** A seat's figure root (his feet: the seat's top less SEAT_DROP) in the car's frame. */
 export const SEAT_DROP = 0.45;
 /**
- * The men in its seats put there (not you: walk/carDrive.js puts you): the driver's hands on the
+ * The men in its seats put there (not you: player/carDrive.js puts you): the driver's hands on the
  * steering wheel at its angle (the clip 'carDrive' held at wheelPhase), the others seated ('carSit').
  */
 export function placeAboard(c) {

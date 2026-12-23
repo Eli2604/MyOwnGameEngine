@@ -158,7 +158,7 @@ test('the stations are on the cities’ streets: their entrances on a road of th
   }
 });
 
-/* a walker as the walk-through walks (walk/walk.js floorAt, blocked): the voxels and the walk bodies */
+/* a walker as the walk-through walks (player/walk.js floorAt, blocked): the voxels and the walk bodies */
 const RADIUS = 0.25;
 function voxelSolid(w, x, y, z) {
   const i = w.voxelAt(x, y, z);

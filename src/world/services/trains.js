@@ -448,7 +448,7 @@ export function platformSide(svc, u) {
 
 /**
  * You drive (u.driver 'player'): u.lever (−1 the full brake .. 0 .. 1 full power, as you set it
- * in the cab: walk/trainRide.js). The train protection is not yours to switch off: coming up to a
+ * in the cab: player/trainRide.js). The train protection is not yours to switch off: coming up to a
  * red too fast to stop within its overlap, or past one, the emergency brake (TPWS); over the limit by more than 10% the brake until it is under it;
  * the vigilance: no hand on the lever for 60 s, its alarm, 5 s more, the emergency brake.
  */

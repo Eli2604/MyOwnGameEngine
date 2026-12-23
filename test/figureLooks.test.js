@@ -9,7 +9,7 @@ import { chillOf, createBodyWeather, stepBodyWeather } from '../src/sim/bodyWeat
 import { GARMENT_UNIFORMS, GARMENT_VERT_NORMAL, GARMENT_FRAG, GARMENT_FRAG_FN } from '../src/operator/garment.js';
 import { SKIN_AFTER, SKIN_FRAG_FN } from '../src/operator/skinShader.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, BRUISE_AT, jewelMeshes } from '../src/operator/rig.js';
-import { buildViewModel, supportOffset, PISTOL_SUPPORT } from '../src/walk/viewModel.js';
+import { buildViewModel, supportOffset, PISTOL_SUPPORT } from '../src/player/view/viewModel.js';
 import { VOCALS, voiceOf } from '../src/audio/voice.js';
 import portrait, { portraitStep } from '../src/models/portrait.js';
 

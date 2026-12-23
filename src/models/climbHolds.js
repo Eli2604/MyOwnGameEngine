@@ -7,7 +7,7 @@ import { workers } from '../ui/workers.js';
  * (render/climbRock.js calls prefetchHolds): its frames do not stall while they are found.
  * Until they are there the rock is not offered to the AI's route planning (ai/climbAI.js
  * addClimbLinks skips it; the next rebuild of the squad's grid takes it) and its climbers wait at
- * its foot (sim/climbers.js); you are told to wait a moment (walk/rockClimb.js). Where there is
+ * its foot (sim/climbers.js); you are told to wait a moment (player/climb.js). Where there is
  * no Worker (node, the tests) they are found where they are asked for, as before.
  *
  *   prefetchHolds(rec)    start finding them (once); rec.holdsPending while they are being found

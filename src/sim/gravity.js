@@ -3,7 +3,7 @@
  * with the zones over it blended in (a box or a sphere, its edge soft). What falls and flies asks
  * gravityAt: loose pieces and debris (sim/vessels.js), shards (sim/windows.js), leaves and petals
  * (sim/foliage.js), the rigid bodies, the vehicles and the ragdolls (a force on each: installGravity
- * on their physics worlds), the walker (walk/walk.js), grenades and arrows (sim/explosions.js), the
+ * on their physics worlds), the walker (player/walk.js), grenades and arrows (sim/explosions.js), the
  * men, dogs and animals (sim/zoneBodies.js: floating, light, heavy), water drops and globes
  * (sim/zoneWater.js), the air's buoyancy: smoke, flames, gas (sim/timeZones.js zoneAir).
  * w.gravityZones: [{ params, c (its middle), across, fade? (0..1: a spell's zone coming on and

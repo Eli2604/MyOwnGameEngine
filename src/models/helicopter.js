@@ -13,7 +13,7 @@
  * chin gun, rocket pods, missiles and flares; on a 'hunt' it patrols its zone and attacks the
  * hostile helicopters, vehicles, boats and soldiers its crew identify (ai/heliCombat.js), home
  * when its ammunition is gone. Either can be flown: walk up while it is on
- * the ground and press E at the cockpit (walk/heliFlight.js); an enemy crew get out and fight.
+ * the ground and press E at the cockpit (player/heliFlight.js); an enemy crew get out and fight.
  */
 export default {
   label: 'Helicopter (crew, troops, door guns)',

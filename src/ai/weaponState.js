@@ -1,6 +1,6 @@
 /**
  * The weapon in a man's hands, as a thing with a state: the same rules for the AI (ai/soldier.js)
- * and for you (walk/arms.js). Pure logic (no three.js; test/weaponState.test.js).
+ * and for you (player/arms.js). Pure logic (no three.js; test/weaponState.test.js).
  *
  *  - Rounds: each shot takes one from the magazine and throws its spent case out of the ejection
  *    port (the caller makes the case a thing in the world: sim/brass.js ejectCase).

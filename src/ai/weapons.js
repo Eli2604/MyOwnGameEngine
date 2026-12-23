@@ -1,7 +1,7 @@
 /**
  * Weapon handling: what the weapon in a man's hands does to the way he holds himself and moves.
  * Pure logic (no three.js), shared by the squad and guard AIs (ai/squad.js, ai/enemies.js through
- * ai/evade.js and ai/parkour.js), the player's walk (walk/walk.js) and the operator rig
+ * ai/evade.js and ai/parkour.js), the player's walk (player/walk.js) and the operator rig
  * (operator/rig.js bakes a set of clips for each weapon from these profiles; the rig stage's Gear
  * tab shows them and greys out what a weapon does not allow).
  *

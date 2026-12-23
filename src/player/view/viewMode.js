@@ -3,8 +3,8 @@
  * person is possible but both should be working with same logic"): a setting (the game menu's Game
  * tab: ui/settings.js game.view; ui/gameMenu.js) and a key (H, or F6: ui/settings.js 'view').
  *
- * The logic is one: your weapon (walk/arms.js), your gear, what you reach and use, climbing and
- * driving all run from your own eyes and body (walk/walk.js eyeP: where your eyes are, not where
+ * The logic is one: your weapon (player/arms.js), your gear, what you reach and use, climbing and
+ * driving all run from your own eyes and body (player/walk.js eyeP: where your eyes are, not where
  * the camera is), whichever view. The view only decides the camera and what is drawn:
  *   first   the camera at your eyes; your arms and weapon drawn (the viewmodel), the scope's picture
  *   third   the camera over your shoulder (pulled in where a wall is); your whole figure drawn
@@ -12,7 +12,7 @@
  *           go from your muzzle to what the crosshair is on (so the crosshair is true from behind)
  * Looking through a scope is the scope's picture in both (as a marksman puts his eye to it).
  */
-import { VIEWS } from '../ui/settings.js';
+import { VIEWS } from '../../ui/settings.js';
 
 export const VIEW_MODES = VIEWS;
 /** The view a game's settings ask for. */

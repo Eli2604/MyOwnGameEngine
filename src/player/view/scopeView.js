@@ -1,7 +1,7 @@
 /**
- * The sight pictures over the walk-through's view (walk/walk.js): the scope's (a black ring round a
+ * The sight pictures over the walk-through's view (player/walk.js): the scope's (a black ring round a
  * round field, a mil-dot reticle that wanders with your sway: ai/sway.js), the red dot's, the
- * launcher's leaf sight (the range the arc reaches at your pitch: walk/arms.js glRange) and the
+ * launcher's leaf sight (the range the arc reaches at your pitch: player/arms.js glRange) and the
  * bullet cam's caption. DOM only (no three.js); made on first use, nothing done while hidden.
  *
  * The reticle's dots are a milliradian apart at the scope's zoom: the field of view's mrad per pixel

@@ -129,7 +129,7 @@ export function throwOff(c, why = 'thrown off') {
     s.who = null;
     c.load = Math.max(0, c.load - (m.mass ?? 85));
     if (m.player) {
-      K.playerOff = why; // (walk/bikeRide.js puts you down)
+      K.playerOff = why; // (player/bikeRide.js puts you down)
       continue;
     }
     const p = bikeToWorld(c, [s.at[0], s.at[1] - 0.45, s.at[2]]);

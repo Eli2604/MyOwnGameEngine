@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { attachEffects, normalizeAttach, fits, shotLoudness, attachSummary, GL, DEFAULT_ATTACH } from '../src/ai/attachments.js';
 import { fullKit, kitMass } from '../src/ai/loadout.js';
 import { LOUDNESS, rangeFromDb } from '../src/ai/perception.js';
-import { PlayerArms, glRange, glPitchFor } from '../src/walk/arms.js';
+import { PlayerArms, glRange, glPitchFor } from '../src/player/arms.js';
 import { newGun, fireGL, reloadGL, stepGun } from '../src/ai/weaponState.js';
 import { World } from '../src/sim/world.js';
 import { Simulation } from '../src/sim/simulation.js';

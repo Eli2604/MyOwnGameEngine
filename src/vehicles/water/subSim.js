@@ -37,7 +37,7 @@ import { tuned } from '../../rig/rigTuning.js';
  *    on both planes, ahead full; levelled off at the depth ordered (45 m), the negative tank blown;
  *  - emergencyBlow: every tank blown with the bank's air at once, full rise, ahead flank.
  *  - manual: the player's hand on the rudder, the planes, the telegraph, the vents and the blow
- *    (walk/subHelm.js): the helmsman lets go of what is set by hand.
+ *    (player/subHelm.js): the helmsman lets go of what is set by hand.
  *
  * Her damage: past her test depth (200 m) the hull works (creaks; its soundness taken by the
  * excess), at crush depth (260 m, less for a damaged hull) it gives way and the sea floods her in

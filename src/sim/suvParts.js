@@ -330,7 +330,7 @@ export function crashDamage(c, { dv, dir = 1, hit = null, u0 = null }) {
 
 /**
  * What a crash left it able to do, on whoever's hands and feet are on its controls (an AI's, yours:
- * walk/carDrive.js): no throttle past its top speed, the steering pulled to one side, a broken
+ * player/carDrive.js): no throttle past its top speed, the steering pulled to one side, a broken
  * wheel dragging. From the input as set (c.input.raw), so it does not build up over steps.
  */
 export function wreckInput(c) {

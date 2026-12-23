@@ -245,7 +245,7 @@ test('a shard as a knife: short, brittle, cutting a bare hand; wrapped when ther
 });
 
 test('your shard: G cuts with it as their knife (a snap, your bare palm), and held out round a corner it is a mirror (the scene from your eye mirrored)', async () => {
-  const { Walkthrough } = await import('../src/walk/walk.js');
+  const { Walkthrough } = await import('../src/player/walk.js');
   const { ShardMirror, shardNormal } = await import('../src/render/shardMirror.js');
   const { createSimulation } = await import('../src/sim/createSimulation.js');
   const { SCENARIOS, cloneScene } = await import('./scenes.js');

@@ -1,5 +1,5 @@
 /**
- * Your weapon handling in the walk-through (walk/walk.js), in one place that does not know how you
+ * Your weapon handling in the walk-through (player/walk.js), in one place that does not know how you
  * are seen: first person or third person (user, 2026-11-28: "both should be working with same logic
  * in terms of weapon handling, gear handling"). Pure logic (no three.js; test/arms.test.js runs the
  * same inputs in both views and gets the same results). The walker feeds it the controls and your

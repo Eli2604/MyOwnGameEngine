@@ -6,9 +6,9 @@ import { AnalogKeys, keyLevel, keysLevel, pastDeadZone } from '../src/ui/analog.
 import { MemoryStore, slotLabel, gameTime, SLOTS } from '../src/ui/saveStore.js';
 import { subtitleOf, holdFor } from '../src/ui/subtitles.js';
 import { PROF, lap, frame, setProfiling, report } from '../src/sim/profile.js';
-import { CarDrive } from '../src/walk/carDrive.js';
-import { BoatRow } from '../src/walk/boatRow.js';
-import { HeliFlight } from '../src/walk/heliFlight.js';
+import { CarDrive } from '../src/player/carDrive.js';
+import { BoatRow } from '../src/player/boatRow.js';
+import { HeliFlight } from '../src/player/heliFlight.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 
 const store = () => {

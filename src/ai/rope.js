@@ -52,7 +52,7 @@
  *  - Falling (a hit, the rope ending above the ground): free fall onto what is below, landing
  *    through sim/impact.js (bodyLanding: the force, its sound, harm from a high fall).
  *
- * The player (walk/walk.js) rides the same way: a stand-in rider ({ p, yaw, player }) in
+ * The player (player/walk.js) rides the same way: a stand-in rider ({ p, yaw, player }) in
  * world.ropeRiders, stepped here with everyone else; he copies its p to the camera.
  *
  * API:

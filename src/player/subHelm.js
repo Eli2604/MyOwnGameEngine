@@ -7,9 +7,9 @@ import { bodyAt } from '../sim/walkBodies.js';
 import { makeHud, keysetLine, remapKeys } from './rideHud.js';
 
 /**
- * You and a submarine (src/vehicles/water/subSim.js, subWorld.js: her simulation; walk/walk.js asks here).
+ * You and a submarine (src/vehicles/water/subSim.js, subWorld.js: her simulation; player/walk.js asks here).
  *
- *  - Aboard: from a boat alongside (E: up her side onto the casing; walk/boatRow.js), or from the
+ *  - Aboard: from a boat alongside (E: up her side onto the casing; player/boatRow.js), or from the
  *    quay or the water by her side (E). Her decks are a walk body: walk them, down her hatches
  *    (they open as you come to them, surfaced) and her ladders; she carries you as she goes.
  *  - The helm (E at the helmsman's station in the control room): you take her. Her captain stands

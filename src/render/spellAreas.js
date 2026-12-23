@@ -5,7 +5,7 @@ import { cullDynamic } from './culling.js';
 
 /**
  * The spells' areas on the ground (PLAN3 DF; ai/magic.js w.spellAreas, w.spellAim):
- *  - the **targeting circle** while a spell is aimed (yours: walk/walk.js, I held): a thin ring
+ *  - the **targeting circle** while a spell is aimed (yours: player/walk.js, I held): a thin ring
  *    and a faint fill where it will land, its colour the spell's (red when it cannot be cast: out of
  *    focus, not ready), a dashed inner ring turning;
  *  - each **cast area** while it lasts: a disc laid on the ground (its vertices on the voxels'

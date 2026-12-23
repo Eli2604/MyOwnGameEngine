@@ -863,7 +863,7 @@ export class Helicopter {
 
   /* ---------------- flown by you ---------------- */
   /**
-   * You take the controls (walk/heliFlight.js: E at the cockpit door, landed). It is yours now
+   * You take the controls (player/heliFlight.js: E at the cockpit door, landed). It is yours now
    * (side 'blue'): men of another side aboard get out and fight (their squads have them); a
    * friendly pilot hands over and sits in the back; the rest of a friendly crew stay at the guns
    * and on the benches. The engines run up if they were still (HELI.spinUp before it lifts).

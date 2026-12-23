@@ -327,7 +327,7 @@ export function subLayout() {
     const n = Math.max(1, Math.round((c.x1 - c.x0) / 4));
     for (let k = 0; k < n; k++) lights.push({ at: [c.x0 + ((k + 0.5) * (c.x1 - c.x0)) / n, y, 0], comp: c.id });
   }
-  // the helm's own point: where you take her (the walk-through: walk/subHelm.js)
+  // the helm's own point: where you take her (the walk-through: player/subHelm.js)
   const helm = { at: stations.helm.at, r: 1.3 };
   // boarding: where you come up her side from a boat, or step across from a quay (the casing deck amidships aft of the sail)
   const boarding = { at: [-11.5, S.deck, 0], side: 1.4 };
