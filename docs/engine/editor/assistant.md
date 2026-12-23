@@ -91,6 +91,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | objects | the 📦 Objects module's object: read, show, mesh edits, booleans, uv, remesh | `getObject`, `objectPicture`, `setObjectView`, `editMesh`, `previewBoolean`, `unwrapUV`, `remesh`, `quadRemesh` |
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
+| transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures | `layRoute`, `makeLine`, `listTransport`, `getDepartures` |
 | logic | the scene's game logic rules and scripts | `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`, `setLogicScript`, `deleteLogicScript` |
 | scripts | every script's steps and events; play, fire, reply | `listScripts`, `getScript`, `listScriptEvents`, `createScript`, `updateScript`, `deleteScript`, `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`, `setScriptEvent`, `deleteScriptEvent`, `playScript`, `getScriptState`, `fireEvent`, `chooseReply` |
 

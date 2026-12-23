@@ -12,7 +12,8 @@
  *    scene's lines listed with their stations and times, one removed. Saved with the scene, one undo step each.
  *    In Play the lines run (world/transport/service.js; render/transit.js draws the vehicles).
  *
- * The routing panel (a line's timetable as a table and a time-distance graph, its stations reordered) is WP-RT4's.
+ * The 🚆 Routing pane (editor/routingPanel.js, FEAT-238 RT4) shows the network, a line's timetable as a table and its
+ * time–distance graph, its stations reordered across routes, the departure boards and a time of day previewed.
  *
  *   placeStation(tm, q)        a station at terrain point q ([x, z]) on the nearest route (one undo step); → its stop | null
  *   stationPanel(tm, gui, P)   the tool's panel (lil-gui gui, the panel element P)
@@ -182,5 +183,6 @@ export function stationPanel(tm, gui, P) {
       },
     }, 'remove').name('Remove this line');
   }
+  if (ed.routingPanel) gui.add({ open: () => ed.routingPanel.toggle() }, 'open').name('🚆 Routing pane: timetables, boards, preview');
   tm.hint('Click beside a drawn route to put a station on it (it snaps to the route) · pick a route for its stations · make a line through them with its timetable');
 }
