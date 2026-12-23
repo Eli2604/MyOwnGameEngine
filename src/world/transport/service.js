@@ -1,7 +1,7 @@
 /**
  * The service (FEAT-238 RT2, FEAT-236 SR2; no three.js, no DOM): one runtime for every line of a scene, of any mode —
- * a bus or a tram on a road, a train or a metro on a railway, a ferry on a sea route, (later, WP-RT5) a flight on an
- * air route. It runs vehicles between the stations of each line (world/transport/schedule.js) at the times of its
+ * a bus or a tram on a road, a train or a metro on a railway, a ferry on a sea route, a flight on an air route (its
+ * phases, its gates and the runway's occupancy: world/transport/air/flights.js, WP-RT5). It runs vehicles between the stations of each line (world/transport/schedule.js) at the times of its
  * schedules, along the routes the stations stand on (world/transport/routes.js), keeps them to time (a vehicle in
  * early waits for its time; one in late leaves as soon as its least dwell is over and runs a little faster until it is
  * back on time), and passengers arrive at the stations, board the vehicle going their way and leave it at theirs.
@@ -15,6 +15,7 @@
  *                                         first midnight). → svc
  *   stepService(svc, dt)                  the clock on by dt (s), in steps of SERVICE.step at most
  *   serviceVehicles(svc)                  what to draw: [{ id, line, kind, x, z, heading, phase, station, load, delay }]
+ *                                         (a flight also y, pitch, flight (its phase: air/flightPhases.js), ground, gate)
  *   boardAt(svc, stationId, t?, n?)       a station's departure board: [{ line, time, expected, to, vehicle }]
  *   holdVehicle(svc, id, s)               a vehicle held where it is s seconds (a red signal, a blocked road: the tests)
  *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: models/transitRoutes.js)
@@ -30,6 +31,7 @@
 import { stationsOf, polyline, pointAt, VEHICLE_KINDS } from './routes.js';
 import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, DAY, hhmm } from './schedule.js';
 import { yearSeconds } from '../../sim/clock.js';
+import { airLeg, parkAt, startFlight, stepFlight } from './air/flights.js';
 
 export const SERVICE = {
   /** The longest step (s). */
@@ -77,7 +79,9 @@ function subPath(route, s0, s1) {
 }
 
 /** The leg from station a to station b: { from, to, path (a route-like line), len, run (s, scheduled) }. */
-function legOf(svc, a, b, speed, mode) {
+function legOf(svc, a, b, speed, mode, line) {
+  // (a flight between two airports: its phases' plan, WP-RT5: air/flights.js)
+  if (mode === 'air') return airLeg(svc, a, b, line, SERVICE);
   let points;
   if (a.route === b.route) points = subPath(a.route, a.s, b.s);
   else points = [[a.x, a.z], [b.x, b.z]];
@@ -107,7 +111,7 @@ function buildLine(svc, line) {
   const V = line.vehicle;
   const order0 = st.map((_, i) => i);
   const dirs = line.pattern === 'loop' ? [[...order0, 0]] : line.pattern === 'one-way' ? [order0] : [order0, order0.slice().reverse()];
-  const legs = dirs.map((ord) => ord.slice(1).map((j, k) => legOf(svc, st[ord[k]], st[j], V.speed, line.mode)));
+  const legs = dirs.map((ord) => ord.slice(1).map((j, k) => legOf(svc, st[ord[k]], st[j], V.speed, line.mode, line)));
   return { line, st, dirs, legs, acc: st.map(() => 0), kind: VEHICLE_KINDS[V.kind] };
 }
 
@@ -277,6 +281,7 @@ function newVehicle(svc, L, at) {
     riders: [], delay: 0, holdUntil: -Infinity, departAt: null, trips: 0,
   };
   svc.vehicles.push(v);
+  if (L.line.mode === 'air') parkAt(svc, v, at.id);
   return v;
 }
 
@@ -320,6 +325,12 @@ function stepVehicle(svc, v, h) {
     v.delay = Math.max(0, late);
     svc.log.push({ t, what: 'depart', line: trip.L.line.id, vehicle: v.id, station: v.at, late: r2(late), trip: trip.id });
     v.at = null;
+    if (trip.L.line.mode === 'air') startFlight(svc, v);
+    return;
+  }
+  // a flight: through its phases (air/flights.js)
+  if (v.fl) {
+    if (stepFlight(svc, v, h)) arrive(svc, v);
     return;
   }
   // under way along its leg
@@ -385,7 +396,7 @@ export function holdVehicle(svc, id, s) {
 
 /** What to draw: each vehicle of the service now. */
 export function serviceVehicles(svc) {
-  return svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v }));
+  return svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
 }
 
 /**

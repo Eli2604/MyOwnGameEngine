@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "airfield",
+ "title": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
+ "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route.",
+ "category": "Other examples",
+ "start": {
+  "scene": "airfield.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "airfield.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

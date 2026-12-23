@@ -1,0 +1,258 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "airfield",
+ "name": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
+ "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
+  "description": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏 Station): its runway, taxiways, apron and gates laid out by its parameters. Three flights run by the timetable: WE 101, a jet every 30 minutes from 08:00 there and back; WE 201, a jet every 30 minutes from 08:10; WE 7, a helicopter every hour from 08:05. Each pushes back from its gate on time, taxis to the runway's holding point, holds short while the runway is busy (one aircraft on it at a time), lines up, rolls, climbs out to the airway's 1500 m, cruises, descends to the approach fix and lands (holding at the fix, or going around, when the runway is taken), then taxis in to a free gate, where its passengers leave and the next ones board. The helicopter goes straight up from its gate and down onto the other. Far off, a flight is an arrow on its route.",
+  "world": {
+   "size": [
+    1100,
+    4,
+    220
+   ],
+   "h": 1,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 21,
+   "humidity": 0.6,
+   "windSpeed": 4,
+   "windDir": 20,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.7,
+   "clouds": 0.3,
+   "cloudKind": "cumulus",
+   "cloudBase": 900,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 172,
+   "year": 2026,
+   "time": 7.95,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "running",
+   "timeSpeed": 1,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    760,
+    70,
+    330
+   ]
+  },
+  "walkStart": {
+   "p": [
+    600,
+    null,
+    40
+   ],
+   "yaw": -1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "x": 550,
+    "z": 110,
+    "params": {
+     "width": 1100,
+     "depth": 220,
+     "base": 1,
+     "surface": "grass",
+     "moisture": 0.3,
+     "areas": [],
+     "layer": {
+      "cell": 1,
+      "nx": 1100,
+      "nz": 220,
+      "x0": -550,
+      "z0": -110,
+      "h": "0*242000",
+      "s": "0*242000",
+      "v": "0*242000",
+      "surfaces": [],
+      "vegs": [],
+      "water": -0.2,
+      "routes": [
+       {
+        "id": "route-coast-airway",
+        "name": "Coast airway",
+        "kind": "air",
+        "points": [
+         [
+          0,
+          -60
+         ],
+         [
+          12000,
+          -3000
+         ],
+         [
+          24000,
+          -60
+         ]
+        ],
+        "width": 60,
+        "shoulder": 0,
+        "surface": "grass",
+        "depth": 0.8,
+        "lanes": 2,
+        "height": 0,
+        "station": "none",
+        "roundabout": false,
+        "crossing": false,
+        "trafficLights": false,
+        "trafficLight": false,
+        "streetlight": "none",
+        "waypoints": false,
+        "showcase": "",
+        "mode": "air",
+        "vehicles": [
+         "plane"
+        ],
+        "stops": [
+         {
+          "id": "stop-westfield",
+          "name": "Westfield",
+          "kind": "airport",
+          "s": 0,
+          "lat": 0,
+          "platforms": 4,
+          "dwell": 1200,
+          "layout": {
+           "length": 1000,
+           "width": 45,
+           "offset": 120,
+           "taxiway": 70,
+           "apron": 45,
+           "gateSpacing": 60,
+           "pushback": 40,
+           "exits": 2,
+           "heading": 0,
+           "elev": 2
+          }
+         },
+         {
+          "id": "stop-eastholm",
+          "name": "Eastholm",
+          "kind": "airport",
+          "s": 24709.804,
+          "lat": 0,
+          "platforms": 6,
+          "dwell": 1200,
+          "layout": {
+           "length": 2500,
+           "width": 45,
+           "offset": 220,
+           "taxiway": 110,
+           "apron": 45,
+           "gateSpacing": 70,
+           "pushback": 45,
+           "exits": 4,
+           "heading": null,
+           "elev": 2
+          }
+         }
+        ],
+        "loop": false,
+        "altitude": 1500
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "transport": {
+   "lines": [
+    {
+     "id": "line-we-101",
+     "name": "WE 101",
+     "mode": "air",
+     "vehicle": {
+      "kind": "plane"
+     },
+     "stops": [
+      "stop-westfield",
+      "stop-eastholm"
+     ],
+     "pattern": "there-and-back",
+     "schedules": [
+      {
+       "days": "daily",
+       "every": 30,
+       "first": "08:00",
+       "last": "20:00"
+      }
+     ],
+     "demand": 60
+    },
+    {
+     "id": "line-we-201",
+     "name": "WE 201",
+     "mode": "air",
+     "vehicle": {
+      "kind": "plane"
+     },
+     "stops": [
+      "stop-westfield",
+      "stop-eastholm"
+     ],
+     "pattern": "there-and-back",
+     "schedules": [
+      {
+       "days": "daily",
+       "every": 30,
+       "first": "08:10",
+       "last": "20:10"
+      }
+     ],
+     "demand": 40
+    },
+    {
+     "id": "line-we-7",
+     "name": "WE 7",
+     "mode": "air",
+     "vehicle": {
+      "kind": "helicopter"
+     },
+     "stops": [
+      "stop-westfield",
+      "stop-eastholm"
+     ],
+     "pattern": "there-and-back",
+     "schedules": [
+      {
+       "days": "daily",
+       "every": 60,
+       "first": "08:05",
+       "last": "19:05"
+      }
+     ],
+     "demand": 8
+    }
+   ],
+   "firstWeekday": 0
+  }
+ }
+}

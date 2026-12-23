@@ -187,6 +187,8 @@ export class TransitRenderer {
     if (!this.body) return;
     let n = 0;
     for (const v of V) {
+      // (a flight: drawn by render/airports.js, its phases and its aircraft)
+      if (v.y != null) continue;
       const K = VEHICLE_KINDS[v.kind] ?? VEHICLE_KINDS.bus;
       const len = K.length, h = HEIGHT[v.kind] ?? 3, w = WIDTH[v.kind] ?? 2.5;
       const y = this.yAt(K.mode, v.x, v.z);

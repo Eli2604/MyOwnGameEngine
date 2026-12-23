@@ -1699,6 +1699,21 @@
    "bytes": 49393
   },
   {
+   "id": "airfield",
+   "title": "Airfield: flights on a timetable (two airports, a jet shuttle, a second jet line and a helicopter)",
+   "category": "Other examples",
+   "thumbnail": "airfield/thumbnail.svg",
+   "scene": "airfield.scene.json",
+   "scenes": [
+    "airfield.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏…",
+   "bytes": 6752
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",
