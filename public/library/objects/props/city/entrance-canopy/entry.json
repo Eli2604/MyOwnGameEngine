@@ -1,0 +1,366 @@
+{
+ "id": "props/city/entrance-canopy",
+ "name": "Entrance canopy",
+ "tags": [
+  "canopy",
+  "entrance",
+  "city",
+  "building"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7952
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Slab",
+   "color": "#ffffff",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:concrete",
+    "kind": "paint",
+    "pbr": "concrete",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#d9d7d2",
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fascia",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#d0d2cf",
+     "roughness": 1.8,
+     "metalness": 0.05,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 900,
+ "shape": {
+  "min": [
+   -0.7258839011192322,
+   0,
+   -1.5199999809265137
+  ],
+  "max": [
+   0.7258839011192322,
+   1.5399999618530273,
+   1.5199999809265137
+  ],
+  "size": [
+   1.451767749618739,
+   1.5399999618530273,
+   3.0399999618530273
+  ],
+  "cell": 0.09,
+  "origin": [
+   -0.765,
+   -0.04000001907348627,
+   -1.53
+  ],
+  "n": [
+   17,
+   18,
+   34
+  ],
+  "cells": "MwEQAAEC7gEAMwEQAAEC7gEAMwEQAAEC7gEAMwENAAICAQABAgwAAgIOAAMCDQADAg0AAgIOAAICDgACAg4AAgIOAAICDgACAg0AAwINAAMCDQADAg4AAgIPAAECEAAzARAAAQK7AQABAhAAAQIQAAECEAAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQLuAQAzARAAAQK7AQABAhAAAQIQAAECEAAzAQ0AAgIBAAECDAACAg4AAwINAAMCDQACAg4AAgIOAAICDgACAg4AAgIOAAICDQADAg0AAwINAAMCDgACAg8AAQIQADMBEAABAu4BADMBEAABAu4BADMBEAABAu4BAA==",
+  "count": 1842,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.72588
+   ],
+   [
+    0.67084,
+    0.7416,
+    0,
+    0.67977
+   ],
+   [
+    0,
+    0.19906,
+    -0.97999,
+    1.54134
+   ],
+   [
+    -0.01434,
+    0,
+    -0.9999,
+    1.51015
+   ],
+   [
+    -0.02289,
+    0.17499,
+    -0.9843,
+    1.52617
+   ],
+   [
+    0,
+    0,
+    -1,
+    1.52
+   ],
+   [
+    0,
+    1,
+    0,
+    1.54
+   ],
+   [
+    -0.99999,
+    -0.00493,
+    0,
+    0.71886
+   ],
+   [
+    -0.99835,
+    0.0574,
+    0,
+    0.80633
+   ],
+   [
+    -0.99534,
+    0.01688,
+    -0.09497,
+    0.86143
+   ],
+   [
+    -0.99973,
+    0,
+    -0.02333,
+    0.75392
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -0.03582,
+    -0.99936,
+    0,
+    -0.02421
+   ],
+   [
+    0,
+    0.19906,
+    0.97999,
+    1.54134
+   ],
+   [
+    0,
+    0,
+    1,
+    1.52
+   ],
+   [
+    -0.01434,
+    0,
+    0.9999,
+    1.51015
+   ],
+   [
+    -0.02289,
+    0.17499,
+    0.9843,
+    1.52617
+   ],
+   [
+    -0.99973,
+    0,
+    0.02333,
+    0.75392
+   ],
+   [
+    -0.99534,
+    0.01688,
+    0.09497,
+    0.86143
+   ]
+  ],
+  "tris": 96
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T08:04:24.584Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Slab",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fascia",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-fascia",
+   "name": "Fascia",
+   "shape": "box",
+   "center": [
+    0.719,
+    3.52,
+    0
+   ],
+   "size": [
+    1.452,
+    1.54,
+    3.04
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Fascia"
+  },
+  {
+   "id": "zone-slab",
+   "name": "Slab",
+   "shape": "box",
+   "center": [
+    0.7,
+    2.87,
+    0
+   ],
+   "size": [
+    1.4,
+    0.14,
+    3
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Slab"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-slab",
+   "name": "Slab",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fascia",
+   "name": "Fascia",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

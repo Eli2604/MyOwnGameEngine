@@ -1,0 +1,504 @@
+{
+ "id": "props/city/ac-unit",
+ "name": "Roof air-conditioning unit",
+ "tags": [
+  "air conditioning",
+  "ac",
+  "roof",
+  "city",
+  "plant"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 15496
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Casing",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:steel",
+    "kind": "paint",
+    "pbr": "steel",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#c9ccc8",
+     "roughness": 1.8,
+     "metalness": 0.3,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fan",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:wroughtIron",
+    "kind": "paint",
+    "pbr": "wroughtIron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#2a2e2c",
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 120,
+ "shape": {
+  "min": [
+   -0.75,
+   0,
+   -0.46000000834465027
+  ],
+  "max": [
+   0.75,
+   0.949999988079071,
+   0.46000000834465027
+  ],
+  "size": [
+   1.5,
+   0.9499999888241291,
+   0.9200000166893005
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.75,
+   -5.960464510845753e-9,
+   -0.47500000000000003
+  ],
+  "n": [
+   30,
+   19,
+   19
+  ],
+  "cells": "PgAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAV4AGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEgAFoBAgAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBDgAGAQwAWgECABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEMAAIBBgICAQoAWgECABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgELAAIBCAICAUcAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgELAAEBCgIBAUcAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEKAAEBDAIBAUYAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEKAAEBDAIBAUYAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEJAAIBDAICAUUAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEJAAEBDgIBAUUAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEJAAIBDAICAUUAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEKAAEBDAIBAUYAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEKAAEBDAIBAUYAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgELAAEBCgIBAQkAWgECABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgELAAIBCAICAQkAWgECABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEMAAIBBgICAQoAWgECABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEOAAYBSgAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAV4AGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEEABoBBAAaAQQAGgEgAA==",
+  "count": 8472,
+  "hull": [
+   [
+    0.99228,
+    0.12403,
+    0,
+    0.75661
+   ],
+   [
+    -0.99228,
+    0.12403,
+    0,
+    0.75661
+   ],
+   [
+    0,
+    0.87416,
+    0.48564,
+    1.00528
+   ],
+   [
+    0,
+    0.06652,
+    0.99779,
+    0.50887
+   ],
+   [
+    -0.73994,
+    0,
+    0.67267,
+    0.78366
+   ],
+   [
+    0.73994,
+    0,
+    -0.67267,
+    0.78366
+   ],
+   [
+    0,
+    0.06652,
+    -0.99779,
+    0.50887
+   ],
+   [
+    -0.73994,
+    0,
+    -0.67267,
+    0.78366
+   ],
+   [
+    0.16991,
+    0.98546,
+    0,
+    0.99735
+   ],
+   [
+    0.73994,
+    0,
+    0.67267,
+    0.78366
+   ],
+   [
+    0,
+    -0.06652,
+    0.99779,
+    0.44235
+   ],
+   [
+    -0.24254,
+    0,
+    0.97014,
+    0.59421
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.75
+   ],
+   [
+    0.24254,
+    0,
+    -0.97014,
+    0.59421
+   ],
+   [
+    -0.24254,
+    0,
+    -0.97014,
+    0.59421
+   ],
+   [
+    0,
+    -0.06652,
+    -0.99779,
+    0.44235
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.46
+   ],
+   [
+    0,
+    1,
+    0,
+    0.95
+   ],
+   [
+    0,
+    0.87416,
+    -0.48564,
+    1.00528
+   ],
+   [
+    0,
+    0,
+    1,
+    0.46
+   ],
+   [
+    0.24254,
+    0,
+    0.97014,
+    0.59421
+   ],
+   [
+    0,
+    -0.73994,
+    0.67267,
+    0.22871
+   ],
+   [
+    0,
+    -0.73994,
+    -0.67267,
+    0.22871
+   ],
+   [
+    -0.16991,
+    0.98546,
+    0,
+    0.99735
+   ],
+   [
+    0.07207,
+    0.99155,
+    0.10786,
+    0.98777
+   ],
+   [
+    0.04418,
+    0.97403,
+    0.22208,
+    1.00528
+   ],
+   [
+    0.09444,
+    0.99353,
+    0.0631,
+    0.98395
+   ],
+   [
+    0.13058,
+    0.9911,
+    0.02597,
+    0.98855
+   ],
+   [
+    1,
+    0,
+    0,
+    0.75
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0.07207,
+    0.99155,
+    -0.10786,
+    0.98777
+   ],
+   [
+    0.04418,
+    0.97403,
+    -0.22208,
+    1.00528
+   ],
+   [
+    0.09444,
+    0.99353,
+    -0.0631,
+    0.98395
+   ],
+   [
+    0.13058,
+    0.9911,
+    -0.02597,
+    0.98855
+   ],
+   [
+    -0.07207,
+    0.99155,
+    0.10786,
+    0.98777
+   ],
+   [
+    -0.04418,
+    0.97403,
+    0.22208,
+    1.00528
+   ],
+   [
+    -0.09444,
+    0.99353,
+    0.0631,
+    0.98395
+   ],
+   [
+    -0.13058,
+    0.9911,
+    0.02597,
+    0.98855
+   ],
+   [
+    -0.07207,
+    0.99155,
+    -0.10786,
+    0.98777
+   ],
+   [
+    -0.04418,
+    0.97403,
+    -0.22208,
+    1.00528
+   ],
+   [
+    -0.09444,
+    0.99353,
+    -0.0631,
+    0.98395
+   ],
+   [
+    -0.13058,
+    0.9911,
+    -0.02597,
+    0.98855
+   ]
+  ],
+  "tris": 216
+ },
+ "category": "Props",
+ "design": {
+  "crease": 70
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T08:04:24.505Z",
+ "motion": {
+  "parts": [
+   {
+    "name": "Casing",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fan",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-casing",
+   "name": "Casing",
+   "shape": "box",
+   "center": [
+    0,
+    0.475,
+    0
+   ],
+   "size": [
+    1.5,
+    0.95,
+    0.92
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Casing"
+  },
+  {
+   "id": "zone-fan",
+   "name": "Fan",
+   "shape": "box",
+   "center": [
+    0,
+    0.92,
+    0
+   ],
+   "size": [
+    0.6,
+    0.05,
+    0.6
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Fan"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-casing",
+   "name": "Casing",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fan",
+   "name": "Fan",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

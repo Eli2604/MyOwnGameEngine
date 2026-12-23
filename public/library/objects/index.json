@@ -522,6 +522,15 @@
    ]
   },
   {
+   "id": "props/city/bollard",
+   "name": "Bollard",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.475Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "furniture/bookshelf",
    "name": "Bookshelf",
    "rev": 2,
@@ -4575,6 +4584,15 @@
    ]
   },
   {
+   "id": "props/city/entrance-canopy",
+   "name": "Entrance canopy",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.584Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/village/range-farmhouse",
    "name": "Farmhouse (the armour range’s)",
    "rev": 3,
@@ -5451,6 +5469,15 @@
    ]
   },
   {
+   "id": "props/city/lamp-post",
+   "name": "Lamp post",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.277Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "creatures/animals/monkey-langur",
    "name": "Langur",
    "rev": 2,
@@ -5505,6 +5532,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/litter-bin",
+   "name": "Litter bin",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.383Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -6264,6 +6300,24 @@
    ]
   },
   {
+   "id": "props/city/ac-unit",
+   "name": "Roof air-conditioning unit",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.505Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/city/skylight",
+   "name": "Roof skylight",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.553Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/tools/rope",
    "name": "Rope coil",
    "rev": 4,
@@ -6989,6 +7043,15 @@
    ]
   },
   {
+   "id": "props/city/bench",
+   "name": "Street bench",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.437Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/lights/street-lamp",
    "name": "Street lamp",
    "rev": 4,
@@ -7491,6 +7554,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/city/vent-stack",
+   "name": "Vent stack",
+   "rev": 4,
+   "savedAt": "2026-12-23T08:04:24.529Z",
+   "files": [
+    "object.glb"
    ]
   },
   {

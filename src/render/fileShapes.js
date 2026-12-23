@@ -1,0 +1,62 @@
+import { fileModel, fileModelNow, pieceGeometry } from './fileModels.js';
+
+/**
+ * Library objects as shapes for the renderers that draw many copies of them, instanced or merged (WP-L: what
+ * render/* made in code, three.js geometry by geometry, is now files: public/library/objects/<id>/, made by
+ * scripts/makeRenderFiles.mjs from the code that made it, `--check`: the same triangles). Each piece of an
+ * object's file is one geometry (position, normal: the file's, its sharp edges split), in the file's own frame,
+ * shared by every drawing of it (never disposed: userData.shared); the renderer keeps its own materials.
+ *
+ *   fileShapes(id)             → Map(piece name → BufferGeometry) once read, else null (its reading started);
+ *                                node reads it at once (render/fileModels.js fileModelNow)
+ *   fileShape(id, piece)       → that piece's geometry, or null
+ *   fileShapesReady(...ids)    → each read (or given up on: a missing file draws nothing, it does not hold the scene)
+ *   loadFileShapes(...ids)     → a promise, when each is read
+ *   fileShapesSettled()        → every one asked for read (or given up on): main.js waits for it before a scene shows
+ *
+ * A renderer asks for its files when it is made (so the scene waits for them), and builds once they are in.
+ */
+const SHAPES = new Map(); // id → Map
+const WAIT = new Map(); // id → promise
+
+function shapesOf(M) {
+  const out = new Map();
+  for (const p of M.entry.pieces ?? []) {
+    const g = pieceGeometry(M, p.name);
+    // (the renderer's own materials: the file's colours not needed)
+    g.deleteAttribute('color');
+    g.userData.shared = true;
+    out.set(p.name, g);
+  }
+  return out;
+}
+
+export function fileShapes(id) {
+  const S = SHAPES.get(id);
+  if (S) return S;
+  if (!WAIT.has(id)) {
+    const now = fileModelNow(id);
+    if (now) {
+      const m = shapesOf(now);
+      SHAPES.set(id, m);
+      return m;
+    }
+    WAIT.set(
+      id,
+      fileModel(id).then(
+        (M) => SHAPES.set(id, shapesOf(M)),
+        (e) => {
+          console.warn(`render/fileShapes: ${id} not read`, e);
+          SHAPES.set(id, new Map());
+        },
+      ),
+    );
+  }
+  return null;
+}
+
+export const fileShape = (id, piece) => fileShapes(id)?.get(piece) ?? null;
+export const fileShapesReady = (...ids) => ids.flat().every((id) => fileShapes(id));
+export const loadFileShapes = (...ids) => Promise.all(ids.flat().map((id) => (fileShapes(id) ? null : WAIT.get(id))));
+/** Every file asked for so far read (or given up on): the scene waits for them (main.js files.ready). */
+export const fileShapesSettled = () => [...WAIT.keys()].every((id) => SHAPES.has(id));
