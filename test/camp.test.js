@@ -5,8 +5,8 @@ import { SCENARIOS } from './scenes.js';
 
 test('the camp flies the drones repo swarm: GNSS until jammed, links to the camp, jamming found', () => {
   assert.equal(SCENARIOS.droneCamp.page, 'camp.html');
-  const sim = new Simulation({ seed: 11, swarm: { count: 6, formation: 'v', spacing: 22 }, terrain: { preset: 'hills' }, nav: { gnss: true },
-    jammers: { custom: [{ x: -260, z: 300, type: 'gnss', r: 300 }, { x: 330, z: -260, type: 'comms', r: 300 }] } });
+  // (the camp page's drones as its scene file sets them: FEAT-205, scene.camp.drones, read by editor/camp/stage.js)
+  const sim = new Simulation(JSON.parse(JSON.stringify(SCENARIOS.droneCamp.camp.drones)));
   sim.run(120);
   assert.equal(sim.drones.length, 6);
   assert.ok(sim.stats.gnssFixes > 0, 'GNSS fixes outside the jammers');

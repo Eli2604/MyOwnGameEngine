@@ -10,6 +10,159 @@
  "scene": {
   "name": "Military camp: drone operations desk",
   "description": "A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.",
-  "page": "camp.html"
+  "page": "camp.html",
+  "camp": {
+   "note": "The camp page (camp.html: editor/camp/stage.js) as data (FEAT-205: page scenes from their files): the drones' simulation (vendor/drones Simulation: its seed, swarm, terrain, navigation and jammers), the camp levelled to its radius on their terrain, the HESCO ring (its cells round a share of the radius, the gap at the gate: its angle in x-z, rad), the tents (each library object at x, z, turned ry rad; a crew tent stretched to its size, width × depth m), the sandbags by the gate (a stack: count, rows of three), the operator's desk and chair, his walk from the gate to his chair (x, z), the views (camera and target).",
+   "drones": {
+    "seed": 11,
+    "swarm": {
+     "count": 6,
+     "formation": "v",
+     "spacing": 22
+    },
+    "terrain": {
+     "preset": "hills"
+    },
+    "nav": {
+     "gnss": true
+    },
+    "jammers": {
+     "custom": [
+      {
+       "x": -260,
+       "z": 300,
+       "type": "gnss",
+       "r": 300
+      },
+      {
+       "x": 330,
+       "z": -260,
+       "type": "comms",
+       "r": 300
+      }
+     ]
+    }
+   },
+   "radius": 26,
+   "bastions": {
+    "object": "props/military/hesco-bastion",
+    "ring": 0.85,
+    "cell": 1.1,
+    "gate": 4.71238898038469,
+    "gap": 0.12
+   },
+   "tents": [
+    {
+     "object": "props/military/tent-crew",
+     "at": [
+      -9,
+      8
+     ],
+     "size": [
+      5,
+      8
+     ],
+     "ry": 0.1
+    },
+    {
+     "object": "props/military/tent-crew",
+     "at": [
+      -10,
+      -4
+     ],
+     "size": [
+      5,
+      8
+     ],
+     "ry": -0.1
+    },
+    {
+     "object": "props/military/tent-crew",
+     "at": [
+      10,
+      9
+     ],
+     "size": [
+      4,
+      6
+     ],
+     "ry": 0.4
+    },
+    {
+     "object": "props/military/tent-command",
+     "at": [
+      4,
+      2
+     ],
+     "ry": 0
+    }
+   ],
+   "sandbags": {
+    "at": [
+     -14,
+     -12
+    ],
+    "count": 9,
+    "ry": 0.2
+   },
+   "desk": [
+    4,
+    0,
+    3.6
+   ],
+   "chair": [
+    4,
+    0,
+    2.95
+   ],
+   "walk": [
+    [
+     0,
+     -22
+    ],
+    [
+     1,
+     -10
+    ],
+    [
+     5.6,
+     -2
+    ],
+    [
+     5.6,
+     2.2
+    ],
+    [
+     4,
+     2.55
+    ]
+   ],
+   "views": {
+    "camp": {
+     "camera": [
+      28,
+      22,
+      -30
+     ],
+     "target": [
+      2,
+      0,
+      0
+     ]
+    },
+    "desk": {
+     "camera": [
+      4.9,
+      1.75,
+      1.7
+     ],
+     "target": [
+      3.95,
+      1.15,
+      3.8
+     ]
+    }
+   }
+  }
  }
 }
