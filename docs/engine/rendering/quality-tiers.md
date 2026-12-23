@@ -1,0 +1,117 @@
+# Quality tiers: every feature by the hardware
+
+render/quality.js, render/qualityApply.js. PLAN3
+[CF](../../plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit),
+[EA (one quality table)](../../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table).
+
+## The tiers
+
+*Graphics › Quality*: **ultra, high, medium, low, lowest**, or **auto**; `?quality=` holds a level for the page. The
+table at the top of render/quality.js (its comment block explains every key) says what each changes. Every feature has
+its numbers per tier, each better or equal a tier up (test/qualityTiers.test.js): medium and below keep the numbers the
+features were tuned to on the integrated GPU; high and ultra get more detail, distance and samples.
+
+- **The frame**: resolution (`scale`), shadows (`shadows`, `shadowMap` size, `softness`, `shadowEvery`), AO
+  (`ao`, `aoSamples`), bloom, AA (`aa`: smaa, fxaa, none), grade, haze (`fog`), `fogSteps`, `mediaSteps`, the lights
+  (`lights`: [the light rig](renderer-core.md#the-light-rig-renderlightrigjs)).
+- **The surface**: textures (`tex` 1024 on high and ultra, 512 medium, 256 below; `aniso`), hex tiling (`hex`,
+  `hexGround`), triplanar (`tri`), large-scale variation (`macro`), the ground's ramp (`groundRamp`), LOD distance
+  (`lodNear`), meshing budget (`meshMs`), round bark (`roundBark`).
+- **Figures**: `figFar`, `figFull`, `figDetail`, `animRates`, faces (`faceNear`, `faceFar`), hair and cloth (`hair`,
+  `hairNear`, `cloth`, `clothNear`), the ladder ([people-drawn.md](people-drawn.md)), creatures (`creatureLod`), the
+  city's crowd (`crowdNear`).
+- **Vegetation**: `leafNear`, `leafShadow`, `cover`, the grass blades (`grass`), the world's edge (`viewReach`).
+- **Water and sky**: `oceanSeg`, `sprayNear`, `waterMirror` (the mirror's size), `mirrorEvery`, shores (`shore`),
+  clouds (`clouds` volume or flat, `cloudSteps`, `cloudLight`, `cloudRes`, `cloudRange`, `cloudShafts`, `cloudRain`),
+  `puddleWaves`, `hail`, `cenote`, `sandHaze`.
+- **Effects**: `flameNear`, `smokeSteps`, `beam`, `firefly`, the car's frost, snow, plume and body (`frostRes`,
+  `frostTex`, `carSnowSeg`, `plume`, `carBody`), `roadIce`, `snowDrift`, the boards' creak and voices (`creakDetail`,
+  `creakVoices`, `voiceDetail`, `voiceNear`, `vocalVoices`), the mirrors (`SURVEIL_QUALITY`), places kept built
+  (`keepPlaces`).
+- **Culling**: `detailPx`, `shadowPx`, `occludeRays`, `occludeChunks`, `occludeHold`, `occludeFar`
+  ([draw-calls-and-culling.md](draw-calls-and-culling.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey)).
+
+They are read at run time (quality.js `LIVE`): a switch changes numbers; it compiles and builds nothing. A texture size
+down is copied from the bigger arrays' mips, one up is baked in the background while the old arrays are drawn
+(render/pbr.js `pbrSwitchPlan`).
+
+## One quality table
+
+The tier tables of the modules are sections of render/quality.js's presets (`TIER_SECTIONS`: `preset.apes`,
+`preset.marks`, `preset.dust`, `preset.particles`, `preset.reflect`, `preset.areas`, `preset.materials`, …): one setting
+drives them all; the modules' old names are kept as views of them (`APE_TIERS = tiersOf('apes')`; also MONKEY_TIERS,
+FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_CAP, MAG_CAP, FX_TIERS). Some sections:
+
+- **`preset.debris`** (sim/crush.js `DEBRIS_TIERS`, `setDebrisTier`; PLAN3
+  [FA](../../plans/PLAN3.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire)): what a ram breaks out (a
+  car, a tank, the dragon): `chunks` rigid lumps at once (120, 90, 60, 36, 20; past it the rest of a blow falls as
+  flying voxels) and `perRam` voxels a blow breaks (320, 240, 160, 100, 60; the rest of its energy cracks what is left).
+- **`preset.treeDetail`** (sim/treeDetail.js `TREE_DETAIL_TIERS`, render/barkLook.js `setBarkTier`,
+  render/treeDetail.js `setTier`; PLAN3 [FJ](../../plans/PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)):
+  a tree's ladder by distance: `bark` m within which its kind's bark, moss, lichen and wet are in the material
+  (70 / 50 / 32 / 16 / 0), `close` m within which the nearest `trees` trees carry their growths (30 / 22 / 14 / 8 / 0 m;
+  28 / 16 / 8 / 4 / 0 trees), `ivy` and `litter` the most leaves a tree, `ants` a trail and `antNear` m they are drawn
+  within, `shadows` whether the growths cast. The lowest tier has none of it.
+  [world-and-places.md "Trees close up"](../world-and-places.md#trees-close-up-plan3-fj).
+- **`preset.insects`** (sim/insects.js `INSECT_TIERS`, `w.insectTier` set by the view each frame; render/insects.js
+  `setTier`; PLAN3 [FC](../../plans/PLAN3.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead)):
+  `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a
+  speck (45 … 10), `far` m a faint shimmer of every `shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m
+  from the eye within which a colony or a host has any out (120 … 30), `hz` their steps a second (30 … 10).
+- The other sections are described with their systems: marks and dust
+  ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
+  ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),
+  areas ([areas-side-by-side.md](areas-side-by-side.md)), materials ([materials.md](materials.md)), settled cover
+  ([settled-cover.md](settled-cover.md)), hanging cloth ([hanging-cloth.md](hanging-cloth.md)).
+
+## What medium and below leave out
+
+- **Small things far off** (render/detailCull.js; `detailPx`, `shadowPx`): on medium a mesh under 1 pixel across on the
+  screen is not drawn that frame (nor into the water's mirror), one under 3 casts no shadow into the sun's map; low 1.5
+  and 4, lowest 2 and 4; high and ultra draw all of it. Bounding spheres only (an object's own where render/culling.js
+  gave it one), childless meshes only, what is not frustum culled left alone; put back after the frame.
+- **The water's planar mirror** (render/waterMirror.js `mirrorDue`; `mirrorEvery`: 1 high and ultra, 2 medium, 3 low,
+  4 lowest): the whole scene drawn a second time, kept for a frame or more (its texture and matrix together), drawn at
+  once when the eye moves over 0.5 m or turns over 3°.
+- **Low and lowest nearer**: the full figures (`figFar` 18 and 14 m, medium 23), their animation rates, the leaf cards
+  (`leafNear` 14 and 10 m), the ground cover (× 0.75, × 0.5), the flames, the smoke's steps (64, 48), the sea's spray,
+  the edge's reach, the mirror's size (0.35, 0.25), the ocean's rings.
+- **The sun's shadow** every other frame on medium and below (`shadowEvery`).
+- **Crews** (render/frigateCrew.js `crewNear`, `crewEvery`): the frigate's and the shipyard's crews are full figures
+  within the tier's `figFar` (23 m on medium, 40 on ultra), their shadows within twice its `figDetail`, posed every
+  frame within 9 m, further by the tier's `animRates`; only the crew's group matrix is composed.
+
+On every tier: a train's door leaves are drawn merged while its doors are shut (render/railTrain.js), and a worker's
+meshing job is gathered over frames within the meshing's budget (render/worldSurface.js `chunkJobSteps`).
+
+## Auto: the governor
+
+**Auto** starts by the GPU (`gpuClass`, `startLevel`: high on a discrete one, medium on an integrated one; a software
+renderer starts at medium and goes no higher) and is governed by render/quality.js `governFrame` and `autoStep`
+(render/view.js `governQuality` feeds it each frame's time):
+
+- It measures the **median** frame time of windows of ~2 s (a hitch, a garbage collection or a place's meshing moves a
+  mean, not a median), leaving out the frames that compiled shaders (and a second after), those while a place is
+  prebuilt, those behind the loading screen and for 20 s after it, the ~2 s after a switch and a lone frame over 4× the
+  last median.
+- **After a camera cut** (quality.js `cameraCut`: the camera moved over 3 m or turned over ~26° in a frame; a film's
+  cut, the walk or third person, another view) the window is forgotten and the next 3 s left out: those frames are
+  what came into view being built, not the scene's pace. (A tier step changes the whole picture and rebuilds
+  materials, so stepping on a cut makes the image flicker.)
+- Three windows over 40 ms (under ~25 fps; the aim is a steady 30) step down; five under 24 ms step up, into ultra only
+  under 15 ms for ~16 s.
+- **A step down that did not help is undone** (two windows after it, the frames neither under the slow mark nor 25 %
+  faster) and the levels under it are not tried again for 5, 10, 20, 40, then every 80 minutes: the frame's cost was
+  the CPU's (the simulation, three.js's draw submission), which no tier takes away, so the look is kept.
+- A level found too slow right after a climb into it is not tried again for 2 minutes.
+
+Tested in test/qualityGovernor.test.js (spikes, compiles, a GPU-bound and a CPU-bound scene, a light one, the
+see-saw).
+
+## Adaptive quality in the View
+
+*View* (on by default): when frames are slow (rendering in software) the view steps its resolution, ambient occlusion
+and shadows down, and back up when there is time to spare; a software renderer is recognised at the start and begins a
+step down. Shadows stepped down are only no longer drawn (the lights keep `castShadow`:
+[renderer-core.md](renderer-core.md#shader-compiles-lights-and-shadows-fixed-from-the-start)); shadows switched off in
+the View settings are off for real.

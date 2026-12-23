@@ -1,0 +1,129 @@
+# The renderer core: one lifecycle, one light rig, chained shader patches (PLAN3 EA)
+
+The pieces every renderer of the view shares: how renderers are made, switched to a new world and freed
+(render/rendererSet.js); the fixed pool of dynamic lights (render/lightRig.js); shader patches that chain
+(render/shaderPatch.js); and the rules that keep shader compiles out of play (render/asyncCompile.js, warm-ups).
+PLAN3 [EA](../../plans/PLAN3.md#phase-ea--renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-one-quality-table);
+the audit's §1, §3 and §10 ([engine-audit.md](../engine-audit.md)). The one quality table is in
+[quality-tiers.md](quality-tiers.md#one-quality-table); three.js r187 specifics in
+[lighting-and-frame.md](lighting-and-frame.md#the-renderer-threejs-r187-on-webgl2).
+
+## The renderers' lifecycle (render/rendererSet.js)
+
+The view makes ~100 renderers. Each is registered once (render/view.js `registerRenderers`) in a `RendererSet`, in the
+order a scene change sets them:
+
+```js
+const R = new RendererSet();
+R.add('lamps', lampRenderer);                         // { setWorld(w)?, update(...)?, clear()?, dispose()? }
+R.add('shoreR', stub, { setWorld: (w) => ... });      // a step of its own, in its place (made when first needed)
+R.setWorld(world);   // a scene change: each in its order: setWorld(w), or clear() for one re-pointed in its update
+R.dispose();         // the view gone (View.dispose): each one's dispose(), the last added first
+```
+
+The renderers the view makes and does not list by name are found by `renderersOf(view)` (its fields with update,
+setWorld or dispose) and added after the ordered ones: a renderer added to the view is in the set without a line in
+`setWorld`. A creature renderer re-pointed through its `update(world, …)` (apes, monkeys, the kraken, the sea's life,
+the breath, the cars' winter) is `clear()`ed on the change. Each renderer's `setWorld` time is in `renderers.lastMs`
+(the whole in `view.setWorldMs`).
+
+**What a world built is freed in one place, whoever built it.** `View.setWorld` lists what the scenes draw before the
+change (`gpuOf([scene, overlay])`: geometries, materials, textures, instanced and skinned meshes) and, once the new world
+is built, `sweepGpu` disposes what was drawn and is no longer in the graph: the geometries, the textures (never a render
+target's, a copy of the frame's or one marked `userData.keepGpu`) and the meshes' own buffers (instance matrices, bone
+textures). three sends a freed thing again when it is drawn again, so a renderer that keeps a pool off the scene and
+shows it later still works. Materials are left (`{ materials: true }` frees them too): a material's program is shared by
+every material of its kind, a freed one would be compiled again the next scene (seconds on D3D). The view's last sweep:
+`view.lastSweep`. The sweep runs a few frames after a place crossing.
+
+A renderer that holds more than the graph shows (render targets, listeners, timers) keeps them in an `Owned`: `own(x)`,
+`listen(target, type, fn)`, `every(ms, fn)`, `free()`. `freeGeometry(obj)` frees an object's geometries (its shared
+materials left) and takes it off its parent.
+
+The simulation: `Simulation.dispose()` releases its air's GPU buffers; main.js `load()` disposes the last simulation and
+every place's simulation kept built (`zoneSims`). The editor's timers and its panels' are the editor's `life` (an
+`Owned`; `editor.dispose()`), the page's own (`pageTimers`) stopped by the page's teardown.
+
+Over ten scene changes the geometries, programs and heap grow less than they did, but are not back at the start
+(caches that fill once, and what is kept off the graph); the table is in PLAN3 EA.
+
+## The light rig (render/lightRig.js)
+
+three compiles a lit material's program for the number of lights in the scene: a light added after the first frame
+would compile every lit shader again. The rig makes the real lights once, a fixed number per kind, kept in the scene from
+the start and dark when unused, and gives them each frame to what asks:
+
+```js
+const rig = new LightRig(scene, camera, { space: root, counts: presetOf(level).lights });
+rig.setBudget(preset.lights);    // a tier: how many of them it uses (never more made)
+// a stand-in where a light was: three's fields (position in its parent, color, intensity, distance,
+// decay, visible, castShadow, shadow.bias…, a spot's target, angle, penumbra); not a light to three
+const l = new RigPointLight(0xffb468, 0, 22, 1.6);   // or new RigSpotLight(color, I, dist, angle, penumbra, decay)
+l.priority = 2;                  // ranks it (default 1)
+group.add(l);                    // a standing request while it is in the scene, shown, and bright
+// a one-off (pos in the rig's space: the world's coordinates; ttl s, 0 this frame; fade to nothing over it;
+// a key replaces the last of that key):
+requestLight({ pos, color, intensity, range, kind: 'point', ttl: 0.08, fade: true, key: 'muzzle' });
+rig.stats();                     // { point: { slots, used }, spot: …, sources, requests, dropped }
+```
+
+Each frame, at the first draw by the eye's camera (the scene's `onBeforeRender`: after three has composed the matrices,
+before it gathers the lights; the water's mirror and the security cameras draw with the frame's lights), the requests
+are ranked by priority, then by nearness against their reach (1 / (1 + (d / reach)²)); a light farther than its reach
+and 150 m is not given one. The shadow casters get the shadowed slots first (`pointShadows`, `spotShadows`; a
+non-caster may take a shadowed slot no caster needs, its shadow dark), a light keeps the slot it had (no shadow map
+drawn again, no jump), the rest are dropped (`stats().dropped`): the stand-in pools of light on the ground
+(render/lamps.js, render/flashlights.js) still show those. A stand-in under a hidden group is not lit.
+
+Per tier (the presets' `lights`): ultra and high 12 point and 8 spot lights (2 and 3 of them with shadows), medium 10
+and 6 (2, 2), low 8 and 4 (0, 1), lowest 6 and 3 (0, 1); made at the start tier's counts.
+
+Every dynamic light in src/ is a stand-in (the fire's light, the torches, a blast's flash, the lamps' and flashlights'
+pools, the gym's and the camp's lamps, the frigate's lantern, the muzzle flashes, the tank, the walk's view model, the
+dragon's and phoenix's fire, the spells, the flares, the intro's shot light, the vehicles' flashes and glows in rig/);
+a test fails on a `new THREE.PointLight`/`SpotLight` (test/editorStages.test.js covers the editor). The editor's one
+stage (render/stage.js) has a rig of its own, moved from scene to scene (`hook: false`, `retarget(scene, camera)`;
+[editor-and-tools.md](../editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)).
+
+## Shader patches chained (render/shaderPatch.js)
+
+```js
+patchShader(material, 'name', (shader, renderer) => { ... });   // `this` the material, as onBeforeCompile
+patchesOf(material);                                              // ['library', 'snow', ...]
+```
+
+Every patch goes through `patchShader` (a test fails on `onBeforeCompile =`): the material's patches run in the order
+added (a patch of the same name replaced, not run twice), and its `customProgramCacheKey` is the material's own (given
+before or after) and its patches' names and sources (a short hash): a program for each set of patches, shared by the
+materials that have the same. test/shaderAnchors.test.js checks the texts the patches search for against three's
+chunks.
+
+## Shader compiles: lights and shadows fixed from the start
+
+three builds each lit material's shader for the lights in the scene: their number and kinds, and which of them cast
+shadows. **Adding or removing a light, or changing a light's `castShadow`, recompiles every lit shader in the scene**
+(twice over with the post-processing composer's pass), and the first frame that draws a new material compiles its
+shader too. On a graphics card that is a stutter; in software rendering 20–40 s with the page standing still. So:
+
+- **The rule**: a light or a shadow that may be needed later is created up front and dimmed; never add or remove
+  lights, or flip `castShadow`, while playing. The light rig enforces it: a stand-in's `castShadow` flips freely (it
+  picks a shadowed slot or not), the real lights' never do.
+- **Shadows are hidden, not switched off**, when the adaptive quality steps them down (`showShadow`: the shadow's
+  intensity 0 and its map no longer updated; `castShadow` kept). Only the View setting turns them off for real (once).
+  The torches' shadows (the nearest two) the same way. An unused flashlight's shadow is not drawn (`shadow.autoUpdate`
+  off).
+- **The figures' shaders compiled ahead** (render/enemies.js `warmUp`): once the figure assets are loaded (in a world
+  with people, or a city whose people will come near), one figure is made off the scene and compiled for the screen and
+  for the composer's render target (render/view.js `compileAhead`: `renderer.compile` lists its materials' programs,
+  then they are polled every 10 ms until each is ready, `isReady`, where the browser has `KHR_parallel_shader_compile`;
+  not `compileAsync`, which in some browsers never settled), then disposed of; the people are drawn as the instanced
+  human until it is done. The wait is capped (4 s in `warmUp`): past it the figures compile when first drawn. The
+  clothes' program is compiled with them.
+- **Programs compiled in the background** (render/asyncCompile.js, on by default; `?asyncCompile=0` for three's own
+  compile-when-drawn): something about to be drawn with a material it has not been drawn with before (as that kind of
+  object, to the screen or a target) is queued instead; after the frame the queue is compiled with `renderer.compile`
+  and polled, while the frames go on; meanwhile an opaque mesh is drawn with a plain per-material stand-in (unlit, its
+  colour). It waits for every program of a material (a material drawn two ways) and for a disposed one, and starts
+  compiles 10 ms a flush. The shadow pass is left alone (its depth programs are small). `ac.stats`, `ac.idle(ms)`.
+- The loading screen is held till the surface and the programs are in (main.js `settleScene`; the figures at most
+  `SETTLE_FIGS_S`, 20 s). What still compiles late is listed in [costs-and-limits.md](costs-and-limits.md#the-load-time).

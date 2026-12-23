@@ -1,0 +1,126 @@
+# Models: parameterised objects, objects of objects, adding a model
+
+A **model** (src/models/*.js, registered in src/models/index.js) builds an object of the voxel world from its
+parameters: simple shapes of real materials that the voxelizer (models/voxelizer.js) lays into the grid at any
+position, rotation and voxel size. The ground is a model too ([terrain](terrain-and-vegetation.md#terrain)). Where a
+model's look comes from a library file (📦 public/library/objects/), the file is drawn over the voxels
+([code-to-files](../../plans/code-to-files.md)).
+
+## Models and their parameters
+
+| Model | Parameters |
+|---|---|
+| Tree | kind (any of the kinds below; older scenes' `deciduous` / `conifer` are oak / pine); height, trunk and crown radius, foliage density, foliage and wood moisture, main branches, seed |
+| Oak, Weeping willow, Pine, Birch, Maple, Plane tree, Lombardy poplar, Spruce, Fir, Apple, Palm (`oakTree`, `willowTree`, ...: the palette's *Trees*) | each kind of tree as an object of its own, with its kind's defaults: height, crown and trunk radius, foliage density and moisture, wood moisture, main branches, dead lower branches (age), seed. A kind (models/treeKinds.js) is a parameter set for the procedural generator (models/tree.js): a leader to the top with whorled or spiralled laterals (excurrent: conifers, birch, poplar) or a bole breaking up into limbs (decurrent: maple, plane, apple), branches per order, branching and divergence (phyllotaxis) angle, length and radius ratios, gravitropism (up or drooping), the crown's shape, leaves or needles, the wood. Oak (heavy forking limbs, leaf clusters), weeping willow (arching limbs, hanging whips) and pine (whorls, needle clusters, dead lower branches) keep their own forms; a palm has a leaning stem, arching fronds and a skirt of dead ones; `ancientOak` and `sakura`: [the castle](fantasy-world.md#the-trees-of-the-court). The branch structure comes from the seed. Kinds share the tree woods by how they burn: oak (dense, limbs burn in place: oak, maple, plane, apple), willow (soft, burnt branches snap and fall: willow, birch, poplar), pine (resinous, needles carry a crown fire: pine, spruce, fir). `oakTree` with its defaults is exactly `tree` with `species: 'oak'` and the same parameters (and so on) |
+| Grass patch | size, height, density, moisture (dry vs green), rectangle/ellipse, bare circle in the middle |
+| Car | length, width, height, paint and seat colour, fuel litres, plastic or steel tank, tank vent working or blocked, fire starts in engine or interior. Steel body, glass, foam seats, plastic dashboard and engine parts, rubber tyres, the fuel tank a pressure vessel of petrol |
+| House | size, storeys (1–3, wooden floors with a stairwell), storey height and wall thickness, walls (brick/wood/concrete), roof (tiles/wood shingles/metal), roof pitch, fascia and soffits (wood/uPVC/open), gutter (uPVC/metal/none), windows per side, window width, window frames (wood/uPVC/aluminium), furnished (living room downstairs, bedrooms upstairs), curtains, front door open, back door, chimney |
+| Hedge | kind (conifer: thuja or leylandii, privet, beech, dead), length, height, thickness, drought, seed. Living stems inside a clipped skin of foliage; a dried-out conifer hedge burns like a torch |
+| Living room furniture | room width and depth, sofa and carpet colour, bookshelf, bed. A foam sofa, a coffee table, a bookshelf full of books and a carpet, without walls: the house's living room, to put anywhere. Lit, the sofa burns |
+| Candle | height, radius, paraffin or beeswax, colour, wick length, holder. In a coarse scene (voxels larger than the candle) it is drawn, and burns as a small flame that gives light |
+| Underground church (crypt chapel) | nave length and width, passage to the catacombs, rows of benches. A barrel-vaulted nave cut in the limestone, pillars, benches, a dais and an altar under a cross in a round apse, torches |
+| Metal bar on burner | steel/aluminium/copper, length, thickness, elevation, burner power, position and flame radius, supports |
+| Wood pile / campfire | log cabin / teepee / stack, number, length and radius of logs, moisture, kindling, stone ring |
+| Gas burner | power, flame radius and height, nozzle height |
+| Wooden fence | length, height, boards or rails, moisture |
+| Gas cylinder (LPG) | gas (propane, butane), size (kg when full), fill level, cylinder valve closed / open with the gas burning at it, relief valve working/blocked, colour |
+| Ship section | length, beam, depth, draft (waterline), corridor width, furnished cabins, sprinklers, fuel line burst delay and power, loose stores. Two decks, the lower one below the waterline, a long corridor plus cross corridors out to the hull sides, cabins, a stair, cabin and watertight doors |
+| Catacombs | passages along x and z (default 4 × 4), spacing, width and height, flat or vaulted ceiling, share of masonry walls, share of ossuary walls, torch spacing, entrance open or closed, seed. Vaulted limestone passages with carved inscriptions, stretches of walls of stacked skulls and long bones (ossuary), domed chambers with bone walls and coffins, burial niches with bones and rags, wooden doors on both sides of each chamber (one locked), burning torches on iron brackets that light the passages |
+| Aircraft carrier | an object of objects: the flight deck's params, and in it its 16 jets, the flight of four overhead, a tow tractor, gas bottles and drums, and the places *Below deck* (with *Lower decks* in it). See [the carrier](carrier-world.md#the-carrier) |
+| Carrier flight deck | length, width, deck height, waterline, where the hatch leads (`hatchTo`). Hull at sea, deck markings, the island with a glazed bridge and door, a hatch below deck |
+| Group | nothing of its own: the objects in it, moved and turned as one |
+| Place | a room of its own (a zone) inside an object or a world: its world (size, voxels), view and objects |
+| Jet fighter | paint, fuel (a pressure vessel of jet fuel), rockets. Aluminium airframe, glass canopy, rubber tyres. Flyable |
+| Island | size, sea level, main hill height, plateau height, canal, pond, which zones the catacomb stairs and the boat lead to, waterfall (where, which way its river runs, height, width, river width, flow), seed. Its boats at the pier are rowing boats (below) |
+| Rowing boat | length, beam, depth, hull of wood planks / aluminium / GRP, hull, inside and stripe colours, thwarts, oars, people aboard (80 kg each on the thwarts), load on the floorboards, buoyancy tanks, the water (auto: the sea, or fresh on a pond), the place it takes you to and where you step ashore coming back, moored (and its line's length; off: it drifts), its kind (rowing boat, outboard dinghy, sailing dinghy, canoe: also the models *Motor boat*, *Sailing dinghy*, *Canoe*), the transom's width, the motor and its power, the sail's area. Floats by Archimedes (`sim/buoyancy.js`): put its origin at the water's level; its hidden voxels burn as their material does, and are drawn afloat in their pose (`render/floats.js`) |
+| Water mill | house size, wall height, wheel radius, width, paddles and their depth, axle height, race wall, millstones grinding (a load) |
+| Volcano | base radius, height, crater radius, how close a moving dragon must come to wake it, how long it erupts, lava rate, seed. A basalt cone with a crater, a vent and old lava ridges |
+| Terrain | width, depth, base ground thickness, base surface, grass moisture, tall grass, water / lava level and snow depth (for a base of those), border slope, ground under the surface (the rest hollow), seed, and its **areas** ([terrain](terrain-and-vegetation.md#terrain)) |
+| Spaceship | length, width, hull height, engine-room cable fire delay, windows, doors that close themselves on a pressure drop, loose cargo. Pressure hull with vacuum outside, corridor, bridge, engine room, quarters, mess, cargo bay, lab, airlock and docking port |
+| Carrier below deck | length, width, deck height, server rack fire delay, inert-gas system on/off |
+| Helicopter | side (enemy / friendly), mission (insert / land / overwatch / hover), soldiers in the back, door guns, start in the air or on the ground, where it comes from, altitude, cruise speed, fast-rope hover height, rope length, orbit radius, call sign, paint. Flies there with its crew (`ai/helicopter.js`) |
+| Rope / zipline | kind (fast rope from a steel gantry, zipline cable between a tall and a short pole, rappel anchor at a roof edge), height, rope length, zipline span and drop, whether it builds what holds it (gantry, poles, a rappel tower). Gives the world a rope (`world.ropes`) that soldiers and the player go down or along (`ai/rope.js`) |
+| Enemies | number, spread, floor height, patrol (wander / area / guard round), patrol area width, depth and offset, seed; a drawn patrol path and area (order, sweep, leash: see *Patrols* in the editor) |
+| Dragon (lair) | length nose to tail, scales (bronze / tarpon / koi), health, resting or flying at the start, route (waypoints with rest / climb / sniff / fly), seed |
+| Building hallway | size, walls, paint colour, suspended/plain ceiling, void depth, cable tray, doors, entrance, end window, windows in the outer wall, gas pipe in the ceiling void or along the wall, burst on a timer or only by fire/blast, burst position, delay and power, boxes, notice board, carpet |
+| Camp island | size, sea level, ground and pad heights, how far east the pad reaches, ridge height, place and width, where the landing ground is, pier length, the zone the boat goes to, seed. A height field like the island: the level camp pad in the west, the ridge across the middle, the landing ground (its walk-in start) and a pier with a boat in the east |
+| Drone camp | bastion ring radius, which way the gate faces, drones on launch pads, monitors on the desk, jammers, operations and floodlight loads (kW), the grid it runs on, tent canvas moisture. HESCO bastions, the command tent with the operations desk (a monitor per drone, the tactical map), crew tents, launch pads with quadcopters, a radio mast, jammers, floodlights, the power panel |
+| Solar panel park | rows, panels in a row, tilt, facing (compass), row spacing, panel peak power, battery (kWh) and its charge at the start, the grid it feeds, where its cable runs. Panels on steel frames, an inverter/battery container |
+| Wind turbine (windmill) | hub height, rotor radius, rated power, cut-in, rated and cut-out wind, restart speed after a cut-out, yaw rate, the grid it feeds, where its cable runs. Tower, nacelle, three blades turning with the weather's wind |
+| Soldier squad on patrol | soldiers, the round's radius and corners, clockwise, call sign, expertise, body armour, ground height, recoil; a drawn patrol path (in place of the round) and area |
+| River patrol base (`riverCamp`) | its ground over the water, tents (0–4), canvas moisture, the jetty (where, how far out, its deck), the footbridge on piles (from, to, its deck at each end and over the middle, its width). Tents, a fire ring, sandbags, a jetty, a footbridge to the far bank: the great forest's patrol base ([river patrols](../people-and-ai.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) |
+| Sea life (`seaLife`) | its area (width, depth), its water's kind (reef, coast, harbour, river mouth), how much, sharks (whether they hunt, their hunger), fish schools and fish in a school, octopuses, coral and kelp per 100 m², dolphin pods and dolphins in a pod, humpback whales, how far out past the area they roam, seed. Laid out on the real bed when the world is built ([sea life](../weather-sky-water.md#sea-life); the dolphins and whales: [walk-through-and-creatures.md](../walk-through-and-creatures.md#dolphins-and-whales)) |
+| (Reef coast: no model) | the Reef scene's warm coast is a terrain with a painted reef (models/reef.js `reefTerrain`: land, a beach, an area of character *Reef* in the shallows, deep water beyond; [PLAN3 HG](../../plans/PLAN3.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint)). A reef is painted with the Terrain mode's Reef brush or a *Reef* area, under water only, and brings its sea life ([editor-and-tools.md](../editor-and-tools.md#a-reef-painted-under-water-plan3-hg)) |
+| Sea colossus (`seaColossus`) | the sea's level and depth, the rock's radius, the ledge's height over the sea, the giant's scale, its torch burning. [The sea colossus](fantasy-world.md#the-sea-colossus) |
+| Rocky coast (`seaRocks`) | its length along the shore and from the land to the sea, the sea's level, the land and beach, deep water and how the bed falls away; a sea stack (where, its radius, its height over the sea), a breakwater (where, its length, thickness, crest over the sea), a causeway from the beach to the stack (its top over the sea), seed. What the waves break on: the Sea spray scene ([weather-sky-water.md](../weather-sky-water.md#waves-breaking-on-what-stands-in-the-sea-and-their-spray)) |
+| Furniture piece (`furniturePiece`) | its kind (a sofa, an armchair, a chair, tables, lamps, a bookshelf, a vase, a plant, a TV, a bed, pots, plates…), its colour, a chair's kind, its width, seed (its books), a lamp on. One piece as a rigid body that falls, tips, breaks and burns ([physics-and-sound.md](../physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k)) |
+| Furnished house (`furnishedHouse`) | furnished, books on the shelves, lamps on, seed. A two-storey house with ~170 pieces of furniture as bodies (the *furnishedHouse* scene) |
+| Imported model (`imported`) | the library model's id, its scale. A model from a real 3D file, voxels of its parts' materials under its mesh ([editor-and-tools.md](../editor-and-tools.md#models-from-real-3d-files-the-model-library)) |
+| Causeway (`causeway`) | length, width, the sea's level, its top over the still sea, every so many blocks a dry one, posts along its side, seed. Stone blocks out through the sea, awash |
+| Waystone (`waystone`) | height, its fire burning, a place it takes you to (a portal, as a signpost's), whether you come ashore there, which way you face. A carved standing stone with a fire on it |
+| Tree growth (`treeGrowth`) | what a tree within 1.5 m carries: [trees close up](terrain-and-vegetation.md#trees-close-up) |
+| Dead wood (`deadWood`) | fallen logs, stumps and snags: [the forest floor](terrain-and-vegetation.md#the-forest-floor) |
+| Brazier (`brazier`) | height, bowl radius; its shape the file props/lights/bronze-brazier, its fire at the file's heater point |
+| City building (`cityBuilding`) | [the city](port-city.md#the-city-its-layout-its-buildings-their-insides) |
+| Climbing gym, climbing rock (`climbGym`, `climbRock`) | [the climbing gym](port-city.md#the-climbing-gym) |
+
+The table lists the main models; src/models/index.js has them all.
+
+### Shapes, materials and effective density
+
+Models are made of simple shapes (box, cylinder, capsule, sphere, ellipsoid, cone, gable roof; and `columns` for a
+height field) in their own frame. These are voxelised at any position, rotation and resolution. Each shape has a
+material (src/sim/materials.js, all properties documented at the top of that file), an optional fill probability
+(foliage, grass), moisture, colour and an **effective density**. The density lets a 15 cm voxel stand for a 1.5 mm car
+panel, a 6 mm glass pane or a 24 mm roof tile with the right mass, heat capacity and fuel, so results do not depend on
+the voxel size.
+
+## Objects of objects
+
+Any object can hold objects (models/composite.js): its `children`, each placed in its frame (x, z and a numeric y in
+metres from the parent's origin; its turn and tilts on top of the parent's), so they move and turn with it, and each
+stays an object of its own: its own params, voxels, animations (the jets fly, the rig opens them), selectable and
+editable. They are numbered depth first (a parent, then what is in it): the voxels' owner, `world.origins` and
+`world.objectTree` (each one's record in the world and its pose).
+
+A child of type `place` is a place: a world of its own (its `world`, `view`, `indoor`…) with its own `objects`, which
+may hold places again. `liftPlaces` (src/editor/sceneKeys.js; run when a scene loads and on `cloneScene`) makes each
+place a zone of the scene: `scene.zones[key]` is the place object itself (editing the zone edits the object), with its
+schematic `box` where it lies in the world and `within`: the place it is in (a portal `to: '..'` leads there). A scene
+of one world with a place put in it becomes a world of places (its world the zone `main`). `boxTurned` marks a place
+whose frame is turned in the one it is in. See [places and zones](places-and-zones.md).
+
+Examples: the aircraft carrier (its 16 jets and places: [the carrier](carrier-world.md#the-carrier)), the temple
+([the Fantasy world](fantasy-world.md#the-temple)), a city building and its inside
+([the city](port-city.md#the-city-its-layout-its-buildings-their-insides)).
+
+**In Edit world** the outliner shows the objects as a tree (what is in an object under it, indented; a place in it as
+⌂, a click goes there). The gizmo moves and turns the selected object with all that is in it; a child picked in the
+view or the list is moved on its own, in its parent's frame (its X, Z and height in the properties are in that frame).
+*⇥ Into the one above* puts the selected object into the object above it in the list, *⇤ Out* takes it out (both keep
+it where it is in the world); in *+ Add*, *Put it inside …* places the new object into the selected one; Duplicate and
+Delete take what is in an object along. A *Group* (nothing of its own) moves things as one; a *Place* adds a room of
+its own to an object or a world.
+
+## Adding a model
+
+Create `src/models/myModel.js` and register it in `src/models/index.js`:
+
+```js
+export default {
+  label: 'Bench',
+  params: { length: { value: 1.6, min: 0.5, max: 4, step: 0.1, label: 'Length (m)' } },
+  build(p, { h, rng }) {
+    return {
+      prims: [{ shape: 'box', min: [-p.length / 2, 0.4, -0.2], max: [p.length / 2, 0.45, 0.2], material: 'wood' }],
+      ignite: { p: [0, 0.45, 0], radius: 0.2, power: 3000 }, // optional
+      heaters: [], // optional: burners { pos, power, radius, height }
+    };
+  },
+};
+```
+
+Materials live in `src/sim/materials.js`, with all properties documented at the top of that file. A model whose look
+should be a library file (a building, prop or machine) keeps its voxels in code and draws the file over them
+([PLAN3 GZ](../../plans/PLAN3.md#phase-gz--buildings-props-trees-and-machines-from-their-files-filesprops)); the
+scenes that use it are files ([the scene file](places-and-zones.md#the-scene-file)).

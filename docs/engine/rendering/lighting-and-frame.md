@@ -1,0 +1,90 @@
+# Light and the frame: sky light, shadows, post-processing, a fire's light, three.js r187
+
+How a frame is lit and finished (render/view.js, render/post.js), how a fire's light is held in big and small places,
+what keeps the image steady when the camera moves, and what the three.js version means for the engine. Dynamic lights
+come from the [light rig](renderer-core.md#the-light-rig-renderlightrigjs); the quality numbers from
+[quality-tiers.md](quality-tiers.md).
+
+## The frame
+
+- **Sky light**: the sky dome (and a dark ground) as an environment map (PMREM, made again when the sky changes, at
+  most every 2 s, always the same size: no compiles); the hemisphere light turned down by as much.
+- **The sun's shadow**: fitted to cover the whole world when it fits at a fine texel (`shadowFit`: at most 0.16 of a
+  voxel; a 160 m valley of 1 m voxels on a 2048 map), else sized in steps of √2 round what the camera looks at, with
+  room either way (grow at once, shrink only when well past a step); its centre held to whole texels (no shimmer); PCF
+  with the quality's radius (`softness`). Drawn every frame on high and ultra, every other frame on medium and below
+  (`shadowEvery`; at once when its fit moves by a tenth).
+- **Post-processing**, in order: GTAO (from the scene's own depth, normals reconstructed: no second scene draw), the
+  overlay's flames and spray (before the bloom, so fire glows), the media pass (fog banks, ground dust, sand haze,
+  volume smoke: [particles-fire-media.md](particles-fire-media.md#one-media-pass-rendermediajs)), bloom (only what is
+  over its threshold, a soft knee, each pixel's share clamped: `BLOOM_CLAMP` 4, `softBloom`), ACES tone mapping, a
+  colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and SMAA or FXAA.
+- Passes are switched on and off, never added: a change of quality compiles nothing. The post's precompile takes its
+  full-screen quads too.
+- Outdoors the fog has at least the quality's density (aerial perspective: far islands paler).
+- The x-ray and echo visions' screen overlay (render/anatomyVision.js) is hidden until a vision is chosen
+  (test/anatomyVision.test.js); under it every scene would be drawn near black.
+
+## A fire's light in a big place
+
+The fire's light (render/view.js `updateFireLight`) sits at the flames' weighted centre and is scaled so that a fire
+filling a third of its **reach** lights it like daylight. The reach is the scene's size, but no more than the fire's
+own spread calls for (6 × its spread + 3 air cells, at least 30 m): two cars burning in a 426 m city are not lit as a
+fire over the whole of it. A blast's flash scales with the scene up to 60 m the same way.
+
+Close by it is held again: at the fire's own size (its spread, at least 1.5 m) its light is at most `FIRE_NEAR` (1.5)
+× the daylight (by night the dark's floor of it), so a few hot voxels do not light what is within a metre many times
+the daylight. A white cloud over a small hot patch in humid air is steam, not the light (render/smoke.js `steamDepth`:
+[scene-looks.md](scene-looks.md#steam-that-thins-as-it-spreads)). The bloom takes only what is over its threshold, each
+pixel's share clamped, so a wall lit just over white does not bloom as much as the fire.
+
+## A steady image under a moving camera
+
+PLAN3 [DK](../../plans/PLAN3.md#phase-dk--skyvalley-a-steady-image-under-a-moving-camera-snow-lying-over-the-land-and-the-trees).
+The rules the view follows:
+
+- **Anything fitted to the view changes the image as the view moves.** Snapping the shadow's centre to texels is not
+  enough: the sun's map covers the whole world when it can, else changes size in √2 steps with hysteresis (above).
+- **Every distance switch needs room either way and must not change what light falls.** A level of detail may thin
+  what is drawn; it should not switch off a shadow the eye can see. The crowns' shadow goes by tier and within the map
+  (`leafShadow`), a tenth further before it goes; the crowns' detail steps have the same tenth.
+- **A coarse level of detail must keep the surface where it was.** Coarse chunks are laid on the fine ground's height
+  (`snapToGround`, a hair under it so the fine wins where both are drawn); otherwise far hills rise by up to a voxel,
+  bury what lies on the ground and open seams.
+- **Bounds for what the shader grows.** Batched trees' far cards are 2.5 × their size: their bounding sphere grows
+  with them and takes every card.
+- **Draw on what is drawn.** The snow stands on a height map of the drawn surface from above (`drawBed`: the
+  surface's meshes on a layer of their own, one plain draw again only when a batch changes), at any level of detail.
+
+Costs (skyValley at high, headless GPU Chrome on the laptop): the whole valley in the sun's map costs no more than a
+fitted map; the snow's bed 1.3 ms a redraw, only when the surface is built again; `snapToGround` 0.3 ms a coarse chunk.
+
+## The renderer: three.js r187 on WebGL2
+
+The engine draws with three.js **0.187.0** (`WebGLRenderer`, WebGL2). PLAN3
+[FV](../../plans/PLAN3.md#fv-threejs-r169--r187-on-the-webgl-path-threeupgrade-aaa-plan-a1-decision-d1). Our materials
+are three's with `onBeforeCompile` patches (all through render/shaderPatch.js:
+[renderer-core.md](renderer-core.md#shader-patches-chained-rendershaderpatchjs)). A patch that no longer finds its text
+changes nothing and says nothing, so **test/shaderAnchors.test.js** checks every fixed text a patch searches for against
+the installed three's ShaderChunk/ShaderLib: the next upgrade shows a lost anchor in node.
+
+What the engine depends on in r187:
+
+- **Shadow maps are depth textures compared in hardware**: `PCFShadowMap` is the soft one (a 5-tap Vogel disk rotated
+  per pixel, `shadow.radius` its width in texels; `PCFSoftShadowMap` is deprecated); point lights' maps are cube depth
+  maps. Anything reading a shadow map itself reads `shadow.map.depthTexture` as a `sampler2DShadow` (render/media.js).
+- **PMREM is a cube render target**; rough materials' indirect specular is a little brighter; direct light has
+  multi-scattering energy compensation.
+- **three caches the pixel storage state**: raw `gl.pixelStorei` goes through `renderer.state.pixelStorei`.
+- **Lambert and Phong take the scene's environment** as the standard materials do; ours are lit by the hemisphere
+  light that stands for the sky, so render/lightLoops.js `installNoLambertIBL` keeps the environment's diffuse light for
+  the standard materials only (else grass and the shore's tufts draw near white).
+- `renderer.info.render.calls` counts the shadow pass's draws too.
+- `THREE.Timer` instead of `THREE.Clock` (call `update()` each frame); `transformDirectionByInverseViewMatrix` instead of
+  `inverseTransformDirection` in GLSL.
+
+**On WebGL, not yet used**: `LightProbeGridWebGL` (an L2 SH irradiance grid the core shaders read; its bake is a cube
+capture per probe: AAA plan A4), `SunLight` (an addon sun with two shadow cascades, read by WebGLLights: A12),
+`renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass, GTAOPass).
+**WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the LightMapper, VXGI; and
+`WebGPURenderer` does not run `onBeforeCompile` patches (AAA plan A15). See [the AAA plan](../../plans/AAA-plan.md).

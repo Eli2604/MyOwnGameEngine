@@ -1,0 +1,239 @@
+# Terrain, the forest floor and trees close up
+
+The ground of a place (`terrain`: areas, surfaces, characters, a ground taken over from a scene), what grows on it
+(ground cover and webs) and the trees seen close (bark, moss, fungi, ivy, ants). The Terrain mode's brushes and tools
+that edit all of this are in [editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above); the
+tree models and kinds are in [models](models.md#models-and-their-parameters).
+
+## Terrain
+
+`terrain` (models/terrain.js, edited with editor/terrainPanel.js) is the ground of a place: a bed of ground `base`
+metres thick over the world's ground layer, of one surface, and on it a list of **areas** in `params.areas`, saved
+with the scene like any parameter:
+
+```jsonc
+{ "type": "terrain", "x": 15, "z": 15, "params": { "width": 30, "depth": 30, "base": 1, "surface": "grass",
+  "areas": [
+    { "name": "Hill", "shape": "ellipse", "x": -6, "z": -5, "width": 12, "depth": 9, "rotation": 0,
+      "height": 3, "mode": "add", "slope": 4.5, "profile": "smooth", "noise": 0.3, "surface": "grass" },
+    { "name": "Pond", "shape": "ellipse", "x": 6, "z": 5, "width": 7.5, "depth": 5.5,
+      "height": -1.2, "slope": 2, "surface": "water", "level": -0.2 },
+    { "name": "Lava field", "shape": "polygon", "x": 0, "z": 8, "points": [[-3, -2], [3, -2], [0, 3]],
+      "height": -0.6, "slope": 0.5, "surface": "lava", "level": -0.2 }
+  ] } }
+```
+
+- **Footprint**: `rectangle` (width × depth), `ellipse` (across x and z), `polygon` (`points`, [x, z] in metres in the
+  area's frame); `x`, `z` in the terrain's frame (from its centre), `rotation` in degrees.
+- **Height**: `height` metres; `mode` `add` raises a hill or a plateau (+) or digs a pit or a lake bed (−) on the
+  ground as the areas before left it, `level` flattens the ground at `height` above the base (a terrace, a pad). The
+  flanks lie inside the footprint: `slope` metres wide (0: a cliff), `profile` smooth, linear or dome; `noise` metres
+  of roughness. A pit goes down to the world's ground layer at most.
+- **Surface**: `grass` (a turf of grass on soil; `moisture` dry < 0.15 kg/kg, green > 0.6; `tall` metres of tall grass
+  over it: real grass fuel, a fire runs over it, and its blades are drawn), `soil`, `mud`, `sand`, `gravel`, `rock`,
+  `volcanic` (basalt), `ash` (volcanic ash and cinders on basalt), `snow` (`snow` metres of the snow field,
+  sim/snow.js, on frozen soil: it lies, settles, is trodden and melts like snow that fell), `water` (a mud bed filled
+  with water to `level` metres above the base: a lake, a pond), `lava` (a basalt bed filled to its level with molten
+  basalt at 1180 °C: it glows, flows, sets what it touches alight and crusts over as it cools), or `keep` (only the
+  height changes).
+- **More grounds**: `whiteSand` (coral sand), `blackSand` (volcanic, on basalt), `pebbles` (shingle: granular, laid
+  unanchored, loose), `desert` (desert sand with `dunes` metres of transverse dunes built by the wind towards
+  `duneDir`°: a gentle windward rise, a steep lee), `beach` (sand falling `beachDrop` metres across its depth to its +z
+  side, water to its `level`), under water `seagrass` (blades on sand), `kelp` (stipes on rock up to 40 cm under the
+  surface, a column in eight), `coral` (a reef of coral in five colours, coral heads on it), `seaweed` (low weed on
+  rock), `hotSpring` (a sinter rim, water at 70 °C held hot), `glacier` (glacier ice under snow that never melts),
+  `hotGround` (steaming tephra on basalt at 160 °C). Each is a material of its own (sim/materials.js: whiteSand,
+  blackSand, desertSand, pebbles, coral, seaweed, kelp, seagrass, glacierIce, sinter; appended, so older ids keep their
+  meaning) with its look (render/pbr.js) and its behaviour: the sands blow by their grain (sim/sand.js `SANDS`:
+  Bagnold's threshold ∝ √((ρs − ρ) d): the desert's at the least wind, the black basalt grains at the most; a drift is
+  laid in its own sand), pebbles are loose, coral is hard and brittle, the sea plants do not burn, the sands, pebbles,
+  coral and sinter count as ground for wheels, blasts, crushing and the take-over.
+- **Stacking**: areas apply in their order; heights add up (or level what is there), the last surface covering a spot
+  wins. `enabled: false` leaves one out.
+- **Character** (`character`, models/terrainCharacter.js), applied after the areas and the brushes (the brushes'
+  painted cells are left as painted):
+  - `volcanic`: a heat field over it (`heat` °C the hottest, in patches ~4 m across, falling to its edge with its
+    slope): ≥ 1050 °C the ground sinks into a pool of lava (molten basalt, held molten), ≥ 250 °C bare basalt, cooler
+    ash and cinders and black sand; `vents` steam vents per 100 m² where it is over 80 °C. The ground is laid at its
+    heat and held there (geothermal, below); no volcano object is needed.
+  - `eternalSnow`: above the snow line (`snowLine` m over the base, ragged by ± 40 cm) snow `snow` m deep that never
+    melts below that depth (`world.snowKeep0` → the snow field's `keep`, sim/snow.js); `glacier` m higher, glacier ice
+    under it.
+  - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by `boulderSpread` (a heavy
+    tail of big ones), scattered when the scene is built (voxelizer.js `expandVegetation`).
+  - `reef`: a reef under water only (its bed, crest, slope, coral, sea grass, kelp and its sea life;
+    [editor-and-tools.md](../editor-and-tools.md#a-reef-painted-under-water-plan3-hg)).
+  - Also in models/terrainCharacter.js `CHARACTERS`: `dune` (rows shaped by the wind: a blow-out, paths, marram
+    grass), `snow` and `avalanche` (a snow-covered area with an avalanche potential), `lava` / `lavaStream` (a stream
+    of molten lava). Their options are in the Terrain panel and the model's params.
+- **Geothermal** (sim/geothermal.js, the terrain's `geothermal` built into `world.geothermal`, one set per terrain):
+  vents (~30 kW and 10 g/s of steam each into the air), hot ground in ~2 m tiles (its top three voxels held at their
+  heat: it melts snow on it, rain does not cool it; ~8 W/m²K into the air), hot springs (their water held at 70 °C,
+  ~1.5 kW/m² and 0.6 g/s/m² of steam into the air), lava pools (held at 1180 °C, molten). A vent or a spring keeps its
+  air block awake.
+- **Generated vegetation stays as it was when the scene is edited**: the trees, shrubs and boulders
+  `expandVegetation` scatters come after the scene's own objects; each is seeded (its shape, a crown's leaf fill) by
+  its place among them (`seedAt`), not by its index after the objects, so placing or deleting an object does not
+  re-roll the forests (sim/bake.js `BAKE_VERSION` 2;
+  [PLAN3 GB](../../plans/PLAN3.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep)).
+
+**How it is voxelised**: a height field laid as columns (the voxelizer's `columns` shape): under the hills only a shell
+of ground (`shell` metres; the rest hollow), down at least to the lowest neighbour's top so no gap shows at a step.
+Objects on it stand on its surface with y *auto*. Burning at start lights its grass nearest its centre. Two ground
+materials: **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and cinders: porous
+basalt, ~1.1 t/m³, insulating, it melts as basalt does; drawn as loose dark cinders on the ground's smooth field,
+render/pbr.js gravel with its own colour, `TINT_OF_SIM`).
+
+Phases: [PLAN3 CW](../../plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds),
+[FO](../../plans/PLAN3.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase).
+
+### A taken-over ground
+
+The Terrain mode's *Take over this ground* (models/groundTakeover.js;
+[editor-and-tools.md](../editor-and-tools.md#terrain-the-ground-from-above)) turns the ground a scene built in code
+laid into a terrain with a `params.heightmap` (models/terrainHeightmap.js):
+
+```jsonc
+"heightmap": { "cell": 0.25, "nx": 212, "nz": 124, "x0": -26.5, "z0": -15.5,
+  "top": "4,0*20,1,…", "depth": "6*30,…", "s": "0*12,2*40,…", "fl": "0*26288",
+  "palette": [{ "surface": "grass", "top": "grass", "moisture": 0.2, "layers": [
+    { "m": "grass", "n": 1, "color": [0.32, 0.42, 0.2], "v": 0.06 },
+    { "m": "soil", "n": 0, "color": [0.3, 0.24, 0.16], "v": 0.06 }] }, …] }
+```
+
+Per node (`cell` metres apart from `x0`, `z0` in the terrain's frame, on the voxel columns' centres): `top` the
+ground's top in cells (saved as the step from its left neighbour), `depth` how deep its column goes, `s` its kind of
+ground (1 + its palette entry; 0: no ground there: a building's footprint, the sea), `fl` the water standing on it
+(cells); each run-length coded text. A palette entry's `layers` run from the top down (`n` cells thick; the last,
+`n` 0, to the column's bottom), each with the colour and colour variation the generator gave it.
+
+The terrain's field starts from it (no ground where it has none) instead of the flat bed; its areas and brush layer
+apply over it as on any terrain, and a cell an area or a brush paints takes that surface's own materials. Its columns
+go as deep as the generator's did where the ground is as it was (else the usual shell), and are laid into empty cells
+only. The scene builds it after its other objects (models/voxelizer.js: they stand where they stood), the generator's
+ground stripped first by the same rule that sampled it, and before the vegetation its areas and brushes planted.
+Between nodes (built at another voxel size) the heights are bilinear.
+
+## The forest floor
+
+Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's Plant brush;
+models/vegetation.js) can also put down **ground cover** and **webs**, each by its own density, in any mix
+(`?scenario=forestFloor`):
+
+| Field | What |
+|---|---|
+| `mushrooms` | clusters a m² (where they suit, below); `mushroomKind` `mixed` (each where it grows) or one of fly agaric, porcini, chanterelle, honey fungus, fairy-ring champignon, bracket |
+| `grassTufts` | tufts a m²: tussocks (some blades dead and straw), seed heads (nodding panicles on culms), sedge (broad arching blades, a brown spike), blue fescue |
+| `flowers` with `flowerColor: 'wildflowers'` | daisies, poppies, cornflowers, buttercups, bluebells, clover, foxgloves (the other colours are the plain flower bed) |
+| `deadWood` | fallen logs and stumps a 100 m² (model `deadWood`, editor group *Nature*: dry, rotting wood, mossy by its `decay`; it burns) |
+| `webs` | spider webs a 100 m², hung in the setting's trees and shrubs |
+| `ecology` | 0..1: how strictly each keeps to where it grows (0: wherever its candidate fell) |
+
+The scatter makes one hidden `groundCover` object of candidates (x, z, kind of plant, seed) and fairy rings; once the
+scene is built (models/voxelizer.js buildScene → `placeGroundCover`, sim/groundCover.js) each is kept by its
+**ecology**:
+
+- **Shade**: per ground column, how much crown is over it (its leaf and needle voxels, blurred over ~1.5 m:
+  1 − e^(−metres of crown / 1.2)), and how much of it is a conifer's.
+- **Mushrooms** keep to the damp shade (kept with 0.12 + 1.15 × shade), to the dead wood and its edge: on a log or
+  stump honey fungus in clusters or brackets on its side (where the ground falls away), beside it honey fungus or
+  chanterelles; under conifers fly agaric and porcini, under broadleaves chanterelles and porcini; in the open the
+  champignon, and the fairy rings (one in ~150 m², 0.8–2.4 m across, a mushroom every ~22 cm with gaps) only where it
+  is open. Each kept candidate is a cluster (fly agaric 1–3, porcini 1–2, chanterelle 2–5, honey 4–9), a quarter of
+  them young buttons.
+- **Flowers** keep to the sun ((1 − shade)^2.2), bluebells and foxgloves to the half-shade at a wood's edge; they grow
+  in drifts of one to three.
+- **Grass** thins in the shade (1.05 − 1.1 × shade), sedge where it is shadier, tussocks and seed heads in the open.
+- Not on rock, sand, water or a tree; all stand on the ground column's top.
+
+`world.mushrooms`, `world.grassTufts` (`[{ p, k, s, yaw, wilt, gone }]`) and `world.flowers` (with a kind `k`). Each
+heat step (a quarter of them in turn) what stands in air over 55 °C wilts (`wilt` 0..1: it droops and browns), over
+200 °C it burns (`gone`).
+
+**Drawn** (render/groundCover.js, render/coverFigures.js; the meshes are library files: figure.glb in
+nature/plants/mushrooms, grass-tufts and flower-bed): each kind one instanced mesh of a small detailed model at its
+real size, its colours in its vertices (the fly agaric's red cap flecked with white warts, white gills, ring and bulb;
+the porcini's brown bun and netted stem; the chanterelle's wavy apricot funnel; the bracket's bands), so a forest
+floor is at most 17 draw calls (only the kinds near). Culled by distance: 8 m cells, refilled when the camera has
+moved 1.5 m (mushrooms to 30 m, grass 40 m, flowers 45 m, the last 15 % shrinking away); grass and flowers move in the
+trees' wind.
+
+**Webs in the trees** (sim/groundCover.js `placeForestWebs`): an orb web (a cobweb tangle sometimes near the ground)
+by a branch, a trunk or a shrub's stems of a tree in the setting's box, its hub 0.15–2.9 m over the tree's foot (where
+you walk into it), its plane upright through the branch it hangs from. It is anchored on the branches as they are
+drawn (the trees' skeletons, not their voxels), the ground, a log or a stone: rays in its plane, as sim/webs.js does on
+voxels, three anchors or more round it; its hub clear of every branch, none on top of another. A garden spider sits at
+the hub of four in ten. Otherwise these are the webs of [Spider webs](../fire-and-air.md): they sway in the air, bead
+with dew, burn in hot gas and tear when someone walks through them (sim/undergrowth.js `brushThrough`, for the player
+and every walker). `bigWeb({ p, n, radius })` (sim/groundCover.js) makes a web of any size (a giant spider's) for
+`world.webs`.
+
+In the Fantasy world: the forest in the fog valley has a fallen pine and a stump, mushrooms in the needles and on the
+dead wood, grass tufts and webs in the pines' dead lower branches, beaded in the fog; the great forest's bands have
+dead wood, mushrooms, grass tufts and webs (wildflowers in the broadleaf woods' clearings, grass up on the alpine
+meadow).
+
+Phase: [PLAN3 BP](../../plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees).
+
+## Trees close up
+
+Try it: `?project=oldWood` (*The old wood*; `&walk=1` starts you at the ancient oak). A tree has one level-of-detail
+ladder, by its distance from the eye and the tier (render/quality.js `TIER_SECTIONS.treeDetail`; sim/treeDetail.js
+`rungOf`):
+
+| Rung | Within | What |
+|---|---|---|
+| far | past `bark` m | the tree with its family's bark and its leaf cards |
+| mid | `bark` m (70 / 50 / 32 / 16 / 0, ultra … lowest), fading in over the outer third | its kind's own bark, moss, lichen and the rain's wet, in the trees' own material (render/barkLook.js) |
+| close | `close` m (30 / 22 / 14 / 8 / 0), the nearest `trees` (28 / 16 / 8 / 4 / 0) trees and pieces of dead wood | what grows and lives on it (render/treeDetail.js; the ants and beetles: sim/insects.js) |
+
+- **The bark of each kind** (`barkOf(kind)`, `BARK_LOOKS`): furrowed (oak, ancient oak, willow), smooth (beech, kapok,
+  fig: a silver-grey skin, fine wrinkles across it, dark eyes), peeling (birch: white paper, dark lenticels, strips
+  curling off over a tan underlayer, the foot dark and rough), plated (pine, larch: dark seams, orange higher up the
+  stem), scaly (spruce, fir, juniper), flaking (plane: patches of olive, cream and tan), ridged (maple, apple, poplar),
+  fibrous (palms: the family's own). The look is a chunk in the bark's shader (`BARK_LOOK_GLSL`, after the material
+  library's surface and before the fire's char), chosen by a uniform, so every bark still shares one program; a look
+  with a texture of its own (`barkPbr`) makes the trees of that kind in a 64 m cell a batch of their own (`barkKey`).
+  Past `bark` m the chunk is skipped whole.
+- **Moss, lichen, wet**: moss on the side facing north (−z: sim/clock.js has +z south) and on the boughs' tops,
+  thicker low down, by the kind (`moss`) and the air's humidity; an algae film round it; lichen in crusts, grey-green,
+  yellow on the lit side. The rain is the material library's wetness (render/materials.js `MAT_GLOBAL.uMatWx`): dark
+  and shining, more on the side the wind drives it onto (`barkWeather`: against sim/wind.js `windDir`) and on what
+  faces up, in streaks down the stem; none when it freezes.
+- **What grows on a tree** (`treeGrowth(t, w)`): made once, when the tree first comes into reach, from its own seed
+  (`treeSeed`: models/tree.js's seed, its kind, where it stands), its kind's bark and its age (its height against its
+  kind's full height), so it is the same tree every time: roots flaring into the ground; bracket fungi in tiers on old
+  and dead wood (banded shelves on the broadleaves, a pale hoof on a birch, a red-belted conk on a conifer) and honey
+  fungus round the foot (autumn mostly); a climber, ivy (evergreen) or a creeper (crimson in autumn, bare in winter:
+  `climberSeason`); moss cushions on the north side; lichen rosettes; mistletoe in the crown (apple, poplar, maple);
+  resin on a conifer; rarely a wasp nest; fallen leaves at a broadleaf's foot (`litterSeason`: autumn); an ants' trail
+  and beetles.
+- **Dead wood** (models/deadWood.js; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a `stump` some metres
+  long) carry brackets on their damp side, moss cushions and beetles.
+- **Saying what a tree carries**: a `treeGrowth` object (models/treeGrowth.js, *Tree growth*) put within 1.5 m of a
+  tree's foot: `ivy`, `climber` (ivy | creeper), `fungi`, `moss`, `lichen`, `mistletoe`, `resin`, `nest`, `ants`,
+  `beetles` (−1: by the tree's seed; 0 none; up to 1) and `dead` (a dying tree: fungi and beetles as on dead wood). It
+  has no voxels. (The editor's ivy brush paints ivy on any surface: [editor-and-tools.md](../editor-and-tools.md).)
+- **Drawing** (render/treeDetail.js `TreeDetailRenderer`): instances in a few pools shared by every tree in reach
+  (roots a bark kind, three kinds of bracket, mushrooms, stems, leaves, moss, lichen, mistletoe, resin, nests), each
+  culled by `cullDynamic`; the materials are the library's (render/materials.js `mat`). A tree coming into reach grows
+  its things in over the outer quarter of `close` (`closeSet`: a fade in eighths); the pools are filled again only when
+  the set of trees, a fade, the season or a tree's char changes. `ivy` (4500 / 3000 / 1600 / 500) caps a tree's
+  climber leaves, `litter` its fallen leaves; `shadows` (ultra, high): the roots, brackets and mistletoe cast.
+- **Fire and felling**: nothing here touches the tree's voxels (the fire reads those; a marker makes none). A tree
+  that is felled or has fallen has no growths; as its bole chars the soft things shrivel and go and the fungi blacken;
+  the bark's look gives way to the char.
+- **To measure against**: `TREE_DETAIL_SWITCH.on = false` (sim/treeDetail.js), then `setBarkTier(name)` and
+  `view.trees.setWorld(world)`: the trees without the look, growths and ants. `?treeDetail=0` sets it at load.
+
+Tests: test/treeDetail.test.js. Phase:
+[PLAN3 FJ](../../plans/PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants).
+
+## Limits
+
+- **The forest floor**: the ground cover is not trampled (only the webs tear when walked through); the mushrooms and
+  flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the voxels'); no dew on the mushrooms and
+  flowers themselves; the shade is the crowns' at the start (a crown burnt away does not move the mushrooms); webs are
+  not rebuilt by their spiders after tearing; the scenery seen from afar (render/scenery.js) leaves the ground cover
+  out; the great forest's webs and wildflowers have only been checked in node, not seen in the browser.
+- **Trees close up**: `?treeDetail=0` did not take together with `?project=…` in the one load that tried it.
