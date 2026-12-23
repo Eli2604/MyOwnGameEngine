@@ -64,10 +64,14 @@ export function liftShare(F, phase, beat = 1) {
   return 1 + b * (L / F.mean - 1);
 }
 
-/** The air of an environment (rig/rigWorkbench.js normalizeEnvironment): its share of the sea-level air's, and its lift's share. */
+/**
+ * The air of an environment (rig/rigWorkbench.js normalizeEnvironment): its share of the sea-level air's, and its
+ * lift's share. A flyer's lift is its flight model's (its wings', its rotor's), not the environment's buoyancy: a
+ * buoyancy typed in (0 in the air, say) does not drop it; only no air (space) takes its lift away.
+ */
 export function flightAir(env) {
   const space = env?.environment === 'space';
-  return { rho: space ? 0 : 1, lift: env?.environment === 'air' ? Math.max(0, env.buoyancy ?? 1) : space ? 0 : 1 };
+  return { rho: space ? 0 : 1, lift: space ? 0 : 1 };
 }
 
 export const newFlightState = () => ({ v: [0, 0, 0], dp: [0, 0, 0], anchor: null, out: { state: 'holds', need: 1, most: 1, lift: 0, a: [0, 0, 0], wind: 0 } });
@@ -109,7 +113,6 @@ export function stepFlightEnv(F, S, E, dt) {
     a[1] = d[1] + cy + hold * (s - 1);
     a[2] = d[2] + cz;
     for (let i = 0; i < 3; i++) v[i] += a[i] * dt;
-    out.edge = leash(S, v);
     for (let i = 0; i < 3; i++) dp[i] = v[i] * dt;
     out.need = g / G;
     out.most = most / G;
@@ -145,27 +148,12 @@ export function stepFlightEnv(F, S, E, dt) {
     dp[i] = v[i] * dt;
     sliding ||= v[i] !== 0;
   }
-  out.edge = leash(S, v);
   for (const i of [0, 2]) dp[i] = v[i] * dt;
   out.need = 0;
   out.most = (rho * liftK * F.liftMax * G * power) / G;
   out.lift = 0;
   out.state = sliding ? 'slides' : 'stands';
   return S;
-}
-
-/**
- * The stage's edge (S.home, S.leash m: the Rig's field): blown or pushed out past it, its drift outwards is stopped
- * there (its own flight brings it back once the wind lets it). → true at the edge.
- */
-function leash(S, v) {
-  if (!S.home || !(S.leash > 0)) return false;
-  const ox = S.p[0] - S.home[0], oz = S.p[2] - S.home[2];
-  const r = Math.hypot(ox, oz);
-  if (r < S.leash) return false;
-  const out = (v[0] * ox + v[2] * oz) / r;
-  if (out > 0) (v[0] -= (out * ox) / r), (v[2] -= (out * oz) / r);
-  return true;
 }
 
 /** The lift's samples now (the rig's clip at its phase, scaled to the weight it holds): R.samples, for the arrows and the readout. */
@@ -185,5 +173,5 @@ export function sampleLift(F, phase, scale = 1) {
 export function flightText(out) {
   const kN = (x) => (Math.abs(x) >= 1000 ? `${(x / 1000).toFixed(1)} kN` : `${x.toFixed(0)} N`);
   const what = { holds: 'holds its line', blown: 'blown off its line', sinks: 'sinks: not lift enough', down: 'down on the ground', stands: 'stands', slides: 'slides', floats: 'no air: no lift, no wind; what pushes it, it keeps' }[out.state] ?? out.state;
-  return `${what}: lift ${kN(out.lift)} (needs ${out.need.toFixed(2)} × its weight, gives up to ${out.most.toFixed(2)} ×), wind ${out.wind.toFixed(1)} m/s${out.edge ? ' · at the stage’s edge' : ''}`;
+  return `${what}: lift ${kN(out.lift)} (needs ${out.need.toFixed(2)} × its weight, gives up to ${out.most.toFixed(2)} ×), wind ${out.wind.toFixed(1)} m/s`;
 }

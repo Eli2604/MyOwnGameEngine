@@ -100,3 +100,16 @@ export function heliFlyer(st) {
     },
   };
 }
+
+/**
+ * The stage's camera on a flyer the environment moves (FEAT-178): no stage edge holds a flyer back any more, so the
+ * camera goes with one that is blown, pushed or towed off (rig/stage.js viewFit), as View › Follow does.
+ * chasing: whether it follows now; out: its flight's state (sim/flightEnv.js S.out); v: its drift (m/s, S.v).
+ * It starts when the flyer is blown off its line, or drifts faster than 1.5 m/s (a push, a hit, a tow, a fall);
+ * it stops once it is all but still again (under 0.3 m/s), the camera left where it went. → whether to follow it.
+ */
+export function chaseFlyer(chasing, out, v) {
+  const s = Math.hypot(v?.[0] ?? 0, v?.[1] ?? 0, v?.[2] ?? 0);
+  if (out?.state === 'blown' || s > 1.5) return true;
+  return !!chasing && s >= 0.3;
+}

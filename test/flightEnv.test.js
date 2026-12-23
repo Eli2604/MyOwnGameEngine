@@ -3,6 +3,7 @@
 // their wings or rotor, played by their beat's phase) and sim/flightEnv.js moves them in their own simulation by
 // the gravity, the air, the wind, a push, a tow (rig/flyerEnv.js; rig/rigBench.js stepFlight).
 import { test } from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { rigOf } from '../src/rig/rigFiles.js';
 import { FORCE_KINDS, normalizeTrack } from '../src/sim/rigForces.js';
@@ -10,7 +11,7 @@ import { flightSpec, liftShare, flightAir, newFlightState, stepFlightEnv, sample
 import { createDragonStage } from '../src/rig/dragonStage.js';
 import { createPhoenixStage } from '../src/rig/phoenixStage.js';
 import { createHeliStage } from '../src/rig/heliStage.js';
-import { dragonFlyer, phoenixFlyer, heliFlyer } from '../src/rig/flyerEnv.js';
+import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from '../src/rig/flyerEnv.js';
 
 const CALM = { gravity: 9.81, rho: 1, lift: 1, wind: [0, 0, 0], force: [0, 0, 0], drag: 0.02 };
 const DT = 1 / 60;
@@ -96,9 +97,10 @@ test('the wind: under what it holds against it keeps its line; over it it is blo
   // (blown along at what it cannot hold: the wind less what it holds against)
   assert.ok(Math.abs(storm.S.v[0] - (20 - F.holdsWind)) < 1, `drift ${storm.S.v[0].toFixed(2)} m/s`);
   assert.ok(storm.far > 30);
-  // the stage's edge: blown out to it and held there
-  const edge = fly(F, { ...CALM, wind: [20, 0, 0] }, 8, { S: { home: [0, 0, 0], leash: 12 } });
-  assert.ok(edge.far < 12.5 && edge.S.out.edge, `at the edge: ${edge.far.toFixed(2)}`);
+  // no stage edge holds it back any more (FEAT-178: the camera follows it instead)
+  const free = fly(F, { ...CALM, wind: [20, 0, 0] }, 8, { S: { home: [0, 0, 0], leash: 12 } });
+  assert.ok(free.far > 30 && !('edge' in free.S.out), `blown on: ${free.far.toFixed(2)} m`);
+  assert.doesNotMatch(flightText(free.S.out), /edge/);
   // a heavier flyer of the same file holds the same wind (its authority is its file's)
   const H = flightSpec(rigOf('heli', 'heli'));
   assert.equal(fly(H, { ...CALM, wind: [18, 0, 0] }, 6).S.out.state, 'holds');
@@ -114,7 +116,8 @@ test('a push or a hit moves it and its flight brings it back to rest; in space i
   assert.equal(space.S.out.state, 'floats');
   assert.ok(Math.abs(space.p[0] - 4) < 0.05 && Math.abs(space.p[1] - 10) < 1e-9, `drifts 1 m/s: ${space.p}`);
   assert.deepEqual(flightAir({ environment: 'space' }), { rho: 0, lift: 0 });
-  assert.deepEqual(flightAir({ environment: 'air', buoyancy: 0.5 }), { rho: 1, lift: 0.5 });
+  // (in the air its lift is its flight model's: the environment's buoyancy is not)
+  assert.deepEqual(flightAir({ environment: 'air', buoyancy: 0.5 }), { rho: 1, lift: 1 });
   const towed = fly(F, CALM, 8, { S: { anchor: [6, 10, 0] } });
   assert.ok(towed.p[0] > 0.5, `towed ${towed.p[0].toFixed(2)} m`);
 });
@@ -172,4 +175,77 @@ test('on the Rig’s stages: the dragon sinks under heavy gravity, the phoenix i
   const Hp = onStage(() => createHeliStage(), heliFlyer, 'parked', { ...CALM, wind: [10, 0, 0] }, 3);
   assert.equal(Hp.S.out.state, 'stands');
   assert.ok(Hp.off < 1e-9);
+});
+
+test('in the air a flyer ignores the buoyancy typed in: its lift is its flight model’s (a buoyancy of 0 does not drop it)', () => {
+  for (const [name, id] of [['dragon'], ['phoenix'], ['heli', 'heli']]) {
+    const F = flightSpec(rigOf(name, id));
+    for (const buoyancy of [0, 0.3, 1]) {
+      const A = flightAir({ environment: 'air', buoyancy });
+      assert.deepEqual(A, { rho: 1, lift: 1 });
+      const r = fly(F, { ...CALM, rho: A.rho, lift: A.lift }, 5);
+      assert.equal(r.S.out.state, 'holds', `${name} at buoyancy ${buoyancy}`);
+      assert.ok(r.low > 8.5, `${name} held up at buoyancy ${buoyancy}: ${r.low.toFixed(2)} m`);
+    }
+  }
+  // on land and the custom place the same; only no air takes its lift away
+  assert.deepEqual(flightAir({ environment: 'land', buoyancy: 0 }), { rho: 1, lift: 1 });
+  assert.deepEqual(flightAir({ environment: 'custom', buoyancy: 0 }), { rho: 1, lift: 1 });
+  assert.deepEqual(flightAir({ environment: 'space', buoyancy: 1 }), { rho: 0, lift: 0 });
+});
+
+test('one source of mass: a flyer’s is its rig file’s (the dragon 3000 kg × k³, the helicopter its own load), no table on the stage', () => {
+  const st = createDragonStage();
+  st.play('fly');
+  const k = st.dragon?.k ?? 1;
+  const D = dragonFlyer(st).spec();
+  assert.equal(rigOf('dragon').flight.mass, 3000);
+  assert.ok(Math.abs(D.mass - 3000 * k ** 3) < 1e-6, `the dragon ${D.mass} kg at k ${k}`);
+  assert.equal(phoenixFlyer(createPhoenixStage()).spec().mass, rigOf('phoenix').flight.mass);
+  const hs = createHeliStage();
+  hs.play('hover');
+  assert.ok(hs.h?.mass > 0);
+  assert.equal(heliFlyer(hs).spec().mass, hs.h.mass, 'the helicopter’s own');
+  // (rig/stage.js: the workbench's per-kind table has no flyer in it; its target's mass reads the flyer's spec)
+  const src = fs.readFileSync(new URL('../src/rig/stage.js', import.meta.url), 'utf8');
+  const table = src.match(/const KIND_MASS = \{([^}]*)\}/)[1];
+  for (const kind of ['dragon', 'phoenix', 'helicopter']) assert.doesNotMatch(table, new RegExp(`\\b${kind}:`), `no ${kind} in KIND_MASS`);
+  assert.match(src, /get mass\(\) \{\s*return this\.flyer\?\.spec\?\.\(\)\?\.mass/);
+  assert.doesNotMatch(src, /leash: \d+/, 'no stage edge on the flyers');
+});
+
+test('the camera follows a flyer blown off (FEAT-178): it starts when blown or drifting, it stops once it is still again', () => {
+  assert.equal(chaseFlyer(false, { state: 'holds' }, [0.1, 0, 0]), false);
+  assert.equal(chaseFlyer(false, { state: 'blown' }, [0.1, 0, 0]), true);
+  assert.equal(chaseFlyer(false, { state: 'holds' }, [2, 0, 0]), true, 'a push');
+  assert.equal(chaseFlyer(true, { state: 'holds' }, [0.5, 0, 0]), true, 'still drifting');
+  assert.equal(chaseFlyer(true, { state: 'holds' }, [0.1, 0, 0]), false, 'still again');
+  assert.equal(chaseFlyer(false, { state: 'holds' }, [0.5, 0, 0]), false, 'a gust’s sway does not start it');
+  // on the phoenix's stage: a storm blows it on past where the old edge (20 m) stopped it, the camera with it; calm, it stops
+  const st = createPhoenixStage();
+  st.play('fly');
+  for (let i = 0; i < 90; i++) st.step(1 / 30);
+  const Y = phoenixFlyer(st);
+  const S = newFlightState();
+  const start = Y.pos().slice();
+  let chase = false, chased = 0;
+  const run = (E, secs) => {
+    for (let i = 0; i < secs * 30; i++) {
+      st.step(1 / 30);
+      if (Y.off()) continue;
+      const p = Y.pos();
+      Object.assign(S, { p, ground: Y.ground(p[0], p[2]), airborne: Y.airborne(), phase: Y.phase(), beat: Y.beat(), power: Y.power() });
+      stepFlightEnv(Y.spec(), S, E, 1 / 30);
+      Y.move(S.dp);
+      chase = chaseFlyer(chase, S.out, S.v);
+      chased += chase ? 1 : 0;
+    }
+  };
+  run({ ...CALM, wind: [24, 0, 0] }, 8);
+  const p = Y.pos();
+  assert.ok(p.every(Number.isFinite));
+  assert.ok(p[0] - start[0] > 25, `blown ${(p[0] - start[0]).toFixed(1)} m downwind`);
+  assert.ok(chase && chased > 100, 'the camera with it');
+  run(CALM, 8);
+  assert.equal(chase, false, 'calm again: the camera stays where it went');
 });

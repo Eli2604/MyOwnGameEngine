@@ -753,8 +753,6 @@ export class RigBench {
     S.phase = Y.phase();
     S.beat = Y.beat();
     S.power = Y.power();
-    S.home ??= this.T.home ?? [p[0], 0, p[2]];
-    S.leash = this.T.leash ?? 40;
     const air = flightAir(this.env);
     const out = this.envOut(B.t);
     this.T?.setEnv?.(out);
