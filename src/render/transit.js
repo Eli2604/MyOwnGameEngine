@@ -65,8 +65,8 @@ export class TransitRenderer {
     this.body = this.band = null;
     this.cap = n;
     if (!n) return;
-    this.body = new THREE.InstancedMesh(this.box, new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.2 }), n);
-    this.band = new THREE.InstancedMesh(this.box, new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.2, metalness: 0.4 }), n);
+    this.body = new THREE.InstancedMesh(this.box, mat('paint', { color: 0xffffff, rough: 0.55, metal: 0.2 }), n);
+    this.band = new THREE.InstancedMesh(this.box, mat('paint', { color: 0x1c2630, rough: 0.2, metal: 0.4 }), n);
     for (const m of [this.body, this.band]) {
       m.castShadow = true;
       m.frustumCulled = false;

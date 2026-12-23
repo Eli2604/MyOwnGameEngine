@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { objectFile, wantObjectFile } from './objectFiles.js';
+import { mat } from './materials.js';
 import { kindGeometry } from './routeTraffic.js';
 import { routeGroundY } from './routeProps.js';
 import { worldTransitRoutes } from '../models/transitRoutes.js';
@@ -70,7 +71,8 @@ export class AirportsRenderer {
     this.key = null;
     this.statics = [];
     this.meshes = new Map(); // aircraft kind → InstancedMesh
-    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.3 });
+    // (the library's materials, render/materials.js: shared, they take the rain, the dirt and the wear; their dispose() does nothing)
+    this.material = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.5, metal: 0.3 });
     // the far icon: a flat arrow (x forward), drawn over what is under it
     const arrow = new THREE.BufferGeometry();
     arrow.setAttribute('position', new THREE.Float32BufferAttribute([1, 0, 0, -0.7, 0, 0.6, -0.4, 0, 0, 1, 0, 0, -0.4, 0, 0, -0.7, 0, -0.6], 3));
@@ -138,7 +140,7 @@ export class AirportsRenderer {
         const T = AP.terminal;
         const cx = (T[0][0] + T[2][0]) / 2, cz = (T[0][1] + T[2][1]) / 2;
         const len = Math.hypot(T[1][0] - T[0][0], T[1][1] - T[0][1]), dep = Math.hypot(T[2][0] - T[1][0], T[2][1] - T[1][1]);
-        const box = new THREE.Mesh(new THREE.BoxGeometry(len, 14, dep).translate(0, 7, 0), new THREE.MeshStandardMaterial({ color: 0xb8c4cc, roughness: 0.3, metalness: 0.4 }));
+        const box = new THREE.Mesh(new THREE.BoxGeometry(len, 14, dep).translate(0, 7, 0), mat('paint', { color: 0xb8c4cc, rough: 0.3, metal: 0.4 }));
         box.position.set(cx, gy - 0.06, cz);
         box.rotation.y = -AP.heading;
         box.castShadow = box.receiveShadow = true;
@@ -150,7 +152,7 @@ export class AirportsRenderer {
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
       g.computeVertexNormals();
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const m = new THREE.Mesh(g, mat('concrete', { color: 0xffffff, vertexColors: true, maps: false, rough: 0.9, metal: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       m.receiveShadow = true;
       this.add(m);
     }

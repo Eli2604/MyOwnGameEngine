@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { objectFile, wantObjectFile } from './objectFiles.js';
+import { mat } from './materials.js';
 import { worldRouteNet } from '../models/routeNet.js';
 import { routeGroundY } from './routeProps.js';
 import { attachRoadTraffic, vehiclePose } from '../world/life/flow.js';
@@ -66,7 +67,8 @@ export class RouteTrafficRenderer {
     this.cap = cap;
     this.far = far;
     this.meshes = new Map(); // kind → InstancedMesh
-    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    // (the library's, render/materials.js: shared; the colour per car in the instances)
+    this.material = mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25 });
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._p = new THREE.Vector3();
