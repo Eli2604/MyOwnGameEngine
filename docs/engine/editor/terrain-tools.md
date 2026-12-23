@@ -273,6 +273,10 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
 - The number keys reach only the first ten tools.
 - The assistant reads what the route network makes at a waypoint with one tool, `waypointProps`, in the `terrain`
   group (2026-12-23, WP-M).
+- **Water works are not terrain yet.** The 〰 River tool lays a channel with flow arrows, but a sluice, a weir, a water
+  wheel or a lock is an object placed apart from it in Edit world (models/waterWorks.js), its reservoir and race built by the
+  object. Planned: water paths with structures placed on them from the terrain editor, sized to the path and fed by its
+  flow ([FEAT-235](../../plans/PLAN.md#feat-235)).
 
 ## History
 
