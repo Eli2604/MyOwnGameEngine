@@ -462,6 +462,22 @@ function retire(names) {
     if (nt !== t) { writeFileSync(f, nt); changed++; }
   }
   console.log(`links retargeted in ${changed} files`);
+  // the code's comments that cite a retired plan (docs/plans/<name>.md): the plan, or the history copy
+  const code = execFileSync('git', ['grep', '-l', '-E', 'docs/(plans/)?(' + names.join('|') + ')\\.md', '--', 'src', 'test', 'scripts'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter((x) => x && !/planSync/.test(x));
+  for (const c of code) {
+    const p = path.join(ROOT, c);
+    const t0 = read(p);
+    let t1 = t0;
+    for (const n of names) {
+      const to = ['features-plan', 'leftover-plan', 'TODO'].includes(n) ? 'docs/plans/PLAN.md' : rel(histPath(n));
+      t1 = t1.split(rel(oldPath(n))).join(to);
+    }
+    if (t1 !== t0) { writeFileSync(p, t1); console.log(`  code comment: ${c}`); }
+  }
+}
+
+/** The anchors still cited at a stub (by an old plan not retired yet): kept in the stub, linking on to the history copy. */
+function keepAnchors() {
   // the anchors still cited at a stub (by an old plan not retired yet): kept in the stub, linking on to the history copy
   const cited = new Map();
   for (const f of [path.join(ROOT, 'README.md'), ...walkMd(path.join(ROOT, 'docs'))]) {
@@ -488,5 +504,5 @@ function retire(names) {
 
 const args = process.argv.slice(2);
 if (args[0] === '--changed') changedSince(args[1] ?? 'HEAD');
-else if (args[0] === '--retire') { retire(args.slice(1)); build(); }
+else if (args[0] === '--retire') { retire(args.slice(1)); build(); keepAnchors(); }
 else build();
