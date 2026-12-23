@@ -375,6 +375,18 @@
    ]
   },
   {
+   "id": "kit/tools/backpack",
+   "name": "Assault pack",
+   "rev": 4,
+   "savedAt": "2026-12-23T07:41:30.784Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb",
+    "lod3.glb"
+   ]
+  },
+  {
    "id": "buildings/parts/axle",
    "name": "Axle (oak, 1 m long, 1 m across)",
    "rev": 3,
@@ -4223,12 +4235,19 @@
   {
    "id": "kit/garments/cloak",
    "name": "Cloak",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.103Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:41:43.153Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/cloak-over-plate",
+   "name": "Cloak over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T08:00:16.435Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5241,12 +5260,10 @@
   {
    "id": "kit/headgear/hood",
    "name": "Hood",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.076Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:41:19.632Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
    ]
   },
   {
@@ -5606,12 +5623,19 @@
   {
    "id": "kit/garments/mantle",
    "name": "Mantle",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.105Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:41:43.368Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/mantle-over-plate",
+   "name": "Mantle over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:58.063Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5660,12 +5684,13 @@
   {
    "id": "kit/headgear/military-helmet",
    "name": "Military helmet",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.063Z",
+   "rev": 4,
+   "savedAt": "2026-12-23T07:41:30.544Z",
    "files": [
     "object.glb",
     "lod1.glb",
-    "lod2.glb"
+    "lod2.glb",
+    "lod3.glb"
    ]
   },
   {
@@ -7024,12 +7049,19 @@
   {
    "id": "kit/garments/surcoat",
    "name": "Surcoat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.108Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:41:19.275Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/surcoat-over-plate",
+   "name": "Surcoat over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:58.857Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7090,12 +7122,19 @@
   {
    "id": "kit/garments/tabard",
    "name": "Tabard",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.110Z",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:41:19.544Z",
    "files": [
-    "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/tabard-over-plate",
+   "name": "Tabard over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:59.485Z",
+   "files": [
+    "object.glb"
    ]
   },
   {

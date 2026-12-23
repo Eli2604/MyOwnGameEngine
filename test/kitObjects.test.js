@@ -52,19 +52,20 @@ test('kit extraction covers the code gear: hand weapons, shields, helmets, armou
 
 test('kit objects save as pieces: names, materials and physics come from their regions', async () => {
   const S = new ModelStore();
-  const save = async (id) => {
+  // (min: its fewest pieces; a cloth draped whole, WP-D's cloak, is one)
+  const save = async (id, min = 2) => {
     const X = OBJECT_EXAMPLES.find((e) => e.id === id);
     assert.ok(X, id);
     // (its file read as its design mesh, and saved again: its pieces from its regions)
     const { mesh: m, entry: F } = await readObjectDesign(id);
-    assert.ok(m.regions?.length >= 2, `${id}: ${m.regions?.length} regions`);
+    assert.ok(m.regions?.length >= min, `${id}: ${m.regions?.length} regions`);
     for (const r of m.regions) {
       assert.ok(r.name, id);
       assert.ok(MAT[r.material] != null, `${id} piece ${r.name}: material ${r.material} is a sim material`);
     }
     const E = await saveDesign(S, m, { name: F.name, tags: F.tags });
     assert.deepEqual(E.pieces.map((p) => p.name).sort(), F.pieces.map((p) => p.name).sort(), `${id}: the file's pieces`);
-    assert.ok(E.pieces?.length >= 2, `${id}: pieces ${E.pieces?.length}`);
+    assert.ok(E.pieces?.length >= min, `${id}: pieces ${E.pieces?.length}`);
     return E;
   };
   // the two that were already extracted keep their exact pieces
@@ -84,8 +85,9 @@ test('kit objects save as pieces: names, materials and physics come from their r
   const mail = await save('kit/armour/mail');
   // (worn fitted on his bones, FEAT-198: each piece names its bone)
   assert.ok(mail.pieces.some((p) => p.name === 'Mail @chest' && p.material === 'steel' && p.phys?.role === 'armour'));
-  const cloak = await save('kit/garments/cloak');
-  assert.ok(cloak.pieces.some((p) => p.name === 'Hood' && p.tags.includes('garment')));
+  // (the kit's cloak: its pattern's drape, one cloth, WP-D)
+  const cloak = await save('kit/garments/cloak', 1);
+  assert.ok(cloak.pieces.some((p) => p.name === 'Cloak' && p.tags.includes('garment')));
   const lantern = await save('kit/tools/lantern');
   assert.ok(lantern.pieces.some((p) => p.name === 'Light' && p.tags.includes('light')), 'lantern has a Light piece');
 });

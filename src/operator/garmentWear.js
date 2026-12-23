@@ -60,8 +60,8 @@ function partArrays(parts) {
     const g = part.geometry;
     const P = g.attributes.position;
     const I = g.index ? g.index.array : Uint32Array.from({ length: P.count }, (_, i) => i);
-    const map = new Map(), pos = [], nrm = [], idx = [];
-    const N = g.attributes.normal;
+    const map = new Map(), pos = [], nrm = [], idx = [], uv = [];
+    const N = g.attributes.normal, U = g.attributes.uv;
     for (let k = 0; k < I.length; k++) {
       const v = I[k];
       let j = map.get(v);
@@ -69,10 +69,11 @@ function partArrays(parts) {
         map.set(v, (j = map.size));
         pos.push(P.getX(v), P.getY(v), P.getZ(v));
         if (N) nrm.push(N.getX(v), N.getY(v), N.getZ(v));
+        if (U) uv.push(U.getX(v), U.getY(v));
       }
       idx.push(j);
     }
-    return { pos: Float32Array.from(pos), idx: Uint32Array.from(idx), nrm: N ? Float32Array.from(nrm) : null, part };
+    return { pos: Float32Array.from(pos), idx: Uint32Array.from(idx), nrm: N ? Float32Array.from(nrm) : null, uv: U ? Float32Array.from(uv) : null, part };
   });
 }
 /**
@@ -103,9 +104,9 @@ function toSourceFrame(A, garment) {
 const UNDER = (p) => (p[1] < 0.14 ? 0.04 : p[1] < 0.56 ? 0.03 : 0.012);
 
 /** The fit of a garment's parts (one level) on a build: made once, shared. → [{ D, geo }] (null: its parts not read). */
-function fitFor(fig, id, garment, W, level) {
+function fitFor(fig, id, garment, W, level, under = null, extra = null) {
   const L = fig.flesh?.B?.layers ?? null;
-  const key = `${id}@${W.rev ?? 'file'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}`;
+  const key = `${id}@${W.rev ?? 'file'}|${level}|${JSON.stringify(garment)}|${L ? layersKey(L) : 'avg'}|${under ?? 'u'}|${extra?.key ?? ''}`;
   const had = FITS.get(key);
   if (had) {
     GARMENT_STATS.shared++;
@@ -124,7 +125,14 @@ function fitFor(fig, id, garment, W, level) {
     v0 += a.pos.length / 3;
   }
   const t0 = performance.now();
-  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: UNDER });
+  // (under: what the kit puts under it, m (his armour under a cloak), in place of his own clothes' UNDER)
+  const D = fitGarment({ pos, idx: Uint32Array.from(idx) }, garment, { grow: growOf(L), under: under == null ? UNDER : () => under, extra: extra?.fn ?? null });
+  // (a file with its pattern's place (a kit cloak's drape, WP-D: its uv in m, glTF's v turned back): the weave and the
+  // seams as the pattern had them, not projected)
+  if (garment.source?.pose === 'bind' && A.every((a) => a.uv)) {
+    let o = 0;
+    for (const a of A) for (let i = 0; i < a.uv.length; i += 2) (D.uv[o++] = a.uv[i]), (D.uv[o++] = 1 - a.uv[i + 1]);
+  }
   GARMENT_STATS.fits++;
   GARMENT_STATS.fitMs += performance.now() - t0;
   GARMENT_STATS.verts += D.n;
@@ -180,7 +188,11 @@ const hardPart = (m) => !!m && ((m.transparent && m.opacity < 0.9) || /glass|len
 
 /**
  * A garment on him (item: { object, name }). Rigid: through put at its point (merged into his kit's skinned mesh);
- * cloth: his own skinned meshes. → true when it is on him.
+ * cloth: his own skinned meshes. → true when it is on him. The kit's cloth over his armour (operator/kitGear.js: a
+ * cloak, a mantle, a surcoat, a tabard, a hood; WP-D) adds: under (m: what is under it, his armour, in place of his
+ * own clothes' stand-off), extra ({ key, fn: p → m }: what else it hangs over, a breastplate), look (a pattern
+ * garment's fields, sim/clothPattern.js: its cloth and the kit's colour),
+ * noCover (his clothes under it not cut away: a tabard's open sides), clothLike (kitCover's mark).
  */
 export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   const id = item.object;
@@ -228,15 +240,16 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
   // (the shape it is fitted on: his flesh as it is now; garmentFrame refits when it changes)
   K.garmentShape = shapeOf(fig);
   for (const [set, tag, level] of WF?.parts?.length ? [[W, 'near', 0], [WF, 'far', far]] : [[W, null, 0]]) {
-    const fits = fitFor(fig, id, garment, set, level);
+    const fits = fitFor(fig, id, garment, set, level, item.under, item.extra);
     made.stats ??= fits.stats;
-    if (tag !== 'far') coverOf(K, garment, fits);
+    if (tag !== 'far' && !item.noCover) coverOf(K, garment, fits);
     fits.forEach(({ geo, D }, k) => {
       const pm = set.parts[k].material;
       let mat;
       if (hardPart(pm)) mat = pm;
       else {
-        mat = clothMaterial({ t: garment.kind, mat: garment.cloth, col: colourOf(id, set.parts[k]), col2: colourOf(id, set.parts[k]), print: 'plain', thick: 1.5 });
+        // (the kit's own cloth (item.look: a pattern garment's fields, its colour chosen in the kit) over the file's)
+        mat = clothMaterial(item.look ?? { t: garment.kind, mat: garment.cloth, col: colourOf(id, set.parts[k]), col2: colourOf(id, set.parts[k]), print: 'plain', thick: 1.5 });
         made.mats.push(mat);
         (K.traceMats ??= []).push(mat.userData.cloth);
       }
@@ -244,8 +257,9 @@ export function wearGarment(fig, K, put, item, { wears, points, pointMatrix }) {
       m.name = 'garment:' + garment.kind;
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
-      m.userData.cloth = garment.kind;
+      m.userData.cloth = item.look?.t ?? garment.kind;
       m.userData.garment = id;
+      if (item.clothLike) m.userData.clothLike = true;
       body.parent.add(m);
       m.bind(fig.skel, new THREE.Matrix4());
       K.parts.push(m);
@@ -292,7 +306,7 @@ function setCover(fig, C) {
 }
 
 /** (the weather's regions each body part covers: operator/clothFigure.js PART_WX) */
-const KIND_WX = { top: [2, 3, 4, 5, 6, 7, 8, 9], shirt: [2, 3, 4, 5, 6, 7, 8, 9], vest: [2, 3, 4, 5], cloak: [2, 3, 4, 5], dress: [2, 3, 4, 5, 12, 13], trousers: [12, 13, 14, 15], skirt: [12, 13], footwear: [16, 17], handwear: [8, 9], belt: [4, 5], scarf: [1] };
+const KIND_WX = { top: [2, 3, 4, 5, 6, 7, 8, 9], shirt: [2, 3, 4, 5, 6, 7, 8, 9], vest: [2, 3, 4, 5], cloak: [2, 3, 4, 5], dress: [2, 3, 4, 5, 12, 13], trousers: [12, 13, 14, 15], skirt: [12, 13], footwear: [16, 17], handwear: [8, 9], belt: [4, 5], scarf: [1], headwear: [0, 1] };
 /**
  * Each frame (operator/kitGear.js kitLadder): his weather on the garments' cloth (his masks, read per region of each
  * vertex as his own clothes do), and what they replace kept hidden (his loadout shows his carrier and helmet again

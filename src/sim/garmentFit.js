@@ -120,6 +120,8 @@ const ARM_REACH = (() => {
  * (where his hands reach out to), unless the garment says it.
  */
 export function sourceFrame(garment) {
+  // (made on the bind pose itself, his arms bent as they are: a kit cloak draped on him, WP-D; nothing to move)
+  if (garment?.source?.pose === 'bind') return { base: [0, 0, 0], s: 1, turn: 0, angle: null, J: BIND };
   const B = garment?.source?.box ?? garment?.box;
   if (!B) return { base: [0, 0, 0], s: 1, turn: 0, angle: 15, J: sourceJoints(15) };
   const H = B[1][1] - B[0][1];
@@ -338,7 +340,9 @@ function partOf(kind, p) {
 /**
  * The garment (its mesh in the source figure's frame: { pos, idx }) fitted to the bind pose and its body. opts:
  * grow (p, d, n → m: his tissue over the average man's, clothDrape.js growOf), under (p → m: what he wears under it
- * there, out from his skin: a carrier, his own boots), smooth (passes, 3). → D (see the head of this file).
+ * there, out from his skin: a carrier, his own boots), extra (p → m: the distance of what it hangs over besides his
+ * body, a breastplate: kept its stand-off from the nearer, as sim/clothDrape.js drapeGarment's extra), smooth (passes,
+ * 3). → D (see the head of this file).
  */
 export function fitGarment(mesh, garment, opts = {}) {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
@@ -368,13 +372,29 @@ export function fitGarment(mesh, garment, opts = {}) {
   }
   // 3: its offset over his skin: pushed out to its stand-off, drawn in to its ease; a loose hem left to hang
   const off = (garment?.off ?? K.off ?? 0.01) + (opts.extraOff ?? 0);
-  const ease = K.ease ?? 0.03;
+  const ease = garment?.ease ?? K.ease ?? 0.03;
   const under = opts.under ?? null;
   const out = [0, 0, 0];
   const disp = new Float64Array(n * 3);
   const looseAt = (p) => (K.loose ? sm01((0.94 - p[1]) / 0.12) : 0);
+  // (his body's distance, or what it hangs over's when that is nearer: its way out that one's)
+  const X = opts.extra ?? null;
+  const distance = (p, o3) => {
+    let d = bodyDistance(p, opts.grow ?? null, o3);
+    if (X) {
+      const e = X(p);
+      if (e < d) {
+        d = e;
+        const h = 1e-3;
+        const gx = X([p[0] + h, p[1], p[2]]) - X([p[0] - h, p[1], p[2]]), gy = X([p[0], p[1] + h, p[2]]) - X([p[0], p[1] - h, p[2]]), gz = X([p[0], p[1], p[2] + h]) - X([p[0], p[1], p[2] - h]);
+        const l = Math.hypot(gx, gy, gz) || 1;
+        (o3[0] = gx / l), (o3[1] = gy / l), (o3[2] = gz / l);
+      }
+    }
+    return d;
+  };
   const target = (p) => {
-    const d = bodyDistance(p, opts.grow ?? null, out);
+    const d = distance(p, out);
     const o = off + (under ? under(p) : 0);
     const loose = looseAt(p);
     let d2;
@@ -421,7 +441,7 @@ export function fitGarment(mesh, garment, opts = {}) {
       continue;
     }
     let p = [mapped[i * 3] + disp[i * 3], mapped[i * 3 + 1] + disp[i * 3 + 1], mapped[i * 3 + 2] + disp[i * 3 + 2]];
-    let d = bodyDistance(p, opts.grow ?? null, out);
+    let d = distance(p, out);
     const o = off + (under ? under(p) : 0);
     if (d < o) {
       if (d < 0) inside++;
@@ -429,7 +449,7 @@ export function fitGarment(mesh, garment, opts = {}) {
       // (the field is sampled on a grid: a few steps along its way out)
       for (let k = 0; k < 4 && d < o - 0.001; k++) {
         p = add(p, mul([out[0], out[1], out[2]], o - d));
-        d = bodyDistance(p, opts.grow ?? null, out);
+        d = distance(p, out);
       }
     }
     pos[i * 3] = p[0];
@@ -492,7 +512,7 @@ export function fitGarment(mesh, garment, opts = {}) {
   return {
     n, pos, nrm, idx: Uint32Array.from(idx), uv, depth, live, si, sw, edges, rest, bends, bendRest, off, pin: null, panel: null,
     kind: garment?.kind ?? 'top',
-    stats: { verts: n, pushed, inside, scale: +F.s.toFixed(3), armAngle: +F.angle.toFixed(1), ms: +ms.toFixed(1) },
+    stats: { verts: n, pushed, inside, scale: +F.s.toFixed(3), armAngle: F.angle == null ? null : +F.angle.toFixed(1), ms: +ms.toFixed(1) },
   };
 }
 
