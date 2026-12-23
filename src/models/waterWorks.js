@@ -12,7 +12,9 @@
  *                water's weight in its buckets turns it); sim/river.js's mills; on a water path, or in a race of its own
  *                (`raceLength` > 0, props/water/mill-race) fed at its head
  *  - tipFrame:   the posts a tipping trough swings between
- *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank
+ *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank.
+ *    On a path (FEAT-235 W3, sim/pathReaches.js) a gate, a weir and a lock hold back the path's own water: the path is cut
+ *    into reaches by them, each its own level; a lock's keeper fills and empties its chamber (its `cycle`)
  *
  * Their shapes are library objects with parameters (FEAT-235 W2): public/library/objects/props/water/<name>, each a
  * layout of boxes, cylinders and wedges sized by its parameters, laid for any value (models/layoutModel.js;
@@ -158,6 +160,11 @@ export const tipFrame = layoutModel('props/water/tipping-trough', {
 
 export const weir = layoutModel('props/water/weir', {
   label: 'Weir (a stone sill across a water path)',
+  // (on a path it holds the water behind it at its crest and spills over it: sim/pathReaches.js)
+  pass(out, p) {
+    out.weirs = [{ label: 'weir', p: [0, p.height, 0], crest: p.height, width: p.width }];
+    return out;
+  },
 });
 
 export const canalLock = layoutModel('props/water/lock', {
@@ -168,9 +175,13 @@ export const canalLock = layoutModel('props/water/lock', {
       gateOf('upper lock gate', { min: [-L / 2, 0, -g], max: [-L / 2 + t, top, g] }, h, { openAt: p.upperOpenAt, latch: p.latch }),
       gateOf('lower lock gate', { min: [L / 2 - t, 0, -g], max: [L / 2, top, g] }, h, { openAt: p.lowerOpenAt, latch: p.latch }),
     ];
+    // (its keeper's cycle on a path: sim/pathReaches.js)
+    out.locks = [{ label: 'lock', cycle: p.cycle, paddles: p.paddles }];
     return out;
   },
   params: {
+    cycle: { value: 0, min: 0, max: 600, step: 5, label: 'Its keeper works it: each gate open for (s; 0: by their times)' },
+    paddles: { value: 0.5, min: 0.05, max: 4, step: 0.05, label: 'Its paddles, filling and emptying (m²)' },
     upperOpenAt: { value: 0, min: 0, max: 3600, step: 1, label: 'Upper gate let go at (s; 0: held)' },
     lowerOpenAt: { value: 0, min: 0, max: 3600, step: 1, label: 'Lower gate let go at (s; 0: held)' },
     latch: { value: 200, min: 1, max: 2000, step: 5, label: 'Each gate’s latch holds up to (kN)' },

@@ -517,6 +517,18 @@ function stepSluices(sim, dt) {
       if ((S.openAt != null && now >= S.openAt && !S.openedAt) || S.force > S.latch || S.release) release(sim, S);
       continue;
     }
+    // (a lock's gate: its keeper swings it open and shuts it; a gate on a water path, let go, is drawn up clear of the
+    // path's water, which runs under it as sim/pathReaches.js has it)
+    if (S.keeper || S.path) {
+      if (S.shutNow) {
+        S.shutNow = false;
+        shut(sim, S);
+        continue;
+      }
+      S.omega = S.angle < S.stop ? 0.4 : 0;
+      S.angle = Math.min(S.stop, S.angle + S.omega * dt);
+      continue;
+    }
     // (a flushing gate: the reservoir run down, it swings shut on its own weight and its latch catches it;
     // the pond fills again from its stream and lets it go again when the water's push beats the latch)
     if (S.reclose && up < S.reclose && now - S.openedAt > 8 && S.angle < 0.1 && Math.abs(S.omega) < 0.2) {

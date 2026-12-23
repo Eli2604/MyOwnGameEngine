@@ -166,7 +166,7 @@ export function pathSpeeds(r, water = -0.2) {
 
 /**
  * The stations along a path for the simulation (sim/river.js), every `step` m: { x, z, tx, tz, half,
- * level, bed, depth, lining, kind } in the terrain's frame (levels m above its base). A step down of
+ * level, bed, depth, bank (its banks over the water, m), lining, kind } in the terrain's frame (levels m above its base). A step down of
  * the water's level of more than 0.25 m between two stations is a sill the water pours over.
  */
 export function pathStations(r, water = -0.2, step = 0.5) {
@@ -183,7 +183,7 @@ export function pathStations(r, water = -0.2, step = 0.5) {
     const t = b.s > a.s ? Math.max(0, Math.min(1, (s - a.s) / (b.s - a.s))) : 0;
     const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
     const mix = (k) => a[k] + (b[k] - a[k]) * t;
-    const q = { x: mix('x'), z: mix('z'), tx: (b.x - a.x) / len, tz: (b.z - a.z) / len, half: mix('width') / 2, level: mix('level'), bed: mix('bed'), depth: mix('depth'), lining: t < 0.5 ? a.lining : b.lining, kind: 'water' };
+    const q = { x: mix('x'), z: mix('z'), tx: (b.x - a.x) / len, tz: (b.z - a.z) / len, half: mix('width') / 2, level: mix('level'), bed: mix('bed'), depth: mix('depth'), bank: mix('bankHeight'), lining: t < 0.5 ? a.lining : b.lining, kind: 'water' };
     const prev = out[out.length - 1];
     if (prev && prev.level - q.level > 0.25) prev.kind = 'sill';
     out.push(q);
@@ -230,7 +230,7 @@ export function pathRivers(D, F, base = 1, step = 0.5) {
       const pool = Math.min(a, b) > q.half + 1.5;
       const off = pool ? (a - b) / 2 : 0;
       const bed = Math.min(base + q.bed, c >= 0 ? F.ground[c] : Infinity);
-      stations.push({ p: [q.x + nx * off, level, q.z + nz * off], t: [q.tx, 0, q.tz], kind: pool ? 'pool' : q.kind, bed, half: pool ? (a + b) / 2 : q.half, lining: q.lining });
+      stations.push({ p: [q.x + nx * off, level, q.z + nz * off], t: [q.tx, 0, q.tz], kind: pool ? 'pool' : q.kind, bed, half: pool ? (a + b) / 2 : q.half, bank: q.bank, lining: q.lining });
     }
     if (r.mouth === 'sea' && stations.length) {
       const L = stations[stations.length - 1];
