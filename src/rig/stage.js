@@ -4507,8 +4507,11 @@ export function mountRig(root, opts = {}) {
     const fly = bench?.T?.flyer ? bench.body?.fly : null;
     const ownOn = own && !!{ dragon: dragonRig, phoenix: phoenixRig, helicopter: heliRig }[kind]?.follow;
     const chase = (VF.chase = !!fly && !ownOn && !VF.follow && chaseFlyer(VF.chase, fly.out, fly.v));
+    // (reset or revived, a flyer that was blown away is home again: the camera goes back with it, WP-B)
+    if (bench?.flyHome && (ownOn || VF.follow)) bench.flyHome = false;
+    const homing = !!bench?.flyHome;
     VF.t -= dt;
-    if (VF.t > 0 && !(VF.follow && !own) && !chase) return;
+    if (VF.t > 0 && !(VF.follow && !own) && !chase && !homing) return;
     VF.t = 0.25;
     const b = VF.box.setFromObject(root);
     if (b.isEmpty()) return;
@@ -4524,11 +4527,12 @@ export function mountRig(root, opts = {}) {
     VF.travel = Math.max(VF.travel, c.distanceTo(VF.home));
     const need = Math.max(300, r * 40, VF.travel * 2 + r * 20);
     if (controls.maxDistance < need) controls.maxDistance = need;
-    if ((VF.follow && !own) || chase) {
+    if ((VF.follow && !own) || chase || homing) {
       VF.off.copy(camera.position).sub(controls.target);
       controls.target.lerp(c, VF.snap ? 1 : Math.min(1, dt * 4));
       VF.snap = false;
       camera.position.copy(controls.target).add(VF.off);
+      if (homing && controls.target.distanceTo(c) < r + 1) bench.flyHome = false;
     }
     // (never clipped or fogged away: the far plane and the fog beyond it, as far as the camera is from it)
     const dc = camera.position.distanceTo(c);
