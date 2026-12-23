@@ -55,7 +55,7 @@ git submodule update --init             # once: vendor/drones, which test/camp.t
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
 they are listed in [performance: known limits](docs/engine/rendering/costs-and-limits.md#known-limits).
 
-The next round of agent work, decided and ready to run (one worktree per package): [docs/plans/next-agents.md](docs/plans/next-agents.md).
+What is left to do, and how a round of agent work runs (one worktree per package): [docs/plans/PLAN.md](docs/plans/PLAN.md).
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
 The Ollama benchmark script, its results and the best performance settings: [docs/local-ai-benchmark.md](docs/local-ai-benchmark.md).
 Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others): [docs/engine/gpu-offload.md](docs/engine/gpu-offload.md).
@@ -97,20 +97,16 @@ The detailed documentation, by topic, is in [docs/engine](docs/engine/README.md)
 
 The latest additions (rain, glass, clouds and weather zones, flood lights, alarms, gravity
 zones, new human acts, the catapult, the military vehicles) are described by their sections in
-[PLAN2](docs/plans/PLAN2.md) and shown on the showcase page.
+[PLAN2](docs/plans/history/PLAN2.md) and shown on the showcase page.
 
 ## What is still missing
 
 Where the engine stands next to Blender, Godot and Jolt, and what we do about it: [docs/positioning.md](docs/positioning.md).
 
-What is still open is in three plans, indexed by [docs/plans](docs/plans/README.md):
+What is still open is in **one plan**, [docs/plans/PLAN.md](docs/plans/PLAN.md): by focus area (code to files,
+people, creatures, vehicles, world, simulation, the AAA look and its roadmap A0–A15, performance, the editor, the
+assistant and outside tools, making a game, showcases, tests), each item (FEAT-n, ENG-n, AAA-n) with its priority and
+size, plus what is parked and the decisions taken.
 
-- [the AAA plan](docs/plans/AAA-plan.md): the look (people, fur and feathers, foliage, terrain, water, light,
-  shadows, sky, post-processing), its roadmap A0–A15, the decisions it needs, and the look notes as AAA-n items;
-- [the engine plan](docs/plans/engine-plan.md): how it runs (the "one engine" leftovers, performance, seamless
-  areas and streaming, the GPU solvers, the renderer path, saves, the test tooling), as ENG-n items;
-- [the features plan](docs/plans/features-plan.md): what you can do (the open requests, the editor's and the
-  assistant's gaps, showcases, missing behaviour, the known bugs), as FEAT-n items.
-
-What was planned and built before (PLAN1, PLAN2, and PLAN3's phases M–HO with a one-line result each) is in
-[the plans' history](docs/plans/history/README.md).
+What is done is in [the done items](docs/plans/history/done-items.md); what was planned and built before (PLAN1, PLAN2,
+PLAN3's phases M–HO, and the old features, engine and AAA plans) is in [the plans' history](docs/plans/history/README.md).

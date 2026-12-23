@@ -1,7 +1,7 @@
 # The AI assistant, motion capture and model generation: architecture
 
 How the editor's AI assistant (PLAN3 FM, built), spatial annotations (PLAN3 FN, built), motion capture from video
-([FEAT-3](../plans/features-plan.md#open-requests)) and 3D model generation ([FEAT-4](../plans/features-plan.md#open-requests)) fit together, and which open-source parts they use. The rule
+([FEAT-3](../plans/PLAN.md#feat-3)) and 3D model generation ([FEAT-4](../plans/PLAN.md#feat-4)) fit together, and which open-source parts they use. The rule
 for every piece: the engine's own code stays in the browser with no new npm dependencies; anything that
 needs a big GPU runs outside the engine as a separate service and is reached through the assistant's tool
 table, never linked into the engine.

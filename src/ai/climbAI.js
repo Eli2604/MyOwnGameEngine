@@ -6,7 +6,7 @@ import { knows } from './skills.js';
 import { ROPE, ropeCatch, anchorOf } from './topRope.js';
 
 /**
- * Soldiers who climb (docs/plans/PLAN1.md 5: AI climb edges). A rock face (models/climbRock.js) is a way up
+ * Soldiers who climb (docs/plans/history/PLAN1.md 5: AI climb edges). A rock face (models/climbRock.js) is a way up
  * for a man who has learnt it (ai/skills.js rockClimb): the squad's grid (ai/squad.js
  * buildParkour) gets the rock's top as ground to stand on and a link from the foot of the face
  * to the top up each lane a climber can get up (`climbLanes`: tried once per rock, the moves and

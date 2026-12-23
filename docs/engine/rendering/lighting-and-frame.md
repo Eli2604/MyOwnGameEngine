@@ -87,4 +87,4 @@ What the engine depends on in r187:
 capture per probe: AAA plan A4), `SunLight` (an addon sun with two shadow cascades, read by WebGLLights: A12),
 `renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass, SSRPass, GTAOPass).
 **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the LightMapper, VXGI; and
-`WebGPURenderer` does not run `onBeforeCompile` patches (AAA plan A15). See [the AAA plan](../../plans/AAA-plan.md).
+`WebGPURenderer` does not run `onBeforeCompile` patches (the look's roadmap step A15). See [the plan: the look](../../plans/PLAN.md#area-look).

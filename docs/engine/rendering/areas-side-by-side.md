@@ -48,6 +48,13 @@ Crossing a border on foot or at the wheel changes the view's world (render/view.
 - **Afterwards**: the panels are made again a frame later, one a frame; the area left's scenery is built a prop, a tree,
   a patch of grass a step; the GPU sweep comes a few frames later.
 - **Places are built in the worker** (sim/prebuild.worker.js), off the page's thread.
+- **A surface not whole yet** (its area not made ahead in time: `adopted: false`) is meshed within 12 ms a frame in
+  play (render/worldSurface.js `playSendMs`, render/view.js `inPlay`), not in as many whole jobs as the pool takes at
+  once; behind the loading screen it still takes them all. On the Port city's three crossings the worst frame within
+  1.5 s went from 699 / 572 / 516 ms to 450 / 300 / 350 ms.
+- **A boat put on the water again costs nothing**: a float's rest (sim/buoyancy.js `equilibrium`) and its first tuning
+  are kept by its spec and state, so the Fantasy isle's voyage boats (voyage/voyages.js `putFloat`) are worked out
+  only the first time a spec meets a sea (8–27 ms of rest and 34–52 ms of tuning a boat, then 0 ms).
 
 ## Costs
 
@@ -57,8 +64,10 @@ and GF).
 
 ## Limits
 
-- The worst frame round a crossing is still 2.5–3 × a frame (ENG-121): the first draws of the new area (render 50–70 ms
-  against 25–35), a program or two still linked at its first draw on D3D (the shadow pass's depth programs, which
-  render/asyncCompile.js leaves alone), the GPU's uploads.
-- The Fantasy isle's crossings are heavier (ENG-122).
-- See [the engine plan](../../plans/engine-plan.md) for both.
+- The worst frame round a crossing is still more than twice a frame (ENG-121; 2.1–4.5 × the run's median on the shared
+  laptop): the first draws of the new area (render 50–70 ms against 25–35), a program or two still linked at its first
+  draw on D3D (the shadow pass's depth programs, which render/asyncCompile.js leaves alone: up to ~370 ms), the GPU's
+  uploads (~1 000 `bufferSubData` in one frame).
+- The Fantasy isle's crossings are heavier (ENG-122): the first time a boat's spec is put on the water, the new area's
+  first draws and its people's first figures.
+- See [the plan: performance](../../plans/PLAN.md#area-perf) for both.

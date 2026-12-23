@@ -94,6 +94,14 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | logic | the scene's game logic rules and scripts | `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`, `setLogicScript`, `deleteLogicScript` |
 | scripts | every script's steps and events; play, fire, reply | `listScripts`, `getScript`, `listScriptEvents`, `createScript`, `updateScript`, `deleteScript`, `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`, `setScriptEvent`, `deleteScriptEvent`, `playScript`, `getScriptState`, `fireEvent`, `chooseReply` |
 
+**Kept short for small models.** Every group's descriptions follow one trimming rule: enums are kept, defaults go in
+brackets, and no prose repeats what the schema already says (all groups 29 460 → 26 228 tokens; `body` 4 611 →
+3 788, `agents` 2 595 → 2 117, `movie` 2 499 → 2 028), the schemas checked equal before and after, with a ceiling per
+group in test/assistantMcpLoad.test.js. **The group words** pick groups carefully: a word the Objects share with the
+world (`bridge`, `layers`, `rust`, `textures` …) counts for `objects` only next to an object's word (the lid, the
+crate, the object …), and the other groups' false friends are fenced too (play the movie, open the door, a two-story
+house, face north, a coat of paint, a security camera …); 64 phrasings over every group are picked right.
+
 The bridge adds `bridgeStatus` (connected?, port, token), and with a subset `loadTools` / `unloadTools`.
 **Resources**: `engine://scene`, `engine://selection`, `engine://film-script`, `engine://annotations`,
 `engine://help`, `engine://help/{topic}` (help.html, read by the bridge itself).
@@ -268,7 +276,7 @@ Options of `scripts/mcp-server.mjs`: `--port` (5245; `ENGINE_MCP_PORT`), `--toke
   `stream: false`).
 - The route network's one tool, `waypointProps` (what the routes make at a waypoint), is in the `terrain` group
   (2026-12-23, WP-M: its four copies under other names taken out of the table).
-- [FEAT-4](../../plans/features-plan.md#open-requests) (models from text or photos) is partly in the
+- [FEAT-4](../../plans/PLAN.md#feat-4) (models from text or photos) is partly in the
   `generate` group; its state is in [assistant-architecture.md](../assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-a-local-gpu-service).
 
 ## History

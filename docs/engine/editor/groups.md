@@ -140,7 +140,7 @@ one taken, a blue one where it would go; a click picks it in the list. One undo 
 
 - The first pick of a group on a cold shader cache stalls for seconds (up to 60–75 s on an empty profile):
   compiling ahead for real needs the stage and the world to share programs or a cache warmed at the editor's start
-  ([FEAT-71](../../plans/features-plan.md)).
+  ([FEAT-71](../../plans/PLAN.md#feat-71)).
 - A member's place in a formation is its order: moving one on the stage swaps two members.
 - The Story and the Groups' own panels have undo only for the members' list.
 

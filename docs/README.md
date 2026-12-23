@@ -25,12 +25,13 @@ dropped as out of date is listed in [the history](plans/history/README.md#what-t
 
 ## The plans: what is next, and what was done
 
-[docs/plans/](plans/README.md) indexes the active plans: [the features plan](plans/features-plan.md) (`FEAT-n`, the main
-to-do list), [the AAA plan](plans/AAA-plan.md) (`AAA-n`, the look), [the engine plan](plans/engine-plan.md) (`ENG-n`, how
-it runs), the working lists ([code to files](plans/code-to-files.md), [model extraction](plans/model-extraction.md),
-[leftovers](plans/leftover-plan.md)) and [the next agents' round](plans/next-agents.md).
-[The history](plans/history/README.md) holds Plan 1, Plan 2, Plan 3 (phases M–HO, by phase group, with an index of every
-phase and its one-line result) and the old [TODO](TODO.md).
+**[The plan](plans/PLAN.md)** is the one list of what is left to do: by focus area (code to files, people, creatures,
+vehicles, world, simulation, the AAA look, performance, the editor, the assistant, making a game, showcases, tests),
+each item (`FEAT-n`, `ENG-n`, `AAA-n`) with its priority and size; it also says how a round of agents runs and the
+rules every agent follows. What is done is in [the done items](plans/history/done-items.md) (each with the engine page
+that describes it). [The history](plans/history/README.md) holds the old plans as they were (Plan 1, Plan 2, Plan 3's
+phases M–HO by phase group with an index, the features, engine and AAA plans, the working lists and the old TODO).
+[docs/plans/](plans/README.md) indexes the folder.
 
 ## Local AI and outside tools
 

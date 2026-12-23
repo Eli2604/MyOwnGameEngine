@@ -42,6 +42,10 @@ and state, the driver), whatever its size. So:
   be flagged (`matrixWorldNeedsUpdate`) as three asks: nothing above it forces it any more.
 - **Uploads**: the flames', spray's and smoke's pools upload only their live range (render/uploadRange.js).
 - **Trains** (render/railTrain.js): a car's door leaves merged while its doors are shut (a four-car train 148 draws).
+- **campNight's camp and carrier**: the carrier deck's jets drawn beside you, the drone camp, the solar park's rails,
+  the cables and the deck's fittings merged by material: 1 415 → 959 draws a frame (−32 %), the view's lap 88.6 →
+  80.7 ms on the shared laptop. Still separate there: the deck's jets (~13 draws each), the camp's small props, the
+  surface's chunks, sea life and the figures.
 
 The view's frame alone at 1280×720 on Intel UHD (median, fastest in brackets):
 

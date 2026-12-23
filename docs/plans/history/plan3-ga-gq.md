@@ -274,7 +274,7 @@ Left: FEAT-110 … FEAT-113.
 
 ## Phase GF — Areas side by side, the rest: the crossing made ahead, the builds off the page, cars over borders
 
-(Branch `seamless3`; [ENG-13](../engine-plan.md#seamless-areas-and-streaming); docs/engine/world-and-places.md "Areas side by
+(Branch `seamless3`; [ENG-13](engine-plan.md#seamless-areas-and-streaming); docs/engine/world-and-places.md "Areas side by
 side", performance-and-rendering.md "Areas side by side". The user: "finish the seamless areas", ENG-13's list in order.)
 
 **1. The crossing's hitch.** Measured first with FU's walk (the Port city's harbour ↔ highway border walked three
@@ -571,7 +571,7 @@ game's objects and characters are now (which character is dead, whom we talked t
 
 ## Phase GK — The frames after a group is placed and campNight's draws (`p1Frames`)
 
-Branch `p1Frames`; the two P1 frame items of the [engine plan](../engine-plan.md): ENG-81 (frames of 3–16 s after a group
+Branch `p1Frames`; the two P1 frame items of the [engine plan](engine-plan.md): ENG-81 (frames of 3–16 s after a group
 is placed) and ENG-90 (campNight's 1 391 draws). Measured in headless Chrome on D3D11 at medium on the laptop, shared
 with another agent (the frame times are noisy; the draws are not).
 
@@ -626,7 +626,7 @@ chunks, the camp's small props, the figures).
 
 ## Phase GJ — Fabric you can name, skin that takes the light (`p1Look`)
 
-The AAA plan's P1 materials ([AAA-4](../AAA-plan.md#people) garments, [AAA-2](../AAA-plan.md#people) skin; its steps A3 and
+The AAA plan's P1 materials ([AAA-4](AAA-plan.md#people) garments, [AAA-2](AAA-plan.md#people) skin; its steps A3 and
 A6 in part), procedural (no textures added, no installs), through the material library.
 
 What was done:
@@ -802,7 +802,7 @@ sim/flightEnv.js and rig/flyerEnv.js, their lift from their rig files: see GV's 
 
 ## Phase GN — The ship on the engine (`shipEngine`)
 
-Branch `shipEngine`; the [engine plan](../engine-plan.md)'s ENG-130 … ENG-134 (the ship on the engine): the frigate as an
+Branch `shipEngine`; the [engine plan](engine-plan.md)'s ENG-130 … ENG-134 (the ship on the engine): the frigate as an
 object of pieces (a wooden hull, cloth sails, hemp lines) whose fire, breaches, flooding, parted lines, torn and burning
 sails, rams, groundings and fallen men are the engine's general laws, the ship's code adapting its data to them. Her
 behaviour and look kept; each case proved on the engine in test/shipOnEngine.test.js (14 tests). Documented in
@@ -848,7 +848,7 @@ shipParts.js's `shotThroughLines` still meets her lines by the ship's geometry.
 
 ## Phase GL — The frames after a group is placed, a crossing, and a boat put on the water (`p1Engine`)
 
-Branch `p1Engine`; three P1 frame items of the [engine plan](../engine-plan.md): ENG-81 (the frames after a group is
+Branch `p1Engine`; three P1 frame items of the [engine plan](engine-plan.md): ENG-81 (the frames after a group is
 placed, after GK), ENG-121 (the Port city's crossing within twice a frame) and ENG-122 (the Fantasy isle's frames after
 a crossing). When and where things are built only: the hair, the clothes and the faces look as they did (the hair's
 arrays and the bare body's skin weights checked equal to the old build's). Measured in headless Chrome on D3D11 at
@@ -913,7 +913,7 @@ a browser run of the Fantasy isle's crossings.
 
 ## Phase GM — Faces at a close-up, the clothes fitted to the sculpted body (`p1Body`)
 
-The AAA plan's P1 figures ([AAA-9](../AAA-plan.md#people) cloth through the body, [AAA-1](../AAA-plan.md#people) faces; its
+The AAA plan's P1 figures ([AAA-9](AAA-plan.md#people) cloth through the body, [AAA-1](AAA-plan.md#people) faces; its
 steps A3 and A5 in part), procedural (no scans, no installs).
 
 What was done:
@@ -1061,4 +1061,4 @@ Since 2026-11-18 the work is split by domain (editor; modelling; scenery and sto
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
 testing agent and a documentation agent. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../../engine/README.md)),
-the three plans (indexed by [docs/TODO.md](../../TODO.md)), the showcase page updated, and the node tests green.
+the three plans (indexed by [docs/TODO.md](TODO.md)), the showcase page updated, and the node tests green.

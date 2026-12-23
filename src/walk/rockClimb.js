@@ -11,7 +11,7 @@ import { requestPlan, PLAN } from '../ai/climbPlan.js';
 import { gripFor } from '../ai/climbTech.js';
 
 /**
- * Climbing a rock face yourself (docs/plans/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
+ * Climbing a rock face yourself (docs/plans/history/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
  * operator figure with your hands and feet put on the holds, operator/rig.js setIKPose).
  *
  * The climber is ai/climb.js's, on the rock's holds (models/climbRock.js extractHolds, found the
