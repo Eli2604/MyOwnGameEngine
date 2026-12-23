@@ -385,12 +385,16 @@ export function mountCamp(root, opts = {}) {
 
   /* ================= drones, jammers ================= */
   let A = null;
+  // (the camp's quadcopter: its 📦 library file, as the world's camp draws it (render/campPower.js); the operator's
+  // assets have had no drone since its kit moved to its files (GX), and cloning it threw once they loaded)
+  const DRONE = 'vehicles/air/drone';
+  let droneModel = null;
   const droneObjs = [];
   function buildDrones() {
     droneObjs.forEach((o) => scene.remove(o.g));
     droneObjs.length = 0;
     for (const d of sim.drones) {
-      const g = A ? A.drone.clone() : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), M.metal);
+      const g = droneModel ? objectModel(DRONE).group : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), M.metal);
       g.scale.setScalar(2.2);
       const tag = makeTag(`D${d.id}`);
       tag.position.y = 0.6;
@@ -610,10 +614,16 @@ export function mountCamp(root, opts = {}) {
   /* ================= build the operator ================= */
   let disposed = false;
   buildDrones();
+  wantObjectFile(DRONE)
+    .then(() => {
+      if (disposed) return;
+      droneModel = true;
+      buildDrones();
+    })
+    .catch((e) => console.warn('camp: the drone file', e));
   const ready = loadOperatorAssets({ lod: 'game', sync: !!qs.get('sync') }).then((assets) => {
     if (disposed) return;
     A = assets;
-    buildDrones();
     op = new OperatorFigure(A, { zones: false });
     op.group.position.set(WALK[0][0], 0, WALK[0][1]);
     scene.add(op.group);
