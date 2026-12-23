@@ -237,7 +237,7 @@ flowchart TD
 ```
 
 - Built in the engine: it is small, and needs the editor's selection, undo and scene file, which an
-  outside library would duplicate. As built (editor-and-tools.md "Annotations"): an object's note names it
+  outside library would duplicate. As built ([editor/annotations.md](editor/annotations.md)): an object's note names it
   by a `uid` kept on its node and follows it; the notes' edits are undo entries of their own (the world not
   rebuilt), the assistant's tools of the same kind as its library edits. Not yet drawn: a rig part's note on
   the Rig's stage, a clip's or the film's on their timelines (kept, listed, read by the assistant). `vikcraft-3d-annotator` (MIT, three.js) was looked at and left: it is

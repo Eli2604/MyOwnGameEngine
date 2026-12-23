@@ -482,7 +482,7 @@ the stages' worlds drift from the sim's (their event handling: hazard 2).
 quality) that each editor module mounts. **Migration:** objects and groups stages first (small);
 the rig last.
 
-**Done (EJ, branch `editorStages`;** [docs/engine/editor-and-tools.md "The editor's one stage"](editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)**):**
+**Done (EJ, branch `editorStages`;** [docs/engine/editor/editor-internals.md "The editor's one stage"](editor/editor-internals.md#the-editors-one-stage-srcrenderstagejs)**):**
 not a `View` (its hundred renderers and a world are not what a preview needs) but render/stage.js: one
 WebGLRenderer for every editor view (the Rig with its vehicles, dragon, phoenix, helicopter, sculpt panel and
 animation ghosts; Objects; Groups; the camp; the model library's pictures, queued, and its object editor; the
@@ -716,7 +716,7 @@ and the rig's and editor's pane lists through `createNavPane`. **Done (EH, `smal
 lists:** src/ui/dom.js `el`, `h` (props), `mk`, `slider`; the 8 `el`, 4 props-style `el`, 12 DOM `mk` (the
 other ~20 `mk` are local factories of meshes and arrays, not DOM) and 8 of 9 `slider` on it (clothPanel left to
 the cloth's branch). The outliners through `createNavPane` not done (a UI change to see in the browser). See
-[editor-and-tools.md](editor-and-tools.md#the-panels-dom-helpers-srcuidomjs-plan3-eh).
+[editor/editor-internals.md](editor/editor-internals.md#the-panels-dom-helpers-srcuidomjs).
 
 ## 24. Browser storage (P4, S)
 
@@ -727,7 +727,7 @@ editor/versions.js; ~17 files use `localStorage`, not all inside try/catch (edit
 src/ui/store.js `openDb` (versioned stores, the quota told apart, a private window or none in memory) under
 `openKvStore`, the model library, the bakes and the PBR cache; `prefs` for localStorage (editor.js's reads
 were already guarded; the other localStorage users not moved). See
-[editor-and-tools.md](editor-and-tools.md#browser-storage-srcuistorejs-plan3-eh).
+[editor/editor-internals.md](editor/editor-internals.md#browser-storage-srcuistorejs).
 
 ---
 

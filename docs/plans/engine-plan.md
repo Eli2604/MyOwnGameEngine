@@ -230,7 +230,7 @@ comes with an engine test for the ship case.
   source of their files (the films' scripts are their files' own now: DO); Save in place needs the File System Access
   API (else a download).
 - **ENG-21** · open · P2 · M — **Saves of every place visited** (old "Later: game layer";
-  [editor: known limits](../engine/editor-and-tools.md#known-limits)).
+  [editor: known limits](../engine/editor-and-tools.md#known-limits), now per page in [docs/engine/editor/](../engine/editor/editor.md)).
 - **ENG-22** · open · P2 · S — **A library edit's last writes can be lost when Chrome is closed at once** (its storage
   written lazily: the MCP client waits a few seconds before it ends; FT).
 - **ENG-127** · done (FEAT-177's third pass, no phase) · P2 · S — **The project library loaded lazily**: at start only

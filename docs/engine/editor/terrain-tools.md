@@ -1,0 +1,281 @@
+# Terrain: the ground edited from above
+
+**⛰ Terrain** is the editor's mode for the world's ground, seen from above: brushes that shape, paint and
+plant it, polylines that lay roads, rivers, routes and railways, its areas, a topographic map, the wind
+on the map and the scene's weather. It is one of the editor's modes beside Play, Edit world, the Rig and
+Story; see the [editor and tools index](../editor-and-tools.md). How the terrain object itself is built
+(areas, characters, surfaces) is in [*Terrain* in world-and-places.md](../world-and-places.md#terrain).
+
+## Opening it and the camera
+
+`?mode=terrain` opens it; in Edit world a selected terrain's properties have **⛰ Open in Terrain mode**.
+
+- **Which terrain**: the scene's terrain is picked by itself; with several, a list at the top of the
+  panel picks one. With none: **⛰ Take over this ground** (below) or **+ New terrain** (flat, covering
+  the world, put first in the scene with what stood on the ground set on it). In a scene whose ground is
+  built in code only **Take over this ground** is offered: a flat terrain laid first would lie under the
+  generator's ground and its strokes would not show.
+- **The camera** looks straight down over the whole terrain. Wheel: zoom; right button: pan; **V** tilts
+  it to look in 3D (then the middle button, or Alt + drag, turns it); **F** fits it again. Top, Tilt 3D,
+  Fit and Wind are also in the top bar's **▦ View** menu while the mode is on. The film and the movie
+  timeline are not Terrain panes.
+
+## Taking over a ground built in code
+
+Most built-in scenes (the intro's docks, the city, the great forest, the office…) lay their ground in
+code. **⛰ Take over this ground** samples the scene's voxel ground into a terrain (`models/groundTakeover.js`),
+a few rows of columns a frame with a progress line under the buttons; the terrain is then put **last** in
+the scene (the other objects keep their numbers, so their random details stay) and the scene is rebuilt
+from it. One undo step.
+
+- **The height map** (`models/terrainHeightmap.js`, the terrain's `params.heightmap`), at the voxel size:
+  per voxel column its top, how deep its column goes, its water, and what it is made of: a palette of the
+  generator's layers from the top down (how thick each is, their colours and colour variation read back
+  from the voxels' tints) and the nearest terrain surface (grass, soil, sand, gravel, paving, rock…).
+- **Building**: the generator's ground is stripped first and the terrain lays it again into the empty
+  cells only (`models/voxelizer.js` `buildScene`). Before any stroke the world is the same voxel for voxel
+  (the docks, the city, the great forest, the village, the castle, the temple, the harbour: no voxel
+  differs, tints within one step of 255). From then on the brushes, areas, roads and water edit the real
+  landscape. Saving the scene (browser or scene file) keeps it; loading lays the terrain's ground in place
+  of the generator's. A built-in scenario stays as in code until it is saved as a scene.
+- **Where the ground ends** (per column): from its lowest solid voxel above the world's ground layer up,
+  the voxels of a ground material (soil, grass, sand, gravel, rock, basalt, ash, mud; paving: concrete, a
+  street's; *not* cut stone, sandstone or flagstones) laid by *the land*: the world's ground layer, or an
+  object whose natural ground is the lowest voxel in at least 64 columns and 1 % of them (fantasyLand,
+  portLand, the island, the city's streets, the colossus's rock; never a tree, a boulder, a camp's sand),
+  then the land's water on it. The first voxel that is not (a quay's masonry, a building's slab, a trunk, a
+  boat) is where the structures begin: it and all above it stay. The world's ground layer (y = 0) is never
+  taken; its bare columns are ground of height 0 (a raise there lays its material: the surveillance post,
+  the orchard, the crag).
+- **Sizes**: the docks 5 KB saved (5 kinds of ground); the city (300 × 300 m, 1 m voxels) 33 KB saved,
+  720 KB in memory while it builds (7 kinds); the great forest (96 × 76 m, 0.5 m voxels) 43 KB and 230 KB
+  (4 kinds). Sampling takes 0.1–0.25 s in all, spread over frames. A rebuild costs the scene's own plus
+  the strip and the terrain (~0.1–0.3 s for the city and the great forest).
+- **Where a palette is not enough**: the island, the camp island and the dunes shade each column (or
+  voxel) its own colour, and the colossus's rock has a banded skin at the waterline voxel by voxel; those
+  come back with up to 12 colours per material (the island: 20 k voxels' tints off by more than a step, up
+  to ~20 %; its height map 186 KB, 502 kinds; the camp 240 KB). A column of more than four layers keeps
+  three and folds the rest into the fourth (the island: 69 voxels of basalt under its soil).
+
+### Structures keep their top
+
+A raise on a taken-over ground rises in a column only up to the first voxel not the terrain's above its
+top as taken over (`models/terrain.js` gives its prims a `cap`, the voxelizer stops the column there), so
+a raise beside a building does not fill its rooms. A raised column is added to, not lifted: it is laid
+down to its bottom as taken over, so no void opens under a house's floor.
+
+## A stroke rebuilds only what it touched
+
+`models/terrainRebuild.js`: a brush stroke, a road, or an undo/redo of one on a taken-over ground does not
+rebuild the whole scene. The terrain's field before and after (`terrainField`, a few ms) gives the cells
+whose column changed (top, surface, make, depth, water, moisture), plus one cell round them; in those
+voxel columns the terrain's own voxels are cleared and its prims laid again (`voxelizer.js`
+`placeObject(…, { clip })`) into the empty cells, so the result is voxel for voxel what a full rebuild
+lays (`test/terrainRebuild.test.js`). The world's lists are updated and the renderers mesh again only the
+chunks whose voxels changed.
+
+- **Undo and redo** of a stroke go the same way (`editor.js` restore → `terrainMode.js` `quickRestore`:
+  the scene differs only in the picked terrain's brush layer). In a scene of places (the Port city's
+  city) the layer is in the scene's JSON twice; `quickRestore` takes it from every place the marker
+  stands. The scene is kept for undo in one `JSON.stringify` pass (`editor.js` `sceneText`).
+- **Measured** (browser, 2026-11-28, the city, a 1.5 m raise beside a building): stroke 0.34 s, undo
+  0.20 s, redo 0.19 s.
+- **Still a full rebuild**: painted vegetation (it adds objects), a turned terrain, a change of its size,
+  the vegetation its areas planted in the box, a boulder field. Character areas (volcanic heat, snow) are
+  laid in place like a stroke (the heat and the snow are compared too; the geothermal sources are
+  replaced as a set). A swarm stroke changes no ground.
+
+## The tools
+
+The panel on the left holds the tools, grouped under **Brushes** and **Polyline**
+(`terrainMode.js` `TOOLS`, `TOOL_GROUPS`). Keys **1**–**9**, **0** pick the first ten (Areas … Road).
+
+| Tool | What it does |
+| --- | --- |
+| **◩ Areas** (1) | The terrain's areas as in Edit world: the list, + Hill / Pit-lake / Plateau / Patch / Polygon and the presets below, the picked one's fields, its vegetation. In the view their outlines and the picked one's handles: drag the centre (or anywhere inside) to move, blue side handles to size, the green one beyond its edge to turn, a polygon's corners; Shift + click on a polygon's edge adds a corner, Ctrl + click on a corner removes it; Del, Ctrl+D, Esc as in Edit world. |
+| **▲ Raise**, **▼ Lower** (2, 3) | By the strength, in metres. |
+| **≈ Smooth** (4) | Strength 1: fully. |
+| **▬ Flatten** (5) | At the height where the stroke begins, or a height you give. |
+| **∿ Noise** (6) | Rough ground, ± the strength. |
+| **🖌 Paint** (7) | A surface: grass, soil, mud, sand, gravel, paving, rock, volcanic, ash, snow, water, lava, and the new grounds (white and black sand, pebbles, desert, beach, sea grass, kelp, coral, seaweed, hot spring, glacier, hot ground). |
+| **🌲 Plant** (8) | Trees by kind or a mix (density, age, how much the ages vary), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones: the settings are each stroke's. Planting nothing clears it, the areas' vegetation too. The three forests and the bamboo grove in one click (below). |
+| **⌫ Erase** (9) | Undoes the brushes where you paint (heights back, paint and planting away). |
+| **⛙ Road** (0) | Click the points of a road or path; **Enter** (or a double click) lays it: a strip of its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (smoothed along it), blending back over its shoulders, its vegetation cleared. **Backspace** takes back the last point, **Esc** drops it. |
+| **〰 River** | Polyline: a water channel with flow arrows (width, depth, flow, bank, name; the assistant's `paintRiver` / `editRiver`, kept in `models/terrainLayer.js`). |
+| **⛙ Route** | Polyline: a highway, rail line, path or canal, part of the waypoint network (below). |
+| **🛤 Railway** | Polyline: a ballast strip for tracks, in the same network. |
+| **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
+| **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
+| **🌿 Ivy** | Climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; on a steep cliff the ivy makes a climbable rock face. |
+| **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |
+| **❄ Snow field** | Paints snow on the ground. |
+| **❄ Avalanche slope** | A snow-covered slope with an avalanche potential. |
+| **🦋 Swarm** | A region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water; refused on land): density and species mix, laid out only near the eye, posed in the GPU (`models/swarmPaint.js`, `render/swarms.js`; kept in the layer's `swarms`). |
+
+**Brush settings**: a radius (**[** **]**), a strength and a falloff (0: a hard edge). The stroke is
+previewed over the ground as you draw (its cells, coloured by the tool) and applied when you let go: one
+undo step. Polylines show their hint line while drawing (Enter or double click lays, Backspace: last
+point away, Esc: drop).
+
+**Under the tool's settings**: **Water level** (where painted water stands: a painted pond is dug at least
+40 cm under it; the base surface's water or lava), **Ground** (the terrain's own size, base, surface,
+grass), **Brush layer** (how many cells are shaped, painted, planted; clear it).
+
+### Route features and the waypoint network
+
+The Route and Railway tools (`models/routeNet.js`) take: how many **lanes** (1: one way); its **height**
+above the base (above 0.5 m: a bridge, another route crosses underneath; below −0.5 m: underground); a
+**bus** or **train** station at its ends; a **roundabout** at its waypoints (a ring with one arm per
+route meeting there); a pedestrian **crossing** (the route splits in two with a crossing waypoint in the
+middle); **streetlights** along its right side or down its middle; **waypoints** every ~15 m for the AI;
+a named **showcase object** at its first waypoint.
+
+The routes become one waypoint network: two routes that cross at different heights pass over and under
+(no junction). The network drives the AI's routing (`ai/carDriver.js` `planRouteNet`), the city's traffic
+(`city/life.js` `routeNetFromCityLayout`, `city/traffic.js` `planRoute`) and the HUD's mini map
+(`ui/routeMinimap.js`, each showcase object marked in its kind's colour). Its objects are real meshes
+(`render/routeProps.js`): streetlight poles with lit lanterns, bus shelters and stop signs, train platforms
+with a canopy, building and named sign, crossing and roundabout signs, and the showcase object by name
+(bus stop, train station, streetlight, sign, billboard, bench, fountain, statue, flag, kiosk, arch,
+planter, bin; any other name: a sign with that name on it).
+
+### Areas with a character, the presets and the forests
+
+An area's *Character*: volcanic (its heat and vents), eternal snow (the snow line and the glacier), a
+boulder field (how many, their size and spread); the desert's dunes, a beach's fall. Presets:
+*+ Volcanic*, *+ Snow peak*, *+ Boulder field*, *+ Needle forest*, *+ Broadleaf wood*, *+ Jungle*,
+*+ Hot spring*, *+ Desert*, *+ Beach*, *+ Reef*, *+ Bamboo grove*. A boulder field adds objects and
+rebuilds the scene.
+
+The Plant brush's **forests**: needle (spruce, fir, pine, larch over juniper and ferns); oak and mixed
+broadleaf (oak, beech, maple, birch, plane over shrubs and ferns); jungle (the jungle giant on buttress
+roots with lianas, kapok, fig, palms, tree ferns over ferns and banana plants); the bamboo grove (clumps
+every ~2.5 m over a few ferns). Tree kinds in `models/treeKinds.js` (beech, jungleGiant, banana, fern,
+bamboo among them); the undergrowth's mixes in `models/vegetation.js` `SHRUB_MIXES` (a shrub kind
+`mix: jungle`).
+
+### Bamboo
+
+`models/tree.js` `bamboo`, `render/trees.js`: a tree of kind `bamboo` is a clump of culms (its *Main
+branches*, 9 by default) from a small disc of rhizome, each its own height and thickness, leaning out and
+bowing at the top. Jointed: internodes ~10 cm at the foot, ~40 cm at mid height, shorter again up top; each
+bark segment is three internodes with its foot on a node, so the culm shader (`BAMBOO_SIM_GLSL`) rings each
+node (a darker raised ring, a pale wax band under it) and colours the culm waxy green to olive by age,
+streaked, browner low in the clump's shade. Hollow (a third of a solid stem's wood): it burns quickly, a
+crown fire running clump to clump; charred culms snap. A thin branch from every other upper node,
+alternating sides, with `bamboo` leaf cards (fans of five to nine lance leaves); a plume at the tip;
+evergreen (`sim/foliage.js`). Sways ×2.6 a tree's (`uSwayK`). Drawn instanced like every tree (TreeBatch),
+leaf cards thinned and enlarged with distance, culms kept far off (`culm` segments).
+
+## The brush layer
+
+What the brushes do is the terrain's **brush layer** (`models/terrainLayer.js`, its `params.layer`), saved
+with the scene: a grid over the terrain (half-metre cells, a metre over a big one) of height deltas (cm),
+painted surfaces (a palette of surface names) and painted vegetation (the strokes' settings), each
+run-length coded as text; plus rivers, reefs (`reefs`) and swarm regions (`swarms`). `models/terrain.js`
+applies it when the terrain builds, after its areas: the deltas laid smoothly over the ground, the
+painted surfaces put; the vegetation is scattered with the areas' (`models/voxelizer.js`
+`expandVegetation`), a planted cell's replacing the areas' there. A terrain made larger keeps its strokes
+in place.
+
+## The map, the wind and the weather
+
+- **🗺 Map** (**M**; `editor/topoMap.js`): a topographic map over the ground, top view and tilted: contour
+  lines every *interval* metres (every fifth an index contour, darker), traced by marching squares over
+  the height field and draped at their heights; the ground coloured by height (green lowland to white
+  peaks, water blue by depth), or by its surface, or lines only; each tree a dot of its group's colour
+  (needle, broadleaf, jungle and palms, undergrowth); a legend at the bottom right. Redrawn whenever the
+  terrain changes.
+- **🌬 Wind** (**W**; `editor/windMap.js`): the wind's direction and strength, flat over the map in the top
+  view, at *Height over the ground* in the tilted view (arrows tilting with the air's rise and fall, hidden
+  behind hills). As **arrows** on a grid (*Spacing*), each as long as its wind against the strongest there,
+  or as **streamlines** from seeds round the hills and through the gaps (both ways, a midpoint step),
+  coloured on a Beaufort ramp (calm blue, breeze green, strong breeze yellow, gale orange, storm red,
+  hurricane magenta) with a legend. The wind is the simulation's air (`sim/airAt.js`: its grid, a hill's
+  lee, gaps, a tornado's hose) where it has it, else the weather's profile at that height. Redrawn twice a
+  second while ▶ Weather runs and whenever the weather panel changes; ~1–3 ms (arrows) to tens of ms
+  (streamlines) on the main thread, nothing while off.
+- **☁ Weather**: the scene's wind and direction, rain (snow at ≤ 0 °C), temperature, humidity, sunshine,
+  fog, time of day and season (a season sets its typical air and sun), put into the simulation and the
+  view at once (no rebuild: `main.js` `applyWeather`). **▶ Weather** runs the simulation here at *Run at*
+  × real time (snow building and melting *Snow faster* × more): trees and grass sway, rain falls and wets
+  the ground, snow builds; **⏸** stops it; **⟲ Back to the ground as edited** rebuilds the world as it was.
+  The weather is saved with the scene (not an undo step).
+
+## A reef painted under water
+
+The **🪸 Reef** brush and an area of character **Reef** (*+ Reef*) make a reef where there is water, the
+sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only under water…").
+
+- **Shape** (`models/reef.js` `reefCell`): the bed lowered to the reef's flat (*Depth*, 2.5 m under the
+  surface by default), rocky outcrops from a noise, a crest along its seaward edge (*Crest*, m over the
+  flat, where the ground falls away deeper than the flat), its edge falling to deep water as it was. Zones
+  painted as it goes: coral on the crest and outcrops, white reef sand on the flat, sea-grass meadows in
+  patches, kelp on the slope. A stroke over a painted reef adds to it (one reef, box and area grown).
+- **Life**: *Life* scales a population of kind `reef` (fish schools, a grouper, an octopus, crabs,
+  jellies, rays, a shark on a big one) by its area (`models/reef.js` `reefLife`), saved in
+  `params.layer.reefs` or the area, laid out only when the eye comes within 70 m and taken away past
+  1.5 × that (`sim/seaLife.js` `spawnNear`).
+- **The Reef scene** is such a terrain (`models/reef.js` `reefTerrain`). The assistant's `placeReef`
+  ("put a reef off the beach": the shallows off the nearest beach, a strip along the shore; or at a point)
+  refuses on land.
+- **The bed** (`render/underseaDressing.js`, shapes in `render/reefMeshes.js`): eelgrass and turtle grass
+  mixed patch by patch in tufts of narrow blades (5–12 mm wide, 20–60 cm tall), curved, tapered, green to
+  olive to brown with paler tips, a little light through them; kelp on the slope; sea whips among the
+  coral. Coral: brain corals, staghorns, table corals, sea fans (set across the current); the sea life
+  draws its coral and sea grass with the same shapes. On the bed by zone: shells at their own sizes
+  (cowries 2–8 cm, conches 10–30 cm, clams, scallops, urchins' tests; half sunk, spotted, banded, ribbed),
+  coral rubble, sponges and stones, each kind a geometry from the Objects library's *nature/sea/sea-bed*
+  (its figure.glb with each kind's sizes, colours and zones: `render/coverFigures.js`) and one instanced
+  mesh. Sim materials: shells, tests and rubble `stone` (limestone); sponges `foam`; sea grass `seagrass`.
+- **Motion**: blades lean downstream in the current (`world.sea.current`, a river's or whirlpool's where
+  the eye is), flutter, and swing with the surge of the sea's biggest wave (more in shallow water), each by
+  its own stiffness.
+- **Levels of detail** (`render/coverLod.js`; the quality tier's `seabed` and `grassLod`): sea blades and
+  land grass tufts in full near the eye, a share as a simpler mesh further (a sea-grass tuft of five blades
+  in two rows; a land tuft of seven blades tinted by kind), a smaller share as a card further still (three
+  blades in one row; two crossed quads), so a meadow fades into its ground; coral heads in full within
+  `coralNear` m, a share simpler to `coralFar` m; bed things within `bed` m. Ultra reaches furthest, lowest
+  the least.
+
+## Files
+
+- `src/editor/terrainMode.js`: the mode, its tools (`TOOLS`, `TOOL_GROUPS`), panel, camera, `quickRestore`.
+- `src/editor/topoMap.js`, `src/editor/windMap.js`: the map and the wind overlays.
+- `src/models/terrain.js` (the terrain object, `cap`), `src/models/terrainLayer.js` (the brush layer),
+  `src/models/terrainHeightmap.js` (the taken-over height map), `src/models/groundTakeover.js` (sampling),
+  `src/models/terrainRebuild.js` (in-place rebuild), `src/models/voxelizer.js` (`buildScene`,
+  `placeObject`, `expandVegetation`).
+- `src/models/routeNet.js`, `src/render/routeProps.js`, `src/ui/routeMinimap.js`: routes and their network.
+- `src/models/reef.js`, `src/render/underseaDressing.js`, `src/render/reefMeshes.js`,
+  `src/render/coverFigures.js`, `src/render/coverLod.js`, `src/sim/seaLife.js`: the reef.
+- `src/models/swarmPaint.js`, `src/render/swarms.js`: swarm regions.
+- `src/models/treeKinds.js`, `src/models/tree.js`, `src/models/vegetation.js`, `src/render/trees.js`:
+  trees, bamboo, undergrowth.
+- Tests: `test/terrainRebuild.test.js` and the other `test/terrain*.test.js`.
+
+## Limits
+
+- **Undo** in the Terrain mode is the editor's whole-scene stack, 60 steps (`editor.js`); strokes undo in
+  place, other changes reload the scene.
+- **Left to the next full rebuild** after an in-place stroke: the ground cover's tufts and mushrooms over a
+  raised spot keep their height; the snow field's depth from snowfields.
+- **Taken-over grounds**: what the generators placed by their own ground heights (trees, props at a fixed
+  height) stays at that height when the ground under it is lowered or raised. Grounds coloured per column
+  or per voxel come back approximately (up to 12 colours a material); columns of more than four layers
+  are folded.
+- The number keys reach only the first ten tools.
+- Five route-network tools of the assistant (`waypointProps`, `listWaypointProps`, `bakeWaypointProps`,
+  `bakeRouteProps`, `proceduralPropsAtWaypoint`) are in no tool group yet (work in progress on main,
+  2026-12-23).
+
+## History
+
+- [PLAN3 N](../../plans/PLAN3.md#phase-n--vegetation-in-the-terrain-editor): vegetation in the terrain editor.
+- [PLAN3 AG](../../plans/PLAN3.md#phase-ag--the-terrain-mode): the Terrain mode.
+- [PLAN3 CN](../../plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code): taking over grounds built in code.
+- [PLAN3 CW](../../plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds): the map, weather, character areas, forests, grounds.
+- [PLAN3 DE](../../plans/PLAN3.md#phase-de--clouds-by-the-weather-the-wind-on-the-map-bamboo): the wind on the map, bamboo.
+- [PLAN3 DI](../../plans/PLAN3.md#phase-di--open-points-and-logic-bugs-after-dh): a raised column added to, not lifted.
+- [PLAN3 HG](../../plans/PLAN3.md#phase-hg--a-reef-painted-with-the-terrain-editor-reefpaint): the reef brush.
+- [PLAN3 HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): the swarm brush.

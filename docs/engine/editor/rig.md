@@ -1,0 +1,460 @@
+# The Rig: agents, creatures and every rigged item
+
+The Rig is the editor's mode for one item at a time on its own stage: a named agent of the library (a soldier, a
+knight, a medic…), a dog or an animal, a vehicle, the dragon, the phoenix, the helicopter, a boat, a parts rig such as
+the tank, or a rigged 📦 object such as the palm or the kraken. Every item is worked in the same pane, the **🧩 Rig
+workbench**; an agent adds its own sections (Agent, Looks, Body, Skills, Gear & loadout). What an item's rig *is*
+(its tables, joints, tuning, layout, routines, munitions) is data in a rig file: see [Rig files](rig-files.md).
+Back to [the editor's documentation index](../editor-and-tools.md).
+
+## Opening an item: the picker
+
+The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File section:
+
+- **New agent…** (rig/agentPanel.js `openNewAgent`): its name, then its kind and what it starts from.
+- **Open…**: the agent library by kind, searchable; after it the other rig objects (a squad, the dragon, the phoenix, a
+  car, a jet, a boat, the helicopter…), every dog breed, species and stand-in vehicle, and the rigged objects of
+  📦 Objects (editor/libraryFileMenu.js `rigOthers`, `openRig`).
+- **Export**, **Import**.
+
+**⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
+once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. Edit world's
+dogs, animals, SUVs, tanks and motorbikes open the Rig on theirs (rig/objects.js `STAND_IN_TYPES`: the library's agent
+like it, else the thing as it is); **Shift+R** in Edit world opens the Rig.
+
+Picking an agent loads its whole definition onto the Rig's figure (rig/stage.js `applyAgent`): what he is deployed as,
+his role and experience, his kit, his skill tree, his looks (a period garment too), his body and sculpt, his clips as
+adjusted for him and the clips added to his tree. The agent picked is kept for the next visit (`fireSim.rigAgent`),
+shown in the bar, and is what Edit world's **From the Rig** places where you click: one guard (models/enemy.js
+`agent`) with his name, tree, gear, looks, body and clips.
+
+The Rig opens **held**: the figure stands at its clip's first frame until ▶ is pressed or a clip is picked; nothing
+plays by itself.
+
+## Agents
+
+Named agents (ai/agents.js) are of a kind (`KINDS`): human, dog, animal, vehicle (and rigged objects and creatures on
+stand-ins). Each human has his own skill tree, gear, hair, clothes, skin and build.
+
+### Saving: autosave
+
+Every change, in the Rig's sections or on the figure (his tree, gear, body, the clips added to his tree, a clip
+adjusted), is written to the agent in the library a moment later. The Agent section shows **● Saving…**, then
+**✓ Saved: "Knight"** (or ⚠ when the browser will not keep it). Only the man the agent was loaded on is saved to it (in
+a squad, another man selected is not). A figure that is no agent of the library says so and offers **💾 Keep as a new
+agent**.
+
+### A companion at heel
+
+Agent › **Companion (at heel)**: a dog breed, a species, or a dog or animal agent of the library, on his left or right
+(ai/agents.js `normalizeCompanion`). The Rig walks it beside him (rig/standIn.js `heelStep`). In the world it comes
+with him wherever he is placed: From the Rig (models/enemy.js `agent`), a squad of agents (models/squad.js) and a
+👥 group's man (models/agentGroup.js) carry it as `companion` (ai/agents.js `companionSpec`: a breed or species as it
+is; a library agent from the library, else from the copy kept in him, `companion.agentDef`, which groups and From the
+Rig copy in so the scene stands without the library: `withCompanionDef`, ai/groups.js `withAgentDefs`).
+models/voxelizer.js `placeObject` spawns it with him (sim/companions.js `companionCreature`):
+
+- a **dog** is a working dog (sim/dogs.js) with him as its `handler`, at heel on his side (`heelSide`); in his squad
+  (`unit`) it takes the squad's orders as its dogs do (track, search, hunt, back to heel), and sits when he stops;
+- an **animal** (sim/animals.js `followStep`, `a.handler`) follows him at its spot (further out for a big beast:
+  `heelOffset`, a horse led a body's width off) at a pace for how far it is (a bird flies to catch up), faces his way,
+  a cat sits when he has stood a moment.
+
+Neither sleeps on the way nor joins a herd or flock of its kind. One heel spot serves all of them, in the world and
+in the Rig (sim/companions.js `heelSpot`).
+
+## An agent's own sections
+
+Per kind (rig/agentPanel.js `sectionsFor`): a human has **Agent · Looks · Body · Skills · Gear & loadout**, plus his
+**Clips** (shown as the workbench's Animations) and **Hit zones** (the workbench's Hit zones). Every other kind (dog,
+animal, vehicle, a rigged object, a creature) has the same list without Body. In the workbench these come after the
+shared sections, marked *its own:* (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections`).
+
+### Agent
+
+Name (renamed in the library), kind, notes; the autosave's state; a human's **Voice**; the companion (above);
+**👥 New group with it…** (in the editor: a new squad in the 👥 Groups module with this agent its first member; outside
+the editor the older 🪖 Squad designer overlay, rig/agentPanel.js `squadDesigner`). A non-human has **🎬 Its clips**.
+
+### Looks
+
+`LOOKS` in `LOOK_GROUPS`, shown on him as they are set and drawn the same in the world (render/enemies.js
+`setLooks`, `outfitFor`):
+
+- *Clothing*: its colour over the camouflage and how much of it; a **period garment** drawn on the body
+  (operator/garment.js: a seaman's, a villager's, a gentleman's coat, a pirate's) in place of what he is deployed as
+  wears, and its colour;
+- *Hair*: none, short, long, a ponytail; its colour; the **beard** (clean shaven, stubble, full);
+- *Skin and face*: skin tone, **age** (grey, lined);
+- *Extras*: chains across the chest, a rope coiled over the shoulder;
+- the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
+  zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
+  **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
+  `body.layers.skin.scars`, the sculpt mode's own), ✕ to clear, 🗿 Sculpt…; tattoos (his looks' `marks`, up to four:
+  a spot, a design or a picture, its size, turn and ink); **🦿 Limbs** — each arm and leg sound, weak or paralysed, a
+  crutch, and what it leaves him (`limbEffects`).
+
+A dog's looks: breed (build, coat), size, markings. An animal's: species, coat, size, markings. A vehicle's: type and
+paint.
+
+### Body
+
+rig/bodyPanel.js `mountBodySection`, sim/body.js: his skeleton's proportions. A preset to start from (average, tall
+and lean, short and stocky, heavy, woman, teenager), then each bone's length and width on its own slider (in cm where
+it is a length), live on the figure; his height (the bones' lengths added up), mass, reach and stride read out.
+**🦴 X-ray** and **🫀 Echo** draw his own anatomy on the stage's figures, on their bones (operator/rig.js
+`showAnatomy`). **↺ Average** puts his bones back (muscle, fat and sculpt kept).
+
+**The design** (rig/bodyDesignPanel.js `mountDesignSection`, sim/bodyDesign.js; above the bones, and the same block at
+the top of the sculpt mode's Body tab):
+
+- **Start from** a whole design: a thin runner, an athlete, a strongman, a bodybuilder, a heavy man, a tall and a short
+  woman, an old man, a teenager; **🎲 Random** (within plausible ranges; 🎲 Man, 🎲 Woman); **↺ Reset** (the average
+  man, his brush sculpt kept).
+- **Build** (every muscle together), **Body fat**, **Age**; folds for **Muscle by group** (neck, shoulders, chest, back,
+  arms, forearms, abs, glutes, thighs, calves: volume and definition), **Fat by region** (belly, hips, buttocks,
+  thighs, chest, arms, face and neck) and **Posture · left against right** (stoop, spine curve, head forward, lean;
+  arm length, arm width, leg width).
+- **Layers shown**: 🦴 Skeleton, 💪 + Muscle, 🧍 + Fat and skin, 👕 + Clothes (a view opens the sculpt mode on it).
+  **👕 Clothes cut for this body…** opens the Cloth tab's pattern editor; his clothes are draped again as the body
+  changes (operator/rig.js `setBody` → `cloth.set`).
+- The read-out: height, mass (lean and fat), BMI, strength, the stamina's drain, balance and the centre of mass's
+  height, floats or sinks, how much of him swings, the voice his body gives. Each change is on the figure at once and
+  saved with the agent.
+
+### The sculpt mode (🗿 Sculpt…)
+
+rig/sculptPanel.js `openSculpt`. The selected man framed large, his kit off and his clothes drawn as skin, his clip held
+where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back), the panel in the left dock:
+
+- **Brushes** (sim/bodySculpt.js): Pull, Push, Smooth, Inflate, Pinch, Flatten, Crease, Grab; 🖌 Mask and 🧽 Unmask.
+  Radius (`[` `]`), strength, falloff (smooth, linear, sharp, constant), Symmetry (X: trunk, head and legs across his
+  middle; an arm onto the other arm by its own frame). A ring on his skin under the mouse; a stroke where he is hit,
+  beside him the camera turns as usual.
+- **Mask** shown in blue (⇄ Invert, ✕ Clear). **Layers**: each named, strength 0..2, the radio picks the brushed one,
+  ＋ Layer, ✕. **↶ Undo / ↷ Redo** (Ctrl+Z, Ctrl+Y) by stroke and by layer step.
+- **Muscle** per group (volume −1..+1 and definition), **Fat** (body fat 4–45 % and where it sits), **Skin** (veins
+  and tendons, by default from his leanness and muscle; age; ✚ Scar: click its two ends on him), build presets (lean,
+  athletic, bodybuilder, skinny, heavy, obese, old).
+- **See into him**: 🦴 X-ray, 🫀 Echo (vessels and organs with muscle and fat as shells), Skin.
+- **Weather on his skin**: the wet, mud, snow and sweat masks previewed.
+- **Layer view** (`rigSculpt.setLayerView(view)`): the skeleton view draws the x-ray with his meshes hidden; the muscle
+  view draws his muscle under the least fat (a view only). **Skeleton** folds out the bones' sliders.
+- **✥ Drag bones** (rig/boneHandles.js): sixteen handles on his joints. An elbow, wrist, knee or ankle dragged along its
+  bone lengthens it; the neck's and spine's joints the same for the trunk; the crown sizes the head; a shoulder or hip
+  dragged out widens him (both sides). Script: `rigSculpt.handles.drag(id, [dx, dy, dz])`.
+- **See him move** (⏸ Still, 🚶 Walk, 🏃 Run, ⤒ Jump; `rigSculpt.setMove(clip)`): the swing of his fat and muscle as
+  designed. While the mode is open he is held in a close-up (`fig.faceCloseUp`).
+- The read-out: height, mass, fat, strength, veins, the sculpt's saved bytes. Each stroke or slider sets `layers` and
+  `sculpt` on him; the autosave keeps it.
+
+### Skills
+
+Who he is deployed as, his tree in a few lines, **🌳 Open skill tree**; a dog's tracking, hunting, guarding and search;
+an animal's instincts (its species': sight, hearing, nose, alert and flee distances, speed, bite); a vehicle's crew
+seats (ai/crewSkills.js `vehiclePosts`).
+
+**The skill tree** (rig/overlays.js `openSkillsOverlay`) is an overlay over the stage (ui/overlay.js
+`openOverlay({ host })`) in the left dock, the properties still on the right and the figure framed live between them
+(rig/stage.js `viewFrame`); ✕ or Esc closes it. A discipline clicked opens; a skill clicked is selected and its card
+shows (`mountNodeCard`):
+
+- **Learn** / **✓ Learnt: forget** (a double click does it too);
+- **▶ Show its animations**: its clips played on him one after another; ▶ on each alone;
+- **+ Add animation**: any clip (built-ins by group, custom clips) put on this skill, for him (saved with the agent:
+  `nodeClips`) or, ticked, **for all agents of his kind** (`fireSim.nodeClips`); he then knows it through that skill
+  (ai/skills.js `knows`; the card says "added to Firearms"), in the Rig and in the world (`agentToMan`);
+- **＋ New animation…**: the clip editor's New animation stacked over the tree (← Back), the new clip put on this skill;
+- **✕** takes an added clip off.
+
+### Gear & loadout
+
+A human's kit (rig/agentKitPanel.js `mountKitSection`, part `'gear'`; help topic `editor-agentKit`): what he carries
+and wears, each choice optional, put on the figure at once (the stage's `setKit` → `wearKit` →
+OperatorFigure.setLoadout → operator/kitGear.js `wearKitGear`) and autosaved. Its groups fold (open state kept while the
+Rig lives):
+
+- **⚔ Hand weapons**: the weapon by group (knives, swords, axes, polearms, maces and hammers, bows, firearms:
+  ai/agentKit.js `HAND_WEAPONS`, each a primary of ai/loadout.js), the hand, a second weapon for the other hand
+  (`dualOk`: two of a one-handed kind, katana and wakizashi, sword and dagger), where a blade is sheathed (left hip,
+  across the back, right thigh) and whether it is drawn, a spear's banner colour; a line on what his tree lets him do
+  with it (throwBlade, dualWield; a two-handed weapon with a dead arm).
+- **🛡 Shield**: kind (`SHIELD_KINDS`), stuff (`SHIELD_MATS`), design (`DESIGNS`) in two colours, **🖼 A picture…** (scaled
+  to 256 px, PNG or JPEG under `MAX_IMAGE` = 120 000 bytes, kept in the gear as a data URL), its kg and block chance.
+- **🥋 Armour and clothing**: the layers as worn (`ARMOUR_LAYERS`) and their metal; a cloak, mantle, surcoat or tabard
+  over them and its colour; the loadout's vest; **👕 Garments by pattern…** opens the Looks tab's clothes by pattern.
+- **🕶 On him (on and off)**, **⛑ Head and face**, **🎒 Worn objects** (any object from 📦 Objects, hung on an attach
+  point: see [Rig files › attach points](rig-files.md#attach-points-the-human)), **👕 Garments of other figures**,
+  **🥾 Footwear** (kind; the sole's length, width, tread and groove depth), **🔨 Equipment** (each tool on the belt or in
+  the hand), **🪄 Wand or staff** (hand, belt or back), **💍 Jewellery and accessories** (necklace, chain, earrings,
+  studs, rings, a bracelet, nose, brow and lip piercings, their metal; belt, pouches, chalk bag, harness).
+- The weight of it all and what it does (ai/loadout.js `loadSummary`), and its cost (the stage's `kitStats`: pieces,
+  triangles, ms to make).
+- **Attachments** (rig/attachPanel.js): what is fitted to his primary — optic (red dot, scope), muzzle (suppressor),
+  under the barrel (foregrip, the 40 mm launcher and its rounds), bipod, light, laser. What does not fit the gun is
+  greyed out; the scope on a marksman rifle and the bipod want the marksman branch of his tree. Kept in his kit,
+  weighed in the loadout, drawn on his weapon (operator/attachMeshes.js); a line says what it does (the report's dB,
+  the rise, the zoom levels, weight and length).
+
+A dog's or an animal's Gear & loadout (part `'animal'`): **🧣 Cloth** over its back (`ANIMAL_CLOTH`: a blanket, a dog
+coat, a harness) and its colour, and **🎒 Bags** (`ANIMAL_BAGS`: saddle bags, a pack, pouches). A vehicle has none.
+
+### Clips (the animations)
+
+The 🎬 Animations overlay (rig/overlays.js `openAnimsOverlay`) opens like the skill tree: cards in groups
+(editor/animations.js `animationGroups`: moving, weapons, close combat, blades and bows, ropes, water, vehicles…); a
+click plays one on the figure. A clip his kind, skills or gear rule out is greyed with the reason on its card ("needs a
+sword"). A dog, an animal and a vehicle have clips of their own (`DOG_CLIPS`, `ANIMAL_CLIPS`, `VEHICLE_CLIPS`); a hoofed beast's and a rigged object's: stand, gaits, graze, alert, lie, jump, rear. Editing a clip is
+the [animation editor](animation-editor.md)'s.
+
+A human's Clips also hold the obstacle, Apply to all, **Damage on click**, **✋ Pull the cloth** and **✏️ Edit the
+clip**. A creature's Clips have their own transport along the bottom: the clip, ⏮ ▶/⏸, its time scrubbed (held
+there), ×0.25..×2 and 🦴 Keys….
+
+**✋ Pull the cloth** (operator/clothFigure.js `setPull`, `grab`, `drag`, `letGo`; sim/clothDrape.js `LiveCloth { all }`,
+`hold`, `release`, `nearest`): his clothes by pattern are simulated close up, every garment (all but its pinned edges
+and the shoes), whatever the quality. Drag a garment and it follows the hand, no further than its tether to his skin,
+the cloth round it pulled along; let go and it falls back (a fitted garment eases back, a cape swings). The clothes
+keep moving while the transport holds his pose. With no garments cut by pattern it says where to add them (Agent ›
+Looks › 👕 Garments by pattern…).
+
+### An agent's hit zones
+
+While the section is open the zones are drawn on the figure: coloured volumes on his bones over his body
+(operator/rig.js `showZones`, no depth test since they sit mostly inside it), the one picked brighter; a click on him
+picks one; their list is in the left dock. Each zone's radius, length and multiplier are edited there. A dragon's,
+phoenix's, helicopter's or vehicle's hit parts are shown the same way.
+
+A dog's or an animal's zones are models/creatureZones.js's on its bones (rig/creatureHitZones.js: the head ×3, the
+heart and lungs ×2.2, the neck, belly, haunch, legs and tail), following its pose; a click on one, or in the list,
+tells what a round there does. The simulation uses the same table (sim/wounds.js: a round meeting an animal takes its
+zone's ×; a leg hit makes it limp, slower).
+
+## Stand-ins: dogs, animals, vehicles and rigged objects
+
+A dog, an animal or a vehicle is shown on a **stand-in** of its own (rig/standIn.js): the men hidden, the camera on it,
+its figure as the world builds it (render/dogs.js, render/animals.js, a fitted library body such as the camel;
+rig/vehicleMeshes.js, suvMesh.js, tankMesh.js, motorcycleMesh.js). Its clips play on it on the spot (gaits on a
+treadmill at their speed, a vehicle's wheels and body), ▶ / ⏸.
+
+The rigged objects of 📦 Objects (a camel made from a photo) are in the Rig's Object drop-down
+(rig/objects.js `rigTargetForEntry`) on a stand-in with their own skinned body. An object rigged **as an octopus** or
+**on pivots** (the kraken, the frigates) is listed too (*rigged as an octopus* / *rigged on pivots: a ship…*,
+rig/objects.js `rigListLabel`) and opens on a stand-in of kind `'rigged'` (render/riggedObject.js
+`buildRiggedFigure`: its bones from the rig, its mesh skinned to them, shown about 3.6 m across so a ship fits). Its
+Animations are its `RIG_CLIPS` (editor/animations.js: *The octopus* or *Its moving parts*), played by code
+(`poseRigged`: the arms stirring, swimming up, the front arms reaching and curling, the leading arm rearing and lashing
+down; the rudder and wheel, yards braced, guns elevated, the capstan turning); its Skills say what it is rigged as, its
+bones, IK chains and pivots.
+
+Every object on the stage turns, pans and zooms with the same buttons.
+
+### 🦴 Keys: any creature's moves by keys and IK
+
+rig/beastClips.js, rig/beastClipPanel.js. A dog or animal on a stand-in (a camel, a horse, a cat, a shepherd) has
+**🦴 Bones** (its skeleton drawn over it) and **🦴 Keys…** beside ▶ Play.
+
+- Its bones are whatever its figure has (`bonesOf`: a skinned beast's skeleton, or a jointed figure's body, neck, head,
+  jaw, legs and tail); its IK handles are found from them (`ikHandles`: each foot on its leg, the head on its neck,
+  the tail's tip, the body; a rigged object's own chains `F.chains`, e.g. each octopus arm and its mantle; a skeleton
+  named `<chain><i>_<k>`, each such chain).
+- Start from any of its moves baked into keys (`bakeClip`: a gait over one stride, an act over its own time, a key
+  every 0.1 s), or from it standing. Drag an orange ball (its chain follows by CCD, `ikChain`), the green one (its
+  body), or click a bone line to turn it: every change keys the frame shown.
+- The timeline: the frame slider, its keys, ◀ ▶, ▶ play, + Key / ✕ Key, its length, looped or once.
+- **💾 Save** under one of its moves' ids plays the keys in place of the built-in move, in the Rig and in the world
+  (render/animals.js `poseAnimal`, render/dogs.js `poseDog` read `clipOf`); a new id is a move of its own. **↺ Built-in
+  again** removes it. Kept in this browser (`fireSim.beastClips`) by its body's entry, its species or its breed.
+- **Plays (when saved)** (rig/beastClips.js `playClip`): *Replaces its move* (default), *Layered over it* (each bone
+  turned toward the keys by the **Weight**) or *Added on top* (the keys' change from the first key × the weight: a nod,
+  a breath over any gait). *By the stride's phase* (a looped gait's default) samples it at the built-in move's stride
+  phase (`F.phase` × its length, advanced by distance covered), so a gait baked at one speed keeps its footing at any
+  speed; *by the time* (an act's default) at the world's time. A moving creature (act `move`) plays the clip saved under
+  its gait's id (`F.gait`: walk, trot…). On the stage the clip being edited shows its keys as they are; a saved one plays
+  over the built-in move as in the world.
+- **The dragon** (its **🦴 Keys…**: its acts and `wingbeat`) and **the snakes** are keyed the same way over what drives
+  them: their spines are set from the trail (render/dragon.js, render/animals.js), so a clip there is *layered* or
+  *added*; the dragon's wingbeat plays on its wing bones by its `flapPhase`. On the stage the dragon is drawn as its
+  skeleton with its neck, tail and wings as IK chains (rig/dragon.js `dragonChains`).
+
+## The workbench: one way for every kind
+
+**🧩 Rig workbench** (rig/rigWorkbenchPanel.js; rig/rigBench.js draws and plays it on the stage) is docked in the Rig's
+properties (the right dock, `mountRigWorkbenchPanel({ dock })`), open all the time under the selection (a person's
+name and health). Its tab row is the Rig's only one. The same sections in the same order for every kind
+(rig/rigWorkbench.js `RIG_SECTIONS`):
+
+**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Layout**
+
+A section that does not apply says so; it never looks different. The workbench follows what is on the stage
+(rig/stage.js `benchItem`: `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`,
+`rowBoat`, the parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person. A
+kind's own controls sit under the shared sections (stage.js `ownPaneFor`): speed, flight, crew and the parts' clips
+under Animations; the table's sliders under Hit zones; the weapon, damage on click, revive or repair, the last hit and
+the parts' damage under Hit it. They return to their pane when another section or kind comes. The acts stay in the
+outliner's Acts list, the same for every kind. A section opened by the stage itself (🌳 Skills…) opens in the workbench
+(`sectionOfAgentPane`; `agentPaneOf` maps the other way).
+
+### Animations
+
+The item's animations (＋, name, target, clip, ✕; ▶ and the transport: play, stop, scrub, speed, loop), its acts
+(played on the stage) and its rig file (📂 Load from the file, 💾 Save the rig file). Then:
+
+- **🎥 Record from motion capture**: a video or GIF of a person (whole body in view), its name, the pose model (lite,
+  full, heavy), mirror, ⏺ Record. Tracked by MediaPipe (rig/videoMocapRun.js), retargeted onto his skeleton
+  (rig/videoMocap.js), made his clip (stage.js `createFromVideo`, as + New animation › From a video does). Only for a
+  person's skeleton; the others say why (`mocapWhyNot`).
+- **🦴 Keys & IK**: the dragon's, phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js, above),
+  its saved clips listed and opened on the timeline (`api.open`). A person's: ✏️ Edit the clip (at the frame shown) and
+  his own clips in the clip editor. A vehicle's moving parts are its joints (Skeleton & IK, `keysWhyNot`).
+
+### Events
+
+What starts an animation (start, press, enterArea, signal, and the routine triggers): rig/rigEvents.js, the
+🎬 Rig events pane. The format is the rig file's `events`: see [Routines](rig-files.md#routines-what-it-does-by-itself).
+
+### Hit zones
+
+One zone format (models/hitZones.js): id, name, box or sphere, centre and size in the item's frame, multiplier, hit
+points, effect (bleed, leak of oil or fuel, fire, smoke, break, slow, kill) with its amount, and the bone or part it
+is linked to. An item's zones are seeded from the simulation's fixed table (sim/zoneTables.js `defaultZones`:
+models/humanZones.js, models/creatureZones.js, ai/dragon.js `DRAGON_ZONES`, ai/phoenix.js `PHOENIX_ZONES`,
+models/vehicleZones.js), else from its 📦 entry.
+
+Every change is saved with the item, on its rig definition (`fireSim.rigEvents`: `rigs[item].hitZones`, what its rig
+file carries) and on its 📦 entry, and is in force at once: `applyItemZones` writes the zones into the live table
+(multiplier, hit points, a box moved or resized, a zone added as a new part, one removed gone; null restores the
+table). A scene's start applies the saved ones (sim/createSimulation.js `applyStoredZones`). A person's wounds
+(sim/wounds.js `wound`) take the user's × over the table's and a changed zone's effect when its hit points run out
+(sim/itemZones.js `strikeZone`; `zoneEffect`: blood thrown and bleeding, clothes alight, slowed, an arm useless, dead;
+a `zoneEffect` event). A zone the user added to a person or an animal is hit first (`extraZoneAt`, in its frame).
+
+### View
+
+Switches, any mix, for every kind: the **object** (its meshes; off draws only the rest), its **skeleton** (its bones;
+the dragon's spine; a kind without bones its parts' tree), its **hit zones** (the kind's own drawing and the added
+zones), its **IK handles**, its **physics parts** (each part's box; a ragdoll's bodies and joints: rig/ragdollView.js),
+and, off by default, **Forces** and **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint)).
+
+**Follow**: the camera keeps its offset to the item as it moves (the dragon's, phoenix's and helicopter's own Follow
+pressed with it). Whatever is on the stage, the view goes out as far as it is big and goes (stage.js `viewFit`): the
+orbit's limit at least 300 m, 40× its size and twice how far it went; the far plane and fog kept beyond it.
+
+### Hit it
+
+A weapon or force (fist, knife, rifle bullet, tank shell, fire, water), then a click on the item (the zone nearest the
+ray: stage.js `benchPick`) or a zone's 💥. The kind's own hit runs (the soldier's damage and fall, the dragon's wound
+and blood, a vehicle part's damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays
+where the zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken off and
+falling, a stagger, death); the blow pushes it; the readout gives what was hit, the damage, the hit points before and
+after and what followed. **↺ Reset to whole**: the zones, the kind's own reset (revive, repair), broken parts back,
+effects out.
+
+- **Splat** (on the human): a fluid (water, rain, puddle, mud, sand, blood, oil, fuel, wine, paint) or a throw as it is
+  done (wineInFace, mudFall, bloodSpatter, bucket, sandKick, puddleStep), how much, how wide, the paint's colour; Throw,
+  or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60; Reset to
+  clean; a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
+  (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
+  assistant's `splat` tool does the same (stage.js `__rigSplat`).
+- **Forces**: a clip played against a test object: see [Rig files › forces](rig-files.md#forces).
+
+### Skeleton & IK
+
+Bones (name, parent, hinge or slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js), the **Weights** block
+and **Level of detail**: all saved into the rig file; see [Rig files › skeleton, weights](rig-files.md#skeleton-ik-and-weights).
+
+### Physics & environment
+
+Where it is (land, sea, air, space, custom), gravity, buoyancy (on the sea the water's density, in the air its lift ×
+its weight), wind, drag, the weather, and custom forces (a steady force, a push, a push down, a tow line; a hit pushes
+too). rig/rigBench.js moves the item's root (in a group of its own, its animation going on inside):
+
+- on the sea a hull of its size and mass floats by Archimedes (sim/buoyancy.js `makeBody`, `stepBody`, the weather's
+  waves); the motor boat and the rowing boat float so on the stage's sea (rig/vehicles.js `boat`), the wind on their
+  side;
+- on land it stands on the ground under gravity and friction;
+- in the air its lift holds it near where it flies, and the wind (sim/wind.js `gustAt`) and blows move it off.
+
+The dragon, the phoenix and the helicopter fly by their own code, so the bench moves them in their own simulations
+(rig/flyerEnv.js, sim/flightEnv.js): their lift from their rig files' wingbeat or rotor clip against the gravity and
+air set here (more gravity than their wings give, or a lower lift share, and they sink; in space no lift and no wind, a
+push kept), the wind and gusts against what their flight holds (a storm blows them to the stage's edge), a push, a hit,
+a tow; on the ground their feet's or skids' friction. The readout gives offset, speed, roll, pitch, the wind and, afloat,
+the draft; for flyers how it flies (holds its line, blown, sinks, down; the lift it needs and gives). View › Forces draws
+each wing's or the rotor's lift through the beat, the wind on it and its weight.
+
+### Tuning and Layout
+
+The rig file's numbers and its layout, edited by hand: see [Rig files › tuning](rig-files.md#tuning-a-kinds-numbers)
+and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
+
+## Exporting a figure: ⤓ .glb
+
+A rigged object of 📦 Objects on its stand-in: **⤓ Export rigged .glb (with its moves)** beside 🦴 Keys, as the Objects
+module exports it. A human: **⤓ .glb** under the list of men, for the man selected (operator/figureGlb.js
+`writeFigureGlb`). His file holds his skinned body, carrier and sling on his skeleton (operator/rig.js `BONES`: 22
+bones, root … footL, with the weapon, mag, bag and drone bones), his helmet, pack and weapons on their bones, and his
+clips as glTF animations (those his agent may play), each **sampled as a figure plays it** (`fig.play`, held a frame at
+a time by `setPhase`, `update`: his weapon's style and the clips' adjustments included) at 30 fps over its length, on a
+figure of his own (the same assets and loadout, so the stage's is untouched). Written by three.js's GLTFExporter (skin,
+inverse binds, animations), a few clips at a time with the page drawn between: all his ~300 clips are about 12 MB of
+keys. Not in the file: his body's fit to his own proportions (sim/body.js: the clips are the average man's) and what
+the world lays over them (aim, IK to a ledge).
+
+## Panes, overlays, dialogs
+
+- The clip transport and the Force box under the view are panes (ui/panes.js: ⠿ to move them to an edge or float,
+  ✕ to fold). The docked overlays (🎬 Animations, the skill tree, the clip editors) move by their header and resize by
+  their corner, kept per kind (ui/overlay.js, localStorage `fireSim.overlayBox`; double-click the header to reset).
+- The editor asks in its own small dialogs (ui/dialogs.js `askText`, `askConfirm`: Enter / Esc, a red button for a
+  delete), never the browser's prompt / confirm / alert; every module's messages show in one place, bottom middle
+  (`notify`; a problem in red, `fail`).
+- In Edit world, as in 📦 Objects, G moves the gizmo and R turns it (W and T still do).
+
+## Files
+
+| Path | What |
+|------|------|
+| src/editor/editor.js (`rigMenu`), src/editor/libraryFileMenu.js | the 🦴 Rig picker |
+| src/ai/agents.js | the agent library, kinds, presets, companions |
+| src/rig/stage.js | the Rig's stage: `applyAgent`, `benchItem`, `ownPaneFor`, `viewFit`, `benchPick`, `createFromVideo`, the .glb export |
+| src/rig/agentPanel.js | the agent's own sections (`sectionsFor`), New agent, squad designer |
+| src/rig/agentKitPanel.js, src/ai/agentKit.js, src/ai/loadout.js, src/operator/kitGear.js | the kit (Gear & loadout, Looks' skin and limbs) |
+| src/rig/attachPanel.js, src/operator/attachMeshes.js | weapon attachments |
+| src/rig/bodyPanel.js, src/rig/bodyDesignPanel.js, src/sim/body.js, src/sim/bodyDesign.js | Body and its design |
+| src/rig/sculptPanel.js, src/sim/bodySculpt.js, src/rig/boneHandles.js | the sculpt mode |
+| src/rig/overlays.js, src/ui/overlay.js, src/editor/animations.js | the skill tree and animations overlays |
+| src/rig/standIn.js, src/rig/objects.js, src/render/riggedObject.js | stand-ins, rigged objects |
+| src/rig/beastClips.js, src/rig/beastClipPanel.js, src/rig/dragon.js | 🦴 Keys for creatures and the dragon |
+| src/rig/creatureHitZones.js, src/models/creatureZones.js, src/models/hitZones.js, src/sim/zoneTables.js, src/sim/itemZones.js | hit zones |
+| src/rig/rigWorkbench.js, src/rig/rigWorkbenchPanel.js, src/rig/rigBench.js, src/rig/benchOverlays.js, src/rig/ragdollView.js | the workbench |
+| src/rig/videoMocap.js, src/rig/videoMocapRun.js | motion capture from video |
+| src/rig/flyerEnv.js, src/sim/flightEnv.js, src/sim/buoyancy.js | Physics & environment |
+| src/operator/traceFig.js, src/sim/traceMap.js | Splat |
+| src/operator/clothFigure.js, src/sim/clothDrape.js | ✋ Pull the cloth |
+| src/operator/figureGlb.js | ⤓ .glb |
+| src/sim/companions.js, src/sim/dogs.js, src/sim/animals.js | companions in the world |
+| src/ui/dialogs.js, src/ui/panes.js | dialogs, messages, panes |
+
+## Limits
+
+- Undo: the Rig's panels have no undo of their own, except the clip edits (rig/clipHistory.js: see the
+  [animation editor](animation-editor.md)), the sculpt mode (by stroke) and the Layout section (one step per change).
+- Motion capture is for a person's skeleton only.
+- The exported .glb has the average man's clips (not fitted to his proportions) and none of the world's aim or IK.
+- Creature clips by keys (`fireSim.beastClips`) and rig file edits are kept in this browser until a rig file is saved
+  into public/examples/rigs/.
+- Rigged vehicle parts and getting in and out have their own limits: see the
+  [animation editor's vehicle parts](animation-editor.md).
+
+## History
+
+- [Phase CM](../../plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig): sculpting in the Rig.
+- [Phase CV](../../plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera): weapon attachments.
+- [Phase EV](../../plans/PLAN3.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit): the kit.
+- [Phase FH](../../plans/PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle): the body design.
+- [Phase GP](../../plans/PLAN3.md#phase-gp--the-rig-workbench-made-real-hit-zones-hit-it-view-physics-rigdamage): the workbench's hit zones, Hit it, View, physics (FEAT-170, 172, 173, 174, 178, 179).
+- [Phase GT](../../plans/PLAN3.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces): Splat.
+- [Phase HD](../../plans/PLAN3.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer): garments of other figures.
+- [Phase HM](../../plans/PLAN3.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): creature clips layered or added (FEAT-208).
+- The rig files themselves: see [Rig files › History](rig-files.md#history).
