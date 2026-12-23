@@ -1,0 +1,1140 @@
+{
+ "balaclava": {
+  "headFrame": {
+   "min": [
+    -0.12354,
+    1.41,
+    -0.12543
+   ],
+   "max": [
+    0.12354,
+    1.76888,
+    0.14062
+   ],
+   "tris": 1602,
+   "mats": [
+    "fabric 141516 0.98 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": true,
+   "hidesFace": true,
+   "sheath": null,
+   "crutch": null,
+   "small": 0,
+   "silhouette": 1
+  }
+ },
+ "carnival": {
+  "headFrame": {
+   "min": [
+    -0.1197,
+    1.6325,
+    0.08072
+   ],
+   "max": [
+    0.1197,
+    1.7075,
+    0.15214
+   ],
+   "tris": 48,
+   "mats": [
+    "paint 7a1630  "
+   ]
+  },
+  "headFrame:small": {
+   "min": [
+    0.06185,
+    1.69303,
+    0.00856
+   ],
+   "max": [
+    0.12743,
+    1.86394,
+    0.11367
+   ],
+   "tris": 50,
+   "mats": [
+    "gold ffffff  "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 1,
+   "silhouette": 0
+  }
+ },
+ "carnivalBlue": {
+  "headFrame": {
+   "min": [
+    -0.1197,
+    1.6325,
+    0.08072
+   ],
+   "max": [
+    0.1197,
+    1.7075,
+    0.15214
+   ],
+   "tris": 48,
+   "mats": [
+    "paint 7a1630  "
+   ]
+  },
+  "headFrame:small": {
+   "min": [
+    0.06185,
+    1.69303,
+    0.00856
+   ],
+   "max": [
+    0.12743,
+    1.86394,
+    0.11367
+   ],
+   "tris": 50,
+   "mats": [
+    "gold ffffff  "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 1,
+   "silhouette": 0
+  }
+ },
+ "ritual": {
+  "headFrame": {
+   "min": [
+    -0.12356,
+    1.48438,
+    0.03819
+   ],
+   "max": [
+    0.12356,
+    1.86021,
+    0.17243
+   ],
+   "tris": 792,
+   "mats": [
+    "bone e8e0cc  ",
+    "paint 7a1630  "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": true,
+   "sheath": null,
+   "crutch": null,
+   "small": 0,
+   "silhouette": 3
+  }
+ },
+ "riding": {
+  "shinR": {
+   "min": [
+    -0.17508,
+    0.13045,
+    -0.05008
+   ],
+   "max": [
+    -0.05743,
+    0.50951,
+    0.10077
+   ],
+   "tris": 32,
+   "mats": [
+    "leather 2a1a10 0.5 "
+   ]
+  },
+  "shinL": {
+   "min": [
+    0.05743,
+    0.13045,
+    -0.05008
+   ],
+   "max": [
+    0.17508,
+    0.50951,
+    0.10077
+   ],
+   "tris": 32,
+   "mats": [
+    "leather 2a1a10 0.5 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "climbing": {
+  "footR": {
+   "min": [
+    -0.1725,
+    0.01,
+    -0.07
+   ],
+   "max": [
+    -0.0775,
+    0.08,
+    0.18
+   ],
+   "tris": 12,
+   "mats": [
+    "leather 2a5aa8 0.5 "
+   ]
+  },
+  "footL": {
+   "min": [
+    0.0775,
+    0.01,
+    -0.07
+   ],
+   "max": [
+    0.1725,
+    0.08,
+    0.18
+   ],
+   "tris": 12,
+   "mats": [
+    "leather 2a5aa8 0.5 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "sandals": {
+  "footR:small": {
+   "min": [
+    -0.175,
+    0.044,
+    0.033
+   ],
+   "max": [
+    -0.075,
+    0.056,
+    0.117
+   ],
+   "tris": 24,
+   "mats": [
+    "leather 2a1a10 0.5 "
+   ]
+  },
+  "footL:small": {
+   "min": [
+    0.075,
+    0.044,
+    0.033
+   ],
+   "max": [
+    0.175,
+    0.056,
+    0.117
+   ],
+   "tris": 24,
+   "mats": [
+    "leather 2a1a10 0.5 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 2,
+   "silhouette": 0
+  }
+ },
+ "crutchL": {
+  "other:handR": {
+   "min": [
+    -0.16632,
+    0.18215,
+    0.23966
+   ],
+   "max": [
+    -0.08046,
+    1.44479,
+    0.27566
+   ],
+   "tris": 208,
+   "mats": [
+    "aluminium b8bcc2  ",
+    "plastic 333333  ",
+    "rubber ffffff  "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": "R",
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "crutchR": {
+  "other:handL": {
+   "min": [
+    0.0562,
+    0.00899,
+    0.27711
+   ],
+   "max": [
+    0.14207,
+    1.27162,
+    0.31311
+   ],
+   "tris": 208,
+   "mats": [
+    "aluminium b8bcc2  ",
+    "plastic 333333  ",
+    "rubber ffffff  "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": "L",
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:dagger": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.66068,
+    -0.02078
+   ],
+   "max": [
+    0.23703,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:shortsword": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.29121,
+    -0.09696
+   ],
+   "max": [
+    0.28274,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:twoHander": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    -0.15605,
+    -0.18918
+   ],
+   "max": [
+    0.33807,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:sabre": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.09675,
+    -0.13705
+   ],
+   "max": [
+    0.3068,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:rapier": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    -0.05882,
+    -0.16913
+   ],
+   "max": [
+    0.32604,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:wakizashi": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.40788,
+    -0.0729
+   ],
+   "max": [
+    0.26831,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 16101a 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:longsword": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.03841,
+    -0.14908
+   ],
+   "max": [
+    0.31401,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:katana": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.17453,
+    -0.12102
+   ],
+   "max": [
+    0.29717,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 16101a 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:gladius": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.40788,
+    -0.0729
+   ],
+   "max": [
+    0.26831,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:machete": {
+  "other:hips": {
+   "min": [
+    0.1851,
+    0.4565,
+    -0.06288
+   ],
+   "max": [
+    0.26229,
+    0.93597,
+    0.07047
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "hip",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:katana:back": {
+  "other:chest": {
+   "min": [
+    -0.10332,
+    0.79296,
+    -0.17839
+   ],
+   "max": [
+    0.31681,
+    1.46314,
+    -0.10041
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 16101a 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "back",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:dagger:thigh": {
+  "other:thighR": {
+   "min": [
+    -0.201,
+    0.62467,
+    -0.01789
+   ],
+   "max": [
+    -0.179,
+    0.90134,
+    0.03755
+   ],
+   "tris": 120,
+   "mats": [
+    "brass 9a7a3a  ",
+    "leather 3a2416 0.55 "
+   ]
+  },
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": "thigh",
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "scabbard:sabre:none": {
+  "_flags": {
+   "hidesHair": false,
+   "hidesFace": false,
+   "sheath": null,
+   "crutch": null,
+   "small": 0,
+   "silhouette": 0
+  }
+ },
+ "weapon:bannerSpear": {
+  "other:?": {
+   "min": [
+    -0.02121,
+    -0.75,
+    -0.03888
+   ],
+   "max": [
+    0.58,
+    1.81,
+    0.02121
+   ],
+   "tris": 120,
+   "mats": [
+    "fabric 1d6b2a  2",
+    "steel c9ccd0 0.22 ",
+    "wood 8a6a44 0.8 "
+   ]
+  }
+ },
+ "weapon:bannerSpearDefault": {
+  "other:?": {
+   "min": [
+    -0.02121,
+    -0.75,
+    -0.03888
+   ],
+   "max": [
+    0.58,
+    1.81,
+    0.02121
+   ],
+   "tris": 120,
+   "mats": [
+    "fabric b3161b  2",
+    "steel c9ccd0 0.22 ",
+    "wood 8a6a44 0.8 "
+   ]
+  }
+ },
+ "weapon:crossbow": {
+  "other:?": {
+   "min": [
+    -0.30294,
+    -0.25,
+    -0.055
+   ],
+   "max": [
+    0.30294,
+    0.565,
+    0.34
+   ],
+   "tris": 304,
+   "mats": [
+    "iron ffffff  ",
+    "steel 8d9196  ",
+    "steel c9ccd0 0.22 ",
+    "wood 8a6a44 0.8 ",
+    "woodDark ffffff  "
+   ]
+  },
+  "_lines": [
+   {
+    "pts": [
+     -0.29,
+     0.52,
+     0,
+     0,
+     0.2,
+     0.03,
+     0.29,
+     0.52,
+     0
+    ],
+    "col": "#e8e2d0"
+   }
+  ]
+ },
+ "weapon:spear": {
+  "other:?": {
+   "min": [
+    -0.02121,
+    -0.75,
+    -0.02121
+   ],
+   "max": [
+    0.02121,
+    1.81,
+    0.02121
+   ],
+   "tris": 72,
+   "mats": [
+    "steel c9ccd0 0.22 ",
+    "wood 8a6a44 0.8 "
+   ]
+  }
+ },
+ "jewel:necklace:gold": {
+  "min": [
+   -0.0657,
+   1.4003,
+   -0.03513
+  ],
+  "max": [
+   0.0657,
+   1.46235,
+   0.08714
+  ],
+  "tris": 668,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "chest",
+   "chest"
+  ]
+ },
+ "jewel:chain:gold": {
+  "min": [
+   -0.0652,
+   1.42213,
+   -0.03473
+  ],
+  "max": [
+   0.0652,
+   1.46187,
+   0.07073
+  ],
+  "tris": 528,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "chest"
+  ]
+ },
+ "jewel:earrings:gold": {
+  "min": [
+   -0.07791,
+   1.58399,
+   -0.03265
+  ],
+  "max": [
+   0.07465,
+   1.60376,
+   0.04743
+  ],
+  "tris": 400,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:studs:gold": {
+  "min": [
+   -0.07657,
+   1.59978,
+   -0.028
+  ],
+  "max": [
+   0.0733,
+   1.60795,
+   0.04198
+  ],
+  "tris": 160,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:bracelet:gold": {
+  "min": [
+   0.08537,
+   1.0074,
+   0.2469
+  ],
+  "max": [
+   0.14728,
+   1.07661,
+   0.31095
+  ],
+  "tris": 336,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "foreArmL"
+  ]
+ },
+ "jewel:nose:gold": {
+  "min": [
+   0.05196,
+   1.5831,
+   0.09461
+  ],
+  "max": [
+   0.05842,
+   1.59609,
+   0.10648
+  ],
+  "tris": 160,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "head"
+  ]
+ },
+ "jewel:brow:gold": {
+  "min": [
+   -0.00873,
+   1.64771,
+   0.10287
+  ],
+  "max": [
+   0.00156,
+   1.66404,
+   0.10928
+  ],
+  "tris": 160,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:lip:gold": {
+  "min": [
+   0.05001,
+   1.55513,
+   0.08401
+  ],
+  "max": [
+   0.05607,
+   1.56713,
+   0.09497
+  ],
+  "tris": 160,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "head"
+  ]
+ },
+ "jewel:ring:gold": {
+  "min": [
+   0.11948,
+   0.9506,
+   0.29552
+  ],
+  "max": [
+   0.13866,
+   0.96518,
+   0.3179
+  ],
+  "tris": 240,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "handL"
+  ]
+ },
+ "jewel:ringR:gold": {
+  "min": [
+   -0.13183,
+   1.12055,
+   0.27236
+  ],
+  "max": [
+   -0.10941,
+   1.13177,
+   0.29336
+  ],
+  "tris": 240,
+  "mats": [
+   "gold ffffff  "
+  ],
+  "bones": [
+   "handR"
+  ]
+ },
+ "jewel:necklace:silver": {
+  "min": [
+   -0.0657,
+   1.4003,
+   -0.03513
+  ],
+  "max": [
+   0.0657,
+   1.46235,
+   0.08714
+  ],
+  "tris": 668,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "chest",
+   "chest"
+  ]
+ },
+ "jewel:chain:silver": {
+  "min": [
+   -0.0652,
+   1.42213,
+   -0.03473
+  ],
+  "max": [
+   0.0652,
+   1.46187,
+   0.07073
+  ],
+  "tris": 528,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "chest"
+  ]
+ },
+ "jewel:earrings:silver": {
+  "min": [
+   -0.07791,
+   1.58399,
+   -0.03265
+  ],
+  "max": [
+   0.07465,
+   1.60376,
+   0.04743
+  ],
+  "tris": 400,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:studs:silver": {
+  "min": [
+   -0.07657,
+   1.59978,
+   -0.028
+  ],
+  "max": [
+   0.0733,
+   1.60795,
+   0.04198
+  ],
+  "tris": 160,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:bracelet:silver": {
+  "min": [
+   0.08537,
+   1.0074,
+   0.2469
+  ],
+  "max": [
+   0.14728,
+   1.07661,
+   0.31095
+  ],
+  "tris": 336,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "foreArmL"
+  ]
+ },
+ "jewel:nose:silver": {
+  "min": [
+   0.05196,
+   1.5831,
+   0.09461
+  ],
+  "max": [
+   0.05842,
+   1.59609,
+   0.10648
+  ],
+  "tris": 160,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "head"
+  ]
+ },
+ "jewel:brow:silver": {
+  "min": [
+   -0.00873,
+   1.64771,
+   0.10287
+  ],
+  "max": [
+   0.00156,
+   1.66404,
+   0.10928
+  ],
+  "tris": 160,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "head",
+   "head"
+  ]
+ },
+ "jewel:lip:silver": {
+  "min": [
+   0.05001,
+   1.55513,
+   0.08401
+  ],
+  "max": [
+   0.05607,
+   1.56713,
+   0.09497
+  ],
+  "tris": 160,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "head"
+  ]
+ },
+ "jewel:ring:silver": {
+  "min": [
+   0.11948,
+   0.9506,
+   0.29552
+  ],
+  "max": [
+   0.13866,
+   0.96518,
+   0.3179
+  ],
+  "tris": 240,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "handL"
+  ]
+ },
+ "jewel:ringR:silver": {
+  "min": [
+   -0.13183,
+   1.12055,
+   0.27236
+  ],
+  "max": [
+   -0.10941,
+   1.13177,
+   0.29336
+  ],
+  "tris": 240,
+  "mats": [
+   "silver ffffff  "
+  ],
+  "bones": [
+   "handR"
+  ]
+ }
+}

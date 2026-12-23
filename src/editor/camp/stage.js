@@ -17,6 +17,11 @@
  *
  * Everything sits inside `el` (class "campst"; elements found by data-id, CSS scoped to .campst).
  * URL options (opts.params, default location.search): ?view=desk|camp ?t= ?sync=1
+ *
+ * The camp is its scene file's (FEAT-205: page scenes from their files; public/examples/scenes/droneCamp/
+ * droneCamp.scene.json, scene.camp, read before mountCamp runs): the drones' simulation (its seed, swarm, terrain,
+ * jammers), the camp's radius, the HESCO ring and its gate, the tents, the sandbags, the desk and chair, the
+ * operator's walk and the views. This module draws and runs it.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -25,6 +30,13 @@ import { Simulation } from '../../../vendor/drones/src/core/sim.js';
 import { ensureStageFonts } from '../../stageFonts.js';
 import { editorStage } from '../../render/stage.js';
 import { objectModel, wantObjectFile } from '../../render/objectFiles.js';
+import { readPublicJson } from '../../files/publicFiles.js';
+
+/** The camp as its scene file has it (scene.camp). */
+export const CAMP_SCENE_FILE = 'examples/scenes/droneCamp/droneCamp.scene.json';
+const CAMP = (await readPublicJson(CAMP_SCENE_FILE)).scene?.camp;
+if (!CAMP) throw new Error(`${CAMP_SCENE_FILE}: no scene.camp`);
+const copy = (v) => JSON.parse(JSON.stringify(v));
 
 /* Layout: full-bleed camp; a field panel docked left with views, speed, jammer, and the EW log */
 const CSS = `
@@ -98,14 +110,9 @@ export function mountCamp(root, opts = {}) {
     $('back').hidden = false;
     $('back').onclick = () => opts.onExit();
   }
-  const N = 6;
-  const CFG = {
-    seed: 11,
-    swarm: { count: N, formation: 'v', spacing: 22 },
-    terrain: { preset: 'hills' },
-    nav: { gnss: true },
-    jammers: { custom: [{ x: -260, z: 300, type: 'gnss', r: 300 }, { x: 330, z: -260, type: 'comms', r: 300 }] },
-  };
+  // the drones' simulation as the scene file sets it
+  const CFG = copy(CAMP.drones);
+  const N = CFG.swarm.count;
   let sim = new Simulation(CFG);
   const O = { ...sim.cfg.origin };
   const H0 = sim.terrain.heightAt(O.x, O.z);
@@ -128,7 +135,7 @@ export function mountCamp(root, opts = {}) {
   controls.maxPolarAngle = Math.PI * 0.49;
 
   /* ================= terrain (the drones' terrain, flattened under the camp) ================= */
-  const CAMP_R = 26;
+  const CAMP_R = CAMP.radius;
   function groundAt(x, z) {
     // scene coordinates; the camp is levelled
     const h = sim.terrain.heightAt(x + O.x, z + O.z) - H0;
@@ -187,22 +194,28 @@ export function mountCamp(root, opts = {}) {
       scene.add(I);
     });
   }
-  // a perimeter of HESCO cells (1.1 m each, joined) with a gate to the south
-  const ringR = CAMP_R * 0.85, cells = [];
-  const nCells = Math.round((2 * Math.PI * ringR) / 1.1);
+  // a perimeter of HESCO cells (each its width, joined) with a gate (to the south)
+  const BA = CAMP.bastions;
+  const ringR = CAMP_R * BA.ring, cells = [];
+  const nCells = Math.round((2 * Math.PI * ringR) / BA.cell);
   for (let k = 0; k < nCells; k++) {
     const a = (k / nCells) * Math.PI * 2;
-    if (Math.abs(a - Math.PI * 1.5) < 0.12) continue;
+    if (Math.abs(a - BA.gate) < BA.gap) continue;
     cells.push({ x: Math.cos(a) * ringR, z: Math.sin(a) * ringR, ry: -a });
   }
-  // the crews' tents (their ridge along their length: the crew tent's file, 5 × 3.6 m, stretched to each) and the command
-  // tent, open to the east, with the operations desk
-  const crew = [[-9, 8, 5, 8, 0.1], [-10, -4, 5, 8, -0.1], [10, 9, 4, 6, 0.4]].map(([x, z, w, d, ry]) => ({ x, z, ry: ry + Math.PI / 2, scale: [d / 5, 1, w / 3.6] }));
-  Promise.all([placeFile('props/military/hesco-bastion', cells), placeFile('props/military/tent-crew', crew), placeFile('props/military/tent-command', [{ x: 4, z: 2, ry: 0 }])]).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
-  for (let i = 0; i < 9; i++) box(0.6, 0.3, 0.35, M.bag, -14 + (i % 3) * 0.62, 0.15 + Math.floor(i / 3) * 0.3, -12, 0.2);
+  // the tents: the crews' (their ridge along their length: the crew tent's file, 5 × 3.6 m, stretched to each one's
+  // width × depth) and the command tent, open to the east, with the operations desk; each object's places
+  const tents = new Map();
+  for (const T of CAMP.tents) {
+    const q = T.size ? { x: T.at[0], z: T.at[1], ry: T.ry + Math.PI / 2, scale: [T.size[1] / 5, 1, T.size[0] / 3.6] } : { x: T.at[0], z: T.at[1], ry: T.ry };
+    tents.set(T.object, [...(tents.get(T.object) ?? []), q]);
+  }
+  Promise.all([placeFile(BA.object, cells), ...[...tents].map(([id, list]) => placeFile(id, list))]).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
+  const SB = CAMP.sandbags;
+  for (let i = 0; i < SB.count; i++) box(0.6, 0.3, 0.35, M.bag, SB.at[0] + (i % 3) * 0.62, 0.15 + Math.floor(i / 3) * 0.3, SB.at[1], SB.ry);
   // the desk (scene space): in front of the operator's chair, screens on it
   const desk = new THREE.Group();
-  desk.position.set(4, 0, 3.6);
+  desk.position.set(...CAMP.desk);
   scene.add(desk);
   box(2.2, 0.05, 0.75, M.desk, 0, 0.75, 0, 0, desk);
   for (const x of [-1.05, 1.05]) box(0.05, 0.75, 0.7, M.metal, x, 0.375, 0, 0, desk);
@@ -210,7 +223,7 @@ export function mountCamp(root, opts = {}) {
   box(0.07, 0.02, 0.1, M.metal, -0.35, 0.785, -0.05, 0, desk); // mouse
   // the chair
   const chair = new THREE.Group();
-  chair.position.set(4, 0, 2.95);
+  chair.position.set(...CAMP.chair);
   scene.add(chair);
   box(0.48, 0.06, 0.46, M.metal, 0, 0.45, 0, 0, chair);
   box(0.46, 0.5, 0.05, M.metal, 0, 0.72, -0.24, 0, chair);
@@ -372,12 +385,16 @@ export function mountCamp(root, opts = {}) {
 
   /* ================= drones, jammers ================= */
   let A = null;
+  // (the camp's quadcopter: its 📦 library file, as the world's camp draws it (render/campPower.js); the operator's
+  // assets have had no drone since its kit moved to its files (GX), and cloning it threw once they loaded)
+  const DRONE = 'vehicles/air/drone';
+  let droneModel = null;
   const droneObjs = [];
   function buildDrones() {
     droneObjs.forEach((o) => scene.remove(o.g));
     droneObjs.length = 0;
     for (const d of sim.drones) {
-      const g = A ? A.drone.clone() : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), M.metal);
+      const g = droneModel ? objectModel(DRONE).group : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.3), M.metal);
       g.scale.setScalar(2.2);
       const tag = makeTag(`D${d.id}`);
       tag.position.y = 0.6;
@@ -421,7 +438,7 @@ export function mountCamp(root, opts = {}) {
 
   /* ================= the operator ================= */
   let op = null, seated = false;
-  const WALK = [[0, -22], [1, -10], [5.6, -2], [5.6, 2.2], [4, 2.55]];
+  const WALK = copy(CAMP.walk);
   let wi = 0;
   function updateOperator(dt) {
     if (!op) return;
@@ -454,12 +471,10 @@ export function mountCamp(root, opts = {}) {
   function setView(v) {
     view = v;
     $$('[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
-    if (v === 'camp') {
-      camera.position.set(28, 22, -30);
-      controls.target.set(2, 0, 0);
-    } else if (v === 'desk') {
-      camera.position.set(4.9, 1.75, 1.7);
-      controls.target.set(3.95, 1.15, 3.8);
+    const V = CAMP.views[v];
+    if (V) {
+      camera.position.set(...V.camera);
+      controls.target.set(...V.target);
     }
   }
   $$('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
@@ -599,10 +614,16 @@ export function mountCamp(root, opts = {}) {
   /* ================= build the operator ================= */
   let disposed = false;
   buildDrones();
+  wantObjectFile(DRONE)
+    .then(() => {
+      if (disposed) return;
+      droneModel = true;
+      buildDrones();
+    })
+    .catch((e) => console.warn('camp: the drone file', e));
   const ready = loadOperatorAssets({ lod: 'game', sync: !!qs.get('sync') }).then((assets) => {
     if (disposed) return;
     A = assets;
-    buildDrones();
     op = new OperatorFigure(A, { zones: false });
     op.group.position.set(WALK[0][0], 0, WALK[0][1]);
     scene.add(op.group);

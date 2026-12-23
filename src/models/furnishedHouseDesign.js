@@ -14,7 +14,9 @@
  */
 import { Building } from './buildingDesign.js';
 
-export const FURNISHED_HOUSE_FILE = 'buildings/furnished-house';
+// (its file's id: models/furnishedHouse.js's, three-free, read in the prebuild worker's graph)
+import { FURNISHED_HOUSE_FILE } from './furnishedHouse.js';
+export { FURNISHED_HOUSE_FILE };
 
 const HX = 5, HZ = 4, WT = 0.3, ST = 2.8, IW = 0.15;
 

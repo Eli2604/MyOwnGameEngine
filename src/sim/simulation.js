@@ -47,6 +47,7 @@ import { stepDogs } from './dogs.js';
 import { stepAnimalLife, stepMoods } from './animalLife.js';
 import { stepBoatPatrols } from './boatPatrol.js';
 import { stepVoyages } from '../world/transport/sea/voyages.js';
+import { stepTransit } from '../world/transport/service.js';
 import { stepAnimals } from './animals.js';
 import { stepForestLife } from './forestLife.js';
 import { stepInsects } from './insects.js';
@@ -111,6 +112,7 @@ import { stepOnBoard } from './boards.js';
 import { dangers } from '../ai/evade.js';
 import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
+import { stepFlyerLift } from './flyerLift.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
@@ -619,6 +621,7 @@ export class Simulation {
     lap('boats, ships, kraken');
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/world/transport/sea/voyages.js)
+    if (w.transit) stepTransit(this, dt); // the scene's lines: buses, trams, trains, ferries between their stations by their timetables (src/world/transport/service.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
@@ -638,6 +641,7 @@ export class Simulation {
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/world/transport/port/terminal.js)
     if (w.cityRig) stepCityRig(this, dt); // a city's doors swung by their hinges (src/world/gen/city/cityRig.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/world/life/life.js)
+    if (w.roadTraffic) runWorldSteps('roads', this, dt); // the traffic on the routes drawn in the Terrain editor (src/world/life/flow.js, registered: sim/worldSteps.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
@@ -730,6 +734,8 @@ export class Simulation {
     if (w.flights?.length) stepWorldFlights(this, dt);
     // (and the battle's step: crews put in cars and boats, mounted guns, ordnance: even with no helicopter)
     if (w.helis?.length || w.cars?.some((c) => !c.manned && (c.params?.crewMen ?? 0) > 0) || w.ordnance?.length) this.heliAI.step(dt);
+    // (the flyers' lift, the wind on them, their flight answering: their rig files' physics, as on the Rig's stage; FEAT-201)
+    if (w.dragons.length || w.phoenixes.length || w.helis?.length) stepFlyerLift(this, dt);
     stepNature(this, dt); // earthquakes, tsunamis, tornadoes and dust devils, meteors (sim/nature.js, PLAN3 CZ): nothing while none is on
     if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, blasts (sim/shake.js)
     lap('vehicle physics');

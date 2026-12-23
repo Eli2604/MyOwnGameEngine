@@ -171,8 +171,9 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   straight along their points; lines and captions go to the cinema bar.
 
 **Films of places** (several places, a ship carried between them) all go one path:
-`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`: `intro`, `office`, `spellHall`, by
-`film.hooks` or the scene's old flag), its script (`hydrateFilm` of the scene's `film`) and its end title;
+`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`,
+by `film.hooks` or the kind's own data on the scene; the one check, which the scene files' reader, editor/sceneFile.js
+`hasMovie` and `defaultStart`, and the assistant's film player read too: FEAT-205), its script (`hydrateFilm` of the scene's `film`) and its end title;
 `cinema/filmDirector.js` `FilmDirector` plays it (one director for all; what differs is `film.director`
 data: seed, substep, build); `cinema/filmPlayer.js` `FilmPlayer` is the browser glue (the running place,
 the others built as the film gets to them, the picture from `director.js` `playScript`, the dialogue box,

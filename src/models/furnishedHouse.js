@@ -1,5 +1,6 @@
 import { buildingPrims, buildingFurniture, buildingIgnite } from './buildingFile.js';
-import { FURNISHED_HOUSE_FILE } from './furnishedHouseDesign.js';
+/** Its file's id (models/furnishedHouseDesign.js writes it). */
+export const FURNISHED_HOUSE_FILE = 'buildings/furnished-house';
 
 /**
  * A furnished two-storey house (PLAN2 K): brick walls, a concrete slab, a wooden first floor, a

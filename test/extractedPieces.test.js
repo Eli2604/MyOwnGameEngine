@@ -64,8 +64,10 @@ test('extraction: the traffic signal is an object whose three lamps are light pi
 });
 
 test('routes: kinds, defaults and a clean route', () => {
-  // (the kinds renamed road, railway, river; an old name read as its new one)
-  assert.deepEqual([...ROUTE_KINDS], ['road', 'railway', 'path', 'river']);
+  // (the kinds renamed road, railway, river; an old name read as its new one; sea and air
+  // lanes added with the transport model, FEAT-236 SR1 / FEAT-238 RT5)
+  assert.deepEqual([...ROUTE_KINDS], ['road', 'railway', 'path', 'river', 'sea', 'air']);
+  assert.equal(ROUTE_DEFAULTS.sea.surface, 'water');
   assert.equal(ROUTE_DEFAULTS.road.width, 12);
   assert.equal(ROUTE_DEFAULTS.railway.surface, 'gravel');
   assert.equal(ROUTE_DEFAULTS.river.surface, 'water');

@@ -23,7 +23,7 @@ local models measured are in [local-ai-benchmark.md](../local-ai-benchmark.md) a
 
 ### The groups and their size (the tool-size budget)
 
-Every request carries its tools' definitions, and all 168 are ~43 800 tokens (`node scripts/mcp-server.mjs --sizes`,
+Every request carries its tools' definitions, and all 172 are ~44 700 tokens (`node scripts/mcp-server.mjs --sizes`,
 the tools/list JSON at ~4 characters a token, 2026-12-23): more than a local model's whole window. So a local model
 gets `look` plus the groups its words call for (`pickToolGroups`), and asks for more with `moreTools`; the bridge
 takes `--tools <groups>` and offers `loadTools` / `unloadTools`.
@@ -53,6 +53,7 @@ takes `--tools <groups>` and offers `loadTools` / `unloadTools`.
 | objectParts | 9 | 3 140 | 📦 Objects: pieces, textures, layers, physics, rig role |
 | movie | 9 | 2 580 | the film script, shots, cameras, record |
 | logic | 7 | 1 180 | game rules and JavaScript game scripts |
+| transport | 4 | 930 | routes of any kind with named stations, lines and timetables, departures ([transport](world/transport.md#the-assistants-tools)) |
 | scripts | 16 | 6 350 | steps and events of films, stories, conversations; play, fire an event |
 
 The scripts group is the largest; splitting it is [FEAT-161](../plans/PLAN.md#feat-161). The numbers counted by a

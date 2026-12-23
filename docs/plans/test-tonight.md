@@ -126,7 +126,7 @@ WP-D against screenshots of before; the Rig's flyer camera.
 
 ### Water structures on paths (WP-W2, FEAT-235 W2)
 
-- Tests: `waterStructures` (7), `primFiles`, `waterPaths`, `waterForce`, `brazierFile`, `rigLayout`, `libraryFiles`, `libraryLayout`; `node scripts/makeWaterStructures.mjs --check`.
+- Tests: `waterStructures` (7), `primFiles`, `waterPaths`, `waterForce`, `brazierFile`, `rigLayout`, `libraryFiles`, `libraryLayout` (the structures' files are the source: their maker, `git e0001b44:scripts/makeWaterStructures.mjs`, was retired by WP-SCRIPTS and has no `--check` now; `waterStructures` checks the files).
 - `?scenario=waterWorks`: the pond, yard, flume, both wheels with their races, pumps, pipes, tip frame as before; the gate still surges and recloses.
 - Terrain mode › 〰 River: lay a channel, pick a waypoint, + Structure at this waypoint for each kind (sluice gate, weir, water wheel, lock, culvert): on the bed, across the flow, at the channel's width, listed in the panel. Drag the waypoint and change the width: they move and refit; Ctrl+Z / Ctrl+Y.
 - Edit world: + Add a Weir near a path: it snaps; drag away: it lets go.
@@ -197,3 +197,10 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - A scene with an Actor on Act blowpipe: a dart about every few seconds (nothing draws the dart yet: sim.world.darts and the dart events in the console).
 - A ninja near an unaware guard 8–15 m off: he blows before throwing shuriken; the guard lies down asleep about 4 s after the hit.
 - Press K with the blowpipe rig on the user agent; watch the console for errors from the new imports in operator/rig.js and sim/simulation.js.
+
+### Forces from a rig: the arts' timings, tears, the flyers in the world (WP-F201, FEAT-201)
+
+- Tests: martialTimings, rigTear, flyerLift, rigForces, closeCombat, moves, bodyDesign, storyAgents, flightEnv, krakenForces, softBodies, and the dragon, phoenix and helicopter tests (with the full suite: `sim/simulation.js` now steps `stepFlyerLift`).
+- Rig workbench › the human › Hit it › Forces: `sideKick` against A cotton sheet (it tears, 8.0 kN/m round the foot; the box drawn red), against A sail (it holds), `shove` against A balloon (it bursts).
+- A scene with a dragon or a helicopter in the air: set the weather's wind to 30+ m/s: it is blown off downwind (no stage edge holds it), at 10 m/s it holds its line; a phoenix in a breeze. The console free of errors from sim/flyerLift.js.
+- Close combat with a kung-fu or capoeira fighter: the kicks land as before (their moment and speed now read from human.rig.json); edit `sideKick` in the Rig (Forces › its key), save the rig file, and a fighter's side kick follows it on the next page load.

@@ -8,6 +8,18 @@
       "label": "Fighter jet (its file's pieces)",
       "object": "vehicles/air/jet-detailed",
       "driver": "render/jetMesh.js",
+      "tuning": {
+        "flight.pushback": { "value": 1.5, "unit": "m/s", "min": 0.2, "max": 5, "note": "Pushed back from its stand by the tug (FEAT-238 RT5: a timetabled flight, src/world/transport/air/)" },
+        "flight.taxi": { "value": 8, "unit": "m/s", "min": 1, "max": 20, "note": "Along the taxiways (~15 kt)" },
+        "flight.rotate": { "value": 75, "unit": "m/s", "min": 30, "max": 120, "note": "Lift-off: the take-off roll is rotate² / (2 · takeoffAccel)" },
+        "flight.takeoffAccel": { "value": 4, "unit": "m/s²", "min": 0.5, "max": 15, "note": "On the runway at take-off thrust (no afterburner): ~700 m to lift-off" },
+        "flight.climbRate": { "value": 25, "unit": "m/s", "min": 2, "max": 150, "note": "Up, in the climb-out" },
+        "flight.climbSpeed": { "value": 150, "unit": "m/s", "min": 50, "max": 400, "note": "Along, in the climb-out" },
+        "flight.cruise": { "value": 230, "unit": "m/s", "min": 50, "max": 600, "note": "Along its air route (~Mach 0.75 at altitude)" },
+        "flight.descentRate": { "value": 15, "unit": "m/s", "min": 2, "max": 100, "note": "Down, from the top of descent to the approach fix" },
+        "flight.approach": { "value": 75, "unit": "m/s", "min": 30, "max": 120, "note": "On the final approach, down to the touchdown" },
+        "flight.landingDecel": { "value": 3, "unit": "m/s²", "min": 0.5, "max": 10, "note": "Braking on the runway after the touchdown" }
+      },
       "joints": {
         "canopy": { "label": "Canopy", "axis": "z", "drive": "canopy", "scale": 0.6632, "min": 0, "max": 0.6632 },
         "flapL": { "label": "Flap (left)", "axis": "z", "drive": "flaps", "min": -0.6, "max": 0.6 },

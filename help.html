@@ -599,7 +599,7 @@
         <h3>Motocross: a motorcycle and a bicycle</h3>
         <p class="lede">A rider throws a trail bike round a dirt track, leaning into the bends and flying off the jumps; when he comes off, he picks the bike up and rides on. A stunt rider vaults onto a bicycle. Take the spare bike and ride it.</p>
         <h4>What you’ll see</h4>
-        <p>A rider laps a dirt track on a trail bike: leaning into the bends as a bike does (tan φ = v²/gR, the counter-steer its own), off the kickers into the air, up on the pegs over the rough, a foot down when he stops; thrown off, he walks back, picks it up and gets on again. A stunt rider runs at a bicycle and vaults onto it. Riding is a skill (Skills › Vehicles: cycling, cars, motorcycles, off road, stunts, shooting from the saddle): a man without it does not take the bars.</p>
+        <p>A rider laps a dirt track on a trail bike: leaning into the bends as a bike does (tan φ = v²/gR, the counter-steer its own), off the kickers into the air, up on the pegs over the rough, a foot down when he stops; thrown off, he walks back, picks it up and gets on again. A stunt rider runs at a bicycle and vaults onto it. Riding is a skill (Skills › Vehicles: cycling, cars, motorcycles, off road, stunts, shooting from the saddle): a man without it does not take the bars. Every tyre leaves its mark in the dirt: ruts, skids and the roost’s clods, from the same stamp as every foot and hoof.</p>
         <h4>How to try it</h4>
         <p class="keys"><kbd>E</kbd> by the spare bike, <kbd>W</kbd><kbd>S</kbd> throttle / brake, <kbd>A</kbd><kbd>D</kbd> lean, <kbd>Space</kbd> hop (held: wheelie), click: fire one-handed.</p>
         <h4>Open it</h4>
@@ -908,9 +908,9 @@
         <h4>What you’ll see</h4>
         <p>A sailor and a soldier close up: blinks, glances and eyes that follow, brows, the jaw and the lips speaking a line (visemes from its spelling), and expressions from what the man is going through: calm, strain, fear, pain, anger, a shout. All of it in the figures’ vertex shader from a dozen numbers, near the camera only (the distance by the quality); eyeballs, lids and lashes in real openings, the mouth cut with its inside and teeth, a beard as a shell over the jaw. In the scenes the speaker in the dialogue box and the intro’s captain move their lips.</p>
         <h4>How to try it</h4>
-        <p class="keys">faces.html?who=sailor|soldier, hair=beard, expr=pain (or calm, fear, anger, shout), say=Good+evening, look=0.3,0.1; clay=1 the bare sculpt.</p>
+        <p class="keys">faces.html?who=sailor|soldier, hair=beard, expr=pain (or calm, fear, anger, shout), say=Good+evening, look=0.3,0.1; clay=1 the bare sculpt; teeth=pirate|vampire with jaw=0.8 and quality=ultra (each tooth its own mesh up close); tongueSet=snake|dog|chameleon with tongueMotion=flick|pant|shot.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./faces.html">Faces lab</a><a href="./faces.html?hair=beard">With a beard</a><a href="./showcase.html#faces">Its card in the showcase</a></div>
+        <div class="links"><a href="./faces.html">Faces lab</a><a href="./faces.html?hair=beard">With a beard</a><a href="./faces.html?quality=ultra&amp;jaw=0.8&amp;teeth=pirate">A pirate’s teeth</a><a href="./faces.html?quality=ultra&amp;jaw=0.8&amp;teeth=vampire">Fangs</a><a href="./faces.html?tongueSet=snake&amp;tongueMotion=flick">Snake’s tongue</a><a href="./faces.html?tongueSet=dog&amp;tongueMotion=pant">A dog’s pant</a><a href="./faces.html?tongueSet=chameleon&amp;tongueMotion=shot">Chameleon’s shot</a><a href="./showcase.html#faces">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">operator/faceRig.js · operator/faceAnim.js · operator/sculpt.js</p>
       </article>
@@ -1013,7 +1013,7 @@
         <h3>Pet yard: dogs and cats, their ears to every sound</h3>
         <p class="lede">Two dogs and three cats in a farmyard turn their ears to every sound. A dog wags at you, bristles at a stranger and goes for a cat, which arches its back with its tail bushed. A shot sends them cowering with their ears flat and their tails tucked.</p>
         <h4>What you’ll see</h4>
-        <p>A farmyard on a spring evening. A Labrador and a German shepherd wander the yard, sit, lie down and doze; three cats wash, wander and sleep on the crates. Across the lane an archer practises at his target. Each twang of his bow and thud of an arrow turns the animals’ ears towards it; the ear nearer the sound turns further, and louder sounds prick them more. The dogs bark at the stranger with their hackles up along the neck and back, their tails held high and their lips drawn back from their teeth. When a dog sees a cat it goes for it, barking. The cat stands its ground side-on, back arched, fur on end, tail bushed and ears flat, and hisses until the dog loses interest.</p>
+        <p>A farmyard on a spring evening. A Labrador and a German shepherd wander the yard, sit, lie down and doze; three cats wash, wander and sleep on the crates. Across the lane an archer practises at his target. Each twang of his bow and thud of an arrow turns the animals’ ears towards it; the ear nearer the sound turns further, and louder sounds prick them more. The dogs bark at the stranger with their hackles up along the neck and back, their tails held high and their lips drawn back from their teeth. When a dog sees a cat it goes for it, barking. The cat stands its ground side-on, back arched, fur on end, tail bushed and ears flat, and hisses until the dog loses interest. Across the lane an archer practises: he takes the bow off his back, nocks, draws the string to his cheek and looses.</p>
         <p>Walk in and the dogs come to you wagging, their ears soft. Fire a shot and the dogs bolt to their corner and cower, ears flat and tails tucked, for a while; the cats run for cover with their pupils wide. Close up you see the ears twitch, the fur rise and the eyes narrow when content or close in sleep. Further off only the ears and tails move, and far off nothing extra is drawn. The quality level sets each of these distances.</p>
         <h4>How to try it</h4>
         <p class="keys">Walk in, stand near a dog, then fire a shot (left mouse button with a gun). Graphics › Quality: how close the twitching ears, the raised fur and the faces are drawn. In the editor, Dog › At the start: pet (in its yard, with Its yard for how far it wanders) or wild (a wolf of a pack, by the clock, with Its pack to group them).</p>
@@ -1368,6 +1368,42 @@
         <h4>Source files</h4>
         <p class="src">models/gravityZone.js · sim/gravity.js</p>
       </article>
+      <article class="topic" id="timeLab">
+        <h3>Time zones: a stasis, a slow bubble, a fast one</h3>
+        <p class="lede">Three bubbles of time of their own: a fountain’s jet stops dead in the stasis, fire burns at a crawl in the slow bubble, where rounds fired across it creep, then crack on at full speed out of the far side.</p>
+        <h4>What you’ll see</h4>
+        <p>Three bubbles of time, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it enters: its drops hang in the air at the top of the arc, more and more, and a log stack burning since the start stands frozen in its flame. In the slow one (middle, a quarter speed) a stack burns at a crawl, its smoke rising slowly; a rifle on its rest fires across it, and in the bubble’s deep core (a hundredth of a speed and less) its rounds crawl, seen, then crack on at full speed out of the far side; a guard on his rounds slows as he walks through it. In the fast one (right, twice as fast) a maple sheds its leaves in the wind at double time, a stack burns out twice as fast and what moves leaves trails. Each bubble is tinted through and its edge shimmers: blue slow, ice stasis, warm fast; sounds from inside are pitched down or up.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in and step through the slow bubble: you slow with everything else in it. In the editor: Edit world › Time zone (its shape, size, rate, edge and when it comes on).</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=timeLab">Watch</a><a href="./?project=timeLab&amp;walk=1">Walk in</a><a href="./showcase.html#timeLab">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/timeZones.js · models/timeZone.js · ai/zoneMagic.js</p>
+      </article>
+      <article class="topic" id="heliTreeFall">
+        <h3>A helicopter over a tree: a rocket, a spin, a fall</h3>
+        <p class="lede">The rotor wash blows an oak’s leaves and branches about; a rocket takes the tail rotor, the machine spins, a man trips out of the door into the crown, snapping branches, the pilot jumps with a parachute and the wreck comes down hard.</p>
+        <h4>What you’ll see</h4>
+        <p>A helicopter hovers over a big oak, its rotor wash tossing the leaves and the branches. A rocket takes its tail rotor: the machine spins on its main rotor’s torque, a man trips out of the open door and falls into the crown, shedding leaves and snapping the branches he hits, the pilot jumps with a parachute, and the wreck comes down hard.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Watch from the ground, or walk in under the tree. Weather › Wind: the crown moves with the wind as well as the wash.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=heliTreeFall">Watch</a><a href="./?project=heliTreeFall&amp;walk=1">Walk in</a><a href="./showcase.html#heliTreeFall">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/trees.js · ai/helicopter.js · sim/ejection.js</p>
+      </article>
+      <article class="topic" id="carMirrors">
+        <h3>Wing mirrors in a car park</h3>
+        <p class="lede">A car park on a summer evening, every vehicle with working mirrors: each mirror shaped for its body and aimed for its driver, reflecting by distance, from a real reflection close up to the sky’s far off.</p>
+        <h4>What you’ll see</h4>
+        <p>A paved car park, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus in two rows, a pond behind them. Every one has its door mirrors (and the mirror inside under the windscreen), shaped and placed by its body: a saloon’s small ones on the doors, the van’s and the truck’s tall ones on longer arms, the bus’s hanging forward of its windscreen; each aimed for its driver’s eyes. Their glass reflects by distance: close up a real planar reflection, its sharpness by its size on the screen and the quality tier, nearer an image of the place round you, far off the sky’s; the water’s reflection shares the same budget. A rifle on a rest fires every 6 s at a door mirror: its glass bursts and the housing snaps off and hangs on its cable, swinging; a marksman tears the bus’s right mirror off, and it falls.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in (you start by the saloon): pick up a piece of glass (<kbd>E</kbd>) and hold it out round a corner (<kbd>Z</kbd> / <kbd>X</kbd>), or cut with it (<kbd>G</kbd>). Get in the saloon (<kbd>E</kbd>): <kbd>V</kbd> looks from the driver’s seat, <kbd>Z</kbd> / <kbd>X</kbd> / <kbd>C</kbd> (held) at the left, right and inside mirror, <kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> adjust the one you look at, <kbd>M</kbd> folds them. <kbd>F</kbd> strikes a mirror; drive past another car too close and the flank takes it off.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=carMirrors">Watch</a><a href="./?project=carMirrors&amp;walk=1">Walk in</a><a href="./showcase.html#carMirrors">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/carMirrors.js · render/carMirrors.js · render/reflections.js</p>
+      </article>
       <article class="topic" id="clothMarket">
         <h3>Market and camp: cloth that is parted, cut and torn</h3>
         <p class="lede">Stalls under striped awnings, curtains on a rail, a tent, banners in the wind. Men draw the curtains aside with a hand or cut their way through canvas; walk in with a knife and slit it yourself.</p>
@@ -1472,13 +1508,49 @@
         <h3>Water works: water with weight and force</h3>
         <p class="lede">A mill yard where the water does the work: a race turns an undershot wheel, a flume fills an overshot wheel’s buckets, a bucket fills under the pump and gets heavier, a tipping trough fills, goes over and swings back, a sluice gate is shoved open and the pond surges down the yard carrying the crates off, and a hose knocks crates and a man over.</p>
         <h4>What you’ll see</h4>
-        <p>A summer afternoon at a mill yard. Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers speed down it, and its drag on the paddles turns the wheel at a few turns a minute, a little slower than the water. Beside it an overshot wheel stands under a wooden flume: the water pours into the buckets at its top, and their weight carries it round; each bucket spills near the bottom and comes up empty. By the pump a wooden bucket fills under the spout: it holds 18 litres and gets heavier by every one (an empty bucket is 4 kg, a full one 22); the water butt beside it under a pipe fills slowly. Under a third pipe a tipping trough hangs on its axle with a counterweight: when it is about half full the water outweighs the counterweight, it goes over, dumps its water with a rush and swings back to fill again. In the middle a stone pond holds 1.4 m of water behind a sluice gate, some 25 kN pushing on its leaf; when the push beats the latch, the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried away, the car is shoved, a bucket standing in the yard fills over its rim and a water butt goes over. When the pond has run down, the gate swings shut, its feed opens and the pond fills again: every couple of minutes it goes again. In the south-west a hose comes on at 8 seconds and its jet shoves the stacked crates along; a second, turned on a man standing beside them, knocks him off his feet.</p>
+        <p>A summer afternoon at a mill yard. Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers speed down it, and its drag on the paddles turns the wheel at a few turns a minute, a little slower than the water. Beside it an overshot wheel stands under a wooden flume: the water pours into the buckets at its top, and their weight carries it round; each bucket spills near the bottom and comes up empty. By the pump a wooden bucket fills under the spout: it holds 18 litres and gets heavier by every one (an empty bucket is 4 kg, a full one 22); the water butt beside it under a pipe fills slowly. Under a third pipe a tipping trough hangs on its axle with a counterweight: when it is about half full the water outweighs the counterweight, it goes over, dumps its water with a rush and swings back to fill again. In the middle a stone pond holds 1.4 m of water behind a sluice gate, some 25 kN pushing on its leaf; when the push beats the latch, the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried away, the car is shoved, a bucket standing in the yard fills over its rim and a water butt goes over. When the pond has run down, the gate swings shut, its feed opens and the pond fills again: every couple of minutes it goes again. In the south-west a hose comes on at 8 seconds and its jet shoves the stacked crates along; a second, turned on a man standing beside them, knocks him off his feet. The wheels stand on a water path drawn in the terrain editor, a head race and a tail race, turned by the path’s own flow.</p>
         <h4>How to try it</h4>
         <p class="keys">Watch from above, or walk in by the pump and the trough; the yard is below the pond (keep out of it when the gate goes). Weather › Rain: the buckets and the butt catch it on their mouths. Knock a full bucket over and it pours out over its lip. In the editor: Spout (a pump or a pipe pouring), Hose jet, Sluice gate and reservoir (its latch, a flushing gate, the yard in front), Water wheel (undershot in a falling race or overshot under a flume, its load), Tipping trough on its frame, and the furniture pieces Bucket, Water butt, Tipping trough and Crate (a container’s share full at the start).</p>
         <h4>Open it</h4>
         <div class="links"><a href="./?project=waterWorks">Watch</a><a href="./?project=waterWorks&amp;walk=1">Walk in</a><a href="./showcase.html#waterWorks">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/waterForce.js · models/waterWorks.js · models/furniturePieces.js · sim/river.js · sim/runoff.js · sim/stirrers.js · physics/forces.js · render/waterForce.js · render/waterworks.js</p>
+      </article>
+      <article class="topic" id="terrainWater">
+        <h3>Water on the land: run-off, a mudflow, a river in flood</h3>
+        <p class="lede">A valley down to a sandy shore. Rain the ground cannot take runs down the slopes in sheets, gathers into rills and fills the river until it floods the plain; bare soil goes down as a mudflow, and waves shoal and break on the beach as the tide rises and falls.</p>
+        <h4>What you’ll see</h4>
+        <p>A valley running down to a sandy shore. Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river; on the bare soil of the slope to the west a heavy flow carries the earth down as a mudflow and lays it where the slope eases. The river, in its channel across the flood plain, rises with the run-off, overflows onto the plain beside it and drains back when the rain stops; ponds and rivers evaporate in the sun. Along the south the sea’s waves shoal over the sloping sand, turn to face the shore and break, spilling on the gentle beach; the tide (a 3 m range at springs) rises and falls over the hours with the moon.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Weather › Rain: 60 mm/h and more for the sheets, the rills and the flood; stop it and watch the plain drain. Weather › Time of day: run the hours on to see the tide come in and go out.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=terrainWater">Watch</a><a href="./?project=terrainWater&amp;walk=1">Walk in</a><a href="./showcase.html#terrainWater">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/runoff.js · sim/openWater.js · sim/seaState.js · render/oceanShore.js</p>
+      </article>
+      <article class="topic" id="forestFloor">
+        <h3>The forest floor on a dewy morning</h3>
+        <p class="lede">A wood’s edge at sunrise, the air at its dew point: mushrooms where it is shady and damp, wildflowers, spiders’ webs beaded with dew under the oaks, pines and birches.</p>
+        <h4>What you’ll see</h4>
+        <p>A wood’s edge at sunrise, the air at its dew point. Under the oaks, pines and birches the floor is litter, and in it mushrooms grow where it is shady and damp: fly agarics and porcini under the pines, chanterelles under the broadleaves, honey fungus in clusters on a fallen log and brackets on its side, a fairy ring out in the grass. The meadow in front is in the sun: daisies, poppies, cornflowers, buttercups, clover, foxgloves at the edge of the shade, tussocks and seed heads. Spider webs hang in the lower branches and the shrubs, beaded with dew that glints in the low sun; a spider sits in some.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in and through a web: it tears. Light a fire and the plants round it wilt and burn. Weather › Humidity and Time of day: the dew on the webs.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=forestFloor">Watch</a><a href="./?project=forestFloor&amp;walk=1">Walk in</a><a href="./showcase.html#forestFloor">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">models/vegetation.js · sim/groundCover.js · render/groundCover.js · render/webs.js</p>
+      </article>
+      <article class="topic" id="diverBubbles">
+        <h3>Bubbles on the water: divers in a channel</h3>
+        <p class="lede">Two scuba divers swim along a channel under a guard’s eyes; every breath rises and boils up as foam on the calm surface, and the guard on the bank spots the patches if he is looking (rain, wind and chop hide them).</p>
+        <h4>What you’ll see</h4>
+        <p>A channel nearly 3 m deep through a meadow on a calm, bright morning. Two divers in scuba sets swim along it under water, past a guard walking his round on the bank. Every breath they let out rises (its bubbles growing as they rise, wobbling, breaking up) and boils up on the surface a few seconds later as a patch of foam rings, wider the deeper they are; swimming on, they leave a trail of patches. The guard notices a patch only where he is looking, by its size, how long it shows, the light and the water, the sooner the more alert he is: he shouts, goes to the bank nearest it, follows the trail and fires a burst into it. The burble is heard close by.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in: a scuba set is in your kit, and your own breath does the same. Weather › Rain and Wind: the chop hides the patches.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=diverBubbles">Watch</a><a href="./?project=diverBubbles&amp;walk=1">Walk in</a><a href="./showcase.html#diverBubbles">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/waterBody.js · ai/perception.js · render/bubbles.js</p>
       </article>
     </div>
     </main>

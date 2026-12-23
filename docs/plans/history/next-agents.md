@@ -33,8 +33,8 @@ itself is now only a map of the phases). When a package is finished, tick it her
 ## Rules for every agent
 
 - Plain ES modules on three.js r187, built with Vite. Read [docs/engine/README.md](../../engine/README.md) first.
-- **Line endings**: JS and JSON are CRLF on disk and LF in git (autocrlf). `docs/plans/features-plan.md` and
-  `docs/plans/code-to-files.md` are `-text` files stored with LF. Edit with tools that keep a file's endings; never `sed -i`.
+- **Line endings**: JS and JSON are CRLF on disk and LF in git (autocrlf). `docs/plans/history/features-plan.md` and
+  `docs/plans/history/code-to-files.md` are `-text` files stored with LF. Edit with tools that keep a file's endings; never `sed -i`.
 - Shaders are patched only through `patchShader(m, name, fn)` in `src/render/shaderPatch.js` (a test forbids
   `onBeforeCompile =`).
 - The assistant's tool table has a size budget per group (`test/assistantMcpLoad.test.js`); a new tool goes into a group,

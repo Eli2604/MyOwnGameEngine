@@ -104,7 +104,8 @@ test('debris: a chunk knocked flying into a parked car pushes it and dents it (d
     vmax = Math.max(vmax, Math.hypot(c.vx, c.vz));
   }
   assert.ok(vmax > 1 && c.z < z0 - 0.5, `pushed (${vmax.toFixed(2)} m/s, ${(z0 - c.z).toFixed(2)} m)`);
-  assert.ok(c.dents >= 1 && c.damage > 0.01 && c.struck.by === 'debris', `dented (${c.damage.toFixed(3)})`);
+  // (the knocks counted, c.knocks: c.dents is the hail's list of dents since PLAN3 DM, sim/hail.js)
+  assert.ok(c.knocks >= 1 && c.damage > 0.01 && c.struck.by === 'debris', `dented (${c.knocks} knocks, ${c.damage.toFixed(3)})`);
   assert.ok(c.sfx.some((e) => e.kind === 'crash' || e.kind === 'thud'), 'heard');
 });
 

@@ -2,6 +2,7 @@ import { makeCar, sfx, startEngine, G } from './carPhysics.js';
 import { SuspensionRig } from '../physics/suspension.js';
 import { wheelGround } from './ground.js';
 import { tyreOf } from './tyres.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A large luxury SUV's dynamics (docs/plans/history/PLAN1.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
@@ -41,37 +42,49 @@ import { tyreOf } from './tyres.js';
  * Corners: 0 FL, 1 FR, 2 RL, 3 RR.
  */
 export const SUV_SUBSTEP = 1 / 960;
-const KO = 1.5; // the converter over-run: N m per rad/s at the turbine (engine braking, unlocked)
+
+// its numbers: public/examples/rigs/suv.rig.json, rig suv's tuning (FEAT-206, WP-F206; live: the Rig workbench's
+// Tuning): 'body.*' (its size, mass, tracks, wheels, ride, drag; the placement's own laid over them), 'susp.*' (tyres'
+// and stops' springs, anti-roll bars, roll centres), 'tyre.*' (the Magic Formula), 'engine.*', 'torque.*' (its curve,
+// friction, the converter's over-run), 'drive.*' (converter, gears, coupling, brakes, steering). The code keeps the rules.
+export const SUV_BODY = tuned('suv#suv', {}, { group: 'body' });
+const SUSP = tuned('suv#suv', {}, { group: 'susp' });
+const TYRE = tuned('suv#suv', {}, { group: 'tyre' });
+const ENGINE = tuned('suv#suv', {}, { group: 'engine' });
+const TORQUE = tuned('suv#suv', {}, { group: 'torque' });
+const DRIVE = tuned('suv#suv', {}, { group: 'drive' });
+const clone = (v) => JSON.parse(JSON.stringify(v));
 const RPM = 60 / (2 * Math.PI);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 /** The SUV's spec (params from its model: models/suv.js). */
 export function suvSpec(p = {}) {
-  const L = p.length ?? 4.93, W = p.width ?? 1.98, H = p.height ?? 1.7;
-  const wb = p.wheelbase ?? 2.9;
+  const B = SUV_BODY;
+  const L = p.length ?? B.length, W = p.width ?? B.width, H = p.height ?? B.height;
+  const wb = p.wheelbase ?? B.wheelbase;
   // (0 or none: its own 2.1 t. The model's mass param is 0, "by its size", as the editor fills it in:
   // taken as 0 kg the body had no mass and no inertia, and on the first step with a driver in, it and
   // he went to NaN: he vanished as he sat down)
-  const mass = p.mass > 0 ? p.mass : 2100;
-  const frontShare = p.frontShare ?? 0.52; // (of the weight on the front axle)
-  const unsprung = 45;
+  const mass = p.mass > 0 ? p.mass : B.mass;
+  const frontShare = p.frontShare ?? B.frontShare; // (of the weight on the front axle)
+  const unsprung = B.unsprung;
   const ms = mass - 4 * unsprung;
   const a = wb * (1 - frontShare), b = wb * frontShare; // CG to front, rear axle
-  const trackF = 1.67, trackR = 1.66;
-  const cgH = p.cgH ?? 0.62;
-  const R = 0.365;
+  const trackF = B.trackF, trackR = B.trackR;
+  const cgH = p.cgH ?? B.cgH;
+  const R = B.wheelR;
   // air springs: their rate for the ride frequency on the sprung mass over each corner
-  const f = p.rideHz ?? 1.4; // (with the tyre in series: ~1.3 Hz at the body)
+  const f = p.rideHz ?? B.rideHz; // (with the tyre in series: ~1.3 Hz at the body)
   const wn2 = (2 * Math.PI * f) ** 2;
   const msF = (ms * b) / wb / 2, msR = (ms * a) / wb / 2;
   const kF = msF * wn2, kR = msR * wn2;
-  const damp = (k, m) => 2 * (p.damping ?? 0.32) * Math.sqrt(k * m);
+  const damp = (k, m) => 2 * (p.damping ?? B.damping) * Math.sqrt(k * m);
   return {
     dyn: 'multibody',
     name: 'Luxury SUV',
     L, W, H, heavy: true, mass, powertrain: 'petrol', single: false,
     wheelbase: wb, a, b, wheelX: wb / 2, cgX: (b - a) / 2, track: (trackF + trackR) / 2, trackF, trackR, cgH,
-    wheelR: R, wheelI: 1.7, unsprung, ms,
+    wheelR: R, wheelI: B.wheelI, unsprung, ms,
     corners: [
       { x: a, y: -trackF / 2, k: kF, c: damp(kF, msF), W: msF * G, front: true },
       { x: a, y: trackF / 2, k: kF, c: damp(kF, msF), W: msF * G, front: true },
@@ -79,35 +92,21 @@ export function suvSpec(p = {}) {
       { x: -b, y: trackR / 2, k: kR, c: damp(kR, msR), W: msR * G, front: false },
     ],
     // (the rest of the corner and the body's: inertias of the sprung body)
-    Iz: (mass * (L * L + W * W)) / 12 * 0.95,
+    Iz: (mass * (L * L + W * W)) / 12 * B.yawShare,
     Ix: (ms * (W * W + (2 * cgH) ** 2)) / 12,
     Iy: (ms * (L * L + H * H)) / 12,
-    tyreK: 300e3, tyreC: 400,
-    bump: 0.085, rebound: 0.11, stopK: 450e3,
-    arbF: 26e3, arbR: 14e3, // (N/m of difference in travel: the front stiffer: it understeers at the limit)
-    rcF: 0.09, rcR: 0.14, // roll centre heights
-    // the tyres (285/40 R21 class): peak grip × the road's, stiffness per unit load
-    mu: 1.12, cKappa: 20, cAlphaF: 15.5, cAlphaR: 18.5, Cx: 1.65, Ex: 0.05, Cy: 1.3, Ey: -0.4, loadSens: 0.12,
-    relaxX: 0.25, relaxY: 0.45,
-    Crr: 0.011,
-    CdA: 0.35 * 2.75,
-    // the engine: a 2.9 l twin-turbo V6 class
-    engine: { kind: 'turbo', cyl: 6, strokes: 4, idle: 700, redline: 6800, stall: 380, tmax: 550, pmax: 250e3, inertia: 0.22, bsfc: 245 / 3.6e9, idleFlow: 0.9 / 3600, rho: 0.74 },
-    // a torque converter: its K factor at stall (rad/s per √(N m)), torque ratio at stall
-    tc: { Ks: 9.5, TR0: 2.1, coupling: 0.86 },
-    gears: [5.0, 3.2, 2.14, 1.72, 1.31, 1.0, 0.82, 0.64],
-    reverse: 4.1,
-    final: 3.6,
-    eff: 0.92,
-    shiftTime: 0.22,
-    // the centre coupling: its base share to the front, the most it sends there
-    coupling: { base: 0.3, max: 0.65, gain: 4 },
-    drive: { kind: 'awd', front: 0.3 },
-    brakeT: 11500, brakeFront: 0.6, handT: 2400,
-    maxSteer: 0.6, steerRate: 2.4, steerRatio: 15,
+    // the tyres' and stops' springs, the anti-roll bars, the roll centres (susp.*)
+    ...SUSP,
+    // the tyres (285/40 R21 class): peak grip × the road's, stiffness per unit load (tyre.*)
+    ...TYRE,
+    CdA: B.cd * B.area,
+    // the engine (engine.*: its fuel use in g/kWh and l/h, here in kg/J and l/s)
+    engine: { ...ENGINE, bsfc: ENGINE.bsfc / 3.6e9, idleFlow: ENGINE.idleFlow / 3600 },
+    // the torque converter, the gears, the centre coupling, the drive, brakes and steering (drive.*)
+    ...clone(DRIVE),
     esp: p.esp !== false, abs: p.abs !== false,
-    maxStep: 0.42, // (what the body clears: its bumpers' height; the wheels' cast stops it at a step over the axle)
-    tank: p.fuelLiters ?? 75,
+    maxStep: B.maxStep, // (what the body clears: its bumpers' height; the wheels' cast stops it at a step over the axle)
+    tank: p.fuelLiters ?? B.tank,
     soc0: 0,
     whPerKm: 0,
   };
@@ -116,13 +115,14 @@ export function suvSpec(p = {}) {
 /** The turbo V6's torque at rpm, throttle 0..1 (its flat plateau, then its power), less its friction. */
 export function suvEngineTorque(E, rpm, thr) {
   const w = Math.max(rpm, 1) / RPM;
+  const Q = TORQUE;
   let full;
-  if (rpm < 1100) full = E.tmax * (0.45 + (0.25 * rpm) / 1100);
-  else if (rpm < 1900) full = E.tmax * (0.7 + (0.3 * (rpm - 1100)) / 800);
+  if (rpm < Q.knee) full = E.tmax * (Q.idleShare + (Q.idleRise * rpm) / Q.knee);
+  else if (rpm < Q.plateau) full = E.tmax * (Q.kneeShare + (Q.kneeRise * (rpm - Q.knee)) / (Q.plateau - Q.knee));
   else full = Math.min(E.tmax, E.pmax / w);
-  if (rpm > E.redline) full *= clamp(1 - (rpm - E.redline) / 300, 0, 1);
+  if (rpm > E.redline) full *= clamp(1 - (rpm - E.redline) / Q.fade, 0, 1);
   // friction, and the pumping that brakes it with the throttle shut
-  const fric = (15 + 0.006 * Math.max(0, rpm)) * (1 + 1.4 * (1 - thr));
+  const fric = (Q.fric0 + Q.fricRpm * Math.max(0, rpm)) * (1 + Q.pump * (1 - thr));
   return thr * full - fric;
 }
 
@@ -406,13 +406,13 @@ export function subStepSuv(c, h, env) {
       // driving: the impeller's torque from its speed (and the ratio: at a stall, or turned back, the most)
       const q = Math.min(sr, 0.985);
       Ti = (we / S.tc.Ks) ** 2 * Math.max(0.03, 1 - q * q);
-    } else Ti = -KO * (wtf - we); // (over-run: the wheels drive the engine: engine braking)
+    } else Ti = -TORQUE.overrun * (wtf - we); // (over-run: the wheels drive the engine: engine braking)
     const TR = sr < S.tc.coupling ? S.tc.TR0 - ((S.tc.TR0 - 1) * sr) / S.tc.coupling : 1;
     To = Ti * (Ti > 0 ? TR : 1) * Gr * S.eff;
     if (Gr !== 0) {
       let dTi; // dT_i / dω_t
       if (wtf <= we) dTi = sr > 0 && sr < 0.985 && we > 1 ? (-2 * (we / S.tc.Ks) ** 2 * sr) / we : 0;
-      else dTi = -KO;
+      else dTi = -TORQUE.overrun;
       const dTR = sr < S.tc.coupling && we > 1 ? -(S.tc.TR0 - 1) / S.tc.coupling / we : 0;
       Dtc = Math.max(0, -(dTi * (Ti > 0 ? TR : 1) + (Ti > 0 ? Ti * dTR : 0)) * Gr * Gr * S.eff);
     }

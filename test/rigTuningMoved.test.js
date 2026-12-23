@@ -31,7 +31,7 @@ test('groups: a key of a group read by its group only; the groups listed', () =>
   assert.deepEqual(tuningOf(rig), { a: 1 });
   assert.deepEqual(tuningOf(rig, {}, { group: 'g' }), { a: 2, b: 5 }, 'within its range');
   assert.deepEqual(tuningGroups(rig.tuning), ['', 'g', 'h']);
-  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard']);
+  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard', 'flag', 'nation']);
   assert.deepEqual(tuningGroups(tuningTable('submarine#submarine')), ['sim', 'dyn', 'captain', 'torpedo']);
 });
 
@@ -115,7 +115,8 @@ test('the places (WP-5): the drawbridge\'s numbers on its rig (doors#drawbridge)
 test('the land (WP-3): the tank\'s, the bikes\', the helicopter\'s, the launchers\' and the catapult\'s tables in their rig files, kept live', async () => {
   assert.deepEqual(tuningGroups(tuningTable('tank#tank')), ['drive', 'crush', 'armour', 'crew', 'targets', 'watch', 'range']);
   assert.deepEqual(tuningGroups(tuningTable('heli#heli')), ['heli', 'combat', 'targets']);
-  assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'bicycle', 'ride']);
+  // (and each one's road manners, FEAT-238 RT3: world/life/flowSpec.js)
+  assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'motorcycleTraffic', 'bicycle', 'bicycleTraffic', 'ride']);
   assert.deepEqual(tuningGroups(tuningTable('rocket-truck#rocketTruck')), ['pod']);
   for (const f of ['catapult', 'naval-launcher']) assert.ok(RIG_FILE_NAMES.includes(f), `${f} in the index`);
   const { TANK } = await import('../src/sim/tankDynamics.js');
@@ -152,7 +153,7 @@ test('the land (WP-3): the tank\'s, the bikes\', the helicopter\'s, the launcher
 
 test('the places (WP-5): the smithy\'s, the cenote\'s and the climbing gym\'s numbers in their own rig files, kept live', async () => {
   for (const f of ['smithy', 'cenote', 'climb-gym']) assert.ok(RIG_FILE_NAMES.includes(f), `${f} in the index`);
-  assert.deepEqual(tuningGroups(tuningTable('smithy#smithy')), ['forge', 'heats', 'contact', 'work', 'danger']);
+  assert.deepEqual(tuningGroups(tuningTable('smithy#smithy')), ['forge', 'heats', 'contact', 'work', 'danger', 'make']);
   assert.deepEqual(tuningGroups(tuningTable('climb-gym#climbGym')), ['gym', 'drinks', 'day']);
   assert.deepEqual(tuningGroups(tuningTable('cenote#cenote')), ['']);
   const { busyAt, GYM } = await import('../src/sim/climbGym.js');

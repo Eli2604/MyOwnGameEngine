@@ -1,5 +1,6 @@
 import { ROUTES, routeAt, limitAt, TRAIN_LEN } from './route.js';
 import { stepMotion, drive, EMU } from '../../../vehicles/train/dynamics.js';
+import { departureTimes, depAt as slotTime, slotAt as lastSlot, keepToTime } from '../schedule.js';
 
 /**
  * The railway's timetable (no three.js): a clock-face service both ways between the Port city
@@ -16,6 +17,10 @@ import { stepMotion, drive, EMU } from '../../../vehicles/train/dynamics.js';
  *    its way (runProfile: the same code that drives it in the place one is in), its time
  *    rounded up to the half minute with a little recovery time: the scheduled arrival.
  *
+ * Its departures are a schedule of the one service model (world/transport/schedule.js: RAIL_SCHEDULES, written as a
+ * line's schedules are), its slots and its keeping to time (a unit leaves at its time, or its least dwell after it came
+ * in when it is late: keepToTime) that model's.
+ *
  * A train is late when it is held (a red signal, the barriers not down, doors held, the player
  * at its controls); its delay carries on to its next departure, less what its turn-round makes
  * up (it leaves no sooner than DWELL_MIN after it came in). Off the place one is in, a train is
@@ -24,13 +29,13 @@ import { stepMotion, drive, EMU } from '../../../vehicles/train/dynamics.js';
 
 export const DAY = 86400;
 /** The departures of a day (seconds after midnight; those after midnight belong to the day before's service). */
-export const DAY_DEPS = (() => {
-  const out = [];
-  for (let m = 5 * 60; m < 6 * 60; m += 30) out.push(m * 60);
-  for (let m = 6 * 60; m < 22 * 60; m += 15) out.push(m * 60);
-  for (let m = 22 * 60; m <= 24 * 60 + 30; m += 30) out.push(m * 60);
-  return out;
-})();
+/** The railway's schedules, as a line's (world/transport/schedule.js): every 30 minutes early and late, every 15 by day. */
+export const RAIL_SCHEDULES = [
+  { days: 'daily', every: 30, first: '05:00', last: '05:30' },
+  { days: 'daily', every: 15, first: '06:00', last: '21:45' },
+  { days: 'daily', every: 30, first: '22:00', last: '24:30' },
+];
+export const DAY_DEPS = departureTimes(RAIL_SCHEDULES, 'weekday');
 export const N_DEPS = DAY_DEPS.length;
 export const SETS = 2;
 /** The least time between a train's arrival and its next departure (s): the passengers off and on. */
@@ -39,22 +44,9 @@ export const DWELL_MIN = 45;
 export const RECOVERY = 6;
 
 /** The clock time of departure slot g (g: N_DEPS a day from day 0's first). */
-export const depAt = (g) => Math.floor(g / N_DEPS) * DAY + DAY_DEPS[((g % N_DEPS) + N_DEPS) % N_DEPS];
-/** The last slot departing at or before t (−∞ guarded: the first of day 0). */
-export function slotAt(t) {
-  const d = Math.floor(t / DAY);
-  const s = t - d * DAY;
-  // (the slots after midnight belong to the day before)
-  let g = -1;
-  for (let k = 0; k < N_DEPS; k++) {
-    if (d * DAY + DAY_DEPS[k] <= t) g = d * N_DEPS + k;
-  }
-  // before today's first (05:00): yesterday's late ones run past midnight
-  if (g < 0 || s < DAY_DEPS[0]) {
-    for (let k = N_DEPS - 1; k >= 0; k--) if ((d - 1) * DAY + DAY_DEPS[k] <= t) return (d - 1) * N_DEPS + k;
-  }
-  return g;
-}
+export const depAt = (g) => slotTime(DAY_DEPS, g);
+/** The last slot departing at or before t (yesterday's late ones past midnight included). */
+export const slotAt = (t) => lastSlot(DAY_DEPS, t);
 /** The route unit k runs on slot g. */
 /** Each unit's platform at both ends (unit 1 platform 2, unit 2 platform 1): a station's departures alternate between its two. */
 export const PLATFORM = [2, 1];
@@ -175,7 +167,7 @@ export function schedulePos(k, t, delay = 0, out = {}) {
   out.v = 0;
   out.phase = 'in';
   out.arrived = depAt(g) + delay + P.T;
-  out.dep = Math.max(depAt(g + 1), out.arrived + DWELL_MIN);
+  out.dep = keepToTime(depAt(g + 1), out.arrived, DWELL_MIN);
   return out;
 }
 

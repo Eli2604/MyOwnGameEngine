@@ -1,0 +1,438 @@
+{
+ "id": "kit/garments/riding-boots",
+ "name": "Riding boots",
+ "tags": [
+  "garment",
+  "boots",
+  "footwear",
+  "worn:body"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 5008
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "origin"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.01
+ },
+ "parts": [
+  {
+   "name": "object / Boot L @shinL",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a1a10",
+    "draw": {
+     "color": "#2a1a10",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Boot R @shinR",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "leather",
+    "kind": "leather",
+    "color": "#2a1a10",
+    "draw": {
+     "color": "#2a1a10",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 2,
+ "shape": {
+  "min": [
+   -0.17507769167423248,
+   0.13044705986976624,
+   -0.05007690191268921
+  ],
+  "max": [
+   0.17507769167423248,
+   0.5095070004463196,
+   0.10077080130577087
+  ],
+  "size": [
+   0.35015538334846497,
+   0.37905994057655334,
+   0.15084770321846008
+  ],
+  "cell": 0.01,
+  "origin": [
+   -0.18,
+   0.1299770301580429,
+   -0.05465305030345917
+  ],
+  "n": [
+   36,
+   38,
+   16
+  ],
+  "cells": "JwAFAhQABQEGAAUCFAAFAQYABQIUAAUBBwADAhYAAwEIAAMCFgADAQkAAQIYAAEB6QgAAgIQAAIBCQAJAhAACQEDAAcCEgAHAQQABwISAAcBBAAHAhIABwEEAAcCEgAHAQQABwISAAcBBAAHAhIABwEFAAYCEgAGAQYABgISAAYBBgAGAhIABgEGAAYCEgAGAQYABQIUAAUBBgAFAhQABQEHAAQCFAAEAQgAAwIWAAMBCQACAhYAAgEKAAECGAABAd4FAAECEAABAQoACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAwAIAhAACAEEAAgCEAAIAQQACAIQAAgBBAAIAhAACAEEAAgCEAAIAQQABwISAAcBBAAHAhIABwEFAAYCEgAGAQYABgISAAYBBgAGAhIABgEGAAYCEgAGAQYABgISAAYBBgAFAhQABQEHAAQCFAAEAQgABAIUAAMBCgACAhYAAgELAAECFgACAe0CAAECCAACAg4AAgEIAAEBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBAQAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDwAJAQIACQIQAAkBAgAJAhAACQEDAAgCEAAIAQQACAIQAAgBBAAIAhAACAEEAAgCEAAIAQQACAIQAAgBBAAIAhAACAEEAAgCEAAIAQUABwIQAAcBBgAHAhAABwEGAAcCEAAHAQYABgISAAYBBgAGAhIABgEGAAYCEgAGAQcABQISAAUBCAAFAhIABQEIAAQCFAAEAQkAAwIUAAMBCgADAhQAAwELAAECFgABAQYAAQIJAAECDgABAQkAAQELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwEBAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgEDAAkCDgAJAQQACQIOAAkBBAAJAg4ACQEEAAkCDgAJAQQACQIOAAkBBAAJAg4ACQEEAAgCDwAJAQQACAIQAAgBBQAHAhAABwEGAAcCEAAHAQYABwIQAAcBAwABAgkAAQIOAAEBCQABAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQsCDgALAQwCDAAMAQwCDAAMAQwCDAAMAQwCDAAMAQwCDAAMAQwCDAAMAQEACwIMAAsBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwECAAsCDAALAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAwAJAg4ACQEEAAkCDgAJAQIAAQIJAA8CAQEJAAEBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBAQALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwECAAsCDAALAQEAAgIHABACAgEHAAIBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBCwIOAAsBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBAQAXAgEBCQIBAQIACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACgIOAAoBAQALAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwELAg4ACwEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAENAgoADQENAgoADQENAgoADQENAgoADQEXAgIBCQICAQEACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAgAJAhAACQECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAQALAg4ACwELAg4ACwELAg4ACwELAg4ACwEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAEMAgwADAENAgoADQENAgoADQENAgoADQENAgoADQENAgoADQEBAgsAAQIKAAEBCwABAQMABQIUAAUBBgAFAhQABQEGAAYCEgAGAQUABwISAAcBBAAHAhIABwEEAAcCEgAHAQQABwISAAcBBAAIAhAACAEDAAkCEAAIAQMACQIQAAkBAgAJAhAACQECAAkCEAAJAQIACQIQAAkBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQEADAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDAIMAAwBDQIKAA0BDQIKAA0BDQIKAA0BAQILAAECCgABAQsAAQGVAQACAhYAAgEJAAMCFgADAQgABAIUAAQBBwAFAhQABQEGAAYCEgAGAQYABgISAAYBBgAGAhIABgEFAAcCEgAHAQQACAIQAAgBBAAIAhAACAEEAAgCEAAIAQQACAIQAAgBBAAIAhAACAEDAAkCEAAJAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACgIOAAoBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwEBAAwCDAAMAQwCDAAMAQwCDAAMAQwCDAAMAQ0CCgANAQICIAACAZEDAAICFgACAQkAAwIWAAMBCAAEAhQABAEHAAYCEgAGAQYABgISAAYBBgAGAhIABgEGAAYCEgAGAQYABgISAAYBBQAIAhAACAEEAAgCEAAIAQQACAIQAAgBBAAIAhAACAEEAAkCDgAJAQQACQIOAAkBBAAJAg4ACQEDAAoCDgAKAQIACgIOAAoBAgAKAg4ACgECAAoCDgAKAQIACwIMAAsBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgALAgwACwECAAsCDAALAQIACwIMAAsBAgABAiAAAQGOBQACAhYAAgEKAAICFgACAQkABAIUAAQBBwAGAhIABgEGAAYCEgAGAQYABgISAAYBBgAGAhIABgEGAAcCEAAHAQUACAIQAAgBBAAIAhAACAEEAAgCEAAIAQQACQIOAAkBBAAJAg4ACQEEAAkCDgAJAQQACQIOAAkBBAAJAg4ACQEDAAoCDgAKAQIACgIOAAoBAgALAgwACwECAAECIAABAYsHAAECFgABAQsAAgIWAAIBCQAEAhQABAEIAAUCEgAFAQcABgISAAYBBgAGAhIABgEGAAcCEAAHAQYABwIQAAcBBgAHAhAABwEFAAgCEAAIAQQACQIOAAkBBAAJAg4ACQHPCQACAhYAAgEKAAMCFAADAQkABQISAAUBCAAFAhIABQEoAA==",
+  "count": 8477,
+  "hull": [
+   [
+    0,
+    0.09668,
+    -0.99532,
+    0.0636
+   ],
+   [
+    0,
+    0.9999,
+    -0.01384,
+    0.5096
+   ],
+   [
+    0.19401,
+    0.09992,
+    -0.9759,
+    0.08735
+   ],
+   [
+    0,
+    0.96922,
+    0.24621,
+    0.50528
+   ],
+   [
+    0.02627,
+    -0.99264,
+    -0.1182,
+    -0.13207
+   ],
+   [
+    0,
+    0.99687,
+    0.07901,
+    0.50712
+   ],
+   [
+    -0.55452,
+    0.09174,
+    -0.8271,
+    0.13126
+   ],
+   [
+    -0.19401,
+    0.09992,
+    -0.9759,
+    0.08735
+   ],
+   [
+    -0.02627,
+    -0.99264,
+    -0.1182,
+    -0.13207
+   ],
+   [
+    -0.55711,
+    -0.10478,
+    0.8238,
+    0.10407
+   ],
+   [
+    0,
+    -0.96922,
+    -0.24621,
+    -0.12561
+   ],
+   [
+    0,
+    -0.99687,
+    -0.07901,
+    -0.13363
+   ],
+   [
+    0,
+    0.99359,
+    0.11301,
+    0.50577
+   ],
+   [
+    0,
+    0.99236,
+    0.12339,
+    0.5056
+   ],
+   [
+    0,
+    0.99491,
+    0.10074,
+    0.50618
+   ],
+   [
+    0.55452,
+    0.09174,
+    -0.8271,
+    0.13126
+   ],
+   [
+    -0.98048,
+    0.0277,
+    -0.19466,
+    0.17554
+   ],
+   [
+    0.83242,
+    -0.06493,
+    0.55033,
+    0.14407
+   ],
+   [
+    -0.02627,
+    -0.99264,
+    -0.11821,
+    -0.13207
+   ],
+   [
+    -0.83069,
+    0.06638,
+    -0.55277,
+    0.16223
+   ],
+   [
+    0,
+    0.99076,
+    0.1356,
+    0.5056
+   ],
+   [
+    -0.98109,
+    -0.01841,
+    0.19269,
+    0.16916
+   ],
+   [
+    0,
+    -0.98759,
+    -0.15703,
+    -0.13234
+   ],
+   [
+    0,
+    -0.99491,
+    -0.10074,
+    -0.13412
+   ],
+   [
+    0.02627,
+    -0.99264,
+    -0.11821,
+    -0.13207
+   ],
+   [
+    0,
+    -0.99076,
+    -0.13559,
+    -0.13354
+   ],
+   [
+    -0.19707,
+    -0.13189,
+    0.97148,
+    0.05527
+   ],
+   [
+    0,
+    -0.9999,
+    0.01384,
+    -0.12981
+   ],
+   [
+    0,
+    -0.13975,
+    0.99019,
+    0.0305
+   ],
+   [
+    0,
+    -0.99359,
+    -0.11301,
+    -0.13417
+   ],
+   [
+    0,
+    -0.99236,
+    -0.12339,
+    -0.134
+   ],
+   [
+    0.98048,
+    0.0277,
+    -0.19466,
+    0.17554
+   ],
+   [
+    0.98109,
+    -0.01841,
+    0.19269,
+    0.16916
+   ],
+   [
+    0.55711,
+    -0.10478,
+    0.8238,
+    0.10407
+   ],
+   [
+    0,
+    0.98759,
+    0.15703,
+    0.50582
+   ],
+   [
+    -0.83242,
+    -0.06493,
+    0.55033,
+    0.14407
+   ],
+   [
+    0.19707,
+    -0.13189,
+    0.97148,
+    0.05527
+   ],
+   [
+    0.83069,
+    0.06638,
+    -0.55277,
+    0.16223
+   ]
+  ],
+  "tris": 64
+ },
+ "category": "Kit (gear, garments, helmets, weapons)",
+ "design": {
+  "from": "kitGear"
+ },
+ "rev": 2,
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Boot L @shinL",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Boot R @shinR",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [],
+ "pieces": [
+  {
+   "id": "piece-boot-l-shinl",
+   "name": "Boot L @shinL",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-boot-r-shinr",
+   "name": "Boot R @shinR",
+   "regions": [
+    1
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ],
+ "notes": "Riding boots to the knee over his own (FOOTWEAR riding): a leather shaft on each shin (Boot L @shinL, Boot R @shinR).",
+ "savedAt": "2026-12-23T18:03:02.382Z"
+}

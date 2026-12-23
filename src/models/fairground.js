@@ -17,6 +17,12 @@
  * drops), every } for sim/fairground.js: those its pass's, from the placement's parameters.
  */
 import { primModel } from './primFile.js';
+import { tuningTable } from '../rig/rigTuning.js';
+
+// its run's times: the placement's defaults and ranges are its rig file's (public/examples/rigs/fairground.rig.json,
+// tuning 'dart.every', 'shot.every', 'letGo.every'; FEAT-206)
+const RUN = tuningTable('fairground#fairground');
+const every = (key, label) => ({ value: RUN[key].value, min: RUN[key].min, max: RUN[key].max, step: RUN[key].step, label });
 
 const COLORS = ['#d8262c', '#2f6fb8', '#f2c230', '#2e9b4e', '#e8579a', '#8a4fc8', '#f07a1e', '#e8e8e8'];
 
@@ -71,9 +77,9 @@ export default primModel('fairground', {
   params: {
     balloons: { value: 8, min: 2, max: 14, step: 1, label: "The seller's balloons" },
     board: { value: 12, min: 3, max: 16, step: 1, label: 'Balloons on the darts board' },
-    dartEvery: { value: 3.5, min: 1, max: 20, step: 0.5, label: 'A dart thrown every (s)' },
-    shotEvery: { value: 11, min: 3, max: 60, step: 1, label: 'A shot from the gallery every (s)' },
-    letGoEvery: { value: 16, min: 4, max: 90, step: 1, label: 'A balloon let go every (s)' },
+    dartEvery: every('dart.every', 'A dart thrown every (s)'),
+    shotEvery: every('shot.every', 'A shot from the gallery every (s)'),
+    letGoEvery: every('letGo.every', 'A balloon let go every (s)'),
     carried: { value: true, label: 'A man walking his round with a balloon' },
   },
 });

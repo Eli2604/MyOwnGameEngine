@@ -169,6 +169,13 @@ from it. A boat drawn before the files are in gets them as they come; the scene 
 
 ## Boats on voyages (src/world/transport/sea/voyages.js)
 
+**A ferry on a timetable.** A voyage given a `timetable` (`{ schedules: [{ days, every, first, last } | { days, times }],
+firstWeekday }`, the schedules of the one route and service model: [routes, stations and services](../world/transport.md))
+leaves its first stop at its times by the clock and keeps to them as the trains do (`keepToTime`: early, it waits for its
+time; late, it leaves at once); its crew stays aboard at the stops (no camp, no tavern), a stop's `stay` its dwell there.
+A voyage with none goes round as below. A ferry line drawn in the Terrain editor (a sea route with its piers and a line)
+runs on the model's own service (`world/transport/service.js`).
+
 Boats go from harbour to harbour with a crew: the crew goes ashore at each stop and makes camp or goes to
 the tavern ([People and AI: voyages](../people/city-and-crowds.md#voyages-crews-ashore)), then they come back, board
 and sail on.
@@ -208,7 +215,7 @@ another place its crew's stay is a clock. Indoors (the catacombs) it all runs as
 
 **Models** (models/voyage.js; the editor's *Voyages* group): `voyage` (name; stops as text in its own
 frame: `name x,z[,heading°] kind stay ashore [land=dx,dz]; …`; boat kind and colour; crew 1–4; the start
-stop; how long it lies there first), `campSite` (id, bedrolls, wood moisture), `tavern` (name, size,
+stop; how long it lies there first; the sea route it sails, by the name it was drawn under), `campSite` (id, bedrolls, wood moisture), `tavern` (name, size,
 tables, locals). A voyage model needs a sea (an island, a fantasyLand, a world's `sea`).
 
 **The Fantasy world** (public/examples/scenes/fantasy/fantasy.scene.json, `scene.voyages` and
@@ -220,6 +227,20 @@ has its own berth at each harbour.
 **A berth taken** (`berthTaken`: another voyage lying within 6 m of it, alongside or with its crew
 ashore): a boat coming in lies off `VOYAGE.waitOff` (22 m) short along its leg (on stage its helmsman holds
 it; off stage the arithmetic stops), an event, `V.waiting`; the berth free, it comes in.
+
+### A drawn sea route
+
+A route drawn with Terrain › ⛴ Sea route ([terrain tools: sea routes](../editor/terrain-tools.md#sea-routes); FEAT-236
+SR1, src/world/transport/sea/drawnRoute.js) is the way a voyage sails between its stops: a voyage spec's `seaRoute`
+(the route, or in a world its name: the Voyage model's *Sea route* field, `withSeaRoutes` finds it in the terrains'
+layers and moves it into the world's frame). `drawnVoyageRoute` makes the voyage's route: its stops (none: the
+drawn line's first point, and on a there-and-back route its last), visited in turn and, on a there-and-back
+route, back through them the same way. `planDrawnRoute` (in place of `planRoute`) makes each leg the drawn way's
+section from the stop to the next (on a loop, on round past the first point), the stop joined to the line straight
+where that is clear and by the planner where it is not; where a drawn leg crosses land or shallows the planner's
+way round is taken for that leg (`seaRoutePath`). The water needed is the deeper of the boat's and the route's
+draught plus 0.3 m. On stage and off stage the boat then goes as on any route. The one route record shared with
+the railway and the timetabled service are FEAT-236 SR2.
 
 ### Frigates on routes (src/world/transport/sea/ships.js)
 

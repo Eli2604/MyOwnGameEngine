@@ -28,6 +28,37 @@ export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', desig
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
+
+/**
+ * FEAT-197: splat { object } — a throw at a library object in 📦 Objects, as its Physics › Splat it does (objects/splatTool.js:
+ * a stand-in shows it, the object itself unchanged): the object named (an id or name; 'open': the one open) opened there,
+ * a fluid (or a bucket, rain, snow) from a side at its middle, wait s of its time passed at once (× speed).
+ */
+async function splatObject(api, a) {
+  const { docOf } = await import('./assistantObjects.js');
+  const { st, D } = await docOf(api, a.object === 'open' ? {} : { object: a.object });
+  const T = st.splat;
+  if (!T) throw new Error('No Splat tool in this 📦 Objects.');
+  const S = T.state;
+  const map0 = T.ensure();
+  if (!map0) throw new Error(`${D.entry.name}: nothing to throw at (no mesh shown).`);
+  if (a.reset) (map0.clear(), (S.rainLeft = 0));
+  if (a.speed != null) S.speed = Math.max(0, +a.speed || 0);
+  if (a.amount != null) S.amount = Math.max(0.05, Math.min(2, +a.amount || 0));
+  if (a.spread != null) S.radius = Math.max(0.01, Math.min(2, Math.tan(Math.min(1.2, +a.spread || 0)) * 0.7));
+  if (a.colour && /^#?[0-9a-f]{6}$/i.test(a.colour)) S.colour = '#' + a.colour.replace('#', '');
+  let hits = [];
+  const what = a.preset === 'bucket' ? 'bucket' : a.fluid === 'rain' ? 'rainShower' : a.fluid ?? null;
+  if (what) {
+    S.what = what;
+    const side = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0], top: [0, 1, 0] }[a.side ?? 'front'] ?? [0, 0, 1];
+    hits = T.throwAt(null, side) ?? [];
+  }
+  const t = Math.max(0, Math.min(600, a.wait ?? 0));
+  if (t > 0) T.advance(t * S.speed);
+  const { surfaceReadout } = await import('../sim/surfaceTrace.js');
+  return { object: D.entry.name, hits: hits.length, readout: surfaceReadout(T.map()), speed: S.speed, note: 'a stand-in shows it in 📦 Objects (the object unchanged); splat { object, reset: true } cleans it.' };
+}
 let recorder = null;
 
 function agentIn(T, a, api, kinds = null) {
@@ -103,6 +134,7 @@ export const studioMethods = {
   },
   /** FEAT-197: a throw at the human on the Rig's stage (rig/stage.js __rigSplat; his trace map sim/traceMap.js). */
   async splat(a = {}) {
+    if (a.object != null && a.object !== '') return splatObject(this, a);
     await this.rigStage(true);
     for (let k = 0; k < 120 && !globalThis.__rigSplat?.fig; k++) await nextFrame();
     const S = globalThis.__rigSplat;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clothPieces } from '../sim/cloth.js';
+import { refreshBounds } from './culling.js';
 
 /**
  * What is under the pointer (View.pick: the inspector, the ignite / fire start / place tools,
@@ -42,6 +43,9 @@ export function pickScene(raycaster, { world, root, voxels, surface = null, draw
     const h = surface.pick(raycaster);
     if (h) take({ ...h, distance: ray.origin.distanceTo(new THREE.Vector3(...h.point)) });
   } else if (voxels?.mesh) {
+    // (its sphere is the culling's, made again each frame, render/culling.js cullDynamic: brought up to date first, the
+    // instances being what they are now, or a pick before the first frame, or after the voxels changed, finds nothing)
+    refreshBounds(voxels.mesh);
     const hit = raycaster.intersectObject(voxels.mesh, false)[0];
     if (hit) {
       const p = root.worldToLocal(hit.point.clone());

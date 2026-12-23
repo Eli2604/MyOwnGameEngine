@@ -31,6 +31,7 @@ export const voyage = {
     crew: { value: 3, min: 1, max: 4, step: 1, label: 'Crew' },
     start: { value: 0, min: 0, max: 9, step: 1, label: 'Starts at stop' },
     wait: { value: 10, min: 0, max: 600, step: 1, label: 'Lies there before leaving (s)' },
+    route: { value: '', label: 'Sea route (the name of one drawn with Terrain › ⛴ Sea route: its line the way between the stops; empty: the way planned)' },
   },
   build(p) {
     const stops = parseStops(p.stops);
@@ -44,6 +45,7 @@ export const voyage = {
         crew: Array.from({ length: p.crew }, (_, k) => ({ name: `${p.name} ${names[k]}`, role: ['skipper', 'hand', 'cook', 'hand'][k] })),
         start: p.start,
         wait: p.wait,
+        ...(p.route ? { seaRoute: String(p.route) } : {}),
       }],
     };
   },

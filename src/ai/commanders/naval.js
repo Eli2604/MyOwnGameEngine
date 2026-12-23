@@ -287,6 +287,7 @@ export function ramCourse(F, G0) {
  * Collisions between ships' hulls (her stem, at the waterline and a metre over it, in his hull):
  * the impulse, the damage, the men knocked down, fouled. Once a world step.
  */
+const RAM_STEM = [0.3, 1.5]; // (her stem's two points tried, at the waterline and a metre over it: y in her frame)
 export function stepCollisions(sim) {
   const w = sim.world;
   const L = w.frigates ?? [];
@@ -297,14 +298,26 @@ export function stepCollisions(sim) {
       if (Math.hypot(a.X - b.X, a.Z - b.Z) > 60) continue;
       if ((w.shipLinks ?? []).some((k) => k.kind === 'fouled' && ((k.A === A && k.B === B) || (k.A === B && k.B === A)))) continue;
       if ((A.clearOf?.G === B && A.clearOf.until > (w.time ?? 0)) || (B.clearOf?.G === A && B.clearOf.until > (w.time ?? 0))) continue;
-      for (const y of [0.3, 1.5]) {
+      let hit = null;
+      for (const y of RAM_STEM) {
         const stem = [stemX(y) - 0.2, y, 0];
         const p = A.ship.toWorld(stem);
         const q = [0, 0, 0];
         if (!insideHullOf(B, p, q, 0)) continue;
-        collide(sim, A, B, stem, p, q);
+        hit = { stem, p, q };
         break;
       }
+      if (!hit) continue;
+      if (hit.stem[1] > RAM_STEM[0]) {
+        // (her stem is raked: its head over the waterline reaches his side a step or two before her forefoot, which
+        // her way drives in after it; the blow is hers at the waterline, where his side is stove in under it, not
+        // only where the head first touched: else which of the two the step happened to find first decided it)
+        const y = RAM_STEM[0], stem = [stemX(y) - 0.2, y, 0];
+        const p = A.ship.toWorld(stem);
+        const q = [0, 0, 0];
+        if (insideHullOf(B, p, q, Math.abs(stemX(hit.stem[1]) - stemX(y)) + 0.2)) hit = { stem, p, q };
+      }
+      collide(sim, A, B, hit.stem, hit.p, hit.q);
     }
 }
 

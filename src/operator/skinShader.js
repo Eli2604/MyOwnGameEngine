@@ -177,11 +177,12 @@ void wxSurf(vec3 p,int id,float up){
  // rime on the beard and brows (the face's lower half and brow ridge)
  float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5&&vG.x<3.5&&p.z>.03){vec3 h=headL(p);rime=uWxE[1].z*max(smoothstep(-.03,-.08,h.y)*(1.-smoothstep(-.16,-.2,h.y)),smoothstep(.03,.05,h.y)*(1.-smoothstep(.07,.09,h.y)))*(.5+.5*vn(p*260.));}
  // the traces close up (FEAT-197: his map, skin and clothes folded; the glasses' own layer): wet and mud by the texel
- vec4 ta=vec4(0.),tc=vec4(0.);bool hard=id==7||id==5;
+ vec4 ta=vec4(0.),tc=vec4(0.);bool hard=id==7||id==5;float tsn=0.;
  if(uTrOn.x>.5){vec2 tuv=trUV(p,rg);if(hard){ta=trA(tuv,3.);tc=trB(tuv,3.);tc.rgb=pow(tc.rgb*tc.rgb,vec3(2.2));}else trBody(tuv,ta,tc);
   float tn=.6+.8*vn(p*90.);ta.w=clamp(ta.w*tn,0.,1.);ta.y=clamp(sqrt(ta.y)*tn,0.,1.);
-  if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);}}
- if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w<=0.)return;
+  // (the snow lying where it fell on him: the map's extras, FEAT-197)
+  if(!hard){W.x=max(W.x,smoothstep(.05,.6,ta.x*tn));W.y=max(W.y,ta.y);tsn=clamp(trX(tuv).x*1.3,0.,1.);}}
+ if(W.x+W.y+W.z+W.w+rime+ta.x+ta.z+ta.w+WS.w+tsn<=0.)return;
  bool skin=id==1||id==16||id==20;
  // (glass and metal: the liquid in beads, running; a film where they dried; nothing soaked in)
  if(hard&&ta.x+ta.w>0.){vec2 q=headL(p).xy*420.;vec2 ci=floor(q);float hb=fract(sin(dot(ci,vec2(127.1,311.7)))*43758.5453);
@@ -202,7 +203,8 @@ void wxSurf(vec3 p,int id,float up){
   sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.38,.92,dr),mf);}
  if(rime>0.){sc=mix(sc,vec3(.82,.86,.9),rime);sr=mix(sr,.6,rime);}
  // snow: on what faces up
- if(W.z>0.){float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
+ // (close up the map's snow where it lies, its edge broken by the flakes)
+ if(W.z+tsn>0.){float s=max(W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.)),tsn*smoothstep(-.15,.35,up)*(.8+.2*vn(p*40.)));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
  if(W.w>0.){if(skin){sr=mix(sr,.22,W.w);}else{float pt=smoothstep(.4,.7,fbm(p*9.))*W.w;sc*=1.-.35*pt;}}
  // stains (blood, wine, oil, paint…): dyed into it, glossy while fresh, darker dry; far off the region's tint (uWxS)
