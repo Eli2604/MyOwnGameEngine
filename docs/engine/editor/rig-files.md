@@ -85,7 +85,7 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | animals, primates, fish, sea-creatures, giant-spider, cetaceans, kraken | creatures posed by code, their tuning and events | render/animals.js, render/apePose.js, render/seaLife.js, sim/giantSpider.js, sim/cetaceans.js, sim/kraken.js |
 | bat | a skeleton (11 bones, the wings' IK), weights, clips stand, spread, flap, glide, fold | render/riggedObject.js |
 | palm-tree | a skeleton for an imported mesh | objects/rigPrep.js |
-| cranes | the ship-to-shore crane, the straddle carrier | harbour/terminal.js, render/terminal.js |
+| cranes | the ship-to-shore crane, the straddle carrier | city/terminal.js, render/terminal.js |
 | film-camera | the head's joints, the moves, subjects, clips | cinema/rig.js |
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, walk/rigOperate.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |

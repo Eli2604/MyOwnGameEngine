@@ -310,7 +310,7 @@ are its capsules), so a blade cuts them as it cuts a curtain. The sails are nets
 **Left.** The drape's one-off settling when a garment is first made (`drapeGarment`: seams, layers, the body's field)
 is sim/clothDrape.js's own; the frigate's rigging lines (and a parted one, render/shipWreckage.js) are static shapes in
 her frame; the climbing ropes through their quickdraws (a sliding constraint), the crane's spreader ropes
-(harbour/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
+(city/terminal.js, a pendulum), the helicopter's hoist and tow cables (none yet). render/crashDamage.js `sagOf` is a
 car body's sag, not a line's.
 
 ## 15. Glass shards (P2, S)

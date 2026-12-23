@@ -51,12 +51,24 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 
 ## The container terminal at work
 
-src/harbour/terminal.js, render/terminal.js. The harbour place's `terminal` (the ground, the cranes' starts, the ship,
-the two working blocks, six carriers) starts it (sim/createSimulation.js `attachTerminal`); it steps at real time in
+src/city/terminal.js (its behaviour only, next to the city's traffic; WP-O moved it from src/harbour/), render/terminal.js.
+The harbour place's `terminal` in Port City's scene file (the ground, the cranes' starts, the ship, the two working
+blocks, six carriers, its lanes, its gaps and merges, its vessels and their calls) starts it (sim/createSimulation.js `attachTerminal`); it steps at real time in
 sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications a machine a step), whatever
 the world's clock does. Its hoists are motors of its rig file (public/examples/rigs/cranes.rig.json): a box heavier
 than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-and-sound.md), "The terminal's hoists").
 
+- **Where its data is** (WP-O: no list or place number in the code): the place's def (`zones.harbour.terminal` of
+  public/examples/scenes/portCity/portCity.scene.json) holds `vessels` (`[{ name, line }]`, called in turn), `call`
+  (`pause` 90 s between calls, `perBay` 3 moves a bay each way), `lanes` (the lanes' z and turns' x, the queue's places
+  `park`, its `entry`, the second lane's way in `entryQ`, `xOn` the furthest east a carrier drives on after an export
+  drop), `gaps` (`off` the gap's lane off a block's end, `half` its lock's half-width, `top` the locks north of the
+  blocks) and `merges` (the locked boxes where the lanes meet, `{ id, x0, x1, z0, z1 }`). The machines' numbers are
+  public/examples/rigs/cranes.rig.json's: the crane's `tuning` (sizes, clearances, lock times, and its driving:
+  `swayDamp`, `settleAngle`, `settleRate`, `settleMax`, `lowOver`, `laneHold`, `homeBack`), the carrier's `machine`
+  (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `yieldAfter`, `passOn`, `dropLift`). Shared with the city's
+  traffic: a route's point and heading along it (city/streets.js `alongPath`); its own: the routes' rounded corners
+  (`makeRoute`: arcs and their speed limits), the gaps' one-direction locks, the machines' trapezoidal axes.
 - **The ship's calls**: the vessel alongside is a call (her name and line: *Maersk Antwerp*, *MSC Scheldt*, …); each
   crane has the bays in its reach (the ship's eight: 3, 2, 3) and a share of the call, three moves a bay each way: its
   discharge first (the highest stack of its bays first, the nearest when they tie), then its load (the lowest stack
@@ -89,7 +101,7 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   (between its rails, on the quay) in its object's frame. No code builds them: an edit of the object in the Objects
   module is what the terminal draws. Every box is one instance of a ribbed steel box in its line's colour, on the deck,
   in the blocks, on the apron, on a spreader.
-- Tests: test/portTerminal.test.js (two ships worked in two hours, every box accounted for, the carriers' speeds and
+- Tests: test/portTerminal.test.js (the def's vessels, call and merges read; two ships worked in two hours, every box accounted for, the carriers' speeds and
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).
 
