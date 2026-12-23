@@ -174,7 +174,7 @@ Moved to [Groups › the module (the outliner menu: [the editor](editor/editor.m
 
 ### The animation editor (✏️ Edit on a clip)
 
-Moved to [Animation editor](editor/animation-editor.md#the-animation-editor--edit-on-a-clip).
+Moved to [Animation editor](editor/animation-editor.md#the-animation-editor-️-edit-on-a-clip).
 
 ### New animations (+ New animation)
 
