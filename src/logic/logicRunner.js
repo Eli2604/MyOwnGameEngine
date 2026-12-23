@@ -11,17 +11,23 @@
  * counters, timers from nothing). Another scene: the same.
  *
  * new LogicRunner({ …StoryRunner's hooks (getSim, place, say, player, playerYaw, load, riot, alarm, …),
- *   scene() → the scene shown (its .logic), onError?(script, message) })
+ *   scene() → the scene shown (its .logic), onError?(script, message), scriptHost?(S, o) → the scripts' host
+ *   (default logic/scriptSandbox.js makeScriptHost: a Web Worker with a time limit in the browser, the
+ *   scripts in this thread in node) })
  * frame(dt, playing)   each frame (main.js)
  * restart()            from nothing, the next frame of play
- * debug()              { t, flags, counters, rules: [{ id, fired, last, off }], scripts: host.status(), trace, errors }
+ * debug()              { t, flags, counters, rules: [{ id, fired, last, off }], scripts: host.status(), trace, errors,
+ *                      sandbox: 'worker' | 'page' }
+ *
+ * The scripts' effects come in one frame after their events when they run in the worker (collect, before
+ * the rules, so the rules see the flags the scripts set).
  */
 import { cursor, eventsOf } from '../sim/events.js';
 import { groupState, objectState, agentState } from '../story/story.js';
 import { getEntry } from '../models/modelLibrary.js';
 import { doAction } from '../story/runner.js';
 import { normalizeLogic, newLogicState, stepRules, ruleText } from './rules.js';
-import { ScriptHost } from './scriptHost.js';
+import { makeScriptHost } from './scriptSandbox.js';
 
 export class LogicRunner {
   constructor(hooks) {
@@ -34,15 +40,17 @@ export class LogicRunner {
   }
 
   restart() {
+    this.host?.dispose?.();
     this.S = null;
     this.host = null;
   }
 
   begin(scene, w) {
+    this.host?.dispose?.();
     this.scene = scene;
     this.world = w;
     this.S = newLogicState();
-    this.host = new ScriptHost(this.S, { onError: (X, msg, where) => this.h.onError?.(X.id, msg, where) ?? console.warn(`logic script ${X.id} (${where}): ${msg}`) });
+    this.host = (this.h.scriptHost ?? makeScriptHost)(this.S, { onError: (X, msg, where) => this.h.onError?.(X.id, msg, where) ?? console.warn(`logic script ${X.id} (${where}): ${msg}`) });
     cursor(this, 'logic', { from: 'now' }).reset(eventsOf(w));
   }
 
@@ -75,7 +83,8 @@ export class LogicRunner {
       agent: (name) => agentState(w, name),
       player: () => this.h.player?.() ?? null,
     };
-    const fx = [...stepRules(L.rules, this.S, news, dt, ctx), ...this.host.step(news, dt, ctx)];
+    const early = this.host.collect?.() ?? []; // (the worker's answers: their flags before the rules)
+    const fx = [...early, ...stepRules(L.rules, this.S, news, dt, ctx), ...this.host.step(news, dt, ctx)];
     for (const e of fx) this.apply(e, w);
     return fx;
   }
@@ -95,6 +104,6 @@ export class LogicRunner {
     const S = this.S;
     if (!S) return null;
     const rules = (this.scene?.logic?.rules ?? []).map((r) => ({ id: r.id, text: ruleText(r), fired: S.rules[r.id]?.fired ?? 0, last: Number.isFinite(S.rules[r.id]?.last) ? +S.rules[r.id].last.toFixed(2) : null, off: S.rules[r.id]?.off ?? r.enabled === false }));
-    return { t: +S.t.toFixed(2), flags: { ...S.flags }, counters: { ...S.counters }, rules, scripts: this.host.status(), trace: S.trace.slice(-50), errors: this.host.errors.slice(-20) };
+    return { t: +S.t.toFixed(2), flags: { ...S.flags }, counters: { ...S.counters }, rules, scripts: this.host.status(), trace: S.trace.slice(-50), errors: this.host.errors.slice(-20), sandbox: this.host.collect ? 'worker' : 'page' };
   }
 }

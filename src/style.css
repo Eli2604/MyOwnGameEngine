@@ -1383,6 +1383,47 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 #gameMenu .gm-row input[type='checkbox'] { width: 18px; height: 18px; flex: none; }
 #gameMenu input[type='range'] { accent-color: #e8673a; }
 
+/* the game logic pane (editor/logicPanel.js, FEAT-152): the scene's rules and scripts */
+#logicPanel {
+  position: fixed;
+  top: 84px;
+  right: 320px;
+  width: 420px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 30;
+  font-size: 12px;
+  box-sizing: border-box;
+  color: var(--text);
+}
+#logicPanel[hidden] { display: none; }
+#logicPanel h3 { margin: 0 0 6px; font-size: 14px; color: var(--accent); display: flex; align-items: baseline; gap: 6px; }
+#logicPanel h4 { margin: 10px 0 4px; font-size: 12px; }
+#logicPanel .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 3px 0; }
+#logicPanel .grow { flex: 1; min-width: 0; }
+#logicPanel input, #logicPanel select, #logicPanel button, #logicPanel textarea {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+#logicPanel button { cursor: pointer; }
+#logicPanel button:hover { background: rgba(255, 255, 255, 0.12); }
+#logicPanel button:disabled { opacity: 0.45; cursor: default; }
+#logicPanel .logicCode { width: 100%; box-sizing: border-box; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; tab-size: 2; white-space: pre; }
+#logicPanel .logicEditor { margin: 2px 0 8px 18px; }
+#logicPanel .muted { color: var(--muted); }
+#logicPanel .small { font-size: 11px; }
+#logicPanel .bad { color: #ff7a6b; }
+#logicPanel .good { color: #7fd69a; }
+#logicPanel .logicLive { border-top: 1px solid rgba(255, 255, 255, 0.1); margin-top: 8px; padding-top: 4px; }
+
 /* the scene's animation pane (editor/sceneAnimPanel.js): lights and cameras keyed over time */
 #sceneAnimPanel {
   position: fixed;
