@@ -18,7 +18,11 @@ The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) has the File s
 - **Export**, **Import**.
 
 **⧉ Duplicate**, **✎ Rename…** and **🗑 Delete…** of the agent shown head the Rig's second row. The library is seeded
-once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. Edit world's
+once with the presets (ai/agents.js `ensureLibrary`, `AGENT_PRESETS`); a preset deleted is not put back. The presets
+are files (FEAT-205, WP-F205b): the agents' examples in public/examples/agents/ whose index item says `"preset": true`
+(the foot soldier, the sniper … Rex, the alley cat, the jeep), read at start (files/exampleItems.js); the Agent tab's
+**New** offers them as `Preset: …` templates. Edit one in its file (or open it with File › Open › Examples, change it
+in the Agent tab and save it over its file); `node scripts/scenes.mjs check` reads them. Edit world's
 dogs, animals, SUVs, tanks and motorbikes open the Rig on theirs (rig/objects.js `STAND_IN_TYPES`: the library's agent
 like it, else the thing as it is); **Shift+R** in Edit world opens the Rig.
 

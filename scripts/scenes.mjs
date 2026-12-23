@@ -205,8 +205,8 @@ async function exportAll(ids) {
   }
   await writeFile(join(SCENES, 'index.json'), index);
   console.log(`${n} example projects written to public/examples/scenes/ (${projects.length} in the index)`);
-  // (a project's data file that keeps its scene's places: their frames from the scene, FEAT-205)
-  for (const F of await placeFrameFiles()) if (F.want !== F.text) (await writeFile(F.path, F.want), console.log(`${F.file}: its places from ${F.from}`));
+  // (a project's data file made from its scene: its places' frames and its land, FEAT-205)
+  for (const F of await placeFrameFiles()) if (F.want !== F.text) (await writeFile(F.path, F.want), console.log(`${F.file}: from ${F.from}`));
   if (ids.length) return;
   for (const [kind, K] of Object.entries(await libraryExamples())) {
     await mkdir(join(DIR, K.dir), { recursive: true });
@@ -381,33 +381,47 @@ export async function validateExamples({ root = DIR } = {}) {
 }
 
 /**
- * A project's data file whose places are its scene's (FEAT-205: one source for a place's frame): a JSON file of the
- * project (not its project or scene file) that says `"placesFrom": "<its scene file>"` keeps in its `places` each
- * zone's frame of that scene (a zone with an origin: { origin, size: its world's, h: its voxel }), for the code that
- * reads it at start (the Port city's coast.json: models/portCoast.js). The scene is the source (the editor moves a
- * place there); `export` writes the frames into the file, `check` says where they differ.
+ * A project's data file made from its scene (FEAT-205: the scene the one source): a JSON file of the project (not its
+ * project or scene file) that says `"placesFrom": "<its scene file>"` is that scene's, written by `export`, compared by
+ * `check`, never edited: its `places` each zone's frame of that scene (a zone with an origin: { origin, size: its
+ * world's, h: its voxel }), and with `"landFrom": "<a land>"` the rest of it that land's data, the scene's
+ * `lands[<land>]` (the ground's levels, roads and kinds: WP-F205b). Kept for the code that reads it at start (the Port
+ * city's coast.json: models/portCoast.js, which can not wait for the scene's 2 MB). The scene is the source (the editor
+ * moves a place there; its land is the scene's `lands`); its own keys (format, kind, about, placesFrom, landFrom) stay.
  */
 export const placeFramesOf = (scene) =>
   Object.fromEntries(Object.entries(scene?.zones ?? {}).filter(([, z]) => Array.isArray(z?.origin) && z.world?.size).map(([k, z]) => [k, { origin: z.origin.slice(), size: z.world.size.slice(), h: z.world.h ?? 1 }]));
-/** The `"places": { … }` of a file's text put to these frames (the rest of the text as it is; its line endings kept). */
-export function withPlaceFrames(text, frames) {
-  const nl = text.includes('\r\n') ? '\r\n' : '\n';
-  const at = text.indexOf('"places": {');
-  if (at < 0) throw new Error('no "places": { … } in the file');
-  let depth = 0, end = -1;
-  for (let i = text.indexOf('{', at); i < text.length; i++) {
-    if (text[i] === '{') depth++;
-    else if (text[i] === '}' && --depth === 0) {
-      end = i + 1;
-      break;
-    }
+const HEAD = ['format', 'kind', 'about', 'placesFrom', 'landFrom'];
+/** The file's data from its scene: its own keys, the places' frames, its land's data (the scene's lands[landFrom]). */
+export function derivedData(file, scene) {
+  const out = Object.fromEntries(HEAD.filter((k) => file[k] !== undefined).map((k) => [k, file[k]]));
+  out.places = placeFramesOf(scene);
+  if (file.landFrom) {
+    const land = scene?.lands?.[file.landFrom];
+    if (!land) throw new Error(`no land "${file.landFrom}" in the scene's lands`);
+    for (const [k, v] of Object.entries(land)) if (!HEAD.includes(k) && k !== 'places') out[k] = JSON.parse(JSON.stringify(v));
   }
-  const ind = text.slice(text.lastIndexOf('\n', at) + 1, at);
-  const row = (v) => JSON.stringify(v).replace(/,/g, ', ');
-  const body = Object.entries(frames).map(([k, F]) => `${ind} ${JSON.stringify(k)}: {${nl}${ind}  "origin": ${row(F.origin)},${nl}${ind}  "size": ${row(F.size)},${nl}${ind}  "h": ${F.h}${nl}${ind} }`).join(`,${nl}`);
-  return text.slice(0, at) + `"places": {${nl}${body}${nl}${ind}}` + text.slice(end);
+  return out;
 }
-/** The projects' files that keep their scene's places: [{ path, file (its name in the project), text, want (its text with the scene's frames) }]. */
+/** JSON as the data files have it: one space a level, a list or an object of plain values on one line when short. */
+export function dataText(v, nl = '\n', ind = '') {
+  const flat = (x) => x === null || typeof x !== 'object';
+  const one = (x) => (Array.isArray(x) ? `[${x.map(one).join(', ')}]` : flat(x) ? JSON.stringify(x) : Object.keys(x).length ? `{ ${Object.entries(x).map(([k, y]) => `${JSON.stringify(k)}: ${one(y)}`).join(', ')} }` : '{}');
+  if (flat(v)) return JSON.stringify(v);
+  const vals = Array.isArray(v) ? v : Object.values(v);
+  const simple = vals.every((x) => flat(x) || (Array.isArray(x) && x.every(flat)));
+  if (ind && simple && one(v).length <= 100) return one(v);
+  if (!vals.length) return Array.isArray(v) ? '[]' : '{}';
+  const i2 = ind + ' ';
+  const rows = Array.isArray(v) ? v.map((x) => i2 + dataText(x, nl, i2)) : Object.entries(v).map(([k, x]) => `${i2}${JSON.stringify(k)}: ${dataText(x, nl, i2)}`);
+  return (Array.isArray(v) ? '[' : '{') + nl + rows.join(`,${nl}`) + nl + ind + (Array.isArray(v) ? ']' : '}');
+}
+/** The file's text as its scene makes it (its line endings kept). */
+export function derivedText(text, scene) {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  return dataText(derivedData(JSON.parse(text), scene), nl) + nl;
+}
+/** The projects' files made from their scene: [{ path, file (its name in the project), from, text, want (its text from the scene) }]. */
 export async function placeFrameFiles({ root = DIR } = {}) {
   const S = join(root, 'scenes');
   const out = [];
@@ -419,7 +433,7 @@ export async function placeFrameFiles({ root = DIR } = {}) {
       if (!text.includes('"placesFrom"')) continue;
       const from = JSON.parse(text).placesFrom;
       const scene = JSON.parse(await readFile(join(S, d.name, from), 'utf8')).scene;
-      out.push({ path: join(S, d.name, name), file: `scenes/${d.name}/${name}`, from, text, want: withPlaceFrames(text, placeFramesOf(scene)) });
+      out.push({ path: join(S, d.name, name), file: `scenes/${d.name}/${name}`, from, text, want: derivedText(text, scene) });
     }
   }
   return out;
@@ -427,7 +441,7 @@ export async function placeFrameFiles({ root = DIR } = {}) {
 
 async function check({ drift: withDrift = true } = {}) {
   const { errors, n, items } = await validateExamples();
-  for (const F of await placeFrameFiles()) if (JSON.stringify(JSON.parse(F.text).places) !== JSON.stringify(JSON.parse(F.want).places)) errors.push(`${F.file}: its places are not ${F.from}'s zones' frames (node scripts/scenes.mjs export)`);
+  for (const F of await placeFrameFiles()) if (JSON.stringify(JSON.parse(F.text)) !== JSON.stringify(JSON.parse(F.want))) errors.push(`${F.file}: not as ${F.from} makes it (its places' frames, its land: node scripts/scenes.mjs export)`);
   for (const l of errors) console.log(l);
   console.log(errors.length ? `${errors.length} wrong in the example files` : `all ${n} example projects and ${items} library examples read as they should`);
   process.exitCode = errors.length ? 1 : 0;

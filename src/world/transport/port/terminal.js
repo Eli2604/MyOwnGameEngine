@@ -7,8 +7,9 @@ import { alongPath } from '../../gen/city/streets.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, the Port city's file;
- * no three.js). Its place and its operation are its def's (the scene's file: the place's `terminal`: its ground, ship,
- * cranes, blocks, lanes, gaps, merges, its vessels and their calls); its machines' are their rig files'
+ * no three.js). Its place and its operation are its def's (the scene's file: the place's `terminal`: its ground, ship
+ * and how full she comes in (shipFill), cranes, blocks (their bays, rows, bayGap, rowGap, tiers, fill), lanes, gaps,
+ * merges, its vessels and their calls, its seed; terminalDefGaps says what a def lacks: WP-F205b); its machines' are their rig files'
  * (cranes.rig.json); this module is only the behaviour (WP-O: moved from src/harbour/, the one-file folder, next to the
  * city's traffic; a route's point and heading read along it as the traffic's are, world/gen/city/streets.js alongPath). After a straddle-carrier terminal like Antwerp's: the ship-to-shore gantry cranes
  * on the quay take the boxes out of the ship at its berth and set them down on the apron under
@@ -85,11 +86,26 @@ const rng = (seed) => mulberry32(seed >>> 0 || 1);
  * gap's lane off a block's end, half: its lock's half-width, top: the locks from that far north of the blocks), its
  * merges `merges` (the locked boxes where lanes meet, one carrier at a time).
  */
+const TOP = ['ground', 'craneZ', 'cranes', 'ship', 'shipFill', 'seed', 'blocks', 'lanes', 'gaps', 'merges', 'vessels', 'call'];
+const BLOCK = ['x0', 'z0', 'x1', 'z1', 'bays', 'rows', 'bayGap', 'rowGap', 'tiers', 'fill'];
+/**
+ * What a terminal's def lacks of what the module reads (none of its numbers are the code's, WP-F205b: the ship's fill,
+ * the blocks' bays, rows, gaps, tiers and fill, the seed are the scene's): the missing keys' paths ('shipFill',
+ * 'blocks[1].bayGap'), [] when it has them all. (Written by the local model, qwen2.5-coder:7b, from its spec.)
+ */
+export function terminalDefGaps(def) {
+  if (def === null || def === undefined) return TOP.slice();
+  const missing = TOP.filter((k) => def[k] === undefined || def[k] === null);
+  if (Array.isArray(def.blocks)) def.blocks.forEach((B, i) => BLOCK.forEach((k) => (B?.[k] === undefined || B?.[k] === null) && missing.push(`blocks[${i}].${k}`)));
+  return missing;
+}
+
 export function terminalLayout(def) {
+  const gaps = terminalDefGaps(def);
+  if (gaps.length) throw new Error(`terminal: its def (the place's terminal in the scene) lacks ${gaps.join(', ')}`);
+  if (!def.vessels.length) throw new Error('terminal: no vessels in its def (the place\'s terminal.vessels)');
   const LN = def.lanes;
-  if (!LN) throw new Error('terminal: no lanes in its def (the place\'s terminal.lanes)');
   const GP = def.gaps;
-  if (!GP || !def.merges || !def.vessels?.length || !def.call) throw new Error('terminal: its def has no gaps, merges, vessels or call (the place\'s terminal)');
   const G = def.ground;
   const sp = def.ship;
   const S = shipStowage(sp);
@@ -98,12 +114,12 @@ export function terminalLayout(def) {
     bays: S.bays.map((b) => sp.x + b + FT40 / 2), rows: S.rows.map((r) => sp.z + r + CW / 2),
   };
   const blocks = def.blocks.map((B, k) => {
-    const bays = B.bays ?? 3, rows = B.rows ?? 5, tiers = B.tiers ?? 3;
-    const pitchX = FT40 + (B.bayGap ?? 0.4), pitchZ = CW + (B.rowGap ?? 1.3);
+    const { bays, rows, tiers } = B;
+    const pitchX = FT40 + B.bayGap, pitchZ = CW + B.rowGap;
     const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
-    const X0 = -(bays * pitchX - (B.bayGap ?? 0.4)) / 2, Z0 = -(rows * pitchZ - (B.rowGap ?? 1.3)) / 2;
+    const X0 = -(bays * pitchX - B.bayGap) / 2, Z0 = -(rows * pitchZ - B.rowGap) / 2;
     return {
-      k, x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, tiers, fill: B.fill ?? 0.45,
+      k, x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, tiers, fill: B.fill,
       bayX: Array.from({ length: bays }, (_, i) => cx + X0 + i * pitchX + FT40 / 2),
       rowZ: Array.from({ length: rows }, (_, r) => cz + Z0 + r * pitchZ + CW / 2),
       gapE: B.x1 + GP.off, gapW: B.x0 - GP.off,
@@ -131,7 +147,7 @@ export function terminalLayout(def) {
 
 export function attachTerminal(sim, def) {
   const L = terminalLayout(def);
-  const R = rng(def.seed ?? 5);
+  const R = rng(def.seed);
   const LN = L.lanes;
   const T = {
     def, L, R, t: 0, boxes: [], cranes: [], carriers: [], slots: [], ship: [], yard: [], call: null, calls: 0, nextCall: 0,
@@ -146,7 +162,7 @@ export function attachTerminal(sim, def) {
   for (let i = 0; i < L.ship.bays.length; i++) {
     T.ship.push([]);
     for (let r = 0; r < L.ship.rows.length; r++) {
-      const h = Math.max(0, Math.min(C.maxTiers, Math.round(C.maxTiers * (def.shipFill ?? 0.7) + (R() - 0.5) * 2.5)));
+      const h = Math.max(0, Math.min(C.maxTiers, Math.round(C.maxTiers * def.shipFill + (R() - 0.5) * 2.5)));
       const st = { bay: i, row: r, boxes: [], res: null };
       for (let k = 0; k < h; k++) {
         const b = box();

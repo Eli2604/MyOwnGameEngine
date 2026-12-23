@@ -2,16 +2,15 @@ import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
-import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
+import { SCULPTS } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
-import { presetTree, closeTree, NODES } from './skills.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
 import { normalizeGear, normalizeMarks } from './agentKit.js';
-import { KIT_PRESETS } from './kitPresets.js';
+import { readExampleItems } from '../files/exampleItems.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -208,93 +207,15 @@ export function describeAgent(a) {
 /**
  * The agents to start from: the library is seeded with them the first time (ensureLibrary), so the
  * Rig's picker offers men who are not all one soldier: each his own tree, gear, hair, clothes,
- * skin and build (sim/body.js BODY_PRESETS).
+ * skin and build (sim/body.js BODY_PRESETS). Their files are the source (FEAT-205, WP-F205b): the agents' examples
+ * (public/examples/agents/, editor/libraryFiles.js the format) whose index item says `"preset": true` (the foot
+ * soldier, the sniper, the knight … the kitted ones, Rex, the alley cat, the jeep), read at start (files/exampleItems.js),
+ * each its file's agent of that name. Edit a preset in its file (or the Agent tab, then File › Save as over it).
  */
-const tree = (ids) => closeTree(ids.filter((id) => NODES[id]));
-export const AGENT_PRESETS = [
-  {
-    name: 'Foot soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', notes: 'The line infantryman: rifle, helmet, plate carrier.',
-    kit: { primary: 'rifle', helmet: true, armour: 'plates', pack: 'assault', sidearm: 'none' },
-    skills: presetTree('soldier', 'regular'),
-    looks: sculptedLooks('soldier', { outfitAmount: 0 }),
-    body: sculptBody('soldier'),
-  },
-  {
-    name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth, hyper-focus.",
-    kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0, ghillie: true, attach: { optic: 'scope', bipod: true, muzzle: 'suppressor' } },
-    skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump', 'sniperRifle', 'sniperScope', 'bipod', 'breathControl', 'ghillie']),
-    looks: sculptedLooks('marksman', { outfit: '#4d5a2e', outfitAmount: 0.45 }),
-    body: sculptBody('marksman'),
-  },
-  {
-    name: 'Knight', kind: 'human', archetype: 'knight', skill: 'veteran', notes: 'Longsword, plate armour, a beard.',
-    kit: { primary: 'longsword', armour: 'plates', helmet: false, sidearm: 'none' },
-    skills: presetTree('knight', 'veteran'),
-    looks: sculptedLooks('knight', { outfit: '#8a1c1c', outfitAmount: 0.7, chains: true }),
-    body: sculptBody('knight'), // (his muscle too: the build shows under his gambeson and plate)
-  },
-  {
-    name: 'Samurai', kind: 'human', archetype: 'samurai', skill: 'veteran', notes: 'Katana, lacquered armour, his hair tied back.',
-    kit: { primary: 'katana', sidearm: 'none' },
-    skills: presetTree('samurai', 'veteran'),
-    looks: sculptedLooks('samurai'),
-    body: sculptBody('samurai'),
-  },
-  {
-    name: 'Medic', kind: 'human', archetype: 'soldier', role: 'medic', skill: 'regular', notes: "A carbine and the medic's bag: first aid, carrying the wounded.",
-    kit: { primary: 'carbine', medkit: 'bag', helmet: true, armour: 'plates', smoke: 3 },
-    skills: tree([...presetTree('soldier', 'recruit'), 'medic', 'radio']),
-    looks: sculptedLooks('medic', { outfit: '#c8c8c0', outfitAmount: 0.15 }),
-    body: sculptBody('medic'),
-  },
-  {
-    name: 'Officer', kind: 'human', archetype: 'soldier', role: 'leader', skill: 'veteran', rank: 'CPT', notes: 'A pistol, the radio, no pack: he leads.',
-    kit: { primary: 'pistol', sidearm: 'none', pack: 'none', helmet: false, armour: 'soft', radio: 'handheld', frag: 0 },
-    skills: presetTree('soldier', 'veteran'),
-    looks: sculptedLooks('officer', { outfit: '#3d4630', outfitAmount: 0.65 }),
-    body: sculptBody('officer'),
-  },
-  {
-    name: 'Civilian', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'recruit', rank: '', notes: 'No weapon, no kit, everyday clothes: he swims, jumps, drives.',
-    kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', medkit: 'none', frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
-    skills: tree(['swim', 'jump', 'bicycle', 'car']),
-    looks: sculptedLooks('civilian', { outfit: '#6a4f3a', outfitAmount: 1 }),
-    body: sculptBody('civilian'),
-    sculpt: 'civilian',
-  },
-  // the historic formations (ai/formations.js: the Groups' cohorts and troops of horse in their drill)
-  {
-    name: 'Legionary', kind: 'human', archetype: 'legionary', skill: 'veteran', notes: 'A Roman legionary: scutum, pilum and gladius; drilled in the shield wall and the testudo.',
-    kit: { primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('legionary', 'veteran'),
-    looks: sculptedLooks('legionary'),
-    body: sculptBody('legionary'),
-  },
-  {
-    name: 'Pikeman', kind: 'human', archetype: 'phalangite', skill: 'veteran', notes: 'A pikeman of the phalanx: the 5.5 m sarissa, a small round shield; pike drill and the square.',
-    kit: { primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('phalangite', 'veteran'),
-    looks: sculptedLooks('phalangite'),
-    body: sculptBody('phalangite'),
-  },
-  {
-    name: 'Horse archer', kind: 'human', archetype: 'horseArcher', skill: 'elite', notes: 'A horse archer of the steppe: the composite bow from the saddle, the loop, the feigned retreat, the Parthian shot.',
-    kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
-    skills: presetTree('horseArcher', 'elite'),
-    looks: sculptedLooks('horseArcher'),
-    body: sculptBody('horseArcher'),
-  },
-  { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
-  // kitted in the Agent tab (the kit presets' files, public/examples/kits/: ai/kitPresets.js, PLAN3 EV): a shield and its painted design, armour layered as
-  // worn, a mantle, headgear, tools, a second blade
-  ...['crusader', 'viking', 'samuraiPair', 'riot', 'miner'].map((k) => {
-    const X = KIT_PRESETS[k];
-    return { name: X.name, kind: 'human', archetype: X.archetype, skill: 'veteran', notes: `Kitted in the Agent tab: ${X.name.toLowerCase()}.`, kit: JSON.parse(JSON.stringify(X.kit)), skills: presetTree(X.archetype, 'veteran'), looks: sculptedLooks(X.archetype === 'soldier' ? 'civilian' : X.archetype, X.looks ?? {}), body: sculptBody(X.archetype === 'soldier' ? 'civilian' : X.archetype) };
-  }),
-  { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
-  { name: 'Alley cat', kind: 'animal', animal: { species: 'cat' } },
-  { name: 'Jeep', kind: 'vehicle', vehicle: { type: 'car', paint: '#4a5a3a' } },
-];
+export const AGENT_EXAMPLE_FILES = await readExampleItems('agents');
+export const AGENT_PRESETS = AGENT_EXAMPLE_FILES.filter((e) => e.preset)
+  .map((e) => (e.file?.agents ?? []).find((a) => a?.name === e.title))
+  .filter(Boolean);
 
 const KEY = 'fireSim.agents';
 export function loadLibrary(storage = globalThis.localStorage) {

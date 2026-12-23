@@ -3,10 +3,10 @@
  * public/examples/<agents|groups|stories>/ (each a .<kind>.json file, its thumbnail .svg, and the kind's index.json)
  * and what `check` compares (editor/libraryFiles.js the format). The groups' and the stories' files are their own
  * source (FEAT-205: read by files/exampleItems.js through ai/groups.js, ai/crews/crewGroups.js, story/examples.js):
- * written back as they are read, with the index's summaries and the thumbnails made from them; the agents' are made
- * from the code.
+ * written back as they are read, with the index's summaries and the thumbnails made from them; so are the agents'
+ * presets (WP-F205b: read by ai/agents.js, their index items `"preset": true`); the rescue team's people from its scene.
  *
- *   agents    the presets (ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
+ *   agents    the presets (their files, read as ai/agents.js AGENT_PRESETS: the foot soldier, the sniper, the civilian…)
  *             and the rescue team's people (its scene file, rescueTeam: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS: the files' preset-…), the rescue team (its scene file) and the
  *             ships' crews (ai/crews/crewGroups.js SHIP_CREW_GROUPS: frigate-crew, gun-crew), their agents with them
@@ -60,7 +60,7 @@ export async function itemExampleList() {
   const people = [...presets, ...team.agents, ...SHIP_AGENTS.map((a) => normalizeAgent(a))];
   const lib = { agents: people, groups: [], clips: {}, animSets: {}, objects: [] };
   const agents = [
-    ...presets.map((a) => ({ item: a, category: itemCategory('agent', a) })),
+    ...presets.map((a) => ({ item: a, category: itemCategory('agent', a), preset: true })),
     ...team.agents.map((a) => ({ item: a, category: 'The rescue team' })),
   ];
   const groups = [...GROUP_PRESETS.map((g) => normalizeGroup(g)), ...team.groups].map((g) => ({ item: g, category: g.id.startsWith('rescue-') ? 'The rescue team' : itemCategory('group', g) }));
@@ -96,7 +96,7 @@ export async function itemExamples() {
       files.set(`${e.id}.svg`, itemThumbnail(kind, e.item));
       if (!cats.includes(e.category)) cats.push(e.category);
       const summary = e.notes ?? itemSummary(kind, e.item);
-      items.push({ id: e.id, title: e.title, category: e.category, thumbnail: `${dir}/${e.id}.svg`, file: `${dir}/${name}`, ...(summary ? { summary: summary.length > 200 ? summary.slice(0, summary.lastIndexOf(' ', 197)) + '…' : summary } : {}), bytes: Buffer.byteLength(text) });
+      items.push({ id: e.id, title: e.title, category: e.category, ...(e.preset ? { preset: true } : {}), thumbnail: `${dir}/${e.id}.svg`, file: `${dir}/${name}`, ...(summary ? { summary: summary.length > 200 ? summary.slice(0, summary.lastIndexOf(' ', 197)) + '…' : summary } : {}), bytes: Buffer.byteLength(text) });
     }
     const index = JSON.stringify({ format: KIND_INDEX_FORMAT, version: 1, kind, categories: cats, items }, null, 1) + '\n';
     out[kind] = { dir, files, index };
