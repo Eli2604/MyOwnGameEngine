@@ -5,6 +5,8 @@ import { laserCut } from './laserCutter.js';
 import { emitSound } from '../ai/perception.js';
 import { portraitStep } from '../models/portrait.js';
 import { jumpIn, caveDive } from './cenote.js';
+import { bowTimes, nockWorld } from '../ai/archery.js';
+import { gearMunition } from '../ai/gearRigs.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -340,19 +342,30 @@ export function spearThrow(sim, e, p) {
   ]);
 }
 
-/** An arrow loosed at p (the bow drawn, held, loosed). */
+/**
+ * An arrow loosed at p (FEAT-216; the times from the bow's rig file, ai/archery.js): the bow taken off his back first
+ * when it is not in his hand (bowTake), then nocked, drawn, held and loosed (bowDraw): the arrow leaves from the
+ * string's nock at full draw (under his jaw) along the aim, at the arrow's speed off the string (its munition). The
+ * bow stays in his hand BOW.stowAfter s after (m.bowHeldUntil: the figure's operator/bowRig.js keeps the same time).
+ */
 export function shootBow(sim, e, p) {
-  return startAct(sim, e, 'bow', [
-    {
-      anim: 'bowDraw', dur: 1.6, at: 1.32,
-      begin: (x, m) => (m.yaw = Math.atan2(p[0] - m.p[0], p[2] - m.p[2])),
-      fire: (s, m) => {
-        const from = [m.p[0], m.p[1] + 1.5, m.p[2]];
-        s.shootArrow?.(from, aimArc(from, p, 45));
-        emitSound(s.world, { pos: from, loudness_dB: 55, kind: 'bow', source: m });
-      },
+  const T = bowTimes();
+  const face = (x, m) => (m.yaw = Math.atan2(p[0] - m.p[0], p[2] - m.p[2]));
+  const steps = [];
+  if (!((e.bowHeldUntil ?? -Infinity) > now(sim))) steps.push({ anim: 'bowTake', dur: T.take, begin: face });
+  steps.push({
+    anim: 'bowDraw', dur: T.shot, at: T.release,
+    begin: face,
+    fire: (s, m) => {
+      const from = nockWorld(m);
+      const v = aimArc(from, p, gearMunition('arrow')?.v0 ?? 45);
+      s.shootArrow?.(from, v);
+      m.bowShot = { from, v, time: now(s) };
+      emitSound(s.world, { pos: from, loudness_dB: 55, kind: 'bow', source: m });
     },
-  ]);
+    end: (s, m) => (m.bowHeldUntil = now(s) + T.stowAfter),
+  });
+  return startAct(sim, e, 'bow', steps);
 }
 
 /** The velocity at speed v from a to land at b (the lower arc; straight at it if out of reach). */

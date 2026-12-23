@@ -5,6 +5,7 @@ import { c4Breach, sit, stand, seatNear, bind, cutFree, spearThrust, spearThrow,
 import { laserCut, cutEnergy } from '../src/sim/laserCutter.js';
 import { MAT } from '../src/sim/materials.js';
 import { NODES } from '../src/ai/skills.js';
+import { bowTimes } from '../src/ai/archery.js';
 
 function range(objects) {
   return createSimulation({ world: { size: [30, 6, 20], h: 0.25, ground: 'concrete' }, weather: { windSpeed: 0 }, objects: [{ type: 'enemy', params: { count: 1, patrol: 'wander' }, x: 6, z: 10 }, ...objects], noFire: true });
@@ -135,6 +136,7 @@ test('a spear and a bow: the thrust lands in reach, the spear and an arrow fly',
   assert.ok(sim.world.projectiles.some((g) => g.spear));
   const n1 = sim.world.projectiles.length;
   shootBow(sim, a, [a.p[0] + 20, a.p[1], a.p[2] + 2]);
-  run(sim, 2);
+  // (the bow off his back, nocked, drawn, held: the times in its rig file, ai/archery.js)
+  run(sim, bowTimes().take + bowTimes().release + 0.3);
   assert.ok(sim.world.projectiles.length > n1, 'an arrow loosed');
 });

@@ -21,6 +21,94 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "draw.length": {
+          "value": 0.71,
+          "unit": "m",
+          "min": 0.5,
+          "max": 0.85,
+          "step": 0.01,
+          "note": "The draw: from the grip to the nock at full draw, the string hand at the anchor under the jaw (ai/archery.js, operator/bowRig.js)"
+        },
+        "draw.brace": {
+          "value": 0.17,
+          "unit": "m",
+          "min": 0.1,
+          "max": 0.25,
+          "step": 0.005,
+          "note": "The brace height: the string from the grip, the bow strung and at rest"
+        },
+        "draw.bend": {
+          "value": 0.1,
+          "unit": "m",
+          "min": 0,
+          "max": 0.25,
+          "step": 0.005,
+          "note": "How far each limb’s tip comes back towards him at full draw (the limbs bend with the string’s pull)"
+        },
+        "draw.take": {
+          "value": 0.7,
+          "unit": "s",
+          "min": 0.3,
+          "max": 2,
+          "step": 0.05,
+          "note": "Taking the bow from his back into the bow hand (the left hand over the shoulder); not when it is in his hand already"
+        },
+        "draw.nock": {
+          "value": 0.55,
+          "unit": "s",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.05,
+          "note": "An arrow to the string: the string hand to the quiver at his hip, the arrow on the string; he turns side-on"
+        },
+        "draw.draw": {
+          "value": 0.7,
+          "unit": "s",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.05,
+          "note": "Drawing: the string hand back to the anchor, the string with it, the limbs bending"
+        },
+        "draw.hold": {
+          "value": 0.45,
+          "unit": "s",
+          "min": 0,
+          "max": 3,
+          "step": 0.05,
+          "note": "Held at full draw, aimed"
+        },
+        "draw.loose": {
+          "value": 0.08,
+          "unit": "s",
+          "min": 0.03,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "The loose: the arrow away from the string’s nock along the aim, the string snapping back, the hand following through"
+        },
+        "draw.recover": {
+          "value": 0.55,
+          "unit": "s",
+          "min": 0.2,
+          "max": 2,
+          "step": 0.05,
+          "note": "After: the bow lowered, the hand down"
+        },
+        "draw.stowAfter": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "max": 60,
+          "step": 0.5,
+          "note": "In his hand this long after a shot, then back on his back (another shot sooner: no taking it again)"
+        },
+        "draw.arrow": {
+          "value": 0.78,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1,
+          "step": 0.01,
+          "note": "The arrow’s length, nock to point (drawn on the string)"
         }
       },
       "munitions": {

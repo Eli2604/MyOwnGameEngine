@@ -20,6 +20,45 @@ kendo nodes allow (`ai/soldier.js` swordFight).
 
 **Limits:** the strikes are drawn with the knife's clips.
 
+## Bows
+
+An archer's bow ([FEAT-216](../../plans/PLAN.md#feat-216)) is carried on his back, flat across it
+with the upper tip over his left shoulder, and taken into the hand for a shot:
+- **Take** (`bowTake`): the left hand goes over his shoulder, closes on the bow and brings it round
+  low in front of him. Only when the bow is not in his hand already: it stays there
+  `draw.stowAfter` s after a shot, then goes back on his back.
+- **The shot** (`bowDraw`): **nock** (the right hand to the quiver at his hip, the arrow onto the
+  string; he turns side-on, his left shoulder to the target, his head turned back along the aim,
+  the bow set upright before his chest), **draw** (the string hand back to the anchor under the
+  right of his jaw while the bow arm pushes the bow out on the aim), **hold**, **loose** (the arrow
+  away, the string snapping back and quivering out, the hand following through past the jaw),
+  **recover** (the bow lowered, the hand down).
+- **The hands** are IK targets in the clip (figure space; `ai/archery.js` `ANCHOR` and `bowGrip`),
+  not keyed bones. The bow is held at the left fist's grip through the take and the shot, on the
+  aim while it is raised.
+- **The string** follows the draw hand: its nock is the right hand's grip point (where the fingers
+  hook it) from the arrow on the string to the loose, to the millimetre. **The limbs** are one
+  bent tube whose curve deepens with how far the string is drawn past the brace (`draw.bend` at the
+  full `draw.length`), the string running tip to tip through the nock. **The arrow** comes from the
+  quiver in the string hand, lies on the string from the nock to the grip, and is gone at the loose.
+- **The arrow in flight** leaves from the nock at full draw (`ai/archery.js` `nockWorld`: under his
+  jaw), along the aim, at the arrow's speed off the string (its munition, `v0`) (`sim/acts.js`
+  `shootBow`).
+- **Parameters, in the bow's rig file** (`public/examples/rigs/bows.rig.json`, the bow's
+  `draw.*` tuning; live, the Rig's edit plays): `length` (draw length, m), `brace` (brace height),
+  `bend` (each tip's travel at full draw), the times `take`, `nock`, `draw`, `hold`, `loose`,
+  `recover`, `stowAfter`, and the arrow's `arrow` length. The clips' lengths are read when they are
+  baked; the act reads them at each shot.
+
+**Use:** the pet yard's archer (an *Actor* with *Act* bow and *In his hands* bow): he takes the bow
+off his back, nocks, draws and looses at the range target every 7 s. The formations' volley line
+draws with the same `bowDraw` clip.
+**Limits:** the bow goes back on his back without a clip (it glides there over a quarter second);
+no quiver is drawn; the left fist does not close round the grip by its fingers (the hand's grip,
+[FEAT-202](../../plans/PLAN.md#feat-202)); the aim is level (the arrow's arc is the act's).
+**Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/rig.js` (`bowTakePose`,
+`bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
+
 ## How each weapon is held
 
 The weapon in a man's hands changes his animations and his moves (`ai/weapons.js` `HANDLING`, one
