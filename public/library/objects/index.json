@@ -6919,6 +6919,24 @@
    ]
   },
   {
+   "id": "generated/spaceship/a6d44ce5",
+   "name": "Spaceship (vacuum outside) (fireAfter 40, cargo true)",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:28:17.729Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/spaceship/9765ac5c",
+   "name": "Spaceship (vacuum outside) (length 24, fireAfter 40, cargo t",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:28:17.911Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/docks/spar",
    "name": "Spar (a new mast, 14 m)",
    "rev": 3,

@@ -106,6 +106,9 @@ This replaces the inventory of PLAN3 phase HN (2026-12-22); the counts by grep o
   - **hallway** (`makeHallwayFiles.mjs`, from 96ffe937): 5 files (the camp headquarters' corridor, which is also its
     defaults, and the tests' four: lengths 6, 7, 8, a plain ceiling); its burst's trigger, time and power, the way out,
     the extinguisher's agent and the sprinklers `free`; 0 voxels differ in eight cases.
+  - **spaceship** (`makeSpaceshipFiles.mjs`, from 7190ba42): 2 files (the carrier's, the tests' 24 m ship); her cable
+    fire, loose cargo and doors' sealing `free`; at another voxel size than 0.2 m her voxels shown and not drawn from
+    vehicles/air/spaceship, as before (its pass); 0 voxels differ in four cases.
 
 **Still made in code**:
 - **The Rig stage**: only drawing aids now (the heli pad, the dragon's walls, the phoenix's perch, the tank's track shoes

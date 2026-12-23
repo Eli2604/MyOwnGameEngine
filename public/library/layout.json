@@ -37,6 +37,7 @@
   "generated/catacombs": "Catacombs",
   "generated/carrierBelow": "Carrier below deck",
   "generated/hallway": "Building hallway",
+  "generated/spaceship": "Spaceship",
   "machines": "Machines",
   "machines/harbour": "Harbour",
   "machines/energy": "Energy",

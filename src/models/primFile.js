@@ -62,7 +62,7 @@ export function primModel(model, def) {
         console.warn(`${model}: no file for these parameters (${id}: scripts/primFiles.mjs ${model} makes one)`);
         return { prims: [] };
       }
-      return def.pass ? def.pass(out, p) : out;
+      return def.pass ? def.pass(out, p, { h }) : out;
     },
   };
 }
