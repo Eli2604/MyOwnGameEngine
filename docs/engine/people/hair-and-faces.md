@@ -135,6 +135,25 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 - Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids, lips, corners; the
   display's bared teeth, the pant-hoot).
 
+### The mouth, the teeth and the lashes today
+
+Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233); the tools:
+[lip sync tools](../lip-sync-and-lip-reading-tools.md#6-the-mouths-insides-teeth-tongue-lashes-checked-2026-12-23)).
+
+- **Lashes:** drawn: 64 upper and 20 lower thin wedges an eye, moved with the lid (operator/faceRig.js).
+- **Lips:** the skin is cut along the mouth line with an inner rim; sliders set width, fullness, the cupid's bow, the
+  corners and the colour (sim/faceSculpt.js). The colour is a painted mask in the skin shader, not a piece of its own.
+- **The mouth's inside:** a dark half-ellipsoid; the tongue only painted on its floor; no gums.
+- **Teeth:** two curved strips (the upper fixed to the skull, the lower turning with the jaw), ten teeth a row painted on
+  them with a shade, gaps and a mask of missing teeth; the `pirate` preset (four missing, stained). No tooth is a shape of
+  its own: no fillings, gold teeth, fangs or tusks.
+- **Lip sync:** 15 visemes and the expressions move the jaw, the mouth's width and the upper lip (operator/faceAnim.js);
+  nothing moves the tongue.
+- **Objects' heads** ([FEAT-213](../../plans/PLAN.md#feat-213)): a teeth piece is found by its name; a simple jaw and
+  eyes, no lashes, lip mask or mouth inside. **Creatures** have teeth and gums of their own, in code
+  (render/creatureSculpt.js), apart from the humans'.
+- All of the mouth is built only on the full and game sculpts, and animated within faceNear: new close detail belongs there.
+
 **Files:** `src/operator/faceRig.js` (the rig in the vertex shader), `src/operator/faceAnim.js` (blinks, gaze, speech,
 expressions, LOD), `src/render/apeFace.js`.
 History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-that-move)

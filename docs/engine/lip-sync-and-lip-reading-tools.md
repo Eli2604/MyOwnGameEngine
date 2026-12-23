@@ -112,6 +112,31 @@ The browser tool (`mediapipe`) needs no server and no environment variable.
 4. Check licences before you ship: CaptureForge is GPL-3.0, LipNet and OpenFace are
    research code, LipRead AI is a paid service.
 
+## 6. The mouth's insides: teeth, tongue, lashes (checked 2026-12-23)
+
+Lip sync and face capture tools give **weights over time** (visemes, ARKit's 52 shapes, a tongue's weights). None of them
+gives teeth, gums or a tongue as geometry, or any dental variety: the teeth sets (a pirate's fillings, missing teeth, an
+ogre's tusks, a vampire's fangs) are the engine's own data, whichever tool drives the mouth. What the head draws today:
+[hair and faces](people/hair-and-faces.md#the-mouth-the-teeth-and-the-lashes-today); the plan: [FEAT-233](../plans/PLAN.md#feat-233).
+
+| What | Source | Licence | Use for the engine |
+|---|---|---|---|
+| 32 separate teeth, gums with tongue, lash strips, tear line, eye-occlusion shell; 53 shapes (jaw open, forward, sideways) | [ICT-FaceKit Light](https://github.com/ICT-VGL/ICT-FaceKit) | MIT (the Full model is USC-licensed: avoid) | The best base: tooth shapes, the gum and tongue mesh, lashes and tear line. Already AAA step A5 |
+| Teeth, tongue, eyelashes, brows | [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/index.html) ([licence](https://static.makehumancommunity.org/about/license.html)) | CC0 core assets (MPFB's code is GPL-3: not needed; community packs: check each) | An alternative base mesh |
+| Shape names | ARKit's 52 (`jawOpen`, `mouthFunnel`, `mouthRollUpper`, `mouthClose`, `tongueOut` …) | names only | Already the engine's and MediaPipe's names; only `tongueOut` is the tongue |
+| Video to ARKit shapes | MediaPipe Face Landmarker | Apache-2.0 | In the engine; never outputs `tongueOut`, no teeth |
+| Audio to mouth shapes | [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) | MIT | 9 mouth shapes (A–H, X) with timings; no tongue, no geometry |
+| Audio to face, jaw and **tongue** | [NVIDIA Audio2Face-3D](https://github.com/NVIDIA/Audio2Face-3D) | SDK MIT, training Apache-2.0, models: NVIDIA Open Model License (check its terms); the NIM container is proprietary | 52 face + 16 tongue weights (the microservice); an outside, offline tool on a GPU that could bake tracks |
+| 15 visemes | Meta/Oculus OVR LipSync | proprietary SDK licence | Do not vendor; its 15 visemes match the engine's roughly |
+| Video lip sync | Wav2Lip | non-commercial | Not usable |
+| Head model | FLAME | non-commercial | Not usable |
+| Characters | Blender Studio characters | CC-BY 4.0 | Reference only (credits needed) |
+
+**Procedural teeth.** One tooth per slot along a parabolic dental arch, each a tapered rounded prism or a lathe of its
+class's profile (incisor, canine, premolar, molar; fang, tusk, peg), its root in the gum: the idea creatures' teeth already
+use (render/creatureSculpt.js). The AAA look: an enamel shader with a translucent biting edge, a little subsurface and a
+wet highlight, darker towards the back.
+
 ## See also
 
 - [floorplan-and-map-tools.md](floorplan-and-map-tools.md) - the same pattern for floor plans and maps.
