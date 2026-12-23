@@ -6,8 +6,8 @@ import { mat, matUnique } from './materials.js';
 import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The skull and the bone ends are a library file (WP-L): props/ossuary-bones, made by scripts/makeRenderFiles.mjs
- * from the code that made them here (scripts/renderFiles/ossuary.mjs): a piece a kind of instance (in K_ order), in
+ * The skull and the bone ends are a library file (WP-L): props/ossuary-bones, made by git e0001b44:scripts/makeRenderFiles.mjs
+ * from the code that made them here (git e0001b44:scripts/renderFiles/ossuary.mjs): a piece a kind of instance (in K_ order), in
  * units of about 1 (each copy scaled here), their vertex colours the cavities' and the grime's shading.
  */
 export const BONES_FILE = 'props/ossuary-bones';

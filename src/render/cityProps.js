@@ -8,8 +8,8 @@ import { worldLampCtx } from '../models/pieceLightWorld.js';
 import { fileShape, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
 
 /**
- * The props' shapes are library files (WP-L: made by scripts/makeRenderFiles.mjs from the code that made them here,
- * scripts/renderFiles/cityProps.mjs): props/city/lamp-post, litter-bin, bench, bollard, ac-unit, vent-stack, skylight
+ * The props' shapes are library files (WP-L: made by git e0001b44:scripts/makeRenderFiles.mjs from the code that made them here,
+ * git e0001b44:scripts/renderFiles/cityProps.mjs): props/city/lamp-post, litter-bin, bench, bollard, ac-unit, vent-stack, skylight
  * and entrance-canopy, each piece one shared geometry (render/fileShapes.js); their looks are drawn here. The window
  * frames and sills stay made here: their size is the voxel's.
  */

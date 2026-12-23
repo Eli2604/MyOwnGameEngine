@@ -11,7 +11,7 @@ import { cityPlanOf } from '../src/models/cityBuilding.js';
 /**
  * The Port city opened from its file (FEAT-205 (e) 8, PLAN3 HI): its streets, plots, buildings, their furniture and
  * its people's plans read, nothing generated; and what it holds what the generator (src/world/gen/city/cityMake.js, written by
- * scripts/makeCity.mjs scene) makes from the seed and the rules: the zones the same, the worlds built from them the
+ * tools/authoring/makeCity.mjs scene) makes from the seed and the rules: the zones the same, the worlds built from them the
  * same (voxels by material, doors, furniture, seats, ways in and out, where one starts), its people the same.
  */
 const scene = diskScene('portCity');

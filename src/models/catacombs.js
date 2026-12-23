@@ -20,8 +20,8 @@
  */
 /*
  * Its shape is files now (FEAT-200, WP-E, code-to-files): what this model's builder made (at fc89c188) for each set of
- * parameters the scenes place it with, generated/catacombs/<hash> (scripts/makeCatacombsFiles.mjs,
- * scripts/primFiles.mjs), its voxels and what else it built read from the file (models/primFile.js). Another set of
+ * parameters the scenes place it with, generated/catacombs/<hash> (tools/authoring/primFiles.mjs catacombs), its voxels
+ * and what else it built read from the file (models/primFile.js). Another set of
  * parameters wants its file made (the script, with it added to the scenes or its cases).
  */
 import { primModel } from './primFile.js';

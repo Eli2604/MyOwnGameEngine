@@ -1,10 +1,12 @@
-// WP-L (code-to-files): what src/render made in code, geometry by geometry, is library files (scripts/makeRenderFiles.mjs,
-// its recipes scripts/renderFiles/<source>.mjs), read by the renderers (render/fileShapes.js); the stored files are as
-// the old code made them (the same pieces and triangles, the old source fetched from git).
+// WP-L (code-to-files): what src/render made in code, geometry by geometry, is library files (made once from the old code,
+// git e0001b44:scripts/makeRenderFiles.mjs and its recipes e0001b44:scripts/renderFiles/<source>.mjs), read by the renderers
+// (render/fileShapes.js). Here: each file read as shapes, its pieces, pivots and triangles as stored (the old code's, to
+// the millimetre: RENDER_FILES), and the renderers drawing them where the code drew them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { renderRecipes, checkRenderObject } from '../scripts/makeRenderFiles.mjs';
+import { createHash } from 'node:crypto';
+import { readObjectFile } from '../scripts/objectFileEdit.mjs';
 import { fileShapes, fileShapesReady, fileShapesSettled } from '../src/render/fileShapes.js';
 import { CityProps, CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { RouteProps, ROUTE_FILES } from '../src/render/routeProps.js';
@@ -18,22 +20,75 @@ import { railDrawing } from '../src/render/rail.js';
 import { railMat } from '../src/render/railKit.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
-test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
-  for (const src of await renderRecipes())
-    for (const O of src.objects) {
-      const S = fileShapes(O.id);
-      assert.ok(S?.size, `${O.id}: read`);
-      for (const [name, g] of S) {
-        assert.ok(g.attributes.position.count > 0 && g.attributes.normal, `${O.id} ${name}`);
-        assert.ok(g.userData.shared, 'shared, never disposed');
-      }
+/** The render files: id → [triangles, a hash of each piece's triangles (to the millimetre), its pivots]: as the old code made them. */
+const RENDER_FILES = {
+  'props/signs/bus-stop': [36, '616c85339d17'],
+  'props/city/lamp-post': [416, '1691c56c6df8'],
+  'props/city/litter-bin': [290, 'b7723c2a766d'],
+  'props/city/bench': [204, '32fe4ee78065'],
+  'props/city/bollard': [226, '3686318f1486'],
+  'props/city/ac-unit': [216, '7eb331cc397b'],
+  'props/city/vent-stack': [136, 'ac963787aadd'],
+  'props/city/skylight': [64, '73ca19af9d69'],
+  'props/city/entrance-canopy': [96, '07c662687972'],
+  'creatures/humans/guard': [30616, '4b4c9bf929ea', 'hips torso head shoulders thighL shinL footL thighR shinR footR upperArmL forearmL handL upperArmR forearmR handR rifle'],
+  'kit/tools/ship-tools': [892, '696c33f3122d', 'sponge-head rammer-head saw-top-handle maul-head swab-head adze-blade mallet-head saw-bottom-handle tar-brush ball cartridge wad powder-horn coil cutlass pistol plane papers writing match'],
+  'vehicles/air/heli-weapons': [348, 'ff3663107c06', 'door-gun ammo-box stub-wing rocket-pod missile chin-gun'],
+  'props/ossuary-bones': [1222, 'a93ea5c4d9e2', 'skull ball-end knuckle-end long-bone broken-end knob-end'],
+  'creatures/humans/jet-pilot': [2178, 'dbea66db7b54', 'pelvis vest head shoulderL elbowL shoulderR elbowR hipL kneeL hipR kneeR seat chute dome'],
+  'props/rail/sleeper': [60, 'a06cdff0d974'],
+  'props/city/bus-shelter': [200, '0ce060844cdf'],
+  'props/city/train-station': [364, 'edbeea2cd1be'],
+  'props/signs/sign-post': [44, '20825e98469a'],
+  'props/city/fountain': [412, '1037c530bc57'],
+  'props/city/statue': [268, 'd29dd8003257'],
+  'props/city/planter': [432, '22184bf7ac38'],
+  'props/city/kiosk': [48, '99a712fc2bb1'],
+  'props/city/arch': [36, '127a4e534993'],
+  'props/city/billboard': [36, '1460aaf488ef'],
+  'props/city/flag': [44, 'd3c8cf8bacf3'],
+  'props/city/roundabout-island': [96, 'b1f2b19861ef'],
+};
+
+/** A mesh's triangles by piece, each as its corners to the millimetre (sorted): what the old code's check compared. */
+const triangles = (m) => {
+  const byPiece = new Map();
+  for (let t = 0; t < m.reg.length; t++) {
+    const P = [];
+    for (let c = 0; c < 3; c++) {
+      const i = m.idx[t * 3 + c] * 3;
+      P.push([m.pos[i], m.pos[i + 1], m.pos[i + 2]].map((v) => Math.round(v * 1000) / 1000).join(','));
     }
+    const part = m.regions[m.reg[t]].name.replace(/ \d+$/, '');
+    if (!byPiece.has(part)) byPiece.set(part, []);
+    byPiece.get(part).push(P.sort().join('|'));
+  }
+  return [...byPiece].map(([k, v]) => `${k}: ${v.sort().join(' ')}`).sort();
+};
+
+test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
+  for (const id of Object.keys(RENDER_FILES)) {
+    const S = fileShapes(id);
+    assert.ok(S?.size, `${id}: read`);
+    for (const [name, g] of S) {
+      assert.ok(g.attributes.position.count > 0 && g.attributes.normal, `${id} ${name}`);
+      assert.ok(g.userData.shared, 'shared, never disposed');
+    }
+  }
   assert.ok(fileShapesSettled());
 });
 
-test('the stored render files are as the old code made them (pieces, triangles)', async () => {
+test('the stored render files are as the old code made them (pieces, pivots, triangles)', async () => {
   const bad = [];
-  for (const src of await renderRecipes()) for (const O of src.objects) bad.push(...(await checkRenderObject(src, O)));
+  for (const [id, [n, hash, pivots = '']] of Object.entries(RENDER_FILES)) {
+    const { entry, mesh } = await readObjectFile(id);
+    const T = triangles(mesh);
+    if (mesh.reg.length !== n) bad.push(`${id}: ${mesh.reg.length} triangles, not ${n}`);
+    if (createHash('sha1').update(T.join('\n')).digest('hex').slice(0, 12) !== hash) bad.push(`${id}: triangles differ`);
+    const pieces = new Set(T.map((t) => t.slice(0, t.indexOf(': '))));
+    if (entry.pieces.some((p) => !pieces.has(p.name))) bad.push(`${id}: a piece with no triangles`);
+    if ((entry.rig?.pivots ?? []).map((q) => q.name).join(' ') !== pivots) bad.push(`${id}: pivots differ`);
+  }
   assert.deepEqual(bad, []);
 });
 

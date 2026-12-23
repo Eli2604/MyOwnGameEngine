@@ -1,6 +1,6 @@
 /**
  * The furnished house as a file (FEAT-200, PLAN3 HI group 5; models/furnishedHouse.js reads it): written by
- * scripts/makeBuildingFiles.mjs. Its parts at their real thickness (the code's were voxel layers at a share): the slab
+ * tools/authoring/makeBuildingFiles.mjs. Its parts at their real thickness (the code's were voxel layers at a share): the slab
  * (10 cm concrete), the brick walls (30 cm) round their windows and the front door, the first floor (3 cm boards on
  * pine joists 5 × 15 cm a 40 cm, a 1.2 cm plaster ceiling under them, the stairwell through it), the flat concrete
  * roof (20 cm), the plaster partitions (15 cm) round their doors and the kitchen's arch, sixteen stairs and the well's

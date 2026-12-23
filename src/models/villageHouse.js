@@ -9,7 +9,7 @@
  * of (stone, ashlar, plaster, the oak of the frame, the roof's timbers, glass, the furniture), with the floors, the
  * roof's boards and covering (thatch is dry straw: twigs) and the door (sim/doors.js: it opens, E) as voxels only.
  * The voxels are hidden: render/villageDrawing.js draws the file's parts over them and follows them as they char,
- * burn away or fall. The scenes name the file (`params.file`: VILLAGE_HOUSES, scripts/makeBuildingFiles.mjs).
+ * burn away or fall. The scenes name the file (`params.file`: VILLAGE_HOUSES, tools/authoring/makeBuildingFiles.mjs).
  *
  * Frame: origin at the middle of the footprint on the ground; the ridge runs along x, the front
  * (the door) faces +z. Sides: front +z, back -z, left -x, right +x; along a side `u` runs along
@@ -184,7 +184,7 @@ export function wallPoint(P, side, storey, u, y, out = 0) {
 /** The outward normal of a side. */
 export const SIDE_N = { front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0] };
 
-/** The village's house files (scripts/makeBuildingFiles.mjs writes them from these parameters): id → [params, name]. */
+/** The village's house files (tools/authoring/makeBuildingFiles.mjs writes them from these parameters): id → [params, name]. */
 export const VILLAGE_HOUSES = {
   'buildings/village/square-tiles': [{ width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'cream', seed: 3 }, 'Village house (the square’s, stone and tiles)'],
   'buildings/village/square-thatch': [{ width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'thatch', plasterColor: 'white', seed: 8 }, 'Village house (the square’s, thatched)'],

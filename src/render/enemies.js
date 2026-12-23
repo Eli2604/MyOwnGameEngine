@@ -429,8 +429,8 @@ function lodAfter(f) {
  *    held at low ready, raised to look; a torch when they set a lure fire.
  */
 /**
- * His shapes are a library file (WP-L): creatures/humans/guard, made by scripts/makeRenderFiles.mjs from the code that
- * built him here (scripts/renderFiles/enemies.mjs): a piece a part of him in one stuff ('Torso plate', 'Head light' …),
+ * His shapes are a library file (WP-L): creatures/humans/guard, made by git e0001b44:scripts/makeRenderFiles.mjs from the code that
+ * built him here (git e0001b44:scripts/renderFiles/enemies.mjs): a piece a part of him in one stuff ('Torso plate', 'Head light' …),
  * on the pivots he is posed by (hips, torso, head, shoulders, thighL/R, shinL/R, footL/R, upperArmL/R, forearmL/R,
  * handL/R, rifle), each drawn in his kit's material for that stuff (GUARD_LOOK); his hand torch the library's
  * (kit/tools/torch, as the operator's). main.js reads both before a scene opens (render/objectFiles.js drawsFrom).

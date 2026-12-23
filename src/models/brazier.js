@@ -4,7 +4,7 @@
  * (models/temple.js templeObject), the catapult (models/catapult.js), anywhere else too.
  *
  * Its shape is a file (FEAT-200): public/library/objects/props/lights/bronze-brazier (BRAZIER_FILE), its legs and bowl laid
- * by its layout for the height and radius (scripts/makeBrazierFile.mjs made it from the code that built it here); its voxels
+ * by its layout for the height and radius (git e0001b44:scripts/makeBrazierFile.mjs made it from the code that built it here); its voxels
  * the file's (models/buildingFile.js buildingPrims), its fire at the file's heater point. What stays here is the fire.
  */
 import { buildingPrims, buildingPoints } from './buildingFile.js';

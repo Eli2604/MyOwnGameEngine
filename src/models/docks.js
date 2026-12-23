@@ -25,7 +25,7 @@ import { frigatePoints } from '../vehicles/water/frigateLayout.js';
 export const DOCKS_SIZE = { length: 51, depth: 15 };
 
 /**
- * The quay's file (FEAT-200, PLAN3 HI; made by scripts/makeBuildingFiles.mjs, models/docksDesign.js): its bollards
+ * The quay's file (FEAT-200, PLAN3 HI; made by tools/authoring/makeBuildingFiles.mjs, models/docksDesign.js): its bollards
  * (`bollard` points: their stone is its mesh), the ships' hawsers' shore ends (`mooring`: on which bollard, from which
  * point of her frame) and the brow's foot (`brow`, in the berth's frame), in its frames `quay` (the quay's top at the
  * west end of its face: "$level") and `berth` ("$shipX" along it).

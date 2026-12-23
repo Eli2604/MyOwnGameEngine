@@ -12,7 +12,7 @@ import { cityBuildingFileFor } from '../src/models/cityBuildingDesign.js';
 import { loadCityFiles } from '../src/models/cityBuilding.js';
 
 // (a building is built from its set's file, FEAT-205: the sets these tests make up are made in memory first, the
-// generator's way, scripts/makeCity.mjs; the Port city's are the library's)
+// generator's way, tools/authoring/makeCity.mjs; the Port city's are the library's)
 const DEF = Object.fromEntries(Object.entries(MODELS.cityBuilding.params).map(([k, v]) => [k, v.value]));
 const fileFor = (p) => cityBuildingFileFor({ ...DEF, detail: 'full', seed: 3, mixed: false, ...p });
 

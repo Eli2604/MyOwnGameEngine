@@ -18,13 +18,13 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
 import { layoutHolds as holds } from '../rig/rigLayout.js';
 import { primModel } from './primFile.js';
 
-/** The flight deck's file (scripts/makeCarrierFile.mjs). */
+/** The flight deck's file (git e0001b44:scripts/makeCarrierFile.mjs). */
 export const CARRIER_DECK_FILE = 'ships/ships/carrier-deck';
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.003, m / h));
 
 export const carrierDeck = {
   label: 'Carrier flight deck',
-  about: 'The flight deck of a Nimitz-class carrier (210 × 48 m, its deck 11 m over the keel): its file, public/library/objects/ships/ships/carrier-deck (scripts/makeCarrierFile.mjs); its helicopter spots and where its hatch and boat ladder go its parameters',
+  about: 'The flight deck of a Nimitz-class carrier (210 × 48 m, its deck 11 m over the keel): its file, public/library/objects/ships/ships/carrier-deck (git e0001b44:scripts/makeCarrierFile.mjs); its helicopter spots and where its hatch and boat ladder go its parameters',
   params: {
     helipads: { value: 3, min: 0, max: 6, step: 1, label: 'Helicopter spots' },
     boatTo: { value: '', label: 'Zone the boat at the stern goes to (empty: none)' },
@@ -122,7 +122,7 @@ function sprinklerRow(x0, x1, x, step) {
 }
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at a464b647 for the scenes' parameters and its defaults,
-// generated/carrierBelow/<hash>: scripts/makeCarrierBelowFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/carrierBelow/<hash>: tools/authoring/primFiles.mjs carrierBelow; read by models/primFile.js)
 export const carrierBelow = primModel('carrierBelow', {
   label: 'Carrier below deck (passageways, gas line, sprinklers, server room)',
   // (its fire, its gas line's burst and its systems do not shape it: one file for all their values, made at their

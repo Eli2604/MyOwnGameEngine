@@ -28,7 +28,7 @@ import { CITY_WALLS, cityBuildingFileId, cityBuildingFileFor } from './cityBuild
  *
  * Its fabric and its plan are its file's (FEAT-200, FEAT-205, PLAN3 HI: models/cityBuildingDesign.js writes one a
  * parameter set, its storeys' facades, slabs, insides, stairs and windows pieces shared in buildings/city/parts/;
- * scripts/makeCity.mjs writes the scenes'): its band of floors, its detail and its colour the file's ctx (fileCtx), its
+ * tools/authoring/makeCity.mjs writes the scenes'): its band of floors, its detail and its colour the file's ctx (fileCtx), its
  * rooms, doors, stair core and entrances its entry's `plan`. Its furniture, its portals and what is in it are this
  * code's, from that plan. A set with no file is not built (node: an error; the page: made in memory first,
  * loadCityFiles, as the scene opens; one asked for later is made and the scene rebuilt: onCityFile).
@@ -56,7 +56,7 @@ const madeOf = (E, p) => {
   return !!g && g.kind === p.kind && g.width === +p.width && g.depth === +p.depth && g.floors === Math.max(1, Math.round(p.floors)) && g.floorH === +p.floorH && g.mixed === !!p.mixed;
 };
 
-/** Its file's id: the one its scene names (`file`, scripts/makeCity.mjs) while it is still of its set, else its parameters'. */
+/** Its file's id: the one its scene names (`file`, tools/authoring/makeCity.mjs) while it is still of its set, else its parameters'. */
 export const cityFileIdOf = (p) => (p.file && madeOf(buildingRig(p.file), p) ? p.file : cityBuildingFileId(p));
 
 /**
@@ -69,7 +69,7 @@ export function cityFileOf(p) {
 }
 
 /**
- * A layout's building's plan from its file (its `file`: scripts/makeCity.mjs), its units named as the layout names them
+ * A layout's building's plan from its file (its `file`: tools/authoring/makeCity.mjs), its units named as the layout names them
  * (`<id>-f<k>-u<n>`): what its people walk (src/world/gen/city/indoor.js). null: no file.
  */
 const plans = new Map();
@@ -126,7 +126,7 @@ const asked = new Set();
 /** A building whose file is not read: node, an error; the page, its file made now and the scene told when it is. */
 function missing(p) {
   const id = cityFileIdOf(p);
-  if (typeof window === 'undefined') throw new Error(`cityBuilding: no file for ${id} (write it: node scripts/makeCity.mjs buildings; or await cityBuildingFileFor(params))`);
+  if (typeof window === 'undefined') throw new Error(`cityBuilding: no file for ${id} (write it: node tools/authoring/makeCity.mjs buildings; or await cityBuildingFileFor(params))`);
   if (!asked.has(id)) {
     asked.add(id);
     console.warn(`cityBuilding: ${id} not read: made now`);
@@ -164,8 +164,8 @@ const MODEL = {
     upTo: { value: '', label: 'Place its stairs lead up to (the band above)' },
     downTo: { value: '', label: 'Place its stairs lead down to (the band below)' },
     bodies: { value: true, label: 'Inside: its furniture as bodies (they fall, tip, break, burn)' },
-    file: { value: '', label: 'Its file (scripts/makeCity.mjs; empty: its parameters’ set)' },
-    furniture: { value: null, list: true, label: 'Inside: its furniture, where it stands room by room (scripts/makeCity.mjs; none: furnished by its rooms’ kinds)' },
+    file: { value: '', label: 'Its file (tools/authoring/makeCity.mjs; empty: its parameters’ set)' },
+    furniture: { value: null, list: true, label: 'Inside: its furniture, where it stands room by room (tools/authoring/makeCity.mjs; none: furnished by its rooms’ kinds)' },
   },
   build(p, { h }) {
     // (an old scene's far 'box' is a shell: its fabric its file's)
@@ -223,7 +223,7 @@ const MODEL = {
     const data = p.furniture && typeof p.furniture === 'object' && p.furniture.rooms ? p.furniture : null;
     for (const L of band) {
       const f = (L.floor - lo) * H;
-      // the furniture, room by room: where its scene's file put it (`furniture`: scripts/makeCity.mjs), else furnished
+      // the furniture, room by room: where its scene's file put it (`furniture`: tools/authoring/makeCity.mjs), else furnished
       // now by its rooms' kinds (one style a unit: a building placed in the editor)
       for (const r of L.rooms) {
         let fr;

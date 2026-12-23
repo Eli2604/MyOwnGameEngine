@@ -16,8 +16,8 @@
  * The city's own network (net.city) is skipped: render/cityProps.js and render/cityMarks.js dress
  * its streets already. Built once per route network; rebuilt when the network changes.
  *
- * Their shapes are library files (WP-L: made by scripts/makeRenderFiles.mjs from the code that made them here,
- * scripts/renderFiles/routeProps.mjs), one object for one kind of thing: the streetlights, benches and bins are the
+ * Their shapes are library files (WP-L: made by git e0001b44:scripts/makeRenderFiles.mjs from the code that made them here,
+ * git e0001b44:scripts/renderFiles/routeProps.mjs), one object for one kind of thing: the streetlights, benches and bins are the
  * city's (props/city/lamp-post, bench, litter-bin: render/cityProps.js draws the same), the traffic lights the city's
  * signal (props/signs/traffic-signal: render/cityLife.js signalShapes); the bus shelter, train station, sign post,
  * fountain, statue, planter, kiosk, arch, billboard, flag and roundabout island their own (ROUTE_FILES). Each piece one

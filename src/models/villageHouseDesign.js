@@ -2,7 +2,7 @@
  * The harbour village's house as a file (FEAT-200, PLAN3 HI group 3): its drawing (render/villageHouse.js buildHouse:
  * walls in pieces, quoins, timbers, infill, windows, shutters, the roof's timbers, chimney, furniture) stored in its
  * file part by part, and its voxels made from the same parts (each drawn part's palette key a sim material: LOOK_MATERIAL).
- * Written by scripts/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by models/villageHouse.js (its voxels:
+ * Written by tools/authoring/makeBuildingFiles.mjs (VILLAGE_HOUSES); read by models/villageHouse.js (its voxels:
  * models/buildingFile.js buildingPrims) and render/villageDrawing.js (its drawing: buildingDrawing, render/villageKit.js
  * partsFromDrawing), which ties each part to the voxels under it as before (its charring).
  *

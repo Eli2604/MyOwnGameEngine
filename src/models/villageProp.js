@@ -17,7 +17,7 @@
  *   cobbles   a cobbled way: stones laid along a line (drawn only; the ground is the land's)
  *
  * Each (but the cobbles) is a file, its source (FEAT-200, PLAN3 HN; the user's decision of 2026-12-19: one file a
- * prop): public/library/objects/props/village/<kind> (VILLAGE_PROP_FILES), made by scripts/makePropFiles.mjs from the
+ * prop): public/library/objects/props/village/<kind> (VILLAGE_PROP_FILES), made by git e0001b44:scripts/makePropFiles.mjs from the
  * code that drew them at seed 1. Its voxels are its file's (models/buildingFile.js buildingPrims: hidden, what it is
  * made of: oak, steel, stone, fabric, straw); render/villageDrawing.js draws its drawing over them (buildingDrawing),
  * following them as they burn, char and fall. The per-placement seed is gone: what varies from one placement to the

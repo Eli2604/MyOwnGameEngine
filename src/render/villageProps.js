@@ -7,7 +7,7 @@ import { Parts, box, boxMinMax, beam, rod, lathe, hoop, ring, lump, prism, mat4,
  * crates at its end) and a cobbled way (models/villageProp.js 'cobbles': stones laid along its line on the ground).
  * The props themselves (barrel, crate, cart, well, fence, woodpile, sacks, lantern, stall, forge, hive, dung) are
  * files, drawn from them (models/villageProp.js VILLAGE_PROP_FILES; FEAT-200, PLAN3 HN: made by
- * scripts/makePropFiles.mjs from the builders that were here).
+ * git e0001b44:scripts/makePropFiles.mjs from the builders that were here).
  *
  * Each returns { parts } (render/villageKit.js); the drawing ties them to their voxels
  * (render/villageDrawing.js). `ctx.ground(x, z)`: the ground's height under a point of the

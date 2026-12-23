@@ -20,7 +20,7 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
  * goes where his tongs take it (fire, anvil, trough, grindstone, rack) with all its heat.
  *
  * Its building (the walls, the forge, the anvil, the tub of water, the grindstone, the rack) is read from its file
- * (FEAT-200, PLAN3 HI: public/library/objects/buildings/smithy, written by scripts/makeBuildingFiles.mjs, its boxes on
+ * (FEAT-200, PLAN3 HI: public/library/objects/buildings/smithy, written by tools/authoring/makeBuildingFiles.mjs, its boxes on
  * the 4 cm cells), the player's way in its point `spawn`; the fire pot's charcoal (how full, how hot) is the scene's.
  *
  * Frame: origin at the middle of the floor, the front (the doorway) at +z. Boxes are given on the

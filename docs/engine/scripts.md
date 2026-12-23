@@ -1,0 +1,99 @@
+# The scripts: what each is for and how to run it
+
+The node scripts beside the engine (not part of it: nothing in src/ imports them). `scripts/` holds what is run
+**today**: the dev server, the checks, the runners and measurers, the assistant's helpers, the plan and docs tools.
+`tools/authoring/` holds the authoring tools that write committed library or scene files from data or old code, run
+only when those files are to be made again.
+
+## The rule: one-off generators are not kept
+
+A script that converts something once (code-built models into library files, scenes out of code, a format change) is
+run, its output committed, and the script **deleted** in the same piece of work: the committed files are the source
+from then on, and git keeps the script (`git show <sha>:scripts/<name>.mjs`). Comments that named it say where the
+file came from, as `git e0001b44:scripts/makeCampFiles.mjs`. A test never imports a generator to check its output: it
+checks the files themselves (their entries, parameters, triangles, voxels at two sizes).
+
+A generator stays only if it is a real authoring tool (its input is data or code that is still edited, and the files
+must be made again when it changes); then it lives in `tools/authoring/`, not `scripts/`.
+
+The make*.mjs scripts of the code-to-files work (FEAT-177, FEAT-200, FEAT-205) were retired that way on 2026-12-23
+(WP-SCRIPTS): 27 deleted with their recipes (scripts/renderFiles/) and scripts/scenesOut/ (they are at git e0001b44), their files committed long before; two moved, with the prim files' shared code, to
+`tools/authoring/` (below).
+
+## tools/authoring/
+
+| tool | what it writes | run it |
+|---|---|---|
+| `primFiles.mjs` | the `generated/<model>/<hash>` library files of the code models that laid prims (the castle, catacombs, frigate, hallway, military base, sea colossus …: [models from their files](world/models.md#models-from-their-files-primmodel)), from each model's old builder in git; its `MAKERS` table holds each model's revision and extra cases (they were a `scripts/make<Model>Files.mjs` each) | `node tools/authoring/primFiles.mjs <name …> [--check]`; only for a parameter set no scene had (the model warns `no file for these parameters`) or to compare a file with its old builder |
+| `makeBuildingFiles.mjs` | the buildings modelled part by part (garage, greenhouse, mill, smithy, temple, church, deck, the village houses, the docks, the furnished house, the office block, the scenes' houses by the house generator), from the designs in it and in `src/models/*Design.js` | `node tools/authoring/makeBuildingFiles.mjs [id …]` after changing a design |
+| `makeCity.mjs` | the city's building files and each city place of the scenes (layout, streets, buildings, furniture) from its seed and `src/files/rules/cityRules.json` ([port city](world/port-city.md)) | `node tools/authoring/makeCity.mjs buildings`, then `… scene`, after changing the generator or its rules |
+
+Why these stay: their inputs are live (the design modules are tested and shared with the editor's house generator;
+the city generator and its rules are edited), and nothing in the editor or the assistant writes the same files. The
+prim files' tool is the only way to make a file for a new parameter set of those models.
+
+## scripts/
+
+**The dev server and the build**
+
+| script | for | run |
+|---|---|---|
+| `serve.mjs` | the app without a bundler; with `--dev-save` the editor's saves (objects, scenes, clips) go to the repo | `npm run serve` |
+| `devObjects.mjs`, `clipData.mjs`, `mcpFiles.mjs`, `sceneFiles.mjs`, `objectFileEdit.mjs` | node helpers the server, scripts and tests use: the library on disk, the shipped clips, the MCP server's files, the scene files read in node, a library object edited as its file | (imported) |
+| `build-rig-artifact.mjs` | the editor as one self-contained HTML file | `npm run build:rig` |
+
+**Checks (run before a push)**
+
+| script | checks | run |
+|---|---|---|
+| `codeObjects.mjs` | every 📦 library object whole, the index | `node scripts/codeObjects.mjs --check` |
+| `scenes.mjs` | the example projects against the scene files (also `export`, `bake`, `list`) | `node scripts/scenes.mjs check` |
+| `libraryLayout.mjs` | the library's folders as `public/library/layout.json` says | `node scripts/libraryLayout.mjs --check` |
+| `checkDocLinks.mjs` | every relative link and anchor in README.md and docs/ | `node scripts/checkDocLinks.mjs --quiet` |
+| `skeletonFrames.mjs` | the rig files' bones in their parent's frame (and the converter; test/skeletonFrames.test.js) | `node scripts/skeletonFrames.mjs --check` |
+| `rigDigits.mjs` | the human rig file's digits where the sculpt puts them (writes them without `--check`) | `node scripts/rigDigits.mjs --check` |
+
+**Runners and measurers**
+
+| script | for | run |
+|---|---|---|
+| `headless.js` | scenarios run without rendering, what happens over time | `npm run headless [scenario] [seconds]` |
+| `bench.js` | a scenario's steps timed | `node scripts/bench.js <scenario> [warm] [steps] [dt]` |
+| `profile.js` | a scene's step split by pass | `node scripts/profile.js [scene]` |
+| `trace.js` | voxels of some materials near a point over time | `node scripts/trace.js <scene> <mats> [seconds]` |
+| `sculptCost.mjs` | the cost of sculpted agents (bake, memory, update) | `node scripts/sculptCost.mjs` |
+
+**The assistant and local AI**
+
+| script | for | run |
+|---|---|---|
+| `mcp-server.mjs` | the engine's MCP server over stdio | `node scripts/mcp-server.mjs` |
+| `mcp-showcase.mjs`, `mcp-showcase-stages.mjs` | the MCP test drive: a whole scene built through the server | `node scripts/mcp-showcase.mjs [--stages …]` |
+| `mcp-script-check.mjs` | every kind of script made, changed and played through the server | `node scripts/mcp-script-check.mjs` |
+| `toolTokens.mjs` | the tool groups' sizes in a model's tokens | `node scripts/toolTokens.mjs` |
+| `intent-router.mjs`, `agent-status.mjs`, `ctx.mjs` | the local agents' intent router, status and bounded source views | `npm run intent-route`, `npm run agent-status`, `npm run ctx` |
+| `trellis.mjs`, `matte.mjs` | the local 3D model server, the matte service | `npm run trellis`, `npm run matte` |
+| `floorplan.mjs`, `mapArea.mjs`, `worldHelper.mjs` | the local helper for the floor plan and world map tools | `npm run floorplan`, `npm run map` |
+
+**Assets and data (authoring, run when the source changes)**
+
+| script | writes | run |
+|---|---|---|
+| `fetch-textures.mjs` | the CC0 PBR texture sets into assets/textures/ | `node scripts/fetch-textures.mjs [layer …]` |
+| `vendorScans.mjs` | the CC0 Poly Haven scans into the library | `node scripts/vendorScans.mjs` |
+| `mirror-assets.mjs` | a copy of the Poly Haven assets for a page that cannot reach it | `node scripts/mirror-assets.mjs <dir>` |
+| `buildStarCatalogue.mjs` | src/sim/starCatalogue.js from the Yale Bright Star Catalogue | `node scripts/buildStarCatalogue.mjs <bsc5.json>` |
+| `bakeWornGear.mjs` | the worn gear's library garments, draped from the kit's patterns | `node scripts/bakeWornGear.mjs [name …]` |
+| `clips.mjs` | the shipped animations (list, merge, remove) | `node scripts/clips.mjs list` |
+| `creatureFigures/` | the creatures' figure files made from their old builders and the checks against them (its README); `lib.mjs oldModule` (an old source file from git, imported) is shared with `tools/authoring/primFiles.mjs` and test/renderFiles.test.js | see its README |
+
+**The plan and the source layout**
+
+| script | for | run |
+|---|---|---|
+| `planSync.mjs`, `planSync.data.mjs`, `planSync.header.md` | docs/plans/PLAN.md built from its data | `node scripts/planSync.mjs` |
+| `moveModule.mjs`, `moves/` | moving source files and rewriting every reference (the src/ layout's moves) | `node scripts/moveModule.mjs [--dry] <from> <to>` |
+
+Candidates to look at again: `bakeWornGear.mjs`, `rigDigits.mjs`, `buildStarCatalogue.mjs`, `vendorScans.mjs` and
+`creatureFigures/` are authoring tools by this rule and could move to `tools/authoring/`; `skeletonFrames.mjs`'s
+conversion is done (its `--check` and test remain).

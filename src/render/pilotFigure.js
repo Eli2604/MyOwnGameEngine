@@ -31,8 +31,8 @@ export const PILOT_POSES = {
 };
 
 /**
- * His shapes are a library file (WP-L): creatures/humans/jet-pilot, made by scripts/makeRenderFiles.mjs from the code
- * that built him here (scripts/renderFiles/pilotFigure.mjs): a piece a part, on the pivots posed here (pelvis,
+ * His shapes are a library file (WP-L): creatures/humans/jet-pilot, made by git e0001b44:scripts/makeRenderFiles.mjs from the code
+ * that built him here (git e0001b44:scripts/renderFiles/pilotFigure.mjs): a piece a part, on the pivots posed here (pelvis,
  * shoulderL/R, elbowL/R, hipL/R, kneeL/R, head, vest; the seat, the chute and its dome). Drawn in his own materials
  * (the suit's colour each figure's). main.js reads the file before a scene opens (render/objectFiles.js drawsFrom).
  */

@@ -18,7 +18,7 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
  * at −x (into the wind, the scene's wind blowing towards +x), the altar at +x.
  * The walls are two voxels thick or more, so they close the air grid's faces.
  *
- * Its shell is read from its file (FEAT-200, PLAN3 HI: written by scripts/makeBuildingFiles.mjs from TEMPLE_FILES,
+ * Its shell is read from its file (FEAT-200, PLAN3 HI: written by tools/authoring/makeBuildingFiles.mjs from TEMPLE_FILES,
  * each made for its voxel size): the file whose hall is the size the scene asks (`file`, else found by its sizes);
  * which doors stand open is the scene's (its ctx `open`); the braziers stand at its points `heater`.
  */

@@ -342,7 +342,7 @@ The simulation knows no meshes: everything it burns, breaks, melts or blows away
   panes). A scene's house names its file (`{ type: 'house', params: { file } }`); the editor's House panel shows the
   parameters (read from the file's entry, `generator.params`) and a change writes the file of the new ones (its id
   their hash: buildings/houses/house-<hash>; the dev server's /__dev/objects) and the scene names it; the assistant's
-  buildHouse (the generate group) does the same. The scenes' houses: scripts/makeBuildingFiles.mjs SCENE_HOUSES.
+  buildHouse (the generate group) does the same. The scenes' houses: tools/authoring/makeBuildingFiles.mjs SCENE_HOUSES.
 - **Still drawn straight from the grid.** The terrain, and the buildings still built by code: models/cityBuilding.js, officeBlock.js, furnishedHouse.js, church.js, temple.js, smithy.js and the rest are voxel prims,
   not hidden; render/worldSurface.js meshes the grid itself (chunks of 16³
   voxels, re-meshed when one changes; render/mesher.js, its look by material: render/pbr.js). The library's

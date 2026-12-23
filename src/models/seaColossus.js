@@ -27,7 +27,7 @@
 import { primModel } from './primFile.js';
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 9c705e08 for the scenes' parameters and its defaults,
-// generated/seaColossus/<hash>: scripts/makeSeaColossusFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/seaColossus/<hash>: tools/authoring/primFiles.mjs seaColossus; read by models/primFile.js)
 export const seaColossus = primModel('seaColossus', {
   label: 'Sea colossus (a stone giant on a rock in the sea)',
   // (its torch burning or not does not shape it: made burning, put out here)
@@ -48,7 +48,7 @@ export const seaColossus = primModel('seaColossus', {
 });
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 9c705e08 for the scenes' parameters and its defaults,
-// generated/causeway/<hash>: scripts/makeSeaColossusFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/causeway/<hash>: tools/authoring/primFiles.mjs seaColossus; read by models/primFile.js)
 export const causeway = primModel('causeway', {
   label: 'Causeway (stone blocks out through the sea, awash)',
   params: {
@@ -63,7 +63,7 @@ export const causeway = primModel('causeway', {
 });
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 9c705e08 for the scenes' parameters and its defaults,
-// generated/waystone/<hash>: scripts/makeSeaColossusFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/waystone/<hash>: tools/authoring/primFiles.mjs seaColossus; read by models/primFile.js)
 export const waystone = primModel('waystone', {
   label: 'Waystone (a carved standing stone with a fire on it)',
   // (its fire, where it takes you and where you come ashore do not shape it: made with them all, the placement's here)

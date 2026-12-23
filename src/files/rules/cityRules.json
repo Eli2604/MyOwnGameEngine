@@ -1,7 +1,7 @@
 {
  "format": "fireSim.cityRules",
  "version": 1,
- "note": "The rules the city generator lays a city out by (src/city/layout.js, plan.js, streets.js; models/cityBuildingDesign.js): its roads, its blocks' uses, its buildings' kinds, sizes and storeys, their floor plans' sizes, the walls' materials and colours. scripts/makeCity.mjs runs the generator with them and writes what it makes into the scene's file and the library: a scene that opens reads that, not these. Lengths in metres, speeds in m/s.",
+ "note": "The rules the city generator lays a city out by (src/city/layout.js, plan.js, streets.js; models/cityBuildingDesign.js): its roads, its blocks' uses, its buildings' kinds, sizes and storeys, their floor plans' sizes, the walls' materials and colours. tools/authoring/makeCity.mjs runs the generator with them and writes what it makes into the scene's file and the library: a scene that opens reads that, not these. Lengths in metres, speeds in m/s.",
  "roads": {
   "avenue": { "width": 14, "lanes": 4, "speed": 13.9, "pavement": 4 },
   "street": { "width": 8, "lanes": 2, "speed": 8.3, "pavement": 3 }

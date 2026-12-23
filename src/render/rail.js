@@ -65,7 +65,7 @@ export function railDrawing(pr, world) {
 /* ------------------------------------------------------------------ the line */
 
 /**
- * The sleeper and its four clips: a library file (WP-L: scripts/renderFiles/rail.mjs), its origin the sleeper's top in
+ * The sleeper and its four clips: a library file (WP-L: git e0001b44:scripts/renderFiles/rail.mjs), its origin the sleeper's top in
  * the track's middle, the track along x; instanced, one matrix a sleeper for both pieces (shared, never disposed).
  */
 export const SLEEPER_FILE = 'props/rail/sleeper';

@@ -1,6 +1,6 @@
 /**
  * A code model's place or thing read from its file (FEAT-200, WP-E, code-to-files): what its old builder made
- * (scripts/primFiles.mjs ran it from git at the scenes' parameters) kept as a library object, its voxels each prim's run
+ * (tools/authoring/primFiles.mjs ran it from git at the scenes' parameters) kept as a library object, its voxels each prim's run
  * of the old order (a part each: its fields in the part's `gen`, laid in turn by models/buildingFile.js buildingPrims),
  * the rest of what it built (its props, heaters, doors, lights, points: plain data) in its layout's point `built`, in
  * its maker's frame (its point `origin`).
@@ -80,7 +80,7 @@ export function primModel(model, def) {
     label: def.label,
     params: def.params,
     fromFile: true,
-    // (the parameters it is not shaped by: one file for all their values; scripts/primFiles.mjs reads them here)
+    // (the parameters it is not shaped by: one file for all their values; tools/authoring/primFiles.mjs reads them here)
     free: def.free ?? [],
     flags: def.flags ?? [],
     // (the free parameters' values its file is made with: so that what they add is in it, for its pass to keep or drop)
@@ -93,7 +93,7 @@ export function primModel(model, def) {
       const id = primFileNear(model, p, def, h, y);
       const out = id && primFileBuild(id, h);
       if (!out) {
-        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h, y)}: scripts/make…Files.mjs makes one)`);
+        console.warn(`${model}: no file for these parameters (${primFileId(model, p, def, h, y)}: node tools/authoring/primFiles.mjs ${model} makes one)`);
         return { prims: [] };
       }
       return def.pass ? def.pass(out, p, { h }) : out;

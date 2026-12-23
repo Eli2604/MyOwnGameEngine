@@ -13,7 +13,7 @@ import { cityLayout, ROADS } from '../world/gen/city/layout.js';
  * z = d/2) and draws everything at the layout's coordinates (metres from the place's corner),
  * allowing for its origin being put on a voxel's middle.
  *
- * Its layout is its scene's (`layout`: what of the city's layout it draws, streetsData; scripts/makeCity.mjs writes it
+ * Its layout is its scene's (`layout`: what of the city's layout it draws, streetsData; tools/authoring/makeCity.mjs writes it
  * with the city): nothing is generated as the scene opens. One placed in the editor with none is laid out from its seed
  * (the generator, src/world/gen/city/layout.js).
  */
@@ -53,7 +53,7 @@ export default {
     station: { value: '', label: "The station's name" },
     centreX: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at X (0: the middle)' },
     centreZ: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at Z (0: the middle)' },
-    layout: { value: null, list: true, label: 'Its layout: roads, car parks, park, station (scripts/makeCity.mjs; none: laid out from its seed)' },
+    layout: { value: null, list: true, label: 'Its layout: roads, car parks, park, station (tools/authoring/makeCity.mjs; none: laid out from its seed)' },
   },
   build(p, { h }) {
     const L = p.layout?.roads ? p.layout : layoutOf(p.seed, p.width, p.depth, layoutOpts(p));

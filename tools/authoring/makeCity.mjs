@@ -3,13 +3,13 @@
  * streets, the plots, which building stands where, the buildings' plans) written once, so the scenes read it and
  * nothing is generated when they open.
  *
- *   node scripts/makeCity.mjs buildings     every city building set the scenes place, a file each
+ *   node tools/authoring/makeCity.mjs buildings     every city building set the scenes place, a file each
  *                                           (models/cityBuildingDesign.js: public/library/objects/buildings/city/<set>,
  *                                           their pieces stored once for all the sets in buildings/city/parts/); the
  *                                           files of sets no scene or library object places removed; each building of
  *                                           the scenes given its file's id (`file`: read as it is, no plan made)
  *
- *   node scripts/makeCity.mjs scene         each city place of the scenes (its zone with a `city` and a cityStreets) made
+ *   node tools/authoring/makeCity.mjs scene         each city place of the scenes (its zone with a `city` and a cityStreets) made
  *                                           again from its seed and the rules (src/files/rules/cityRules.json;
  *                                           src/world/gen/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
  *                                           crowd, traffic, police and people read), its streets' layout, its buildings
@@ -21,12 +21,12 @@
  */
 import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
-import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../src/models/cityBuildingDesign.js';
-import { cityBuildingsOf } from '../src/models/cityBuilding.js';
-import { cityOfZone } from '../src/world/gen/city/cityMake.js';
-import { writeObject, readIndex, LIBRARY_DIR } from './devObjects.mjs';
+import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/models/cityBuildingDesign.js';
+import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
+import { cityOfZone } from '../../src/world/gen/city/cityMake.js';
+import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mjs';
 
-const ROOT = new URL('..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
 /** The scenes whose files hold city buildings. */
 export const CITY_SCENES = ['portCity'];
 /** The library's own sets (the baked examples city-shop, city-house, city-apartments; the tests'; the model's defaults). */

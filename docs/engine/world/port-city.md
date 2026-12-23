@@ -110,7 +110,7 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
 A city is a place of its own. Its contents are **generated into the scene's file** (PLAN3
 [HI](../../plans/history/plan3-hc-hi.md#phase-hi--the-buildings-from-their-files-part-by-part-filesbuildings), FEAT-205): the
 scene reads them and nothing is generated as it opens. The generator is a tool: src/world/gen/city/cityMake.js
-`cityOfZone(zd, key)` (run by scripts/makeCity.mjs; rules in src/files/rules/cityRules.json) makes a city place again from its
+`cityOfZone(zd, key)` (run by tools/authoring/makeCity.mjs; rules in src/files/rules/cityRules.json) makes a city place again from its
 streets' params (seed, size, station, centre) with `cityPlace({ seed, size, origin, h })` (src/world/gen/city/cityPlace.js) and
 its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure, a few tens of ms, the same for a seed, shared
 with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
@@ -234,7 +234,7 @@ lead rope down through the quickdraws he has clipped; an auto-belay's strap; the
 both strands.
 
 **The gym drawn** ([render/climbGym.js](../../../src/render/climbGym.js) `ClimbGymDrawing`, a prop of the model): its
-geometry is library files, modelled once by scripts/makeClimbGymFile.mjs and drawn from them (render/objectFiles.js):
+geometry is library files, modelled once by git e0001b44:scripts/makeClimbGymFile.mjs and drawn from them (render/objectFiles.js):
 `buildings/climb-gym-hall` (the hall, the mats, the rooms, the bar, the training area, the city beyond the glass, the
 LED high-bays, the menu board's and facades' canvas textures kept as PNGs) and `buildings/climb-gym-exterior` (the
 cladding, glass front and the lit sign, in the city). In code: the real lights and what moves: the drinks (made on the

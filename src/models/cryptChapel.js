@@ -11,7 +11,7 @@
  */
 import { primModel } from './primFile.js';
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 3b48ab19 for the scenes' parameters and its defaults,
-// generated/cryptChapel/<hash>: scripts/makeCryptChapelFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/cryptChapel/<hash>: tools/authoring/primFiles.mjs cryptChapel; read by models/primFile.js)
 export default primModel('cryptChapel', {
   label: 'Underground church (crypt chapel)',
   params: {

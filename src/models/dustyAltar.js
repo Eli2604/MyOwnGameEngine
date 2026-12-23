@@ -13,7 +13,7 @@
 import { primModel } from './primFile.js';
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 16f1383c for the scenes' parameters and its defaults,
-// generated/dustyAltar/<hash>: scripts/makeDustyAltarFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/dustyAltar/<hash>: tools/authoring/primFiles.mjs dustyAltar; read by models/primFile.js)
 export default primModel('dustyAltar', {
   label: 'Altar crypt under the dust (catacombs)',
   // (how thick its dust lies, the map under it and its cobwebs do not shape it: made with them all, the placement's

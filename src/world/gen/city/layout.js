@@ -41,7 +41,7 @@ import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
  * (src/world/gen/city/plan.js), the plan its model is built from (models/cityBuilding.js).
  *
  * Its rules are data: src/files/rules/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
- * the kinds by district, the buildings' widths, depths and storeys). It is the generator: scripts/makeCity.mjs runs
+ * the kinds by district, the buildings' widths, depths and storeys). It is the generator: tools/authoring/makeCity.mjs runs
  * it and writes the city into its scene's file (the scene's `city.layout`, its objects); a scene that opens reads that.
  */
 

@@ -2,7 +2,7 @@ import { buildingPrims, buildingPoints } from './buildingFile.js';
 
 /**
  * A gothic church under construction, read from its file (FEAT-200, PLAN3 HI: public/library/objects/buildings/church,
- * written by scripts/makeBuildingFiles.mjs, made for the dragon isle's voxels of 0.4 m): a single-aisle nave of three
+ * written by tools/authoring/makeBuildingFiles.mjs, made for the dragon isle's voxels of 0.4 m): a single-aisle nave of three
  * rib-vaulted bays with transept arms on the middle bay (the crossing), a polygonal apse, and a west tower.
  *
  * Finished: the nave, the north (left) transept arm and the apse, with stained-glass windows in bar tracery (two

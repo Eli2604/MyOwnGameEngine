@@ -68,7 +68,7 @@ import { placed as placedPiece } from './furniturePieces.js';
 import { pieceLightsFromEntry } from './pieceLightWorld.js';
 import { PRIM_FILES } from './generatedFiles.js';
 
-/** The houses the scenes place (written by the house generator: scripts/makeBuildingFiles.mjs, models/houseGenerator.js). */
+/** The houses the scenes place (written by the house generator: tools/authoring/makeBuildingFiles.mjs, models/houseGenerator.js). */
 /** The harbour village's houses (models/villageHouse.js VILLAGE_HOUSES; their drawing in them: buildingDrawing). */
 export const VILLAGE_HOUSE_FILES = ['buildings/village/square-tiles', 'buildings/village/square-thatch', 'buildings/village/square-shingles', 'buildings/village/square-timber', 'buildings/village/harbour-office', 'buildings/village/range-farmhouse', 'buildings/village/spell-hall-house', 'buildings/stone-house', 'buildings/cottage'];
 export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-house', 'buildings/houses/garden-house', 'buildings/houses/range-house', 'buildings/houses/cottage'];
@@ -76,7 +76,7 @@ export const HOUSE_FILES = ['buildings/houses/house', 'buildings/houses/timber-h
 export const DOCKS_FILES = ['buildings/docks/quay', 'buildings/docks/spar', 'buildings/docks/cart', 'buildings/docks/sheers', 'buildings/docks/stage', 'buildings/docks/hawser', 'buildings/docks/brow', 'ships/boats/dock-launch'];
 /** The village's props (models/villageProp.js VILLAGE_PROP_FILES; their pieces read with them; PLAN3 HN). */
 export const PROP_FILES = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'hive', 'dung'].map((k) => `props/village/${k}`);
-/** The drone camp's bastion and tents (models/droneCamp.js lays them; scripts/makeCampFiles.mjs made them: WP-E). */
+/** The drone camp's bastion and tents (models/droneCamp.js lays them; git e0001b44:scripts/makeCampFiles.mjs made them: WP-E). */
 export const CAMP_FILES = ['props/military/hesco-bastion', 'props/military/tent-command', 'props/military/tent-crew', 'props/military/ops-desk', 'props/military/launch-pad', 'props/military/jammer-case', 'props/military/power-panel', 'props/military/mast-foot', 'props/military/lamp-pole', 'props/military/sandbag-wall'];
 /** The water works' structures, library objects with parameters (models/waterWorks.js; FEAT-235 W2). */
 export const WATER_FILES = ['spout', 'hose-jet', 'sluice-gate', 'reservoir', 'water-wheel', 'tipping-trough', 'weir', 'lock', 'culvert'].map((k) => `props/water/${k}`);
@@ -279,7 +279,7 @@ export function buildingPrims(id, h, ctx = {}) {
   const { mesh, parts: P0 } = F.asm.get(key);
   const parts = [], finishes = [], carves = [];
   const doors = new Map((Array.isArray(F.entry.layout) ? [] : layoutPoints(F.entry, 'door', ctx)).filter((D) => D.door).map((D) => [String(D.door).toLowerCase(), D]));
-  // (a part that is a run of a code model's prims (gen.kind 'prim': models/primFile.js, scripts/primFiles.mjs): its prim's
+  // (a part that is a run of a code model's prims (gen.kind 'prim': models/primFile.js, tools/authoring/primFiles.mjs): its prim's
   // own fields as they were, laid in its turn and on its own (a carve after the shell it cuts, a fill only where empty))
   const runs = [];
   P0.forEach((P) => {

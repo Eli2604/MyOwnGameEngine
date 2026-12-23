@@ -31,7 +31,7 @@ function gearParams(p) {
 }
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at ba9d7d29 for the scenes' parameters and its defaults,
-// generated/frigate/<hash>: scripts/makeFrigateFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/frigate/<hash>: tools/authoring/primFiles.mjs frigate; read by models/primFile.js)
 export const frigate = primModel('frigate', {
   label: 'Frigate (18th-century Spanish: 36 guns, three masts)',
   // (her flag, sails, looks, course, land, crew, gear and load, and where her boat takes you do not shape her hull: the

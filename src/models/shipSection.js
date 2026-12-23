@@ -14,7 +14,7 @@
  */
 import { primModel } from './primFile.js';
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 39ad647f for the scenes' parameters and its defaults,
-// generated/shipSection/<hash>: scripts/makeShipSectionFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/shipSection/<hash>: tools/authoring/primFiles.mjs shipSection; read by models/primFile.js)
 export default primModel('shipSection', {
   label: 'Ship section (decks and corridors)',
   // (its sprinklers, its fuel line's burst (when, how hot, its blast), the ladder up and its loose stores do not shape

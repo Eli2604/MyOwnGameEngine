@@ -16,7 +16,7 @@
 import { primModel } from './primFile.js';
 
 // (its shape is files now: FEAT-200, WP-E; what its builder made at 7190ba42 for the scenes' parameters and its defaults,
-// generated/spaceship/<hash>: scripts/makeSpaceshipFiles.mjs, scripts/primFiles.mjs; read by models/primFile.js)
+// generated/spaceship/<hash>: tools/authoring/primFiles.mjs spaceship; read by models/primFile.js)
 export default primModel('spaceship', {
   label: 'Spaceship (vacuum outside)',
   // (her cable fire, her loose cargo and her doors' sealing do not shape her: one file for all, made with a fire and

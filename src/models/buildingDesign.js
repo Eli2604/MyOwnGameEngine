@@ -2,7 +2,7 @@
  * A building modelled part by part (FEAT-200, PLAN3 GZ and HI, package V): each part a closed mesh of one sim material
  * at its real thickness, its repeated pieces (a timber, a pane, a window frame's member, a door) stored once and placed
  * by its layout (FEAT-206 R3: src/rig/rigLayout.js), baked into a 📦 library object (its entry and its .glb) that is
- * then its source (models/buildingFile.js voxelizes it). Shared by scripts/makeBuildingFiles.mjs (the fixed buildings)
+ * then its source (models/buildingFile.js voxelizes it). Shared by tools/authoring/makeBuildingFiles.mjs (the fixed buildings)
  * and the editor's house generator (models/houseGenerator.js: its parameters write a house file).
  *
  *   Building()                    { root, parts, part, box, hexa, gable, prism, plate, wall, cylinder, hollow, mesh }:

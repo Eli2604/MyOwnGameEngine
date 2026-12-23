@@ -10,7 +10,7 @@ import { objectModel, wantObjectFile, drawsFrom } from './objectFiles.js';
 /**
  * The climbing gym drawn (models/climbGym.js; its life: sim/climbGym.js; PLAN3 DR), in the model's
  * frame (the prop's place and heading are the gym's). Its geometry is library files, modeled once by
- * scripts/makeClimbGymFile.mjs and drawn from them (render/objectFiles.js):
+ * git e0001b44:scripts/makeClimbGymFile.mjs and drawn from them (render/objectFiles.js):
  *
  *  - buildings/climb-gym-hall: the hall inside (floors, walls, the glass front, trusses, ducts, mats,
  *    rooms, training area, bar, the city through the glass, the LED high-bays);

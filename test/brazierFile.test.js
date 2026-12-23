@@ -1,5 +1,5 @@
 // The bronze brazier from its file (FEAT-200): props/lights/bronze-brazier, its legs and bowl laid by its layout for a
-// placement's height and radius (scripts/makeBrazierFile.mjs made it from models/brazier.js's old prims; --check
+// placement's height and radius (git e0001b44:scripts/makeBrazierFile.mjs made it from models/brazier.js's old prims; --check
 // compares the voxels with them); models/brazier.js keeps only the fire.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
