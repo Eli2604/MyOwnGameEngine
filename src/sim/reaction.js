@@ -29,18 +29,17 @@
  *   gunnerPush(man, I, share)                  a share of a mounted gun's kick into its gunner
  *   trailRecoil(piece, I)                      the artillery piece's run back and slide
  */
+import { munitionsOf } from '../rig/munitions.js';
 export const V_GAS = 1500; // m/s: the powder gases leaving the muzzle (the rule of thumb)
 
-/** The rounds' masses (kg: the projectile, with its sabot) and their propellant (kg). */
+/**
+ * The rounds' masses (kg: the projectile, with its sabot) and their propellant (kg): the tank's 120 mm and the mounted
+ * and door guns' from their munitions (tank.rig.json, heli.rig.json: mass, charge; FEAT-206 WP-MUN).
+ */
 export const ROUND_MASS = {
-  // the tank's 120 mm (sim/tankGun.js ROUNDS)
-  he: { m: 23, charge: 7.5 },
-  apfsds: { m: 8.4, charge: 8.9 },
-  // the mounted and door guns (ai/heliArms.js ROUNDS)
-  hmg: { m: 0.046, charge: 0.015 },
-  mg: { m: 0.0095, charge: 0.0029 },
-  m230: { m: 0.23, charge: 0.05 },
-  m197: { m: 0.1, charge: 0.04 },
+  ...Object.fromEntries(
+    ['tank#tank', 'heli#heli'].flatMap((r) => Object.entries(munitionsOf(r))).filter(([, M]) => M.charge != null).map(([k, M]) => [k, { m: M.mass, charge: M.charge }]),
+  ),
   // the artillery (ai/artillery.js): a 120 mm mortar bomb, a 155 mm shell
   mortars: { m: 13.6, charge: 0.9, v: 320 },
   howitzers: { m: 43.5, charge: 12, v: 820 },
