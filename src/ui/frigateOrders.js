@@ -4,7 +4,7 @@
  *   1 set all sail   2 furl all   3 brace to the wind   4 let go the anchor   5 weigh
  *   6 / 7 beat to quarters, port / starboard   8 / 9 fire a broadside, port / starboard
  *   0 secure the guns   - the scene's routine on or off
- *   = the sailing master's turn round the bay (src/vehicles/water/frigateWorld.js sailDemo: his orders
+ *   = the sailing master's turn round the bay (src/vehicles/ship/frigateWorld.js sailDemo: his orders
  *     through the crew, src/ai/commanders/sailingMaster.js crewHands); again: home now (warped to her berth)
  *   the captain's (src/ai/commanders/battle.js captainOrder, at her enemy: F.captain.enemy()):
  *   B board him   R ram him   F flee from him   X abandon ship

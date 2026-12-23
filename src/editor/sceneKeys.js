@@ -141,7 +141,7 @@ export const SCENARIO_ALIASES = {
   harbour: { scenario: 'portCity', zone: 'harbour' },
   highway: { scenario: 'portCity', zone: 'highway' },
   city: { scenario: 'portCity', zone: 'city' },
-  // (the railway east along the coast, Eastgate at its end: src/world/routes/railLine.js)
+  // (the railway east along the coast, Eastgate at its end: src/world/transport/rail/line.js)
   railway: { scenario: 'portCity', zone: 'railway' },
   city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },

@@ -101,7 +101,7 @@ export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34],
 export const FRIGATE_AT = [39, 94];
 export const FRIGATE = { origin: [14, SEA_Y - 5.75, 70], size: [53, 15, 31], h: 0.25 };
 /**
- * The docks and the shipyard (models/docks.js, src/world/services/shipyard.js): a stone quay built out over
+ * The docks and the shipyard (models/docks.js, src/world/transport/sea/shipyard.js): a stone quay built out over
  * the shoal north of the frigate's berth, its south face (z1) the berth's wall, her starboard side
  * 2.4 m off it (the brow from the quay up to her entry port); behind the quay's apron the yard: a
  * slip with a hull on the stocks (launched west, into the deep), a sawpit (`pit`: sunk in the

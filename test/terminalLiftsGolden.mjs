@@ -4,7 +4,7 @@
 // (`node test/terminalLiftsGolden.mjs --write` before the move).
 import { writeFileSync } from 'node:fs';
 import { SCENARIOS } from './scenes.js';
-import { attachTerminal, stepTerminal } from '../src/world/services/terminal.js';
+import { attachTerminal, stepTerminal } from '../src/world/transport/port/terminal.js';
 
 const r = (x) => +x.toFixed(4);
 /** An hour of the harbour's terminal, a fingerprint each minute: the cranes' joints, the carriers' hoists and places, the stats. */

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { CREW_CLIPS, CLIP, GUN_DRILL_ACTS, CAPSTAN_ACTS } from '../src/ai/crews/crewClips.js';
 import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
-import { shipMachine } from '../src/vehicles/water/shipMachine.js';
+import { shipMachine } from '../src/vehicles/ship/machine.js';
 import { operate, actHandlers, actsOf, drivePivot, pivotValue, machineOf } from '../src/ai/machineOps.js';
 import { crewTimeK, shortHandedK, timeK } from '../src/ai/crewSkills.js';
 

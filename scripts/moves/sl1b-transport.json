@@ -1,0 +1,57 @@
+{
+  "package": "FEAT-234 SL-1b",
+  "moves": [
+    {
+      "from": "src/world/routes/railLine.js",
+      "to": "src/world/transport/rail/line.js"
+    },
+    {
+      "from": "src/world/routes/railRoute.js",
+      "to": "src/world/transport/rail/route.js"
+    },
+    {
+      "from": "src/world/gen/railPlan.js",
+      "to": "src/world/transport/rail/plan.js"
+    },
+    {
+      "from": "src/world/services/timetable.js",
+      "to": "src/world/transport/rail/timetable.js"
+    },
+    {
+      "from": "src/world/services/trains.js",
+      "to": "src/world/transport/rail/trains.js"
+    },
+    {
+      "from": "src/world/services/riders.js",
+      "to": "src/world/transport/rail/riders.js"
+    },
+    {
+      "from": "src/world/routes/sea.js",
+      "to": "src/world/transport/sea/route.js"
+    },
+    {
+      "from": "src/world/services/voyages.js",
+      "to": "src/world/transport/sea/voyages.js"
+    },
+    {
+      "from": "src/world/services/ships.js",
+      "to": "src/world/transport/sea/ships.js"
+    },
+    {
+      "from": "src/world/services/ashore.js",
+      "to": "src/world/transport/sea/ashore.js"
+    },
+    {
+      "from": "src/world/services/spots.js",
+      "to": "src/world/transport/sea/spots.js"
+    },
+    {
+      "from": "src/world/services/shipyard.js",
+      "to": "src/world/transport/sea/shipyard.js"
+    },
+    {
+      "from": "src/world/services/terminal.js",
+      "to": "src/world/transport/port/terminal.js"
+    }
+  ]
+}

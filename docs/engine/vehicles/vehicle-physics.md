@@ -6,7 +6,7 @@ drawn from its library file. The engine itself is in [Rigid bodies](../physics/r
 
 Main files: src/physics/vehicles.js, vehicleCore.js, carCore.js, boatCore.js, heliCore.js, peopleCore.js,
 shipCore.js; src/sim/cars.js, crush.js, vehicleParts.js, suvParts.js, vehicleForces.js, shake.js;
-src/vehicles/water/shipParts.js; render/objectFiles.js.
+src/vehicles/ship/parts.js; render/objectFiles.js.
 
 ## Vehicles on the rigid-body engine
 
@@ -147,19 +147,19 @@ Every vehicle heavy or loud enough is a source of the shake field
 
 ## Damaged piece by piece: ships and vehicles
 
-### Ships (src/vehicles/water/shipParts.js)
+### Ships (src/vehicles/ship/parts.js)
 
-On top of the sea battle's damage (src/vehicles/core/shipDamage.js: hull soundness, holes and the sea through them,
-torn sails) and her fires (src/vehicles/water/shipFire.js), src/vehicles/water/shipParts.js keeps what is left of her part by
-part, and her own step feels it (src/vehicles/water/frigateSim.js: a sail's `s.keep`, `ship.rudderK`,
-`ship.partLoads`). Stepped under way from src/vehicles/water/frigateWorld.js after her fires: ~0.05–0.13 ms a step
+On top of the sea battle's damage (src/vehicles/ship/damage.js: hull soundness, holes and the sea through them,
+torn sails) and her fires (src/vehicles/ship/fire.js), src/vehicles/ship/parts.js keeps what is left of her part by
+part, and her own step feels it (src/vehicles/ship/frigateSim.js: a sail's `s.keep`, `ship.rudderK`,
+`ship.partLoads`). Stepped under way from src/vehicles/ship/frigateWorld.js after her fires: ~0.05–0.13 ms a step
 (the first ~1 ms, building her index of lines by mast and side). See also [The sea battle](sea-battle.md).
 
 - **Lines** (`ship.parted`: id → { by, t }). Parted by:
   - a ball passing within `PARTS.shotR` (0.35 m) (`rigStruck` → `shotThroughLines`: the ball's step against
     each line's rest polyline, boxes first);
   - a blade (`cutLine(sim, F, id, 'blade')`), an arrow (25 % chance within 0.1 m), a sail burning on them;
-  - overload: its tension (src/vehicles/water/rigging.js when near, or its sail's pull) over its kind's breaking
+  - overload: its tension (src/vehicles/ship/rigging.js when near, or its sail's pull) over its kind's breaking
     strength `PARTS.breakN`, the engine's hemp kinds (sim/lines.js `RIG_HEMP`: shroud 250 kN, stay 300 kN,
     sheet 70 kN, brace 50 kN). Near the eye such a line is an engine line hauled by the load (`haulLine`,
     `pullLine`) and parts where the solver's tension passes its breaking load; far off, over it for
@@ -185,7 +185,7 @@ part, and her own step feels it (src/vehicles/water/frigateSim.js: a sail's `s.k
   canvas goes at 0.012 + 0.0016·U a second (~35 s in a 10 m/s wind); what is burnt draws nothing; at 0.35 the
   sail above catches, at 0.5 burning scraps fall on her deck below (a fire there), at 0.8 its sheets and
   halyard burn through, at 1 it is gone.
-- **Her deck's fires spread** (src/vehicles/water/shipFire.js `F.fires`): one over 2.2 m sets the planking downwind
+- **Her deck's fires spread** (src/vehicles/ship/fire.js `F.fires`): one over 2.2 m sets the planking downwind
   alight every 8 s; burning 50 s on her upper deck it burns through to the gun deck (`F.deckHoles`); on her
   gun deck over a cargo that burns (rum, oil, cloth, timber, grain) it grows faster and eats the cargo. Her
   fire party douses × its skill.

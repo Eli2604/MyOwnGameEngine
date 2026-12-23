@@ -28,7 +28,7 @@ export const PROP_LOD = [24, 1];
 
 /**
  * Each frigate prop's drawing (render/frigate.js), kept by the prop: carried into another place with
- * you aboard (src/vehicles/water/frigateWorld.js carryFrigate: the same prop in the next place's world), she
+ * you aboard (src/vehicles/ship/frigateWorld.js carryFrigate: the same prop in the next place's world), she
  * is drawn on by the same drawing, not built again (~0.35 s of building, her crew's figures and her
  * sails' cloth started again: the hitch at the place's change).
  */

@@ -168,10 +168,10 @@ solver, not on the sails (the API: [physics-and-sound.md "A tear that widens"](.
   thread at 1.2 m/s a unit over, then it parts, ragged), `seamCloth` (seams, hems, reef bands, bolt ropes: stronger and
   `tough` Infinity: never a tear's end), `clothHeld` (what still hangs between its holds; torn across), `CLOTHS[m].tip`
   and `wetTip`, `N.weak` and scorching in `strengthLeft`; `part(N, c, why, front)`.
-- **vehicles/water/sails.js**: bolt ropes and reef bands (rows where the drawing has them) stop a tear, its seams slow one across
+- **vehicles/ship/sails.js**: bolt ropes and reef bands (rows where the drawing has them) stop a tear, its seams slow one across
   its cloths (× 1.4); burning weakens its canvas; `s.rent` (what no longer hangs between head and clews: it flogs, ×
-  0.25 of its pressure and a hard flutter) off the force on the ship with `s.torn` (src/vehicles/water/frigateSim.js); `s.blownOut`
-  and the ship's note (src/vehicles/water/shipParts.js, which leaves "a holed sail splits" to the far sails); far off its loss stays
+  0.25 of its pressure and a hard flutter) off the force on the ship with `s.torn` (src/vehicles/ship/frigateSim.js); `s.blownOut`
+  and the ship's note (src/vehicles/ship/parts.js, which leaves "a holed sail splits" to the far sails); far off its loss stays
   as `s.torn`. A round shot's hole starts a tear in a gale; a musket ball's does not.
 - **The men's blades** cut sails (sim/clothCut.js `bladeStroke` through `w.frigates`' nets in each one's frame).
   Hung cloth takes `seams` (sim/hangingCloth.js): the flag and the awning are hemmed (models/clothWorks.js).
@@ -301,7 +301,7 @@ What the frames after a crossing held, and what was done:
   now the one you are going to, 3 m ahead of you; the island group was made at the crossing, 430–780 ms.
 - *The island group's material made anew* at each crossing (render/archipelago.js), the old one disposed: its program
   was linked again at the first draw after the crossing (90–120 ms); one material now, its uniforms set per zone.
-- *A place left took the voyages back* at each of its steps as a neighbour (world/services/voyages.js `idle`): its boats put
+- *A place left took the voyages back* at each of its steps as a neighbour (world/transport/sea/voyages.js `idle`): its boats put
   on and taken off the water each time, 170 ms a step.
 
 **Measured** (the laptop shared with other agents; the same day; base = feec0246 in a worktree of its own):
@@ -682,7 +682,7 @@ and controls by their clips' acts. The ship's physics (sails, rigging, guns' bal
   provider (`registerStations(test, list)`; `stationsOf(obj)` cached on it, `stationAt`, `matchStations` by a glob:
   `*` within a dot, `**` across). A formation slot `station:<id or pattern>` is a station (`slotStations`); a member's
   place is the station's through `obj.toWorld` (`stationWorld`, `memberWorld`), so it turns and heels with her
-  (`holdStation` walks a man back to his). The frigate's (src/vehicles/water/shipStations.js `frigateStations`):
+  (`holdStation` walks a man back to his). The frigate's (src/vehicles/ship/stations.js `frigateStations`):
   `gun.<gun>.<role>`, `brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yard>.<k>` (aloft), `capstan.<bar>.<0|1>`,
   `helm.<k>`, `pump.<k>`, `anchor.<id>.<task>`; the submarine's (ai/crews/subCrew.js `subHomeStations`): `home.<role>.<k>`,
   `mess.fore|aft.<k>`. groups.js: a `stations` formation (its slots kept only when given), `behaviour.vessel`
@@ -701,7 +701,7 @@ and controls by their clips' acts. The ship's physics (sails, rigging, guns' bal
   sets `ship.repairHands`.
 - **Members working a machine** (FEAT-192; ai/machineOps.js): a machine is pivots and controls by name
   (`machineOf`, `pivotValue`, `operate`, `drivePivot`); a clip's acts bind to them (`{ act, control, args, with }` or
-  `{ act, pivot, set | by }`, `actHandlers`, `actsOf`). The frigate's (src/vehicles/water/shipMachine.js `shipMachine`): the
+  `{ act, pivot, set | by }`, `actHandlers`, `actsOf`). The frigate's (src/vehicles/ship/machine.js `shipMachine`): the
   guns' controls, brace, letGo, weigh; the pivots `capstan.pawls`, `capstan.bars`, `capstan.angle`, `<gun>.lid`,
   `<gun>.run`, `<gun>.elevation`, `<yard>.brace`. The gun drill (crewClips.js `GUN_DRILL_ACTS`: sponge, cartridge, wad,
   shot, ram, prime, aim → elevate, fire) and the capstan (`CAPSTAN_ACTS`) through them, each act logged (by, role,
@@ -808,7 +808,7 @@ sails, rams, groundings and fallen men are the engine's general laws, the ship's
 behaviour and look kept; each case proved on the engine in test/shipOnEngine.test.js (14 tests). Documented in
 [physics and sound: the ship on the engine](../../engine/physics/floating.md#the-ship-on-the-engine).
 
-- **ENG-130: the direct duplicates.** The stashed hull's fire under way (src/vehicles/water/frigateWorld.js `stepStashFire`, its own
+- **ENG-130: the direct duplicates.** The stashed hull's fire under way (src/vehicles/ship/frigateWorld.js `stepStashFire`, its own
   `STASH_FIRE` gone) is physics/chunkFire.js `stepChunkFire`, which gained hooks for any voxels off the grid (`place`,
   `active`, `gone`, `wet`, `toAir`, the grid's skin, `flameFlux`); a shot's way through her voxels is sim/tankGun.js's
   energy-budget `penetrator` (the tank gun's own penetration uses it too); a ball's skip on the sea is sim/ballistics.js
@@ -822,16 +822,16 @@ behaviour and look kept; each case proved on the engine in test/shipOnEngine.tes
 - **ENG-132: the rig's lines.** sim/lines.js `RIG_HEMP` (hemp kinds by role, scaled to their breaking load: `PARTS.breakN`
   reads them); near the eye a line so loaded is an engine line hauled by the load (`haulLine`, `pullLine`) and parts
   where the solver's tension passes its breaking load ('overload'); far off the timer as before.
-- **ENG-133: a sail's damage is its cloth's.** src/vehicles/water/sails.js `tearSail` (a strike, a blast, a split, flogging open its
+- **ENG-133: a sail's damage is its cloth's.** src/vehicles/ship/sails.js `tearSail` (a strike, a blast, a split, flogging open its
   net's threads in their tear order; far off a coarse net, not stepped or drawn, kept as the record and widened by
   `tearTo` in a gale), `sailNet`, `readTorn` (`s.torn` read back from the net). The cloth's own fire (sim/lines.js
   `igniteNet`, `stepNetFire`, `netBurnt`: up three times as fast as across, fanned by the wind, threads burnt through,
-  burning scraps) is a sail's burning (src/vehicles/water/shipParts.js `igniteSail`). A mended sail's net is made anew.
+  burning scraps) is a sail's burning (src/vehicles/ship/parts.js `igniteSail`). A mended sail's net is made anew.
 - **ENG-134: collisions, links and ragdolls.** physics/hullContact.js (`ramContact`, `bedContact`: the laws of a ram and of a
   keel on the bed) under src/ai/commanders/naval.js `stepCollisions` and `stepGrounding`; the ragdolls of a moving frame
   (`makeFrameWorld`, `stepFrameWorld`, `settleFrameBody`) and a man held by a moving point (`snatchMan`, `releaseMan`,
   `stepSnatched`) in sim/bodyRagdoll.js, src/vehicles/core/deckRagdoll.js adapting them. The engine imports no ship now:
-  sim/worldSteps.js (`onWorldStep`, `runWorldSteps`; src/vehicles/water/register.js registers the frigates and the shipyards),
+  sim/worldSteps.js (`onWorldStep`, `runWorldSteps`; src/vehicles/ship/register.js registers the frigates and the shipyards),
   sim/flung.js `frameFalls`, sim/kraken.js `PREY`, sim/clothCut.js on the sails' nets.
 - Tests: test/shipOnEngine.test.js (a stashed oak wall burns and spreads, quenched under the waterline; the penetrator
   stops, breaks and exits; a ball skips at a grazing angle; a breach lowers the freeboard and lists her, the pumps hold a
@@ -893,7 +893,7 @@ medium on the laptop, shared with up to two other agents (the frame times are no
 
 **ENG-122.** **A float's rest and its first tuning kept** (sim/buoyancy.js `equilibrium`, `tune`; `eqKey`): by the
 float's spec (loads, flotation, windage, the water's density) and its state (where, mass, the sea's level, the yaw,
-roll and pitch asked for), at most 256; a copy each time. A boat put on the water again (world/services/voyages.js `putFloat`,
+roll and pitch asked for), at most 256; a copy each time. A boat put on the water again (world/transport/sea/voyages.js `putFloat`,
 the same spec on the same sea) costs nothing: in node 8–27 ms of rest and 34–52 ms of tuning a boat → 0 ms the
 second time. Not measured in the browser here (the machine shared); GF's worst frames there were 233–550 ms, the
 boats' part 40–150 ms. **Left**: the first time a spec is put on the water, the new area's first draws and figures.

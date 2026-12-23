@@ -44,7 +44,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'voyage') {
-      // a boat and its crew on a route (src/world/services/voyages.js): put on the water when it runs, no voxels of its own
+      // a boat and its crew on a route (src/world/transport/sea/voyages.js): put on the water when it runs, no voxels of its own
       assert.equal(world.voyageSpecs?.length, 1, 'a voyage is a route, not voxels');
       continue;
     }
@@ -132,7 +132,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'submarine') {
-      // a vessel, not voxels: a 'submarine' prop the simulation makes the boat of (src/vehicles/water/subWorld.js)
+      // a vessel, not voxels: a 'submarine' prop the simulation makes the boat of (src/vehicles/sub/world.js)
       assert.ok((world.props ?? []).some((pr) => pr.type === 'submarine'), 'a submarine is its prop, not voxels');
       continue;
     }

@@ -705,7 +705,7 @@ export class EnemyRenderer {
     this.standIns(far.length ? waiting.concat(far) : waiting, time);
     // the climbers' planned routes and their ghosts (🧗 Routes: render/climbRoute.js)
     if (climbRouteView.on || this.routes) (this.routes ??= new ClimbRouteView(this.scene)).update(world, (e) => this.pool.of(e));
-    // a mug, a plate in their hands (src/world/services/ashore.js e.handProp: at the bar, at table, at the fire)
+    // a mug, a plate in their hands (src/world/transport/sea/ashore.js e.handProp: at the bar, at table, at the fire)
     this.drawHandProps(list);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
     this.flashPool.update(list.map((e) => {
@@ -726,7 +726,7 @@ export class EnemyRenderer {
       // (each in his own voice, audio/voice.js: ev.voice; a shout as loud as he is near: the speech has no 3D)
       if (ev.type === 'radio') !(world.era < 1900) && radioSay(ev.name, { reply: ev.kind === 'reply', voice: ev.voice ?? null });
       else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name, { voice: ev.voice ?? null, volume: ev.by === 'you' || !cam || !ev.pos ? 1 : speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[1] - cam[1], ev.pos[2] - cam[2]), 6) });
-      // (a word said ashore, src/world/services/ashore.js: heard when near and nobody else is speaking)
+      // (a word said ashore, src/world/transport/sea/ashore.js: heard when near and nobody else is speaking)
       else if (ev.type === 'say' && ev.voice && ev.text && cam && ev.pos && Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]) < 10) voiceSay(ev.text, ev.voice, { now: false, idle: true, volume: speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]), 3) });
       // (a group's cue rule fired (ai/groups.js behaviour.cues, fired in the preview and in Play):
       // a sound clip id, a vocal, or a line said in the member's own voice)
@@ -793,7 +793,7 @@ export class EnemyRenderer {
     else f.say({ text: ev.text }, null, ev.voice);
   }
   /**
-   * What people hold in their hands (e.handProp: 'mug' | 'plate' | 'both', src/world/services/ashore.js):
+   * What people hold in their hands (e.handProp: 'mug' | 'plate' | 'both', src/world/transport/sea/ashore.js):
    * a pewter mug in the right hand, a wooden plate in the left; at the figure's hand bones when it
    * has a figure, else where the stand-in's hands are for the clip (seated at table, at the bar, on
    * the ground by the fire). Two instanced meshes.

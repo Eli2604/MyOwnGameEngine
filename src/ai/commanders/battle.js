@@ -1,15 +1,15 @@
 import { friends, nationOf, NATIONS } from '../nations.js';
-import { damageOf, rigStruck, stepDamage, DAMAGE } from '../../vehicles/core/shipDamage.js';
-import { flightRange } from '../../weapons/cannon.js';
+import { damageOf, rigStruck, stepDamage, DAMAGE } from '../../vehicles/ship/damage.js';
+import { flightRange } from '../../vehicles/ship/cannon.js';
 import { Pilot, headToWind } from './sailingMaster.js';
 import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './naval.js';
 import { piratical } from '../nations.js';
-import { getUnderWay } from '../../vehicles/water/frigateWorld.js';
+import { getUnderWay } from '../../vehicles/ship/frigateWorld.js';
 import { simRandom } from '../../sim/rng.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
- * Ships of different flags that meet fight (src/vehicles/water/frigateWorld.js steps it for every frigate).
+ * Ships of different flags that meet fight (src/vehicles/ship/frigateWorld.js steps it for every frigate).
  *
  * The lookout (every 2 s, a man at the masthead): another ship within sight (BATTLE.sight, less in
  * fog and rain: `visibility`), not sunk. Of her own flag (src/ai/nations.js): a friend, noted.
@@ -48,7 +48,7 @@ import { tuned } from '../../rig/rigTuning.js';
  *    comes down (F.struck; drawn: render/frigate.js), the guns secured, the sails let go; nobody
  *    fires at a ship that has struck. The other's fight is won: his guns secured, his voyage resumed.
  *
- *   stepBattle(sim, F, dt)   (src/vehicles/water/frigateWorld.js stepFrigates, after her ship's step)
+ *   stepBattle(sim, F, dt)   (src/vehicles/ship/frigateWorld.js stepFrigates, after her ship's step)
  *   F.battle  { enemy, state: 'closing' | 'engaged' | 'flight' | 'won' | 'struck', side, t, broadsides, log }
  */
 // its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'battle.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
@@ -317,7 +317,7 @@ function rescue(sim, F, dt) {
   }
 }
 
-/** Her shot through other ships' rigs this step (a ball's way since the last step: src/vehicles/core/shipDamage.js rigStruck). */
+/** Her shot through other ships' rigs this step (a ball's way since the last step: src/vehicles/ship/damage.js rigStruck). */
 export function shotThroughRigs(sim, F) {
   const w = sim.world;
   for (const b of F.ship.balls) {

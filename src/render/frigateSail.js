@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Puffs } from './flights.js';
-import { resampleSail, spread } from '../vehicles/water/sails.js';
-import { linePointsNow, sagLine } from '../vehicles/water/rigging.js';
-import { runOf } from '../weapons/cannon.js';
-import { cablePoints } from '../vehicles/water/anchors.js';
+import { resampleSail, spread } from '../vehicles/ship/sails.js';
+import { linePointsNow, sagLine } from '../vehicles/ship/rigging.js';
+import { runOf } from '../vehicles/ship/cannon.js';
+import { cablePoints } from '../vehicles/ship/anchors.js';
 import { sagOfSlack, sagPoints } from '../sim/lines.js';
 import { worldToShip } from '../physics/floating/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
@@ -18,10 +18,10 @@ import { cullDynamic } from './culling.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
- * (src/vehicles/water/frigateWorld.js: world.frigates), each frame:
+ * (src/vehicles/ship/frigateWorld.js: world.frigates), each frame:
  *  - her pose: the whole drawing where her hull is (heave, roll, pitch, swinging);
  *  - the yards braced and hoisted, the gaff and boom swung, each sail's surface: where it has a
- *    net (src/vehicles/water/sails.js: simulated near, swaying farther off) the shared hanging-cloth drawing
+ *    net (src/vehicles/ship/sails.js: simulated near, swaying farther off) the shared hanging-cloth drawing
  *    draws it (render/hangingCloth.js ClothSheets, under her rig: its cut and torn cells, frayed
  *    edges, shot holes, the sails' look), its place in the one far mesh folded away; far off, no
  *    net, the one mesh of all her sails as their filled shape (a draw call); furled, rolled up on
@@ -213,7 +213,7 @@ const CAM = new THREE.Vector3();
 const CAM_W = new THREE.Vector3();
 /**
  * Her sails' nets drawn (render/hangingCloth.js ClothSheets under her rig, the ship's frame): each
- * sail that has one (src/vehicles/water/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
+ * sail that has one (src/vehicles/ship/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
  * mesh folded away meanwhile; a sail whose net has gone (furled, far off, shot away) back in the
  * far mesh. Culled by their own bounds (each sheet's sphere is its net's box).
  */
@@ -423,7 +423,7 @@ function fx(d, ship, F, dt, S) {
       }
     }
   }
-  // a fire aboard her at sea (src/vehicles/water/shipFire.js): flames over it and its smoke going off with the wind
+  // a fire aboard her at sea (src/vehicles/ship/fire.js): flames over it and its smoke going off with the wind
   for (const f of F.fires ?? []) {
     f._fx = (f._fx ?? 0) - dt;
     if (f._fx > 0) continue;

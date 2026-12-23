@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene, zoneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { getUnderWay, warpToBerth, hullHit, strikeUnderWay, missileHitsHer, carryFrigate, shipPlaceAt, burningAboard } from '../src/vehicles/water/frigateWorld.js';
+import { getUnderWay, warpToBerth, hullHit, strikeUnderWay, missileHitsHer, carryFrigate, shipPlaceAt, burningAboard } from '../src/vehicles/ship/frigateWorld.js';
 
 const place = () => {
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
@@ -129,7 +129,7 @@ test('which place she is in: the one she is in while inside it; another once 2 m
 
 test('outside her place’s grid her bed is the land of the world of places round it (models/fantasyIsland.js): its depth under her, a coast she can touch or strike', async () => {
   const { LANDS } = await import('../src/models/fantasyIsland.js');
-  const { landBed, landRock, floorAt } = await import('../src/vehicles/water/frigateWorld.js');
+  const { landBed, landRock, floorAt } = await import('../src/vehicles/ship/frigateWorld.js');
   const { stepGrounding } = await import('../src/ai/commanders/naval.js');
   const sim = place();
   const w = sim.world;
@@ -172,14 +172,14 @@ test('outside her place’s grid her bed is the land of the world of places roun
 });
 
 test('under way a fire aboard burns and spreads along her (stashed) timbers, cools when it is out of reach of the flames, its heat and smoke a heater moving with her; a shot’s broken voxels are thrown as debris', async () => {
-  const { stepStashFire } = await import('../src/vehicles/water/frigateWorld.js');
+  const { stepStashFire } = await import('../src/vehicles/ship/frigateWorld.js');
   const sim = place();
   const w = sim.world;
   const F = w.frigates[0];
   const s = F.ship;
   assert.ok(getUnderWay(sim, F));
   // a burning arrow into her side abaft the mainmast, well over her waterline
-  const { halfBreadth } = await import('../src/vehicles/water/frigateLayout.js');
+  const { halfBreadth } = await import('../src/vehicles/ship/frigateLayout.js');
   const aq = s.toWorld([-8, 3.2, halfBreadth(-8, 3.2) - 0.05]);
   assert.ok(missileHitsHer(sim, aq, 'arrow', { p: aq, burning: true }));
   const S = F.stash;
@@ -256,7 +256,7 @@ test('under way the other weapons find her hull: a rifle’s round lodges in it,
   const gone1 = F.stash.gone.reduce((a, b) => a + b, 0);
   assert.ok(gone1 - gone0 >= 2 && rr.through, `the rod through her (${gone1 - gone0} broken)`);
   // a grenade going off against her side, forward
-  const { halfBreadth } = await import('../src/vehicles/water/frigateLayout.js');
+  const { halfBreadth } = await import('../src/vehicles/ship/frigateLayout.js');
   const gp = s.toWorld([10, 2.2, halfBreadth(10, 2.2) + 0.15]);
   explode(sim, gp, 4e5, { name: 'grenade' });
   const gone2 = F.stash.gone.reduce((a, b) => a + b, 0);

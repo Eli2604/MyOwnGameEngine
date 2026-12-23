@@ -201,7 +201,7 @@ go of her (fleeing, going down) it takes those it holds with it. Drawn as the cr
 
 ### The bottom, the swell and the ink
 
-- **The bottom stops it:** the sea bed under it (`src/vehicles/water/frigateWorld.js` `floorAt`: her place's
+- **The bottom stops it:** the sea bed under it (`src/vehicles/ship/frigateWorld.js` `floorAt`: her place's
   voxels, else the open sea's 30 m) is under its belly (its body's centre no lower than
   `KRAKEN.belly`, 0.24 of its size, over it) and under its arms (no point under it). It lurks at
   `depth` or on the bottom, whichever is higher (`lurkY`: in the open sea's 30 m, 23 m down); a
@@ -257,7 +257,7 @@ after that. At night in the gale (`krakenStorm`, the ship making 4–5 m/s) the 
 ### The ship's part is her own
 
 The kraken imports no ship: her shape and what it may do to her are its `PREY` (`sim/kraken.js`),
-filled by `src/vehicles/water/register.js`. It only calls `src/vehicles/core/shipDamage.js` (`hullStruck` for the
+filled by `src/vehicles/ship/register.js`. It only calls `src/vehicles/ship/damage.js` (`hullStruck` for the
 stove-in planks, the holes half a square metre, drawn as her planking stove in: kind `crush`,
 `render/frigateDamage.js`; `rigStruck` for the masts, drawn gone: `render/frigate.js`
 `setMastLost`) and pushes her hull's body. The flooding, the foundering, the going down and the
@@ -349,7 +349,7 @@ with the camera far off, ~15 ms in the seaVisuals measurement.
 `src/render/kraken.js` (`krakenModel`, the arms' mesh, the skin, `drawInk`), `src/models/kraken.js`
 (the editor model), `public/examples/rigs/kraken.rig.json`,
 `public/library/objects/creatures/fantasy/kraken/`, `src/sim/swells.js`, `src/sim/bodyRagdoll.js`
-(`snatchMan`), `src/vehicles/water/register.js`, `src/vehicles/core/shipDamage.js`, `src/audio/seaVoices.js`
+(`snatchMan`), `src/vehicles/ship/register.js`, `src/vehicles/ship/damage.js`, `src/audio/seaVoices.js`
 (`krakenRoar`). Tests: `test/kraken.test.js` (lurking; rising and surfacing beside her; the arms
 round her hull and masts, their points on her; heeled, crushed and dragged under in a bounded time;
 letting go and going down, the wreck on the bottom; no NaN; the cost; the paths; flinching from

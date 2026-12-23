@@ -6,11 +6,11 @@ forward and one aft, eight reloads forward and one aft; a deck gun forward of th
 layout drives her simulation, her decks and her drawing; her frame is the frigate's (x forward, y up, z to
 port, origin amidships on her surfaced waterline). `?scenario=submarine`.
 
-Main files: src/vehicles/water/subLayout.js, src/physics/floating/subDynamics.js, src/vehicles/water/subSim.js, src/weapons/torpedo.js,
-src/ai/crews/subCrew.js, src/ai/commanders/subCaptain.js, src/vehicles/water/subWorld.js, player/subHelm.js, models/submarine.js,
+Main files: src/vehicles/sub/layout.js, src/physics/floating/subDynamics.js, src/vehicles/sub/sim.js, src/vehicles/sub/torpedo.js,
+src/ai/crews/subCrew.js, src/ai/commanders/subCaptain.js, src/vehicles/sub/world.js, player/subHelm.js, models/submarine.js,
 render/submarine.js.
 
-## Her shape and her decks (src/vehicles/water/subLayout.js)
+## Her shape and her decks (src/vehicles/sub/layout.js)
 
 - **The outer hull**: each station a super-ellipse about the axis 2 m under the waterline (3.2 m out to each
   side, 3 m down to the keel, 3 m up), fine at the bow, drawn out to the shafts at the stern
@@ -55,7 +55,7 @@ A rigid body in six degrees of freedom, the frigate's way (src/physics/floating/
   thrust along her axis, under G.
 - **The bottom**: four points along her keel meet the bed (a spring, a drag, sliding friction).
 
-## Her tanks, screws, helmsman and orders (src/vehicles/water/subSim.js)
+## Her tanks, screws, helmsman and orders (src/vehicles/sub/sim.js)
 
 - **Main ballast** (fore, saddle tanks, aft: 226 m³, her reserve buoyancy, ~12 %): vents open, the sea
   comes in as fast as the head over the tank drives it (~20 s surfaced, 12 in a crash dive); blown by the
@@ -82,7 +82,7 @@ A rigid body in six degrees of freedom, the frigate's way (src/physics/floating/
   weight low in her. An open hatch under the sea floods her. On the bottom flooded, or far past crush depth:
   lost.
 
-## Her torpedoes (src/weapons/torpedo.js)
+## Her torpedoes (src/vehicles/sub/torpedo.js)
 
 53 cm, 7.2 m, 1.5 t: out of the tube on compressed air (11 m/s, a burst of bubbles at the muzzle, a kick
 back on her), the motor started after a second, up to 20 m/s (~40 knots) for 4.5 km. Its gyro takes it
@@ -91,13 +91,13 @@ intercept from the plot), then straight on; its depth gear to the depth set (a s
 a submarine's where she is). A steam torpedo leaves a trail of exhaust bubbles (its track on the sea when
 it runs shallow). A homing one searches a ±35° cone ahead to 450 m once armed and turns for the loudest
 thing in it. The cone is its munition's seeker (submarine.rig.json, the torpedo's `seeker.fov`: 70°, the whole cone
-ahead; `seeker.range` its reach; src/weapons/torpedo.js `homeCone`), not a number tuned apart.
+ahead; `seeker.range` its reach; src/vehicles/sub/torpedo.js `homeCone`), not a number tuned apart.
 
-Armed 30 m out, it strikes what its way passes through: a frigate's hull (src/vehicles/water/frigateWorld.js
+Armed 30 m out, it strikes what its way passes through: a frigate's hull (src/vehicles/ship/frigateWorld.js
 `hullHit`), a boat (its plan and draught: a shallow runner hits, a deep one passes under), a submarine's
 outer hull (a magnetic pistol: within 1.5 m). The warhead (280 kg TNT, ~1.2 GJ): a column of water (as
 high as it is shallow: the spray's column and the blast's own drawing), the boom; a frigate's side stove in
-(src/vehicles/core/shipDamage.js `hullRammed`, ~2.8 m² under her waterline, most of her soundness), splinters among
+(src/vehicles/ship/damage.js `hullRammed`, ~2.8 m² under her waterline, most of her soundness), splinters among
 her men (`hullStruck`), lifted bodily, her lookouts taking the submarine for a monster and running from it
 (`world.seaMonsters`, src/ai/commanders/battle.js; [sea battle](sea-battle.md#the-lookout)); a boat's planking blown
 in (sim/boats.js `holeBoat`, `boatBlast`); a submarine holed (near misses within ~18 m by the distance) and
@@ -124,7 +124,7 @@ thrown. Measured: a frigate torpedoed founders in ~35 s; a motor boat swamps at 
   her gyros take the torpedoes round up to 90° off her bow or stern; after an evasion she stops again and
   comes back up.
 
-## In the world (src/vehicles/water/subWorld.js) and you aboard (player/subHelm.js)
+## In the world (src/vehicles/sub/world.js) and you aboard (player/subHelm.js)
 
 - Every `submarine` prop is a boat on `w.subs`, stepped after the frigates (sim/simulation.js). Her decks
   are a walk body with her whole rotation (she pitches as she dives; the walk-through rides with her).

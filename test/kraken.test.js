@@ -4,8 +4,8 @@ import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MODELS } from '../src/models/index.js';
 import { KRAKEN, spawnKraken, stepKrakens, hullLoop, mastCoil } from '../src/sim/kraken.js';
-import { damageOf } from '../src/vehicles/core/shipDamage.js';
-import { halfBreadth, railY, KEEL_Y, KEEL_DEPTH } from '../src/vehicles/water/frigateLayout.js';
+import { damageOf } from '../src/vehicles/ship/damage.js';
+import { halfBreadth, railY, KEEL_Y, KEEL_DEPTH } from '../src/vehicles/ship/frigateLayout.js';
 
 /** The kraken scene (a frigate at sea, a kraken deep under her), the camera far off. */
 function scene(edit) {
@@ -70,7 +70,7 @@ test('the kraken is a model and a scene: placed, it lurks deep under the sea', (
   for (let k = 0; k < 150; k++) sim.step(sim.dt);
   assert.equal(K.state, 'lurk');
   assert.ok(!K.visible, 'nothing of it shows');
-  // (deep: as deep as it may, on the open sea's bottom of 30 m, src/vehicles/water/frigateWorld.js floorAt; not under it)
+  // (deep: as deep as it may, on the open sea's bottom of 30 m, src/vehicles/ship/frigateWorld.js floorAt; not under it)
   assert.ok(K.p[1] < w.sea.level - 20, `deep (${(w.sea.level - K.p[1]).toFixed(0)} m)`);
   assert.ok(K.p[1] >= w.sea.level - 30 + KRAKEN.belly * K.size - 0.05, 'over the bottom');
   assert.ok(Math.hypot(K.v[0], K.v[2]) > 0.2, 'roaming');
@@ -154,7 +154,7 @@ test('then it lets go and goes back down', () => {
   for (let k = 0; k < 50; k++) R.sim.step(R.sim.dt);
   assert.ok(R.level - R.F.ship.toWorld([0, railY(0), 0])[1] > 10, 'still under');
   assert.ok(Math.abs(R.F.ship.body.Y - y) < 0.5, 'on the bottom');
-  assert.ok(R.F.wreck, 'a wreck (src/vehicles/core/shipDamage.js)');
+  assert.ok(R.F.wreck, 'a wreck (src/vehicles/ship/damage.js)');
   assert.ok(R.F.abandoned, 'her crew abandoned her as she foundered (src/ai/commanders/naval.js)');
 });
 

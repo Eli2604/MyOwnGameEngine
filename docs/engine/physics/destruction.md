@@ -216,7 +216,7 @@ startFlung(m, { v, cause: 'telekinesis', from }, now);                  // ai/th
 - **`stepFlung(sim, dt)`** (sim/simulation.js, every step): the hand-offs, the point bodies
   (sim/thrown.js `stepPointBodies`), the plunges, the jointed bodies (bodyRagdoll's `stepThrownBodies`,
   once a step; sim/occupants.js calls it too). `stepFlungOn(sim, F, dt)`: a ship's men
-  (vehicles/water/frigateWorld.js).
+  (vehicles/ship/frigateWorld.js).
 - **The hand-off**: a point body in the air or sliding that comes within `FLUNG.near` becomes the
   ragdoll, posed from his middle, tilt and facing, every part at his `v` plus `spin` about his axis. A
   ragdoll the camera leaves (past `FLUNG.far`, 42 m) or that comes down into deep enough water

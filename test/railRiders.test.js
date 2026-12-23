@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/world/services/trains.js';
-import { railTrip } from '../src/world/services/riders.js';
+import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/world/transport/rail/trains.js';
+import { railTrip } from '../src/world/transport/rail/riders.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, riderReadout } from '../src/player/trainRide.js';
 import { bodyFloorAt, toBody } from '../src/sim/walkBodies.js';
 import { CITY, RAILWAY } from '../src/models/portCoast.js';
 import { cityPlace } from '../src/world/gen/city/cityPlace.js';
 import { cityLife, advanceCity, setCityTime } from '../src/world/life/life.js';
-import { TRAIN } from '../src/vehicles/rail/trainData.js';
+import { TRAIN } from '../src/vehicles/train/trainData.js';
 
 const DAY = 86400;
 

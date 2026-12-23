@@ -5,8 +5,8 @@ piece (hull, rig, men, fire), running, abandoning ship, ramming, boarding, groun
 fallen as ragdolls on a moving deck. The ship itself: [frigate.md](frigate.md); her crew:
 [ship-crew-and-voyages.md](ship-crew-and-voyages.md).
 
-Main files: src/ai/commanders/battle.js, src/ai/commanders/naval.js, src/vehicles/core/shipDamage.js, src/ai/nations.js,
-src/vehicles/water/shipFire.js, src/vehicles/core/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
+Main files: src/ai/commanders/battle.js, src/ai/commanders/naval.js, src/vehicles/ship/damage.js, src/ai/nations.js,
+src/vehicles/ship/fire.js, src/vehicles/core/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
 render/frigateSail.js, render/frigateCrew.js.
 
 ## Where it happens
@@ -93,7 +93,7 @@ odds, a ram not given up), 'abandon', 'strike', 'wreck' ([x, z]), 'dismast', 'qu
 
 ## Damage
 
-`damageOf(F)` (src/vehicles/core/shipDamage.js) → { hits, hull, rig, water, leaks, marks, down, dead, masts, lines,
+`damageOf(F)` (src/vehicles/ship/damage.js) → { hits, hull, rig, water, leaks, marks, down, dead, masts, lines,
 sunk }. Round shot meets a ship under way at her hull's shape (`hullHit`), at her berth at her voxels (the
 strike finds whose voxel it was).
 
@@ -112,7 +112,7 @@ side takes them off (`repair` 'hull', 'holes').
 
 **The rig**: each ball's way through a ship's rig (its segment since the last step in her frame,
 `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail nearest it
-(0.1–0.25 a strike, to 0.9, opened in its cloth: src/vehicles/water/sails.js `tearSail`, its threads in their tear
+(0.1–0.25 a strike, to 0.9, opened in its cloth: src/vehicles/ship/sails.js `tearSail`, its threads in their tear
 order, far off on a coarse net; `s.torn` is read from the net and it draws that much less) and parts lines;
 a sail already in rags (torn 0.75+) struck again is shot away six times in ten (`s.shotAway`: torn 1, draws
 nothing, cannot be set until a new suit, `repair('sails', 1)`); within 0.5 m of a mast, a strike on it:
@@ -138,7 +138,7 @@ ball at 25), his state (`outcome`): minor, knocked down a while; serious or wors
 (`m.hurt.lasting`: a gun whose crew has lost a man falls silent); dead (`m.dead`). He goes down as a
 ragdoll ([the fallen](#the-fallen-ragdolls-on-her-deck)).
 
-**A fire** (src/vehicles/water/shipFire.js `wadFire`): each gun's wad, now and then (0.4 % of shots), starts a fire
+**A fire** (src/vehicles/ship/fire.js `wadFire`): each gun's wad, now and then (0.4 % of shots), starts a fire
 on her deck by the gun; fired close aboard another ship (within 45 m, the way the gun points) a burning
 wad may lodge in his side (5 %). At her berth the fire is the fire simulation's (`sim.ignite` on her
 voxels); at sea it is hers (`F.fires`: place and size): it grows (faster in the wind over her deck), a
@@ -150,7 +150,7 @@ event: she founders). Drawn by render/frigateSail.js: flames and dark smoke wher
 ## Repairs
 
 For a shipyard's builders ([the shipyard](ship-crew-and-voyages.md#the-shipyard-a-damaged-ship-mended)),
-src/vehicles/core/shipDamage.js: `damageState(ship)` → { hull, holes, holeAt, water, sails { id: torn }, masts { id:
+src/vehicles/ship/damage.js: `damageState(ship)` → { hull, holes, holeAt, water, sails { id: torn }, masts { id:
 { hits, lost } }, lines, sunk }; `repair(ship, part, amount)` (ship or F): 'hull' (soundness back, and
 amount × 10 holes plugged), 'holes' (lowest first), 'water' (m³ pumped out), 'sails' (off every sail's
 tear), 'masts' (a mast id stepped again with its yards and sails, or a number of them), 'lines' (spliced);

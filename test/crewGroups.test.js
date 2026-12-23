@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
 import { deckOf } from '../src/ai/crews/crew.js';
 import { crewFromGroup, SHIP_CREW_GROUPS } from '../src/ai/crews/crewGroups.js';
 import { stationAt } from '../src/ai/stations.js';

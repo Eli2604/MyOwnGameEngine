@@ -150,7 +150,7 @@ test('FEAT-175: a skeleton made and adapted: bones added, renamed, re-parented, 
 });
 
 test('the terminal’s cranes and carriers and the film camera are their rig files', async () => {
-  const { TERMINAL, CRANE_JOINTS } = await import('../src/world/services/terminal.js');
+  const { TERMINAL, CRANE_JOINTS } = await import('../src/world/transport/port/terminal.js');
   const C = rigOf('cranes', 'stsCrane');
   assert.equal(TERMINAL.crane.gantry, C.joints.gantry.motion);
   // (the hoists' speeds are their motor tracks' now, FEAT-201: test/terminalLifts.test.js)

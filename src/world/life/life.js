@@ -11,8 +11,8 @@ import { furnitureSpot } from '../../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
-import { railService } from '../services/trains.js';
-import { railTrip } from '../services/riders.js';
+import { railService } from '../transport/rail/trains.js';
+import { railTrip } from '../transport/rail/riders.js';
 import { cursor, eventsOf } from '../../sim/events.js';
 
 /**
@@ -56,9 +56,9 @@ import { cursor, eventsOf } from '../../sim/events.js';
  * arrested, in the cells) is off his plan: his place (`r.cur.place`) is theirs to set, until they
  * let him go (releaseResident).
  *
- * Commuters (a city on the railway: opts.railCity, its key in the line, src/world/routes/railLine.js): some of
+ * Commuters (a city on the railway: opts.railCity, its key in the line, src/world/transport/rail/line.js): some of
  * the day workers have their job in the other city (r.job.away). Their working day: to the
- * station (its entrance on the north street), by train (src/world/services/trains.js railTrip: through the
+ * station (its entrance on the north street), by train (src/world/transport/rail/trains.js railTrip: through the
  * hall to the platform, waiting there for the train, in through a door to a seat, or standing
  * when the seats are taken, out at the other end and away into that city), work there (away: not
  * in this city), and back the same way in the evening, from the train home.
@@ -900,7 +900,7 @@ function beginLeg(city, r, t) {
 }
 
 /**
- * The train leg (src/world/services/trains.js railTrip): the railway has him from his station's entrance to
+ * The train leg (src/world/transport/rail/trains.js railTrip): the railway has him from his station's entrance to
  * the other's (the platform, the train, the other station); then on (his trip's next leg, or there).
  * No railway running (a city alone): the ride as a quarter of an hour.
  */

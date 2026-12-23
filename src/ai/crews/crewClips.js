@@ -19,7 +19,7 @@
  * victor's deck, hands behind them, a guard over them with his cutlass.
  *
  * `acts`: the moments (phase u of the clip) the logic does what the clip shows: the gun's drill
- * step (src/weapons/cannon.js: sponge, loadCartridge, loadWad, loadShot, ram, prime, fire), the pawls
+ * step (src/vehicles/ship/cannon.js: sponge, loadCartridge, loadWad, loadShot, ram, prime, fire), the pawls
  * knocked out, the stopper knocked off (the anchor let go), a gasket cast off. They are the clip's
  * events (type 'sound' in the editor's table: the click, the thud).
  */
@@ -184,7 +184,7 @@ export const CREW_CLIPS = {
 };
 
 /**
- * What the acts drive (PLAN3 GO, FEAT-192: ai/machineOps.js bindings on her machine, src/vehicles/water/shipMachine.js):
+ * What the acts drive (PLAN3 GO, FEAT-192: ai/machineOps.js bindings on her machine, src/vehicles/ship/machine.js):
  * the gun's drill step by step (the clip its man plays, the act at which it is done, the control it
  * works), the capstan's (the maul's strike knocks the pawls out; a bar shipped). Data: a crane's axes,
  * a turret's traverse are bound the same way (a pivot set or moved by an act).

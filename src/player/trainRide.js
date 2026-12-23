@@ -1,11 +1,11 @@
 import { bodyAt, toBody, fromBody } from '../sim/walkBodies.js';
-import { TRAIN } from '../vehicles/rail/trainData.js';
-import { limitNow, expectedIn } from '../world/services/trains.js';
-import { trainNo, hm } from '../world/services/timetable.js';
+import { TRAIN } from '../vehicles/train/trainData.js';
+import { limitNow, expectedIn } from '../world/transport/rail/trains.js';
+import { trainNo, hm } from '../world/transport/rail/timetable.js';
 
 /**
- * You and the trains (player/walk.js; the trains: src/world/services/trains.js, their bodies and seats in the
- * world: src/vehicles/rail/aboard.js).
+ * You and the trains (player/walk.js; the trains: src/world/transport/rail/trains.js, their bodies and seats in the
+ * world: src/vehicles/train/aboard.js).
  *
  *  - riding: a train's car is a moving platform. Standing in one (its floor under you: a walk
  *    body of the service's), where you are in it is kept in the car's own frame from frame to
@@ -43,7 +43,7 @@ export function noteBody(walk, w) {
     return;
   }
   const b = bodyAt(w, walk.pos.x, walk.pos.y, walk.pos.z);
-  // (a train's car, or a ship under way: src/vehicles/water/frigateWorld.js)
+  // (a train's car, or a ship under way: src/vehicles/ship/frigateWorld.js)
   if (!b?.rail && !b?.moving) {
     walk.onBody = null;
     return;

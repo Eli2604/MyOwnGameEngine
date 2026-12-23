@@ -71,9 +71,9 @@ Offloading Qwen or TRELLIS.2 to a rented GPU server (Thunder Compute and others)
 | `src/ai/` | people and creatures: senses, path finding, squads, skills, tactics, the dragon |
 | `src/operator/` | the human figure: the operator rig, its sculpt, ragdoll and poses |
 | `src/player/` | the player: walking, flying, driving, rowing, riding, climbing; `player/view/` the views and the scope |
-| `src/vehicles/` | vehicles' own logic: `water/` (the frigate, the submarine, sails, rigging, anchors), `rail/` (trains), `core/` |
-| `src/world/` | the world's systems: `gen/` and `gen/city/` (generated places, the city), `routes/` (sea and rail), `services/` (voyages, timetables, the shipyard, the terminal), `life/` (crowds, traffic, police) |
-| `src/weapons/`, `src/story/`, `src/files/` | the cannon and torpedo; Story mode and conversations; reading the project's files (`files/publicFiles.js`) |
+| `src/vehicles/` | one folder per vehicle, all that is its own: `ship/` (the frigate: layout, sails, rigging, anchors, damage, the cannon), `sub/` (the submarine and its torpedo), `train/`; `core/` what every vehicle shares |
+| `src/world/` | the world's systems: `gen/city/` (the generated city), `transport/<system>/` what the vehicles run on (`rail/`: the line, routes, timetable, trains, riders; `sea/`: the sea routes, voyages, ships, the shipyard; `port/`: the container terminal), `life/` (crowds, traffic, police) |
+| `src/people/`, `src/story/`, `src/files/` | people's kit (`people/kit/outfits.js`: outfits from the library); Story mode and conversations; reading the project's files (`files/publicFiles.js`) |
 | `src/audio/` | procedural sound synthesised from the physics |
 | `src/editor/` | the editor: Play / Edit world / Rig, outliner, palette, terrain areas, panels |
 | `src/rig/` | the character and vehicle stage (the editor's Rig mode) |

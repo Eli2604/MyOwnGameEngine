@@ -7,7 +7,7 @@ import { buildingDrawing, buildingRig } from '../models/buildingFile.js';
 import { DOCK_PIECE_FILES, BROW_FILE } from '../models/docks.js';
 
 /**
- * The shipyard's people and what comes and goes with a ship (src/world/services/shipyard.js: the 'shipyard'
+ * The shipyard's people and what comes and goes with a ship (src/world/transport/sea/shipyard.js: the 'shipyard'
  * prop's yard, made by the simulation's first step), in the yard's frame (the group is placed at
  * the prop, as the docks' own drawing beside it: render/docks.js through render/villageDrawing.js):
  *
@@ -76,7 +76,7 @@ export class ShipyardDrawing {
   }
 
   /**
-   * The hull on the stocks as far as the yard has got with it (src/world/services/shipyard.js Y.build: its
+   * The hull on the stocks as far as the yard has got with it (src/world/transport/sea/shipyard.js Y.build: its
    * frames going up, its planking, down the ways at her launch, afloat): rebuilt as it gets on (a
    * frame, a strake at a time), slid down the ways and off into the water at her launch.
    */

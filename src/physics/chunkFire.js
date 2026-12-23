@@ -22,7 +22,7 @@
  * grid as it is now: still burning, with the fuel it has left.
  *
  * Any set of voxels off the grid is such a chunk (ENG-130): a ship's hull stashed while she is
- * under way (src/vehicles/water/frigateWorld.js) is stepped by the same laws, with these optional fields on
+ * under way (src/vehicles/ship/frigateWorld.js) is stepped by the same laws, with these optional fields on
  * the chunk c in place of a rigid body's:
  *  - c.place(k, out): voxel k's centre in the world now (default: the body's pose, B.local);
  *  - c.speed: the air's speed past it, m/s (default: the body's);

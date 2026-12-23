@@ -792,7 +792,7 @@ cloth renderer, their tiers in render/quality.js.
 - Found on the way: test/clothInspect.test.js failed since EG (the wash's mesh, hidden once the line simulation
   draws it, was skipped by the pick): it is what a click finds again.
 
-**The sails** (vehicles/water/sails.js) are not moved: left as their own solver, with what moving them takes. A sail is an
+**The sails** (vehicles/ship/sails.js) are not moved: left as their own solver, with what moving them takes. A sail is an
 8 × 8 grid in the ship's frame, 10 passes a 1/30 s sub-step, its edges pinned by kind (the head along its
 yard, a luff along its stay, the gaff), each clew within its sheet's eased length of where the sheet leads
 (`tether`), cut fuller than its edges (`fullness`), and loaded by its own law (`loadPanels`: the apparent wind

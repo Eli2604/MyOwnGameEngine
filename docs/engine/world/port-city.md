@@ -51,7 +51,7 @@ Phase: [PLAN3 AH](../../plans/history/plan3-m-az.md#phase-ah--the-port-city-the-
 
 ## The container terminal at work
 
-src/world/services/terminal.js (its behaviour only, next to the city's traffic), render/terminal.js.
+src/world/transport/port/terminal.js (its behaviour only, next to the city's traffic), render/terminal.js.
 The harbour place's `terminal` in Port City's scene file (the ground, the cranes' starts, the ship, the two working
 blocks, six carriers, its lanes, its gaps and merges, its vessels and their calls) starts it (sim/createSimulation.js `attachTerminal`); it steps at real time in
 sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications a machine a step), whatever
@@ -257,7 +257,7 @@ worker (0.1–1.6 s a wall in node, the rope walls the longest).
 ## The railway: the Port city to Eastgate
 
 A double-track electric line runs east along the coast from the Port city's station to Eastgate's, a second city 600 m
-further on (the places `railway` and `city2`; the plan: src/world/gen/railPlan.js; the line as tracks: src/world/routes/railLine.js; the
+further on (the places `railway` and `city2`; the plan: src/world/transport/rail/plan.js; the line as tracks: src/world/transport/rail/line.js; the
 models: models/rail.js; drawn: render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the
 northern) eastbound, track B westbound, 5 m apart.
 Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-trains-between-the-port-city-and-eastgate).
@@ -284,8 +284,8 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   (head, web, foot), crossovers, buffer stops; the overhead line: H-beam masts between the tracks every ~45 m, their
   cantilevers with insulators and steady arms, the messenger wire sagging between them, droppers, the contact wire
   5.3 m over the rails zig-zagging ±0.2 m; signals on the left of their tracks (red, yellow, green lamps).
-- **The train** (src/vehicles/rail/trainData.js: data, no three.js; render/railTrain.js `buildTrain`; both from
-  src/vehicles/rail/train.js): an EMU of 3 cars (2–4), 20 m bodies on a 20.5 m pitch, 2.84 m wide; two pairs of sliding plug
+- **The train** (src/vehicles/train/trainData.js: data, no three.js; render/railTrain.js `buildTrain`; both from
+  src/vehicles/train/train.js): an EMU of 3 cars (2–4), 20 m bodies on a 20.5 m pitch, 2.84 m wide; two pairs of sliding plug
   doors a side per car (x ±5.2, 1.3 m wide); a cab at each end (sloped windscreen, the driver's desk with its screens
   and master controller, his seat, the partition with its door), open gangways with bellows, seats in bays of four
   (moquette, shells, headrests, armrests, tables by the windows), vestibules with grab poles and glass screens, luggage
@@ -299,11 +299,11 @@ Phase: [PLAN3 BD](../../plans/history/plan3-ba-bz.md#phase-bd--the-railway-train
   gangway plates), walls with doorways, door leaves (left out while `open[door]`), seats, the cab's desk. The
   walk-through (player/walk.js) stands on the voxels' floor or a body's, whichever is higher, and is stopped by either;
   the seats are `world.seats` (E to sit). A moving car is the same body with its `origin` and `yaw` set each step
-  (src/vehicles/rail/aboard.js). A body that heels and pitches (the frigate's decks under way: src/vehicles/water/frigateDecks.js; the
+  (src/vehicles/train/aboard.js). A body that heels and pitches (the frigate's decks under way: src/vehicles/ship/frigateDecks.js; the
   castle's drawbridge) gives its whole rotation `R` instead of `yaw` (sim/walkBodies.js: `toBody`, `fromBody`,
   `bodySolidAt`, `bodyFloorAt`, `bodyAt`).
 
-**The contract** (src/world/routes/railLine.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
+**The contract** (src/world/transport/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations, signals, crossings,
 crossovers, order, floor }`; tracks per place in their direction of travel (`A@city → A@railway → A@city2`,
 `B@city2 → B@railway → B@city`: `next`/`prev`; a train leaving one enters the next at s 0), their `points` (world, the
 rails' top, every 5 m), `length`, `speed` limits; stations one per platform (`track`, `at`, `from`/`to`, `stop`: where

@@ -1,10 +1,10 @@
 import { NATION_IDS } from '../ai/nations.js';
 
 /**
- * The submarine (src/vehicles/water/subSim.js: a WW2-style ocean-going diesel-electric boat, 68 m; her shape
- * and decks src/vehicles/water/subLayout.js, drawn by render/submarine.js). No voxels: a 'submarine' prop
+ * The submarine (src/vehicles/sub/sim.js: a WW2-style ocean-going diesel-electric boat, 68 m; her shape
+ * and decks src/vehicles/sub/layout.js, drawn by render/submarine.js). No voxels: a 'submarine' prop
  * where she is (her frame's origin on her waterline surfaced: place it at the sea's level), which
- * the simulation makes the boat of (src/vehicles/water/subWorld.js stepSubs). Her decks are a walk body that
+ * the simulation makes the boat of (src/vehicles/sub/world.js stepSubs). Her decks are a walk body that
  * goes with her; you come aboard from a boat alongside or the quay when she is surfaced.
  */
 export default {

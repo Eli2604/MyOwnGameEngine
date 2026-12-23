@@ -9,8 +9,8 @@ File kinds used: *scene* (public/examples/scenes), *rig* (public/examples/rigs/*
 
 - 790 files in src (render 254 and models 178 not detailed). The "area" folders hold ~37.6k lines: ship 13.5k, walk 8.6k, city 7.9k, sub 2.7k, voyage 2.5k, rail 2.4k (+ harbour 1.05k, being moved now; camp 0.66k).
 - They are not all content. Roughly: **city/** is mostly a generic seeded city generator + urban life (rules already in files/rules/cityRules.json); **walk/** is the player controller (generic) with seven duplicate ride controllers and a jet flight model inside it; **ship/** is a generic sailing-vessel stack (sails, rigging, anchors, guns, crew, hull dynamics) welded to one frigate (frigateLayout, sailDemo, shipyard, nations); **sub/** is the same pattern for one submarine, half-copying ship/; **voyage/** and **rail/** are two scheduled-service engines (plus city/traffic's buses: a third) with one scene's routes, timetables and dialogue baked in; **camp/** is one page; **groups/** is an editor module.
-- A plug-in pattern already exists and works: `sim/worldSteps.js onWorldStep(slot, name, fn)` (ENG-134; vehicles/water/register.js registers the frigates/yards), `rig/rigTuning.js tuned('kind#rig')` (55 files read numbers from rig files), `rig/rigLayout.js`, `rig/munitions.js`, filmScript action registration. The proposal uses those, it does not invent new mechanisms.
-- Layering leaks found: `world/gen/railPlan.js` imports `public/examples/scenes/portCity/railway.json` at module load (engine imports a scene); `world/services/voyages.js` imports `LANDS` from models/fantasyIsland.js; `world/routes/railLine.js` imports models/portCoast.js constants; `world/gen/city/layout.js` imports world/gen/railPlan.js; `sim/lines.js` imports render/quality.js; `sim/cloth.js` imports models/clothesline.js; `sim/kraken.js PREY` is monkey-patched by vehicles/water/register.js; `sub/*` imports ship/ internals (hullDynamics mulv, frigateWorld floorAt, nations, battle.visibility); `cinema/films.js` imports two scene files by path.
+- A plug-in pattern already exists and works: `sim/worldSteps.js onWorldStep(slot, name, fn)` (ENG-134; vehicles/ship/register.js registers the frigates/yards), `rig/rigTuning.js tuned('kind#rig')` (55 files read numbers from rig files), `rig/rigLayout.js`, `rig/munitions.js`, filmScript action registration. The proposal uses those, it does not invent new mechanisms.
+- Layering leaks found: `world/transport/rail/plan.js` imports `public/examples/scenes/portCity/railway.json` at module load (engine imports a scene); `world/transport/sea/voyages.js` imports `LANDS` from models/fantasyIsland.js; `world/transport/rail/line.js` imports models/portCoast.js constants; `world/gen/city/layout.js` imports world/transport/rail/plan.js; `sim/lines.js` imports render/quality.js; `sim/cloth.js` imports models/clothesline.js; `sim/kraken.js PREY` is monkey-patched by vehicles/ship/register.js; `sub/*` imports ship/ internals (hullDynamics mulv, frigateWorld floorAt, nations, battle.visibility); `cinema/films.js` imports two scene files by path.
 
 ## 1. Target layout (by subsystem; mirrors docs/engine's sections)
 
@@ -28,23 +28,34 @@ src/
               stars, aurora, eclipses, lightning, hail, seaState, swells, waveSpray, waterWake, hullSpray, tornado,
               quake, tsunami, volcano, meteors, geothermal, gravity, timeZones
   physics/    rigid bodies (as now) + floating/ (ONE hull-in-water model: cells from hull lines, foils, tanks)
-  vehicles/   core/ (vehicle world, adapters, occupants, boarding, controls, decks-as-walk-boxes, damage, gear,
-              forces, mirrors) · land/ · water/ · air/ · rail/   — each kind = rig file + these components
-  weapons/    munitions (rig), cannon, tank gun, mounted guns, ordnance, rockets, torpedo, launchers, catapult,
-              flares, brass
+  vehicles/   one folder a vehicle, holding all that is that vehicle's own (its sim, layout, parts, damage, weapons):
+              ship/ (the frigate: frigate*.js, rigging, sails, anchors, fire, machine, parts, stations, damage, cannon,
+              register) · sub/ (layout, sim, world, torpedo) · train/ (dynamics, train, trainData, aboard) · next
+              (SL-1c, table in §4): car/ · tank/ · bike/ · boat/ · heli/ · jet/
+              core/ only what every vehicle shares (boardClip, deckRagdoll; later the vehicle world, adapters,
+              occupants, controls, decks-as-walk-boxes, gear, forces, mirrors; weapons/ for a gun mounted on several
+              vehicles: tank gun, mounted guns, rockets, launchers, if they are not one vehicle's)
+              — each vehicle = its rig file + these components
+  (no top-level weapons/: a vehicle's gun is the vehicle's (ship/cannon.js, sub/torpedo.js); what people carry is
+   people/kit/ (weapons in hand, the bow, flares) with the objects in the library's kit/weapons; munitions' numbers
+   are in the rigs (`munitions`); ordnance, blasts, brass, the catapult stay sim/ or their venue)
   people/     body/ (anatomy, body*, wounds, harm, physiology, groom, cloth, garmentFit, senses)
               figure/ (today's operator/: rig, sculpt, face, hair, garments, shaders)
-              kit/ (loadout, agentKit, attachments, weapons-in-hand, recoil, sway, flashlight)
+              kit/ (loadout, agentKit, attachments, weapons-in-hand, recoil, sway, flashlight; outfits.js: outfits
+                    read from the library's kit/outfits/ objects — the first file here, SL-1b)
               skills/ (skills, squadSkills, training, experience, archetypes, human, agents)
   ai/         behaviour only: perception/, combat/, squad/, movement/, magic/, crews/ (stations, machineOps,
               crewSkills, ONE vessel/vehicle crew), commanders/ (ONE captain AI: ship, sub, heli, tank, jets;
               sailing master; car driver; pursuit)
   creatures/  animals, herds, dogs, apes, monkeys, insects, fish, sea life, cetaceans, kraken, spider, dragon*,
               phoenix (behaviour + their sim; numbers in their rigs)
-  world/      gen/city/ (generator), routes/ (ONE route graph: roads, streets, rails, sea lanes, patrols, nav),
-              life/ (population, crowd, traffic, emergency services), services/ (ONE scheduled service: ferries,
-              ships, trains, buses; passengers; stop activities; repair yard), venues/ (place routines until rig
-              routines carry them), fixtures (doors, gates, windows, alarms, lights, power, furniture, surveil)
+  world/      gen/city/ (generator),
+              transport/<system>/ what the vehicles run on, the same shape for each system: its network (line, route,
+                plan), its service (timetable, runs) and its passengers —
+                rail/ (line, route, plan, timetable, trains, riders) · sea/ (route, voyages, ships, ashore, spots,
+                shipyard) · port/ (terminal: the container terminal) · later road/ (the buses of world/life/traffic)
+              life/ (population, crowd, traffic, emergency services), venues/ (place routines until rig routines
+              carry them), fixtures (doors, gates, windows, alarms, lights, power, furniture, surveil)
   player/     today's walk/: walker, arms, view/, ONE seat controller, climb, interact
   story/      story engine, dialogue, templates (lines with {vars}), talk-near
   cinema/     film engine (content out)
@@ -52,74 +63,87 @@ src/
   editor/     + groups/ (src/groups), objects/ (Objects module UI), rig/ (Rig module UI), story/ (Story UI)
 ```
 
+**Why vehicles/ and world/transport/ (the user's review, 2026-12-23, SL-1b).** A vehicle is a thing that moves (the frigate, the
+submarine, the train, a car); a transport system is what vehicles run on and the service run on it (the railway: its line,
+routes, timetable and riders; the sea: its routes, voyages and the yard). So the train is under vehicles/train/ and the
+railway under world/transport/rail/; the ship under vehicles/ship/ and her voyages under world/transport/sea/. SL-1 had
+split them by kind (vehicles/water, vehicles/rail, world/routes, world/services: a catch-all of timetables, the
+shipyard, the terminal and clothes); now each vehicle's files are in one folder and each system's in one folder.
+**For the sea-route feature** (voyages drawn as polylines over the sea in the terrain editor, as railways are): rail/line.js
++ rail/route.js and sea/route.js are the two halves of one thing — a polyline route over the world with stops, legs
+and a speed limit, drawn in the terrain editor and saved in the scene. A shared world/transport/core/ (a route graph:
+polylines, stops, legs, the editor's drawing and its scene key; and the one service engine of SL-C: timetable, runs,
+passengers) is the obvious next piece; rail/ and sea/ then keep only what differs (track, signals and blocks; the
+sea's planner round the land and the weather). Not built yet.
+
 Rules the layout enforces (a test can check them): `sim/`, `physics/` import nothing from render/, models/, editor/, ui/ or a content path; `files/` is the only module that knows public/ paths; no engine module names one scene, ship, place or person; content reaches the engine only through files and registries (worldSteps, film actions, rig events).
 
 Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` stay (sim has 396 test importers, render 211, models 202, ai 194, rig 103); things move *out* of them rather than renaming them.
 
 ## 2. File-by-file table
 
-### ship/ (13.5k) → vehicles/water, ai/crews, ai/commanders, weapons, data
+### ship/ (13.5k) → vehicles/ship, ai/crews, ai/commanders, physics/floating, world/transport/sea
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
-| anchors.js | E | vehicles/water/anchors.js (any vessel; numbers already rig `tuning`) | ✓ vehicles/water/anchors.js |
+| anchors.js | E | vehicles/ship/anchors.js (any vessel; numbers already rig `tuning`) | ✓ vehicles/ship/anchors.js |
 | battle.js | M+D | aim/lay/visibility/captainOrder → ai/commanders/captain.js, merged with sub/subCaptain (sonar = a sensor plug-in), ai/heliCombat, ai/tankCrew's fire control; BATTLE stays rig `tuning` | ✓ ai/commanders/battle.js |
 | crew.js (2584) | M+D | generic crew on a moving deck (tasks, drills, deck nav) → ai/crews/vesselCrew.js on ai/stations + ai/machineOps; merge sub/subCrew, sim/boatCrew; CREW_ORDERS → rig `orders`; pirateLook → agent file | ✓ ai/crews/crew.js |
 | crewClips.js | C | CREW_CLIPS, GUN_DRILL_ACTS, CAPSTAN_ACTS → frigate.rig.json routines/clips (+ human clip library); actsBetween → ai/machineOps | ✓ ai/crews/crewClips.js |
 | crewGroups.js | C | SHIP_AGENTS, SHIP_CREW_GROUPS → public/examples/groups + agents; crewFromGroup → ai/groups | ✓ ai/crews/crewGroups.js |
 | deckRagdoll.js | D | bodies falling on a moving deck: merge with sim/flung + sim/walkBodies → vehicles/core/decks.js | ✓ vehicles/core/deckRagdoll.js |
-| frigateDecks.js | C+D | deck outlines → rig `layout.decks`; deckBoxes = sub/subLayout subDeckBoxes = rail/trainData carColliders → one vehicles/core/decks.js walkBoxesOf(layout) | ✓ vehicles/water/frigateDecks.js |
-| frigateLayout.js (996) | C | masts, yards, sails, rigging, pins, guns, capstan, anchors, decks, hatches, crewStations → frigate.rig.json `layout` (generated once by a script, then the file is the source, as makeCraneFile did); halfBreadth/stemX/railY readers → vehicles/water/hullLines.js (D with sub/subLayout lines(), models/carrierLines, physics/rigCore hullPoints, render/frigateHull) | ✓ vehicles/water/frigateLayout.js |
+| frigateDecks.js | C+D | deck outlines → rig `layout.decks`; deckBoxes = sub/subLayout subDeckBoxes = rail/trainData carColliders → one vehicles/core/decks.js walkBoxesOf(layout) | ✓ vehicles/ship/frigateDecks.js |
+| frigateLayout.js (996) | C | masts, yards, sails, rigging, pins, guns, capstan, anchors, decks, hatches, crewStations → frigate.rig.json `layout` (generated once by a script, then the file is the source, as makeCraneFile did); halfBreadth/stemX/railY readers → vehicles/water/hullLines.js (D with sub/subLayout lines(), models/carrierLines, physics/rigCore hullPoints, render/frigateHull) | ✓ vehicles/ship/frigateLayout.js |
 | frigatePilot.js | E | ai/commanders/sailingMaster.js (any square-rigger); shares a route-follow contract with ai/carDriver and services | ✓ ai/commanders/sailingMaster.js |
-| frigateSim.js | M | `class Frigate` → vehicles/water/vessel.js: a vessel assembled from rig components (hull, sails, anchors, guns, tanks); LOD, FLAG_AT → rig | ✓ vehicles/water/frigateSim.js |
-| frigateWorld.js (1485) | M | vessel-in-world (step, add, hits, holes, stash fire, rays) → vehicles/water/vesselWorld.js (merge sub/subWorld); sailDemo, toQuay, berthAtOnce, warpToBerth demos → scene routine / film actions; landOf/floorAt → world queries | ✓ vehicles/water/frigateWorld.js |
-| guns.js | E+D | weapons/cannon.js (muzzle-loader drill, ball); munition numbers → rig `munitions`; shares weapons/mountedGun with sim/tankGun | ✓ weapons/cannon.js |
+| frigateSim.js | M | `class Frigate` → vehicles/water/vessel.js: a vessel assembled from rig components (hull, sails, anchors, guns, tanks); LOD, FLAG_AT → rig | ✓ vehicles/ship/frigateSim.js |
+| frigateWorld.js (1485) | M | vessel-in-world (step, add, hits, holes, stash fire, rays) → vehicles/water/vesselWorld.js (merge sub/subWorld); sailDemo, toQuay, berthAtOnce, warpToBerth demos → scene routine / film actions; landOf/floorAt → world queries | ✓ vehicles/ship/frigateWorld.js |
+| guns.js | E+D | vehicles/ship/cannon.js (muzzle-loader drill, ball); munition numbers → rig `munitions`; shares weapons/mountedGun with sim/tankGun | ✓ vehicles/ship/cannon.js |
 | hullDynamics.js | D | merge with sub/subDynamics + the cell part of sim/buoyancy → physics/floating/hull.js (cells from hull lines, foils list from rig: rudder, planes, keel) | ✓ physics/floating/hullDynamics.js |
 | nations.js | C+D | NATIONS → library rules/factions.json (flags, colours, friends); merge ai/sides, ai/vehicleSides → one ai/sides.js reading it | ✓ ai/nations.js |
-| rigging.js, sails.js | E | vehicles/water/rigging.js, sails.js (sim/lines cloth); sim/boats' own sail model should use sails.js (D, small) | ✓ vehicles/water/rigging.js, vehicles/water/sails.js |
-| shipDamage.js | M+D | damage state/repair → vehicles/core/damage.js merged with sim/vehicleParts (piece damage); MARKS → rig | ✓ vehicles/core/shipDamage.js |
-| shipFire.js | E | vehicles/water/shipFire.js (or sim fire on moving bodies) | ✓ vehicles/water/shipFire.js |
-| shipMachine.js | C | the frigate's control bindings → rig `machine`; code stays ai/machineOps | ✓ vehicles/water/shipMachine.js |
-| shipParts.js | M | PARTS, LOAD_STD → rig; mast loads, cut lines, igniteSail → vehicles/water/parts.js | ✓ vehicles/water/shipParts.js |
-| shipStations.js | C | → rig `layout.stations` (ai/stations already a generic provider) | ✓ vehicles/water/shipStations.js |
-| shipyard.js (1454) | M | generic repair job (tasks per damage kind, gang, tools) → world/services/repairYard.js; SHIP_SPOTS, SLIP, TOOLS, SHIRTS → docks rig/scene; captain↔master lines → story conversation | ✓ world/services/shipyard.js |
+| rigging.js, sails.js | E | vehicles/ship/rigging.js, sails.js (sim/lines cloth); sim/boats' own sail model should use sails.js (D, small) | ✓ vehicles/ship/rigging.js, vehicles/ship/sails.js |
+| shipDamage.js | M+D | damage state/repair → vehicles/core/damage.js merged with sim/vehicleParts (piece damage); MARKS → rig | ✓ vehicles/ship/damage.js |
+| shipFire.js | E | vehicles/ship/fire.js (or sim fire on moving bodies) | ✓ vehicles/ship/fire.js |
+| shipMachine.js | C | the frigate's control bindings → rig `machine`; code stays ai/machineOps | ✓ vehicles/ship/machine.js |
+| shipParts.js | M | PARTS, LOAD_STD → rig; mast loads, cut lines, igniteSail → vehicles/water/parts.js | ✓ vehicles/ship/parts.js |
+| shipStations.js | C | → rig `layout.stations` (ai/stations already a generic provider) | ✓ vehicles/ship/stations.js |
+| shipyard.js (1454) | M | generic repair job (tasks per damage kind, gang, tools) → world/services/repairYard.js; SHIP_SPOTS, SLIP, TOOLS, SHIRTS → docks rig/scene; captain↔master lines → story conversation | ✓ world/transport/sea/shipyard.js |
 | tactics.js (1071) | M | ram, board, abandon, ground, flee → ai/commanders/naval.js; boarding melee via ai/combat (D: placeFighters); SWORD, BOATS, BOAT_STROKE → rig/agent | ✓ ai/commanders/naval.js |
-| worldSteps.js | E | stays the vessel module's registration (vehicles/water/register.js); PREY patching → kraken reads a generic vessel interface | ✓ vehicles/water/register.js |
+| worldSteps.js | E | stays the vessel module's registration (vehicles/ship/register.js); PREY patching → kraken reads a generic vessel interface | ✓ vehicles/ship/register.js |
 | yardTalk.js | D | talk-near UI → story/talkNear.js (same as voyage/crewTalk crewNear + dialogueBox) | ✓ story/yardTalk.js |
 
-### sub/ (2.7k) → same homes as ship/
+### sub/ (2.7k) → vehicles/sub (its torpedo too), ai/crews, ai/commanders, physics/floating
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
 | subCaptain.js | D | → ai/commanders/captain.js (sonar sensor) | ✓ ai/commanders/subCaptain.js |
 | subCrew.js | D | → ai/crews/vesselCrew.js | ✓ ai/crews/subCrew.js |
 | subDynamics.js | D | → physics/floating/hull.js (submerged mode) | ✓ physics/floating/subDynamics.js |
-| subLayout.js | C | SUB dims, decks, compartments, ladders, hatches, tubes, periscopes → submarine.rig.json `layout` (lines already there); insideHull/outerHalf → hullLines.js; subDeckBoxes → vehicles/core/decks.js | ✓ vehicles/water/subLayout.js |
-| subSim.js | M | ballast/trim/flooding → vehicles/water/submersible.js (a vessel component; uses buoyancy makeHold) | ✓ vehicles/water/subSim.js |
-| subWorld.js | D | → vehicles/water/vesselWorld.js | ✓ vehicles/water/subWorld.js |
-| torpedo.js | E+D | weapons/torpedo.js; guidance shared with sim/ordnance missiles → weapons/guided.js | ✓ weapons/torpedo.js |
+| subLayout.js | C | SUB dims, decks, compartments, ladders, hatches, tubes, periscopes → submarine.rig.json `layout` (lines already there); insideHull/outerHalf → hullLines.js; subDeckBoxes → vehicles/core/decks.js | ✓ vehicles/sub/layout.js |
+| subSim.js | M | ballast/trim/flooding → vehicles/water/submersible.js (a vessel component; uses buoyancy makeHold) | ✓ vehicles/sub/sim.js |
+| subWorld.js | D | → vehicles/water/vesselWorld.js | ✓ vehicles/sub/world.js |
+| torpedo.js | E+D | vehicles/sub/torpedo.js; guidance shared with sim/ordnance missiles → weapons/guided.js | ✓ vehicles/sub/torpedo.js |
 
-### voyage/ (2.5k) → world/services, world/routes, story
+### voyage/ (2.5k) → world/transport/sea, story, people/kit (+ the library)
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
-| voyages.js | M+D | the service engine (stops, legs, phases, berths, crews) → world/services/service.js, the same engine as rail/trains+timetable and city/traffic buses; VOYAGE consts → scene `services`; `LANDS` import → scene | ✓ world/services/voyages.js |
-| route.js | E+D | sea route planner → world/routes/sea.js on sim/navSearch (D: its own grid A*) and the routeNet model | ✓ world/routes/sea.js |
-| ships.js | M | ship routes → services (vessel kind); SHIP_NAV → rig | ✓ world/services/ships.js |
-| ashore.js (962) | M | crew at a stop (camp, tavern, cook, eat, douse) → world/services/stopActivities.js; PERIOD, ASHORE, CREW_KIT → agent/group files; openChat lines → story | ✓ world/services/ashore.js |
+| voyages.js | M+D | the service engine (stops, legs, phases, berths, crews) → world/services/service.js, the same engine as rail/trains+timetable and city/traffic buses; VOYAGE consts → scene `services`; `LANDS` import → scene | ✓ world/transport/sea/voyages.js |
+| route.js | E+D | sea route planner → world/transport/sea/route.js on sim/navSearch (D: its own grid A*) and the routeNet model | ✓ world/transport/sea/route.js |
+| ships.js | M | ship routes → services (vessel kind); SHIP_NAV → rig | ✓ world/transport/sea/ships.js |
+| ashore.js (962) | M | crew at a stop (camp, tavern, cook, eat, douse) → world/services/stopActivities.js; PERIOD, ASHORE, CREW_KIT → agent/group files; openChat lines → story | ✓ world/transport/sea/ashore.js |
 | crewTalk.js | C | conversation built in code → a story conversation template file ({next}, {when}, {fare}); filler → story/templates.js; crewNear → story/talkNear.js | ✓ story/crewTalk.js |
-| dress.js | C+D | seamanOutfit → agent file outfit (D with city/crowd OUTFITS, operator/garment period outfits) | ✓ world/services/dress.js |
-| spots.js | E | world/services/spots.js | ✓ world/services/spots.js |
+| dress.js | C+D | seamanOutfit → agent file outfit (D with city/crowd OUTFITS, operator/garment period outfits) | ✓ deleted (SL-1b): the library object kit/outfits/seaman (its garments: kit/garments/shirt, trousers, scarf, kit/headgear/cap, hat; the colours a seed picks), read by people/kit/outfits.js; the same seamanOutfit(seed, o) |
+| spots.js | E | world/transport/sea/spots.js | ✓ world/transport/sea/spots.js |
 
-### rail/ (2.4k) → vehicles/rail, world/services, world/routes, scene data
+### rail/ (2.4k) → vehicles/train, world/transport/rail, scene data
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
-| dynamics.js | E | vehicles/rail/dynamics.js (already tuned('train#emu')) | ✓ vehicles/rail/dynamics.js |
-| trainData.js, train.js | C | cars, seats, doors, colliders → train.rig.json `layout`; readers → vehicles/rail; colliders → vehicles/core/decks.js | ✓ vehicles/rail/trainData.js, vehicles/rail/train.js |
-| aboard.js | E | vehicles/rail/aboard.js (walk bodies on a moving car) | ✓ vehicles/rail/aboard.js |
-| plan.js | C | imports the Port City scene's railway.json at load → the scene loader passes it; stationPlan → world/gen | ✓ world/gen/railPlan.js |
-| line.js | M | imports models/portCoast constants; STATIONS → scene; track geometry → world/routes/track.js | ✓ world/routes/railLine.js |
-| route.js | M | ROUTES east/west hard-coded → scene `services.rail`; overlap/limit → world/routes | ✓ world/routes/railRoute.js |
-| timetable.js | M | DAY_DEPS, SETS, PLATFORM, trainNo 6400… → scene `services` timetable; engine → world/services/timetable.js (shared with voyages, buses) | ✓ world/services/timetable.js |
-| trains.js | M | block reservation, run profiles → world/services/rail.js; RAIL consts, LINE_PLACES {'city','railway','city2'} → scene | ✓ world/services/trains.js |
-| riders.js | D | passengers → world/services/passengers.js (with city/life bus riders, voyage passenger) | ✓ world/services/riders.js |
+| dynamics.js | E | vehicles/train/dynamics.js (already tuned('train#emu')) | ✓ vehicles/train/dynamics.js |
+| trainData.js, train.js | C | cars, seats, doors, colliders → train.rig.json `layout`; readers → vehicles/rail; colliders → vehicles/core/decks.js | ✓ vehicles/train/trainData.js, vehicles/train/train.js |
+| aboard.js | E | vehicles/train/aboard.js (walk bodies on a moving car) | ✓ vehicles/train/aboard.js |
+| plan.js | C | imports the Port City scene's railway.json at load → the scene loader passes it; stationPlan → world/gen | ✓ world/transport/rail/plan.js |
+| line.js | M | imports models/portCoast constants; STATIONS → scene; track geometry → world/routes/track.js | ✓ world/transport/rail/line.js |
+| route.js | M | ROUTES east/west hard-coded → scene `services.rail`; overlap/limit → world/routes | ✓ world/transport/rail/route.js |
+| timetable.js | M | DAY_DEPS, SETS, PLATFORM, trainNo 6400… → scene `services` timetable; engine → world/transport/rail/timetable.js (shared with voyages, buses) | ✓ world/transport/rail/timetable.js |
+| trains.js | M | block reservation, run profiles → world/services/rail.js; RAIL consts, LINE_PLACES {'city','railway','city2'} → scene | ✓ world/transport/rail/trains.js |
+| riders.js | D | passengers → world/services/passengers.js (with city/life bus riders, voyage passenger) | ✓ world/transport/rail/riders.js |
 
 ### walk/ (8.6k) → player/, vehicles/
 | file | cls | to / how | now (SL-1: moved whole) |
@@ -149,7 +173,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 ### the other "area" folders
 | file | cls | to / how | now (SL-1: moved whole) |
 |---|---|---|---|
-| harbour/terminal.js → world/services/terminal.js | C | done by WP-O (its data in the Port city's file and cranes.rig.json; the behaviour only, src/harbour/ deleted) | ✓ world/services/terminal.js (a working yard, next to the repair yard) |
+| harbour/terminal.js → world/transport/port/terminal.js | C | done by WP-O (its data in the Port city's file and cranes.rig.json; the behaviour only, src/harbour/ deleted) | ✓ world/transport/port/terminal.js (a working yard, next to the repair yard) |
 | editor/camp/stage.js | C | the Military camp page (CSS in code, drone desk) → a scene file + the drone sim as a registered module; monitor desk D with sim/surveil monitor wall and render/commandWall → one ui/monitorWall | ✓ editor/camp/stage.js |
 | editor/groups/panel.js, stage.js | E | editor/groups/ | ✓ editor/groups/panel.js, editor/groups/stage.js |
 | files/rules/cityRules.json, weathers.json | C | → public/library/rules/ (read through files/) | ✓ files/rules/cityRules.json, files/rules/weathers.json |
@@ -240,14 +264,45 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 **Wave 0 — serial, one agent, everything else merged first (a freeze of a day):**
 - **SL-0 tooling (S)**: scripts/moveModule.mjs — `git mv` + rewrite every specifier that resolves to the moved file in src/, test/, scripts/, *.html (static `import`, `import()`, `new URL('./x.worker.js', import.meta.url)`, `with { type: 'json' }`, `<script src>`, string literals like `'src/editor/groups/stage.js'` in tests), plus path mentions in code comments and docs/ (best effort, report the rest). A test `test/srcLayout.test.js` for the layering rules in §1 (starts as a list of known exceptions that only shrinks).
 - **SL-1 the mechanical move (M)**: every pure move of §2 with no code change (groups → editor/groups; Objects/Rig/Story UI → editor/*; ai/ subfolders; sim/env; people/ (operator → people/figure, body files); creatures/; vehicles/ (physics adapters, sim vehicle files, ship/sub/rail files as they are, into vehicles/water|rail); weapons/; world/ (city → world/gen/city + world/life, voyage + rail services → world/services); player/ (walk); files/; app/). One commit per folder, `node --check` all of src, the full test suite once (one agent on the machine), one scene loaded in the browser. After SL-1, the remaining packages touch disjoint folders.
-  - *Done 2026-12-23 (WP-SL)*: **SL-0** — `node scripts/moveModule.mjs [--dry [--diff]] (<from> <to> | --plan scripts/moves/<x>.json) [--skip <file>]` (`git mv`, then every reference rewritten: imports, `import()`, workers, JSON imports, `src/…` strings and comments, bare `<folder>/<file>.js` mentions as help.html and the rig files' `driver` fields write them, public/ JSON; it lists what it can't map: a mention of a split folder, a relative path built in a template); `--rewrite-only` for moves already done (a branch merged later: rerun on it), `--docs` for docs/ and the root *.md. The moves are files: scripts/moves/sl1-*.json. `test/srcLayout.test.js` checks §1's rules on the imports (sim/ and physics/ draw nothing; physics/ below vehicles/ and world/; the runtime never imports editor/; only files/ imports public/; vehicles/, world/ (not gen/), player/, weapons/ import no models/) against test/fixtures/srcLayout.exceptions.json (only shrinks; `SRC_LAYOUT_WRITE=1 node test/srcLayout.test.js` after a move renames a listed file), and that no place folder is left under src/.
-  - *Done 2026-12-23 (WP-SL)*: **SL-1, first part** — the area folders moved, each file whole to the target folder of its main part (the tables' last column above): groups, ship, sub, voyage, rail, walk, city, camp, data. No behaviour change; an M or D row's split or merge is still its package's (SL-A … SL-O). Known leaks kept as srcLayout exceptions: world/gen/railPlan.js imports the Port city's railway.json; vehicles/water/frigateWorld.js and world/services/voyages.js import models/fantasyIsland (LANDS); world/routes/railLine.js imports models/portCoast; world/services/shipyard.js models/docks; physics/floating/hullDynamics.js and subDynamics.js read the frigate's and the submarine's layouts. Not an import (listed in the test's comment): sim/kraken.js PREY patched by vehicles/water/register.js; the sub files using the frigate's internals.
+  - *Done 2026-12-23 (WP-SL)*: **SL-0** — `node scripts/moveModule.mjs [--dry [--diff]] (<from> <to> | --plan scripts/moves/<x>.json) [--skip <file>]` (`git mv`, then every reference rewritten: imports, `import()`, workers, JSON imports, `src/…` strings and comments, bare `<folder>/<file>.js` mentions as help.html and the rig files' `driver` fields write them, public/ JSON; it lists what it can't map: a mention of a split folder, a relative path built in a template); `--rewrite-only` for moves already done (a branch merged later: rerun on it), `--docs` for docs/ and the root *.md. The moves are files: scripts/moves/sl1-*.json. `test/srcLayout.test.js` checks §1's rules on the imports (sim/ and physics/ draw nothing; physics/ below vehicles/ and world/; the runtime never imports editor/; only files/ imports public/; vehicles/, world/ (not gen/), player/ import no models/; weapons/ left the rule with the folder in SL-1b) against test/fixtures/srcLayout.exceptions.json (only shrinks; `SRC_LAYOUT_WRITE=1 node test/srcLayout.test.js` after a move renames a listed file), and that no place folder is left under src/.
+  - *Done 2026-12-23 (WP-SL)*: **SL-1, first part** — the area folders moved, each file whole to the target folder of its main part (the tables' last column above): groups, ship, sub, voyage, rail, walk, city, camp, data. No behaviour change; an M or D row's split or merge is still its package's (SL-A … SL-O). Known leaks kept as srcLayout exceptions: world/transport/rail/plan.js imports the Port city's railway.json; vehicles/ship/frigateWorld.js and world/transport/sea/voyages.js import models/fantasyIsland (LANDS); world/transport/rail/line.js imports models/portCoast; world/transport/sea/shipyard.js models/docks; physics/floating/hullDynamics.js and subDynamics.js read the frigate's and the submarine's layouts. Not an import (listed in the test's comment): sim/kraken.js PREY patched by vehicles/ship/register.js; the sub files using the frigate's internals.
+  - *Done 2026-12-23 (WP-SL1B)*: **SL-1b, the user's review of SL-1** — one folder a vehicle and one a transport system
+    (§1): vehicles/water → vehicles/ship (frigate*.js, rigging, sails, anchors, register; shipFire, shipMachine,
+    shipParts, shipStations → fire, machine, parts, stations.js; vehicles/core/shipDamage → ship/damage.js;
+    weapons/cannon → ship/cannon.js) and vehicles/sub (subLayout, subSim, subWorld → layout, sim, world.js;
+    weapons/torpedo → sub/torpedo.js); vehicles/rail → vehicles/train; world/routes, world/services and
+    world/gen/railPlan → world/transport/rail (railLine → line, railRoute → route, railPlan → plan; timetable, trains,
+    riders), world/transport/sea (sea → route; voyages, ships, ashore, spots, shipyard), world/transport/port
+    (terminal); src/weapons/, vehicles/water, vehicles/rail, world/routes, world/services gone; vehicles/core keeps
+    boardClip and deckRagdoll (the frigate, the kraken and sim/flung use it). physics/floating/hullDynamics and
+    subDynamics stay in physics: they are the floating model SL-A makes ONE hull-in-water model of (their reading of
+    the frigate's and the sub's layouts is a listed exception). dress.js → the library object kit/outfits/seaman read
+    by people/kit/outfits.js. Plans: scripts/moves/sl1b-{ship,sub,train,transport}.json.
+  - **SL-1c, the other vehicles (S/M; after WP-MARKS, which edits tyres and cars)** — the user asked where the car's
+    code went (fog lights, braking …): it never moved, it is still spread over the layers. One folder a vehicle as for
+    the ship; sim/, physics/ (the adapters), ai/ (the vehicle's own driver), player/ (its seat) move; render/, rig/,
+    models/ and audio/ stay in their layers (three.js, the stage, the scene builders, sound: the layering keeps
+    vehicles/ free of them) and get a vehicles/ subfolder each later (render/vehicles/<vehicle>/ with the render/
+    subfolders package):
+
+    | vehicle | → vehicles/<vehicle>/ (sim, physics, ai, player) | stay in their layer (render, rig, models, audio) |
+    |---|---|---|
+    | car/ (the car and the SUV) | sim/carPhysics (→ dynamics.js: braking, ABS, gears), carBody, carShape, carWind, carWinter, carMirrors, cars (→ world.js), suvDynamics, suvParts; physics/carCore (→ core.js); ai/carDriver (→ driver.js); player/carDrive (→ drive.js) | render/cars (lamps, fog lights, brake lights), carBodies, carShape, carWinter, carMirrors, suvParts, lamps, lightBeams; rig/suvMesh; models/car, suv; audio/carSound, carVoices |
+    | tank/ | sim/tankDynamics, tankTurret, tankGun (→ gun.js), tankCrush; ai/tankCrew (→ crew.js, until SL-I) | render/tankFx; rig/tankMesh; models/tank |
+    | bike/ | sim/bikeDynamics; player/bikeRide | rig/motorcycleMesh, bikeKit; models/motorcycle |
+    | boat/ (rowing and motor boats) | sim/boats, boatSeaway, boatCrew (→ crew.js), boatPatrol; physics/boatCore; player/boatRow | render/rowBoatMesh, boatCrew; models/rowBoat; audio/boatSound, boatVoices |
+    | heli/ | physics/heliCore; ai/helicopter (→ pilot.js; the flight model apart: SL-M), heliArms (→ guns.js), heliCombat; player/heliFlight | render/helis, heliMesh; rig/heli, heliStage; models/helicopter; audio/heliSound, heliVoices |
+    | jet/ | sim/jetDamage, flightEnv; ai/flight (→ flight.js, the flight of jets); player/flight (the jet's flight model: SL-B) | render/flights, jetMesh; models/jetFlight |
+    | core/ (shared) | sim/vehicleForces, vehicleGear, vehicleParts (→ parts.js, with ship/damage.js: one damage model later), tyres (→ tyres.js; WP-MARKS's marks stay render/), inspectVehicles; physics/vehicleCore, vehicles (→ adapters.js); ai/vehicles, vehicleSides, squadVehicle | render/vehicles, pickVehicles, tyres; rig/vehicles, vehicleMeshes, vehicleInteractions, rocketTruckMesh; models/vehicleZones, rocketTruck; audio/vehicleVoices |
+
+    The tyres' sim (sim/tyres.js) and the car's lamps are WP-MARKS's and the car's; move them only when no branch edits
+    them, with a plan scripts/moves/sl1c-<vehicle>.json each.
   - *Left of SL-1*: operator/ → people/figure/; sim/ → sim/env/, people/body/, creatures/, vehicles/, weapons/, world/ (fixtures, venues); ai/ → its subfolders, people/skills/, people/kit/, creatures/; the physics adapters (vehicleCore, vehicles, carCore, boatCore, heliCore, peopleCore, rigCore) → vehicles/; the editor UI out of rig/ and objects/ (editor/rig/, editor/objects/, editor/story/, cinema/cameraGizmo); files/ (editor/sceneFile, sceneKeys, libraryFiles, project; objects/library*, fileObjects, figureFile/Cache; rig/rigFiles, rigItems; render/objectFiles); app/ (main.js, skyGui, stageFonts, style.css, ui/showcaseHost/Warm); render/ subfolders. Then the docs pass over docs/ (`--docs --rewrite-only` with every plan).
 
 **Wave 1 — parallel worktrees (disjoint folders):**
 - **SL-A floating hulls (M/L)**: physics/floating/hull.js from ship/hullDynamics + sub/subDynamics + buoyancy cells + shipCore; hullLines.js one reader. Tests: hull/sub/boat floating tests compared before/after.
 - **SL-B player seat + jet (L)**: player/seat.js replaces the seven ride controllers; rig `controls` sections; vehicles/air/jet.js out of walk/flight; walk.js split.
-- **SL-C services + routes (L)**: world/services (one service engine for voyages, trains, buses; timetable; passengers; stop activities), scene `services` for Port City rail and the fantasy voyages, rail/plan's scene import removed, world/routes on navSearch/routeNet.
+- **SL-C services + routes (L)**: world/transport/ (one service engine for voyages, trains, buses; timetable; passengers; stop activities), scene `services` for Port City rail and the fantasy voyages, rail/plan's scene import removed, one route graph in world/transport/core/ on navSearch/routeNet (rail lines and sea routes drawn alike in the terrain editor).
 - **SL-D sides + rules files (S)**: rules/ folder, factions, cityRules, weathers, filmStyles, clips.json (scripts/serve.mjs dev-save path, clips.mjs, clipData.mjs).
 - **SL-E library listing by folder (S/M)** — done 2026-12-23 by WP-O (kit/index.js and the code lists gone):: drop kit/index.js and the other example lists; picker scans entries (the user's question).
 - **SL-F cinema content (M)**: films.js → scene `film.kind`; spell hall to its scene film; hallReset → partial sim/snapshot.
@@ -258,7 +313,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 - **SL-I crews and commanders (L)**: ai/crews/vesselCrew (ship crew, sub crew, boat crew, tank crew on stations/machineOps), crewClips/crewGroups/shipStations/shipMachine → rig/group files; ai/commanders/captain (ship battle, sub captain, heli combat, tank fire control), naval tactics, sailing master, pursuit. Same agent as SL-H or right after it (both touch vehicles/water).
 - **SL-J dialogue to stories (M)**: story/templates + talkNear; crewTalk, yardTalk, shipyard talk, ashore chat, CRIME_WORDS, gateStory. After SL-C (ashore) and SL-H (shipyard).
 - **SL-K city roles (M)**: population roles, police/riot/resident behaviour → role/agent/group files; world/life/emergency generic. After SL-C (life.js bus part).
-- **SL-L weapons (M)**: weapons/ mounted gun + guided (cannon, tank gun, mounted guns, heli arms, ordnance, torpedo, rockets), all from rig munitions.
+- **SL-L weapons (M)**: vehicles/core/weapons/ mounted gun + guided (cannon, tank gun, mounted guns, heli arms, ordnance, torpedo, rockets), all from rig munitions.
 - **SL-M helicopter split (M)**: flight model → vehicles/air, pilot → ai/commanders; one rotor model with heliCore/RotorForce.
 
 **Wave 3 — later, larger:**
@@ -272,7 +327,7 @@ Sizes sum to about 6–8 weeks of agent work; waves 1 and 2 run 4–6 worktrees 
 
 - **Import churn**: tests import deep paths heavily (610 test files: sim 396 importers, render 211, models 202, ai 194, editor 107, rig 103, operator 82). Any move without the codemod breaks hundreds of tests; SL-1 must be one scripted, reviewed pass while no other branch is open, or every open branch conflicts (the harbour move and other WPs in flight now: merge them first).
 - **Non-import references** the codemod must catch: 15 `new URL('./….worker.js', import.meta.url)` workers (+ ui/workers.js pool); dynamic `import('../groups/stage.js')`, `import('../camp/stage.js')` in editor/editor.js; HTML entry points (index.html, help.html, showcase.html, _preview.html, plus rig.html, camp.html, faces.html, creatures.html); test string lists (test/editorStages.test.js STAGES); JSON imports `with { type: 'json' }`; scripts that write into src (scripts/serve.mjs --dev-save → src/files/clips.js; clips.mjs, clipData.mjs); scripts/scenes.mjs, codeObjects.mjs, makeCraneFile.mjs import src paths.
-- **Side-effect registration order**: vehicles/water/register.js is loaded through models/frigate.js (models/index.js loads all models); filmScript actions are registered by `import './worldActions.js'` / `'./vesselActions.js'` in cinema/films.js; deckRagdoll registers with sim/flung on import. Moving or merging must keep these imports (or a registry index), or steps silently stop running — tests may not notice; a scene must be loaded in the browser (memory: check before push).
+- **Side-effect registration order**: vehicles/ship/register.js is loaded through models/frigate.js (models/index.js loads all models); filmScript actions are registered by `import './worldActions.js'` / `'./vesselActions.js'` in cinema/films.js; deckRagdoll registers with sim/flung on import. Moving or merging must keep these imports (or a registry index), or steps silently stop running — tests may not notice; a scene must be loaded in the browser (memory: check before push).
 - **Editor deep imports**: the editor reaches into rig/stage.js, objects/panel.js, ai/*, sim/*, render/* directly; moving the UI to editor/* and readers to files/ reverses some dependencies (runtime → files/, not editor/). Expect circular-import surprises in ES modules (TDZ errors at load, not at test time).
 - **Behaviour drift in merges (D rows)**: the floating-hull, crew, captain and land-vehicle merges change numbers; keep golden runs (headless film digests, cinema/filmRuns; hull/boat tests) before/after, and keep the per-kind tuning in rigs so the merged code reproduces each kind.
 - **Saves and files**: sim/snapshot stores the object graph; renamed classes or fields (Frigate → Vessel) break old saves — version the snapshot or keep the field names. Rig/scene/story files referenced by id are unaffected by moves.

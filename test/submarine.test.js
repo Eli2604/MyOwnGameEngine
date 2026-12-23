@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Submarine, SUB_SIM } from '../src/vehicles/water/subSim.js';
-import { SUB, subLayout, subDeckBoxes, insideHull, inOuterHull } from '../src/vehicles/water/subLayout.js';
+import { Submarine, SUB_SIM } from '../src/vehicles/sub/sim.js';
+import { SUB, subLayout, subDeckBoxes, insideHull, inOuterHull } from '../src/vehicles/sub/layout.js';
 import { makeSubModel, subForces } from '../src/physics/floating/subDynamics.js';
 import { SCENARIOS, cloneScene } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { bodyFloorAt, bodySolidAt, bodyAt } from '../src/sim/walkBodies.js';
-import { subBoardingNear } from '../src/vehicles/water/subWorld.js';
+import { subBoardingNear } from '../src/vehicles/sub/world.js';
 import { intercept } from '../src/ai/commanders/subCaptain.js';
-import { TORPEDO } from '../src/weapons/torpedo.js';
+import { TORPEDO } from '../src/vehicles/sub/torpedo.js';
 import { SubHelm } from '../src/player/subHelm.js';
 
 const DEEP = { floor: () => -2000 };

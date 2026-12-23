@@ -13,7 +13,7 @@ import { tuned } from '../rig/rigTuning.js';
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
  * struck, her damage), getting her under way, the sea's floor under her, her crew abandoning her.
- * Given by the ship's module when it is loaded (src/vehicles/water/register.js).
+ * Given by the ship's module when it is loaded (src/vehicles/ship/register.js).
  */
 export const PREY = {};
 
@@ -82,7 +82,7 @@ export const PREY = {};
  * In her rig and in each other's way: an arm's free points are kept out of her masts, yards and
  * shrouds (capsules in her frame: `rigCapsules`, the yards as they are braced, a lost mast's stump)
  * and out of each other (`armsApart`: the points of different arms, by their thickness, a grid of
- * cells). The sea's bottom (src/vehicles/water/frigateWorld.js floorAt, given in PREY: the voxels, else the open sea's 30 m)
+ * cells). The sea's bottom (src/vehicles/ship/frigateWorld.js floorAt, given in PREY: the voxels, else the open sea's 30 m)
  * is under it: it lurks no deeper than its belly on it, it lies on it, its arms on it.
  *
  * Its prey (`snatching`, while it crushes and drags her): now and then one of its free arms reaches
@@ -93,7 +93,7 @@ export const PREY = {};
  * Its voice: a 'roar' event (src/audio/sound.js roar: the dragon's, lower in a kraken's own to come)
  * as it breaks the surface, takes her, takes a man and flees.
  *
- * Her sinking is the ship's own (src/vehicles/core/shipDamage.js stepDamage: holed past foundering she
+ * Her sinking is the ship's own (src/vehicles/ship/damage.js stepDamage: holed past foundering she
  * fills through her ports and hatches and goes down, drawn going down, lying on the bottom: F.wreck);
  * the kraken only holes her and pulls. Foundering in its arms, her crew abandon her
  * (src/ai/commanders/naval.js abandonShip, given in PREY: the boats, the swimmers). A lookout sights it through
@@ -195,7 +195,7 @@ export const krakenSqueezeEvery = (r) => SQUEEZE.every * (1 - SQUEEZE.jitter + 2
 
 const G = 9.81;
 const UP = [0, 1, 0];
-const MASTS = { fore: 15.5, main: 1, mizzen: -14 }; // (src/vehicles/core/shipDamage.js: where her masts stand)
+const MASTS = { fore: 15.5, main: 1, mizzen: -14 }; // (src/vehicles/ship/damage.js: where her masts stand)
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const smooth = (a, b, x) => {
   const t = clamp((x - a) / (b - a), 0, 1);
@@ -1036,7 +1036,7 @@ export class Kraken {
             const F = T.ref;
             if (T.frigate) {
               F.seizedBy = this;
-              // (at her berth her voxels are her decks: she is taken off them as she is, src/vehicles/water/frigateWorld.js)
+              // (at her berth her voxels are her decks: she is taken off them as she is, src/vehicles/ship/frigateWorld.js)
               if (F.mode === 'berth' && F.ship.hold) PREY.getUnderWay(sim, F);
             }
             this.emit('seized', { arms: holding, name: `the kraken has her: ${holding} arms round her` });

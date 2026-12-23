@@ -420,14 +420,14 @@ shown); no growl, whine or purr; the moods are not culled by what is in view (th
 
 ## Phase FG — The sails on the one line solver
 
-Branch `sails`. What PLAN3 EX left ("The sails"): the ships' sails (vehicles/water/sails.js, PLAN3 DG) had their own cloth
+Branch `sails`. What PLAN3 EX left ("The sails"): the ships' sails (vehicles/ship/sails.js, PLAN3 DG) had their own cloth
 solver. They are nets of sim/lines.js now; that solver is gone (`stepCloth`, `relax`, the long-range tethers, the
 constraint table). Done fast and loose on the user's word: the ship's numbers were not tuned back to the old
 ones (they are close, below).
 
 - **sim/lines.js** (two additions): `net.force` (N a point, added in every small step: its owner's outer force;
   such a net does not fall asleep) and `env.gv` (gravity as a vector: a net in a tilted frame); `CLOTHS.sailcloth`.
-- **vehicles/water/sails.js**: a sail's net is `makeCloth` 8 × 8 in the ship's frame (`makeSailNet`): its head (a jib's luff,
+- **vehicles/ship/sails.js**: a sail's net is `makeCloth` 8 × 8 in the ship's frame (`makeSailNet`): its head (a jib's luff,
   the gaff) pinned where the rig has it each step, each clew tethered (`net.tether`/`home`) within its sheet's eased
   length of where the sheet leads, its threads' lengths the flat sail between its corners as it is spread now, cut
   full (`shapeNet`: clewed up, reefed or handed down it is the smaller sail; a jib's skewed cells keep their own
@@ -439,16 +439,16 @@ ones (they are close, below).
   speed equal to the last digit over 30 s). Before, a ship near the camera took her force from her cloth's
   panels and a far one from the flat panel.
 - **As cloth of the one solver**: a round or a ball holes it (`shotThroughSails`: `roundThroughLines` in her
-  frame; the hole kept in the net's grid, the threads of its cell weakened; called by vehicles/core/shipDamage.js
-  `rigStruck` and for small arms by vehicles/water/frigateWorld.js `shipShot` → `roundThroughSails`), a blade slits it
+  frame; the hole kept in the net's grid, the threads of its cell weakened; called by vehicles/ship/damage.js
+  `rigStruck` and for small arms by vehicles/ship/frigateWorld.js `shipShot` → `roundThroughSails`), a blade slits it
   (`bladeThroughSails`: `sweepCut`), its threads part past their strength (a weak or holed sail in a gale; a sound
   one holds in 36 m/s) and what is gone is the sail's `torn` (it drives that much less: `tornOf`); the other way,
   a sail torn by the ships' own damage model (shot, splitting, flogging, burning: `s.torn`) has its net opened to
   match (`tearTo`: seams from the foot up, then across; burning: burnt away), and a mended one a new net. Rain
   wets it (`s.wet` → `net.wetNow`: heavier).
-- **By distance** (render/quality.js `hangCloth`: `sailSim`, `sailSway`, `sailPoints`; vehicles/water/frigateSim.js
+- **By distance** (render/quality.js `hangCloth`: `sailSim`, `sailSway`, `sailPoints`; vehicles/ship/frigateSim.js
   `env.tier`, `env.cloth`, `env.clothBudget`): simulated within `sailSim` m while the fleet's `sailPoints` last
-  (vehicles/water/frigateWorld.js shares them out, the nearest ship first), to `sailSway` m a net laid as it fills and not
+  (vehicles/ship/frigateWorld.js shares them out, the nearest ship first), to `sailSway` m a net laid as it fills and not
   stepped (`fillSail`; the drawing sways it), past it no net.
 - **Drawn** by the shared hanging-cloth drawing (render/hangingCloth.js `ClothSheets` under her rig, from
   render/frigateSail.js `drawNets`): cut cells, ragged edges, loose threads, holes; a sail's look (`look.kind

@@ -7,7 +7,7 @@ import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { NATIONS } from '../ai/nations.js';
-import { SUB, casingY } from '../vehicles/water/subLayout.js';
+import { SUB, casingY } from '../vehicles/sub/layout.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
@@ -15,7 +15,7 @@ import { cullDynamic } from './culling.js';
 import { waitingForFile, unwaiting, drawnFirstFrame } from './fileWait.js';
 
 /**
- * Submarines drawn (src/vehicles/water/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
+ * Submarines drawn (src/vehicles/sub/sim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
  * the way the kraken is (render/kraken.js: a renderer of the view's, render/view.js).
  *
  * Her outside (SubmarineDrawing, in her own frame under a group posed as she is), all of her from her file (FEAT-200,
@@ -804,7 +804,7 @@ export class SubmarineFx {
 
   /** The torpedo's file in (the scene's readiness waits on it, main.js figuresStatus): true when none are about. */
   filesReady(world) {
-    // (her sim is made from her prop at the first step, vehicles/water/subWorld.js stepSubs, and her drawing at the next frame: the
+    // (her sim is made from her prop at the first step, vehicles/sub/world.js stepSubs, and her drawing at the next frame: the
     // scene not ready before, or it said ready with nothing of hers drawn and all she is made of compiled after)
     if ((world?.props ?? []).some((pr) => pr.type === 'submarine' && !pr.sub)) return false;
     if ((world?.subs ?? []).some((S) => !this.drawings.has(S))) return false;

@@ -69,13 +69,15 @@ src/editor/     the editor: Play / Edit world / Rig / Terrain (Story in src/stor
 src/operator/   the human figure: the operator rig, its sculpt and shader, ragdoll, driving poses, squad view
 src/rig/        the character stage (stage.js: soldiers and the dragon; the editor's Rig mode; agentPanel.js, overlays.js)
 src/editor/camp/   the drone operations camp stage (stage.js; opened from the editor); src/editor/groups/ the Groups panel and stage
-src/vehicles/   vehicles' own logic (no three.js): water/ the frigate (layout, sails, rigging, anchors, decks, under way, fire, machines) and
-                the submarine (layout, sim, world); rail/ train dynamics, the train, boarding; core/ ship damage, deck ragdolls, boarding clips
-src/world/      the world's systems (no three.js): gen/ generated places (gen/city/: the city's layout, floor plans, furniture, streets;
-                railPlan.js), routes/ (sea.js, railLine.js, railRoute.js), services/ (voyages, ships, ashore, dress, timetable, trains, riders,
-                the shipyard, the terminal), life/ (residents' life, crowds, traffic, police, riots)
+src/vehicles/   one folder per vehicle, all that is its own (no three.js): ship/ the frigate (layout, sails, rigging, anchors, decks, under
+                way, fire, machines, parts, damage, the cannon); sub/ the submarine (layout, sim, world, the torpedo); train/ train
+                dynamics, the train, boarding; core/ what every vehicle shares (deck ragdolls, boarding clips)
+src/world/      the world's systems (no three.js): gen/city/ the generated city (layout, floor plans, furniture, streets);
+                transport/<system>/ what the vehicles run on, network + service + passengers: rail/ (line, route, plan, timetable,
+                trains, riders), sea/ (route, voyages, ships, ashore, spots, the shipyard), port/ (the terminal);
+                life/ (residents' life, crowds, traffic, police, riots)
 src/ai/commanders/  the sea battle, the sailing master, naval tactics, the sub's captain, the pursuit; src/ai/crews/ the crews and their clips
-src/physics/floating/  the frigate's and the submarine's hulls in the sea; src/weapons/ the cannon and the torpedo; src/files/ the project's files
+src/physics/floating/  the frigate's and the submarine's hulls in the sea; src/people/kit/ outfits read from the library; src/files/ the project's files
 src/intro/      the intro movie: its scene (Wreck Point), script and director, the node stage and the browser's player
 src/office/     the office raid film: its world (the motorway, the office and lab), script, director, the node stage and the browser's film
 src/story/      the Story mode: storylines, conversations with agents, the dialogue box, the runner in Play

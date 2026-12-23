@@ -1,5 +1,5 @@
 /**
- * The captain's talk with the master shipwright on the screen (src/world/services/shipyard.js beginTalk: its
+ * The captain's talk with the master shipwright on the screen (src/world/transport/sea/shipyard.js beginTalk: its
  * lines, paced by the yard, YARD.line s each): when you stand by them in the walk-through (within
  * `reach` m of either), each line goes into the dialogue box (story/dialogueBox.js) as it is said,
  * the speaker named (and a voyage's crew talking ashore, chatNear, the same way); you may stand by and hear it out, or walk on (1 or Esc: the box closes and
@@ -33,7 +33,7 @@ export function yardTalkNear(sim, p, reach = 7) {
 }
 
 /**
- * A voyage's crew talking ashore within reach of p (src/world/services/ashore.js openChat: at the bar with
+ * A voyage's crew talking ashore within reach of p (src/world/transport/sea/ashore.js openChat: at the bar with
  * the keeper, round their fire, at their table): its last line, said within the last 12 s.
  */
 export function chatNear(sim, p, reach = 6) {

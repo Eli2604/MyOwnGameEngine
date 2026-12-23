@@ -1,7 +1,7 @@
 import { ramContact, bedContact } from '../../physics/hullContact.js';
-import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from '../../vehicles/water/frigateLayout.js';
+import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from '../../vehicles/ship/frigateLayout.js';
 import { pointVelocity } from '../../physics/floating/hullDynamics.js';
-import { damageOf, hullRammed, DAMAGE } from '../../vehicles/core/shipDamage.js';
+import { damageOf, hullRammed, DAMAGE } from '../../vehicles/ship/damage.js';
 import { swimAbility } from '../swim.js';
 import { MATERIALS } from '../../sim/materials.js';
 import { applyMelee, stepKnocked } from '../melee.js';
@@ -22,12 +22,12 @@ import { tuned } from '../../rig/rigTuning.js';
  *  - running (`fleeCourse`): for the shore if it is within 2 km (shoal water: her sea bed, F.floor),
  *    else before the wind and away from him; all sail set ("cracking on");
  *  - abandoning (`abandonShip`, `stepAbandon`): her colours struck (nobody fires on her), the men
- *    leave her: her boats (the frigate's launch, src/vehicles/water/frigateLayout.js boats) hoisted out and
+ *    leave her: her boats (the frigate's launch, src/vehicles/ship/frigateLayout.js boats) hoisted out and
  *    in the water alongside after BOATS.launch s, filled to their room (the hurt first, carried),
  *    rowed for the shore or to the enemy to be taken up; the rest jump and swim (src/ai/swim.js
  *    swimAbility: a seaman in his shirt and breeches; his wind runs out treading water, then he
  *    drowns), for a boat with room, the shore, or the enemy, who takes up those who reach her side
- *    (her prisoners). With nobody at the pumps she founders (src/vehicles/core/shipDamage.js sinking);
+ *    (her prisoners). With nobody at the pumps she founders (src/vehicles/ship/damage.js sinking);
  *  - ramming (`wantsToRam`, `stepCollisions`): stronger, or him disabled (his rig shot away, no way
  *    on), her bow nearly on him and way on her: she steers for where he will be. Her stem in his hull
  *    is a collision: an impulse between the two (restitution 0.2) at the point of contact, the
@@ -1012,7 +1012,7 @@ function rockAt(F, x, y, z) {
   const w = F.sim?.world;
   if (!w?.mat) return true;
   const i = w.voxelAt(x, y, z);
-  // (off her place's grid: the land round it, src/vehicles/water/frigateWorld.js landRock)
+  // (off her place's grid: the land round it, src/vehicles/ship/frigateWorld.js landRock)
   if (i < 0 && F.landRock && (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2])) return F.landRock(x, z);
   return i >= 0 && ROCK.has(MATERIALS[w.mat[i]]?.name);
 }

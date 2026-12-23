@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Frigate } from '../src/vehicles/water/frigateSim.js';
-import { catenary, cablePoints, ANCHOR } from '../src/vehicles/water/anchors.js';
+import { Frigate } from '../src/vehicles/ship/frigateSim.js';
+import { catenary, cablePoints, ANCHOR } from '../src/vehicles/ship/anchors.js';
 
 const D = Math.PI / 180;
 const A = 'bower.starboard';

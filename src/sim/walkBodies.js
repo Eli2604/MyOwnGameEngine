@@ -1,6 +1,6 @@
 /**
  * Walk bodies: what you walk on and are stopped by that is not voxels (world.walkBodies). A
- * railway car (src/vehicles/rail/trainData.js carColliders: its floor, walls, doors, seats), a station's
+ * railway car (src/vehicles/train/trainData.js carColliders: its floor, walls, doors, seats), a station's
  * stairs and footbridge (models/rail.js): modelled things with a collision body of boxes, where
  * a voxel grid (a city's metre) could not give a step 0.17 m high or a floor 0.8 m over the rails.
  *
@@ -9,7 +9,7 @@
  * A body's boxes are in its own frame (turned by yaw about y, as three.js turns: x' = c x + s z,
  * z' = −s x + c z; then moved to origin). A moving body (a train's car) is moved by setting its
  * origin and yaw; a door box is left out while its `open[door]` is true. A body that heels and
- * pitches as well (a ship under way: src/vehicles/water/frigateWorld.js) gives its whole rotation, `R` (3×3,
+ * pitches as well (a ship under way: src/vehicles/ship/frigateWorld.js) gives its whole rotation, `R` (3×3,
  * row-major, its frame to the world's), used in place of yaw (yaw is still kept, for turning what
  * rides on it): its decks slope as hers do, and its floor under (x, z) is where the world's
  * vertical through (x, z) meets a box's top.

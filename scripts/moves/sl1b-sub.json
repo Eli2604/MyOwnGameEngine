@@ -1,0 +1,21 @@
+{
+  "package": "FEAT-234 SL-1b",
+  "moves": [
+    {
+      "from": "src/vehicles/water/subLayout.js",
+      "to": "src/vehicles/sub/layout.js"
+    },
+    {
+      "from": "src/vehicles/water/subSim.js",
+      "to": "src/vehicles/sub/sim.js"
+    },
+    {
+      "from": "src/vehicles/water/subWorld.js",
+      "to": "src/vehicles/sub/world.js"
+    },
+    {
+      "from": "src/weapons/torpedo.js",
+      "to": "src/vehicles/sub/torpedo.js"
+    }
+  ]
+}

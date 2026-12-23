@@ -1,5 +1,5 @@
 import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR, GENERATOR_RUNS } from './plan.js';
-import { STATION, stationPlan } from '../railPlan.js';
+import { STATION, stationPlan } from '../../transport/rail/plan.js';
 import { mulberry32 } from '../../../sim/rng.js';
 import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 
@@ -24,7 +24,7 @@ import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
  *   }
  *
  *   cityLayout({ …, rail: { from: 'e' | 'w', name }, centre: [x, z] }): a city on the railway
- *   (src/world/gen/railPlan.js): the strip along its north edge kept clear of roads for the station and
+ *   (src/world/transport/rail/plan.js): the strip along its north edge kept clear of roads for the station and
  *   its tracks, its north street along the station's front (its entrance on that street's
  *   pavement); `centre` moves the centre district (Eastgate's by its station).
  *
@@ -338,7 +338,7 @@ function carPark(k, blk, rect, roadOn, side = 'n') {
 
 /**
  * The railway station of a city with a line (cityLayout's `rail`: { from: 'e' | 'w', name }): in
- * the strip along the north edge (src/world/gen/railPlan.js), its building fronting the north street.
+ * the strip along the north edge (src/world/transport/rail/plan.js), its building fronting the north street.
  * For the city's life: its entrance on the street's pavement (as a building's, with its road),
  * the spots inside (the ticket hall, the platforms, where one waits), and the rects of its parts.
  */

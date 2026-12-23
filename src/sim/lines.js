@@ -68,7 +68,7 @@ import { tiersOf } from '../render/quality.js';
  * The static shapes (no simulation: long still lines, drawings): catenaryPoints (a hanging
  * line's exact catenary between two points for its length), sagPoints (the parabola of a line's
  * sag), sagOfTension (w·l²/8T), sagOfSlack (√(3·l·slack/8)), catenaryParam, elasticCatenary (a
- * cable on the bottom: vehicles/water/anchors.js).
+ * cable on the bottom: vehicles/ship/anchors.js).
  */
 
 const G = 9.81;
@@ -137,7 +137,7 @@ export const CLOTHS = {
   leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, tear: 0.18, bend: 3e-3, drag: 1.2, porous: 0, wetStrength: -0.1, color: '#6a4a2a' },
   pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, tear: 0.22, bend: 6e-4, drag: 1.2, porous: 0, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
   beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, tear: 0.08, bend: 1e-6, drag: 0.5, porous: 0.6, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
-  sailcloth: { gsm: 0.65, strength: 3e4, stretch: 4e5, tear: 0.08, bend: 2e-3, drag: 1.3, porous: 0.05, wetStrength: 0.1, color: '#e6dcc0' }, // (flax canvas, a ship's sail: vehicles/water/sails.js)
+  sailcloth: { gsm: 0.65, strength: 3e4, stretch: 4e5, tear: 0.08, bend: 2e-3, drag: 1.3, porous: 0.05, wetStrength: 0.1, color: '#e6dcc0' }, // (flax canvas, a ship's sail: vehicles/ship/sails.js)
   denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, porous: 0.15, wetStrength: 0.1, color: '#34495e' },
 };
 /**
@@ -651,7 +651,7 @@ const ZERO3 = [0, 0, 0];
  * [vx, 0, vz] (the weather's at 2 m), windOn, windAt(p, out) (its own wind), w (the world: its air
  * grid), t, gv: [gx, gy, gz] (gravity as a vector, in place of g: a net in a tilted frame, a heeling ship's sails) }.
  * net.force (Float64Array n × 3, N): an outer force on each point, its owner's (the wind's pressure on a sail by
- * its angle: vehicles/water/sails.js), added in every small step; a net with one does not fall asleep.
+ * its angle: vehicles/ship/sails.js), added in every small step; a net with one does not fall asleep.
  */
 export function stepNet(N, dt, env = {}) {
   if (!(dt > 0)) return;
@@ -2332,7 +2332,7 @@ export function sagAt(a, b, sag, t, dir = null, side = null, out = [0, 0, 0]) {
 const DOWN = [0, -1, 0];
 
 /**
- * An elastic catenary lying on the bottom (vehicles/water/anchors.js catenary: an anchor's cable): horizontal distance X from the hawse to the anchor, the hawse's height h
+ * An elastic catenary lying on the bottom (vehicles/ship/anchors.js catenary: an anchor's cable): horizontal distance X from the hawse to the anchor, the hawse's height h
  * over it, S cable out, w its weight a metre in water → { H (N, horizontal pull), s (m hanging),
  * T (N at the hawse), taut, lying (m on the bottom) }.
  */

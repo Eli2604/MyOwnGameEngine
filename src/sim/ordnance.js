@@ -266,7 +266,7 @@ export function firstHit(ctx, from, d, L, g = {}) {
     const r = boatRayHit(f, from, d, best ? best.t : L);
     if (r) take({ kind: 'boat', boat: f, t: r.t, p: r.p });
   }
-  // a frigate's hull under way (no voxels of hers in the grid: src/vehicles/water/frigateWorld.js shipRay)
+  // a frigate's hull under way (no voxels of hers in the grid: src/vehicles/ship/frigateWorld.js shipRay)
   if (w.shipRay && w.frigates?.length) {
     const r = w.shipRay(from, d, best ? best.t : L);
     if (r) take({ kind: 'ship', ship: r.F, t: r.t, p: r.p, H: r.H });

@@ -413,6 +413,7 @@ export const LIBRARY_FOLDERS = {
  "kit/armour": "Armour",
  "kit/garments": "Garments",
  "kit/headgear": "Headgear",
+ "kit/outfits": "Outfits",
  "kit/jewellery": "Jewellery",
  "kit/tools": "Tools",
  "scans": "Scans (CC0, Poly Haven)",

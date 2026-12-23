@@ -1,6 +1,6 @@
 /**
  * Munitions as data (PLAN3 HH, FEAT-206 R5): rounds, shells, rockets, missiles, torpedoes and bombs as a rig file's
- * `munitions` section, shared by what fires them (sim/tankGun.js, the helicopter's arms, weapons/torpedo.js, the ship's
+ * `munitions` section, shared by what fires them (sim/tankGun.js, the helicopter's arms, vehicles/sub/torpedo.js, the ship's
  * guns, a range's rifle): each names a munition ('tank#apfsds', or one of its own rig's) in place of its own table.
  * The kind and its reader only: the domains move their tables to it (WP-2, WP-3).
  *

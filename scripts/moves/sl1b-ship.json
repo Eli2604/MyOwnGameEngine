@@ -1,0 +1,61 @@
+{
+  "package": "FEAT-234 SL-1b",
+  "moves": [
+    {
+      "from": "src/vehicles/water/frigateDecks.js",
+      "to": "src/vehicles/ship/frigateDecks.js"
+    },
+    {
+      "from": "src/vehicles/water/frigateLayout.js",
+      "to": "src/vehicles/ship/frigateLayout.js"
+    },
+    {
+      "from": "src/vehicles/water/frigateSim.js",
+      "to": "src/vehicles/ship/frigateSim.js"
+    },
+    {
+      "from": "src/vehicles/water/frigateWorld.js",
+      "to": "src/vehicles/ship/frigateWorld.js"
+    },
+    {
+      "from": "src/vehicles/water/rigging.js",
+      "to": "src/vehicles/ship/rigging.js"
+    },
+    {
+      "from": "src/vehicles/water/sails.js",
+      "to": "src/vehicles/ship/sails.js"
+    },
+    {
+      "from": "src/vehicles/water/anchors.js",
+      "to": "src/vehicles/ship/anchors.js"
+    },
+    {
+      "from": "src/vehicles/water/register.js",
+      "to": "src/vehicles/ship/register.js"
+    },
+    {
+      "from": "src/vehicles/water/shipFire.js",
+      "to": "src/vehicles/ship/fire.js"
+    },
+    {
+      "from": "src/vehicles/water/shipMachine.js",
+      "to": "src/vehicles/ship/machine.js"
+    },
+    {
+      "from": "src/vehicles/water/shipParts.js",
+      "to": "src/vehicles/ship/parts.js"
+    },
+    {
+      "from": "src/vehicles/water/shipStations.js",
+      "to": "src/vehicles/ship/stations.js"
+    },
+    {
+      "from": "src/vehicles/core/shipDamage.js",
+      "to": "src/vehicles/ship/damage.js"
+    },
+    {
+      "from": "src/weapons/cannon.js",
+      "to": "src/vehicles/ship/cannon.js"
+    }
+  ]
+}

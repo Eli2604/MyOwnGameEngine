@@ -1,0 +1,21 @@
+{
+  "package": "FEAT-234 SL-1b",
+  "moves": [
+    {
+      "from": "src/vehicles/rail/dynamics.js",
+      "to": "src/vehicles/train/dynamics.js"
+    },
+    {
+      "from": "src/vehicles/rail/train.js",
+      "to": "src/vehicles/train/train.js"
+    },
+    {
+      "from": "src/vehicles/rail/trainData.js",
+      "to": "src/vehicles/train/trainData.js"
+    },
+    {
+      "from": "src/vehicles/rail/aboard.js",
+      "to": "src/vehicles/train/aboard.js"
+    }
+  ]
+}

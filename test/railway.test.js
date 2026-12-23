@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import { SCENARIOS, cloneScene, placeBoxes } from './scenes.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
-import { railLine, pointAt, STATIONS, TRACK_Z } from '../src/world/routes/railLine.js';
-import { STATION, stationPlan } from '../src/world/gen/railPlan.js';
-import { TRAIN, trainColliders, carOf, carSeats, carPose } from '../src/vehicles/rail/trainData.js';
+import { railLine, pointAt, STATIONS, TRACK_Z } from '../src/world/transport/rail/line.js';
+import { STATION, stationPlan } from '../src/world/transport/rail/plan.js';
+import { TRAIN, trainColliders, carOf, carSeats, carPose } from '../src/vehicles/train/trainData.js';
 import { bodySolidAt, bodyFloorAt } from '../src/sim/walkBodies.js';
 import { buildStreets, footOf, pedRoute } from '../src/world/gen/city/streets.js';
 import { CITY, CITY2, RAILWAY } from '../src/models/portCoast.js';
 // (Eastgate's seed, as the Port city's builder gave it: its file has it, PLAN3 HE (d))
 const CITY2_SEED = 31;
-import { stepRail } from '../src/world/services/trains.js';
-import { schedulePos, routeOf } from '../src/world/services/timetable.js';
+import { stepRail } from '../src/world/transport/rail/trains.js';
+import { schedulePos, routeOf } from '../src/world/transport/rail/timetable.js';
 
 /**
- * The railway of the Port city world (src/world/routes/railLine.js, plan.js, trainData.js; models/rail.js):
+ * The railway of the Port city world (src/world/transport/rail/line.js, plan.js, trainData.js; models/rail.js):
  * the line between the two cities through the railway place, the stations' platforms at the
  * train's floor, the stations on the cities' streets, a walk from the street over the footbridge
  * and into a standing train's car and through it to its cab, the car's colliders, Eastgate.
@@ -204,7 +204,7 @@ test('a walk from the street through the station, over the footbridge, into a st
   const plan = STATIONS.city.plan;
   const lvl = 2 * w.h;
   assert.ok(w.walkBodies?.length >= 4, 'the station and the train’s cars as walk bodies');
-  // the train standing at platform 2 (A@city): the service's unit there (src/world/services/trains.js), the
+  // the train standing at platform 2 (A@city): the service's unit there (src/world/transport/rail/trains.js), the
   // clock put at a time it stands there with its doors open on the platform's side; its leading
   // car's middle (the cab at its east end, the way it leaves)
   const svc = w.rail.svc;

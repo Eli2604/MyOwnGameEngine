@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { voyageLog, makeVoyageService } from '../src/world/services/voyages.js';
+import { voyageLog, makeVoyageService } from '../src/world/transport/sea/voyages.js';
 import { crewNear, crewConversation, applyCrewReply, holdForPassenger, CREW_TALK } from '../src/story/crewTalk.js';
 import { startTalk, repliesNow, choose, lineNow } from '../src/story/dialogue.js';
 import { boardSeat } from '../src/sim/boats.js';

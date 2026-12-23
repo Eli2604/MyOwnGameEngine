@@ -8,7 +8,7 @@ import { Crew, CREW_ORDERS } from './crew.js';
 /**
  * Ships' crews as groups (PLAN3 GO, FEAT-190…192): a crew is a group of the 👥 Groups (ai/groups.js)
  * of kind 'crew' with a vessel (behaviour.vessel), its members at her stations (formation 'stations',
- * its slots `station:<id>`: ai/stations.js, src/vehicles/water/shipStations.js) and its orders as data
+ * its slots `station:<id>`: ai/stations.js, src/vehicles/ship/stations.js) and its orders as data
  * (behaviour.orders: ai/orders.js, laid over src/ai/crews/crew.js CREW_ORDERS; those with a `when` given
  * by themselves). The group files public/examples/groups/frigate-crew.group.json and
  * gun-crew.group.json are written from these (scripts/scenes.mjs export: editor/libraryExamples.js).

@@ -157,7 +157,7 @@ a man, the flyers, the shake, the stirrers, the sea life and the dolphins agree 
 lookups, dragon, animals, animalsHerds, waterShy, shake, quake, seaLife, dolphins, oneWater, waterWake, wading, dive, seaState, shores, shoreWet, physics, rigid, groundContact, groundDust, oneVehicles, cars, suv, tankCrew, armourRange, motorcycle, riders, boats, boatCrew, bodiesSound, playerView, climbGym, simCore, groundCover, undergrowth, signalFlares, spellHall, introMovie, helicopter, terrain, scenes, sceneFiles (seaLife's cost test, under 1 ms a step, fails now and then under load, before as after; test/ice.test.js fails 2 of 5 on the base too: the pond's first hour of ice and the guards on 12 cm). No recorded reference (test/fixtures) changed.
 
 **Left:** the lookups of their own geometry (sim/runoff.js, sim/bodyRagdoll.js's collider, sim/climbGym.js,
-editor/camp/stage.js, vehicles/water/frigateWorld.js `floorAt`, ai/rope.js `groundBelow`); your `waterAt` (the drawn waves'
+editor/camp/stage.js, vehicles/ship/frigateWorld.js `floorAt`, ai/rope.js `groundBelow`); your `waterAt` (the drawn waves'
 height, a submarine's dry hull), breach's cell test, a ship section's tilted sea (sim/water.js `seaLevelAt`,
 outside the water body), render/voxels.js `waterTops` (the mesher's pass); a man and an animal still stand on
 tall grass's top where a wheel flattens it, the dragon in the turf (their old intents, by option); the wheels
@@ -253,7 +253,7 @@ docs/TODO.md's blast and ray items. The APIs: [docs/engine/physics-and-sound.md 
   now exact lengths; `rayVoxels` reports the face, the layers, the thickness, where it comes out, stopped by solids,
   glass, water or a predicate.
 - **One flight** (sim/projectiles.js `stepProjectile`): before → after: sim/ordnance.js (its own), sim/explosions.js's
-  projectiles (its own), sim/fragments.js (its own midpoint), weapons/cannon.js `stepBall` (its own), sim/tankGun.js (its own,
+  projectiles (its own), sim/fragments.js (its own midpoint), vehicles/ship/cannon.js `stepBall` (its own), sim/tankGun.js (its own,
   twice), sim/bulletFlight.js (a three-step C_d), sim/launchers.js (its own) → one step: a motor, the drag by shape
   (G1/G7 by a BC, a sphere, an arrow, a length, or a decay), the wind, gravity or a zone's pull.
 
@@ -280,7 +280,7 @@ nightSight. acts (the arrow loosed) and destruction (the fragments' wounds) each
 vehicleWorld (the debris dents a car), temple (a grenade through the front wall) and ice (the pond's growth, the guards'
 crossing) fail as on the tree before.
 
-**Left:** the torpedo (weapons/torpedo.js: its own column and boats) and rig/stage.js's preview explosion off `blast`; the voxels
+**Left:** the torpedo (vehicles/sub/torpedo.js: its own column and boats) and rig/stage.js's preview explosion off `blast`; the voxels
 still broken by explode's speed rule, not by the law's load against their strength; the eardrums by decibels, not by the
 overpressure; the per-kind ray hits (sim/ordnance.js `firstHit`) and a round's water entry (sim/wounds.js `waterEntry`) off
 the walker; the ordnance's rounds with a plain decay (no BC), the wind given only to the rifle's curve; a body flung
@@ -368,7 +368,7 @@ panels' helpers, the storage).)
 - **One clock, day and sun** (sim/clock.js `timeOf(sim | weather)` → hour, day, year, seconds of the year, whether known,
   running and its speed, the sun's direction, elevation and azimuth by the date and the latitude (sim/sky.js), `sunUp`,
   `daylight`, `twilight`; cached per moment; `yearSeconds`, `clockHours`, `hourOfDay`). Before → after: world/life/life.js and
-  world/services/trains.js `clockOf` (one copy twice), render/railKit.js `clockOf`, sim/feast.js `hourOf`, world/life/life.js `hourOf`,
+  world/transport/rail/trains.js `clockOf` (one copy twice), render/railKit.js `clockOf`, sim/feast.js `hourOf`, world/life/life.js `hourOf`,
   ai/patrol.js `clockHours`, power.js `sunNow` probing six places, and four fixed days (the animals' 7–19 h, magicAI's
   7–18.5 h, sim/bodyWeather.js's 6–18 h sine, the voyages' `timeOfDay`) → `timeOf`. A snake basks while the sun is up
   (the midnight sun of a polar summer, a short winter day); the sun on a man by its height.
@@ -462,7 +462,7 @@ line). The API: [docs/engine/physics-and-sound.md "One line simulation"](../../e
   anchor over the edge; the laundry swaying in a shader with nothing to push it (render/statue.js) → its line and its
   wash as nets (models/clothesline.js `lines`, `cloths`; sim/hangingCloth.js: the sheet folded over the line, a shirt's
   sleeves, the jeans' legs, pegged: the line sags under them), drawn by render/ropes.js (the statue's meshes kept for the
-  fire's state and the picking); vehicles/water/anchors.js `catenary` → sim/lines.js `elasticCatenary`; vehicles/water/rigging.js `sagLine`,
+  fire's state and the picking); vehicles/ship/anchors.js `catenary` → sim/lines.js `elasticCatenary`; vehicles/ship/rigging.js `sagLine`,
   render/frigateSail.js (the anchor cable falling), render/frigateDamage.js (the grapnel lines), render/rail.js (the
   messenger wire), render/castleCourt.js (the drawbridge's chains), render/floats.js (the moorings) → the static shapes
   (`sagOfTension`, `sagOfSlack`, `sagPoints`, `sagAt`); render/climbRock.js's lead rope straight from the last clip to the
@@ -495,7 +495,7 @@ Green, one file at a time: lines, ropes, ropeTeam, windowEntry, ropePaths, helic
 climbGym, climbTech, climbRock, frigate, frigateAnchor, frigateSails, crewsShips, blastRays, bodiesSound, simCore, lookups,
 scenes, sceneFiles; `node scripts/scenes.mjs check`: all 90 scene files match the code.
 
-**Left:** sim/clothDrape.js (the clothes on the people) and vehicles/water/sails.js (the sails) still their own solvers; the
+**Left:** sim/clothDrape.js (the clothes on the people) and vehicles/ship/sails.js (the sails) still their own solvers; the
 frigate's rigging lines and a parted one (render/shipWreckage.js) as static shapes in her frame; the climbing ropes
 through their quickdraws (a sliding constraint) and the auto-belays' straps; the crane's spreader ropes
 (harbour/terminal.js: a pendulum); the helicopter's hoist and tow cables (none yet); a wire rope's kink kept; a chain's
@@ -836,7 +836,7 @@ the help: help.html#editor-voices.)
 - **The speech** (audio/radio.js `radioSay`, `shoutSay`, `voiceSay`): an utterance in his voice (`speechFor`:
   the voice named, else one of his language and sex by his seed; the pitch his f0 over the voice's own; his rate
   and loudness; a shout's volume by his distance). A conversation's lines (story/dialogueBox.js: his in his, yours
-  in yours) and a word said ashore near you (world/services/ashore.js) are spoken now too.
+  in yours) and a word said ashore near you (world/transport/sea/ashore.js) are spoken now too.
 - **The vocal sounds** (`renderVocal`): a Rosenberg glottal pulse train with jitter, shimmer, tremor and
   aspiration through a cascade of Klatt formant resonators gliding between vowels, by a recipe per sound (shout,
   scream, pain, grunt, cough, pant, laugh, cry, whistle); his state (`applyState`, `vocalState`: out of breath,
