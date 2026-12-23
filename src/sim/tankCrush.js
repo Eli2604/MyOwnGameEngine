@@ -7,6 +7,7 @@ import { waterAt } from './shake.js';
 import { ring } from './wading.js';
 import { bodySplash } from './hullSpray.js';
 import { pushVehicle } from './reaction.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A tank crushes what it drives over, by its weight against the thing's strength (PLAN3 DC;
@@ -46,11 +47,18 @@ import { pushVehicle } from './reaction.js';
  * window frames and sofa heaped at its back wall were a stair 3.9 m high: PLAN3 HI).
  */
 export const TANK_PUSH = TANK_CRUSH.push; // N: its tracks' push, tank.rig.json crush (FEAT-201; 4.5e5)
-export const SNAP_R = 0.22; // m: the thickest trunk it snaps
-export const CAR_ROOF = 3; // a roof's strength over its car's weight
-/** m: the highest step its tracks climb (a main battle tank's vertical obstacle: sim/tankDynamics.js rides over what is lower). */
-export const CLIMB = 1.1;
-const BLOCK_R = 0.4;
+/**
+ * What it snaps, climbs and crushes: its rig's tuning 'crush.*' (public/examples/rigs/tank.rig.json; PLAN3 HH, FEAT-206
+ * WP-3), live: snapR (m: the thickest trunk it snaps), blockR (m: a trunk this thick stops it), carRoof (a roof's
+ * strength over its car's weight), climb (m: the highest step its tracks climb, a main battle tank's vertical obstacle:
+ * sim/tankDynamics.js rides over what is lower).
+ */
+export const CRUSH = tuned('tank#tank', {}, { group: 'crush' });
+/** (the file's values as the module read them: the names it had) */
+export const SNAP_R = CRUSH.snapR;
+export const CAR_ROOF = CRUSH.carRoof;
+export const CLIMB = CRUSH.climb;
+export const BLOCK_R = CRUSH.blockR;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // (its tensile (bending) strength of a material: sim/crush.js, shared with what a car rams)
@@ -80,7 +88,7 @@ export function crushable(w, i) {
  * tracks to climb (its foot under its climb): it rides up on that when its tracks reach it (sim/tankDynamics.js heap).
  */
 export function hullGives(c) {
-  return (c._hullGives ??= (w, i) => crushable(w, i) || (!!(w.flags[i] & 32) && (Math.floor(i / w.nx) % w.ny) * w.h < c.y + CLIMB));
+  return (c._hullGives ??= (w, i) => crushable(w, i) || (!!(w.flags[i] & 32) && (Math.floor(i / w.nx) % w.ny) * w.h < c.y + CRUSH.climb));
 }
 
 
@@ -175,7 +183,7 @@ function crushCar(sim, c, q) {
   }
   // the roof down under its weight (its strength ~CAR_ROOF × its weight, the tank's ~600 kN on it):
   // to the sills (what is left: ~0.55 m of it)
-  const roof = CAR_ROOF * m * 9.81;
+  const roof = CRUSH.carRoof * m * 9.81;
   const load = 62000 * 9.81 * 0.4;
   if (load > roof && q.crushed.top > 0.56) {
     q.crushed.top = Math.max(0.55, q.crushed.top - 0.35);
@@ -242,10 +250,10 @@ export function tankCrush(c, ctx) {
     const dx = s.a[0] - c.x, dz = s.a[2] - c.z;
     const a = dx * f[0] + dz * f[2], b = dx * r[0] + dz * r[2];
     if (a < bow - 1 || a > bow + 0.5 || Math.abs(b) > W / 2 + s.r) continue;
-    if (s.r <= SNAP_R) {
+    if (s.r <= CRUSH.snapR) {
       fellTree(sim, t, Math.max(1, Math.floor((s.a[1] + 0.3) / w.h)), [c.x - f[0] * 3, s.a[1], c.z - f[2] * 3]);
       w.events?.push({ type: 'treeSnapped', pos: s.a.slice(), time: w.time ?? 0, name: 'a small tree snapped under the tank' });
-    } else if (s.r >= BLOCK_R) blocked = true;
+    } else if (s.r >= CRUSH.blockR) blocked = true;
   }
   const trees = new Set((w.trees ?? []).map((t) => t.owner));
   // what gives under it crushed flat (cloth, foam, paper, glass; thin wood and plastic)
@@ -273,8 +281,8 @@ export function tankCrush(c, ctx) {
           if (!M0) {
             // (low enough for its tracks to climb, nothing over it past its climb: rubble, a
             // wall's stump, a kerb: it rides over it, sim/tankDynamics.js; not rammed)
-            if (y < CLIMB) {
-              const a = w.voxelAt(x, c.y + CLIMB + 0.5 * h, z);
+            if (y < CRUSH.climb) {
+              const a = w.voxelAt(x, c.y + CRUSH.climb + 0.5 * h, z);
               if (a < 0 || !w.mat[a] || isGround(MATERIALS[w.mat[a]])) break;
             }
             M0 = M;
@@ -300,7 +308,7 @@ export function tankCrush(c, ctx) {
     const skip = new Set([...(w.carOwners ?? []), ...trees]);
     // (its glacis and hull front, over what its tracks climb: the stump below is ridden over)
     const G = TANK_CRUSH.contact;
-    const lo = CLIMB * G.loOfClimb, hi = Math.min(c.spec.H ?? 2.5, G.hi);
+    const lo = CRUSH.climb * G.loOfClimb, hi = Math.min(c.spec.H ?? 2.5, G.hi);
     const q = [c.x + f[0] * (bow - 0.2), c.y + (lo + hi) / 2, c.z + f[2] * (bow - 0.2)];
     const got = landRam(sim, G, q, f, E, { width: W, height: hi - lo, speed: u + 1.5, skip });
     c.td.rammed = (c.td.rammed ?? 0) + got.broke;

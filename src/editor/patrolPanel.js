@@ -149,8 +149,8 @@ export class PatrolEditing {
     const v = ed.ctx.view;
     this.group = new THREE.Group();
     v.root.add(this.group);
-    // the toggle: every squad's patrol in the view (Edit), a debug overlay (Play)
-    this.btn = el('button', { class: 'patrols', title: "Show every squad's patrol path and area in the view (Edit; in Play: a debug overlay)", onclick: () => this.toggleAll() }, '◇ Patrols');
+    // the toggle: every squad's patrol in the view (Edit), a debug overlay (Play); Terrain mode always shows them
+    this.btn = el('button', { class: 'patrols', title: "Show every squad's patrol path and area in the view (Edit; in Play: a debug overlay). Terrain mode always shows them", onclick: () => this.toggleAll() }, '◇ Patrols');
     (ed.sceneTools ?? ed.bar).append(this.btn); // (the Scene module's tools: editor/topBar.js)
     this.btn.classList.toggle('on', this.showAll);
     // handles: a press on one picks it and drags it (not the orbit, not the gizmo, not a pick)
@@ -162,7 +162,7 @@ export class PatrolEditing {
     // redrawn when the world is rebuilt behind the editor's back (a restart, a scene, Play)
     this.ed.life.every(500, () => {
       const m = this.ed.mode;
-      if ((m === 'edit' || (m === 'play' && this.showAll)) && this.drawnWorld?.deref() !== this.ed.ctx.sim?.world) this.draw();
+      if ((m === 'edit' || m === 'terrain' || (m === 'play' && this.showAll)) && this.drawnWorld?.deref() !== this.ed.ctx.sim?.world) this.draw();
     });
   }
 
@@ -257,12 +257,14 @@ export class PatrolEditing {
       for (const c of w.cars ?? []) if (c.lap?.points?.length) drawPatrol(this.group, { path: c.lap.points.map((q) => [q.x, gy(q.x, q.z), q.z]), handles: false });
       return;
     }
-    if (ed.mode !== 'edit') return;
+    // (the Terrain mode shows every patrol, dim: the ground is edited around them)
+    const terrain = ed.mode === 'terrain';
+    if (ed.mode !== 'edit' && !terrain) return;
     // every squad's (dim), then the selected one's with its handles
     // (the others' points can be picked too: a press on one selects its object, down())
-    if (this.showAll)
+    if (this.showAll || terrain)
       ed.entries().forEach(({ node }, k) => {
-        if (!PATROL_TYPES[node.type] || k === ed.sel) return;
+        if (!PATROL_TYPES[node.type] || (!terrain && k === ed.sel)) return;
         const T = this.of(node, k);
         if (!T) return;
         const path = T.W.map((q) => this.ground(T, ...q.p));
@@ -270,6 +272,7 @@ export class PatrolEditing {
         drawPatrol(this.group, { path, order: this.orderOf(node), stops: T.W, area, handles: false, dim: true });
         this.others.push(...path.map((p, i) => ({ k, kind: 'path', i, p })), ...area.map((p, i) => ({ k, kind: 'area', i, p })));
       });
+    if (terrain) return;
     const T = this.target();
     if (!T) return;
     const path = T.W.map((q) => this.ground(T, ...q.p));

@@ -73,6 +73,7 @@ export const ACTIONS = {
   damage: { label: '🪓 Damages a vessel', fields: ['vessel', 'batter', 'dismast', 'refit', 'lean'] },
   creature: { label: '🐙 Raises a creature', fields: ['kind', 'prey', 'from', 'dist', 'flag'] },
   rig: { label: '🎛 Sets a rig control or event', fields: ['object', 'control', 'value', 'signal'] },
+  spell: { label: '✨ The spell hall (put back, set up, cast, its second act, hand over)', fields: ['op', 'spell', 'then', 'at', 'yaw'] },
   if: { label: '❓ If…', fields: ['cond', 'do', 'else'] },
   hook: { label: '⚙ The film’s code', fields: ['name'] },
 };

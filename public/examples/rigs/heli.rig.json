@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigEvents",
   "version": 1,
-  "note": "heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter).",
+  "note": "heliMesh.core (FEAT-203: physics/heliCore.js through physics/rigCore.js): its airframe on the rigid-body core: the cabin a box over the skids, the tail boom and the two skids capsules; aluminium, its damping, its mass when its model gives none, its centre of mass high in the cabin (the engines and gearbox on its roof), its inertia a box's, its skids' grip (a slide sideways trips it) and bounce. heliMesh: the helicopter as the world draws it (FEAT-200, PLAN3 GX): the 📦 object vehicles/air/helicopter-detailed (its pieces, its levels, its pivots — the rotors', the blades' flaps, the sliding doors' — are the object's file), moved by this rig (render/heliMesh.js plays it): its joints driven by the state given (rotorAngle, tailAngle, droop, doors.L/R: open 0..1), its blades, the pieces its paint is (tinted from the file's colour) and those that fall with the tail boom, where the blur discs are. heli: the helicopter's rig on the Rig's stage: the 📦 object vehicles/air/helicopter, its acts (rig/heliStage.js; guns: the ground targets are up; crash: [the part hit, when, s into the act]), the targets on the ground, their hit points and what a round does to one. Its doors and getting in are in parts.rig.json (helicopter). tuning (PLAN3 HH, FEAT-206 WP-3): heli.* the machine and its crew's flying (what was HELI, ai/helicopter.js), combat.* its tactics and targets.* the weights it picks its targets by (ai/heliCombat.js COMBAT, W_KIND).",
   "rigs": {
     "heli": {
       "id": "heli",
@@ -80,8 +80,426 @@
         "mg": 34,
         "rifle": 25
       },
+      "tuning": {
+        "heli.mass": {
+          "value": 7000,
+          "unit": "kg",
+          "min": 0,
+          "note": "Loaded (a UH-60-sized machine; heliMass: with what it carries)"
+        },
+        "heli.rotorR": {
+          "value": 8,
+          "unit": "m",
+          "min": 0,
+          "note": "Main rotor radius"
+        },
+        "heli.rotorRev": {
+          "value": 4.3,
+          "unit": "rev/s",
+          "min": 0,
+          "note": "Main rotor at 100 % (258 rpm)"
+        },
+        "heli.tailRev": {
+          "value": 19.8,
+          "unit": "rev/s",
+          "min": 0,
+          "note": "Tail rotor"
+        },
+        "heli.blades": {
+          "value": 4,
+          "min": 0,
+          "note": "Main rotor blades"
+        },
+        "heli.cruise": {
+          "value": 45,
+          "unit": "m/s",
+          "min": 0,
+          "note": "~90 kt"
+        },
+        "heli.climb": {
+          "value": 7,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Up"
+        },
+        "heli.sink": {
+          "value": 5,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Down (normal)"
+        },
+        "heli.accel": {
+          "value": 3.5,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "Across"
+        },
+        "heli.vAccel": {
+          "value": 3,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "Up / down"
+        },
+        "heli.decel": {
+          "value": 2.2,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "The approach plans with this (the flare)"
+        },
+        "heli.yawRate": {
+          "value": 0.6,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "The pilot turns it at this"
+        },
+        "heli.spinUp": {
+          "value": 9,
+          "unit": "s",
+          "min": 0,
+          "note": "From still to flight rpm"
+        },
+        "heli.floor": {
+          "value": 0.75,
+          "unit": "m",
+          "min": 0,
+          "note": "The cabin floor above the skids"
+        },
+        "heli.hoverAlt": {
+          "value": 12,
+          "unit": "m",
+          "min": 0,
+          "note": "Over the landing zone for a fast-rope"
+        },
+        "heli.ropeLength": {
+          "value": 20,
+          "unit": "m",
+          "min": 0,
+          "note": "The fast-rope"
+        },
+        "heli.ropeGap": {
+          "value": 1.4,
+          "unit": "s",
+          "min": 0,
+          "note": "Between two men on one rope"
+        },
+        "heli.bladeChance": {
+          "value": 0.3,
+          "min": 0,
+          "max": 1,
+          "note": "A round through the spinning main rotor's disc that meets a blade"
+        },
+        "heli.tailBladeChance": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "note": "The same for the tail rotor's"
+        },
+        "heli.doorRate": {
+          "value": 0.7,
+          "unit": "1/s",
+          "min": 0,
+          "note": "Door travel per second (0 shut … 1 open)"
+        },
+        "heli.tailSpin": {
+          "value": 1.4,
+          "unit": "rad/s²",
+          "min": 0,
+          "note": "The fuselage spins up at this with no tail rotor"
+        },
+        "heli.tailSpinMax": {
+          "value": 4.2,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "Two-thirds of a turn a second"
+        },
+        "heli.tailLift": {
+          "value": 0.78,
+          "unit": "g",
+          "min": 0,
+          "note": "With no tail rotor: the collective lowered (less torque)"
+        },
+        "heli.autoSink": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Down in autorotation"
+        },
+        "heli.glide": {
+          "value": 26,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Forward in autorotation"
+        },
+        "heli.flareAlt": {
+          "value": 12,
+          "unit": "m",
+          "min": 0,
+          "note": "The autorotation's flare starts here"
+        },
+        "heli.dragK": {
+          "value": 0.004844444444444445,
+          "unit": "1/m",
+          "min": 0,
+          "note": "Quadratic drag of the falling airframe (g / 45²: terminal ~45 m/s)"
+        },
+        "heli.burn": {
+          "value": 14,
+          "unit": "s",
+          "min": 0,
+          "note": "From a burning fuel tank to the explosion (if still in the air)"
+        },
+        "heli.safe": {
+          "value": 3.5,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Touchdown speed down: a landing below this"
+        },
+        "heli.hard": {
+          "value": 8.5,
+          "unit": "m/s",
+          "min": 0,
+          "note": "A hard landing below this"
+        },
+        "heli.fatal": {
+          "value": 16,
+          "unit": "m/s",
+          "min": 0,
+          "note": "A crash below this (above: no one lives)"
+        },
+        "heli.gunRange": {
+          "value": 160,
+          "unit": "m",
+          "min": 0,
+          "note": "The door guns"
+        },
+        "heli.gunRate": {
+          "value": 10,
+          "unit": "rounds/s",
+          "min": 0,
+          "note": "A 7.62 mm pintle gun"
+        },
+        "heli.gunBurst": {
+          "value": 12,
+          "min": 0,
+          "note": "Rounds a burst"
+        },
+        "heli.rifleRate": {
+          "value": 3,
+          "unit": "rounds/s",
+          "min": 0,
+          "note": "A man firing from the door"
+        },
+        "heli.rifleBurst": {
+          "value": 3,
+          "min": 0,
+          "note": "Rounds a burst"
+        },
+        "heli.senseEvery": {
+          "value": 0.2,
+          "unit": "s",
+          "min": 0,
+          "note": "Between the crew's looks round (ai/perception.js perceive)"
+        },
+        "heli.forgetAfter": {
+          "value": 20,
+          "unit": "s",
+          "min": 0,
+          "note": "Unseen this long, an identified contact is no longer known"
+        },
+        "heli.collective": {
+          "value": 0.4,
+          "unit": "g",
+          "min": 0,
+          "note": "Flown by you: more (or less) lift at the collective's ends (0: holds its height, level or tilted)"
+        },
+        "heli.thrustMax": {
+          "value": 1.5,
+          "unit": "g",
+          "min": 0,
+          "note": "At full power"
+        },
+        "heli.tiltMax": {
+          "value": 0.42,
+          "unit": "rad",
+          "min": 0,
+          "note": "The cyclic tilts the disc this much (nose down / up, banked)"
+        },
+        "heli.dragH": {
+          "value": 0.0011,
+          "unit": "s²/m²",
+          "min": 0,
+          "note": "Quadratic drag across (~63 m/s at full forward cyclic)"
+        },
+        "heli.dragV": {
+          "value": 0.5,
+          "unit": "1/s",
+          "min": 0,
+          "note": "The disc's damping of a climb or a sink"
+        },
+        "heli.pedalRate": {
+          "value": 0.95,
+          "unit": "rad/s",
+          "min": 0,
+          "note": "At full pedal"
+        },
+        "combat.engageR": {
+          "value": 2600,
+          "unit": "m",
+          "min": 0,
+          "note": "What it goes for"
+        },
+        "combat.dogfightGunR": {
+          "value": 1000,
+          "unit": "m",
+          "min": 0,
+          "note": "The gun against a helicopter"
+        },
+        "combat.gunR": {
+          "value": 1300,
+          "unit": "m",
+          "min": 0,
+          "note": "The gun against the ground"
+        },
+        "combat.breakR": {
+          "value": 320,
+          "unit": "m",
+          "min": 0,
+          "note": "A gun or rocket run breaks off this short of its target"
+        },
+        "combat.extendR": {
+          "value": 900,
+          "unit": "m",
+          "min": 0,
+          "note": "And runs out this far before it comes round again"
+        },
+        "combat.standoff": {
+          "value": {
+            "atgm": 2400,
+            "gun": 1100,
+            "rockets": 1300,
+            "vsMounted": 1550
+          },
+          "unit": "m",
+          "note": "Where it stands off to fire, by its weapon (vsMounted: against a target with a mounted gun)"
+        },
+        "combat.maskAgl": {
+          "value": 6,
+          "unit": "m",
+          "min": 0,
+          "note": "Over the ground, masked"
+        },
+        "combat.popAgl": {
+          "value": 22,
+          "unit": "m",
+          "min": 0,
+          "note": "Up to here at least to fire"
+        },
+        "combat.burst": {
+          "value": 8,
+          "min": 0,
+          "note": "Rounds a burst"
+        },
+        "combat.burstPause": {
+          "value": 0.6,
+          "unit": "s",
+          "min": 0,
+          "note": "Between bursts"
+        },
+        "combat.hurt": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "note": "Its integrity under which it goes home"
+        },
+        "targets.heli": {
+          "value": 3,
+          "min": 0,
+          "note": "A helicopter: its weight as a target (the higher the sooner)"
+        },
+        "targets.car": {
+          "value": 1.6,
+          "min": 0,
+          "note": "A vehicle"
+        },
+        "targets.boat": {
+          "value": 1.4,
+          "min": 0,
+          "note": "A boat"
+        },
+        "targets.player": {
+          "value": 1.3,
+          "min": 0,
+          "note": "You"
+        },
+        "targets.human": {
+          "value": 0.7,
+          "min": 0,
+          "note": "A man"
+        },
+        "targets.soldier": {
+          "value": 0.7,
+          "min": 0,
+          "note": "A soldier"
+        },
+        "targets.dragon": {
+          "value": 2,
+          "min": 0,
+          "note": "The dragon"
+        },
+        "targets.target": {
+          "value": 0.5,
+          "min": 0,
+          "note": "A range target"
+        }
+      },
       "animations": [],
-      "events": []
+      "events": [],
+      "flight": {
+        "note": "FEAT-179/201: how it flies in the Rig’s physics (sim/flightEnv.js): its mass is its own (ai/helicopter.js heliMass: fuel, men, guns); the wind on its side’s 40 m², its rotor up to 1.5 × its weight (HELI.thrustMax), a hover held against 21 m/s of wind, its cyclic turning it back at 1.5 m/s²; all of it × its rotor’s speed². Its lift is the clip `flight` (one turn of the rotor, its phase its own: four blades, a ripple each).",
+        "clip": "flight",
+        "mass": 7000,
+        "area": 40,
+        "cd": 1,
+        "liftMax": 1.5,
+        "holdsWind": 21,
+        "authority": 1.5,
+        "stand": 0,
+        "mu": 0.6
+      },
+      "contacts": {
+        "rotor": {
+          "zone": "rotor",
+          "shape": "disc",
+          "size": [8.2,0.3],
+          "material": "steel",
+          "note": "The main rotor’s disc: its lift (FEAT-179/201)"
+        }
+      },
+      "forces": {
+        "flight": {
+          "length": 1,
+          "loop": true,
+          "note": "One turn of the rotor: its lift, N (at 7000 kg its weight 68.7 kN), four blades a ripple of 3 %.",
+          "tracks": [
+            {
+              "contact": "rotor",
+              "kind": "lift",
+              "dir": [0,1,0],
+              "keys": [
+                [0,70730],
+                [0.125,66610],
+                [0.25,70730],
+                [0.375,66610],
+                [0.5,70730],
+                [0.625,66610],
+                [0.75,70730],
+                [0.875,66610],
+                [1,70730]
+              ]
+            }
+          ]
+        }
+      }
     },
     "heliMesh": {
       "id": "heliMesh",
@@ -111,6 +529,26 @@
         "disc": [0, 0, 0],
         "tailDisc": [0, 0, 0.06],
         "tailDiscR": 1.65
+      },
+      "core": {
+        "shape": "compound",
+        "parts": [
+          { "box": [2.6, 0.85, 1.05], "pos": [0.3, 1.45, 0], "note": "the cabin (5.2 m × 1.7 m × 2.1 m), over the skids" },
+          { "capsule": 0.32, "a": [-2.2, 0, 0], "b": [-8.6, 0.25, 0], "pos": [0, 1.95, 0], "note": "the tail boom" },
+          { "capsule": 0.06, "a": [-1.6, 0, 0], "b": [2.3, 0, 0], "pos": [0, 0.06, 1.2], "note": "the skids" },
+          { "capsule": 0.06, "a": [-1.6, 0, 0], "b": [2.3, 0, 0], "pos": [0, 0.06, -1.2] }
+        ],
+        "material": "aluminium",
+        "linearDamping": 0.02,
+        "angularDamping": 0.1,
+        "gravityScale": 0,
+        "mass": 7000,
+        "centreOfMass": [0.2, 1.6, 0],
+        "inertiaBox": [11, 2.6, 2.6],
+        "friction": 0.9,
+        "restitution": 0.1,
+        "buoyant": false,
+        "canSleep": false
       },
       "animations": [],
       "events": []

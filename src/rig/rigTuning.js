@@ -9,10 +9,15 @@
  *     min/max its range (numbers only; the editor keeps an edit within it, the check says when the file is not)
  *     step    the editor's step; note: what it is and where it comes from
  *
- *   tuningOf(rig, defaults)   { key: value }: the defaults with the rig's values laid over them (rig: a rig, a
- *                             reference 'file#rig' or rigRef's answer); a fresh object
- *   tuned(ref, defaults)      the same, kept live: retune(ref, table) (the workbench's edit) changes it in place, so a
- *                             driver that read it once (export const TEA = tuned('tea#teaCup')) plays the edit at once
+ *   tuningOf(rig, defaults, { group })   { key: value }: the defaults with the rig's values laid over them (rig: a rig,
+ *                             a reference 'file#rig' or rigRef's answer); a fresh object
+ *   tuned(ref, defaults, { group })   the same, kept live: retune(ref, table) (the workbench's edit) changes it in place,
+ *                             so a driver that read it once (export const TEA = tuned('tea#teaCup')) plays the edit at once
+ *
+ * Groups: a kind whose code has several tables (the frigate's guns, sails, hull, …; the submarine's sim, dynamics,
+ * captain, torpedo) keeps them in its one rig's tuning as '<group>.<key>' ("gun.gasV", "sail.canvas"); a driver reads
+ * its own with { group: 'gun' } (the keys without the group's name). Without a group a table reads the keys that have
+ * no group (no dot).
  *   tuningTable(rig)          its entries normalized ({ key: entry }); tuningRows: the editor's rows
  *   setTuningValue(table, key, value)   a new table with that value (clamped; an unknown key refused)
  *   checkTuning(table)        what is wrong with a file's section ([] when nothing)
@@ -52,10 +57,30 @@ export function tuningTable(rig) {
   return Object.fromEntries(Object.entries(T).map(([k, e]) => [k, normalizeTuningEntry(e)]));
 }
 
+/** A table key's name in a group ('gun.gasV' → 'gasV' in 'gun'), or null when it is not of that group. */
+export function groupKey(key, group = null) {
+  const i = key.indexOf('.');
+  if (!group) return i < 0 ? key : null;
+  return i > 0 && key.slice(0, i) === group ? key.slice(i + 1) : null;
+}
+/** The groups a tuning table has (in its order): ['gun', 'sail', …] ('' first when it has keys of none). */
+export function tuningGroups(table) {
+  const out = [];
+  for (const k of Object.keys(table ?? {})) {
+    const i = k.indexOf('.');
+    const g = i > 0 ? k.slice(0, i) : '';
+    if (!out.includes(g)) out.push(g);
+  }
+  return out;
+}
+
 /** The values: the defaults with the rig's laid over them (each number within its range). A fresh object. */
-export function tuningOf(rig, defaults = {}) {
+export function tuningOf(rig, defaults = {}, { group = null } = {}) {
   const out = clone(defaults) ?? {};
-  for (const [k, E] of Object.entries(tuningTable(rig))) out[k] = within(E, clone(E.value));
+  for (const [k, E] of Object.entries(tuningTable(rig))) {
+    const key = groupKey(k, group);
+    if (key != null) out[key] = within(E, clone(E.value));
+  }
   return out;
 }
 
@@ -72,20 +97,20 @@ const refKey = (ref) => {
  * tuningOf kept live: the object a driver holds is the one retune changes (in place: its keys set again, the defaults
  * under the edit). Throws when the reference names no rig (a driver needs its file).
  */
-export function tuned(ref, defaults = {}) {
+export function tuned(ref, defaults = {}, { group = null } = {}) {
   const R = typeof ref === 'string' ? rigRef(ref) : ref;
   if (!R?.rig) throw new Error(`No rig “${typeof ref === 'string' ? ref : JSON.stringify(ref)}” for its tuning (public/examples/rigs/)`);
-  const out = tuningOf(R.rig, defaults);
+  const out = tuningOf(R.rig, defaults, { group });
   const k = refKey(R);
   if (!LIVE.has(k)) LIVE.set(k, []);
-  LIVE.get(k).push({ out, defaults: clone(defaults) ?? {} });
+  LIVE.get(k).push({ out, defaults: clone(defaults) ?? {}, group });
   return out;
 }
 /** A rig's tuning changed (the workbench, a kept file): every live table of it set again. → how many. */
 export function retune(ref, table) {
   const list = LIVE.get(refKey(ref)) ?? [];
   for (const L of list) {
-    const next = tuningOf({ tuning: table }, L.defaults);
+    const next = tuningOf({ tuning: table }, L.defaults, { group: L.group });
     for (const k of Object.keys(L.out)) if (!(k in next)) delete L.out[k];
     Object.assign(L.out, next);
   }

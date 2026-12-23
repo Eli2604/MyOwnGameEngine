@@ -60,6 +60,9 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 - [ ] The 18 voxel models as files (inside the audit above).
 - [ ] Small fixed objects as files: containers, candle, spike strip, window, clothesline, drone desk, jammer (inside
       the audit above).
+- [x] The bronze brazier (models/brazier.js) a file with its parameters: props/lights/bronze-brazier, its legs and
+      bowl laid by its layout for height and radius, its heater point; scripts/makeBrazierFile.mjs `--check`; the
+      builder's prims deleted (2026-12-22, PLAN3 HN 8).
 - [x] Audit of src/objects (done 2026-12-19): every one of the 241 example recipes is a file now. The 57 made by code
       were held to their stored files first (`codeObjects.mjs --check`: all 57 matched), then their recipes `file: true`
       went into objects/fileObjects.js FILE_OBJECT_RECIPES and the code recipes went: `objects/bakedModels.js` deleted,
@@ -122,7 +125,7 @@ Checked again 2026-12-19: 2 fail consistently (heliTreeFall rocket, lines cost);
 
 ## 6. Creatures (FEAT-208)
 
-- [ ] Insects and fish schools as painted terrain regions (part d).
+- [x] Insects and fish schools as painted terrain regions (part d). (2026-12-23: the Terrain mode's 🦋 Swarm brush, models/swarmPaint.js, render/swarms.js; PLAN3 HM 16. Left: an assistant tool for it; fireflies.)
 - [ ] The kraken's shadow does not follow the curl squeeze.
 - [x] A creature's stand-in in the Rig still shows "Soldier 1" in the side panel. (2026-12-19: rig/stage.js syncStandIn sets the row: the stand-in's name from its agent or CREATURE_STAND_INS label, state 'stand-in'; back to the soldier when the stand-in is cleared. Not viewed in a browser.)
 - [ ] Readiness: the reef and the harbour report ready before all their files are in.

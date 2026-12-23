@@ -82,7 +82,8 @@ test('kit objects save as pieces: names, materials and physics come from their r
   const helm = await save('kit/headgear/great-helm');
   assert.ok(helm.pieces.some((p) => p.name === 'Helm' && p.phys?.role === 'armour'));
   const mail = await save('kit/armour/mail');
-  assert.ok(mail.pieces.some((p) => p.name === 'Mail' && p.material === 'steel'));
+  // (worn fitted on his bones, FEAT-198: each piece names its bone)
+  assert.ok(mail.pieces.some((p) => p.name === 'Mail @chest' && p.material === 'steel' && p.phys?.role === 'armour'));
   const cloak = await save('kit/garments/cloak');
   assert.ok(cloak.pieces.some((p) => p.name === 'Hood' && p.tags.includes('garment')));
   const lantern = await save('kit/tools/lantern');

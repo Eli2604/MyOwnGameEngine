@@ -6,7 +6,7 @@
  *   target   where he aims (a name of TARGETS, or [x, y, z]); r: his circle (PLAN3 DF: aimed at a
  *            place with a radius); self: round himself; dir: a way (the storm wind); to: the day spell's hour
  *   tk       telekinesis: what he takes hold of (a body, a man), throwAt: where it is thrown, hold: s first
- *   prep     what is set up before the cast (in the film: a hook of spellFilm.js SPELL_HOOKS, by name):
+ *   prep     what is set up before the cast (in the film: the action { act: 'spell', op: 'prep' }, spellFilm.js SPELL_OPS):
  *            overcast (a grey sky for the clear sky), zoneFirst (a zone to dispel), walkBrutes (men
  *            crossing the zone), circleApprentices (his team walking round him), toss (things thrown up)
  *   then     a second act after the cast: throw (what he holds, at throwAt), toss (the loose things thrown up)

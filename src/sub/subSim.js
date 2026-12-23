@@ -1,6 +1,7 @@
 import { G as GRAV, RHO_SEA, makeHold, holdWater, stepFlood } from '../sim/buoyancy.js';
 import { SUB, subLayout, insideHull } from './subLayout.js';
 import { makeSubModel, makeSubBody, stepSub, subToWorld, worldToSub, mulv, mulvT } from './subDynamics.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The submarine (src/sub/subLayout.js her shape and decks; src/sub/subDynamics.js her hull in the
@@ -46,29 +47,8 @@ import { makeSubModel, makeSubBody, stepSub, subToWorld, worldToSub, mulv, mulvT
  * Her tubes: fire(id, aim) → a torpedo for the world (src/sub/torpedo.js), launched by compressed
  * air (a burst of bubbles at the muzzle); reloaded from the racks by her torpedomen (40 s a tube).
  */
-export const SUB_SIM = {
-  vent: 20, // s: the main ballast flooded (vents open, surfaced)
-  ventCrash: 12,
-  blowFree: 10, // m³/s of free air: a normal blow
-  blowEmergency: 30,
-  lpBlower: 1.2, // m³/s of water: the blower at the surface
-  airBank: 1600, // m³ of free air in the flasks
-  pump: 0.06, // m³/s
-  diesel: 1.2e6, // W
-  motor: 0.25e6,
-  battery: 3600, // kWh
-  tubeReload: 40, // s
-  hatchTime: 3,
-  hatchCrash: 1.2,
-  rudderRate: 0.09, // rad/s
-  planeRate: 0.1,
-  maxRudder: 0.6,
-  maxPlanes: 0.42,
-  periscopeDepth: 14,
-  crashDepth: 45,
-  leakCd: 0.6,
-  drain: 0.05,
-};
+// its numbers: public/examples/rigs/submarine.rig.json, rig submarine's tuning 'sim.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const SUB_SIM = tuned('submarine#submarine', {}, { group: 'sim' });
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

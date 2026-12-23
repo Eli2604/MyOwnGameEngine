@@ -3,6 +3,7 @@ import { ropePoint } from '../ai/rope.js';
 import { lineAt } from '../sim/lines.js';
 import { mat } from './materials.js';
 import { ClothSheets } from './hangingCloth.js';
+import { SurfaceTraceFx } from './surfaceTraceFx.js';
 import { cullDynamic } from './culling.js';
 
 /**
@@ -52,6 +53,7 @@ export class RopeRenderer {
     parent.add(this.group);
     this.lines = new Map(); // net -> { mesh, n, version }
     this.sheets = new ClothSheets(this.group); // hanging cloth: its sheets, frayed edges, holes (render/hangingCloth.js)
+    this.traces = new SurfaceTraceFx(); // the near ones' wet, stains, mud, sand and snow (render/surfaceTraceFx.js, FEAT-197)
     this.linkGeo = new THREE.TorusGeometry(1, 0.28, 6, 12).scale(1, 1.45, 1);
     this.linkMat = mat('steel', { color: 0xffffff, rough: 0.45, dirt: 0.2, maps: false });
     this.links = null;
@@ -76,6 +78,7 @@ export class RopeRenderer {
     for (const L of this.lines.values()) this.group.remove(L.mesh);
     for (const g of this.rigs.values()) this.group.remove(g);
     this.lines.clear();
+    this.traces.clear();
     this.sheets.clear();
     this.rigs.clear();
   }
@@ -112,6 +115,8 @@ export class RopeRenderer {
       else this.drawLine(N, riders);
     }
     this.sheets.end();
+    // (o.dt and o.weather given: the near cloths' traces stepped)
+    if (o.dt > 0) this.traces.update(this.sheets, { dt: o.dt, cam: this.haveCam ? this.cam : null, world: w, weather: o.weather });
     this.drawChains(chains);
     this.drawPegs(pegs);
     this.drawRigging(w);

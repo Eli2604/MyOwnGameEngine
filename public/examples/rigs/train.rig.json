@@ -8,6 +8,67 @@
       "label": "Train car (EMU)",
       "object": "vehicles/rail/train-car",
       "driver": "render/railTrain.js",
+      "tuning": {
+        "mass": {
+          "value": 132000,
+          "unit": "kg",
+          "min": 0,
+          "note": "3 cars empty (a Desiro ML's ~132 t)"
+        },
+        "perPassenger": {
+          "value": 75,
+          "unit": "kg",
+          "min": 0
+        },
+        "rot": {
+          "value": 1.06,
+          "min": 0,
+          "note": "The rotating masses' share (wheels, motors, gears)"
+        },
+        "F0": {
+          "value": 150000,
+          "unit": "N",
+          "min": 0,
+          "note": "N of tractive effort to the base speed (≈ 1 m/s² at 140 t with the rotating mass)"
+        },
+        "vBase": {
+          "value": 20,
+          "unit": "m/s",
+          "min": 0,
+          "note": "The base speed; constant power beyond it"
+        },
+        "davis": {
+          "value": {
+            "A": 2200,
+            "B": 32,
+            "C": 6.5
+          },
+          "note": "N, N/(m/s), N/(m/s)²"
+        },
+        "service": {
+          "value": 1,
+          "unit": "m/s²",
+          "min": 0,
+          "note": "The full service brake"
+        },
+        "emergency": {
+          "value": 1.5,
+          "unit": "m/s²",
+          "min": 0
+        },
+        "vmax": {
+          "value": 27.8,
+          "unit": "m/s",
+          "min": 0,
+          "note": "100 km/h"
+        },
+        "jerk": {
+          "value": 0.8,
+          "unit": "m/s³",
+          "min": 0,
+          "note": "How fast the effort changes (the passengers standing)"
+        }
+      },
       "layout": {
         "bounds": {
           "min": [-10,0,-1.42],

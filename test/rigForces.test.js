@@ -31,7 +31,7 @@ const RIG = {
 
 test('the format: contacts with a shape and an area, force tracks keyed over time; checked with the reason', () => {
   assert.deepEqual(CONTACT_SHAPES, ['box', 'sphere', 'disc', 'capsule', 'patch']);
-  assert.deepEqual(FORCE_KINDS, ['push', 'pull', 'grip', 'strike', 'ram', 'motor']);
+  assert.deepEqual(FORCE_KINDS, ['push', 'pull', 'grip', 'strike', 'ram', 'motor', 'lift']);
   assert.ok(near(shapeArea('box', [0.1, 0.2, 1]), 0.02));
   assert.ok(near(shapeArea('sphere', [0.1]), Math.PI * 0.01));
   assert.ok(near(shapeArea('capsule', [0.1, 2]), 0.4));
@@ -76,7 +76,8 @@ test('the rig files carry them: the dragon (its chest, its belly, its tail; the 
       assert.ok(T, `${id} has its clip`);
       assert.deepEqual([...T.kt], M.hits ?? [M.hit], `${id}: when it lands`);
       assert.ok([...T.kv].every((v) => v === M.v), `${id}: at ${M.v} m/s`);
-      assert.equal(T.contact, M.limb === 'hand' ? 'fist' : 'foot');
+      // (a punch lands on the knuckles, FEAT-202: the fingers' own contact; any other hand blow on the fist)
+      assert.equal(T.contact, M.limb === 'hand' ? (id === 'chainPunch' ? 'knucklesR' : 'fist') : 'foot');
     }
   });
 });

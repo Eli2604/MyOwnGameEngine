@@ -1,0 +1,971 @@
+{
+ "src/sub/subSim.js#SUB_SIM": {
+  "vent": 20,
+  "ventCrash": 12,
+  "blowFree": 10,
+  "blowEmergency": 30,
+  "lpBlower": 1.2,
+  "airBank": 1600,
+  "pump": 0.06,
+  "diesel": 1200000,
+  "motor": 250000,
+  "battery": 3600,
+  "tubeReload": 40,
+  "hatchTime": 3,
+  "hatchCrash": 1.2,
+  "rudderRate": 0.09,
+  "planeRate": 0.1,
+  "maxRudder": 0.6,
+  "maxPlanes": 0.42,
+  "periscopeDepth": 14,
+  "crashDepth": 45,
+  "leakCd": 0.6,
+  "drain": 0.05
+ },
+ "src/sub/subDynamics.js#SUB_DYN": {
+  "dx": 1,
+  "dy": 0.5,
+  "GM": 0.35,
+  "CdA": 4,
+  "CdAsurf": 2.7,
+  "Cw": 9,
+  "creep": 60,
+  "Yv": 0.32,
+  "Cdc": 0.75,
+  "xLat": 0.1,
+  "Nr": 0.035,
+  "Ndr": 0.5,
+  "rollZeta": 0.12,
+  "rollDrag": 2.5,
+  "bowPlanes": {
+   "area": 3.2,
+   "x": 25,
+   "y": -2.2
+  },
+  "sternPlanes": {
+   "area": 3.4,
+   "fixed": 4,
+   "x": -33,
+   "y": -2
+  },
+  "rudder": {
+   "area": 3,
+   "fixed": 2.6,
+   "x": -33.7,
+   "y": -2.1
+  },
+  "sail": {
+   "area": 30,
+   "x": -0.6,
+   "y": 3.6
+  },
+  "CLa": 3.2,
+  "stall": 0.45,
+  "added": {
+   "surge": 0.05,
+   "sway": 0.9,
+   "heave": 0.9,
+   "roll": 0.1,
+   "yaw": 0.8,
+   "pitch": 0.8
+  }
+ },
+ "src/sub/subCaptain.js#CAPTAIN": {
+  "every": 1,
+  "evade": 40,
+  "fireRange": 1500,
+  "approach": 1400,
+  "watch": 50,
+  "spread": 0.035,
+  "track": 15
+ },
+ "src/sub/torpedo.js#TORPEDO": {
+  "length": 7.2,
+  "radius": 0.27,
+  "speed": 20,
+  "accel": 5,
+  "range": 4500,
+  "arm": 30,
+  "turn": 0.12,
+  "climb": 1.2,
+  "homeCone": 0.61,
+  "homeRange": 450,
+  "E": 1171520000,
+  "start": 0.9,
+  "trailEvery": 0.12
+ },
+ "src/ship/guns.js#GUN": {
+  "muzzleV": {
+   "gun": 480,
+   "upper": 450
+  },
+  "charge": {
+   "gun": 2.7,
+   "upper": 1.2
+  },
+  "gasV": 1100,
+  "carriage": {
+   "gun": 600,
+   "upper": 380
+  },
+  "rollFriction": 0.12,
+  "breeching": {
+   "k": 600000,
+   "zeta": 0.6,
+   "slack": 0.02
+  },
+  "runRate": 0.35,
+  "lidRate": 0.5,
+  "ignition": 0.12,
+  "touch": 0.6,
+  "elevation": [
+   -0.09,
+   0.14
+  ],
+  "steps": [
+   "sponged",
+   "cartridge",
+   "wad",
+   "shot",
+   "rammed",
+   "primed"
+  ]
+ },
+ "src/ship/sails.js#SAIL": {
+  "n": 8,
+  "canvas": 2,
+  "cnMax": {
+   "square": 1.3,
+   "triangle": 1.45,
+   "gaff": 1.45
+  },
+  "alpha0": 0.2,
+  "ct": 0.025,
+  "luff": 0.13,
+  "flutter": 0.45,
+  "press": 0.4,
+  "netDamp": 1.2,
+  "fullness": [
+   0.03,
+   0.025
+  ],
+  "sub": 0.03333333333333333,
+  "sewn": 1.2,
+  "boltRope": 4,
+  "rags": 0.7,
+  "band": 2,
+  "seams": 1.4,
+  "flogs": 0.25,
+  "burnWeak": 0.8,
+  "braceMax": 0.61
+ },
+ "src/ship/hullDynamics.js#HULL_DYN": {
+  "dx": 1,
+  "dy": 0.5,
+  "top": 7.5,
+  "GM": 1.6,
+  "zeta": {
+   "h": 0.22,
+   "r": 0.08,
+   "p": 0.25
+  },
+  "rollDrag": 1.5,
+  "wetted": 660,
+  "Cf": 0.0032,
+  "Cw0": 0.0006,
+  "Cw": 3.6,
+  "Yv": 0.55,
+  "Cdc": 1,
+  "creep": 90,
+  "xLat": 0.12,
+  "Nr": 0.05,
+  "Ndr": 0.7,
+  "rudderArea": 7,
+  "rudderSpan": 5.6,
+  "windage": {
+   "side": 380,
+   "front": 120,
+   "y": 6.5,
+   "x": -1,
+   "cd": 0.85
+  },
+  "added": {
+   "surge": 0.05,
+   "sway": 0.8,
+   "heave": 0.9,
+   "roll": 0.25,
+   "yaw": 0.4,
+   "pitch": 0.8
+  }
+ },
+ "src/ship/shipDamage.js#DAMAGE": {
+  "sinkE": 5000000,
+  "hole": 0.014,
+  "wash": 0.6,
+  "Cd": 0.6,
+  "pump": 0.03,
+  "founder": 520,
+  "splinter": 3.5,
+  "mastHits": 3,
+  "sternX": -20.2
+ },
+ "src/ship/shipFire.js#SHIPFIRE": {
+  "chance": 0.004,
+  "close": 45,
+  "closeChance": 0.05,
+  "start": 0.3,
+  "grow": 0.016,
+  "wind": 0.0022,
+  "windMax": 14,
+  "douse": 0.07,
+  "party": 4,
+  "reach": 2.2,
+  "burn": 0.0025,
+  "rig": 2.6,
+  "magazine": 4.5,
+  "magazineT": 75,
+  "powderMin": 200,
+  "max": 6,
+  "maxSize": 9
+ },
+ "src/ship/battle.js#BATTLE": {
+  "sight": 3000,
+  "monster": 1500,
+  "lookEvery": 2,
+  "guns": 9,
+  "close": 700,
+  "range": 320,
+  "open": 900,
+  "bear": 0.14,
+  "shift": 90,
+  "breakHull": 0.45,
+  "breakRig": 0.35,
+  "strikeMen": 0.45,
+  "strikeHull": 0.22,
+  "strikeWater": 330,
+  "escape": 120,
+  "rigAim": 16,
+  "rollMin": 0.015,
+  "rollWait": 4,
+  "spring": 2500000,
+  "springAfter": 12,
+  "boardNear": 140,
+  "fighting": [
+   "foreTopsail",
+   "mainTopsail",
+   "mizzenTopsail",
+   "jib",
+   "foreTopmastStaysail",
+   "spanker"
+  ]
+ },
+ "src/ship/tactics.js#TACTICS": {
+  "shore": 2000,
+  "standOff": 450,
+  "ram": {
+   "range": 600,
+   "bow": 1,
+   "speed": 2,
+   "strength": 1.35,
+   "give": 150
+  },
+  "restitution": 0.2,
+  "grapnel": 30,
+  "touch": 4,
+  "board": {
+   "share": 0.75,
+   "pistol": [
+    2.5,
+    9
+   ],
+   "pistolHit": 0.33,
+   "pistolDmg": 65,
+   "speed": 2.2,
+   "give": 0.15,
+   "jump": 3.2,
+   "wave": 0.12,
+   "rope": 1.6
+  }
+ },
+ "src/ship/anchors.js#ANCHOR": {
+  "wSub": 60,
+  "EA": 25000000,
+  "holdOnBottom": 2,
+  "holdDug": 8,
+  "digIn": 3,
+  "drag": 1.25,
+  "payRate": 1.2,
+  "pawlTeeth": 8,
+  "breakOut": 1.6,
+  "damp": 800000
+ },
+ "src/ship/crew.js#CREW": {
+  "size": 50,
+  "walk": 1.3,
+  "run": 2.6,
+  "ladder": 0.75,
+  "climb": {
+   "mount": 0.55,
+   "ratline": 0.8,
+   "futtock": 0.45,
+   "onto": 0.6,
+   "shroud": 0.65,
+   "step": 0.5,
+   "yard": 0.55
+  },
+  "pushF": 650,
+  "pushV": 1.35,
+  "barR": [
+   2.4,
+   1.6
+  ],
+  "setRate": 0.041666666666666664,
+  "hoistRate": 0.03571428571428571,
+  "braceRate": 0.09,
+  "cycle": 90,
+  "hurtFor": 12,
+  "near": 0.6
+ },
+ "src/ship/rigging.js#RIG": {
+  "standing": 4000,
+  "running": 300,
+  "ropeDensity": 1000,
+  "maxSag": 0.18
+ },
+ "src/ship/shipyard.js#YARD": {
+  "walk": 1.3,
+  "brow": 0.9,
+  "ladder": 0.7,
+  "carry": 1.05,
+  "reach": 220,
+  "anchorage": 70,
+  "settle": 4,
+  "line": 3.4,
+  "hole": 26,
+  "pump": 0.5,
+  "rig": 16,
+  "sway": 70,
+  "fish": 22,
+  "sails": 110,
+  "splice": 4.5,
+  "plank": 12,
+  "caulk": 0.0045,
+  "boat": 1.7,
+  "boatWait": 5,
+  "boatSeats": 8
+ },
+ "src/sim/kraken.js#KRAKEN": {
+  "size": 30,
+  "arm": 2.1,
+  "nodes": 32,
+  "arms": 8,
+  "armR0": 0.06,
+  "armR1": 0.006,
+  "depth": 60,
+  "speed": 12,
+  "cruise": 2,
+  "riseSpeed": 5,
+  "accel": 2.6,
+  "sink": 4.2,
+  "dt": 0.03333333333333333,
+  "mass": 4600000,
+  "added": 1,
+  "reach": 11,
+  "crushTime": 20,
+  "reel": 1.4,
+  "dragSpeed": 3,
+  "under": 6,
+  "letGo": 45,
+  "sight": 1200,
+  "flee": 0.35,
+  "shotE": 6000000,
+  "snatchEvery": 9,
+  "snatchMax": 3,
+  "snatchReach": 0.8,
+  "belly": 0.24,
+  "ink": 28
+ },
+ "src/rail/dynamics.js#EMU": {
+  "mass": 132000,
+  "perPassenger": 75,
+  "rot": 1.06,
+  "F0": 150000,
+  "vBase": 20,
+  "davis": {
+   "A": 2200,
+   "B": 32,
+   "C": 6.5
+  },
+  "service": 1,
+  "emergency": 1.5,
+  "vmax": 27.8,
+  "jerk": 0.8
+ },
+ "src/ai/dragon.js#PLAN": {
+  "head": 1.25,
+  "neck": 1.6,
+  "trunk": 2.6,
+  "tail": 3.6,
+  "clear": 0.95,
+  "ds": 0.2,
+  "span": 13
+ },
+ "src/ai/dragon.js#WING": {
+  "hp": 160,
+  "hurt": 0.5,
+  "useless": 1,
+  "heal": 0.25
+ },
+ "src/ai/dragonAir.js#SNATCH": {
+  "height": 13,
+  "range": 24,
+  "maxKg": 400,
+  "passes": 3,
+  "reach": 1.4,
+  "strike": 0.6,
+  "dive": 17,
+  "carry": 3.4,
+  "toss": 7,
+  "dodge": 0.35
+ },
+ "src/ai/dragonAir.js#BLOWS": {
+  "bite": {
+   "dmg": 90,
+   "tear": 55
+  },
+  "claw": {
+   "dmg": 55,
+   "tear": 45
+  },
+  "tail": {
+   "dmg": 45,
+   "tear": 30
+  },
+  "buffet": {
+   "dmg": 20,
+   "tear": 12
+  }
+ },
+ "src/ai/dragonWalls.js#WALLS": {
+  "speed": 9,
+  "accel": 6,
+  "runUp": 7,
+  "jPerHp": 1400,
+  "dazed": 1.6,
+  "minHealth": 0.5,
+  "tailKg": 0.14,
+  "tailBody": 2.5,
+  "swing": 1.2,
+  "before": 0.6,
+  "past": 0.9,
+  "swingT": 0.4,
+  "windT": 0.5,
+  "lift": 0.85,
+  "reach": 0.8,
+  "bend": 0.7,
+  "manKg": 60,
+  "spall": 0.07,
+  "heatMax": 0.85,
+  "burnFor": 120,
+  "burnEvery": 2
+ },
+ "src/ai/phoenix.js#PHOENIX": {
+  "FLY_HEIGHT": 1.45,
+  "PERCH_HEIGHT": 0.32,
+  "SPEED": 3.4,
+  "KEEP": 2,
+  "ASH_TIME": 9,
+  "REBIRTH_TIME": 2.2,
+  "MAX_HEALTH": 100
+ },
+ "src/sim/castleCourt.js#RAISE_T": 9,
+ "src/sim/castleCourt.js#ALARM_R": 60,
+ "src/sim/castleCourt.js#GUARD_R": 45,
+ "src/sim/castleCourt.js#ALARM_DELAY": 3,
+ "src/sim/feast.js#FEAST_FROM": 18.5,
+ "src/sim/feast.js#FEAST_TO": 1.5,
+ "src/sim/feast.js#JESTER_ACTS": [
+  {
+   "act": "bow",
+   "clip": "jesterBow",
+   "dur": 3
+  },
+  {
+   "act": "juggle",
+   "clip": "juggle",
+   "dur": 12,
+   "applause": true
+  },
+  {
+   "act": "breathe",
+   "clip": "fireBreath",
+   "dur": 6,
+   "applause": true
+  },
+  {
+   "act": "poi",
+   "clip": "poi",
+   "dur": 10,
+   "applause": true
+  },
+  {
+   "act": "bow",
+   "clip": "jesterBow",
+   "dur": 3,
+   "applause": true
+  }
+ ],
+ "src/sim/feast.js#SHOW_T": 34,
+ "src/sim/feast.js#BREATH": {
+  "power": 120000,
+  "len": 2.4,
+  "r0": 0.12,
+  "r1": 0.45,
+  "flinch": 7,
+  "on": [
+   1.35,
+   2.2
+  ]
+ },
+ "src/sim/tankDynamics.js#TANK": {
+  "mass": 62000,
+  "power": 1100000,
+  "eta": 0.55,
+  "vmax": 19.4,
+  "vrev": 8.3,
+  "turnRate": 0.62,
+  "B": 2.95,
+  "contact": 4.95,
+  "mu": 0.75,
+  "reload": 6,
+  "range": 2500,
+  "gunLen": 5.3,
+  "traverse": 0.6981317007977318,
+  "elevate": 0.06981317007977318,
+  "elMin": -0.15707963267948966,
+  "elMax": 0.3490658503988659
+ },
+ "src/sim/tankGun.js#ARMOUR": {
+  "apfsds": {
+   "front": 0.2,
+   "side": 1,
+   "rear": 1.4
+  },
+  "he": {
+   "front": 0.08,
+   "side": 0.2,
+   "rear": 0.35
+  }
+ },
+ "src/sim/tankCrush.js#SNAP_R": 0.22,
+ "src/sim/tankCrush.js#CAR_ROOF": 3,
+ "src/sim/tankCrush.js#CLIMB": 1.1,
+ "src/ai/tankCrew.js#CREW": {
+  "scan": 0.5,
+  "range": 1500,
+  "keep": 1.6,
+  "tol": 0.35,
+  "haltAbove": 250,
+  "halt": 2.5,
+  "close": 150,
+  "memory": 30,
+  "button": 8,
+  "exposed": 40
+ },
+ "src/sim/launchers.js#POD": {
+  "rockets": 6,
+  "rate": 0.6,
+  "traverse": 0.35,
+  "elevate": 0.18,
+  "reload": 60,
+  "muzzle": 30
+ },
+ "src/sim/launchers.js#NAVAL": {
+  "canisters": 4,
+  "angle": 35,
+  "boost": 45,
+  "burn": 6,
+  "energy": 2200000
+ },
+ "src/sim/launchers.js#WATCH": {
+  "rate": 0.2617993877991494,
+  "pause": 1.5,
+  "arc": 0.8726646259971648,
+  "lay": 4.5,
+  "lookEvery": 16,
+  "lookFor": 6
+ },
+ "src/sim/bikeDynamics.js#BIKES": {
+  "motorcycle": {
+   "name": "Motorcycle",
+   "L": 2.15,
+   "W": 0.8,
+   "H": 1.2,
+   "wb": 1.45,
+   "mass": 165,
+   "power": 48000,
+   "eta": 0.85,
+   "vmax": 46,
+   "CdA": 0.6,
+   "Crr": 0.018,
+   "cgH": 0.72,
+   "seatX": -0.2,
+   "seatH": 0.86,
+   "pillion": true,
+   "maxSteer": 0.6,
+   "leanMax": 0.85,
+   "wheelR": 0.32,
+   "fuel": 13,
+   "color": "#b0262a",
+   "hop": 2.2,
+   "wheelie": 0.55,
+   "grip": 0.8,
+   "engine": {
+    "kind": "petrol",
+    "cyl": 2,
+    "strokes": 4,
+    "idle": 1300,
+    "redline": 9500,
+    "stall": 0,
+    "tmax": 70,
+    "inertia": 0.05,
+    "bsfc": 7.777777777777778e-8,
+    "idleFlow": 0.00011111111111111112,
+    "rho": 0.74
+   }
+  },
+  "bicycle": {
+   "name": "Bicycle",
+   "L": 1.75,
+   "W": 0.6,
+   "H": 1.05,
+   "wb": 1.05,
+   "mass": 13,
+   "power": 420,
+   "eta": 0.95,
+   "vmax": 14,
+   "CdA": 0.5,
+   "Crr": 0.012,
+   "cgH": 1,
+   "seatX": -0.22,
+   "seatH": 0.95,
+   "pillion": false,
+   "maxSteer": 0.7,
+   "leanMax": 0.75,
+   "wheelR": 0.34,
+   "fuel": 0,
+   "color": "#2a7fb8",
+   "hop": 2.5,
+   "wheelie": 0.4,
+   "grip": 0.6,
+   "engine": null
+  }
+ },
+ "src/sim/bikeDynamics.js#FOOT_V": 1.2,
+ "src/sim/bikeDynamics.js#MOUNT_T": 1.3,
+ "src/sim/bikeDynamics.js#VAULT_SETTLE": 0.35,
+ "src/sim/bikeDynamics.js#STAND_ROLL": -0.17,
+ "src/sim/bikeDynamics.js#FOOT_ROLL": -0.07,
+ "src/sim/bikeDynamics.js#DOWN_ROLL": 1.45,
+ "src/ai/helicopter.js#HELI": {
+  "mass": 7000,
+  "rotorR": 8,
+  "rotorRev": 4.3,
+  "tailRev": 19.8,
+  "blades": 4,
+  "cruise": 45,
+  "climb": 7,
+  "sink": 5,
+  "accel": 3.5,
+  "vAccel": 3,
+  "decel": 2.2,
+  "yawRate": 0.6,
+  "spinUp": 9,
+  "floor": 0.75,
+  "hoverAlt": 12,
+  "ropeLength": 20,
+  "ropeGap": 1.4,
+  "bladeChance": 0.3,
+  "tailBladeChance": 0.5,
+  "doorRate": 0.7,
+  "tailSpin": 1.4,
+  "tailSpinMax": 4.2,
+  "tailLift": 0.78,
+  "autoSink": 9,
+  "glide": 26,
+  "flareAlt": 12,
+  "dragK": 0.004844444444444445,
+  "burn": 14,
+  "safe": 3.5,
+  "hard": 8.5,
+  "fatal": 16,
+  "gunRange": 160,
+  "gunRate": 10,
+  "gunBurst": 12,
+  "rifleRate": 3,
+  "rifleBurst": 3,
+  "senseEvery": 0.2,
+  "forgetAfter": 20,
+  "collective": 0.4,
+  "thrustMax": 1.5,
+  "tiltMax": 0.42,
+  "dragH": 0.0011,
+  "dragV": 0.5,
+  "pedalRate": 0.95
+ },
+ "src/ai/heliCombat.js#COMBAT": {
+  "engageR": 2600,
+  "dogfightGunR": 1000,
+  "gunR": 1300,
+  "breakR": 320,
+  "extendR": 900,
+  "standoff": {
+   "atgm": 2400,
+   "gun": 1100,
+   "rockets": 1300,
+   "vsMounted": 1550
+  },
+  "maskAgl": 6,
+  "popAgl": 22,
+  "burst": 8,
+  "burstPause": 0.6,
+  "hurt": 0.5
+ },
+ "src/sim/catapult.js#CATAPULT": {
+  "armKg": 60,
+  "boltKg": 6,
+  "cocked": -110,
+  "stop": 30,
+  "overSpring": 20,
+  "wind": 8
+ },
+ "src/sim/launchers.js#RANGE_DANGER": {
+  "side": 6,
+  "aim": 20,
+  "ahead": 2
+ },
+ "src/ai/tankCrew.js#CREW_TARGETS": {
+  "armour": 5,
+  "car": 2.5,
+  "man": 1
+ },
+ "src/ai/heliCombat.js#KIND_WEIGHT": {
+  "heli": 3,
+  "car": 1.6,
+  "boat": 1.4,
+  "player": 1.3,
+  "human": 0.7,
+  "soldier": 0.7,
+  "dragon": 2,
+  "target": 0.5
+ },
+ "src/sim/tankCrush.js#BLOCK_R": 0.4,
+ "src/sim/smithy.js#FORGE": {
+  "draught": 0.0025,
+  "stroke": 0.012,
+  "blastMax": 0.015,
+  "jet": 0.004,
+  "restock": 0.85
+ },
+ "src/sim/smithy.js#HEATS": {
+  "forging": 1000,
+  "working": 760,
+  "hardening": 830,
+  "austenite": 780,
+  "pumpForge": 1250,
+  "pumpHarden": 1050,
+  "cold": 60,
+  "burning": 1250
+ },
+ "src/sim/smithy.js#CONTACT": {
+  "press": 3000,
+  "gap": 120,
+  "rest": 500,
+  "spot": 1,
+  "blowsPerSpot": 3
+ },
+ "src/sim/smithy.js#SMITH_HEAT": {
+  "air": 70,
+  "rate": 0.12,
+  "flame": 60,
+  "run": 3.2,
+  "away": 9,
+  "calm": 8
+ },
+ "src/sim/cenote.js#CENOTE_WX": {
+  "hz": 10,
+  "reach": 2.5,
+  "hold": 6,
+  "take": 0.6,
+  "drain": 240,
+  "dripShare": 0.6,
+  "wetIn": 45,
+  "dry": 900,
+  "mistT": 40,
+  "rings": 8,
+  "sites": 40,
+  "streams": 8
+ },
+ "src/sim/climbGym.js#GYM": {
+  "cap": 22,
+  "open": 7,
+  "close": 23,
+  "walk": [
+   1.15,
+   1.45
+  ],
+  "arriveEvery": 9,
+  "stay": [
+   420,
+   1000
+  ],
+  "checkin": 4,
+  "change": 24,
+  "warm": [
+   18,
+   34
+  ],
+  "chalk": 2.2,
+  "read": 10,
+  "climbMax": 150,
+  "rest": [
+   14,
+   38
+  ],
+  "hang": [
+   7,
+   10
+  ],
+  "campus": 6,
+  "drinkFor": [
+   40,
+   110
+  ],
+  "collectAt": 2
+ },
+ "src/sim/climbGym.js#DRINKS": {
+  "coffee": {
+   "label": "a flat white",
+   "at": "coffee",
+   "make": 16,
+   "price": 3.4
+  },
+  "tea": {
+   "label": "a mint tea",
+   "at": "coffee",
+   "make": 8,
+   "price": 2.8
+  },
+  "beer": {
+   "label": "a pint of lager",
+   "at": "tap",
+   "make": 9,
+   "price": 5.5
+  },
+  "soda": {
+   "label": "a bottle of lemonade",
+   "at": "fridge",
+   "make": 4,
+   "price": 3
+  },
+  "water": {
+   "label": "a bottle of water",
+   "at": "fridge",
+   "make": 3,
+   "price": 2
+  }
+ },
+ "src/sim/smithy.js#SMITH_WORK": {
+  "work": 0.35,
+  "walk": 1,
+  "blow": 0.6,
+  "heatBlows": 9.5,
+  "stroke": 1.1
+ },
+ "src/sim/climbGym.js#GYM_DAY": {
+  "drinkMix": [
+   [
+    "coffee",
+    4
+   ],
+   [
+    "beer",
+    3
+   ],
+   [
+    "soda",
+    2
+   ],
+   [
+    "water",
+    1.5
+   ],
+   [
+    "tea",
+    1
+   ]
+  ],
+  "busy": [
+   [
+    0,
+    0
+   ],
+   [
+    6.9,
+    0
+   ],
+   [
+    7,
+    0.15
+   ],
+   [
+    9,
+    0.25
+   ],
+   [
+    11,
+    0.3
+   ],
+   [
+    12.5,
+    0.5
+   ],
+   [
+    14,
+    0.3
+   ],
+   [
+    16,
+    0.45
+   ],
+   [
+    17.5,
+    0.85
+   ],
+   [
+    18.5,
+    1
+   ],
+   [
+    20.5,
+    0.95
+   ],
+   [
+    21.5,
+    0.6
+   ],
+   [
+    22.5,
+    0.25
+   ],
+   [
+    23,
+    0
+   ],
+   [
+    24,
+    0
+   ]
+  ]
+ }
+}

@@ -8,6 +8,9 @@ import { normalizeKind } from '../ai/human.js';
 import { SPECIES } from '../models/animal.js';
 import { BREEDS } from '../models/dog.js';
 import { CREATURE_STAND_INS } from './creatureStandIns.js';
+import { mappedInRig, normalizeMotion, MOTION_MODELS } from '../objects/motionMap.js';
+import { rigsOfObject } from './rigFiles.js';
+import { skeletonRigOf } from '../objects/rigFit.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
@@ -98,14 +101,48 @@ export function rigTargetForEntry(E) {
     const pivots = r.kind === 'pivots' ? [...new Set((r.pivots ?? []).map((q) => q.role))] : null;
     return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: r.kind, like: r.like ?? r.kind, rev: E.rev ?? 0, bones, chains: r.kind === 'octopus' ? (r.arms ?? 0) + 1 : 0, ...(pivots ? { pivots } : {}) } } };
   }
-  if (r?.kind !== 'quadruped') return null;
+  // (a person from a picture, FEAT-166: its own mesh on the operator's bones, the Rig's clips on it: render/fittedPerson.js)
+  if (r?.kind === 'human' && r.bones) return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'human', like: 'person', rev: E.rev ?? 0, bones: 18, chains: 0 } } };
+  // (a mapped object, FEAT-169: a plant, soft, cloth, or one its rig file names: on a stand-in of its own, its parts' forces in the weather)
+  if (r?.kind !== 'quadruped') {
+    const file = !r && E?.id ? rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) : null;
+    // (mapped first when its map says so: a plant, soft, cloth or a person, or a map tied to its rig file, the palm;
+    // else its rig file's own skeleton, FEAT-175, the bat; else mapped by its rig file alone)
+    if (mappedInRig(E) || (!skeletonOf(E) && mappedInRig(E, { rigFile: !!file }))) {
+      const M = normalizeMotion(E) ?? {};
+      const ref = M.rigFile ?? (file ? `${file.file}#${file.id}` : null);
+      return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'mapped', model: M.model ?? 'rigid', like: M.model ?? 'rigid', rev: E.rev ?? 0, ...(ref ? { rigFile: ref } : {}), parts: (M.parts ?? []).length } } };
+    }
+    // (FEAT-175: a skeleton of its own in its rig file, the bat's: its bones, IK chains, clips and painted weights)
+    const S = skeletonOf(E);
+    if (!S) return null;
+    const clips = Object.fromEntries(Object.entries(S.clips).map(([id, c]) => [id, { label: c.label, len: c.len }]));
+    return { kind: 'human', standIn: { kind: 'rigged', name: E.name, entry: E.id, rigged: { entry: E.id, kind: 'skeleton', like: S.like, rev: E.rev ?? 0, file: S.file, bones: S.skeleton.bones.length, chains: S.skeleton.ik.length, clips } } };
+  }
   return { kind: 'human', standIn: { kind: 'animal', name: E.name, entry: E.id, animal: { species: E.rig.like ?? 'horse', coat: 'auto', size: 1, hunts: false, body: E.id } } };
 }
 /** How a rigged entry is listed in the Rig (its Object list, its Open…): "rigged like a horse", "an octopus"… */
+/** An entry's skeleton rig from its rig file (FEAT-175), or null. */
+function skeletonOf(E) {
+  if (!E?.id) return null;
+  try {
+    const R = rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length);
+    return R ? skeletonRigOf(R.rig, E, `${R.file}#${R.id}`) : null;
+  } catch {
+    return null;
+  }
+}
 export function rigListLabel(E) {
   const r = E?.rig;
+  if (r?.kind !== 'octopus' && r?.kind !== 'pivots' && r?.kind !== 'quadruped' && !(!r && mappedInRig(E)) && skeletonOf(E)) return `rigged by its own skeleton (${skeletonOf(E).skeleton.bones.length} bones)`;
   if (r?.kind === 'octopus') return 'rigged as an octopus';
+  if (r?.kind === 'human') return 'rigged as a person';
   if (r?.kind === 'pivots') return `rigged on pivots: a ${r.like ?? 'vehicle'}’s moving parts`;
+  // (a mapped object, FEAT-169)
+  if (!r) {
+    const M = normalizeMotion(E);
+    return `mapped: ${(MOTION_MODELS[M?.model]?.label ?? 'its parts').replace(/ \(.*$/, '').toLowerCase()}${M?.parts?.length ? `, ${M.parts.length} parts` : ''}`;
+  }
   return `rigged like a ${r?.like ?? 'horse'}`;
 }
 

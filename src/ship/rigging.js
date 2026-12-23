@@ -1,5 +1,6 @@
 import { onYard, clothNode, SAIL } from './sails.js';
 import { sagOfTension, sagOfSlack, sagPoints } from '../sim/lines.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The frigate's rigging under load (src/ship/frigateLayout.js rigging; the sails' forces:
@@ -22,12 +23,8 @@ import { sagOfTension, sagOfSlack, sagPoints } from '../sim/lines.js';
  * under load, slack when eased; a sheet eased further than the clew has gone hangs in a bight.
  */
 
-export const RIG = {
-  standing: 4000, // N: the shrouds and stays set up
-  running: 300, // N: a line belayed, nothing on it
-  ropeDensity: 1000, // kg/m³ tarred hemp
-  maxSag: 0.18, // × span
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'rigging.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const RIG = tuned('frigate#frigate', {}, { group: 'rigging' });
 
 const GRAV = 9.81;
 const close = (a, b, e = 2e-3) => Math.abs(a[0] - b[0]) < e && Math.abs(a[1] - b[1]) < e && Math.abs(a[2] - b[2]) < e;

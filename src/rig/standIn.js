@@ -98,7 +98,18 @@ export function skillRows(A) {
     if (R.bones != null) rows.push({ label: 'Bones', value: String(R.bones), hint: 'Its 🦴 Keys turn them; 🦴 Bones draws them' });
     if (R.chains != null) rows.push({ label: 'IK chains', value: String(R.chains), hint: 'Each dragged by its end in 🦴 Keys (an arm by its tip)' });
     if (R.pivots?.length) rows.push({ label: 'Pivots', value: R.pivots.join(', ') });
-    rows.push({ label: 'Its moves', value: Object.keys(RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
+    // (what the Rig's weather moves on it, FEAT-169: render/rigShipWeather.js)
+    if (R.kind === 'pivots')
+      rows.push(
+        R.pivots?.includes('yard')
+          ? { label: 'In the wind', value: 'sails, flags, cords', hint: 'Her simulation in the Rig’s weather (Weather tab): her sails’ cloth, her rigging sagging by its load, her flags; her yards trimmed to it' }
+          : { label: 'In the wind', value: 'stands', hint: 'Its parts are all rigid (no antenna, tarp or flag on it): the wind moves nothing' },
+      );
+    if (R.kind === 'mapped') {
+      rows.push({ label: 'Motion map', value: R.model ?? 'rigid', hint: 'objects/motionMap.js: its parts and their forces (📦 Objects › Physics, or Its parts’ forces here)' });
+      rows.push({ label: 'Skeleton', value: R.rigFile ?? 'made from its shape', hint: 'Its rig file’s (FEAT-181: Prepare rig, Save rig file), else a trunk and crown or a top made from its shape' });
+    }
+    rows.push({ label: 'Its moves', value: Object.keys(R.clips ?? RIG_CLIPS[R.kind] ?? {}).join(', ') || '–' });
     return rows;
   }
   if (A?.kind === 'creature') {
@@ -187,7 +198,7 @@ const BIRD_AIR = { fly: 'flap', wingbeat: 'flap', takeOff: 'takeoff', glide: 'gl
 /** The figure built as the world builds it, standing at the origin. */
 export async function buildStandIn(A) {
   const THREE = await import('three');
-  let F = null, root, poseFn, tall = 1, M = null, C = null;
+  let F = null, root, poseFn, tall = 1, M = null, C = null, SW = null, BW = null;
   if (A.kind === 'dog') {
     const dogs = await import('../render/dogs.js');
     const animals = await import('../render/animals.js');
@@ -229,10 +240,28 @@ export async function buildStandIn(A) {
     const R = await import('../render/riggedObject.js');
     const E = getEntry(A.rigged?.entry ?? A.entry);
     if (!E) throw new Error(`${A.name ?? 'Its object'} is not in the library (📦 Objects)`);
-    F = R.buildRiggedFigure(E, { fit: 3.6 });
+    if (A.rigged?.kind === 'mapped') {
+      // (a mapped object, FEAT-169: its rig file's skeleton or one from its shape, its parts' forces in the Rig's weather)
+      const W = await import('./weatherPanel.js');
+      F = R.buildMappedFigure(E, { fit: 3.6, ref: A.rigged.rigFile ?? null, rigs: await import('./rigFiles.js'), weather: W.rigWeather });
+      poseFn = (m, t, dt) => R.poseMapped(F, m.anim, t, dt);
+    } else {
+      F = R.buildRiggedFigure(E, { fit: 3.6 });
+      poseFn = (m, t) => R.poseRigged(F, m.anim, t);
+    }
     root = F.root;
     tall = Math.max(0.5, F.tall);
-    poseFn = (m, t) => R.poseRigged(F, m.anim, t);
+    // (a rig of pivots in the Rig's weather, FEAT-169: the frigate's sails, flags and cords on her simulation's
+    // cloth and lines, render/rigShipWeather.js; the tank's parts all rigid: none)
+    if (F.rigKind === 'pivots') {
+      const W = await import('./weatherPanel.js');
+      SW = await (await import('../render/rigShipWeather.js')).shipWeather(F, E, W.rigWeather, { rigs: await import('./rigFiles.js') }).catch((e) => (console.warn('[rig] ship weather', e), null));
+      if (SW) {
+        F.shipWeather = SW;
+        const pose = poseFn;
+        poseFn = (m, t, dt) => (pose(m, t, dt), SW.update(m.anim, t, dt));
+      }
+    }
   } else if (A.kind === 'creature') {
     // (an ape, a monkey, the giant spider, a sea creature: its figure as its renderer builds it, its pose by code on the
     // spot, its saved clips played by its own pose as in the world: rig/creatureStandIns.js)
@@ -267,7 +296,9 @@ export async function buildStandIn(A) {
     poseFn = (m, time, dt) => {
       // (on the spot: its wheels turned at its speed, its body on its springs)
       spin += (m.speed * dt) / 0.35;
-      for (const w of M.wheels ?? []) if (w.spin) w.spin.rotation.z = -spin;
+      // (a car of its rig file's joints by them, FEAT-176: car.rig.json)
+      if (M.pose) M.pose({ spinF: spin, spinR: spin });
+      else for (const w of M.wheels ?? []) if (w.spin) w.spin.rotation.z = -spin;
       if (M.wheelF) M.wheelF.rotation.z = -spin;
       if (M.wheelR) M.wheelR.rotation.z = -spin;
       if (M.body) {
@@ -276,6 +307,16 @@ export async function buildStandIn(A) {
         M.body.rotation.z = m.anim === 'wheelie' ? 0.35 : 0;
       }
     };
+  }
+  // (a dog or an animal in the Rig's wind, FEAT-169: its tail, ears, head and lean, its fur; a fitted one's motion map
+  // names its parts' forces: rig/rigWind.js; walking into a gale, its stride shortened)
+  if (F && (A.kind === 'dog' || A.kind === 'animal')) {
+    const W = await import('./weatherPanel.js');
+    let motion = null;
+    if (A.animal?.body) motion = (await import('../models/modelLibrary.js')).getEntry(A.animal.body)?.motion ?? null;
+    BW = (await import('./rigWind.js')).beastWind(F, W.rigWeather, { motion });
+    const pose = poseFn;
+    poseFn = (m, t, dt) => (pose(BW.pace(m), t, dt), BW.apply(t, dt));
   }
   root.traverse?.((o) => o.isMesh && (o.castShadow = o.receiveShadow = true));
   // (its fur's wind and weather each frame it is drawn, as in the world)
@@ -312,7 +353,7 @@ export async function buildStandIn(A) {
       return S.editing ?? (BC ? BC.clipFor(S.figKey, S.clip) : null);
     },
     /** How long one of its moves by code is (s; a rigged object's: RIG_CLIPS), else null (rig/beastClipPanel.js bakes 2 s). */
-    lenOf: (id) => (A.kind === 'rigged' ? RIG_CLIPS[A.rigged?.kind]?.[id]?.len ?? null : null),
+    lenOf: (id) => (A.kind === 'rigged' ? (A.rigged?.clips ?? RIG_CLIPS[A.rigged?.kind])?.[id]?.len ?? null : null),
     /** Its built-in move id at t (for a bake): the pose by code, as if nothing were saved. */
     poseBuiltIn(id, t, dt) {
       // (its saved clips not played by its pose here: the stage plays them itself, rig/beastClips.js clipOf)
@@ -360,6 +401,8 @@ export async function buildStandIn(A) {
     },
     dispose() {
       root.parent?.remove(root);
+      SW?.dispose();
+      BW?.dispose();
       if (M?.dispose) M.dispose();
       else root.traverse?.((o) => o.geometry?.dispose?.());
     },

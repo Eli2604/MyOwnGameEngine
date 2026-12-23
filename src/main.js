@@ -58,6 +58,7 @@ import { openSaveStore, slotLabel } from './ui/saveStore.js';
 import { t, setLang, getLang } from './ui/i18n.js';
 import { LoadingScreen } from './ui/loading.js';
 import { Subtitles } from './ui/subtitles.js';
+import { RouteMinimap } from './ui/routeMinimap.js';
 import { ProfilerView } from './ui/profiler.js';
 import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
@@ -66,6 +67,7 @@ import { sceneStatus } from './render/sceneReady.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
+import { LogicRunner } from './logic/logicRunner.js';
 import { DialogueBox } from './story/dialogueBox.js';
 import { YardTalkUI } from './ship/yardTalk.js';
 import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
@@ -1018,6 +1020,8 @@ function scheduleRestart() {
 // ---------------------------------------------------------------------------
 // GUI
 const gui = new GUI({ title: 'Play' });
+// the HUD's route mini map (ui/routeMinimap.js): the city's roads and the routes drawn on a terrain
+const minimap = new RouteMinimap();
 // (the game menu's scenes: its own list, the game's; the editor lists none: PLAN3 EP)
 // (the scenes of their own in the examples' index: the variants, places of a world, are opened by their keys)
 const scenarioNames = Object.fromEntries(SCENE_LIST.map((e) => [e.title, e.id]));
@@ -1441,6 +1445,15 @@ function updateHud(dt) {
   ];
   solverNow.now = sim.airSolver.label;
   $('stats').innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join('');
+  // the HUD's mini map (the city's roads, the terrain's routes), in Play only
+  if (minimap) {
+    const md = document.body.dataset.mode;
+    if (md && md !== 'play') minimap.el.hidden = true;
+    else {
+      const cp = view.camera.position, tg = view.controls?.target;
+      minimap.update(sim.world, { x: cp.x, z: cp.z, yaw: tg ? Math.atan2(tg.x - cp.x, tg.z - cp.z) : 0 });
+    }
+  }
   if (inspected >= 0 || inspectedCloth || inspectedThing) showInspect();
 }
 
@@ -1714,6 +1727,8 @@ function frame(now) {
   view.loadingHold = loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
+  // the scene's game logic (FEAT-152: its rules and scripts, logic/logicRunner.js), while it plays
+  logic.frame(dt, editor.mode === 'play');
   // a riot waiting for its city (a story's action, ?riot=60): it breaks out once the city is there
   if (pendingRiot && sim?.world?.city && !sim.world.city.view) {
     startRiot(sim, pendingRiot);
@@ -1927,6 +1942,8 @@ const story = new StoryRunner({
   movie: (m, done) => playStoryMovie(m, done),
   canPlay: () => editor.mode === 'play' && !loading.busy && !intro && !view.cinema?.active,
 });
+// the scene's game logic (FEAT-152: scene.logic, its rules and scripts; logic/), with the story's hooks
+const logic = new LogicRunner({ ...story.h, scene: () => scene });
 /**
  * A story's movie (story/runner.js playMovie): m.film a film scene (the intro: its scene opened if it is
  * not the one shown, played by the intro's player; at its end you walk where it leaves you), or

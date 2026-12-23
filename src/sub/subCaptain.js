@@ -2,6 +2,7 @@ import { friends, nationOf, NATIONS } from '../ship/nations.js';
 import { visibility } from '../ship/battle.js';
 import { vesselState, TORPEDO } from './torpedo.js';
 import { SUB_SIM } from './subSim.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A submarine's captain and her sound room (src/sub/subSim.js her helmsman takes his orders).
@@ -28,7 +29,8 @@ import { SUB_SIM } from './subSim.js';
  *
  *   sonar(sim, S) → contacts      stepCaptain(sim, S, dt)
  */
-export const CAPTAIN = { every: 1, evade: 40, fireRange: 1500, approach: 1400, watch: 50, spread: 0.035, track: 15 };
+// its numbers: public/examples/rigs/submarine.rig.json, rig submarine's tuning 'captain.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const CAPTAIN = tuned('submarine#submarine', {}, { group: 'captain' });
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const deg = (r) => (((r * 180) / Math.PI) % 360 + 360) % 360;

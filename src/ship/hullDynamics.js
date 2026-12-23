@@ -1,5 +1,6 @@
 import { halfBreadth, stemX, sternX, KEEL_Y, KEEL_DEPTH, railY } from './frigateLayout.js';
 import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The frigate's hull as a rigid body in six degrees of freedom on the sea (src/ship/frigateSim.js
@@ -31,28 +32,8 @@ import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
  * m/s), wr, wy, wp (roll, yaw and pitch rates, rad/s).
  */
 
-export const HULL_DYN = {
-  dx: 1.0,
-  dy: 0.5,
-  top: 7.5, // cells up to here (over the waterline: heeled, the side goes under)
-  GM: 1.6,
-  zeta: { h: 0.22, r: 0.08, p: 0.25 },
-  rollDrag: 1.5, // the bilges' quadratic drag on rolling
-  wetted: 660, // m²
-  Cf: 0.0032, // friction and fouling
-  Cw0: 0.0006,
-  Cw: 3.6, // wave-making: Cw0 + Cw·max(0, Fn − 0.11)²
-  Yv: 0.55, // the hull and keel's lift across (per rad of leeway, on ½ρLTU²)
-  Cdc: 1.0, // cross-flow drag
-  creep: 90, // s: the linear drag's time constant at a crawl (none past 1.5 m/s)
-  xLat: 0.12, // × L: where the side force acts ahead of amidships with way on
-  Nr: 0.05,
-  Ndr: 0.7,
-  rudderArea: 7.0,
-  rudderSpan: 5.6,
-  windage: { side: 380, front: 120, y: 6.5, x: -1.0, cd: 0.85 }, // hull, masts and the furled sails
-  added: { surge: 0.05, sway: 0.8, heave: 0.9, roll: 0.25, yaw: 0.4, pitch: 0.8 },
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'hull.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const HULL_DYN = tuned('frigate#frigate', {}, { group: 'hull' });
 
 /** The hull cut into cells (frame: the layout's, the waterline's 0), its hydrostatics, mass and inertia. */
 export function makeHullModel(o = {}) {

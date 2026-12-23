@@ -10,6 +10,7 @@ import { fitQuadruped, fitOctopus, rigWeights, rigSummary, turnY, describeRig } 
 import { meshesWind, normalizeWind, WIND_MODES } from './wind.js';
 import { normalizePhys, normalizeKind, partWindOf, movesByParts } from './partPhysics.js';
 import { motionFields } from './motionMap.js';
+import { fitHuman, toHumanFrame, personHeight, normalizeHuman } from './humanFit.js';
 
 /** Its meshes as the world places them: [{ wp (xyz, one frame), uv, map, colors, tint, name }]. */
 async function placedMeshes(id) {
@@ -34,7 +35,9 @@ async function placedMeshes(id) {
 /**
  * Fit a four-legged skeleton to it and keep it on its entry. o: { forward ('+x' | '-x' | '+z' | '-z':
  * where its head is; else found), like ('horse' …: how it moves), height (m: its size as an animal),
- * kind ('octopus': an octopus's instead, its arms in chains: objects/rigFit.js fitOctopus; arms, segs) }.
+ * kind ('octopus': an octopus's instead, its arms in chains: objects/rigFit.js fitOctopus; arms, segs; 'human': a person's,
+ * the operator's bones: objects/humanFit.js fitHuman; photo: the pose of the picture it was made from, objects/photoPose.js,
+ * else the one kept on its rig) }.
  * → { entry, rig, summary }.
  */
 export async function rigObject(store, id, o = {}) {
@@ -46,10 +49,19 @@ export async function rigObject(store, id, o = {}) {
   let k = 0;
   for (const x of list) pos.set(x.wp, k), (k += x.wp.length);
   const pct = (v) => `${Math.round(v * 100)} %`;
+  if (o.kind === 'human') {
+    const kept = normalizeHuman(E.rig);
+    const photo = o.photo ?? kept?.photo ?? null;
+    const rig = fitHuman(pos, { forward: o.forward || undefined, height: o.height > 0 ? o.height : personHeight(pos), photo });
+    const share = rigSummary(rigWeights(toHumanFrame(pos, rig), rig), rig);
+    // (the entry kept whole: motionFields gives only its motion fields)
+    const entry = await store.save(normalizeEntry({ ...E, ...motionFields(E, { rig, model: 'humanoid', kind: 'creature' }), rig }));
+    return { entry, rig, share, summary: `${E.name}: ${describeRig(rig)}; looking towards ${rig.forward}; its vertices go with its head ${pct(share.head)}, trunk ${pct(share.trunk)}, arms ${pct(share.arms)}, legs ${pct(share.legs)}. In the Rig: its clips (walk, run, crouch…), its joints as handles to fix the fit.` };
+  }
   if (o.kind === 'octopus') {
     const rig = fitOctopus(pos, o);
     const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig), rig);
-    const entry = await store.save(normalizeEntry({ ...motionFields(E, { rig, model: 'creature', kind: 'creature' }), rig }));
+    const entry = await store.save(normalizeEntry({ ...E, ...motionFields(E, { rig, model: 'creature', kind: 'creature' }), rig }));
     return { entry, rig, share, summary: `${E.name}: ${describeRig(rig)}; looking towards ${rig.forward}; its vertices go with its arms ${pct(share.arms)}, head ${pct(share.head)}, mantle ${pct(share.mantle)}. In the Rig: its moves and its 🦴 Keys (each arm dragged by its tip).` };
   }
   if (o.kind === 'pivots') {
@@ -82,12 +94,12 @@ export async function rigObject(store, id, o = {}) {
     if (!pivots.length) throw new Error('No moving parts were found. Add named regions such as wheel, door, rudder or gun, or split those parts in the outliner.');
     const rig = { kind: 'pivots', like: o.like ?? 'vehicle', forward: '+z', yaw: 0, scale: 1, height: Math.max(0.1, bounds.max[1] - bounds.min[1]), length: Math.max(0.1, bounds.max[2] - bounds.min[2]), width: Math.max(0.1, bounds.max[0] - bounds.min[0]), body, pivots };
     const F = motionFields(E, { rig, model: 'creature' });
-    const entry = await store.save(normalizeEntry({ ...F, parts: E.parts, rig }));
+    const entry = await store.save(normalizeEntry({ ...E, ...F, parts: E.parts, rig }));
     return { entry, rig, share: { body: 1, moving: pivots.length }, summary: `${E.name}: rigged by ${pivots.length} moving part${pivots.length === 1 ? '' : 's'} (${pivots.map((q) => q.label).join(', ')}). Its skeleton and pivots are ready in the Rig.` };
   }
   const rig = fitQuadruped(pos, o);
   const share = rigSummary(rigWeights(turnY(pos, rig.yaw).map((v) => v * rig.scale), rig));
-  const entry = await store.save(normalizeEntry({ ...motionFields(E, { rig, model: 'quadruped' }), rig }));
+  const entry = await store.save(normalizeEntry({ ...E, ...motionFields(E, { rig, model: 'quadruped' }), rig }));
   return {
     entry,
     rig,

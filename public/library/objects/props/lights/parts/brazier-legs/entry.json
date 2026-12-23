@@ -1,0 +1,264 @@
+{
+ "id": "props/lights/parts/brazier-legs",
+ "name": "Brazier legs (the bronze brazier’s)",
+ "tags": [
+  "brazier",
+  "prop",
+  "part",
+  "bronze"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6504
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.02
+ },
+ "parts": [
+  {
+   "name": "object / Legs",
+   "color": "#8c6633",
+   "material": "brass",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 4,
+ "shape": {
+  "min": [
+   -0.18818071484565735,
+   0,
+   -0.21259689331054688
+  ],
+  "max": [
+   0.18818071484565735,
+   0.75,
+   0.21259689331054688
+  ],
+  "size": [
+   0.3763614445924759,
+   0.75,
+   0.42519377171993256
+  ],
+  "cell": 0.02,
+  "origin": [
+   -0.19,
+   -0.0050000000000000044,
+   -0.22
+  ],
+  "n": [
+   19,
+   38,
+   22
+  ],
+  "cells": "AwEQAAMBEAADAREAAgERAAIBgwUABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAADARAAAwEQAAMBkAQABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAADARAABAEPAAQBDwADARAAAwERAAIBEQACARIAAQH4AgADARAAAwEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABQEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAADARAAAwEQAAMBEQACAREAAQHAAgACAREAAgERAAMBEAADARAAAwEQAAMBEAADARAABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEARAABAEPAAQBDwAEAQ8ABAEPAAQBDwAEARAAAwEQAAIBEQACAdMCAAIBEAADARAAAwEQAAMBEAAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABQEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBEAADARAAAwEQAAMBEAADARAAAwHlAgACAREAAwEQAAMBEAADARAAAwEQAAMBEAAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABQEPAAQBDwAEAQ8ABAHqAwACAREAAgEQAAMBEAAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAFAQ8ABAEPAAQBDwAEAd0EAAEBEQADARAAAwEQAAMBEAADARAABAEPAAQBHAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAEVAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABQEOAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABQEOAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABQEOAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABQEOAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ4ABQEOAAQBDwAEARUABAEPAAQBDwAEAQ8ABAEPAAQBDgAFAQ4ABAEPAAQBDwAEAQ8ABAEPAAQBDgAFAQ4ABAEPAAQBDwAEAQ8ABAEPAAQBDgAFAQ4ABAEPAAQBDwAEAQ8ABAEPAAQBDgAFAQ4ABAEPAAQBDwAEAQ8ABAEPAAQBDgAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDgAFAQ4ABAEPAAQBFgADARAAAwEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADARAAAwEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAEPAAQBDwADARAAAwEQAAMBEAADAQ8ABAHXBAABAREAAwEQAAMBEAADARAAAwEQAAQBDwAEAeoDAAIBEQACARAAAwEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAUBDwAEAQ8ABAEPAAQB5AIAAgERAAMBEAADARAAAwEQAAMBEAADARAABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAUBDwAEAQ8ABAEPAAQB3wEAAgEQAAMBEAADARAAAwEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAFAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAADARAAAwEQAAMBEAADAVoAAgERAAIBEQADARAAAwEQAAMBEAADARAAAwEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAACAREAAgGAAQADARAAAwEQAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABQEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEQAAMBEAADARAAAwEQAAMBEQACAREAAQHzAQAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBDwAEARAAAwEQAAMBEAAEAQ8ABAEPAAMBEAADAREAAgERAAIBEgABAfgCAAQBDwAEAQ8ABAEPAAQBDwAEAQ8ABAEPAAQBEAADARAAAwEQAAMBEAADAZAEAAMBEAADARAAAwERAAIBEQACAYMFAA==",
+  "count": 1664,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0,
+    0.75
+   ],
+   [
+    0.49834,
+    0.08372,
+    -0.86293,
+    0.10908
+   ],
+   [
+    0.49841,
+    0.08373,
+    0.86289,
+    0.10907
+   ],
+   [
+    0.70217,
+    0.11796,
+    -0.70217,
+    0.14003
+   ],
+   [
+    -0.95919,
+    0.11792,
+    0.25701,
+    0.22722
+   ],
+   [
+    -0.99649,
+    0.08366,
+    0.00009,
+    0.1875
+   ],
+   [
+    -0.69798,
+    0.16016,
+    0.69798,
+    0.26613
+   ],
+   [
+    0.95345,
+    0.16018,
+    -0.25548,
+    0.17942
+   ],
+   [
+    0.70217,
+    0.11796,
+    0.70217,
+    0.14002
+   ],
+   [
+    0.95345,
+    0.16018,
+    0.25548,
+    0.17942
+   ],
+   [
+    0.25701,
+    0.11801,
+    0.95918,
+    0.16345
+   ],
+   [
+    -0.25548,
+    0.1602,
+    0.95345,
+    0.24292
+   ],
+   [
+    -0.95918,
+    0.11794,
+    -0.25701,
+    0.22725
+   ],
+   [
+    -0.69798,
+    0.16017,
+    -0.69798,
+    0.26615
+   ],
+   [
+    0.25701,
+    0.11799,
+    -0.95918,
+    0.16344
+   ],
+   [
+    -0.25548,
+    0.16019,
+    -0.95345,
+    0.24293
+   ]
+  ],
+  "tris": 144
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-22T22:17:34.853Z",
+ "kind": "thing",
+ "motion": {
+  "parts": [
+   {
+    "name": "Legs",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-legs",
+   "name": "Legs",
+   "shape": "box",
+   "center": [
+    0,
+    0.375,
+    0
+   ],
+   "size": [
+    0.376,
+    0.75,
+    0.425
+   ],
+   "multiplier": 1,
+   "hp": 40,
+   "effect": "break",
+   "linkedPart": "Legs"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-legs",
+   "name": "Legs",
+   "regions": [
+    0
+   ],
+   "material": "brass",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

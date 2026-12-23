@@ -2,6 +2,8 @@ import { MODELS, resolveParams } from './index.js';
 import { terrainField } from './terrain.js';
 import { heatBand } from './terrainCharacter.js';
 import { placeObject } from './voxelizer.js';
+import { decodeLayer } from './terrainLayer.js';
+import { terrainSwarmLayouts, swarmsToWorld } from './swarmPaint.js';
 
 /**
  * A terrain built again only where it changed (the Terrain mode's brush strokes, roads and undo on
@@ -117,7 +119,13 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   const pNew = resolveParams(MODELS.terrain, rec.params);
   const B = changedBox(pOld, pNew, h);
   if (B === 'all') return { ok: false, why: 'its size or kind changed' };
-  if (!B) return { ok: true, box: null, changed: 0, ms: now() };
+  if (!B) {
+    // (no ground changed: a Swarm stroke, PLAN3 HM d; its regions laid out again, the world's for this terrain replaced)
+    const o = world.origins?.[oi];
+    if (o && (decodeLayer(pNew.layer)?.swarms?.length || world.swarms?.some((q) => q.owner === oi)))
+      swarmsToWorld(world, terrainSwarmLayouts(decodeLayer(pNew.layer)?.swarms, terrainField(pNew, h), pNew), (x, y, z) => [o[0] + x, o[1] + y, o[2] + z], oi);
+    return { ok: true, box: null, changed: 0, ms: now() };
+  }
   // (the field's cell i is the world's column floor(x / h) + i − hx: the voxelizer snaps the origin to a column's centre)
   const cx = Math.floor((rec.x ?? world.size[0] / 2) / h) - B.hx;
   const cz = Math.floor((rec.z ?? world.size[2] / 2) / h) - B.hz;

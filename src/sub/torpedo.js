@@ -5,6 +5,8 @@ import { hullRammed, hullStruck } from '../ship/shipDamage.js';
 import { holeBoat, boatBlast, toLocal } from '../sim/boats.js';
 import { inOuterHull } from './subLayout.js';
 import { idCounter } from '../sim/ids.js';
+import { tuned } from '../rig/rigTuning.js';
+import { munition } from '../rig/munitions.js';
 
 /**
  * Torpedoes (fired from a submarine's tubes: src/sub/subSim.js fire; on w.torpedoes).
@@ -33,22 +35,24 @@ import { idCounter } from '../sim/ids.js';
  *   launchTorpedo(w, spec)   spec from Submarine.fire → the torpedo on w.torpedoes
  *   stepTorpedoes(sim, dt)   each step (src/sub/subWorld.js)
  *   TORPEDO                  its numbers
+ *   TORPEDO_MUNITION         the torpedo as data (rig/munitions.js): submarine.rig.json's munitions.torpedo
  */
-export const TORPEDO = {
-  length: 7.2,
-  radius: 0.27,
-  speed: 20,
-  accel: 5,
-  range: 4500,
-  arm: 30,
-  turn: 0.12, // rad/s: its gyro's turn (r = v / turn ≈ 170 m)
-  climb: 1.2, // m/s up or down to its depth
-  homeCone: 0.61,
-  homeRange: 450,
-  E: 280 * 4.184e6,
-  start: 0.9, // s: its motor started out of the tube
-  trailEvery: 0.12,
-};
+/** The torpedo as a munition (PLAN3 HH, FEAT-206 R5): its size, run, range, warhead and seeker. */
+export const TORPEDO_MUNITION = munition('submarine#submarine', 'torpedo');
+/** What the run reads of it: { length, radius, speed, range, homeRange, E (J) }. */
+export const torpedoOfMunition = (m) => ({
+  length: m.length,
+  radius: m.calibre / 2,
+  speed: m.speed,
+  range: m.range,
+  homeRange: m.seeker?.range ?? 0,
+  E: (m.warhead?.tnt ?? 0) * 4.184e6,
+});
+/**
+ * Its numbers: its munition's, and its run's (accel, arm, turn, climb, homeCone, start, trailEvery) its rig's tuning
+ * 'torpedo.*' (public/examples/rigs/submarine.rig.json; PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning).
+ */
+export const TORPEDO = tuned('submarine#submarine', torpedoOfMunition(TORPEDO_MUNITION), { group: 'torpedo' });
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

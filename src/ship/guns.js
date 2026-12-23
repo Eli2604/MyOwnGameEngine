@@ -1,5 +1,6 @@
 import { stepProjectile, sphereCd } from '../sim/projectiles.js';
 import { resolveImpact } from '../sim/ballistics.js';
+import { tuned } from '../rig/rigTuning.js';
 /**
  * The frigate's guns (src/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
@@ -29,20 +30,8 @@ import { resolveImpact } from '../sim/ballistics.js';
  * its energy takes it through, throws the voxels on ahead, and stops in what it cannot).
  */
 
-export const GUN = {
-  muzzleV: { gun: 480, upper: 450 },
-  charge: { gun: 2.7, upper: 1.2 }, // kg of powder (a third of the ball's weight; less for the 8s)
-  gasV: 1100, // m/s the powder gases leave with (their share of the recoil)
-  carriage: { gun: 600, upper: 380 }, // kg of the carriage
-  rollFriction: 0.12,
-  breeching: { k: 6e5, zeta: 0.6, slack: 0.02 }, // N/m; it comes taut at the gun's recoil length
-  runRate: 0.35, // m/s the tackles move it
-  lidRate: 0.5, // of its swing a second
-  ignition: 0.12, // s from the priming's flash to the charge
-  touch: 0.6, // m: the match must be this near the vent
-  elevation: [-0.09, 0.14], // rad: the quoin's range (−5° .. +8°)
-  steps: ['sponged', 'cartridge', 'wad', 'shot', 'rammed', 'primed'],
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'gun.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const GUN = tuned('frigate#frigate', {}, { group: 'gun' });
 const GRAV = 9.81;
 const RHO_AIR = 1.2;
 const SOUND = 340;

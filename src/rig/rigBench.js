@@ -10,6 +10,7 @@
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
+ *   (a flyer, T.flyer: the dragon, the phoenix, the helicopter, rig/flyerEnv.js: moved in its own simulation)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
  *   bench.goLimp(on) → its ragdoll's bodies, or null              (FEAT-203: the 🫠 Go limp, from its rig file's ragdoll)
  *   bench.setRagdoll(section)                                    (the ragdoll as the workbench edits it)
@@ -25,11 +26,15 @@
  * The environment (FEAT-179): its root moved by physics under its own animation: on land gravity
  * and friction, on the sea Archimedes (sim/buoyancy.js: a hull of its size and mass, the waves of
  * the weather), in the air its lift against gravity, in space neither; the wind of the weather
- * (sim/wind.js gusts) and the custom forces (a hit, a push, a tow) on it.
+ * (sim/wind.js gusts) and the custom forces (a hit, a push, a tow) on it. A flyer (the dragon, the phoenix, the
+ * helicopter: T.flyer) flies by its own code, so it is moved in its own simulation instead (sim/flightEnv.js): its
+ * lift from its rig file's wingbeat or rotor clip against the gravity and the air set here, the wind and its gusts
+ * against what its flight answers with, a push, a hit, a tow; its feet's friction on the ground.
  */
 import * as THREE from 'three';
 import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '../sim/buoyancy.js';
 import { gustAt } from '../sim/wind.js';
+import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText } from '../sim/flightEnv.js';
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment } from './rigWorkbench.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
@@ -317,7 +322,7 @@ export class RigBench {
     const r = this.root();
     if (!r) return;
     this.vForces ??= new ViewForces(this.layer);
-    let list = this.T?.forcesNow?.() ?? null;
+    let list = this.T?.forcesNow?.() ?? (this.T?.flyer ? this.flightForces() : null);
     if (!list) {
       if (full || !this.centre) this.centre = new THREE.Box3().setFromObject(r).getCenter(new THREE.Vector3());
       list = [{ kind: 'weight', label: 'its weight', at: this.centre, dir: new THREE.Vector3(0, -1, 0), F: (this.T?.mass ?? 100) * 9.81, pressure: 0 }];
@@ -591,6 +596,10 @@ export class RigBench {
   impulse(dv) {
     const B = this.ensureBody();
     if (!B) return;
+    if (B.fly) {
+      for (let i = 0; i < 3; i++) B.fly.v[i] += dv[i] ?? 0;
+      return;
+    }
     for (let i = 0; i < 3; i++) B.v[i] += dv[i] ?? 0;
     if (B.hull) {
       B.hull.wr += (dv[2] ?? 0) * 0.4;
@@ -599,6 +608,11 @@ export class RigBench {
   }
   tow(on) {
     const B = this.ensureBody();
+    if (B?.fly) {
+      const p = this.T.flyer.pos();
+      B.fly.anchor = on && p ? [p[0] + 6, p[1], p[2]] : null;
+      return;
+    }
     if (B) B.tow = on ? [B.p[0] + 6, B.p[1], B.p[2]] : null;
   }
   /** The wind of the weather now (m/s, blowing to +x, with its gusts). */
@@ -616,6 +630,13 @@ export class RigBench {
     const r = this.root();
     if (!r || this.T?.noEnv) return null;
     const B = { p: [0, 0, 0], v: [0, 0, 0], roll: 0, pitch: 0, t: 0, tow: null };
+    if (this.T?.flyer) {
+      // (a flyer: its drift in its own simulation, sim/flightEnv.js; its speed the drift's)
+      B.fly = newFlightState();
+      B.v = B.fly.v;
+      this.body = B;
+      return B;
+    }
     if (this.env.environment === 'sea' && !this.T?.floats) {
       // a hull of its size (its box) and its mass: Archimedes decides how deep it floats, or if it sinks
       const prev = r.parent ? r.parent : null;
@@ -637,6 +658,7 @@ export class RigBench {
     if (!r || dt <= 0 || this.T?.noEnv) return;
     const B = this.ensureBody();
     if (!B) return;
+    if (B.fly) return this.stepFlight(B, dt);
     this.wrapRoot(r);
     B.t += dt;
     const E = this.env;
@@ -712,6 +734,66 @@ export class RigBench {
       W.rotation.set(B.roll ?? 0, 0, (B.pitch ?? 0) + shake * 0.5, 'YXZ');
     }
   }
+  /**
+   * A flyer's step (FEAT-179): the environment's drift on it (sim/flightEnv.js: its lift by its rig file's clip at
+   * its beat's phase against the gravity and the air set here, the wind and its gusts, the custom forces, its own
+   * flight answering), moved by it in its own simulation (rig/flyerEnv.js move).
+   */
+  stepFlight(B, dt) {
+    const Y = this.T.flyer;
+    B.t += dt;
+    if (Y.off()) return;
+    const F = Y.spec();
+    const p = Y.pos();
+    if (!F || !p) return;
+    const S = B.fly;
+    S.p = p;
+    S.ground = Y.ground(p[0], p[2]);
+    S.airborne = Y.airborne();
+    S.phase = Y.phase();
+    S.beat = Y.beat();
+    S.power = Y.power();
+    S.home ??= this.T.home ?? [p[0], 0, p[2]];
+    S.leash = this.T.leash ?? 40;
+    const air = flightAir(this.env);
+    const out = this.envOut(B.t);
+    this.T?.setEnv?.(out);
+    const E = (this._flyE ??= { wind: [0, 0, 0] });
+    E.gravity = this.env.gravity;
+    E.rho = air.rho;
+    E.lift = air.lift;
+    E.wind[0] = out.windSpeed * air.rho;
+    E.force = this.env.force;
+    E.drag = this.env.drag;
+    stepFlightEnv(F, S, E, dt);
+    Y.move(S.dp);
+    for (let i = 0; i < 3; i++) B.p[i] += S.dp[i];
+    B.spec = F;
+  }
+  /** A flyer's forces now (View › Forces): each wing's or its rotor's lift (its rig file's clip at its phase), the wind on it, its weight. */
+  flightForces() {
+    const B = this.body, Y = this.T?.flyer;
+    const F = B?.spec, S = B?.fly;
+    const r = this.root();
+    if (!F || !S || !r || Y.off()) return null;
+    const list = [];
+    const g = this.env.gravity;
+    const p = Y.pos();
+    const at = (q) => r.localToWorld(new THREE.Vector3(q[0], q[1], q[2]));
+    const body = this.T.zoneAt?.(this.T.bodyZone ?? 'chest') ?? at(p);
+    if (S.airborne) {
+      // (the clip's tracks at its phase, × the weight it holds over the clip's mean)
+      const scale = ((S.out.lift > 0 ? Math.min(g, S.out.most * 9.81) : 0) * F.mass) / F.mean;
+      const n = sampleLift(F, S.phase ?? 0, scale);
+      for (let i = 0; i < n; i++) {
+        const s = F.R.samples[i];
+        list.push({ kind: 'lift', label: `lift on ${s.contact?.id ?? 'it'}`, at: (s.contact?.zone && this.T.zoneAt?.(s.contact.zone)) || body.clone(), dir: new THREE.Vector3(0, 1, 0), F: Math.max(0, s.F), pressure: s.pressure });
+      }
+    }
+    if (S.out.wind > 0.1) list.push({ kind: 'push', label: 'the wind', at: body.clone().add(new THREE.Vector3(-0.5, 0.3, 0)), dir: new THREE.Vector3(1, 0, 0), F: 0.5 * 1.225 * F.area * S.out.wind * S.out.wind, pressure: 0.5 * 1.225 * S.out.wind * S.out.wind });
+    list.push({ kind: 'weight', label: 'its weight', at: body.clone(), dir: new THREE.Vector3(0, -1, 0), F: F.mass * g, pressure: 0 });
+    return list;
+  }
   /** Its root put in a group the environment moves (its own animation goes on inside). */
   wrapRoot(r) {
     if (this.wrap?.root === r && r.parent === this.wrap.W) return;
@@ -735,6 +817,7 @@ export class RigBench {
   envState() {
     const B = this.body;
     if (!B) return null;
+    if (B.fly) return { p: B.p.map((v) => +v.toFixed(3)), v: B.fly.v.map((v) => +v.toFixed(3)), roll: 0, pitch: 0, floats: false, sunk: false, draft: null, wind: +this.windNow(B.t).toFixed(2), flight: flightText(B.fly.out), state: B.fly.out.state };
     // (a boat floats by its own hull: its state is that hull's, rig/vehicles.js)
     const F = this.T?.floats ? this.T.floatState?.() : null;
     if (F) return { p: [B.p[0], F.y, B.p[2]].map((v) => +v.toFixed(3)), v: B.v.map((v) => +v.toFixed(3)), roll: +F.roll.toFixed(3), pitch: +F.pitch.toFixed(3), floats: true, sunk: F.sunk, draft: F.draft, water: +F.water.toFixed(3), wind: +this.windNow(B.t).toFixed(2) };

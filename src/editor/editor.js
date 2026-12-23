@@ -327,7 +327,10 @@ export class Editor {
       onPick: (k, at) => this.toggleMenu(this.menu.hidden || this.menuFor !== k, k, at),
       onMode: (m) => this.setMode(m),
       onHelp: () => this.onHelp?.(), // (main.js: the help over the page, on this mode's topic)
+      onUndo: () => this.doUndo(),
+      onRedo: () => this.doRedo(),
     }));
+    T.setUndo?.(this.undo.length > 0, this.redo.length > 0);
     const bar = (this.bar = T.el);
     // (the Patrols and Movie toggles go with the scene's tools: editor/patrolPanel.js, cinemaPanel.js)
     this.sceneTools = T.tools('scene');
@@ -1080,6 +1083,7 @@ export class Editor {
     if (key) C.state.scenario = key;
     this.select(-1);
     this.undo.length = this.redo.length = 0;
+    this.syncUndo?.();
     C.load(desc);
     if (this.mode === 'edit' || this.mode === 'terrain') C.state.running = false;
     // (opened from the code, this browser's store, a story's next scene: no file of its own; File › Open sets its own)
@@ -1747,6 +1751,7 @@ export class Editor {
     this.undo.push(sceneText(C.scene, C.weather()));
     if (this.undo.length > 60) this.undo.shift();
     this.redo.length = 0;
+    this.syncUndo?.();
     this.files?.changed(); // (unsaved: the • in the bar, asked before New and Open)
     // (a version of its own every few minutes of editing: editor/versions.js)
     this.versions?.maybeAuto(this.versionKey(), this.undo[this.undo.length - 1]).catch(() => {});
@@ -1770,18 +1775,25 @@ export class Editor {
     this.undo.push(entry);
     if (this.undo.length > 60) this.undo.shift();
     this.redo.length = 0;
+    this.syncUndo?.();
+  }
+  /** The top bar's Undo and Redo buttons lit when their stacks have a step. */
+  syncUndo() {
+    this.topBar?.setUndo?.(this.undo.length > 0, this.redo.length > 0);
   }
   doUndo() {
     const C = this.ctx;
     if (!this.undo.length) return;
     if (typeof this.undo[this.undo.length - 1] === 'object') {
       const e = this.undo.pop();
-      e.undo();
+      e?.undo?.();
       this.redo.push(e);
+      this.syncUndo?.();
       return;
     }
     this.redo.push(sceneText(C.scene, C.weather()));
     this.restore(this.undo.pop());
+    this.syncUndo?.();
     this.files?.changed();
   }
   doRedo() {
@@ -1789,12 +1801,14 @@ export class Editor {
     if (!this.redo.length) return;
     if (typeof this.redo[this.redo.length - 1] === 'object') {
       const e = this.redo.pop();
-      e.redo();
+      e?.redo?.();
       this.undo.push(e);
+      this.syncUndo?.();
       return;
     }
     this.undo.push(sceneText(C.scene, C.weather()));
     this.restore(this.redo.pop());
+    this.syncUndo?.();
     this.files?.changed();
   }
   rebuild() {
@@ -1970,6 +1984,13 @@ export class Editor {
       if (e.code === 'KeyP' && this.mode !== 'play') return this.setMode('play');
       if (e.code === 'KeyE' && this.mode !== 'edit') return this.setMode('edit');
       if (e.code === 'KeyR' && e.shiftKey && this.mode === 'edit') return this.setMode('rig', this.rigTarget());
+    }
+    // Ctrl+Z undo, Ctrl+Shift+Z / Ctrl+Y redo in every mode but those with a stack of their own
+    // (the Rig's clips and sculpt, the Groups, the Objects and the Story: their stages take the keys)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY') && !STAGE_MODES.includes(this.mode)) {
+      e.preventDefault();
+      e.code === 'KeyY' || e.shiftKey ? this.doRedo() : this.doUndo();
+      return;
     }
     if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;

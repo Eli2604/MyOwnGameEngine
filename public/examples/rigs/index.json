@@ -39,7 +39,16 @@
     "primates",
     "giant-spider",
     "sea-creatures",
-    "city-building"
+    "city-building",
+    "bat",
+    "boats",
+    "volcano",
+    "feast",
+    "catapult",
+    "naval-launcher",
+    "smithy",
+    "cenote",
+    "climb-gym"
   ],
   "items": {
     "dragon": "dragon#dragon",

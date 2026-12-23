@@ -86,6 +86,7 @@ import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
 import { CityMarks } from './cityMarks.js';
 import { CityProps } from './cityProps.js';
+import { RouteProps } from './routeProps.js';
 import { TrainsRenderer } from './trains.js';
 import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
@@ -104,6 +105,8 @@ import { ApeRenderer } from './apes.js';
 import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
 import { InsectRenderer } from './insects.js';
+import { SwarmRenderer } from './swarms.js';
+import { insectWeather } from '../sim/insects.js';
 import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
 import { WireRenderer } from './wire.js';
@@ -121,6 +124,7 @@ import { setDebrisTier } from '../sim/crush.js';
 import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
+import { IvyRenderer } from './ivy.js';
 import { WaveSprayRenderer } from './waveSpray.js';
 import { windAt, weatherWind } from '../sim/wind.js';
 import { BreathRenderer } from './breath.js';
@@ -405,6 +409,7 @@ export class View {
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
+    this.routeProps = new RouteProps(this.root); // the routes' showcase objects: streetlights, bus stops, stations, signs (render/routeProps.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/harbour/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
@@ -521,6 +526,7 @@ export class View {
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.treeDetailR = new TreeDetailRenderer(this.root); // a tree close up: roots, fungi, climbers, moss, lichen, mistletoe, resin (render/treeDetail.js; PLAN3 FJ)
     this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
+    this.swarms = new SwarmRenderer(this.root); // insects and small fish schools painted on a terrain, posed in the GPU (render/swarms.js, PLAN3 HM d)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.natureFx = new NatureFxRenderer(this.root); // a tsunami's flood, a meteor's fireball, a shower's streaks, a comet; the orbit camera shaken (render/natureFx.js, PLAN3 CZ)
@@ -591,9 +597,19 @@ export class View {
         this.shoreR.setWorld(w);
       },
     });
+    // climbing plants: the Terrain mode's Ivy brush, on the ground and up the climb faces it makes (render/ivy.js; models/ivyPaint.js)
+    R.add('ivyR', { dispose: () => this.ivyR?.dispose?.() }, {
+      setWorld: (w) => {
+        const has = w?.ivy?.vines?.length || w?.climbRocks?.some((r) => r.spec?.ivy);
+        if (!(has || this.ivyR)) return;
+        this.ivyR ??= new IvyRenderer(this.root);
+        this.ivyR.setWorld(w);
+      },
+    });
     plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'waterForceR', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
+    R.add('routeProps', this.routeProps, { setWorld: () => this.routeProps.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
     R.add('debrisTier', {}, { setWorld: (w) => this.preset?.name && setDebrisTier(w, this.preset.name) });
@@ -1818,6 +1834,7 @@ export class View {
     this.treeDetailR?.setTier(P.name);
     this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
+    this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -2089,7 +2106,7 @@ export class View {
     this.enemies.update(this.world, this.time);
     // (the line simulation's budget by the tier: sim/lines.js LINE_TIERS)
     if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
-    this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time });
+    this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time, dt, weather: sim.weather });
     this.softs.update(this.world, { t: this.time });
     this.dragons.update(this.world, this.time, dt);
     // (their moods close up by the tier, sim/animalLife.js; the season's coat on every creature: render/furShade.js)
@@ -2101,6 +2118,11 @@ export class View {
     // the bees and the flies (sim/insects.js): their budget and reach by the tier, drawn by distance (render/insects.js)
     if (this.world && this.preset?.name) this.world.insectTier = this.preset.name;
     this.insectsR.update(this.world, this.time, this.cameraLocal(), { light: this.breath?.light ?? 1, px: this.pointScale() });
+    // the painted insects and fish schools (world.swarms): spawned by the eye, out by the day's weather (once a second)
+    if (this.world?.swarms?.length) {
+      if (!(this._swarmWxT > this.time - 1) || this._swarmWxT > this.time) (this._swarmWx = sim ? insectWeather(sim) : null), (this._swarmWxT = this.time);
+      this.swarms.update(this.world, this.time, this.cameraLocal(), this._swarmWx);
+    } else if (this.swarms.list) this.swarms.update(this.world, this.time, this.cameraLocal());
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
     if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });
@@ -2251,6 +2273,7 @@ export class View {
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);
+    this.routeProps.update(this.world);
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);

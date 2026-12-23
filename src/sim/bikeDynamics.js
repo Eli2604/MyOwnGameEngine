@@ -3,6 +3,7 @@ import { knows } from '../ai/skills.js';
 import { legK } from './body.js';
 import { simRandom } from './rng.js';
 import { wheelGround } from './ground.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * Two wheels (PLAN3 AE): a motorcycle (a ~165 kg, 48 kW trail bike) and a bicycle (13 kg, its
@@ -39,27 +40,24 @@ import { wheelGround } from './ground.js';
  * clips: operator/rig.js bikeClipPose.
  */
 export const BIKES = {
-  motorcycle: {
-    name: 'Motorcycle', L: 2.15, W: 0.8, H: 1.2, wb: 1.45, mass: 165, power: 48e3, eta: 0.85, vmax: 46, CdA: 0.6, Crr: 0.018,
-    cgH: 0.72, seatX: -0.2, seatH: 0.86, pillion: true, maxSteer: 0.6, leanMax: 0.85, wheelR: 0.32, fuel: 13, color: '#b0262a', hop: 2.2, wheelie: 0.55, grip: 0.8,
-    engine: { kind: 'petrol', cyl: 2, strokes: 4, idle: 1300, redline: 9500, stall: 0, tmax: 70, inertia: 0.05, bsfc: 280 / 3.6e9, idleFlow: 0.4 / 3600, rho: 0.74 },
-  },
-  bicycle: {
-    name: 'Bicycle', L: 1.75, W: 0.6, H: 1.05, wb: 1.05, mass: 13, power: 420, eta: 0.95, vmax: 14, CdA: 0.5, Crr: 0.012,
-    cgH: 1.0, seatX: -0.22, seatH: 0.95, pillion: false, maxSteer: 0.7, leanMax: 0.75, wheelR: 0.34, fuel: 0, color: '#2a7fb8', hop: 2.5, wheelie: 0.4, grip: 0.6,
-    engine: null,
-  },
+  // its numbers: public/examples/rigs/motorcycle.rig.json, rig motorcycle's tuning 'motorcycle.*' and 'bicycle.*'
+  // (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+  motorcycle: tuned('motorcycle#motorcycle', {}, { group: 'motorcycle' }),
+  bicycle: tuned('motorcycle#motorcycle', { engine: null }, { group: 'bicycle' }),
 };
-/** m/s: below this the rider has a foot down (it cannot be balanced by steering). */
-export const FOOT_V = 1.2;
-/** s: getting on (a leg over) or the vault onto it. */
-export const MOUNT_T = 1.3;
-/** The share of MOUNT_T a vault's landing in the saddle takes (ai/riding.js). */
-export const VAULT_SETTLE = 0.35;
-/** The roll it rests at: on its side stand, on the rider's left foot. */
-export const STAND_ROLL = -0.17, FOOT_ROLL = -0.07;
-/** Fallen: on its side. */
-export const DOWN_ROLL = 1.45;
+/**
+ * Riding: the rig's tuning 'ride.*' (public/examples/rigs/motorcycle.rig.json; PLAN3 HH, FEAT-206 WP-3), live:
+ * footV (m/s: below this the rider has a foot down, it cannot be balanced by steering), mountT (s: getting on, a leg
+ * over, or the vault onto it), vaultSettle (the share of mountT a vault's landing in the saddle takes: ai/riding.js),
+ * standRoll and footRoll (the roll it rests at: on its side stand, on the rider's left foot), downRoll (fallen: on its side).
+ */
+export const RIDE = tuned('motorcycle#motorcycle', {}, { group: 'ride' });
+/** (the file's values as the module read them: the names it had) */
+export const FOOT_V = RIDE.footV;
+export const MOUNT_T = RIDE.mountT;
+export const VAULT_SETTLE = RIDE.vaultSettle;
+export const STAND_ROLL = RIDE.standRoll, FOOT_ROLL = RIDE.footRoll;
+export const DOWN_ROLL = RIDE.downRoll;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const toward = (x, t, d) => (Math.abs(t - x) <= d ? t : x + Math.sign(t - x) * d);
@@ -99,7 +97,7 @@ export function makeBike(spec, at = {}) {
     kind: spec.bike, rollW: 0, foot: false, stand: true, fallen: 0, wheelie: 0, wheelieW: 0, airPitch: 0, vyG: 0,
     spin: 0, crank: 0, mountT: 0, settled: false, aim: false, firing: 0, rough: false, wobble: 0, noise: 0, crashes: 0, jumps: 0, airT: 0, maxLean: 0,
   };
-  c.roll = c.rollG = STAND_ROLL;
+  c.roll = c.rollG = RIDE.standRoll;
   c.running = spec.bicycle; // (its legs: always ready)
   c.stepBike = stepBike;
   return c;
@@ -168,7 +166,7 @@ function fall(c, s, why) {
 export function rightBike(c) {
   const K = c.bk;
   K.fallen = 0;
-  c.roll = c.rollG = STAND_ROLL;
+  c.roll = c.rollG = RIDE.standRoll;
   K.rollW = 0;
   K.stand = true; // (picked up, onto its stand)
   K.settled = false;
@@ -262,19 +260,19 @@ export function stepBike(c, dt, env = {}) {
   K.foot = false;
   if (K.fallen) {
     // lying on its side (eased down)
-    c.roll = toward(c.roll, K.fallen * DOWN_ROLL, 4 * dt);
+    c.roll = toward(c.roll, K.fallen * RIDE.downRoll, 4 * dt);
     K.rollW = 0;
-  } else if (ridden && (v < FOOT_V || (K.footWas && v < 2 * FOOT_V) || K.mountT > 0) && !c.air) {
+  } else if (ridden && (v < RIDE.footV || (K.footWas && v < 2 * RIDE.footV) || K.mountT > 0) && !c.air) {
     // stopped or at a walk: his foot down holds it up; he pushes it round with the bars
     K.foot = true;
     const k0 = 60, z0 = 2 * 0.9 * Math.sqrt(k0);
-    K.rollW += (-k0 * (c.roll - FOOT_ROLL) - z0 * K.rollW) * dt;
+    K.rollW += (-k0 * (c.roll - RIDE.footRoll) - z0 * K.rollW) * dt;
     c.roll += K.rollW * dt;
     kappa = kCmd;
   } else if (!ridden && K.stand && v < 0.3 && !c.air) {
     // parked on its side stand
     const k0 = 80, z0 = 2 * Math.sqrt(k0);
-    K.rollW += (-k0 * (c.roll - STAND_ROLL) - z0 * K.rollW) * dt;
+    K.rollW += (-k0 * (c.roll - RIDE.standRoll) - z0 * K.rollW) * dt;
     c.roll += K.rollW * dt;
   } else {
     if (onIt && !c.air) {
@@ -410,7 +408,7 @@ export function stepBike(c, dt, env = {}) {
   c.u = c.vx * Math.cos(c.yaw) - c.vz * Math.sin(c.yaw);
   if (u0 - c.u > 6 && !K.fallen) fall(c, Math.sign(c.roll) || 1, 'a crash');
   // still and at rest: not stepped until something moves it (sim/cars.js)
-  K.settled = !rider && Math.abs(c.u) < 0.01 && !c.air && (K.fallen ? Math.abs(c.roll - K.fallen * DOWN_ROLL) < 0.01 : K.stand && Math.abs(c.roll - STAND_ROLL) < 0.004 && Math.abs(K.rollW) < 0.01);
+  K.settled = !rider && Math.abs(c.u) < 0.01 && !c.air && (K.fallen ? Math.abs(c.roll - K.fallen * RIDE.downRoll) < 0.01 : K.stand && Math.abs(c.roll - RIDE.standRoll) < 0.004 && Math.abs(K.rollW) < 0.01);
 }
 
 /** A point of the bike's frame in the world: the wheelie about its rear contact, then its pose. */
@@ -539,7 +537,7 @@ export function groundFoot(c, s, side = -1) {
 export function riderAnim(c, s, m) {
   const K = c.bk, S = c.spec;
   // (the vault's last fifth is his landing in the saddle: ai/riding.js stepVault ran the rest)
-  if (K.mountT > 0) return K.vaulted ? { anim: 'bikeVault', phase: clamp(1 - (0.2 * K.mountT) / (VAULT_SETTLE * MOUNT_T), 0.8, 1) } : { anim: 'bikeMount', phase: clamp(1 - K.mountT / MOUNT_T, 0, 1) };
+  if (K.mountT > 0) return K.vaulted ? { anim: 'bikeVault', phase: clamp(1 - (0.2 * K.mountT) / (RIDE.vaultSettle * RIDE.mountT), 0.8, 1) } : { anim: 'bikeMount', phase: clamp(1 - K.mountT / RIDE.mountT, 0, 1) };
   const steer = clamp(0.5 + (c.steer ?? 0) / (2 * 0.6), 0, 1);
   if (!s.drive) return { anim: K.foot ? 'bikeFootDown' : 'bikeRide', phase: 0.5 };
   if (m?.vehFiring || K.firing > 0) return { anim: 'bikeShoot', phase: null };
@@ -586,7 +584,7 @@ export function stepRiders(cars, dt, { board, time = 0, vault = null } = {}) {
     if (c.bk.fallen) rightBike(c);
     m.moving = false;
     if (board(c, m, 'drive') >= 0) {
-      c.bk.mountT = MOUNT_T;
+      c.bk.mountT = RIDE.mountT;
       c.bk.vaulted = false;
       c.bk.stand = false;
       c.world?.events?.push({ type: 'remount', pos: [c.x, c.y, c.z], time, name: m.name ?? 'a rider' });

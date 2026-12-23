@@ -37,8 +37,8 @@ at the top has two levels (`src/editor/topBar.js`):
   objects). The item shown's ⧉ Duplicate, ✎ Rename…, 🗑 Delete… head the module's second row (editor.js `libActs`).
   Esc or a click elsewhere closes it.
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
-  ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
-  human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
+  ◇ Patrols · 🎬 Movie. Rig: the read-outs (its sections are the 🧩 Rig workbench's, at the top of its
+  properties, the same for every kind: FEAT-170), the stage's figures on the right. Groups: Members ·
   Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Objects: Shape · Edit · Sculpt ·
   Materials · Textures & UV · Physics · Import/Export · Place (see [*Objects*](#objects-the--objects-module)). Story: New
   story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
@@ -106,8 +106,8 @@ The modes:
   helicopter's or vehicle's acts, a click plays one; the hit zones or parts, a click picks one in
   the properties), on the right the properties in a lil-gui panel as Edit world's `#props` (the same
   widgets, fonts and spacing: `.ed-outliner` / `.ed-props` share the editor's CSS), the stage in
-  the middle with the FPS and force read-outs, the hint line under it, its sections in the bar's
-  second row. The object is picked in the top bar's **🦴 Rig ▾**: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
+  the middle with the FPS and force read-outs, the hint line under it; its sections are the
+  🧩 Rig workbench's, docked at the top of the properties, the same for every kind (below). The object is picked in the top bar's **🦴 Rig ▾**: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
   (the fire team of `models/squad.js` in formation, playing clips together; pick a member, add a
   flame trooper or a drone operator), the *dragon* (acts, wings, hit zones), the *phoenix* (acts,
   flame wings, hit zones, rebirth), a *car* (idle, drive,
@@ -293,9 +293,10 @@ The passengers are world agents the AI leaves alone (`actTask: 'intro'`), walked
 the place's frame or her frame (aboard, her deck carries them). The orders come at set times, so
 the film is the same each time (headless, Math.random is seeded for the run).
 
-**Editing a beat** (the scene file's `film.beats`, in the editor's 🗂 film pane or the file itself; what
-is code is a hook of src/intro/introScript.js `INTRO_HOOKS`, named in the file as `{ hook: 'dock.enter' }`;
-the fields as the code had them, documented at the top of introScript.js):
+**Editing a beat** (the scene file's `film.beats`, in the editor's 🗂 film pane or the file itself; since PLAN3 HE
+no film names a hook: every enter, step, cue and condition is a generic action, condition or spot below, the
+intro's and the office raid's (cinema/vesselActions.js, cinema/worldActions.js) and the spell hall's (`spell`,
+cinema/spellFilm.js); the older `{ hook: '<name>' }` form is still read for a film of one's own):
 
 - `dur`, `fadeIn`, `fadeOut` and `black` set its length and its blacks. `until(I)` ends it early on
   an event (`I.since('grapnels') > 6`).
@@ -398,7 +399,10 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   `vessel` (a ship placed aboard or beside another, `heading`, `speed`; sailed; her crew drilled; ordered:
   a captain's order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature`
   (the kraken raised at a vessel), `effect` kind `lightning` (`near`, `off`), `rig` (a car's or a ship's
-  rig control set, a signal sent); the condition `{ vessel, is: aground | wrecked | sunk | boarded }`.
+  rig control set, a signal sent), `spell` (the spell hall's: `op` reset (the hall put back), prep (what a
+  spell's rule sets up), cast, then (its second act: `then` throw, toss or a pass-through act), handOver
+  (`at` [x, z] on the hall's floor, `yaw`); `spell` the skill tree's node); the condition
+  `{ vessel, is: aground | wrecked | sunk | boarded }`.
   The vessel ones are src/cinema/vesselActions.js, registered on cinema/filmScript.js
   (`registerFilmActions`).
 - **Spots** (a point as data, where a walk, a put, a shot's `pos`, `look` or `at` take one):
@@ -417,11 +421,10 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   the camera's own; at a cut the new look comes with the picture (a dissolve blends both).
 
 **The films are files now.** The intro's and the office raid's beats, cues and shots are in
-public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`); what stays code
-is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
-`OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
-step by step). The lines, captions, marks, timings, fades, weathers, looks and nearly every shot are
-plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
+public/examples/scenes/intro/intro.scene.json and public/examples/scenes/officeMovie/officeMovie.scene.json (`scene.film`), all of
+them data since PLAN3 HE (src/intro and src/office deleted; the generic actions above); the spell hall's film is
+made from the skill tree (cinema/spellFilm.js), its acts the `spell` action (FEAT-205, 2026-12-22: SPELL_HOOKS
+went). The lines, captions, marks, timings, fades, weathers, looks and the shots are plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
 into what the director plays; main.js plays the scene's own `film` when it has one (an edited and
 saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a file's
 `film` as the file has it (the rest of the scene still comes from src/scenarios.js); `check` compares
@@ -454,10 +457,8 @@ in the pane. Each clip's row has its look, the sequence's options the sequence's
 Limits: the agents of a place's script walk straight lines (through what is in the way); a ScriptPlayer
 does not rewind (it plays with ▶ Play movie, not under the Edit world's scrubbed playhead); a film's
 beats played from the pane start the film there (its setup), not a scrub of the running world; the
-film pane edits a film's beats and cues but not its shots (they stay in the file); the intro and the
-office raid keep some of their working in hooks (a beat's setup, the fights, the rope work), named but
-code: since PLAN3 HE 37 of the intro's and 44 of the office raid's hooks are the generic actions and spots
-above (98 → 54 office hooks, 70 → 47 intro ones). The films are one path: src/cinema/films.js `filmOf(scene)`
+film pane edits a film's beats and cues but not its shots (they stay in the file); no film keeps any of its
+working in hooks any more (PLAN3 HE: the intro's and the office raid's; 2026-12-22 the spell hall's). The films are one path: src/cinema/films.js `filmOf(scene)`
 (the film's kind by its flags or its hooks: intro, office, spell hall; its script, its director, its end
 title) for main.js, and src/cinema/filmStage.js `makeFilmStage` / `runFilm` for the headless stages
 (introStage.js and officeStage.js are thin over it; test/filmGolden.test.js holds all 14 beats to their
@@ -1280,7 +1281,8 @@ will not keep it). Only the man the agent was loaded on is saved to it (in a squ
 selected is not). A figure that is no agent of the library says so and offers **💾 Keep as a new
 agent**.
 
-**The sections** (the bar's second row, per kind of agent: rig/agentPanel.js `sectionsFor`):
+**The sections** (the workbench's own sections of an agent, after its shared ones (FEAT-170), per kind of agent:
+rig/agentPanel.js `sectionsFor`; his Clips are the workbench's Animations, his Hit zones its Hit zones):
 
 - a human: **Agent** · **Looks** · **Body** · **Skills** · **Gear & loadout** · **Clips** · **Hit zones**;
 - a dog, an animal or a vehicle: Agent · Looks · Skills · Clips, on a **stand-in** of its own (rig/standIn.js): the
@@ -1498,8 +1500,16 @@ Every rig item (the soldier, a dog or an animal on its stand-in, the dragon, the
 helicopter, a car, a jet, a boat, the rowing boat, a parts rig such as the tank, a rigged 📦 object
 such as the palm) is worked in the same pane, 🧩 Rig workbench (rig/rigWorkbenchPanel.js), with the
 same sections in the same order: Animations · Events · Hit zones · View · Hit it · Skeleton & IK ·
-Physics & environment (rig/rigWorkbench.js `RIG_SECTIONS`). A section that does not apply says so;
-it never looks different. The workbench follows what is on the stage (rig/stage.js `benchItem`:
+Physics & environment · Tuning · Layout (rig/rigWorkbench.js `RIG_SECTIONS`). A section that does not
+apply says so; it never looks different. In the editor it is **docked in the Rig's properties** (the right
+dock: `mountRigWorkbenchPanel({ dock })`), open all the time, under the selection (a person's name and
+health); its tab row is the Rig's only one (the stage's old tabs are gone from the bar). An agent's **own
+sections** come after the shared ones, marked *its own:* (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections`):
+a person's Agent · Looks · Body · Skills · Gear & loadout, a dog's or an animal's without Body; no other kind has
+any. A person's Clips (the clips panel, the obstacle, Apply to all, Damage on click, ✋ Pull the cloth, ✏️ Edit the
+clip) are under Animations, his hit zones (the zone, its radius, length and ×) under Hit zones (stage.js
+`ownPaneFor`, `agentPaneOf`); a section opened by the stage itself (🌳 Skills…) opens it in the workbench
+(`sectionOfAgentPane`). The workbench follows what is on the stage (rig/stage.js `benchItem`:
 `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`, `rowBoat`, the
 parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person.
 rig/rigBench.js draws and plays it on the stage.
@@ -1508,9 +1518,21 @@ rig/rigBench.js draws and plays it on the stage.
   parts rig's panes are no longer panes of their own: their controls sit under the workbench's
   sections (stage.js `ownPaneFor`: speed, flight, crew and the parts' clips under Animations; the
   table's sliders under Hit zones; the weapon, damage on click, revive or repair, the last hit and
-  the parts' damage under Hit it), and go back to their pane when another kind comes. The acts stay
-  in the outliner's Acts list, the same for every kind. A person keeps his own sections (Agent,
-  Looks, Body, Skills, Gear, Clips) beside the workbench.
+  the parts' damage under Hit it), and go back to their pane when another section or kind comes (they
+  are never out of the page). The acts stay in the outliner's Acts list, the same for every kind. A
+  person's are the same way: his panes' controls in the workbench's sections and his own sections,
+  the properties showing the workbench under his name.
+- **Animations** (FEAT-171): the item's animations (＋, name, target, clip, ✕; ▶ and the transport: play,
+  stop, scrub, speed, loop), then **🎥 Record from motion capture** — a video or a GIF of a person (the
+  whole body in view), its name, the pose model (lite, full, heavy), mirror, ⏺ Record: tracked by MediaPipe
+  (rig/videoMocapRun.js), retargeted onto his skeleton (rig/videoMocap.js), made his clip (stage.js
+  `createFromVideo`, as + New animation › From a video does) and put in the item's animations; only for a
+  person's skeleton, the others say why (`mocapWhyNot`: a dog's, the dragon's, a vehicle's) — then **🦴 Keys &
+  IK**: the dragon's, the phoenix's, a dog's or an animal's bones on a timeline (rig/beastClipPanel.js: bake one of
+  its moves into keys or start from it standing, drag its IK ends — feet, head, tail, wings —, turn a bone, key,
+  play, save), its saved clips listed, each opened on the timeline (`api.open`); a person's: ✏️ Edit the clip
+  (the clip shown, at the frame shown) and his own clips in the clip editor; a vehicle's moving parts are its
+  joints (Skeleton & IK, `keysWhyNot`). Then its acts and its rig file.
 - **Hit zones** (FEAT-172): one zone format (models/hitZones.js: id, name, box or sphere, centre and
   size in the item's frame, multiplier, hit points, effect: bleed, leak (oil or fuel), fire, smoke,
   break, slow, kill, with its amount, and the bone or part it is linked to). An item's zones are
@@ -1530,6 +1552,11 @@ rig/rigBench.js draws and plays it on the stage.
   the rest drawn), its skeleton (its bones; the dragon's spine; a kind without bones its parts'
   tree), its hit zones (the kind's own drawing, on its bones and pivots, and the zones added, drawn
   in its frame), its IK handles (the ends of its chains) and its physics parts (each part's box).
+  **Follow** (FEAT-178), for every kind: the camera keeps its offset to it as it moves (the dragon's,
+  the phoenix's and the helicopter's own Follow pressed with it). Whatever is on the stage, the view
+  goes out as far as it is big and goes (stage.js `viewFit`): the orbit's limit at least 300 m, 40×
+  its size and twice how far it went; the far plane and the fog kept beyond it as the camera pulls
+  back (the dragon flown 200 m off no longer fades into the fog or past the far plane at 250 m).
 - **Hit it** (FEAT-174): a weapon or force (fist, knife, rifle bullet, tank shell, fire, water),
   then a click on the item (the zone nearest the ray: stage.js `benchPick`) or a zone's 💥: the
   kind's own hit runs (the soldier's damage and fall, the dragon's wound and blood, a vehicle part's
@@ -1553,7 +1580,15 @@ rig/rigBench.js draws and plays it on the stage.
   lift holds it near where it flies and the wind and blows move it off, the wind of the weather with
   its gusts (sim/wind.js `gustAt`). The motor boat floats by Archimedes on the stage's sea (rig/
   vehicles.js `boat`, as the rowing boat does; it was a fixed bob), the workbench's wind on its side.
-  The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft.
+  The readout gives its offset, speed, roll, pitch, the wind and, afloat, its draft. The dragon, the
+  phoenix and the helicopter fly by their own code, so the bench moves them in their own simulations
+  (rig/flyerEnv.js, sim/flightEnv.js): their lift from their rig files' wingbeat or rotor clip against
+  the gravity and the air set here (more gravity than their wings give, or in the air a lift share set
+  down, and they sink to the ground; in space no lift and no wind, a push kept), the wind and its gusts
+  against what their flight holds (a storm blows them off their line, to the stage's edge), a push, a
+  hit, a tow; on the ground their feet's or skids' friction. The readout says how it flies (holds its
+  line, blown, sinks, down; the lift it needs and gives), View › Forces draws each wing's or the
+  rotor's lift through the beat, the wind on it and its weight.
 
 ### Rig files: every item's rig as a file (PLAN3 GR, FEAT-171, 175, 176)
 
@@ -1592,7 +1627,13 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 - `tuning` (PLAN3 HH, R1): the kind's numbers, `{ key: { value, unit, min, max, step, note } }` or `key: value`
   (rig/rigTuning.js: `tuningOf(rig, defaults)`, `tuned(ref)` live, `setTuningValue`, `checkTuning`). The
   workbench's **Tuning** section edits them (clamped to the range, live on the drivers, saved with 💾). The tea cup
-  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs.
+  (tea.rig.json, sim/tea.js `TEA`) and the gun rest (gun-rest.rig.json) are theirs. A kind whose code has several
+  tables keeps them in its one rig as groups, `'<group>.<key>'` ("gun.gasV", "sail.canvas"): a driver reads its own
+  with `tuned(ref, defaults, { group: 'gun' })` (the keys without the group's name; a table without a group reads
+  the keys with no dot). The frigate (gun, sail, hull, damage, fire, battle, tactics, anchor, crew, rigging, yard),
+  the submarine (sim, dyn, captain, torpedo), the dragon (plan, wing, snatch, blows, walls) and the phoenix (ai) are
+  grouped; the kraken, the train (emu), the volcano, the feast and the drawbridge (doors.rig.json) plain (PLAN3 HH,
+  WP-2 … WP-5).
 - `animations`, `events`: as rig/rigEvents.js has them (the 🎬 Rig events pane).
 - The driver's own tables: `acts` (the buttons: `{ id, name }` and flags, e.g. the dragon's `ground`, `evade`;
   the helicopter's `guns`, `crash`), `params` (sliders: label, min, max, value), `parts` (rigParts.js: hinge or
@@ -1602,7 +1643,11 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 - **Joints** (FEAT-176): `{ axis: 'x'|'y'|'z', type: 'hinge'|'slide', pivot, drive: 'a.path' or [paths: the first
   there], scale, offset, rest, min, max }`. `compileJoints(joints, nodes)` once, `jointsPose(list, state)` each frame
   (allocation-free: 600 joints in 0.015 ms): the bikes' steering, wheels and cranks, the rocket truck's launcher, the
-  terminal's cranes and carriers. A joint without a drive is left to its code (the bike's stand).
+  terminal's cranes and carriers, the car's wheels, the motor and row boats' outboard, oars, boom and tiller
+  (boats.rig.json), the frigate's wheel, capstan, rudder, yards, boom, gaff and guns. A joint without a drive is left
+  to its code (the bike's stand).
+- **Core** (FEAT-203): the physics body of a vehicle or boat, `{ shape: chassis | hull | compound, …, material,
+  damping, mass, centreOfMass, inertiaBox, friction, restitution, buoyant }` (physics/rigCore.js; car, heli, boats).
 
 | File | Rigs | Driver |
 |------|------|--------|
@@ -1621,11 +1666,15 @@ default (`MODELS[type].rig`), and the model's build gets it as `ctx.rig`; driver
 **Opening and saving them.** The 🎬 **Rig events** pane: **Rig file** — 📂 Open (each of its rigs an item to edit),
 💾 Save (the items laid over the file, `withRigEdits`: kept in this browser, fireSim.rigFiles, and downloaded as
 <name>.rig.json), 📄 Import… (a file from this computer), ↺ Built-in. The **workbench**'s Animations section has
-the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts (played on the stage) and a transport for
-an animation (▶, ■, scrub, ×speed, loop: FEAT-171). Its **Skeleton & IK** edits the bones (name, parent, hinge or
+the item's rig file (📂 Load from the file, 💾 Save the rig file), its acts (played on the stage), a transport for
+an animation (▶, ■, scrub, ×speed, loop: FEAT-171), 🎥 Record from motion capture and 🦴 Keys & IK (above). Its **Skeleton & IK** edits the bones (name, parent, hinge or
 slide, axis, pivot, limits) and IK chains (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`),
 seeded from the file's joints or the entry's pivots; saved as the rig's `skeleton` and, in the file, its `joints`
-(FEAT-175). For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
+(FEAT-175). Its **Weights** block paints a skinned figure's weights (rig/weightPaint.js, src/rig/skinWeights.js): a bone,
+🖌 Paint (add, subtract, smooth, normalize; radius, strength) on the stage with the heat shown, Normalize, By nearness,
+💾 Keep (into the rig file's `weights`: the points and their four bones). A library object whose rig file has a
+`skeleton` (the bat: public/examples/rigs/bat.rig.json, 11 bones, its wings' IK, clips stand, spread, flap, glide,
+fold) is skinned by it in the Rig and plays its file's `clips`. For the **human** (public/examples/rigs/human.rig.json, the bench item `human`) it also lists his
 **attach points** (FEAT-198, PLAN3 GU): head, eyes, face, ears, neck, chest, back, belt, hips, each wrist, hand and
 finger, thighs, feet, each a bone (or his head's frame), an offset (m) and a turn (°). An edit moves what every
 figure wears there at once (`onAttach` → operator/kitGear.js `useAttachPoints`) and is saved into the file's
@@ -2627,6 +2676,26 @@ drawn mesh is read again).
   of it in 👥 Groups (`groupOfRig`: the new kind **Rigged objects**, its members `{ object, rig: 'file#rig',
   count }`, each placed in its formation's slot as an `imported` object: ai/groups.js `groupVehicles`). The
   example: public/examples/rigs/palm-tree.rig.json (the palm's: 11 bones) and the **Palm grove** group.
+- **The motion map and a mapped object in the Rig** (FEAT-165, FEAT-169; objects/motionMap.js, objects/mappedSkin.js,
+  render/riggedObject.js `buildMappedFigure`, rig/mappedPanel.js). Physics › **Motion map**: its model (rigid, plant,
+  four-legged, a person, a creature, soft, cloth), **✨ Auto-suggest** (its parts mapped by their names, a plant's by
+  its rules — green is leaves, its top band leaves — and its rig file's parts by their use: bends a trunk or a mast,
+  flutters leaves, hangs fruit, a pivot by its name, cloth a sail, a line), its parts listed with their forces, and
+  **🦴 Open in the Rig**. **Save rig file** (above) reads the rig into the map too (`motionFromRig`: `motion.rigFile`
+  = 'file#rig', its parts mapped), so the object is mapped as soon as its rig is saved. Each part's forces are its
+  phys: its wind response (none, bends, flutters), stiffness (its natural frequency, 0.35–2.75 Hz, and how far it
+  gives), damping and mass (kg, else its role's: a trunk 120, a frond 2); `stepSway` runs each part as a damped
+  spring pushed by the wind's drag (its bend ∝ (v / 25 m/s)², gusts on top), a fluttering part fluttering over it.
+  In the Rig an object with a map that no fitted rig plays — a plant, soft, cloth, a person's map, or one a rig file
+  names (`mappedInRig`; not a building) — is listed under *Rigged objects* as "mapped: plant…" beside the octopus
+  and the pivots. Its figure: its rig file's skeleton (the palm's 11 bones), else one made from its shape (a trunk
+  of four bones and a crown; a top bone), its own mesh skinned to it (a merged plant separated by its shape again,
+  as the rig was prepared: its trunk's vertices on the trunk chain blended across each joint, each frond on its
+  bone; the palm's 136 796 vertices in about 0.2 s in node; anything else by its nearest bone segment). Its clips:
+  still air, **In the Rig's weather** (the 🌧 Weather tab's wind and direction: `rigWeather`), a breeze (5 m/s), a
+  strong wind (12), a gale (24, gusting), a hit (a push, then back). Its section: the Rig's wind and its direction,
+  and each part's response, stiffness, damping and mass, changed live and kept on its entry's map a moment later.
+  Its bones in 🦴 Bones, its trunk's IK chain dragged in 🦴 Keys.
 - **Edit** (objects/meshEdit.js, the operations as plain data): vertices, edges, faces (1 / 2 / 3),
   picked by a click (Shift adds), a box, a loop (Alt+click, a double click); the gizmo (G / R / S,
   X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a
@@ -3066,7 +3135,7 @@ a shop stood by, or slipped away from (*The city's police and riots* in
 **⛰ Terrain**, the fifth mode beside Play, Edit world, the Rig and Story (editor/terrainMode.js),
 edits the world's ground seen from above. The scene's terrain is picked by itself (several: a list
 at the top of the panel; none: **⛰ Take over this ground** or **+ New terrain**, flat, covering the
-world, put first in the scene with what stood on the ground set on it). The camera looks straight
+world, put first in the scene with what stood on the ground set on it; in a scene whose ground is built in code (objects lay its natural ground) only **Take over this ground** is offered, as a new flat terrain laid first would lie under the generator's ground and its brush strokes would not show). The camera looks straight
 down over the whole terrain; the wheel zooms, the right button pans, **V** tilts it to look at it in
 3D (the middle button, or Alt + drag, then turns it), **F** fits it again. `?mode=terrain` opens it.
 
@@ -3146,7 +3215,10 @@ as the fourth (the island: 69 voxels of the volcano's basalt under its soil). Le
 what the generators placed by their own ground heights (trees, props with a fixed height) stays at
 that height when the ground under it is lowered or raised.
 
-The panel on the left holds the tools (**1**–**0**):
+The panel on the left holds the tools (**1**–**0**), grouped under **Brushes** (Areas, the ground
+and paint brushes, Reef, Dunes, Lava stream, Snow field, Avalanche slope) and **Polyline** (Road,
+River, Route, Railway). Top, Tilt 3D, Fit and Wind are in the top bar's **▦ View** menu while the
+Terrain mode is on (V, F, W still work); the film and the movie timeline are not Terrain panes.
 
 - **◩ Areas**: the terrain's areas as in Edit world (the list, + Hill / Pit-lake / Plateau / Patch /
   Polygon, the picked one's fields, its vegetation). In the view their outlines, and on the picked
@@ -3161,6 +3233,23 @@ The panel on the left holds the tools (**1**–**0**):
   too), ⌫ erase (what the brushes did there). A radius (**[** **]**), a strength and a falloff
   (0: a hard edge). The stroke is previewed over the ground as you draw (its cells, coloured by the
   tool) and applied when you let go: one undo step, the scene rebuilt once.
+- **Route features** (the Route and Railway tools; models/routeNet.js): how many **lanes** it has
+  (1: one way), its **height** in metres above the base (above 0.5: a bridge, so another route
+  crosses underneath; below −0.5: an underground way), a **bus** or **train** station at its
+  ends, a **roundabout** at its waypoints (a ring with one arm per route meeting there), a
+  pedestrian **crossing** (the route splits in two with a crossing waypoint in the middle),
+  **streetlights** along its right side or down its middle, **waypoints** every ~15 m for the
+  AI, and a named **showcase object** at its first waypoint. The routes become one waypoint
+  network (models/routeNet.js): two routes that cross at different heights pass over and under
+  one another (no junction), and the network drives the AI's routing (ai/carDriver.js
+  `planRouteNet`), the city's traffic (city/life.js `routeNetFromCityLayout`, city/traffic.js
+  `planRoute`) and the HUD's mini map (ui/routeMinimap.js). The network's showcase objects are
+  real meshes in the scene (render/routeProps.js): streetlight poles with lit lanterns along the
+  routes, bus shelters and stop signs, train station platforms with a canopy, building and its
+  named sign, crossing and roundabout signs, and the route's showcase object by name (bus stop,
+  train station, streetlight, sign, billboard, bench, fountain, statue, flag, kiosk, arch, planter,
+  bin; any other name is a sign with that name on it). The mini map marks each showcase object in
+  its kind's colour.
 - **⛙ Road**: click the points of a road or path, **Enter** (or a double click) lays it: a strip of
   its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (that line's
   height smoothed along it), blending back over its shoulders, its vegetation cleared. Backspace

@@ -19,6 +19,7 @@ import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
+import { swarmsToWorld } from './swarmPaint.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -436,6 +437,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
     (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });
   }
+  // insects and small fish schools painted on a terrain (models/swarmPaint.js, PLAN3 HM d): their homes in the world, spawned near the eye (render/swarms.js)
+  if (built.swarms?.length || world.swarms?.some((s) => s.owner === ownerIndex)) swarmsToWorld(world, built.swarms ?? [], toWorld, ownerIndex, (d) => dirToWorld(d));
   for (const fl of built.flights ?? []) world.flights.push({ ...fl, p: toWorld(...fl.p), target: toWorld(...fl.target), home: toWorld(...fl.home), owner: ownerIndex });
   for (const he of built.helis ?? []) world.helis.push({ ...he, p: toWorld(...he.p), lz: toWorld(...he.lz), yaw: (he.yaw ?? 0) + rot, owner: ownerIndex }); // ai/helicopter.js
   for (const ph of built.phoenixes ?? []) world.phoenixes.push({ ...ph, owner: ownerIndex, p: toWorld(...ph.p), yaw: (ph.yaw ?? 0) + rot, exit: toWorld(...ph.exit), flight: ph.flight.map((q) => toWorld(...q)) });
@@ -572,6 +575,24 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
     for (const kind of ['marram', 'wrack', 'shells']) for (const q of built.shore[kind] ?? []) S[kind].push([...toWorld(q[0], q[1], q[2]), q[3], q[4] + rot]);
   }
+  // the Ivy brush's climbing plants (models/ivyPaint.js terrainIvy; render/ivy.js draws them): the vines
+  // routed over the ground with their leaves in the world's frame; the steep cliffs' climbable faces
+  // are climbRocks records (below), the renderer grows ivy up them from their spec.ivy
+  if (built.ivy) {
+    const I = (world.ivy ??= { vines: [] });
+    for (const v of built.ivy.vines ?? [])
+      I.vines.push({
+        r: v.r,
+        pts: v.pts.map((q) => {
+          const p = toWorld(q[0], q[1], q[2]), n = dirToWorld([q[3], q[4], q[5]]);
+          return [p[0], p[1], p[2], n[0], n[1], n[2]];
+        }),
+        leaves: v.leaves.map((l) => {
+          const p = toWorld(...l.p), n = dirToWorld(l.n);
+          return { p, n, s: l.s, v: l.v, yaw: l.yaw + rot };
+        }),
+      });
+  }
   // the castle's court (models/castleCourt.js): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
   // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
@@ -625,8 +646,14 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // electric power (sim/power.js): generators (a wind turbine, a solar park) and loads (a camp) on a grid
   for (const g of built.generators ?? []) (world.generators ??= []).push({ ...g, owner: ownerIndex, p: toWorld(...g.p), check: g.check && toWorld(...g.check), ...(g.n ? { n: dirToWorld(g.n) } : {}), ...(g.panelChecks ? { panelChecks: g.panelChecks.map((q) => toWorld(...q)) } : {}), heading: rot });
   for (const ld of built.loads ?? []) (world.loads ??= []).push({ ...ld, owner: ownerIndex, p: toWorld(...ld.p) });
-  // climbing rocks (models/climbRock.js; ai/climb.js): where the face is, which way it looks; its holds found when first climbed
-  for (const cr of built.climbRocks ?? []) (world.climbRocks ??= []).push({ ...cr, owner: ownerIndex, origin: toWorld(0, 0, 0), heading: rot, R: Array.from(R) });
+  // climbing rocks (models/climbRock.js; ai/climb.js): where the face is, which way it looks; its holds found when first climbed.
+  // (a face a terrain's ivy makes: placed at cr.p of the terrain's frame, turned by its own cr.heading, radians)
+  for (const cr of built.climbRocks ?? []) {
+    const { p, heading: hd, ...rest } = cr;
+    const at = Array.isArray(p), turn = typeof hd === 'number' && Number.isFinite(hd) ? hd : 0;
+    const RR = at || turn ? rotationMatrix((obj.rotation ?? 0) + (turn * 180) / Math.PI, obj.tiltX, obj.tiltZ) : R;
+    (world.climbRocks ??= []).push({ ...rest, owner: ownerIndex, origin: at ? toWorld(p[0], p[1], p[2]) : toWorld(0, 0, 0), heading: rot + turn, R: Array.from(RR) });
+  }
   // spider webs (models/spiderWeb.js; sim/webs.js anchors them on what is round them)
   for (const wb of built.webs ?? []) (world.webs ??= []).push({ ...wb, owner: ownerIndex, p: toWorld(...wb.p), n: dirToWorld(wb.n) });
   // dust, sand or snow settled on the tops in an area (sim/dustLayer.js: laid when the world is whole), what lies hidden under it;

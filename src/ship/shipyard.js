@@ -6,6 +6,7 @@ import { docksLayout } from '../models/docks.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { missingVoxels, refillHoles, holeSpots, toQuay } from './frigateWorld.js';
 import { mulberry32 } from '../sim/rng.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
@@ -45,22 +46,8 @@ import { mulberry32 } from '../sim/rng.js';
  * sea); a man aboard is kept in the ship's frame (m.q) and put into the yard's each step (she
  * moves a little at her moorings). Cheap: a dozen men, each a plan of steps along a few points.
  */
-export const YARD = {
-  walk: 1.3, brow: 0.9, ladder: 0.7, carry: 1.05,
-  reach: 220, // m: a ship at anchor this near the quay is served by the yard's launch
-  anchorage: 70, // m off the berth: where a ship alongside is warped to before she lets go and makes sail (room to swing)
-  settle: 4, // s a damaged ship lies still before she is taken in hand
-  line: 3.4, // s a line of the captain's talk with the master takes
-  hole: 26, // s to plug and plank a shot hole (two men on the stage)
-  pump: 0.5, // m³/s the pumps take out, four men at them (more when she is deep: the yard's pumps too)
-  rig: 16, sway: 70, fish: 22, // s: the sheers raised; a new mast swayed up and stepped; a struck mast fished
-  sails: 110, // s for a new suit of sails, three men
-  splice: 4.5, // s a parted line, a man
-  plank: 12, // voxels of her planking put back at least, a shot hole's work (the rest shared out over the holes)
-  caulk: 0.0045, // of her hull's soundness a man a second
-  boat: 1.7, // m/s: the yard's launch
-  boatWait: 5, boatSeats: 8,
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'yard.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const YARD = tuned('frigate#frigate', {}, { group: 'yard' });
 
 /** The hull on the stocks, how fast it gets on (s at the yard's pace 1): a frame up; all its planking; down the ways; afloat before she is towed off and a new keel laid. */
 export const SLIP = { frame: 45, planking: 1200, launch: 25, afloat: 90 };

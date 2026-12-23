@@ -1,0 +1,87 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The cenote's weather (models/cenote.js places it, sim/cenote.js plays it): the rain the table round the rim holds and lets drip into the shaft, the walls wetting and drying, the mist, the drips' rings, the roots and vines and the pours over the lip, as its tuning (PLAN3 HH, FEAT-206 WP-5; what was CENOTE_WX in sim/cenote.js).",
+  "rigs": {
+    "cenote": {
+      "id": "cenote",
+      "label": "Cenote",
+      "object": null,
+      "driver": "sim/cenote.js",
+      "tuning": {
+        "hz": {
+          "value": 10,
+          "unit": "1/s",
+          "min": 0,
+          "note": "Its weather's steps a second"
+        },
+        "reach": {
+          "value": 2.5,
+          "unit": "m",
+          "min": 0,
+          "note": "Of the table beyond the rim that drains into the shaft"
+        },
+        "hold": {
+          "value": 6,
+          "unit": "mm",
+          "min": 0,
+          "note": "Of rain the table holds"
+        },
+        "take": {
+          "value": 0.6,
+          "min": 0,
+          "max": 1,
+          "note": "The share of the rain it takes up while it has room"
+        },
+        "drain": {
+          "value": 240,
+          "unit": "s",
+          "min": 0,
+          "note": "What it holds drips out (1/e)"
+        },
+        "dripShare": {
+          "value": 0.6,
+          "min": 0,
+          "max": 1,
+          "note": "Of what it lets go, the share that drips into the shaft (the rest soaks away, dries)"
+        },
+        "wetIn": {
+          "value": 45,
+          "unit": "s",
+          "min": 0,
+          "note": "The walls wet through in a shower (1/e)"
+        },
+        "dry": {
+          "value": 900,
+          "unit": "s",
+          "min": 0,
+          "note": "They dry (1/e) in a dry air with the sun on them; several times slower in the shaft's damp"
+        },
+        "mistT": {
+          "value": 40,
+          "unit": "s",
+          "min": 0,
+          "note": "The mist follows what makes it (1/e)"
+        },
+        "rings": {
+          "value": 8,
+          "unit": "1/s",
+          "min": 0,
+          "note": "Rings pressed into the wave field a second at most (the drips' and the pours' feet)"
+        },
+        "sites": {
+          "value": 40,
+          "min": 0,
+          "note": "Roots and vines round the rim"
+        },
+        "streams": {
+          "value": 8,
+          "min": 0,
+          "note": "Low places of the lip where the water pours over"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

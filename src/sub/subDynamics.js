@@ -1,6 +1,7 @@
 import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
 import { mulv, mulvT } from '../ship/hullDynamics.js';
 import { SUB, outerHalf, outerTop, outerBottom, hullFull } from './subLayout.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * The submarine's hull as a rigid body in six degrees of freedom, in the sea and under it
@@ -46,29 +47,12 @@ import { SUB, outerHalf, outerTop, outerBottom, hullFull } from './subLayout.js'
  *   stepSub(H, b, dt, env, ext)     her motion for dt (sub-stepped at 0.05 s)
  *   subToWorld(H, b, p) / worldToSub(H, b, p)   points of her frame ⇄ the world
  */
-export const SUB_DYN = {
-  dx: 1.0,
-  dy: 0.5,
-  GM: 0.35,
-  CdA: 4.0, // m²: deep, skin friction
-  CdAsurf: 2.7, // surfaced: less of her wetted
-  Cw: 9, // the waves she makes: CdAsurf + Cw·max(0, Fn − 0.2)²·L·D/100
-  creep: 60, // s
-  Yv: 0.32,
-  Cdc: 0.75,
-  xLat: 0.1, // × L: the cross-flow's centre ahead of G with way on (her Munk moment)
-  Nr: 0.035,
-  Ndr: 0.5,
-  rollZeta: 0.12,
-  rollDrag: 2.5,
+// its numbers: public/examples/rigs/submarine.rig.json, rig submarine's tuning 'dyn.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const SUB_DYN = tuned('submarine#submarine', {
   bowPlanes: { area: 3.2, x: SUB.bowPlanes.x, y: SUB.bowPlanes.y },
   sternPlanes: { area: 3.4, fixed: 4.0, x: SUB.sternPlanes.x, y: SUB.sternPlanes.y },
   rudder: { area: 3.0, fixed: 2.6, x: SUB.rudder.x, y: -2.1 },
-  sail: { area: 30, x: -0.6, y: 3.6 }, // the sail as a fin (its side area: a snap roll in a hard turn)
-  CLa: 3.2, // per rad: low-aspect foils
-  stall: 0.45,
-  added: { surge: 0.05, sway: 0.9, heave: 0.9, roll: 0.1, yaw: 0.8, pitch: 0.8 },
-};
+}, { group: 'dyn' });
 
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));

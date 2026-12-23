@@ -1,0 +1,86 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "A volcano (models/volcano.js builds it, sim/volcano.js plays it): its routine (PLAN3 HH, FEAT-206 R4) and its numbers (R1). It sleeps until a dragon passes within its trigger distance (each placed one's params' triggerDistance: \"$trigger\"), on the move, not lying still by it: a near event that starts its eruption act. What was code in sim/volcano.js's dormant step.",
+  "rigs": {
+    "volcano": {
+      "id": "volcano",
+      "label": "Volcano",
+      "object": null,
+      "driver": "sim/volcano.js",
+      "tuning": {
+        "lavaT": {
+          "value": 1200,
+          "unit": "°C",
+          "min": 700,
+          "max": 1400,
+          "step": 10,
+          "note": "Its lava: molten basalt, welling up in the vent and thrown out as bombs"
+        },
+        "blast": {
+          "value": 4000000,
+          "unit": "J",
+          "min": 0,
+          "note": "The blast in the crater as it wakes (it clears the crust, rocks fly)"
+        },
+        "blastLoud": {
+          "value": 400,
+          "min": 0,
+          "note": "How loud the blast is heard"
+        },
+        "column": {
+          "value": 2500000,
+          "unit": "W",
+          "min": 0,
+          "note": "The ash and gas column's heat over the crater (strongest in the first minute)"
+        },
+        "bombs": {
+          "value": 3,
+          "unit": "1/s",
+          "min": 0,
+          "max": 30,
+          "step": 0.5,
+          "note": "Lava bombs thrown out of the crater a second"
+        },
+        "roarEvery": {
+          "value": 2,
+          "unit": "s",
+          "min": 0.2,
+          "max": 30,
+          "step": 0.1,
+          "note": "Its roar: one loud noise from the crater this often (guards far off hear it)"
+        },
+        "roarLoud": {
+          "value": 250,
+          "min": 0,
+          "note": "How loud its roar"
+        }
+      },
+      "events": [
+        {
+          "id": "wake",
+          "name": "A dragon passes: it erupts",
+          "trigger": "near",
+          "when": {
+            "kind": "dragon",
+            "r": "$trigger",
+            "moving": true
+          },
+          "once": true,
+          "do": [
+            {
+              "act": "act",
+              "id": "erupt"
+            }
+          ]
+        }
+      ],
+      "acts": [
+        {
+          "id": "erupt",
+          "name": "Erupt"
+        }
+      ]
+    }
+  }
+}

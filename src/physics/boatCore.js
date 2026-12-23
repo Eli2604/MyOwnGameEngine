@@ -31,6 +31,10 @@
  *   stepBoatsCore(fs, dt, env, stepOne)   boats outside a simulation, one world for the list
  */
 import { ConvexHull } from './shapes.js';
+import { needCore, hullPoints, coreBodyOptions, coreSurface } from './rigCore.js';
+
+/** A boat's hull body: its rig file's core (FEAT-203: boats.rig.json defaults.core, physics/rigCore.js). */
+export const BOAT_CORE = needCore('boats');
 import { Body } from './body.js';
 import { DistanceJoint } from './joints.js';
 import { PhysicsWorld } from './world.js';
@@ -43,19 +47,8 @@ const SEEN = ['X', 'Y', 'Z', 'yaw', 'roll', 'pitch', 'vx', 'vy', 'vz', 'wy', 'wr
 
 /** The convex hull of a hull's lines (hull frame). */
 export function hullShape(hull) {
-  const pts = [];
-  const n = 9;
-  for (let i = 0; i <= n; i++) {
-    const x = hull.x0 + ((hull.x1 - hull.x0) * i) / n;
-    const xi = Math.max(hull.x0 + 1e-3, Math.min(hull.x1 - 1e-3, x));
-    const k = hull.keel(xi), s = hull.sheer(xi);
-    for (const t of [0, 0.35, 1]) {
-      const y = k + (s - k) * t;
-      const hb = hull.half(xi, Math.min(s - 1e-4, Math.max(k + 1e-4, y)));
-      pts.push([x, y, hb], [x, y, -hb]);
-    }
-  }
-  return new ConvexHull(pts);
+  // (at its file's stations along it, rings at its shares of the depth)
+  return new ConvexHull(hullPoints(BOAT_CORE, hull));
 }
 
 /** Its mass, centre of mass and inertia from the model now (with the water aboard). */
@@ -63,7 +56,7 @@ function setBoatMass(f) {
   const K = f.core, b = f.body;
   const m = b.M + b.rho * (b.water ?? 0);
   const L = b.hull.L;
-  const Iz = m * (0.27 * L) ** 2 * 1.3;
+  const Iz = m * (BOAT_CORE.yawInertia.radius * L) ** 2 * BOAT_CORE.yawInertia.k;
   const key = `${m.toFixed(1)}|${b.G.map((v) => v.toFixed(3)).join(',')}`;
   if (K.massKey === key) return;
   K.massKey = key;
@@ -77,11 +70,8 @@ function hullBodyOf(f, PW) {
   if (!K.body) {
     const b = f.body;
     const pose = framePose(b);
-    const B = new Body({ shape: (b.hull._shape ??= hullShape(b.hull)), position: pose.p, quaternion: quatFromMat3([0, 0, 0, 1], pose.R), material: f.spec?.material === 'aluminium' ? 'aluminium' : 'wood', linearDamping: 0, angularDamping: 0, gravityScale: 0, mass: Math.max(1, b.M) });
-    B.buoyant = false;
-    B.canSleep = false;
-    B.restitution = 0.2;
-    B.rollingResistance = 0;
+    const B = new Body(coreBodyOptions(BOAT_CORE, { shape: (b.hull._shape ??= hullShape(b.hull)), position: pose.p, quaternion: quatFromMat3([0, 0, 0, 1], pose.R), material: f.spec?.material, mass: Math.max(1, b.M) }));
+    coreSurface(BOAT_CORE, B);
     B.userData = {
       boat: f,
       onImpact: (e) => (f.core.impacts ??= []).push(e),

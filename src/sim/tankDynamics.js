@@ -1,9 +1,10 @@
 import { carSpec, makeCar } from './carPhysics.js';
 import { fireRound, ROUNDS } from './tankGun.js';
 import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
-import { rideHeight, CLIMB, crushable } from './tankCrush.js';
+import { rideHeight, CRUSH, crushable } from './tankCrush.js';
 import { MATERIALS } from './materials.js';
 import { wheelGround } from './ground.js';
+import { tuned } from '../rig/rigTuning.js';
 /** What its tracks climb at any height: the ground, not a structure (sim/tankCrush.js isGround's). */
 const GROUNDISH = /soil|sand|grass|gravel|mud|tephra|pebbles|snow|ice|turf|rock|basalt/;
 
@@ -22,7 +23,8 @@ const GROUNDISH = /soil|sand|grass|gravel|mud|tephra|pebbles|snow|ice|turf|rock|
  * The rocket truck (HIMARS class: a 6×6 truck with a launcher pod) drives as a truck
  * (sim/carPhysics.js); its pod is c.rl (sim/launchers.js).
  */
-export const TANK = { mass: 62000, power: 1.1e6, eta: 0.55, vmax: 19.4, vrev: 8.3, turnRate: 0.62, B: 2.95, contact: 4.95, mu: 0.75, reload: 6, range: 2500, gunLen: 5.3, traverse: (40 * Math.PI) / 180, elevate: (4 * Math.PI) / 180, elMin: (-9 * Math.PI) / 180, elMax: (20 * Math.PI) / 180 };
+// its numbers: public/examples/rigs/tank.rig.json, rig tank's tuning 'drive.*' (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning): mass, power, eta, vmax, vrev, turnRate, B, contact, mu, reload, range, gunLen, traverse, elevate, elMin, elMax
+export const TANK = tuned('tank#tank', {}, { group: 'drive' });
 
 export function tankSpec(p = {}) {
   const base = carSpec({ length: 7.7, width: 3.7, height: 2.5, bodyColor: p.bodyColor ?? '#5b6142', fuelLiters: 1160, ...p, heavy: true });
@@ -82,14 +84,14 @@ function ground(c, env) {
     // (looked for from its climb over where it is: what lies higher in its footprint is on its hull)
     // (the one track contact, sim/ground.js wheelGround; nothing under it: level, it stops at the edge below)
     // (what gives under them, cloth, glass, a window frame's thin member, not ridden on: PLAN3 HI)
-    const g = firm(env, c.world, x, z, c.y + CLIMB);
+    const g = firm(env, c.world, x, z, c.y + CRUSH.climb);
     const y = g?.y ?? c.y;
     // (the ground itself and a heap of rubble it climbs as before; only what stands, a wall, not:
     // over its climb only if all of the column between is ground or rubble, F_BROKEN)
-    if (y <= c.y + CLIMB) return y;
-    if (heap(c.world, x, z, c.y + CLIMB * 0.5, y)) return y;
-    const lo = firm(env, c.world, x, z, c.y + CLIMB - 0.05)?.y;
-    return lo != null && lo <= c.y + CLIMB ? lo : c.y;
+    if (y <= c.y + CRUSH.climb) return y;
+    if (heap(c.world, x, z, c.y + CRUSH.climb * 0.5, y)) return y;
+    const lo = firm(env, c.world, x, z, c.y + CRUSH.climb - 0.05)?.y;
+    return lo != null && lo <= c.y + CRUSH.climb ? lo : c.y;
   };
   const all = pts.map(([x, z]) => Math.max(at(x, z), c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
   return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: wheelGround(env, c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };

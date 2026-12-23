@@ -1,0 +1,306 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The noctule bat (FEAT-175): its 📦 object creatures/animals/bat had no skeleton; here it is rigged by one of its own (the Rig’s Skeleton & IK, rig/rigSkeleton.js; frame object: each pivot in the object’s frame, its tip from its pivot). Its wings lie folded along its sides: each a shoulder that sweeps it out (y), an arm that flaps (z), an elbow that folds (y) and a hand whose fingers flex (z) to the tip; IK chains from each shoulder to its hand and to the head. Its clips key the bones (rad about their axes): at rest, spread, flap, glide, fold. Its weights (rig/skinWeights.js: each point of its mesh, its four bones) made by the bones’ nearness, then painted with the brush: the trunk the body’s, the head the head’s, the wings’ roots smoothed into it, each wing’s trailing tip its hand’s. render/riggedObject.js skins the object’s own mesh to it (the Rig’s stand-in: Objects › the bat › Rig it).",
+  "rigs": {
+    "bat": {
+      "id": "bat",
+      "label": "Bat: wings",
+      "object": "creatures/animals/bat",
+      "driver": "render/riggedObject.js",
+      "skeleton": {
+        "bones": [
+          {
+            "name": "body",
+            "label": "Body",
+            "parent": null,
+            "pivot": [0,0.03,0.02],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.4,
+            "max": 0.4,
+            "tip": [0,0,0.035]
+          },
+          {
+            "name": "head",
+            "label": "Head",
+            "parent": "body",
+            "pivot": [0,0.042,0.058],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.5,
+            "max": 0.5,
+            "tip": [0,0.004,0.015]
+          },
+          {
+            "name": "tail",
+            "label": "Tail",
+            "parent": "body",
+            "pivot": [0,0.03,0],
+            "axis": "x",
+            "type": "hinge",
+            "min": -0.5,
+            "max": 0.5,
+            "tip": [0,0.002,-0.02]
+          },
+          {
+            "name": "shoulderL",
+            "label": "Shoulder (left): sweep",
+            "parent": "body",
+            "pivot": [0.012,0.035,0.045],
+            "axis": "y",
+            "type": "hinge",
+            "min": -1.6,
+            "max": 0.2
+          },
+          {
+            "name": "armL",
+            "label": "Arm (left): flap",
+            "parent": "shoulderL",
+            "pivot": [0.012,0.035,0.045],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.9,
+            "max": 0.9
+          },
+          {
+            "name": "elbowL",
+            "label": "Elbow (left): fold",
+            "parent": "armL",
+            "pivot": [0.035,0.03,0.005],
+            "axis": "y",
+            "type": "hinge",
+            "min": -0.8,
+            "max": 0.8
+          },
+          {
+            "name": "handL",
+            "label": "Hand (left): its fingers flex",
+            "parent": "elbowL",
+            "pivot": [0.047,0.02,-0.045],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.6,
+            "max": 0.6,
+            "tip": [0.005,-0.005,-0.027]
+          },
+          {
+            "name": "shoulderR",
+            "label": "Shoulder (right): sweep",
+            "parent": "body",
+            "pivot": [-0.012,0.035,0.045],
+            "axis": "y",
+            "type": "hinge",
+            "min": -0.2,
+            "max": 1.6
+          },
+          {
+            "name": "armR",
+            "label": "Arm (right): flap",
+            "parent": "shoulderR",
+            "pivot": [-0.012,0.035,0.045],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.9,
+            "max": 0.9
+          },
+          {
+            "name": "elbowR",
+            "label": "Elbow (right): fold",
+            "parent": "armR",
+            "pivot": [-0.035,0.03,0.005],
+            "axis": "y",
+            "type": "hinge",
+            "min": -0.8,
+            "max": 0.8
+          },
+          {
+            "name": "handR",
+            "label": "Hand (right): its fingers flex",
+            "parent": "elbowR",
+            "pivot": [-0.047,0.02,-0.045],
+            "axis": "z",
+            "type": "hinge",
+            "min": -0.6,
+            "max": 0.6,
+            "tip": [-0.005,-0.005,-0.027]
+          }
+        ],
+        "ik": [
+          {
+            "id": "wingL",
+            "label": "Left wing to its tip",
+            "chain": ["shoulderL","armL","elbowL"],
+            "end": "handL",
+            "target": null
+          },
+          {
+            "id": "wingR",
+            "label": "Right wing to its tip",
+            "chain": ["shoulderR","armR","elbowR"],
+            "end": "handR",
+            "target": null
+          },
+          {
+            "id": "look",
+            "label": "Head",
+            "chain": ["body"],
+            "end": "head",
+            "target": null
+          }
+        ],
+        "frame": "object"
+      },
+      "clips": {
+        "stand": {
+          "label": "At rest: its wings folded",
+          "len": 2,
+          "loop": true,
+          "keys": [
+            {
+              "t": 0,
+              "pose": {
+                "head": 0
+              }
+            },
+            {
+              "t": 1,
+              "pose": {
+                "head": 0.08
+              }
+            },
+            {
+              "t": 2,
+              "pose": {
+                "head": 0
+              }
+            }
+          ]
+        },
+        "spread": {
+          "label": "Wings spread",
+          "len": 1,
+          "loop": false,
+          "keys": [
+            {
+              "t": 0,
+              "pose": {
+                "shoulderL": 0,
+                "shoulderR": 0,
+                "elbowL": 0,
+                "elbowR": 0
+              }
+            },
+            {
+              "t": 0.8,
+              "pose": {
+                "shoulderL": -1.35,
+                "shoulderR": 1.35,
+                "elbowL": 0.15,
+                "elbowR": -0.15,
+                "handL": 0.1,
+                "handR": -0.1
+              }
+            }
+          ]
+        },
+        "flap": {
+          "label": "Flap (its wings beating, slowed: 9 beats a second in the world)",
+          "len": 0.6,
+          "loop": true,
+          "keys": [
+            {
+              "t": 0,
+              "pose": {
+                "shoulderL": -1.35,
+                "shoulderR": 1.35,
+                "armL": 0.7,
+                "armR": -0.7,
+                "handL": -0.25,
+                "handR": 0.25,
+                "body": 0.05
+              }
+            },
+            {
+              "t": 0.3,
+              "pose": {
+                "shoulderL": -1.25,
+                "shoulderR": 1.25,
+                "armL": -0.6,
+                "armR": 0.6,
+                "handL": 0.35,
+                "handR": -0.35,
+                "body": -0.05
+              }
+            }
+          ]
+        },
+        "glide": {
+          "label": "Glide (its wings held out, a little up)",
+          "len": 2,
+          "loop": true,
+          "keys": [
+            {
+              "t": 0,
+              "pose": {
+                "shoulderL": -1.4,
+                "shoulderR": 1.4,
+                "armL": 0.12,
+                "armR": -0.12,
+                "handL": 0.05,
+                "handR": -0.05
+              }
+            },
+            {
+              "t": 1,
+              "pose": {
+                "shoulderL": -1.4,
+                "shoulderR": 1.4,
+                "armL": 0.18,
+                "armR": -0.18,
+                "handL": 0.1,
+                "handR": -0.1
+              }
+            }
+          ]
+        },
+        "fold": {
+          "label": "Fold its wings",
+          "len": 1,
+          "loop": false,
+          "keys": [
+            {
+              "t": 0,
+              "pose": {
+                "shoulderL": -1.35,
+                "shoulderR": 1.35,
+                "elbowL": 0.15,
+                "elbowR": -0.15
+              }
+            },
+            {
+              "t": 0.8,
+              "pose": {
+                "shoulderL": 0,
+                "shoulderR": 0,
+                "elbowL": 0,
+                "elbowR": 0,
+                "handL": 0,
+                "handR": 0
+              }
+            }
+          ]
+        }
+      },
+      "weights": {
+        "count": 717,
+        "bones": ["body","head","tail","shoulderL","armL","elbowL","handL","shoulderR","armR","elbowR","handR"],
+        "q": 0.00001,
+        "points": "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",
+        "data": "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AQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA/wAAAAEAAAD/AAAAAQAAAP8AAAABAAAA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"
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

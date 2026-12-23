@@ -7,6 +7,7 @@ import { fireGun } from '../sim/tankDynamics.js';
 import { lineClear } from '../sim/tankGun.js';
 import { carToWorld } from '../sim/carPhysics.js';
 import { crewOf } from './crewSkills.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A tank's crew at war (PLAN3 AP; sim/launchers.js tankFireControl hands them the gun when a crew
@@ -37,10 +38,13 @@ import { crewOf } from './crewSkills.js';
  *   hatchOpen(c)                  is the commander up in his hatch
  *   hatchPoint(c)                 where his feet are in it (world)
  */
-export const CREW = { scan: 0.5, range: 1500, keep: 1.6, tol: 0.35, haltAbove: 250, halt: 2.5, close: 150, memory: 30, button: 8, exposed: 40 };
+// its numbers: public/examples/rigs/tank.rig.json, rig tank's tuning 'crew.*' (PLAN3 HH, FEAT-206 WP-3; live: the Rig workbench's Tuning)
+export const CREW = tuned('tank#tank', {}, { group: 'crew' });
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const W = { armour: 5, car: 2.5, man: 1 };
+/** A target's weight by what it is (armour first, then a vehicle, then men): the tank rig's tuning 'targets.*'. */
+export const CREW_TARGETS = tuned('tank#tank', {}, { group: 'targets' });
+const W = CREW_TARGETS;
 
 /** The commander's eye over the turret (world). */
 function eyeOf(c) {

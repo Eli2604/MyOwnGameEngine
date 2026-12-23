@@ -26,7 +26,10 @@
  *   heliEnd(h, dt)      after the world's step: the model's state from the body
  *   heliStep(h, dt, fn) all three round fn (the model's step)
  */
-import { Box, Capsule, Compound } from './shapes.js';
+import { needCore, coreShape, coreBodyOptions, coreSurface } from './rigCore.js';
+
+/** Its airframe, stuff, mass and inertia: its rig file's core (FEAT-203: heli.rig.json heliMesh.core, physics/rigCore.js). */
+export const HELI_CORE = needCore('heli', 'heliMesh');
 import { Body } from './body.js';
 import { quatFromMat3 } from './math.js';
 import { sharedWorld, vehicleColliderOf, vehicleFilter, groundWorld, setMassProps, boxInertia, trackPose, trackedChange, stepVehicles } from './vehicleCore.js';
@@ -54,12 +57,8 @@ export function heliAngles(R) {
 
 /** Its airframe: cabin, boom, skids. */
 export function heliShape() {
-  return new Compound([
-    { shape: new Box(2.6, 0.85, 1.05), pos: [0.3, 1.45, 0] }, // the cabin (5.2 m × 1.7 m × 2.1 m), over the skids
-    { shape: new Capsule(0.32, [-2.2, 0, 0], [-8.6, 0.25, 0]), pos: [0, 1.95, 0] }, // the tail boom
-    { shape: new Capsule(0.06, [-1.6, 0, 0], [2.3, 0, 0]), pos: [0, 0.06, 1.2] }, // the skids
-    { shape: new Capsule(0.06, [-1.6, 0, 0], [2.3, 0, 0]), pos: [0, 0.06, -1.2] },
-  ]);
+  // (the cabin over the skids, the tail boom, the skids: heli.rig.json)
+  return coreShape(HELI_CORE);
 }
 
 /** The sim World it flies in (with voxels), or null. */
@@ -92,18 +91,15 @@ function bodyOf(h) {
   if (K.body) return K.body;
   K.world = worldOf(h);
   const R = heliRot(h.yaw, h.pitch, h.roll);
-  const B = new Body({ shape: heliShape(), position: h.p.slice(), quaternion: quatFromMat3([0, 0, 0, 1], R), material: 'aluminium', linearDamping: 0.02, angularDamping: 0.1, gravityScale: 0 });
-  const m = h.mass ?? 7000;
+  const B = new Body(coreBodyOptions(HELI_CORE, { shape: heliShape(), position: h.p.slice(), quaternion: quatFromMat3([0, 0, 0, 1], R) }));
+  const m = h.mass ?? HELI_CORE.mass;
   K.m0 = m;
   K.fuel0 = h.fuel ?? 1;
   K.m = m;
   // (its centre of mass high in the cabin: the engines and the gearbox are on its roof)
-  setMassProps(B, m, [0.2, 1.6, 0], boxInertia(m, 11, 2.6, 2.6));
-  // (skids dig in: a slide sideways on them trips it over)
-  B.friction = 0.9;
-  B.restitution = 0.1;
-  B.buoyant = false;
-  B.canSleep = false;
+  setMassProps(B, m, HELI_CORE.centreOfMass.slice(), boxInertia(m, ...HELI_CORE.inertiaBox));
+  // (skids dig in: a slide sideways on them trips it over; its bounce; never asleep)
+  coreSurface(HELI_CORE, B);
   B.userData = {
     heli: h,
     onImpact: (e, self, other) => (K.impacts ??= []).push({ e, other }),

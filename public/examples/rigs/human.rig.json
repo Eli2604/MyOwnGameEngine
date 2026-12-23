@@ -773,6 +773,88 @@
      "mass": 5,
      "material": "flesh",
      "note": "A shoulder driven in (a takedown), and any blow without a limb"
+    },
+    "knucklesR": {
+     "bone": "handR",
+     "digits": [
+      "indexR",
+      "middleR"
+     ],
+     "u": 0,
+     "at": [
+      0.0408,
+      -0.0341,
+      0.0207
+     ],
+     "limb": "knuckles",
+     "shape": "patch",
+     "size": [
+      0.045,
+      0.022
+     ],
+     "mass": 3,
+     "material": "flesh",
+     "note": "A punch lands on the index and middle knuckles (FEAT-202: on their joints when his fingers are bones, close up; else this offset on the hand): 3 kg behind them, on a tenth of the fist's face"
+    },
+    "knucklesL": {
+     "bone": "handL",
+     "digits": [
+      "indexL",
+      "middleL"
+     ],
+     "u": 0,
+     "at": [
+      0.0339,
+      -0.0234,
+      0.0163
+     ],
+     "limb": "knuckles",
+     "shape": "patch",
+     "size": [
+      0.045,
+      0.022
+     ],
+     "mass": 3,
+     "material": "flesh",
+     "note": "A punch lands on the index and middle knuckles (FEAT-202: on their joints when his fingers are bones, close up; else this offset on the hand): 3 kg behind them, on a tenth of the fist's face"
+    },
+    "gripR": {
+     "bone": "handR",
+     "digits": [
+      "thumbR",
+      "indexR",
+      "middleR",
+      "ringR",
+      "littleR"
+     ],
+     "limb": "grip",
+     "shape": "disc",
+     "size": [
+      0.007,
+      0.004
+     ],
+     "mu": 0.6,
+     "material": "flesh",
+     "note": "A grip: each digit presses on what the hand holds with its pad (a disc of 7 mm), friction 0.6; the force a digit holds with is the load over the friction, shared by the fingers, the thumb against them (rig/rigDetail.js gripForces)"
+    },
+    "gripL": {
+     "bone": "handL",
+     "digits": [
+      "thumbL",
+      "indexL",
+      "middleL",
+      "ringL",
+      "littleL"
+     ],
+     "limb": "grip",
+     "shape": "disc",
+     "size": [
+      0.007,
+      0.004
+     ],
+     "mu": 0.6,
+     "material": "flesh",
+     "note": "A grip: each digit presses on what the hand holds with its pad (a disc of 7 mm), friction 0.6; the force a digit holds with is the load over the friction, shared by the fingers, the thumb against them (rig/rigDetail.js gripForces)"
     }
    },
    "forces": {
@@ -1075,7 +1157,7 @@
      "note": "Chain punches",
      "tracks": [
       {
-       "contact": "fist",
+       "contact": "knucklesR",
        "kind": "strike",
        "dir": [
         0,

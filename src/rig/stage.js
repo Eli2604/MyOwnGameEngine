@@ -95,6 +95,8 @@ import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindC
 import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
 import { openBeastKeys, skeletonLines } from './beastClipPanel.js';
+import { clipsFor as keyedClipsFor } from './beastClips.js';
+import { ownSections, OWN_SECTION_IDS, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot } from './rigWorkbench.js';
 import { creatureHitZones } from './creatureHitZones.js';
 import { notify } from '../ui/dialogs.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
@@ -107,6 +109,7 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { dragonFlyer, phoenixFlyer, heliFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
 import { rigFileOfItem } from './rigFiles.js';
@@ -201,30 +204,39 @@ const CSS = `
 .rigst.ed .panel>h1,.rigst.ed .panel>.obj,.rigst.ed .panel>.back{display:none}
 .rigst.ed .ed-props:has(.panel.under){visibility:hidden}
 .rigst.ed .panel.under{visibility:visible}
+/* (FEAT-170: the workbench docked in the properties for every kind: a person's panes' controls are in its sections) */
+.rigst.ed.wbDocked .panel>section[data-pane]{display:none!important}
 .rigst.ed .panel section{gap:var(--spacing);padding:0 var(--padding)}
-.rigst.ed .panel .sel{padding:var(--padding) var(--padding) 0}
-.rigst.ed .panel .lab{font-family:var(--font-family);font-size:var(--font-size);letter-spacing:0;text-transform:none;font-weight:600;color:var(--title-text-color);
+.rigst.ed :is(.panel,.rigWbPanel) .sel{padding:var(--padding) var(--padding) 0}
+.rigst.ed :is(.panel,.rigWbPanel) .lab{font-family:var(--font-family);font-size:var(--font-size);letter-spacing:0;text-transform:none;font-weight:600;color:var(--title-text-color);
   background:var(--title-background-color);margin:var(--spacing) calc(-1 * var(--padding)) 0;padding:0 var(--padding);line-height:var(--title-height)}
-.rigst.ed .panel .selrow{font-family:var(--font-family);letter-spacing:0;text-transform:none}
-.rigst.ed .panel .selrow b{font-size:12px;color:var(--accent)}
-.rigst.ed .panel .selrow span{font-size:var(--font-size)}
-.rigst.ed .panel button{font-family:var(--font-family);font-size:var(--font-size);font-weight:400;letter-spacing:0;text-transform:none;background:var(--widget-color);
+.rigst.ed :is(.panel,.rigWbPanel) .selrow{font-family:var(--font-family);letter-spacing:0;text-transform:none}
+.rigst.ed :is(.panel,.rigWbPanel) .selrow b{font-size:12px;color:var(--accent)}
+.rigst.ed :is(.panel,.rigWbPanel) .selrow span{font-size:var(--font-size)}
+.rigst.ed :is(.panel,.rigWbPanel) button{font-family:var(--font-family);font-size:var(--font-size);font-weight:400;letter-spacing:0;text-transform:none;background:var(--widget-color);
   color:var(--text-color);border:0;border-radius:var(--widget-border-radius);min-height:var(--widget-height);padding:2px 8px}
-.rigst.ed .panel button:hover{background:var(--hover-color)}
-.rigst.ed .panel button[aria-pressed="true"],.rigst.ed .panel button.on{background:rgba(255,154,74,.25);color:var(--text-color);box-shadow:inset 0 0 0 1px var(--accent)}
-.rigst.ed .panel button.big{background:var(--accent);color:#1a1208;font-weight:600;padding:5px 8px}
-.rigst.ed .panel button:disabled{opacity:.4}
-.rigst.ed .panel label.sl{grid-template-columns:var(--name-width) 1fr auto;gap:var(--spacing);min-height:var(--widget-height);font-size:var(--font-size);color:var(--text-color)}
-.rigst.ed .panel label.sl output{font-family:var(--font-family-mono);font-size:var(--font-size);color:var(--number-color);min-width:44px}
-.rigst.ed .panel select,.rigst.ed .panel input[type=text],.rigst.ed .panel input[type=number]{font-family:var(--font-family);font-size:var(--input-font-size);
+.rigst.ed :is(.panel,.rigWbPanel) button:hover{background:var(--hover-color)}
+.rigst.ed :is(.panel,.rigWbPanel) button[aria-pressed="true"],.rigst.ed :is(.panel,.rigWbPanel) button.on{background:rgba(255,154,74,.25);color:var(--text-color);box-shadow:inset 0 0 0 1px var(--accent)}
+.rigst.ed :is(.panel,.rigWbPanel) button.big{background:var(--accent);color:#1a1208;font-weight:600;padding:5px 8px}
+.rigst.ed :is(.panel,.rigWbPanel) button:disabled{opacity:.4}
+.rigst.ed :is(.panel,.rigWbPanel) label.sl{grid-template-columns:var(--name-width) 1fr auto;gap:var(--spacing);min-height:var(--widget-height);font-size:var(--font-size);color:var(--text-color)}
+.rigst.ed :is(.panel,.rigWbPanel) label.sl output{font-family:var(--font-family-mono);font-size:var(--font-size);color:var(--number-color);min-width:44px}
+.rigst.ed :is(.panel,.rigWbPanel) select,.rigst.ed :is(.panel,.rigWbPanel) input[type=text],.rigst.ed :is(.panel,.rigWbPanel) input[type=number]{font-family:var(--font-family);font-size:var(--input-font-size);
   background:var(--widget-color);color:var(--text-color);border:0;border-radius:var(--widget-border-radius);height:var(--widget-height);padding:0 4px}
-.rigst.ed .panel input[type=range]{accent-color:var(--number-color);height:var(--widget-height)}
-.rigst.ed .panel p.hint{font-size:var(--font-size);color:#a9a6a0}
-.rigst.ed .panel pre{font-family:var(--font-family-mono);font-size:10.5px;background:var(--widget-color)}
-.rigst.ed .panel .sumbox{font-size:var(--font-size)}
-.rigst.ed .panel .sumbox .t{font-family:var(--font-family);letter-spacing:0;text-transform:none;font-weight:600}
-.rigst.ed .panel .grid{gap:var(--spacing)}
-.rigst.ed .panel summary.lab{cursor:pointer}
+.rigst.ed :is(.panel,.rigWbPanel) input[type=range]{accent-color:var(--number-color);height:var(--widget-height)}
+.rigst.ed :is(.panel,.rigWbPanel) p.hint{font-size:var(--font-size);color:#a9a6a0}
+.rigst.ed :is(.panel,.rigWbPanel) pre{font-family:var(--font-family-mono);font-size:10.5px;background:var(--widget-color)}
+.rigst.ed :is(.panel,.rigWbPanel) .sumbox{font-size:var(--font-size)}
+.rigst.ed :is(.panel,.rigWbPanel) .sumbox .t{font-family:var(--font-family);letter-spacing:0;text-transform:none;font-weight:600}
+.rigst.ed :is(.panel,.rigWbPanel) .grid{gap:var(--spacing)}
+.rigst.ed :is(.panel,.rigWbPanel) summary.lab{cursor:pointer}
+/* (FEAT-170: the workbench docked in the properties: its widgets the properties' own, not full width) */
+.rigst.ed .rigWbPanel.docked button{width:auto;min-width:0;flex:0 1 auto}
+.rigst.ed .rigWbPanel.docked .wbTabs button{padding:2px 7px}
+.rigst.ed .rigWbPanel.docked .wbTabs button.on{background:var(--accent);color:#1a1208;box-shadow:none;font-weight:600}
+.rigst.ed .rigWbPanel.docked h3{font-size:13px;margin:0}
+.rigst.ed .rigWbPanel.docked .wbOwnBox label.sl{width:100%}
+.rigst.ed .rigWbPanel.docked .wbOwnBox button.big{width:100%}
 /* the Clips folder: the clip shown edited at the frame shown (rig/clipTransport.js, editor/clipEditor.js) */
 .rigst .clipEdit .ae-bones{display:grid;grid-template-columns:1fr 1fr;gap:3px}
 .rigst .clipEdit .ae-bone.on{box-shadow:inset 0 0 0 1px var(--accent)}
@@ -648,6 +660,15 @@ export function mountRig(root, opts = {}) {
         }
         globalThis.__rigWorkbenchPanel = mountRigWorkbenchPanel({
           host: ED.top,
+          // (FEAT-170: one Rig UI: docked in the properties for every kind, its sections the only ones)
+          dock: ED.gui.$children,
+          onSection: (sec) => wbSection(sec),
+          extraSections: () => (kind === 'human' || kind === 'squad' ? ownSections(sectionsFor(agentUI?.agent()?.kind ?? 'human')) : []),
+          // (FEAT-171: an animation recorded from motion capture, a person's skeleton; keys and IK on a timeline)
+          mocap: { why: () => mocapWhyNot(animKind()), record: (spec) => recordMocap(spec) },
+          keys: () => keysFor(),
+          // (FEAT-178: View › Follow, the camera with it)
+          onFollow: (on) => setFollow(on),
           storage: opts.storage,
           itemId: benchItem(),
           kindOf: (id) => kindOfItem(id),
@@ -677,6 +698,9 @@ export function mountRig(root, opts = {}) {
           ownPane: (sec) => ownPaneFor(sec),
           // (an attach point moved in Skeleton & IK: what the figures wear there moves with it, FEAT-198)
           onAttach: (T) => useAttachPoints(T),
+          // (FEAT-175: its skeleton edited: a figure rigged by its own skeleton rebuilt on it; the weights brush)
+          onSkeleton: (S) => globalThis.__rigWeights?.skeleton(S),
+          weights: () => globalThis.__rigWeights ?? null,
           // (PLAN3 HH, R3: the Layout section's frames, points, boxes, spaces and placed parts drawn over the model, moved by the gizmo)
           onLayout: (L, ctx, P) => showLayoutGizmos(L, ctx, P),
           onLayoutMode: (m) => globalThis.__rigLayoutGizmos?.mode(m),
@@ -690,6 +714,15 @@ export function mountRig(root, opts = {}) {
           },
         });
         benchKey = null;
+        if (globalThis.__rigWorkbenchPanel.docked) {
+          root.classList.add('wbDocked');
+          tabsEl.style.display = 'none';
+          // (the section the stage's own tabs were on, e.g. ?tab=gear: the workbench's)
+          const t0 = tabsEl.querySelector('button.on')?.dataset.tab;
+          const s0 = (kind === 'human' || kind === 'squad') && t0 ? sectionOfAgentPane(t0, null) : null;
+          if (s0 && s0 !== globalThis.__rigWorkbenchPanel.section) globalThis.__rigWorkbenchPanel.openSection(s0, { quiet: true });
+          else globalThis.__rigWorkbenchPanel.render();
+        }
         if (qs.get('rigDebug')) globalThis.__rigBench = () => bench;
         // (?wb=<section>&wbItem=<item>: the workbench opened at a section, e.g. the train's layout: wb=layout&wbItem=vehicles/rail/train-car)
         if (qs.get('wb')) globalThis.__rigWorkbenchPanel.show(qs.get('wb'), qs.get('wbItem') ?? null);
@@ -2026,6 +2059,8 @@ export function mountRig(root, opts = {}) {
     }
     if (standInFor !== key || disposed) return void S.dispose();
     standIn = S;
+    // (?rigDebug=1: the stand-in on window.__rigStandIn, for the browser checks: FEAT-169's weather on it)
+    if (qs.get('rigDebug')) globalThis.__rigStandIn = () => standIn;
     scene.add(S.root);
     // the camera on it, from its side, framed by its height (kept: back to the men after)
     standInCam ??= { p: camera.position.clone(), t: controls.target.clone() };
@@ -2036,6 +2071,8 @@ export function mountRig(root, opts = {}) {
     drawStandIn(Ag);
     setStandInZones(root.dataset.section === 'hit');
     edRefresh();
+    // (its figure in: the workbench's sections drawn for it, its keys among them)
+    globalThis.__rigWorkbenchPanel?.render?.();
   }
   /* ---------- a human's companion at his heel (the agent's Companion: a dog walking with him) ---------- */
   // eslint-disable-next-line no-var
@@ -2162,6 +2199,8 @@ export function mountRig(root, opts = {}) {
         grid.append(a, b);
       }
       sk.append(grid);
+      // (a mapped object, FEAT-169: its weather and its parts' forces, rig/mappedPanel.js)
+      if (Ag.kind === 'rigged' && Ag.rigged?.kind === 'mapped' && standIn?.figure?.rigKind === 'mapped') import('./mappedPanel.js').then((P) => sk.querySelector('[data-id="mappedRig"]') || sk.append(P.mappedSection(standIn.figure)));
     }
   }
   /** A creature's (or vehicle's) transport in the strip: its clip, ▶ / ⏸, its time scrubbed (held), its speed, 🦴 Keys. */
@@ -2311,6 +2350,7 @@ export function mountRig(root, opts = {}) {
     for (const x of root.querySelectorAll('[data-pane="skills"] [data-human], [data-pane="skills"] [data-id="openTree"], [data-pane="skills"] [data-id="skillSum"], [data-pane="skills"] [data-id="skillHint"], [data-pane="skills"] [data-id="skillReset"]')) x.hidden = agentKind !== 'human';
     const t = tabsEl.querySelector('button.on')?.dataset.tab;
     if (!keep.includes(t)) openTab(keep.includes('agent') ? 'agent' : keep[0]);
+    globalThis.__rigWorkbenchPanel?.render?.();
   }
   // (Show hit areas pressed by hand, or by the Hit zones section)
   let zonesByHand = false, zonesBySection = false;
@@ -2327,8 +2367,26 @@ export function mountRig(root, opts = {}) {
     zonesBySection = (t === 'hit' && !(kind === 'human' || kind === 'squad')) || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle';
     showHitZones();
     setStandInZones(t === 'hit');
+    // (FEAT-170: a person's pane opened by the stage itself, e.g. 🌳 Skills…: the workbench's section with it)
+    const WB = globalThis.__rigWorkbenchPanel;
+    if (!wbDriving && WB?.docked && (kind === 'human' || kind === 'squad')) {
+      const s = sectionOfAgentPane(t, WB.section);
+      if (s && s !== WB.section) WB.openSection(s, { quiet: true });
+    }
     edRefresh();
     resize();
+  }
+  /** FEAT-170: the workbench's section opened: a person's stage pane with it (its overlays, its zones shown). */
+  // eslint-disable-next-line no-var
+  var wbDriving = false;
+  function wbSection(sec) {
+    if (!(kind === 'human' || kind === 'squad')) return;
+    wbDriving = true;
+    try {
+      openTab(agentPaneOf(sec));
+    } finally {
+      wbDriving = false;
+    }
   }
   /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on. */
   function showHitZones() {
@@ -2575,6 +2633,7 @@ export function mountRig(root, opts = {}) {
     c.root = r.root;
     customLibrary().clips[id] = c;
     keepCustom();
+    pre.onMade?.(id, r.length);
     if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
     openClipEdit(id);
     return `Made from ${r.seen} of ${r.frames} frames (${r.length.toFixed(1)} s): ${V.file?.name ?? 'the video'}.`;
@@ -4116,8 +4175,11 @@ export function mountRig(root, opts = {}) {
     statsEl.textContent = man ? humanStats() : STATS[kind];
     if (kind === 'squad' || (man && !what.standIn && !standsIn(agentUI?.agent?.()))) needHumans();
     if (man) {
-      const t = tabsEl.querySelector('button.on')?.dataset.tab;
+      const WB = globalThis.__rigWorkbenchPanel;
+      const t = WB?.docked ? agentPaneOf(WB.section) : tabsEl.querySelector('button.on')?.dataset.tab;
+      wbDriving = !!WB?.docked;
       openTab(['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(t) ? t : 'anim');
+      wbDriving = false;
       showSections();
       if (kind === 'squad') {
         if (what.unit) squadOpts.unit = what.unit;
@@ -4226,7 +4288,8 @@ export function mountRig(root, opts = {}) {
     if (kind === 'dragon' && dragonRig) {
       const st = dragonRig.stage;
       return Object.assign(T, {
-        root: () => dragonRig.group, noEnv: true, flesh: true,
+        // (FEAT-179: in the bench's physics and environment by its own simulation: rig/flyerEnv.js)
+        root: () => dragonRig.group, flyer: dragonFlyer(st), flesh: true, frameScale: 4 * (st.dragon?.k ?? 1), home: st.center, leash: 40,
         // (FEAT-203: its ragdoll from the pose it is in: its spine, its head, its wings' fold, at its size)
         ragdollK: () => st.dragon?.k ?? 1,
         frame: () => dragonRig.group,
@@ -4265,7 +4328,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'phoenix' && phoenixRig) {
       const st = phoenixRig.stage;
       return Object.assign(T, {
-        root: () => phoenixRig.group, noEnv: true, flesh: true,
+        root: () => phoenixRig.group, flyer: phoenixFlyer(st), flesh: true, bodyZone: 'body', home: st.center, leash: 20,
         ownZones: (on) => (phoenixRig.showZones = on),
         zoneAt: (k) => {
           const Z = phoenixZones(st.bird).find((z) => z.k === k);
@@ -4284,7 +4347,7 @@ export function mountRig(root, opts = {}) {
     if (kind === 'helicopter' && heliRig) {
       const st = heliRig.stage;
       return Object.assign(T, {
-        root: () => heliRig.group, noEnv: true,
+        root: () => heliRig.group, flyer: heliFlyer(st), bodyZone: 'cabin', frameScale: 5, home: [0, 0, 0], leash: 120,
         ownZones: (on) => (heliRig.showZones = on),
         hit: (k, force) => {
           st.hitZone(k, WEAPON_OF[force] === 'arrow' ? 'bullet' : WEAPON_OF[force] ?? 'bullet');
@@ -4336,14 +4399,121 @@ export function mountRig(root, opts = {}) {
     return root.querySelector(`section[data-pane="${OWN_PANE[kind] ?? 'vehicle'}"]`);
   }
   function ownPaneFor(sec) {
-    const P = ownPaneEl();
+    // (the controls moved out for another section back in their pane first: none left out of the page)
+    ownPanesBack();
+    const man = kind === 'human' || kind === 'squad';
+    // (a person's: his Clips under Animations, his hit zones under Hit zones, his own sections theirs: FEAT-170)
+    const id = man ? (sec === 'animations' ? 'anim' : sec === 'hitZones' ? 'hit' : OWN_SECTION_IDS.includes(sec) ? sec : null) : null;
+    const P = man ? id && root.querySelector(`section[data-pane="${id}"]`) : ownPaneEl();
     if (!P) return null;
-    P.__kids ??= [...P.children];
+    P.__kids = [...P.children];
     const box = document.createElement('div');
     box.className = 'wbOwnBox';
     box.style.cssText = 'display:grid;gap:6px;width:100%';
-    for (const c of P.__kids) if (OWN_SECTION(c) === sec) box.append(c);
+    for (const c of P.__kids) if (man || OWN_SECTION(c) === sec) box.append(c);
     return box.children.length ? box : null;
+  }
+  /** What its animations are made on: a person's skeleton, a dog's or an animal's, the dragon's, a vehicle's joints (FEAT-171). */
+  function animKind() {
+    const man = kind === 'human' || kind === 'squad';
+    // (by its agent's kind, built or not: a dog, an animal or an object rigged as one keyed by its bones)
+    if (man && standInFor) return { dog: 'dog', animal: 'animal', rigged: 'animal' }[standInAgent?.kind] ?? standInAgent?.kind ?? 'creature';
+    return man ? 'human' : kind;
+  }
+  /** Animations › Keys & IK (FEAT-171): the timeline of its bones (rig/beastClipPanel.js), or a person's clip editor. */
+  function keysFor() {
+    const k = animKind();
+    const why = keysWhyNot(k);
+    if (why) return { why };
+    if (k === 'human' || k === 'squad') {
+      const mine = Object.values(customLibrary().clips ?? {}).slice(0, 16);
+      return {
+        why: null,
+        label: '✎ The clip shown…',
+        title: 'His clip shown, keyed at the frame shown (✏️ Edit the clip, below: a built-in one edited as a copy over it); his own clips open in the clip editor with their timeline',
+        note: mine.length ? 'his own clips:' : 'his own clips: + New animation (🎬 Clips…) or recorded above',
+        clips: mine.map((c) => ({ id: c.id, label: c.label ?? c.name ?? c.id })),
+        open: (id) => {
+          if (id && customLibrary().clips[id]) return openClipEdit(id) ? '' : 'Select a figure first.';
+          const d = $('clipEdit');
+          if (d) (d.open = true), d.scrollIntoView?.({ block: 'nearest' });
+          return 'His keys: ✏️ Edit the clip, below (the clip shown, at the frame shown).';
+        },
+      };
+    }
+    const R = kind === 'dragon' ? dragonRig : kind === 'phoenix' ? phoenixRig : null;
+    const S = R ? R.keysStandIn?.() : standIn?.keys ? standIn : null;
+    if (!R && standIn && !standIn.keys) return { why: 'It has no bones to key (its figure is drawn by a renderer of its own).' };
+    // (its figure still being built: the button there all the same, its saved clips listed once it is)
+    const saved = S ? Object.values(keyedClipsFor(S.figKey ?? '') ?? {}) : [];
+    return {
+      why: null,
+      label: '✎ On the timeline…',
+      note: !S ? '(its figure is being built)' : saved.length ? 'saved:' : 'none saved yet: bake one of its moves, or start from it standing',
+      clips: saved.map((c) => ({ id: c.id, label: c.label ?? c.id })),
+      open: (id) => {
+        if (kind === 'dragon') openDragonKeys();
+        else if (kind === 'phoenix') openPhoenixKeys();
+        else openKeys();
+        if (id) keysEd?.api?.open?.(id);
+        return keysEd ? '' : 'Its figure is still being built.';
+      },
+    };
+  }
+  /** Animations › Record from motion capture (FEAT-171): a video of a person → his clip (createFromVideo), in its animations. */
+  function recordMocap(spec = {}) {
+    let made = null;
+    const name = String(spec.name || (spec.file?.name ?? 'Motion capture').replace(/\.[^.]+$/, '')).trim() || 'Motion capture';
+    return createFromVideo({ name, label: name, group: 'Moving', video: { file: spec.file, model: spec.model ?? 'full', mirror: !!spec.mirror, onProgress: spec.onProgress } }, { onMade: (id, length) => (made = { id, length }) }).then((msg) => ({ ...(made ?? {}), msg }));
+  }
+  /**
+   * FEAT-178 (a): the view out as far as the item is big and goes (the orbit's limit, the far plane and the fog by its
+   * size, how far it went and how far the camera is), and View › Follow for every kind (the dragon, the phoenix and
+   * the helicopter by their own Follow).
+   */
+  const VF = { follow: false, snap: false, key: null, home: null, travel: 0, t: 0, c: new THREE.Vector3(), s: new THREE.Vector3(), off: new THREE.Vector3(), box: new THREE.Box3() };
+  const OWN_FOLLOW = { dragon: 'tgDFollow', phoenix: 'tgPFollow', helicopter: 'tgHFollow' };
+  function setFollow(on) {
+    VF.follow = !!on;
+    VF.snap = true;
+    const b = OWN_FOLLOW[kind] && $(OWN_FOLLOW[kind]);
+    if (b && (b.getAttribute('aria-pressed') === 'true') !== VF.follow) b.click();
+  }
+  globalThis.__rigViewFit = () => ({ follow: VF.follow, travel: VF.travel, max: controls.maxDistance, far: camera.far, fog: scene.fog ? [scene.fog.near, scene.fog.far] : null });
+  function viewFit(dt) {
+    const root = bench?.T?.root?.();
+    if (!root) return;
+    if (VF.key !== benchKey) {
+      Object.assign(VF, { key: benchKey, home: null, travel: 0, t: 0 });
+      if (VF.follow) setFollow(true);
+    }
+    const own = !!OWN_FOLLOW[kind];
+    VF.t -= dt;
+    if (VF.t > 0 && !(VF.follow && !own)) return;
+    VF.t = 0.25;
+    const b = VF.box.setFromObject(root);
+    if (b.isEmpty()) return;
+    const c = b.getCenter(VF.c), r = Math.max(0.5, b.getSize(VF.s).length() / 2);
+    // (where it really is: the dragon's chest, the helicopter's body; their meshes' boxes are the rest pose's)
+    const d = kind === 'dragon' ? dragonRig?.stage?.dragon : null;
+    if (d?.chest) c.set(d.chest[0], d.chest[1], d.chest[2]).add(dragonRig.group.position);
+    const h = kind === 'helicopter' ? heliRig?.stage?.h : null;
+    if (h?.p) c.set(h.p[0], h.p[1], h.p[2]);
+    VF.home ??= c.clone();
+    VF.travel = Math.max(VF.travel, c.distanceTo(VF.home));
+    const need = Math.max(300, r * 40, VF.travel * 2 + r * 20);
+    if (controls.maxDistance < need) controls.maxDistance = need;
+    if (VF.follow && !own) {
+      VF.off.copy(camera.position).sub(controls.target);
+      controls.target.lerp(c, VF.snap ? 1 : Math.min(1, dt * 4));
+      VF.snap = false;
+      camera.position.copy(controls.target).add(VF.off);
+    }
+    // (never clipped or fogged away: the far plane and the fog beyond it, as far as the camera is from it)
+    const dc = camera.position.distanceTo(c);
+    const far = Math.max(250, (dc + r) * 3);
+    if (Math.abs(camera.far - far) > far * 0.1) (camera.far = far), camera.updateProjectionMatrix();
+    if (scene.fog?.isFog) (scene.fog.near = Math.max(22, dc * 0.8)), (scene.fog.far = Math.max(80, dc * 1.6 + r * 4));
   }
   /**
    * FEAT-174: the workbench's Hit it open, a click on the item hits the zone nearest the ray (its own
@@ -4445,6 +4615,10 @@ export function mountRig(root, opts = {}) {
     return best?.z ?? null;
   }
   globalThis.__rigBenchPick = (x, y) => (bench ? benchPick(x, y) : null);
+  // (FEAT-175: the weights brush on a figure rigged by its own skeleton, the bat's: rig/weightPaint.js, from Skeleton & IK)
+  import('./weightPaint.js')
+    .then(({ mountWeightPaint }) => mountWeightPaint({ renderer, camera, figure: () => (standIn?.kind === 'rigged' ? standIn.figure : null) }))
+    .catch((e) => console.warn('rig: the weights brush not made', e));
   /** Every kind's own controls back in their panes. */
   function ownPanesBack() {
     for (const P of root.querySelectorAll('section[data-pane]')) if (P.__kids) P.append(...P.__kids);
@@ -4607,7 +4781,8 @@ export function mountRig(root, opts = {}) {
     ED.zoneKey = zs?.value;
     ED.bottom.replaceChildren();
     // (only in the Hit zones section: its own list, not always in the outliner)
-    if (zs?.options?.length && (!man || root.dataset.section === 'hit')) {
+    // (a stand-in's zones are its own, in the workbench's Hit zones: not the man's list)
+    if (zs?.options?.length && (!man || (root.dataset.section === 'hit' && !standInFor))) {
       ED.bottom.append(mk('h4', '', man || kind === 'dragon' || kind === 'phoenix' ? 'Hit zones' : 'Hit parts'));
       const zl = mk('div', 'list zones');
       for (const op of zs.options)
@@ -5063,6 +5238,7 @@ export function mountRig(root, opts = {}) {
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
     if (selected?.fig?.traces) globalThis.__rigSplat.step(frozen ? 0 : dt);
+    viewFit(dt);
     controls.update();
     renderer.render(scene, camera);
     frames++;

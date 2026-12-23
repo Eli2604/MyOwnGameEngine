@@ -23,7 +23,14 @@
  * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
  * edited here and saved with the rig file (💾 Save the rig file).
  *
- * mountRigWorkbenchPanel({ host, storage, onView, onAct, onPlay, onForces }) → panel API
+ * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
+ * all the time; its section tabs are the only ones. A kind's own controls sit in the shared sections (o.ownPane), an
+ * agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) come after the shared ones,
+ * clearly its own. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
+ * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
+ * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
+ *
+ * mountRigWorkbenchPanel({ host, dock, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow }) → panel API
  */
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
@@ -66,6 +73,11 @@ const CSS = `
 .rigWbPanel .wbOut{color:#ffcc88;min-height:16px}
 .rigWbPanel .wbField{display:inline-flex;gap:3px;align-items:center}
 .rigWbPanel input[type=number]{width:58px}
+.rigWbPanel.docked{position:static;left:auto;top:auto;width:auto;max-height:none;overflow:visible;z-index:auto;border:0;border-radius:0;box-shadow:none;padding:6px 6px 10px;background:transparent}
+.rigWbPanel.docked .wbRow{padding:4px}
+.rigWbPanel .wbTabs .wbOwnHead{color:#a9a6a0;font-size:11px;align-self:center;margin-left:4px}
+.rigWbPanel .wbTabs button.wbOwnTab{border-style:dashed}
+.rigWbPanel .wbOwn>.wbOwnBox{min-width:0}
 `;
 
 /** The force test's readout (FEAT-201): the time, the peak, each force and what the object did. */
@@ -79,24 +91,36 @@ export function forceReadout(f) {
 /** Per-item workbench state in storage, and the same sections for every kind. */
 export function mountRigWorkbenchPanel(o = {}) {
   const storage = o.storage ?? globalThis.localStorage;
-  const panel = el('div', { id: 'rigWorkbenchPanel', class: 'rigWbPanel', hidden: true });
-  panel.hidden = true;
+  const docked = !!o.dock;
+  const panel = el('div', { id: 'rigWorkbenchPanel', class: docked ? 'rigWbPanel docked' : 'rigWbPanel', hidden: true });
+  panel.hidden = !docked;
   document.head?.append(el('style', {}, CSS));
-  document.body.append(panel);
-  try {
-    registerPane(panel, { module: 'rig', id: 'rigworkbench', label: 'Rig workbench', side: 'left', sides: ['left', 'right', 'float'] });
-  } catch {
-    /* (a bare page without the pane registry) */
+  // (FEAT-170: in the editor, docked in the Rig's properties for every kind; else a pane of its own)
+  if (docked) o.dock.append(panel);
+  else {
+    document.body.append(panel);
+    try {
+      registerPane(panel, { module: 'rig', id: 'rigworkbench', label: 'Rig workbench', side: 'left', sides: ['left', 'right', 'float'] });
+    } catch {
+      /* (a bare page without the pane registry) */
+    }
   }
   const button = el('button', { class: 'rigWbBtn', title: 'Rig workbench: the same sections for every rig kind', onclick: () => api.toggle() }, '🧩 Rig workbench');
-  (o.host ?? document.body).append(button);
+  if (!docked) (o.host ?? document.body).append(button);
 
   const api = {
     panel,
     button,
     storage,
-    open: false,
+    docked,
+    open: docked,
     section: 'animations',
+    following: false,
+    /** The sections of the item on the stage: the shared ones, then its own (an agent's), FEAT-170. */
+    sections() {
+      const own = (o.extraSections?.() ?? []).filter((x) => x && !RIG_SECTIONS.some((r) => r.id === x.id)).map((x) => ({ ...x, own: true }));
+      return [...RIG_SECTIONS, ...own];
+    },
     items: loadWorkbench(storage),
     rigs: loadRigEvents(storage),
     id: o.itemId ?? 'door',
@@ -160,6 +184,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
     },
     toggle() {
+      if (this.docked) return this.render();
       this.open = !this.open;
       panel.hidden = !this.open;
       button.classList.toggle('on', this.open);
@@ -186,12 +211,50 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       this.showLayout();
     },
-    openSection(s) {
-      if (!RIG_SECTIONS.some((x) => x.id === s)) return;
+    /** A section opened (quiet: the stage asked for it, not told back). */
+    openSection(s, { quiet = false } = {}) {
+      if (!this.sections().some((x) => x.id === s)) return;
       const was = this.section;
       this.section = s;
       if (s === 'layout' || was === 'layout') this.showLayout();
       this.render();
+      if (!quiet && s !== was) o.onSection?.(s, was);
+    },
+    /** View › Follow (FEAT-178): the camera goes with the item as it moves (flies off, drives away). */
+    follow(on = !this.following) {
+      this.following = !!on;
+      o.onFollow?.(this.following);
+      this.render();
+      return this.following;
+    },
+    /** Animations › motion capture (FEAT-171): a video of a person → a clip of its skeleton, in its animations. */
+    async recordMocap(spec = {}) {
+      const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
+      if (why) return this.fail(why), null;
+      if (!spec.file) return this.fail('Choose a video (or a GIF) of a person, the whole body in view.'), null;
+      this.status = 'Motion capture: loading MediaPipe and its pose model…';
+      this.render();
+      try {
+        const r = await o.mocap.record({ ...spec, onProgress: (u, m) => ((this.status = `Motion capture: ${m ?? ''} ${Math.round((u ?? 0) * 100)}%`), this.render()) });
+        if (r?.id) {
+          const D = this.curRig();
+          if (!D.animations.some((a) => a.clip === r.id)) this.addAnimation({ name: spec.name || r.id, target: 'agent', clip: r.id, length: r.length ?? 1 });
+        }
+        this.status = r?.msg ?? (r?.id ? `Recorded: ${r.id}` : 'Nothing recorded.');
+      } catch (e) {
+        this.status = `Error: ${e?.message ?? e}`;
+      }
+      this.render();
+      return this.status;
+    },
+    /** Animations › keys and IK on a timeline (FEAT-171): its bones keyed (a clip, or a new one). */
+    openKeys(id = null) {
+      const K = o.keys?.();
+      if (!K || K.why) return this.fail(K?.why ?? 'No keys here.'), null;
+      const r = K.open(id);
+      if (typeof r === 'string') this.status = r;
+      this.render();
+      return r;
     },
     /* ---------- the item's rig file (rig/rigFiles.js) ---------- */
     /** { file, id, rig } of the item on the bench, or null (an item without a rig file: saved in this browser only). */
@@ -203,7 +266,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
       const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions'].filter((k) => r[k]).map((k) => [k, r[k]])) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
       this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
       this.render();
@@ -637,6 +700,9 @@ export function mountRigWorkbenchPanel(o = {}) {
     skeleton() {
       const D = this.curRig();
       if (D.skeleton) return normalizeSkeleton(D.skeleton);
+      // (its rig file's own skeleton: the bat's, a palm's)
+      const FS = this.fileOf()?.rig?.skeleton;
+      if (FS?.bones?.length) return normalizeSkeleton(FS);
       const J = D.joints ?? this.fileOf()?.rig?.joints;
       if (J) return skeletonFromJoints(J);
       return skeletonFromPivots(o.rigOf?.(this.id));
@@ -669,6 +735,41 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     removeIK(id) {
       return this.editSkeleton((S) => removeIK(S, id), `IK chain “${id}” removed`);
+    },
+    /* ---------- the weights brush (FEAT-175: rig/weightPaint.js on the stage, rig/skinWeights.js) ---------- */
+    /** The stage's brush when a figure rigged by its own skeleton is on it, else null. */
+    weightsApi() {
+      const W = o.weights?.() ?? globalThis.__rigWeights ?? null;
+      return W?.ready ? W : null;
+    },
+    setWeights(opts = {}) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage (a bat: 📦 Objects › Rig it).');
+      if (opts.paint !== undefined) W.paint(!!opts.paint);
+      const r = W.set(opts);
+      this.render();
+      return r;
+    },
+    weightsDo(what) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
+      if (what === 'normalize') W.normalizeAll();
+      else if (what === 'nearness') W.byNearness();
+      this.status = what === 'normalize' ? 'Weights normalized: each vertex’s add up to 1.' : 'Weights made again by the bones’ nearness.';
+      this.render();
+      return true;
+    },
+    /** The painted weights kept on the rig (and with Save into its rig file: its `weights`). */
+    async keepWeights({ save = true, download = true } = {}) {
+      const W = this.weightsApi();
+      if (!W) return this.fail('No skinned figure of its own skeleton on the stage.');
+      const w = W.encode();
+      this.rigs[this.id] = { ...this.curRig(), weights: w, ...(this.curRig().skeleton ? {} : { skeleton: this.skeleton() }) };
+      this.saveRig();
+      this.status = `Weights kept: ${w.count} points, ${w.bones.length} bones.`;
+      if (save && this.fileOf()) return this.saveToFile({ download });
+      this.render();
+      return w;
     },
     fail(e) {
       this.status = `Error: ${e?.message ?? e}`;
@@ -986,15 +1087,23 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('input', { type: 'text', value: this.id, title: 'The rig item', style: 'width:110px', onchange: (e) => this.setId(e.target.value) }),
         el('span', { class: 'wbSmall' }, ENVIRONMENTS[it.environment.environment].label),
         el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
-        el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
+        this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
-      const tabs = el('div', { class: 'wbTabs' });
-      for (const s of RIG_SECTIONS) {
-        tabs.append(el('button', { class: s.id === this.section ? 'on' : '', title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+      const all = this.sections();
+      // (an own section of another kind left open: back to Animations)
+      if (!all.some((s) => s.id === this.section)) this.section = 'animations';
+      const tabs = el('div', { class: 'wbTabs', role: 'tablist' });
+      let ownHead = false;
+      for (const s of all) {
+        if (s.own && !ownHead) (ownHead = true), tabs.append(el('span', { class: 'wbOwnHead', title: 'Its own sections: after the shared ones, only for the kinds that have them' }, 'its own:'));
+        tabs.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
       }
       panel.append(tabs);
-      if (!sectionApplies(this.section, it.kind)) {
-        panel.append(el('p', { class: 'wbSmall' }, `“${RIG_SECTIONS.find((s) => s.id === this.section).label}” does not apply to a ${it.kind}. The other sections work the same way.`));
+      const cur = all.find((s) => s.id === this.section);
+      if (cur.own) {
+        panel.append(this.ownBody(cur, it));
+      } else if (!sectionApplies(this.section, it.kind)) {
+        panel.append(el('p', { class: 'wbSmall' }, `“${cur.label}” does not apply to a ${it.kind}. The other sections work the same way.`));
       } else {
         panel.append(this.bodyFor(it, D));
       }
@@ -1052,6 +1161,14 @@ export function mountRigWorkbenchPanel(o = {}) {
       });
       return B;
     },
+    /** An own section (an agent's Agent, Looks, Body, Skills, Gear & loadout): its controls, as its kind has them. */
+    ownBody(S, it) {
+      const B = el('div', { style: 'display:grid;gap:6px' });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, S.label), el('span', { class: 'wbSmall' }, S.note)));
+      const own = o.ownPane?.(S.id, it);
+      B.append(own ? el('div', { class: 'wbRow wbOwn' }, own) : el('p', { class: 'wbSmall' }, `Nothing of its own here for a ${it.kind}.`));
+      return B;
+    },
     bodyFor(it, D) {
       const B = el('div', { style: 'display:grid;gap:6px' });
       const sec = this.section;
@@ -1080,6 +1197,30 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, `${(+T.t).toFixed(2)} / ${ta.length} s`),
             el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
             el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
+        }
+        // (FEAT-171: a new one recorded from motion capture: a person's skeleton; else why not)
+        const mwhy = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
+        if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
+        else {
+          const M = (this.mocapSpec ??= { name: '', model: 'full', mirror: false, file: null });
+          B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
+            el('strong', {}, '🎥 Record from motion capture'),
+            el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (M.file = e.target.files?.[0] ?? null) }),
+            el('input', { type: 'text', placeholder: 'its name', value: M.name, style: 'width:90px', onchange: (e) => (M.name = e.target.value) }),
+            el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (M.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === M.model }, k))),
+            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: M.mirror, onchange: (e) => (M.mirror = e.target.checked) }), ' mirror'),
+            el('button', { 'data-id': 'wbMocapGo', title: 'Track the video and make the clip: in its animations, opened in the clip editor', onclick: () => this.recordMocap({ ...M }) }, '⏺ Record')));
+        }
+        // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
+        const K = o.keys?.() ?? { why: 'No keys here.' };
+        if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
+        else {
+          const row = el('div', { class: 'wbRow', 'data-id': 'wbKeys' },
+            el('strong', {}, '🦴 Keys & IK'),
+            el('button', { 'data-id': 'wbKeysOpen', title: K.title ?? 'Its bones on a timeline: bake one of its moves into keys or start from it standing, drag its IK ends (feet, head, tail, wings), key, play, save', onclick: () => this.openKeys(null) }, K.label ?? '✎ On the timeline…'));
+          for (const c of K.clips ?? []) row.append(el('button', { 'data-key-clip': c.id, title: `${c.label ?? c.id}: its keys on the timeline`, onclick: () => this.openKeys(c.id) }, `✎ ${c.label ?? c.id}`));
+          if (K.note) row.append(el('span', { class: 'wbSmall' }, K.note));
+          B.append(row);
         }
         // (its acts, the rig file's: played on the stage)
         const acts = this.acts();
@@ -1150,6 +1291,10 @@ export function mountRigWorkbenchPanel(o = {}) {
         const lf = el('select', { 'data-id': 'wbLodForce', title: 'Preview a rung of the level of detail (by distance: as the camera has it)', onchange: (e) => this.lodForce(e.target.value === '' ? null : +e.target.value) },
           el('option', { value: '', selected: this.lodForced == null }, 'by the camera’s distance'), ...['close', 'near', 'figure', 'crowd'].map((n, k) => el('option', { value: k, selected: this.lodForced === k }, `forced: ${n}`)));
         B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'LOD preview'), lf));
+        // (FEAT-178: the camera goes with it: a dragon flying off, a car driving away; the view out as far as it goes)
+        B.append(el('label', { class: 'wbRow', 'data-id': 'wbFollow' },
+          el('input', { type: 'checkbox', checked: this.following, onchange: (e) => this.follow(e.target.checked) }),
+          el('span', {}, 'Follow'), el('span', { class: 'wbSmall' }, 'the camera goes with it as it moves; zoom out as far as it is big and goes')));
         B.append(el('p', { class: 'wbSmall' }, 'The same switches for every kind: any mix works.'));
       } else if (sec === 'hit') {
         const zones = listZones(it.entry);
@@ -1211,6 +1356,27 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('button', { title: 'Delete it (its children to its parent)', onclick: () => this.removeBone(b.name) }, '✕')));
         }
         for (const c of S.ik) B.append(el('div', { class: 'wbRow', 'data-ik': c.id }, el('span', {}, `IK ${c.label}`), el('span', { class: 'wbSmall' }, `${c.chain.join(' → ')} → ${c.end}`), el('button', { onclick: () => this.removeIK(c.id) }, '✕')));
+        // (FEAT-175: its skin's weights painted on the stage: a bone picked, its influence as a heat colour)
+        {
+          const W = this.weightsApi();
+          B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Weights'), el('span', { class: 'wbSmall' }, W ? 'paint each bone’s influence on its skin: drag over it on the stage (blue none … red all)' : 'a skinned figure of its own skeleton on the stage paints here (a bat: 📦 Objects › Rig it)')));
+          if (W) {
+            const O = W.options, names = W.bones();
+            B.append(el('div', { class: 'wbRow', 'data-id': 'wbWeights' },
+              el('button', { class: W.painting ? 'on' : '', 'data-id': 'wbPaint', title: 'The brush on the stage (the view turns when you drag off the figure)', onclick: () => this.setWeights({ paint: !W.painting }) }, W.painting ? '🖌 Painting' : '🖌 Paint'),
+              el('select', { title: 'The bone painted (its weights shown)', 'data-id': 'wbWBone', onchange: (e) => this.setWeights({ bone: +e.target.value }) }, ...names.map((n, k) => el('option', { value: k, selected: k === O.bone }, n))),
+              el('select', { title: 'add: more of it; subtract: less; smooth: blended with round it; normalize: adding up to 1', 'data-id': 'wbWMode', onchange: (e) => this.setWeights({ mode: e.target.value }) }, ...['add', 'subtract', 'smooth', 'normalize'].map((m) => el('option', { value: m, selected: m === O.mode }, m))),
+              el('input', { type: 'number', step: 0.01, min: 0.01, max: 1, value: O.radius, style: 'width:52px', title: 'Radius (a share of its size)', onchange: (e) => this.setWeights({ radius: +e.target.value }) }),
+              el('input', { type: 'number', step: 0.05, min: 0, max: 1, value: O.strength, style: 'width:52px', title: 'Strength (0..1)', onchange: (e) => this.setWeights({ strength: +e.target.value }) }),
+              el('select', { title: 'Falloff to the brush’s rim', onchange: (e) => this.setWeights({ falloff: e.target.value }) }, ...['smooth', 'linear', 'constant'].map((m) => el('option', { value: m, selected: m === O.falloff }, m)))));
+            const Sm = W.summary();
+            B.append(el('div', { class: 'wbRow' },
+              el('button', { title: 'Each vertex’s weights adding up to 1', onclick: () => this.weightsDo('normalize') }, 'Normalize all'),
+              el('button', { title: 'Forget the painting: by the bones’ nearness again', onclick: () => this.weightsDo('nearness') }, 'By nearness'),
+              el('button', { title: 'Keep the weights on the rig and save its rig file', 'data-id': 'wbKeepWeights', onclick: () => this.keepWeights() }, '💾 Save weights'),
+              Sm ? el('span', { class: 'wbSmall', 'data-id': 'wbWeightsOut' }, `${Sm.vertices} vertices${Sm.fromFile ? ` (${Math.round(Sm.fromFile * 100)}% from the file)` : ''}: ${Object.entries(Sm.bones).filter(([, n]) => n).map(([b, n]) => `${b} ${n}`).join(', ')}`) : ''));
+          }
+        }
         if (rig?.kind === 'pivots') {
           for (const c of pivotClips(rig)) B.append(el('div', { class: 'wbRow' }, el('span', {}, c.label), el('span', { class: 'wbSmall' }, `${c.keys.map((k) => k.pivot).join(', ')} · ${c.loop ? 'loop' : 'once'}`)));
         }
@@ -1268,7 +1434,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           el('span', { class: 'wbSmall' }, 'a hit (Hit it) pushes it too')));
         B.append(this.ragdollBlock());
         const st = o.envState?.();
-        if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}.`));
+        if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}${st.flight ? ` · in flight: ${st.flight}` : ''}.`));
       }
       if (sec === 'skeleton' || sec === 'physics' || sec === 'hitZones') {
         // (the species groom preset of FEAT-180 sits under physics & environment: the animal's own coat)
@@ -1291,6 +1457,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       return B;
     },
   };
+  // (docked: drawn at once, open all the time)
+  if (docked) api.render();
   // (the species coat picker follows the species picked)
   return api;
 }

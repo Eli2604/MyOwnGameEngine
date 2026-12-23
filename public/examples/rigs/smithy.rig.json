@@ -1,0 +1,179 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The smithy (models/smithy.js places it, sim/smithy.js plays it: the forge's fire and its bellows, the blade heated, hammered on the anvil, hardened and tempered, the shop): the forge's air, the heats he works by, the blade's contact on the anvil, his pace and the heat he flees as its tuning (PLAN3 HH, FEAT-206 WP-5; what was FORGE, HEATS, CONTACT, SMITH_HEAT and the routine's WORK, WALK, BLOW, HEAT_BLOWS, STROKE in sim/smithy.js). What he makes (WEAPONS) and the physical constants stay its code.",
+  "rigs": {
+    "smithy": {
+      "id": "smithy",
+      "label": "Smithy",
+      "object": null,
+      "driver": "sim/smithy.js",
+      "tuning": {
+        "forge.draught": {
+          "value": 0.0025,
+          "unit": "kg/s",
+          "min": 0,
+          "note": "Air through the tuyere by the chimney's draught alone"
+        },
+        "forge.stroke": {
+          "value": 0.012,
+          "unit": "kg",
+          "min": 0,
+          "note": "Air a stroke of the bellows"
+        },
+        "forge.blastMax": {
+          "value": 0.015,
+          "unit": "kg/s",
+          "min": 0,
+          "note": "The most the bellows can blow through the tuyere"
+        },
+        "forge.jet": {
+          "value": 0.004,
+          "unit": "m²",
+          "min": 0,
+          "note": "The tuyere's jet where it comes up into the bed (~7 cm across)"
+        },
+        "forge.restock": {
+          "value": 0.85,
+          "min": 0,
+          "max": 1,
+          "note": "He tops the pot up when this share of its charcoal voxels is left (the heart burns out first)"
+        },
+        "heats.forging": {
+          "value": 1000,
+          "unit": "°C",
+          "note": "Forging heat (yellow-orange) over the part of the blade in the fire"
+        },
+        "heats.working": {
+          "value": 760,
+          "unit": "°C",
+          "note": "Below this he stops hammering (dull cherry)"
+        },
+        "heats.hardening": {
+          "value": 830,
+          "unit": "°C",
+          "note": "Heated to this to quench (cherry, just above the steel's Ac3)"
+        },
+        "heats.austenite": {
+          "value": 780,
+          "unit": "°C",
+          "note": "Above this the steel is austenite (hardenable)"
+        },
+        "heats.pumpForge": {
+          "value": 1250,
+          "unit": "°C",
+          "note": "He keeps the bed at least this hot while he forges"
+        },
+        "heats.pumpHarden": {
+          "value": 1050,
+          "unit": "°C",
+          "note": "And while he heats it to harden"
+        },
+        "heats.cold": {
+          "value": 60,
+          "unit": "°C",
+          "note": "The quenched blade is cold; a blade on the rack this cool joins the display"
+        },
+        "heats.burning": {
+          "value": 1250,
+          "unit": "°C",
+          "note": "Steel this hot starts to burn (sparkles, scale): he takes it out of the fire"
+        },
+        "contact.press": {
+          "value": 3000,
+          "unit": "W/m²K",
+          "min": 0,
+          "note": "The blade's contact pressed flat on the anvil's face under the hammer"
+        },
+        "contact.gap": {
+          "value": 120,
+          "unit": "W/m²K",
+          "min": 0,
+          "note": "Over the face, not pressed (εσ(T⁴−T_anvil⁴)/ΔT ≈ 100 at forging heat, + air across ~2 mm)"
+        },
+        "contact.rest": {
+          "value": 500,
+          "unit": "W/m²K",
+          "min": 0,
+          "note": "Lying loosely on anything else (the charcoal, the rack)"
+        },
+        "contact.spot": {
+          "value": 1,
+          "min": 0,
+          "note": "Voxels pressed at a time (the hammer's face covers ~4 cm of the blade)"
+        },
+        "contact.blowsPerSpot": {
+          "value": 3,
+          "min": 0,
+          "note": "Blows on a spot before he moves the blade along under the hammer"
+        },
+        "work.work": {
+          "value": 0.35,
+          "min": 0,
+          "max": 1,
+          "note": "The blade's working length: from this share of it to the point (in the fire's heart)"
+        },
+        "work.walk": {
+          "value": 1,
+          "unit": "m/s",
+          "min": 0,
+          "note": "The smith walks"
+        },
+        "work.blow": {
+          "value": 0.6,
+          "unit": "s",
+          "min": 0,
+          "note": "Between hammer blows"
+        },
+        "work.heatBlows": {
+          "value": 9.5,
+          "min": 0,
+          "note": "A heat's work in blows at full forging heat (a weapon's heats × this at a journeyman's skill shape the blade)"
+        },
+        "work.stroke": {
+          "value": 1.1,
+          "unit": "s",
+          "min": 0,
+          "note": "A stroke of the bellows"
+        },
+        "danger.air": {
+          "value": 70,
+          "unit": "°C",
+          "note": "The air at his head and knees over this (or flames) and he is burnt, and leaves the work"
+        },
+        "danger.rate": {
+          "value": 0.12,
+          "unit": "1/s·°C",
+          "min": 0,
+          "note": "Health a second per degree over"
+        },
+        "danger.flame": {
+          "value": 60,
+          "unit": "1/s",
+          "min": 0,
+          "note": "Health a second in the flames"
+        },
+        "danger.run": {
+          "value": 3.2,
+          "unit": "m/s",
+          "min": 0,
+          "note": "He runs out of the heat at this"
+        },
+        "danger.away": {
+          "value": 9,
+          "unit": "m",
+          "min": 0,
+          "note": "This far from where it caught him"
+        },
+        "danger.calm": {
+          "value": 8,
+          "unit": "s",
+          "min": 0,
+          "note": "The air cool again this long, he goes back to work"
+        }
+      },
+      "animations": [],
+      "events": []
+    }
+  }
+}

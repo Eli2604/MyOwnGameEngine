@@ -1,6 +1,7 @@
 import { lanePos, laneEnd, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
 import { newCar, boardCar, leaveCar } from '../sim/cars.js';
 import { driveTo } from '../ai/carDriver.js';
+import { routePathEdges } from '../models/routeNet.js';
 import { surfaceGrip } from '../sim/groundContact.js';
 import { windHeading } from '../sim/wind.js';
 
@@ -110,6 +111,29 @@ function planRoute(city, c) {
       if (e2 === c.e && S.nodes[n].deg > 1) continue;
       const q = carRoute(S, e2, dirFrom(S, e2, n), D.e, D.dir);
       if (q && (!r || q.length < r.length - 1)) r = [[c.e, c.dir], ...q];
+    }
+    // (the shared route network's shortest way over its waypoints, when it has one)
+    const net = city.routeNet;
+    if (net) {
+      const pe = routePathEdges(net, n, laneStart(S, D.e, D.dir));
+      if (pe) {
+        const rn = [[c.e, c.dir]];
+        let ok = true;
+        for (const step of pe) {
+          const ei = S.edgeIdx.get(net.edges[step.edge]?.cityEdge);
+          if (ei == null) {
+            ok = false;
+            break;
+          }
+          // (the shared net uses the layout's node ids; the street edges use them too)
+          rn.push([ei, S.edges[ei].a === step.from ? 1 : -1]);
+        }
+        if (ok) {
+          const last = rn[rn.length - 1];
+          if (!(last[0] === D.e && last[1] === D.dir)) rn.push([D.e, D.dir]);
+          if (!r || rn.length <= r.length) r = rn;
+        }
+      }
     }
   }
   r ??= [[c.e, c.dir]];

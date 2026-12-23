@@ -3049,7 +3049,25 @@ the veins of the arms, the neck and the hands up with the strain); `fig.musTense
 the neck's and the arms' strain over 0.6 gives the face `vocalExpr = { expr: 'strain' }`. `forcesNow(fig)` lists what
 acts on him now (his clip's FEAT-201 tracks, the ground under each foot or the ball of it, what each hand carries or
 holds him by, `fig.loads`) for the Rig's View › Forces; `detailStats(fig)` what he has on; `DETAIL_COST` adds up the
-figures stepped and the ms, the skins and bakes made. Tests: test/rigDetail.test.js.
+figures stepped and the ms, the skins and bakes made, the mesh grips solved. Tests: test/rigDetail.test.js.
+
+**A grip on the held thing's mesh**: what a hand holds (the knife in his right hand, a carried object in one or both;
+`heldObject(fig, s)`) closes its fingers on its own mesh, not on a radius: `gripOnMesh(rig, ids, points)` takes the
+object's vertices within a hand's span of the palm, in the rig's bind frame (the hand bone's, his body's map undone), and
+closes each digit from its `open` pose toward its `fist` (`solveGrip`: all its joints together; a bone stops where its
+flesh, the joint's `r`, meets a point, the joints past it keep closing and wrap on; nothing met: a fist). Solved once
+when it is put in the hand (the real knife: 2–4 ms in the browser, ~9 ms the first time) and again only when it moves in
+the hand (a centimetre, a few degrees); its pose `mesh:<s>:<hash>` is shared by every figure with the same grip, and the
+near rung bakes it as any pose. A carried object with `solve: false` keeps its radius.
+
+**The fingers' contacts** (FEAT-201): a contact of the rig file with `digits` and `u` acts on those digits' joints (0
+their roots, 1 their tips), on the bones up close and where they are on the hand farther off: the human's `knucklesR`,
+`knucklesL` (index and middle knuckles, a 45 × 22 mm patch, 3 kg behind it) land the chain punch (its strike track's
+contact; sim/closeCombat.js `moveContact` takes the move's own contact for the blow). `gripR`, `gripL` give a grip's
+friction (μ 0.6) and a pad's area: `gripForces(rig, ids, kg, { mu, hook, squeeze, touching })` is the force each digit
+holds with (Σ N = m g / μ, the thumb against the fingers together, the middle finger most; hanging from a crimp the
+fingers take his weight, the thumb none), and `forcesNow` lists each digit's `grip` force (internal: it holds the thing,
+it does not push him) where it touches, into what it rests on; the forearm's load counts them (a 2 cm lever a finger).
 
 **Cost** (PLAN3 HA): in node 8.5 µs a figure for the digits, the muscles stepped 15 times a second; in Chrome (headless,
 this laptop) 0.61 ms a frame for a figure at close (240 skinned bones against 176 off), 0.037 ms at near (no bones
@@ -3227,8 +3245,16 @@ API: rig/attachPoints.js `ATTACH_BONES`, `ATTACH_KEYS`, `attachPoints`, `setAtta
 operator/wornObjects.js `wornParts`, `wornFarLevel`, `wornStats`, `onWornReady`, `setWornLoader`. Tests:
 test/wornGear.test.js.
 
-Limits: weapons, shields, armour layers, cloaks, the great helm, the military helmet, the gas mask, tools, the belt
-and pouches are still kitGear's procedural pieces (the same library objects exist; moving them is the next step);
+- **The rest of his kit as objects** (FEAT-198 part 2): shields (`SHIELD_OBJECTS`, kit/shields/*: the face painted
+  with his device, the rim his metal), armour layers (`KIT_OBJECTS.armour`: kit/armour/gambeson, mail, lamellar,
+  breastplate, plate-arms, plate-legs), the great helm, the gas mask (`KIT_OBJECTS.mask`; the soldier's `setMask` by
+  `pointObject`), belt, harness, chalk bag. **Fitted** objects (`at: 'body'`): each piece named `"<label> @<bone>"`
+  in bind space (`@headFrame`: the head's frame), `" (small)"` at the close rungs only (kitGear.js `wornPiece`);
+  their kit's look applied at wear time (`armourDress`: mail rings, quilt, lamellae, plates of his metal; the coif
+  off under a helm). Tests: test/kitWornObjects.test.js (bounds equal to the old code's, test/kitWornGolden.json).
+
+Limits: cloaks, mantles, surcoats, tabards and hoods (pattern cloth), the military helmet (his sculpt), balaclava and
+masks, three footwear kinds, the scabbard, crutch, banner cloth and crossbow string are still kitGear's code;
 the looks' jewellery (`jewelMeshes`) is still drawn apart from the worn rings and necklace; a worn object is placed
 rigid on one bone (a necklace does not drape); the cap lost its tint by the over-garment's colour and the nasal helm
 its metal's colour (the object's own colours now).
@@ -3279,8 +3305,12 @@ API: objects/garmentTag.js `GARMENT_KINDS`, `garmentTagFor`, `normalizeGarment`,
 `clearGarmentFits`; ai/agentKit.js `normalizeGarments`, `MAX_GARMENTS`, `KIT_ITEMS`, `kitItemOf`, `setKitItem`; operator/rig.js `setBare`, `BARE`; objects/library.js `promotePiece`
 (`garment`), `figureBox`; objects/kit/figures.js `pirateMesh`. Tests: test/garmentTransfer.test.js.
 
-Limits: fitted to the average man's body, not the wearer's sculpted shape; skinned cloth, not simulated close up;
-his own clothes cut by height bands (a garment lower or higher on one side than the other cuts by its range);
+- **His own shape, cloth close up**: the fit is made on the body he is sculpted as (his flesh's muscle and fat
+  layers, `growOf`; his proportions by his skeleton) and made again when that changes (`garmentFrame` returns
+  'refit', kitLadder dresses him again); the fit's loose cloth (a coat's skirts) is a LiveCloth at the close rung
+  within the quality's cloth tier (`stepGarments`, sim/clothDrape.js `clothLod`), skinned past it.
+
+Limits: his own clothes cut by height bands (a garment lower or higher on one side than the other cuts by its range);
 the headset and the shemagh come off as his head and body drawn bare, not as objects of their own; the pack is
 his kit's own sculpted pack (its drop, pick-up, the dive's stowage and the antenna hang on it), not a library object; the source figure read as standing straight.
 

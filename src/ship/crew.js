@@ -9,6 +9,7 @@ import { mulberry32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
 import { stationAt, memberWorld } from '../ai/stations.js';
 import { mergeOrders, pickMembers, driveRate, whenHolds } from '../ai/orders.js';
+import { tuned } from '../rig/rigTuning.js';
 import './shipStations.js';
 
 /**
@@ -46,18 +47,8 @@ import './shipStations.js';
  * captain waits for them to stand clear) is knocked down (m.hurt) and gets up again.
  */
 
-export const CREW = {
-  size: 50,
-  walk: 1.3, run: 2.6, ladder: 0.75,
-  climb: { mount: 0.55, ratline: 0.8, futtock: 0.45, onto: 0.6, shroud: 0.65, step: 0.5, yard: 0.55 },
-  pushF: 650, // N a man drives a capstan bar with, standing (at no speed)
-  pushV: 1.35, // m/s: as fast as he can walk it round pushing nothing
-  barR: [2.4, 1.6], // m from the capstan's axis: the outer and inner man on a bar
-  setRate: 1 / 24, hoistRate: 1 / 28, braceRate: 0.09, // a full gang's haul (of the set, the hoist a second; rad/s)
-  cycle: 90, // s from a gun's shot to its next, a trained crew
-  hurtFor: 12, // s a man knocked down lies
-  near: 0.6, // m: close enough to a station
-};
+// its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'crew.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const CREW = tuned('frigate#frigate', {}, { group: 'crew' });
 
 /**
  * Her orders as data (PLAN3 GO, FEAT-191: ai/orders.js): whom each takes (claim: the roles it

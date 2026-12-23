@@ -1,7 +1,10 @@
 # Ollama Manage MCP — contained prototype
 
-A single-tool MCP server for Freebuff. It submits prompts to a local Ollama model,
-persists task conversations in SQLite, and supports iterative feedback.
+A single-tool MCP server for planner agents — Freebuff, GitHub Copilot (VS Code agent mode)
+and Claude Code. It submits prompts to a local Ollama model, persists task conversations in
+SQLite, and supports iterative feedback. On top of that, a planner can make a high-level
+**plan**, split it into **chunks** that run one by one on the local model, review each
+result and follow up with a progress report.
 
 ## Deliberate scope boundary
 
@@ -10,9 +13,12 @@ This prototype exposes exactly **one MCP tool**: `ollama_manage`.
 It can:
 - check Ollama health;
 - list locally installed models;
-- submit a prompt to a local model;
+- submit a prompt to a local model (per-task model, `num_predict`, `temperature`, `num_ctx`);
 - append feedback to a completed task and run another iteration;
-- retrieve task status and persisted conversation history.
+- retrieve task status, persisted conversation history and token/timing metrics;
+- cancel a task;
+- keep plans and chunks (with dependencies, assignees and reviews) and run chunks on the
+  local model.
 
 It cannot:
 - execute PowerShell, CMD, Python or arbitrary shell commands;
@@ -70,6 +76,35 @@ Do not overwrite an existing MCP configuration. Merge this server entry into the
 
 Replace the paths with the actual installation path. If Freebuff offers tool-level approval, approve only `ollama_manage`.
 
+## Configure GitHub Copilot (VS Code agent mode)
+
+VS Code keeps user-level MCP servers in `%APPDATA%\Code\User\mcp.json` (command palette:
+*MCP: Open User Configuration*). Do not overwrite the file: merge this entry into its
+existing `"servers"` object.
+
+```json
+"ollama_manage": {
+  "type": "stdio",
+  "command": "C:\\AI\\ollama-manage-mcp\\.venv\\Scripts\\python.exe",
+  "args": ["C:\\AI\\ollama-manage-mcp\\server.py"]
+}
+```
+
+Optional: add `"env": {"OLLAMA_MODEL": "qwen3-coder:30b"}` to choose the default model.
+Then start the server from the MCP view (or *MCP: List Servers*) and enable the
+`ollama_manage` tool in the agent-mode tool picker.
+
+## Configure Claude Code
+
+User scope, so every project sees it:
+
+```powershell
+claude mcp add --scope user ollama_manage -- "C:\AI\ollama-manage-mcp\.venv\Scripts\python.exe" "C:\AI\ollama-manage-mcp\server.py"
+```
+
+Add `-e OLLAMA_MODEL=qwen3-coder:30b` before `--` to choose the default model. Check with
+`claude mcp list`.
+
 ## Use from Freebuff
 
 Example requests:
@@ -80,7 +115,89 @@ Example requests:
 - "Retrieve the history of task `<task_id>`."
 - "Give task `<task_id>` this feedback: make the answer shorter and include a PowerShell verification command."
 
-The first `submit` call returns a task ID immediately. Poll `status` until `completed` or `error`, then retrieve `history` or `last_response`. Use `feedback` to start another persisted iteration.
+The first `submit` call returns a task ID immediately. Poll `status` until `completed` or `error`, then retrieve `history` or `last_response`. Use `feedback` to start another persisted iteration. `cancel` stops a queued task; a running one is discarded when the model returns (the HTTP call itself cannot be interrupted).
+
+## Actions
+
+Call `action="help"` for the live list with required/optional fields. Missing fields give
+an error that lists them; fields an action does not use are reported under `warnings`.
+
+| Action | Required | Optional |
+|---|---|---|
+| `health`, `models`, `help` | – | – |
+| `submit` | `prompt` | `model`, `num_predict`, `temperature`, `num_ctx` |
+| `feedback` | `task_id`, `feedback` | `num_predict`, `temperature`, `num_ctx` |
+| `status`, `history`, `cancel` | `task_id` | – |
+| `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept` |
+| `plan_list` | – | `status`, `limit` |
+| `plan_get`, `plan_report` | `plan_id` | – |
+| `plan_update` | `plan_id` | `status` (draft/active/done/cancelled), `notes`, `title`, `goal`, `context`, `auto_accept` |
+| `plan_propose` | `plan_id` | `model`, options, `max_chunks`, `prompt` (extra guidance) |
+| `plan_accept` | `plan_id` | `chunk_ids` (default: all proposed) |
+| `chunk_add` | `plan_id`, `title` | `instructions`, `acceptance`, `depends_on`, `order`, `assignee`, `status`, `notes` |
+| `chunk_update` | `chunk_id` | `title`, `instructions`, `acceptance`, `depends_on`, `order`, `status`, `assignee`, `notes`, `result_summary` |
+| `chunk_run` | `chunk_id` | `model`, options, `force` |
+| `chunk_next` | – | `plan_id`, `assignee` |
+| `chunk_review` | `chunk_id`, `verdict` (accept/reject) | `feedback` (required to reject), `result_summary`, `reviewer` |
+
+- Chunk status: `proposed` (draft from `plan_propose`), `todo`, `ready`, `queued`, `running`,
+  `review`, `done`, `failed`, `blocked`. Assignee: `ollama`, `claude`, `copilot`, `freebuff`,
+  `human`.
+- `depends_on` holds **chunk ids** in `chunk_add`/`chunk_update`, but **1-based positions**
+  (or titles) of earlier items inside a `chunks` list given to `plan_create`.
+- `chunk_run` builds the prompt from the plan goal and context, the results of the chunks it
+  depends on, and the chunk's instructions, acceptance criteria and notes. It refuses when
+  dependencies are not done, the chunk is still `proposed`, or it is assigned to someone else
+  than `ollama` (override with `force=true`).
+- When a chunk's task completes the chunk goes to `review` (or straight to `done` when the plan
+  has `auto_accept`); the model's final `SUMMARY:` line becomes `result_summary`.
+- `chunk_review` with `verdict=reject` appends the feedback to the chunk's task and re-queues it.
+- `plan_propose` asks the model for strict JSON. The answer is repaired and validated (code
+  fences, `<think>` blocks, trailing commas, unknown assignees and forward/unknown dependencies
+  are handled and reported as `warnings`); usable chunks are stored as `proposed` and replace
+  earlier un-accepted proposals. If nothing usable comes back, `plan_get` shows
+  `proposal.status = invalid`: send `feedback` to the proposal task or add chunks yourself.
+
+## How a planner uses it
+
+The loop:
+
+1. `plan_create` (title, goal, context) — optionally with your own `chunks`.
+2. `plan_propose` → poll `status` → `plan_get` to see the `proposed` chunks; edit them with
+   `chunk_update`, add with `chunk_add`, then `plan_accept`. (Or skip and use `chunk_add`.)
+3. `chunk_next` (optionally `assignee=ollama`) → `chunk_run` → poll `status` (one task at a
+   time: the worker is serial).
+4. Check the answer (`status.last_response` / `history`) against the acceptance criteria →
+   `chunk_review` accept, or reject with concrete feedback (it re-runs).
+5. Chunks assigned to `claude`/`copilot`/`freebuff`/`human`: do them yourself (or hand them
+   over) and close them with `chunk_review verdict=accept result_summary=...`.
+6. `plan_report` for the markdown follow-up; `plan_update status=done` at the end.
+
+The local model never touches files: the planner applies the delivered code itself and
+records what happened in `notes` / `result_summary`.
+
+System-prompt snippet for a planner (Copilot custom instructions, `CLAUDE.md`, a Freebuff
+agent prompt):
+
+```text
+You can delegate work to a local Ollama model through the MCP tool `ollama_manage`
+(one tool, many actions; call action="help" for fields). For multi-step work:
+plan_create -> plan_propose (or chunk_add) -> review/edit -> plan_accept; then repeat
+chunk_next -> chunk_run -> poll status every ~10 s -> check last_response against the
+chunk's acceptance criteria -> chunk_review accept, or reject with specific feedback.
+Keep chunks small (one file or function each) and self-contained; the local model cannot
+read files or run commands, so put the code it needs in instructions/notes and apply its
+output yourself. Use plan_report to summarise progress and decide the next step.
+Do the chunks that need tools, judgement or credentials yourself (assignee=claude/copilot/
+freebuff/human).
+```
+
+## Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v      # fake Ollama, temp DB
+.\.venv\Scripts\python.exe tests\smoke_real_ollama.py llama3.2:1b  # real Ollama via STDIO, temp DB
+```
 
 ## Persistence
 
@@ -96,10 +213,17 @@ Other optional environment variables:
 - `OLLAMA_MODEL` — default `qwen3-coder:30b`
 - `OLLAMA_KEEP_ALIVE` — default `5m`
 - `OLLAMA_NUM_PREDICT` — default `2048`
+- `OLLAMA_TEMPERATURE` — default `0.2`
+- `OLLAMA_NUM_CTX` — default unset (the model's own context size)
+- `OLLAMA_TIMEOUT` — seconds per model call, default `900`
+
+The schema is migrated in place on first use (`PRAGMA user_version`); old tasks and turns
+are kept. Tables: `tasks` (+ kind, options, plan/chunk link, cancel flag), `turns`
+(+ model, token counts, durations), `plans`, `chunks`, `reviews`.
 
 ## Important implementation notes
 
-- The worker is deliberately serial: one Qwen request at a time, appropriate for a single local GPU/CPU setup.
+- The worker is deliberately serial: one Qwen request at a time, appropriate for a single local GPU/CPU setup. Plans, proposals and chunks all share that one queue.
 - Queued/running tasks are recovered as queued after a server restart.
 - Task turns and model responses are persisted before being returned.
 - A task is a persistent conversation with Qwen, not a filesystem coding agent.
@@ -111,4 +235,5 @@ Other optional environment variables:
 - If Freebuff cannot start the server, verify the absolute Python and script paths.
 - Run `.\test-ollama.ps1` to verify the Ollama API.
 - If the model is missing, run `ollama list` and set `OLLAMA_MODEL` to the exact tag.
-- MCP uses stdout for protocol messages. Do not add `print()` debugging to `server.py`; use stderr logging instead.
+- MCP uses stdout for protocol messages. Do not add `print()` debugging to the server modules; use the `ollama-manage` logger (stderr) instead.
+- Code layout: `server.py` (tool + dispatch), `tasks.py`, `plans.py`, `worker.py`, `db.py`, `ollama_api.py`.

@@ -366,8 +366,8 @@
   {
    "id": "kit/shields/aspis",
    "name": "Aspis",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.060Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:35.725Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -479,13 +479,12 @@
   },
   {
    "id": "kit/garments/belt",
-   "name": "Belt with pouches",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.133Z",
+   "name": "Belt",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:32.189Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -626,14 +625,31 @@
    ]
   },
   {
+   "id": "props/lights/parts/brazier-bowl",
+   "name": "Brazier bowl (the bronze brazier’s)",
+   "rev": 2,
+   "savedAt": "2026-12-22T22:17:34.961Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "props/lights/parts/brazier-legs",
+   "name": "Brazier legs (the bronze brazier’s)",
+   "rev": 2,
+   "savedAt": "2026-12-22T22:17:34.853Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/armour/breastplate",
    "name": "Breastplate",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.093Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:31.967Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -670,6 +686,17 @@
    ]
   },
   {
+   "id": "props/lights/bronze-brazier",
+   "name": "Bronze brazier",
+   "rev": 3,
+   "savedAt": "2026-12-22T22:17:35.094Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
    "id": "buildings/docks/brow",
    "name": "Brow (its shapes, laid to its length)",
    "rev": 3,
@@ -683,8 +710,8 @@
   {
    "id": "kit/shields/buckler",
    "name": "Buckler",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.048Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:34.633Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -911,6 +938,16 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "kit/tools/chalk-bag",
+   "name": "Chalk bag",
+   "rev": 3,
+   "savedAt": "2026-12-22T22:31:32.622Z",
+   "files": [
+    "object.glb",
+    "lod1.glb"
    ]
   },
   {
@@ -4176,12 +4213,11 @@
   {
    "id": "kit/tools/harness",
    "name": "Climbing harness",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.137Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:32.248Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -4809,12 +4845,11 @@
   {
    "id": "kit/armour/gambeson",
    "name": "Gambeson",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.084Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:31.582Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -4864,12 +4899,11 @@
   {
    "id": "kit/headgear/gas-mask",
    "name": "Gas mask",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.079Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:33.438Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -5123,8 +5157,8 @@
   {
    "id": "kit/shields/heater-shield",
    "name": "Heater shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.043Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:34.081Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -5338,8 +5372,8 @@
   {
    "id": "kit/shields/kite-shield",
    "name": "Kite shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.054Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:34.001Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -5349,12 +5383,11 @@
   {
    "id": "kit/headgear/great-helm",
    "name": "Knight’s great helm",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.065Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:32.933Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -5383,12 +5416,11 @@
   {
    "id": "kit/armour/lamellar",
    "name": "Lamellar",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.090Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:31.877Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -5526,12 +5558,11 @@
   {
    "id": "kit/armour/mail",
    "name": "Mail",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.087Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:31.758Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -5935,23 +5966,21 @@
   {
    "id": "kit/armour/plate-arms",
    "name": "Plate arms",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.096Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:32.152Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
    "id": "kit/armour/plate-legs",
    "name": "Plate legs",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.099Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:32.179Z",
    "files": [
     "object.glb",
-    "lod1.glb",
-    "lod2.glb"
+    "lod1.glb"
    ]
   },
   {
@@ -6168,8 +6197,8 @@
   {
    "id": "kit/shields/riot-shield",
    "name": "Riot shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.050Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:34.914Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6212,8 +6241,8 @@
   {
    "id": "kit/shields/round-shield",
    "name": "Round shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.041Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:33.860Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6353,8 +6382,8 @@
   {
    "id": "kit/shields/scutum",
    "name": "Scutum",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.057Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:35.321Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7221,8 +7250,8 @@
   {
    "id": "kit/shields/tower-shield",
    "name": "Tower shield",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.045Z",
+   "rev": 5,
+   "savedAt": "2026-12-22T22:31:34.446Z",
    "files": [
     "object.glb",
     "lod1.glb",

@@ -70,14 +70,17 @@ import { OBJECT_KINDS, WIND_RESPONSES, HIT_KINDS, HIT_EFFECTS, HIT_ZONE_SHAPES, 
 import { describeRig } from './rigFit.js';
 import { PART_USES, PART_USE_KEYS, useOfPart } from './partPhysics.js';
 import { separatePiece, separatePlant, prepareRig, standingRigging, rigFileOfObject, describePrep, groupOfRig, USE_MAKES } from './rigPrep.js';
-import { keepRigFile, rigFileText, RIG_FILE_EXT } from '../rig/rigFiles.js';
+import { keepRigFile, rigFileText, RIG_FILE_EXT, rigsOfObject } from '../rig/rigFiles.js';
+import { normalizeMotion, MOTION_MODELS, motionFields, autoMotion, motionFromRig, mappedInRig } from './motionMap.js';
 import { loadGroups, saveGroups, putGroup } from '../ai/groups.js';
+import { modifierStack } from './modifierPanel.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
   ['shape', 'Model', 'Mesh geometry: subdivision, sharp edges and size. Creating and combining objects are tools in the outliner/canvas context menu'],
   ['edit', 'Edit', 'Its vertices, edges and faces: pick, move, turn, scale; extrude, inset, bevel, loop cut, merge, delete, fill holes, mirror; its origin'],
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
+  ['modifiers', 'Modifiers', 'Its modifier stack: mirror, array, bevel, boolean, subdivide, solidify, decimate, remesh, displace, smooth, weld, kept as a list (each on or off, edited, applied), not done to its mesh (FEAT-143)'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
   ['groom', 'Hair', 'A hair piece turned into a groom: comb, grow, cut, clamp, curl, paint; its regions; saved with the object (FEAT-212)'],
   ['head', 'Head', 'A head piece that speaks and shows its face: morph targets, a simple jaw, lids and eyes rig, a stored lip-sync track or a recorded speech line (FEAT-213)'],
@@ -96,6 +99,7 @@ export const MODEL_STEPS = [
   ['shape', 'Model', 'Shape size, subdivision and sharp edges'],
   ['edit', 'Edit', 'Its vertices, edges and faces'],
   ['sculpt', 'Sculpt', 'The brushes on it'],
+  ['modifiers', 'Modifiers', 'Its modifier stack'],
 ];
 const STEP_KEYS = MODEL_STEPS.map((s) => s[0]);
 export const OBJECT_TABS = [['model', 'Model', 'Start it (from nothing, a 3D file, an object of the library), combine shapes, edit its faces, sculpt it', STEP_KEYS], ...OBJECT_SECTIONS.filter((s) => !STEP_KEYS.includes(s[0])).map(([k, l, t]) => [k, l, t, [k]])];
@@ -235,6 +239,23 @@ export function mountObjectsPanel(root, o = {}) {
     if (st) st.textContent = t;
     else drawList();
   };
+  // (its modifier stack, FEAT-143: objects/modifierPanel.js; the stage shows its result where no tool picks the mesh's faces)
+  const mods = modifierStack({
+    doc: () => D,
+    store,
+    say: (t) => say(t),
+    active: () => active,
+    changed: () => (invalidateLod(), touch()),
+    redraw: (what) => o.onMesh?.(D, what),
+    drawProps: () => drawProps(),
+    applyBase: (m, label) => {
+      setMesh({ ...m, texture: m.texture ?? D.mesh?.texture ?? null }, { what: 'modifiers' });
+      invalidateLod();
+      say(label);
+      touch();
+      draw();
+    },
+  });
 
   /* ---------------- the document ---------------- */
   /** An object of the library opened: its mesh read to sculpt (a designed one's own; an imported file's, turned). */
@@ -254,12 +275,13 @@ export function mountObjectsPanel(root, o = {}) {
     o.onLook?.(E, null);
     remeshT.preview = null;
     remeshT.of = null;
+    mods.reset();
     lodPreview = 0;
     o.onLod?.(0);
     draw();
     if (E) {
       let err = null;
-      const L = await loadDesign(store, id).catch((e) => (console.warn('objects', e), (err = e), null));
+      const L = await loadDesign(store, id, { base: true }).catch((e) => (console.warn('objects', e), (err = e), null));
       if (D.entry !== E) return D;
       D.loading = false;
       if (L) setMesh(L.mesh, { undoable: false });
@@ -317,7 +339,10 @@ export function mountObjectsPanel(root, o = {}) {
     const kept = keepRigFile(name, file);
     o.download?.(`${name}${RIG_FILE_EXT}`, rigFileText(file), 'application/json');
     D.rigFile = name;
-    say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}.`);
+    // (its motion map reads the rig in, FEAT-165: its skeleton by the file, its parts' forces by their use; the Rig lists it, FEAT-169)
+    const rid = Object.keys(file.rigs)[0];
+    if (rid) saveMeta(motionFromRig(D.entry, file.rigs[rid], { ref: `${name}#${rid}` }));
+    say(`Rig file ${name}${RIG_FILE_EXT}: ${describePrep(prep)}${kept ? ', kept in this browser (🎬 Rig events opens it)' : ''}; its motion map reads it.`);
     return { name, file };
   }
   function makeRigGroup() {
@@ -354,7 +379,8 @@ export function mountObjectsPanel(root, o = {}) {
     // (a level edited (FEAT-199): its own file, hand-made and locked; else the full mesh)
     const job = doc.level
       ? saveLevelMesh(store, doc.entry.id, doc.level, doc.mesh, { entry: doc.entry })
-      : saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null });
+      : // (a modifier stack's result is the object; its mesh the base beside it: FEAT-143)
+        mods.result(doc).then((out) => saveDesign(store, out ?? doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null, base: design.modifiers?.length ? doc.mesh : null }));
     saving = job
       .then((E) => {
         if (doc === D) D.entry = E;
@@ -1738,13 +1764,13 @@ export function mountObjectsPanel(root, o = {}) {
   /* ---------- an object's settings (its wind, kind, rig, parts' physics) in the same undo as its mesh ---------- */
   const entryUndo = [], entryRedo = [];
   function entrySettings(E) {
-    return E ? JSON.parse(JSON.stringify({ wind: E.wind, kind: E.kind, rig: E.rig, parts: E.parts })) : null;
+    return E ? JSON.parse(JSON.stringify({ wind: E.wind, kind: E.kind, rig: E.rig, parts: E.parts, motion: E.motion })) : null;
   }
   async function putSettings(S) {
     const E = await store.get(D.entry.id);
     if (!E) return;
     const next = { ...E, parts: S.parts ?? E.parts };
-    for (const k of ['wind', 'kind', 'rig']) {
+    for (const k of ['wind', 'kind', 'rig', 'motion']) {
       if (S[k] === undefined) delete next[k];
       else next[k] = S[k];
     }
@@ -2180,6 +2206,8 @@ export function mountObjectsPanel(root, o = {}) {
       box.append(drawForceTest(k));
       to.append(box);
     });
+    // (the whole object: water, mud, a fluid or snow thrown at it and watched: objects/splatTool.js, FEAT-197)
+    if (o.splatTool) to.append(o.splatTool.section());
     to.append(mk('p', 'hint', `Pick faces in Edit (a click, a box; L its linked piece), then give them to a part here. Each part has a body type (${Object.values(BODY_TYPES).map((b) => b.label.toLowerCase()).join(', ')}) with its own tags (${Object.values(BODY_TAGS).join(', ')}), so the engine knows what to do: a tyre’s rubber band is soft and can go flat, a suspension is a spring and can break. Bounce, friction, damping, force to break and pressure are set per part.`));
   }
   /** A force test on one part (Physics): where it acts, which way, how hard; pushed for a moment, then put back. */
@@ -2225,7 +2253,7 @@ export function mountObjectsPanel(root, o = {}) {
     brush.region = k;
   }
   function openRigDialog(E, kind) {
-    const motion = { type: kind === 'creature' ? 'quadruped' : kind === 'vehicle' ? 'pivots' : kind === 'plant' ? 'none' : 'pivots', like: kind === 'creature' ? 'horse' : kind === 'vehicle' ? 'vehicle' : kind === 'building' ? 'building' : 'object' };
+    const motion = { type: E.rig?.kind === 'human' ? 'human' : kind === 'creature' ? 'quadruped' : kind === 'vehicle' ? 'pivots' : kind === 'plant' ? 'none' : 'pivots', like: kind === 'creature' ? 'horse' : kind === 'vehicle' ? 'vehicle' : kind === 'building' ? 'building' : 'object' };
     let motionSelect;
     openOverlay({
       title: 'Prepare for the Rig',
@@ -2267,7 +2295,9 @@ export function mountObjectsPanel(root, o = {}) {
             if (motion.type === 'none') {
               await saveMeta({ kind });
             } else if (motion.type === 'human') {
-              await saveMeta({ kind: 'creature' });
+              // (a person: the operator's bones fitted to it, from the photo it was made from when kept; objects/humanFit.js)
+              const M = await import('./motionEdit.js');
+              await M.rigObject(store, E.id, { kind: 'human' });
             } else if (motion.type === 'quadruped') {
               const M = await import('./motionEdit.js');
               await M.rigObject(store, E.id, { forward: '', like: motion.like, height: 0 });
@@ -2281,7 +2311,7 @@ export function mountObjectsPanel(root, o = {}) {
             const saved = await store.get(E.id);
             o.openRig?.({
               entry: saved.id,
-              kind: motion.type === 'human' ? 'human' : 'rigged',
+              kind: 'rigged',
               like: motion.like,
               motion: motion.type,
             });
@@ -2328,6 +2358,7 @@ export function mountObjectsPanel(root, o = {}) {
     } else {
       to.append(mk('p', 'hint', 'Not rigged yet. Use “Prepare for the Rig…” to choose the kind of movement first.'));
     }
+    drawMotionMap(to, E);
     if (kind === 'creature') return;
     // the wind (objects/wind.js: render/statue.js sways it)
     const W = E.wind;
@@ -2340,6 +2371,37 @@ export function mountObjectsPanel(root, o = {}) {
           to.append(field(p.name.replace(/^object \/ /, ''), select([['none', 'still'], ['trunk', 'trunk (bends)'], ['leaves', 'leaves (flutter)']], p.wind ?? 'none', (v) => run('Setting its wind', (M) => M.setObjectWind(store, E.id, W, { [p.name]: v })), 'objWindPart')));
       to.append(mk('p', 'hint', 'It sways with the world’s wind (Edit world: the weather), its trunk bending by its height, its leaves fluttering: found by their colour (green) in its texture, above a share of its height, or by its parts as marked.'));
     }
+  }
+  /**
+   * The motion map (FEAT-165, objects/motionMap.js): its model, its parts mapped — auto-suggest first (their names,
+   * a plant's rules, its rig file's parts by their use) — and its rig file named; a mapped one opened in the Rig
+   * (FEAT-169: its parts' forces there, in the Rig's weather).
+   */
+  function drawMotionMap(to, E) {
+    const M = normalizeMotion(E);
+    to.append(mk('div', 'sub', 'Motion map: what it physically is, part by part'));
+    const keep = async (what, fields) => {
+      const before = entrySettings(D.entry);
+      await saveMeta(fields);
+      entryUndo.push({ seq: nextUndoSeq(), id: D.entry.id, what, before, after: entrySettings(D.entry) });
+      if (entryUndo.length > 50) entryUndo.shift();
+      entryRedo.length = 0;
+      say(`✓ ${what}`);
+      draw();
+    };
+    to.append(field('Model', select(Object.entries(MOTION_MODELS).map(([k, m]) => [k, m.label]), M?.model ?? 'rigid', (v) => keep(`Its motion: ${MOTION_MODELS[v].label}`, motionFields(D.entry, { model: v })), 'objMotionModel')));
+    const file = rigsOfObject(E.id).find((x) => x.rig?.skeleton?.bones?.length) ?? null;
+    const row = mk('div', 'row');
+    row.append(btn('✨ Auto-suggest', () => {
+      const r = autoMotion(D.entry, { rig: file?.rig ?? null, ref: file ? `${file.file}#${file.id}` : null });
+      keep(`Mapped: ${r.filled.length ? r.filled.join(', ') : 'nothing new'} by name or rule${file ? `; its rig file ${file.file} read in` : ''}`, r.fields);
+    }, 'Its parts mapped by their names (a trunk, leaves, a wheel), a plant’s by its rules (green: leaves; its top: leaves), and its rig file’s parts by their use (bends, flutters, pivots)', '', 'objMotionAuto'));
+    if (mappedInRig(D.entry, { rigFile: !!file })) row.append(btn('🦴 Open in the Rig', () => o.openRig?.({ entry: E.id, kind: 'rigged' }), 'Its parts’ forces, its skeleton and its clips in the Rig, in the Rig’s weather (a palm in a gale)', '', 'objMotionRig'));
+    to.append(row);
+    const parts = M?.parts ?? [];
+    if (parts.length) to.append(mk('p', 'hint', parts.slice(0, 12).map((p) => `${p.name}: ${p.phys ? `${p.phys.role ?? p.phys.body}, ${p.phys.wind}, stiffness ${p.phys.stiffness}` : '—'}`).join(' · ') + (parts.length > 12 ? ` · … ${parts.length - 12} more` : '')));
+    else to.append(mk('p', 'hint', 'No part mapped yet: Auto-suggest, pick faces in Edit and give them to a part, or set a part’s physics.'));
+    if (M?.rigFile || file) to.append(mk('p', 'hint', `Its skeleton: ${M?.rigFile ?? `${file.file}#${file.id}`} (its rig file; edited in the Rig’s Skeleton & IK).`));
   }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));
@@ -2521,15 +2583,30 @@ export function mountObjectsPanel(root, o = {}) {
       say('Taking the background off…');
       const { pixels, how } = await G.cutout(img, { matte, bg, tol, onProgress: (f, what) => say(`${what} ${Math.round(f * 100)} %`) });
       const png = await G.pixelsToPng(pixels);
+      // (a person in it: its pose, its skeleton's joints once the model is made: objects/photoPose.js, FEAT-166)
+      const PP = await import('./photoPose.js');
+      const pose = await PP.detectPhotoPose(pixels).catch((e) => (console.warn('photo pose', e), null));
       // (given to TRELLIS on white, its own threshold cutting it out: a soft matte edge made a camel a flat card)
       const white = await G.pixelsToPng(G.onWhite(pixels));
       const t0 = Date.now();
       const glb = await G.generateModel(white, { base: server, allowRemote, resolution: res, bgRemoval: 'threshold', signal: ctl.signal, onProgress: (t) => say(t) });
       name ??= (file.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
-      const entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
+      let entry = await importFiles([new File([glb], `${name}.glb`, { type: 'model/gltf-binary' })], { throws: true });
       const seconds = Math.round((Date.now() - t0) / 1000);
-      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.`);
-      return { entry, how, seconds, cutout: png };
+      // (a whole person: rigged as one, its joints from the photo; the Rig's clips play on it)
+      let person = null;
+      if (pose && PP.wholeBody(pose) && entry?.id)
+        try {
+          say('A person: fitting its skeleton to the photo’s pose…');
+          person = await (await import('./motionEdit.js')).rigObject(store, entry.id, { kind: 'human', photo: pose });
+          entry = person.entry;
+          await open(entry.id);
+          o.onSaved?.(entry);
+        } catch (e) {
+          console.warn('person rig', e);
+        }
+      say(`Made from ${file.name ?? 'the picture'} (background: ${how}) in ${seconds} s by TRELLIS.2.${person ? ' A person: rigged from the photo’s pose (🦴 Prepare for the Rig… opens it with its clips).' : ''}`);
+      return { entry, how, seconds, cutout: png, ...(person ? { person: { summary: person.summary, from: person.rig.from } } : {}) };
     } catch (e) {
       say(e?.name === 'AbortError' ? 'Stopped waiting (the server finishes its job; it is dropped).' : `Could not make it: ${e.message}`);
       throw e;
@@ -2798,6 +2875,7 @@ export function mountObjectsPanel(root, o = {}) {
   }
 
   function section(k) {
+    const shown = mods.view()?.mesh ?? null;
     active = OBJECT_SECTIONS.some((s) => s[0] === k) ? k : 'shape';
     if (active !== 'groom') groomApi?.showRing?.(null);
     const MAT_BRUSHES = ['paint', 'layer', 'layerErase', 'decal'];
@@ -2807,6 +2885,8 @@ export function mountObjectsPanel(root, o = {}) {
     // (a remesh preview is the Shape step's: gone when another is shown)
     if (active !== 'shape' && remeshT.preview) (remeshT.preview = null), o.onMesh?.(D, 'preview');
     draw();
+    // (the stack's result shown, or the mesh under it: the stage drawn again when that changed)
+    if ((mods.view()?.mesh ?? null) !== shown || mods.active()) o.onMesh?.(D, 'modifiers');
     o.onSection?.(active);
   }
   /** The right dock's panel only (a part or a zone picked: no need to build the outliner again). */
@@ -2817,7 +2897,7 @@ export function mountObjectsPanel(root, o = {}) {
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
     if (STEP_KEYS.includes(active)) drawSteps(panel);
-    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
+    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, modifiers: (to) => mods.draw(to), materials: drawMaterials, groom: drawGroom, head: drawHead, uv: drawUv, physics: drawPhysics, lod: drawLod, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
   }
   function draw() {
@@ -2834,6 +2914,9 @@ export function mountObjectsPanel(root, o = {}) {
     boolean: boolT,
     remesh: remeshT,
     remeshPreview: () => remeshT.preview,
+    modifiers: mods,
+    /** What the stage shows in the object's place for its modifier stack ({ mesh, ghost }), or null: the mesh itself. */
+    modifierView: () => mods.view(),
     previewRemesh,
     applyRemesh,
     cancelRemesh,

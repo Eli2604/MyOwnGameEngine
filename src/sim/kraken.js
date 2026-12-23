@@ -8,6 +8,7 @@ import { cursor } from './events.js';
 import { simRandom } from './rng.js';
 import { rigOf, builtinRigFile } from '../rig/rigFiles.js';
 import { compileRigForces, rigTrack, rigContact, sampleRigForces, stepRigForces, answerBody, chainPointStep, chainLengths } from './rigForces.js';
+import { tuned } from '../rig/rigTuning.js';
 /**
  * What the kraken knows of its prey, a ship (ENG-134: the engine imports no ship): her shape (her
  * half-breadth, rail, stem, stern, keel, decks), what its blows do to her (her hull struck, her rig
@@ -121,37 +122,16 @@ const ARM_RIG = (() => {
   const chains = Object.entries(r.chains ?? {}).filter(([id]) => /^arm\d+$/.test(id));
   return { ...r.arm, chains: chains.length || 8, nodes: chains[0]?.[1]?.nodes ?? BODY.nodes };
 })();
-export const KRAKEN = {
+// its numbers: public/examples/rigs/kraken.rig.json, rig kraken's tuning (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
+export const KRAKEN = tuned('kraken#kraken', {
   size: BODY.size, // m: the mantle's length
   arm: BODY.arm, // × size: an arm's length
   nodes: ARM_RIG.nodes, // points of an arm (its chain's, the file's)
   arms: ARM_RIG.chains, // its arms (its chains arm0 …)
   armR0: BODY.armR0, // × size: an arm's radius at its root
   armR1: BODY.armR1, // at its tip
-  depth: 60, // m under the sea: where it lurks
-  speed: 12, // m/s: its best pace (it overhauls a frigate)
-  cruise: 2, // roaming
-  riseSpeed: 5,
-  accel: 2.6, // m/s²: its thrust on its mass (jet and arms)
-  sink: 4.2, // m/s²: what it bears down with, a ship in its arms
-  dt: 1 / 30, // s: its step at most (the simulation's is cut up)
   mass: BODY.mass, // kg (its object's weight: its 📦 entry's kg, scripts/codeObjects.mjs checks they agree)
-  added: 1.0, // the water moved with it
-  reach: 11, // m/s: an arm laid along its path (slower where it has to get round her)
-  crushTime: 20, // s of squeezing before it drags her down
-  reel: 1.4, // m/s: an arm shortening
-  dragSpeed: 3, // m/s down
-  under: 6, // m: her rail this far under the sea: 'draggedUnder'
-  letGo: 45, // m: her rail this far under: let go (sooner when she lies on the bottom: F.wreck)
-  sight: 1200, // m: a lookout sees it on the surface this far in clear weather (src/ship/battle.js)
-  flee: 0.35, // its health under this: it lets go and goes down
-  shotE: 6e6, // J of round shot through it that would kill it (a 18-pounder at 400 m/s: 0.65 MJ)
-  snatchEvery: 9, // s between its arms reaching for a man
-  snatchMax: 3, // men taken an attack
-  snatchReach: 0.8, // × an arm's length: how far from its socket a man may be
-  belly: 0.24, // × size: its belly over the bottom (its body's centre no lower)
-  ink: 28, // s an ink cloud lasts
-};
+});
 
 /**
  * Its grip and pull from its rig file (FEAT-201: public/examples/rigs/kraken.rig.json contacts and forces, compiled

@@ -9197,9 +9197,43 @@ environment on every rig) and FEAT-170 (one Rig UI). The rig files (FEAT-175, 17
   (ropes-work/rigdmg-check.mjs): the dragon, a tank, the boat and the car selected, the view drawn, hit by a shell
   and by a click, on a stormy sea.
 
+**One Rig UI (2026-12-22, branch of FEAT-170, 171, 178).**
+
+- **FEAT-170: the same sections for every kind, docked.** The workbench is docked in the Rig's properties
+  (rig/rigWorkbenchPanel.js `dock`: not a pane of its own, open all the time, under the selection) and its tab row is
+  the Rig's only one: the stage's old tabs (Agent, Looks, Body, Skills, Gear & loadout, Clips, Hit zones; the
+  dragon's "Acts & hit zones", the vehicles' "Acts & hit parts") are gone from the bar (rig/stage.js: `wbDocked`; the
+  aside's panes hidden, their controls in the workbench). A person's Clips are under Animations, his hit zones under
+  Hit zones; his Agent, Looks, Body, Skills and Gear & loadout are "its own" sections after the shared ones
+  (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections` from agentPanel.js `sectionsFor`: a dog's or an animal's
+  without Body; no other kind has any), a section the stage opens itself (🌳 Skills…) opens in the workbench
+  (`agentPaneOf`, `sectionOfAgentPane`; stage.js `wbSection`, openTab). `ownPaneFor` puts every control back in its
+  pane before moving a section's (before, a control moved for one section was left out of the page when another
+  opened). The workbench's widgets take the properties' look (stage.js CSS `:is(.panel,.rigWbPanel)`).
+- **FEAT-171: Animations.** 🎥 Record from motion capture (a video or GIF, its name, lite/full/heavy, mirror, ⏺
+  Record): stage.js `recordMocap` → `createFromVideo` (MediaPipe, rig/videoMocapRun.js; rig/videoMocap.js
+  retarget), the clip made, opened in the clip editor and put in the item's animations; a person's skeleton only
+  (`mocapWhyNot`: the dog's, the dragon's, a vehicle's say why). 🦴 Keys & IK: the dragon's, the phoenix's, a dog's,
+  an animal's bones on a timeline (stage.js `keysFor` → openDragonKeys, openPhoenixKeys, openKeys:
+  rig/beastClipPanel.js), its saved clips listed and opened on it (`api.open`); a person's: ✏️ Edit the clip and his
+  own clips in the clip editor; a vehicle's: its joints in Skeleton & IK (`keysWhyNot`).
+- **FEAT-178: the view.** (a) The Rig's camera stopped at 250 m (its far plane) and its fog closed at 80 m: the
+  dragon flown off faded out whatever the orbit's limit. stage.js `viewFit`, for every kind: the orbit's limit at
+  least 300 m, 40× its size and twice how far it went; the far plane and the fog kept beyond it as far as the camera
+  is from it; View › Follow for every kind (the dragon's, phoenix's and helicopter's own Follow pressed with it).
+  (b) Reproduced in the browser: File › Open… on Rex, the alley cat, the jeep (agents) and the dog objects, twice
+  over: each opened at once, no dialog (fixed in GR); the test of it waited one tick for the import and failed on a
+  loaded machine (test/libraryFileMenu.test.js now waits for it).
+- Tests: test/rigWorkbench.test.js (+3: an agent's own sections and panes; motion capture and keys by kind; the
+  panel docked — the same sections then an agent's own, its own controls in them, recorded into its animations,
+  keys opened, follow, a dragon and a car the same sections), test/libraryFileMenu.test.js. Browser (headless Edge):
+  the soldier, his Looks, Gear and Hit zones, the dragon (its keys on the timeline, flying followed), a car, Rex.
+
 **Left**: a zone added on the dragon, the phoenix or a vehicle is hit on the Rig but not yet in a scene's own ray
-tests; the dragon, the phoenix and the helicopter fly by their own code (not moved by the bench's environment); the
-human's own tabs (gear, skills, agent, looks, body) beside the workbench; the Animations section (FEAT-171).
+tests; a vehicle's joints keyed on a timeline; the outliner (left) still differs by kind (a person's figures, a creature's
+acts and zones) — it lists what is on the stage, not sections.
+(Done 2026-12-22: the dragon, the phoenix and the helicopter moved by the bench's environment in their own simulations,
+sim/flightEnv.js and rig/flyerEnv.js, their lift from their rig files: see GV's *The flyers' lift*.)
 
 ## Order
 
@@ -9523,10 +9557,35 @@ plan](engine-plan.md) ENG-128.
   pane's open, save, import, reset; a door, a crate and the glass door operated walking), test/libraryFileMenu.test.js
   (an example opened twice: no dialog, yours kept).
 
+- **Weights painted (FEAT-175).** src/rig/skinWeights.js: a skeleton's bones as segments (`boneSegments`, its
+  pivots in the object's frame — `skeleton.frame: 'object'`, as rigPrep's — or each in its parent's, as joints are),
+  weights by nearness (`autoWeights`), a brush (`paintWeights`: add, subtract, smooth, normalize; smooth, linear or
+  constant falloff), the heat colours, and the weights in the rig file (`weights`: `encodeWeights` /
+  `decodeWeights`, the mesh's distinct points as int16 and four bones and weights a point, base64; read back by the
+  nearest point, so a mesh re-exported with its vertices in another order keeps them). A library object whose rig file
+  has a `skeleton` is a skinned figure in the Rig (render/riggedObject.js kind `skeleton`: one skin over its meshes,
+  `poseJoints`, `setSkeleton`), its clips the file's (`clips: { id: { label, len, keys: [{ t, pose }] } }`,
+  objects/rigFit.js `sampleSkeletonClip`). Skeleton & IK has a **Weights** block (rig/weightPaint.js on the stage,
+  `globalThis.__rigWeights`): 🖌 Paint with a bone, mode, radius and strength on the figure (the orbit held while
+  painting), heat view, normalize, by nearness, and 💾 keep the weights into the rig file (`weights` now a rig edit key).
+- **The bat (FEAT-175).** public/examples/rigs/bat.rig.json (creatures/animals/bat, driver render/riggedObject.js):
+  11 bones — body, head, tail, each wing's shoulder (sweep), arm (flap), elbow and hand (with its tip) —, IK chains
+  wingL, wingR and look, clips stand, spread, flap (0.6 s), glide, fold, its weights painted by nearness and the brush
+  (717 points). The Rig lists it "rigged by its own skeleton (11 bones)"; its wings move and are animated. The palm
+  tree's skeleton (rigPrep) is listed the same way.
+- **The car, the boats and the frigate's joints (FEAT-176).** car.rig.json's wheels (spin `scale -1`, the rear's
+  steer `drive: steerRear`): rig/vehicleMeshes.js buildCarMesh and buildBoatMesh return `joints` and `pose(state)`,
+  render/cars.js, cityLife.js and the Rig's vehicles pose by them (the jeep is the plain car). boats.rig.json (new):
+  `motorBoat` (the outboard's steer and prop) and `rowBoat` (the oars' sweep and dip, the boom, the tiller, the
+  outboard and prop; render/rowBoatMesh.js reads them). frigate.rig.json `joints`: the wheel, capstan, rudder (its
+  stock line the axis, ±35°), eight yards braced, boom, gaff (0.8 of the boom), guns' elevation — render/frigate.js
+  `jointValue` maps the sim's value through each joint (the instanced yards and guns take the value, not
+  `jointsPose`), the wheel and capstan stand at their pivots. test/rigCore.test.js.
+
 **Left**: a renderer that moves a placed object's pieces by `o.pose` (the walk plays the animations; the voxel object
-does not yet move its pieces in the world); the car's, jet's, helicopter's, boats' and frigates' pivots still in their
-mesh code; recording an animation from motion capture in the workbench, and the dragon's keys on a timeline; weights
-painted on a skinned mesh; the assistant's tools for rig files (getRigEvents / editRigEvents work on the browser's
+does not yet move its pieces in the world); the canoe's paddle (several axes) and the row boat's oar dip curve still in code (its numbers the
+file's); recording an animation from motion capture in the workbench, and the dragon's keys on a timeline; the
+assistant's tools for rig files (getRigEvents / editRigEvents work on the browser's
 items, not yet on the files).
 
 ## Phase GT — Wet, mud, stains and sand on skin, cloth and hair (`wetTraces`)
@@ -9569,13 +9628,38 @@ FEAT-197 in progress (P0).
   the throw replayed every 40 s, washed clean first: models/portrait.js `splat`, `glasses`); test/wineInFace.test.js
   checks the fringe wet, beads on the lenses with nothing soaked in, drips off the glasses, red runs below the chin, the
   shirt's stain spreading and drying darker, the region tint.
+- **Third pass: objects' cloth, the Splat tool on objects, snow and frizz.** sim/surfaceTrace.js: the same map on an
+  object's own texture space (one layer block: cloth, hard, skin or fur) — `gridLayout` over a hanging cloth's grid
+  (sim/lines.js nets: sails, tents, awnings, flags, banners, the wash), `meshLayout` from a mesh's uv (its seams joined
+  where they meet on the surface; a uv laid over itself counted: `overlap`), `relink` by which way is down now (a
+  sheet's run follows its shape; nothing lower: off a sheet's edge a drip, inside it a pool), rain and snow on whichever
+  side of a sheet faces them, `wetMass` (a cloth's points heavier by their wet × its soak: CLOTH_SOAK; given back dry
+  when the map goes). operator/surfaceTraceFig.js puts it on a clone of the mesh's material (wet darker, cloth less
+  glossy and a hard surface glossier, stains, mud dark wet and pale and cracked caked, sand grains, snow).
+  render/surfaceTraceFx.js: the near cloths by the LOD (within twice traceNear, the nearest traceMax + 1; 48 or 64 texels
+  a side; none at lowest), fed by their weather (sampleEnv at the sheet: rain, snow, the air's drying), relinked every
+  second, `net.splats` thrown at them; the world's cloths (render/ropes.js) and the frigate's sails
+  (render/frigateSail.js). **The Splat tool on library objects** (objects/splatTool.js, Physics › Splat it): what
+  (every fluid, snow, a bucket, rain for 10 s), how much, how wide, paint's colour, the surface (by its material, or
+  hard, cloth, skin, fur), click to throw or at its middle, time × 0 / 1 / 10 / 60, Reset, Off, a readout; a stand-in
+  in the object's place shows it (its own uv, or a smart unwrap for the test when its uv is missing or repeats): the
+  object itself untouched. On figures: **snow** lying on what faces up (`snow()`, a `snow` fluid: a snowball), sliding
+  off what is steep, melting into the wet (skin at once, the rest above freezing), drawn on his hair's strands where it
+  lies; **frizz**: hair that dried after a wetting stands up and apart, duller, lying down again in an hour or when wet
+  again; the texture one block taller (2N × 5N: the extras, snow and frizz: TRACE_GLSL trX); a **splash** (a wave on
+  him, a car through a puddle: bodyWeather's env.splash) thrown at his map from its side; his **coverage looked at again**
+  every second (a garment put on after his map: its layer comes, one taken off takes its stains with it: `recover`);
+  **mud flaking in patches** (each texel's cake at its own pace).
 - Tests: test/traceMap.test.js (the chart round trip and tiles, layers, soak and spread, runs and drips, drying and
   washing, mud and sand, rain and wading, cost and encode, the fold to masks, the LOD tiers, the proxy),
-  test/wineInFace.test.js.
+  test/wineInFace.test.js, test/surfaceTrace.test.js (a sheet's runs, soak, drying and stain; rain on either side, a
+  pool, a tilted board's drips; a net's map and its wet mass; a mesh's uv, seams and overlap; snow, frizz, coverage),
+  test/surfaceTraceFx.test.js (the material's patch and uploads; the near cloths' maps, mass and freeing).
 
-**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags); the hair frizzing as it dries, snow
-on hair; the Splat tool on the Objects editor's library objects (it works on the Rig's figure); drips coloured by their
-fluid; a figure's coverage rebuilt when garments come after his map.
+**Left**: animals' fur and feathers' own maps (their coats take one wet and snow value: render/furGroom.js); the
+assistant's `splat` on a library object (the Objects' Splat tool does it by hand); snow drawn on skin and clothes
+from the map (their region masks show it); a browser check of the third pass (sheets, the Objects' Splat, frizz and
+snow on hair: checked in node only).
 
 ## Phase GS — P0 objects: parts and species (`p0Objects`)
 
@@ -9689,9 +9773,7 @@ written into the file.
   square to his face. The Rig's Splat run in the browser (blood, mud and sand on the Foot soldier: hits, the readout,
   the map uploaded).
 
-**Left**: animals' fur and feathers' own maps; objects' cloth (sails, tents, flags) and the Splat tool on the Objects
-editor's library objects (it works on the Rig's figure); the hair frizzing as it dries, snow on hair; a figure's
-coverage rebuilt when garments come after his map.
+**Left**: see the phase's own list above (third pass: objects' cloth, the Objects' Splat, snow, frizz and coverage done).
 
 ## Phase GV — Forces from a rig's animation (`rigForces`)
 
@@ -9727,7 +9809,20 @@ The API: [physics-and-sound.md](../engine/physics-and-sound.md#forces-from-a-rig
   stopped by a metre of concrete, a sweep with two men, three slams, 18 strikes and kicks: what broke, the cracks, the
   hurt, the injuries with their kN): the same.
 
-**Left** (by their domains, on this mechanism): the kraken's grip and pull (sim/kraken.js, `filesShips`), the cranes'
+**The flyers' lift** (FEAT-179 with FEAT-201, 2026-12-22): a `lift` track kind (`FORCE_KINDS`) and a `flight` block in
+the rig files of the dragon (each wing 11.5 m², a wingbeat 0.6 → 1.9 → 0.25 of its half-weight; 3000 kg × k³, up to
+1.4 × its weight, a line held against 20 m/s), the phoenix (7 kg, up to 2 ×, 12 m/s) and the helicopter (`heli`: the
+rotor's disc, its own load's mass, up to 1.5 ×, 21 m/s, × its rotor's speed²). sim/flightEnv.js (pure) plays the clip by
+the flyer's own beat's phase and moves it by the environment's drift: its lift against the gravity and the air, the wind
+with its gusts, the steady force, a push, a hit, a tow, the drag, its flight answering within its authority, its feet's
+friction on the ground, the stage's edge. rig/flyerEnv.js gives the bench each stage's point, ground, phase and power
+and moves it in its own simulation (rig/rigBench.js `stepFlight`, `flightForces` for View › Forces; the readout says
+how it flies). Their world code is not touched. test/flightEnv.test.js (7: the files, the beat, calm and heavy, the
+wind, a push / space / a tow, the ground, the three stages stepped beside their untouched twins); in headless Edge the
+dragon, the phoenix and the helicopter on the Rig: held in calm air, blown off by a storm, sinking under 25 m/s²,
+shoved by a push, their lift arrows drawn.
+
+**Left** (by their domains, on this mechanism): the kraken's grip and pull (sim/kraken.js, `filesShips`; done in GW), the cranes'
 and carriers' lifts (harbour/terminal.js, `filesProps`), a vehicle's push (`filesVehicles`); the martial arts' speeds
 read from the file by the AI (they are checked against it now); a contact's pressure as a tear load on sails, cloth
 and skins (GN, FF).
@@ -9778,8 +9873,21 @@ face and his small things are 📦 library objects, one copy: an edit in Objects
   (59.2). faceGallery (portraits to the far crowd): GPU 288 ms against 279 in headless Chrome (its frame is the
   hair's and faces' and was not changed here), calls up to 214 (195: the first run caught the figures still swapping).
 
-**Left**: weapons, shields, armour layers, cloaks, the great helm, the military helmet, the gas mask, tools, the belt
-and pouches are still kitGear's procedural pieces (their library objects exist: the same `wearObject` path next); the
+**Done next** (`wornGear`, part 2): the **shields** (kit/shields/*: their face painted with his device or colour, the
+rim his kit's metal, at the hand; `SHIELD_OBJECTS`), the **armour layers** (ai/agentKit.js `KIT_OBJECTS.armour`:
+kit/armour/gambeson, -mail with its coif, -lamellar, -breastplate, -plate-arms, -plate-legs), the **great helm**
+(kit/headgear/great-helm at the head), the **gas mask** (kit/headgear/gas-mask at the face, the soldier's `setMask`
+too: kitGear.js `pointObject`), the **belt, harness and chalk bag** (kit/garments/belt, kit/tools/harness,
+-chalk-bag) are library objects worn by `wearObject`, one copy. The armour is **fitted**: an entry worn `at: 'body'`
+whose pieces are named `"<label> @<bone>"` (bind space; `@headFrame` the head's frame) and `" (small)"` for the
+close rungs only (`wornPiece`); the kit dresses it at wear time (`armourDress`: the mail's rings, the quilt, the
+lamellae, the plates his metal), the coif off under a helm, the gambeson's thickness kept. Their files baked from the
+old code, so he looks as before: test/kitWornObjects.test.js compares every piece's bounds and triangles with the
+old code's (test/kitWornGolden.json: 54 pieces, equal), an edit of the breastplate in Objects re-dresses the wearer,
+and a real figure's pieces are skinned to his bones and shared. **Left**: cloaks, mantles, surcoats, tabards and
+hoods (pattern cloth, `clothPiece`: FEAT-204's garment fit could take library cloaks), the military helmet (the
+soldier's sculpt), the balaclava, carnival and ritual masks, riding, climbing and sandal footwear, the scabbard, the
+crutch, the banner's cloth and the crossbow's string are still code; the aspis's iron rim boss is the file's; the
 looks' jewellery (operator/rig.js `jewelMeshes`) still apart from the worn rings and necklace; worn objects are rigid on
 one bone (a necklace does not drape, a hat is not fitted to the hair); the cap's tint by the over-garment's colour and
 the nasal helm's metal colour are the objects' own colours now; the crowd's far look (render/crowdFigures.js `kitLook`)
@@ -9913,8 +10021,15 @@ Branch `rigRagdoll`: a ragdoll is the rig file's, for any rigged thing, instead 
   20.5 s, the frame's GPU 29.6 ms standing, 30.5 while the 14 m dragon (22 bodies, 12 986 kg) falls limp, calls up to
   761; windowEntry 24.4 s, GPU 21.5 / 20.6 ms, calls up to 459.
 
-**Left**: the vehicles' and boats' cores (physics/carCore.js, heliCore.js, boatCore.js) still build their body shapes
-in code (with FEAT-200's `filesVehicles`, `filesShips`); the sim's animals (sim/animals.js) do not yet go limp when
+- **The vehicles' and boats' cores (FEAT-203).** src/physics/rigCore.js: a rig's `core` (`coreOfRig`, `needCore`) makes
+  the body's shape — `chassis` (the convex hull of the car's voxels: inset, top share, bevels), `hull` (a boat's
+  stations and depths, `hullPoints`), `compound` (boxes, capsules, spheres) — its body options (material, damping,
+  gravity scale, mass, centre of mass, inertia box, sleep) and its surface (friction, restitution, rolling resistance,
+  buoyant). car.rig.json carPlain (and its suspension's hz and zeta), heli.rig.json heliMesh, boats.rig.json's
+  defaults; physics/carCore.js, heliCore.js and boatCore.js build from them (`CAR_CORE`, `HELI_CORE`, `BOAT_CORE`): the
+  same shapes, masses and inertia as the code's before (test/rigCore.test.js golden).
+
+**Left**: the sim's animals (sim/animals.js) do not yet go limp when
 killed (the horse's file is ready; their drawing has no bones to take the ragdoll's); the dragon's LOD (the sim has
 no camera); the joints' axes and rest points are edited as numbers, not dragged on the stage.
 
@@ -10118,12 +10233,27 @@ the Rig: [editor-and-tools.md](../engine/editor-and-tools.md#rig-files-every-ite
 - Tests: test/rigDetail.test.js (10), rigFiles, rigWorkbench, bodyDesign, bodyDesignRig, rigForces, faceAnim,
   assistant, qualityTiers, qualityGovernor, peopleDrawn green.
 
-**Left**: the soldier's feet are in boots (the toes bend inside them: bare feet show it on a barefoot look); the
-muscles' bulge shows on bare arms, legs and neck only (under sleeves the cloth hides it); the fingers' contacts for
-FEAT-201 (a punch's knuckles, a grip's force) are still the hand's one contact; IK for the fingers on an arbitrary
-handle is by the pose's grip radius, not a solve against the object's mesh; the crowd rung of the Rig's figure is its
-figure rung (the crowd is drawn by its own owner); other rigs (the creatures', machines') get the tables when their
-domains add them.
+- **A grip on the held thing's mesh** (rig/rigDetail.js `digitPoints`, `solveGrip`, `gripOnMesh`; figureDetail.js
+  `heldObject`, `meshGripPose`): the knife in his hand and a carried object close his fingers on their own mesh: its
+  points near the palm in the bind frame, each digit from `open` toward `fist`, a bone stopping where its flesh meets
+  it and the joints past it wrapping on. Once when it is put in the hand, again only when it moves there; the pose
+  `mesh:<s>:<hash>` shared, baked at near. The real knife: 3.7 ms once in Edge headless (a cold page's first ~230 ms:
+  the JIT and the page loading), 9 ms in node; the knife now wins his right hand over the rifle's grip.
+- **The fingers' contacts** (FEAT-201): a contact with `digits` and `u` acts on their joints; human.rig.json's
+  `knucklesR`/`L` (the chain punch's strike track lands on them, 5.7 cm ahead of the wrist; sim/closeCombat.js
+  `moveContact` takes a move's own contact) and `gripR`/`L` (μ 0.6, a pad's disc). `gripForces`: the load over the
+  friction, the thumb against the fingers, hanging from a crimp the fingers take it all; forcesNow lists each digit's
+  grip (internal) where it touches, into the mesh; the forearm works with them (the knife: 4 N a finger, 16 N the thumb).
+- Checked in Edge headless (the Rig, ?rigDebug): the knife held on its mesh at close (32 digit joints, 54 bones), grip
+  forces in View › Forces' list, the chain punch's three strikes on the knuckles; no page errors. Tests:
+  test/rigDetail.test.js (13: + the mesh grip on a handle and a claw, the grip forces, the knife and the knuckles on a
+  figure), rigForces (the chain punch's contact).
+
+**Left**: the soldier's feet are in boots (the toes bend inside them: bare feet show it on a barefoot look, the
+shaman's); the muscles' bulge shows on bare arms, legs and neck only (under sleeves the cloth hides it); the mesh grip
+closes the fingers on what is held where the hand holds it (it does not move the hand or the object to a better hold);
+the crowd rung of the Rig's figure is its figure rung (the crowd is drawn by its own owner); other rigs (the creatures',
+machines') get the tables when their domains add them (FEAT-208's creatures).
 
 ## Phase GW — The ships and the sea from their files (`filesShips`)
 
@@ -10910,6 +11040,17 @@ still generated from code; the world's land as data (`LANDS`, models/fantasyIsla
 and the frigate's layouts ((e)(3)); the Port city places' frames both in coast.json and in the scene's zones (the
 city's height 29 there, 32 in coast.json); page scenes (camp.html, camp/stage.js: G).
 
+**The spell hall's acts as a generic action (2026-12-22, branch of agent filesLeft, f8a52ff7).** The last film that named
+hooks: cinema/spellFilm.js SPELL_HOOKS (reset, prep, cast, then, handOver) are now SPELL_OPS behind one registered script
+action `{ act: 'spell', op, spell?, then?, at?, yaw? }` (filmScript.js registerFilmActions; ACTIONS.spell for the film
+pane); the hand-over is data (`[{ act: 'spell', op: 'handOver', at: [x, 24], yaw }]`); a film saved with the old hooks is
+read as the actions (spellFilm unhook). No scene file and no generated film has a hook now (test/spellHall,
+test/filmActions). Played through headless (test/spellHall's 42 s run: every node cast, the hand-over at the end) and
+in the browser (spellHall ready in 174 s under SwiftShader). FEAT-205 (b) is done: the "other hooks" (enters, steps,
+fights, ropes; the intro's docks, yard and kraken) listed as left in the item's status were already data in HE
+(cinema/vesselActions.js, worldActions.js); src/intro, src/office and src/spellHall are gone. The hook mechanism stays
+for a user's own film.
+
 ## Phase HD — A piece of one figure worn by another (`garmentTransfer`)
 
 Branch `garmentTransfer`: a piece of a figure split in 📦 Objects (his hat, jacket, boots) is saved as an object tagged
@@ -10978,10 +11119,14 @@ body as cloth and skinned to his bones. [Features plan](features-plan.md): FEAT-
   (`fireSim.agents`) keeps the three, worn again after a reload. Screenshots: ropes-work/shots/hd-hd*-objects-pirate,
   -objects-jacket-garment, -soldier-before, -soldier-after, -soldier-after-upper, -soldier-after-back, -soldier-limp,
   -soldier-reloaded.
-**Left**: the fit's body is the average man's (`bodyDistance`), not the wearer's sculpted shape; a garment is cloth
-skinned to his bones, not simulated close up (LiveCloth is ready for it); his own clothes are cut by height bands (a
+**Done next** (`garmentTransfer`, part 2): the fit is made on **his sculpted shape** (his flesh's muscle and fat
+layers, `growOf`, and his proportions by his skeleton) and made again when it changes (`garmentFrame` → 'refit',
+kitLadder dresses him again; not mid-stroke); the fit's **loose cloth is simulated close up** (operator/garmentWear.js
+`stepGarments`: a LiveCloth per part at the close rung within the quality's cloth tier, `clothLod`, skinned past it).
+Tested: test/garmentTransfer.test.js (the jacket's front over his belly 0.170 → 0.217 m on an obese body; the live
+cloth shown at rung 0 and finite, hidden at rung 2). **Left**: his own clothes are cut by height bands (a
 garment much lower on one side cuts by its whole range); the pack is his kit's sculpted pack, not a library object
-(its drop, pick-up, the dive's stowage and the antenna hang on it); the headset off takes his sculpted stubble with it
+(its drop, pick-up, the dive's stowage and the antenna hang on it; it is sculpted with his body's atlas and shader); the headset off takes his sculpted stubble with it
 (the bare head is shaven; a looks beard stays); a figure from a picture is read as standing straight (a sitting or turned one
 is not); a rigid garment other than headwear and eyewear (a breastplate) has no point of its own yet.
 
@@ -11508,6 +11653,80 @@ and penetration from the data); the format in
 [editor-and-tools.md](../engine/editor-and-tools.md#munitions-what-it-fires-as-data-plan3-hh-r5). The kind and its
 reader only: the example is the gun rest's rifle round; sim/ballistics.js, the tank's gun, the helicopter's arms
 and the torpedoes keep their tables until their domains move them (WP-2, WP-3). Tests: test/munitions.test.js.
+
+**WP-2 … WP-5, the domains' tables into their rigs (in part, 2026-12-23).** The engine on the way: tuning groups
+(rig/rigTuning.js: a key `'<group>.<key>'`, read with `tuned(ref, defaults, { group })`, `retune` keeping each
+group's table; `groupKey`, `tuningGroups`), so one rig holds a kind's several tables; a key with a dot is read only
+by its group. Moved, each table read from its file the same to the bit as the code's (JSON keeps a double exactly;
+test/rigTuningMoved.test.js against test/fixtures/rigTuningMoved.json, the values recorded from the code before the
+move), notes and units from the code's comments, `min: 0` on the magnitudes:
+- **WP-2, the sea.** frigate.rig.json `frigate`: gun (ship/guns.js GUN), sail (sails.js SAIL), hull
+  (hullDynamics.js HULL_DYN), damage (shipDamage.js DAMAGE), fire (shipFire.js SHIPFIRE), battle (battle.js BATTLE),
+  tactics (tactics.js TACTICS), anchor (anchors.js ANCHOR), crew (crew.js CREW), rigging (rigging.js RIG), yard
+  (shipyard.js YARD): 154 keys. submarine.rig.json `submarine`: sim (sub/subSim.js SUB_SIM), dyn (subDynamics.js
+  SUB_DYN; its planes' and rudder's places stay code, read from the layout), captain (subCaptain.js CAPTAIN), torpedo
+  (sub/torpedo.js TORPEDO's run: accel, arm, turn, climb, homeCone, start, trailEvery); **the torpedo a munition** (R5:
+  submarine.rig.json munitions.torpedo: 53 cm, 1.5 t, 7.2 m, 11 m/s out of the tube, 20 m/s for 4.5 km, 280 kg TNT,
+  an acoustic seeker of 450 m), TORPEDO's length, radius, speed, range, homeRange and E read from it
+  (`torpedoOfMunition`). kraken.rig.json `kraken`: sim/kraken.js KRAKEN (its size, arms, radii and mass stay its
+  file's body and chains). train.rig.json `emu`: rail/dynamics.js EMU.
+- **WP-3, the land.** The train's EMU (above), and (second pass, 2026-12-23) the vehicles' tables, each on its own
+  rig's tuning beside its joints, `core` and `flight` (untouched): tank.rig.json `tank` (44 keys): drive (sim/
+  tankDynamics.js TANK), crush (sim/tankCrush.js: snapR, blockR, carRoof, climb), armour (sim/tankGun.js ARMOUR: by
+  the face struck), crew and targets (ai/tankCrew.js CREW and its target weights, now `CREW_TARGETS`), watch (sim/
+  launchers.js WATCH, the fire control's sector watch) and range (its `DANGER`, now `RANGE_DANGER`: a range's check
+  fire). heli.rig.json `heli` (63): heli (ai/helicopter.js HELI; `heliMass` reads its mass), combat (ai/heliCombat.js
+  COMBAT) and targets (its W_KIND, now `KIND_WEIGHT`). motorcycle.rig.json `motorcycle` (53): motorcycle and bicycle
+  (sim/bikeDynamics.js BIKES; the bicycle's `engine: null` the code's default, a file value cannot be null) and ride
+  (`RIDE`: FOOT_V, MOUNT_T, VAULT_SETTLE, STAND_ROLL, FOOT_ROLL, DOWN_ROLL). rocket-truck.rig.json `rocketTruck`: pod
+  (sim/launchers.js POD, 6). New files, in the index: naval-launcher.rig.json `navalLauncher` (NAVAL, 5) and
+  catapult.rig.json `catapult` (sim/catapult.js CATAPULT, 6; the arm's length, springs and release angle stay the
+  placed one's parameters). Scalars the module exported keep their names (the file's values at load: CLIMB, SNAP_R,
+  FOOT_V …) for their callers; the module's own uses read the live table (`CRUSH.climb`, `RIDE.footV`). Left in WP-3:
+  the rounds, rockets and missiles as munitions (R5: sim/tankGun.js ROUNDS and ai/heliArms.js ROUNDS, ROCKETS,
+  MISSILES, FLARE, ARMAMENTS: their drag is a lumped k (1/m) or 1/s, not a cd and an area, so they move with a reader
+  that gives the same flight, not by copying), the door gun's, mounts' and seats' places (functions of the side:
+  layout), the SUV and the small tools.
+- **WP-4, creatures.** dragon.rig.json `dragon`: plan (ai/dragon.js PLAN), wing (WING), snatch (ai/dragonAir.js
+  SNATCH), blows (BLOWS), walls (ai/dragonWalls.js WALLS; its sweep's numbers stay its forces' clip). phoenix.rig.json:
+  ai (ai/phoenix.js PHOENIX: its flight and perch heights, speed, keep, ash and rebirth times, health; the code reads
+  PHOENIX.* where it had seven constants). **The volcano's wake a routine** (R4): volcano.rig.json (new, in the index):
+  a `near` event on a `dragon` within "$trigger" (the placed one's trigger distance), `moving: true` (the driver's
+  near counts one on the move only, as before), once, `do: act erupt`; sim/volcano.js plays it by rigRoutine and only
+  erupts; its lava's heat, blast, column, bombs and roar its tuning. test/volcano.test.js as before.
+- **WP-5, places.** The drawbridge's numbers (sim/castleCourt.js: the windlass's time, the alarm's and the guard's
+  reach, the delay, how long a shout and an alarm hold it) on doors.rig.json `drawbridge`'s tuning; the feast
+  (feast.rig.json, new): its hours (from, to), the jester's acts and the fire breath (sim/feast.js FEAST; the show's
+  length `showT()` from the file as it is now). The old export names stay (the file's values at load) for their callers.
+  Second pass (2026-12-23), each a new rig file in the index: smithy.rig.json `smithy` (29: forge, heats, contact, work
+  (its routine's WORK, WALK, BLOW, HEAT_BLOWS, STROKE, now `SMITH_WORK`), danger (SMITH_HEAT); what he makes, WEAPONS,
+  and the physical constants stay code), cenote.rig.json `cenote` (12: sim/cenote.js CENOTE_WX, its weather),
+  climb-gym.rig.json `climbGym` (24: gym (GYM), drinks (DRINKS), day (DRINK_MIX and BUSY, now `GYM_DAY`: `busyAt`
+  reads it live)). The impact lab, the fairground and the camp stage have no table to move: the lab's numbers are its
+  placed parameters, the fairground's are inline in its routine (retie after 5 / 8 s, the darts' spread: routines,
+  below), the stage is a page.
+Tests: test/rigTuningMoved.test.js (7: each table the code's; groups; a grouped live edit reaching its group only;
+every rig file's tuning checks clean; the torpedo munition; the volcano's routine; the drawbridge and the feast, edited
+live and back). The suites of what moved pass as before (340 tests of the ships, sub, kraken, rail and rig suites; the
+dragon, phoenix, volcano, feast and castle court suites), but frigateDrawingGolden's draw-call count (60 against 59),
+which fails the same on the base. WP-4's species tables were moved before (GY, HM: the animals, dogs, primates, spider,
+sea creatures, the phoenix's head); with the dragon's, the phoenix's AI and the volcano WP-4 is done. The second pass
+(WP-3's vehicles, WP-5's smithy, cenote and climbing gym) the same way: its tables recorded into the fixture from the
+code first (a commit of its own; the module-private ones, DANGER, W, W_KIND, BLOCK_R, the smithy's pace, DRINK_MIX and
+BUSY, from their literals), then moved: 64 tables in the fixture, each the code's to the bit; test/rigTuningMoved.test.js
+9 (+ the land: groups, a live edit of the tank's drive and crush and of the bicycle and riding reaching their tables
+and not the crew's or the motorcycle's, the bicycle's engine kept null; + the places: the gym's day edited live, busyAt
+from the file). The suites of what moved pass (the tank crew, motorcycle, riders, bike look, catapult, helicopter,
+heli hits, player, sound, battle, the rig files, index, tuning and workbench, armour range, military, fire support,
+squad vehicle, smithy, smith sound, cenote, climbing gym, …: 132 + 24 + 271 + 44 tests) but what fails the same on the
+pre-move code: heliTreeFall's "a branch snapped on his way down", vehicleWorld's debris dent (0.059), seamlessAhead's
+bare "three" in the prebuild worker, vehicleForces' golden (and the pre-move code fails tyres' spike strip and
+vehiclePerf's timing besides). Left: WP-3's munitions (above), the SUV and small tools; the rest of WP-2 (nations, the
+sub's SUB layout sizes, crew clips and drills as orders, the shipyard's routine); WP-5's fairground numbers (inline in
+its routine) and the smithy's WEAPONS; and the routines beyond the volcano's (the feast's hours as clock events, the
+alarm as a rig event); the Rig workbench shows a group's keys with their group's name (no group headers yet), and the
+volcano, the feast, the catapult, the naval launcher, the smithy, the cenote and the climbing gym have no workbench item
+of their own (their tuning is edited in their files).
 ## Phase HG — A reef painted with the terrain editor (`reefPaint`)
 
 Branch `reefPaint` (FEAT-207). The reef was code (models/seaLife.js `reefCoast`); now it is drawn in Terrain mode where
@@ -12159,7 +12378,52 @@ test/kraken.test.js (14), krakenPrey (6), krakenForces (5), rigForces (11) pass 
 
 Left of (c): nothing of (a)–(c) as asked: the jellyfish and the crabs stay instanced on purpose (12). The cats, the
 small ones, the dogs, the fox and the hoofed were skinned already (render/animals.js mergeCreature, render/beasts.js)
-with their clips by phase (1, 6). Not done: (d).
+with their clips by phase (1, 6).
+
+**16. (d) Insects and small fish schools as painted regions, posed in the GPU** (models/swarmPaint.js,
+render/swarms.js; the Terrain mode's 🦋 Swarm brush). The one part that stays code: many small things, one phase each,
+no bones to key.
+- **The region** (the terrain's brush layer, models/terrainLayer.js `swarms`, saved with it): its kind (`insects`:
+  butterflies, dragonflies, midge clouds, moths; `fish`: minnows, sticklebacks, sardines, damselfish), its density
+  (groups per 100 m²: a butterfly, a cloud of midges, a school), its species mix (a share each), its reach (`near`, m)
+  and the brush's dabs (`discs` [x, z, r], thinned to a quarter radius, 400 at most). Fish only where there is water
+  (0.3 m at least): a stroke all on land is refused and said, as the reef's; insects anywhere (over water at its
+  surface). A stroke over a region of its kind grows it and takes its settings; Erase takes its dabs away; the
+  brush's pane lists the regions (remove one). A swarm stroke changes no ground: models/terrainRebuild.js lays the
+  terrain's swarms again for its owner (no scene rebuild).
+- **The layout** (`swarmLayout`, when the terrain builds; deterministic by the region's seed): groups = density ×
+  area / 100 (6,000 instances a region at most), each of a species by the mix, at a spot in the region (fish: one
+  with water over it; their depth a share of the water's, kept off the bed and the surface; insects their species'
+  height over the ground or the water), its members spread round it (a school flattened, a midge cloud round). 12
+  floats an instance: home and the group's phase, its offset and its own phase, wander radius, speed, size, near.
+  models/voxelizer.js puts them in the world (`world.swarms`, `swarmsToWorld`).
+- **Near the eye** (`swarmChunks`, `stepSwarmChunks`): a region's instances in 16 m chunks; a chunk spawns within
+  `near` of the eye (40 m insects, 45 m fish, × the tier's reach) and despawns past 1.3 × near; the shader shrinks
+  them to nothing over the last quarter of `near`, so none pops.
+- **Posed in the GPU** (render/swarms.js `SwarmRenderer`): one instanced draw a species (an InstancedBufferGeometry,
+  the 12 floats interleaved; a Lambert material with its vertex stage replaced): the group's path round its home
+  (insects a wandering Lissajous with a bob, fish a flat loop), the heading its tangent, the members milling round
+  it, the wings swung about the body's axis by the beat (its Hz, each its own phase), a fish's tail a wave down its
+  body. The CPU only fills the buffer when a chunk comes or goes, the tier changes or the weather's share of a species
+  moves (`swarmShare`: sim/insects.js insectWeather's season, warmth, rain and wind; butterflies and dragonflies by
+  day, moths by night, midges either; fish always). Tiers: 6,000 / 4,000 / 2,000 / 800 / 300 instances a species,
+  reach × 1.25 … 0.5. The shapes are a few triangles each, made in the renderer (no figure file).
+
+Test (test/swarmPaint.test.js, 6): the brush refuses fish on land and keeps insects; a region saved and read back the
+same; grown by a second stroke, erased; the layout's groups within 2 of density × area, every fish between the bed
+and the surface, every insect over the ground, the same each time, capped; the terrain builds them and the world gets
+them moved by the object's place (laid again: replaced); a painted region in a simulation spawns all its chunks with
+the eye over it, keeps them a little past `near` and despawns them all past 1.3 × near; the weather's shares; the
+renderer one draw a species, every instance, no refill standing still or moving under 2 m, one when night falls (the
+butterflies go, the midges stay), capped by the tier, its shader posing them. Browser (headless Edge, SwiftShader, a
+60 m coast with a 714 m² insect region of density 6 and a fish region of density 3 in the sea; 644 instances):
+the shaders compile, butterflies and a dragonfly over the grass, damselfish under the surface; over the regions 12
+chunks, 629 instances (the 15 moths not out by day), 6 draws; 300 m off 0 chunks, 0 draws (12 despawned), back again 12.
+Cost: none before (nothing drew these). After, 6 draws near (one a species out), none far; the CPU 0.14–0.27 ms a
+frame in the mean over those frames, all of it in the refills when chunks come or go (a still frame sets 3 uniforms
+a species). Not done: the assistant has no tool for it yet (paintTerrain's brushes do not take its kind and mix);
+the reef's own fish schools (sim/seaLife.js, hunted by its shark) stay as they were; fireflies (a glow at night) not
+made.
 
 ## Phase HN — The kit and the code-made objects from their files (`kitFiles`)
 
@@ -12332,6 +12596,43 @@ containers, candle, spike strip, window, clothesline, drone desk and jammer: eac
 writes the file from the old builder, `--check`, the builder deleted). Not done for want of time in HN; the parametric
 file form (parameters, `=expr`, `when`, `tintWhen`, multi-part pieces) is there for them.
 
+**8. The bronze brazier a file with its parameters (2026-12-22, branch of agent filesLeft, 05c308b9).** FEAT-200's "the
+brazier" (the temple's, the catapult's, the spell hall's and the gravity lab's: models/brazier.js built three bronze
+legs, the bowl and its carved hollow as prims from height and radius). public/library/objects/props/lights/bronze-brazier
+(the library's iron `props/lights/brazier` is another object and stays): its legs and its bowl stored once
+(props/lights/parts/brazier-legs, brazier-bowl: brass, anchored) and laid by its layout for the placement's height and
+radius (the legs scaled out by radius/0.3 and up by (height − 0.2)/0.75, the bowl raised to height − 0.1 and widened);
+its `params` height and radius with their ranges; its `heater` point at height − 0.05; its own mesh the brazier at the
+reference size, `drawn` (what the Objects module shows; its voxels are the pieces'). Made by scripts/makeBrazierFile.mjs
+from the old builder (e6aaeb88); `--check` voxelizes old and new at the scenes' four parameter sets: at 0.05 m brass
+315 → 308, 308 → 304, 468 → 491, 374 → 384 voxels (within 15 %), the heater the same (position, power, radius, smoke);
+at 0.1 m (coarser than a leg) the old prims' count jumped with the grid (50 to 103 voxels, their mass twice the fine
+grid's), the file's stays near its fine mass (66–90 voxels, 296–508 kg). Differences: a leg's ends are level (the
+prim's were square to it), the hollow is the cup's shape (not a carve: a building file's carves come before its
+parts), a leg is thicker with a wider bowl (0.04 m at radius 0.4). models/brazier.js reads the file
+(buildingPrims, buildingPoints) and keeps only the fire; BUILDING_FILES reads it before a scene; the catapult moves a
+file's prims (bounds, test). Tests: test/brazierFile.test.js (new: the entry, the voxels at three placements, the rim
+with the height, the heater at the file's point, the catapult's brazier beside its frame), temple, catapult,
+voxelShell, spellHall. Browser: gravityLab ready in 33 s (3 braziers' fires), spellHall 174 s (1), gravityLab objects
+mode 20 s.
+
+**Inventory of what is still made in code (2026-12-22, grep).** `codeObjects.mjs --check`: 0 match the code, 782 are
+files (whole): every object of the 📦 Objects list is a file, as are the 37 rig files of the Rig list (public/examples/rigs).
+What the user sees in the Rig stage still drawn in code: the Rig's motor launch (rig/vehicleMeshes.js buildBoatMesh:
+hull, cabin, outboard; the boats' rig work is FEAT-175/176/203's) and the stage props (the heli pad, the dragon's walls,
+the phoenix's perch, the tank's track shoes and muzzle flash, motion overlays: drawing aids, not objects). The
+creatures FEAT-200 still listed as left (apes and monkeys, the giant spider, the dragon) are drawn from their figure
+files already (render/apeAnatomy.js, giantSpider.js, dragon.js read figure.glb: GY); that line was stale. The world's
+own builders: src/models 173 files, 25 read a file, 78 still lay shape prims in code (the largest: tree 582 and
+climbRock: procedural by the user's decision; fantasyIsland 454, port 371, carrier 369, rowBoat 329, catacombs 329,
+clothWorks 321, militaryBase 323, beach 264, seaColossus 257, island 257, hallway 254, castle 253, waterWorks 242, docks
+236, rail 226, surveillance 222, climbGym 212, car 191, spaceship 189, campIsland 177, frigate 175; the small props: burner
+15, wall 23, boulder 25, crate 25, fence 25, sideTable 26, phoenixPerch 27 … gasCylinder 79, catapult 94, dustyAltar 105);
+src/render 247 files, 160 make three.js geometry (cityProps 49, church 37, enemies 30, frigateCrew 24, props 21, ossuary
+17, campPower 16, waterworks 14, pilotFigure 13, doors 13, heliMesh 12, cityLife 12, …: many are drawing aids, instancing
+and effects, which stay). Each kind's shape wants the brazier's treatment (a maker from the old builder, `--check` on
+the voxels, the builder deleted); the places (castle, hallway, waterWorks, militaryBase …) are FEAT-205 (c) world data.
+
 ## FEAT-211: piece uses in the assistant (2026-12-21)
 
 Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done, FEAT-212 and FEAT-213 are open.
@@ -12345,3 +12646,95 @@ Piece styling requested in features-plan FEAT-211 to FEAT-213. FEAT-211 is done,
 - src/objects/headFace.js: pure head-face module (head piece detection, simple jaw/lids/eyes rig from the piece shape, normalize/store/resolve, viseme re-exports from operator/faceAnim.js).
 - src/objects/panel.js: Head section (make face, expression, speech line, lip-sync track).
 - src/models/modelLibrary.js: headFace kept on the entry.
+
+## Phase HO — The motion map in the Rig (`motionMap`)
+
+Branch `motionMap`; P1 items of the [features plan](features-plan.md): FEAT-165 (the motion map) done, FEAT-169 (a mapped
+object in the Rig) in progress, and FEAT-181's acceptance test walked again through them.
+
+- **The parts' forces (FEAT-165)** (objects/motionMap.js, pure): each mapped part sways as a damped spring pushed by the
+  wind's drag (`swayParams`, `stepSway`, `gustAt`): its phys's wind response (none, bend, flutter), stiffness (its
+  natural frequency 0.35–2.75 Hz, slower by the fourth root of its mass, and how far it gives: 1 − 0.85 × stiffness),
+  damping (its damping ratio 0.15–0.9) and mass (`kg`, else `ROLE_MASS`: a trunk 120 kg, a frond 2); its bend
+  maxBend (0.3 rad, a flutter 0.35) × give × (v / 25 m/s)² (at most 1.3 of it in a gust), gusts on top, a flutter over a fluttering part, a push (a hit) on its bend's speed.
+- **A rig file read into the map** (`motionFromRig`, `motionPartOfRigPart`): `motion.rigFile` ('file#rig', kept by
+  `normalizeMotion`), its parts mapped by their use (bend: a trunk or a mast; flutter: leaves; hang: fruit; cloth: a
+  sail; line; a pivot by its name), the model a plant when what bends carries leaves. The Objects editor's **Save rig
+  file** does it (FEAT-181's last step now maps the object). `setMotionPartPhys` (one part's forces by name),
+  `autoMotion` (auto-suggest first: names, a plant's rules, the rig file). Physics › **Motion map** in 📦 Objects: its
+  model, ✨ Auto-suggest, its parts and forces listed, its skeleton named, 🦴 Open in the Rig. The undo of the settings
+  now keeps `motion` too (it was left behind: an undone wind came back from the map).
+- **A mapped object in the Rig (FEAT-169)**: `mappedInRig` (a plant, soft, cloth, a person's map, or one a rig file
+  names; not a building, not a fitted rig's, which are listed as before); rig/objects.js `rigTargetForEntry` gives
+  it a stand-in `rigged` of kind `mapped` (its model, its rig file: the first file naming the object when the map
+  names none), listed under Rigged objects as "mapped: plant". render/riggedObject.js `buildMappedFigure`: its rig
+  file's skeleton (the palm's 11 bones, its trunk's IK chain), else `mappedSkeleton` from its shape (a trunk of four
+  and a crown; a top bone); its mesh skinned by objects/mappedSkin.js (a merged plant separated again by its shape as
+  the rig was prepared — trunk vertices on the trunk chain blended across each joint, each frond's on its bone —;
+  else by the nearest bone segment; painted `motion.weights` laid over), `boneSway` (each bone's part and share of
+  its bend), `poseMapped` (each bone turned about the level line across the wind, a frond fluttering about its own
+  axis). Its clips (objects/rigFit.js `RIG_CLIPS.mapped`): still air, in the Rig's weather (rig/weatherPanel.js
+  `rigWeather`, `setRigWeather`: the Weather tab's wind and direction), breeze 5 m/s, strong wind 12, gale 24
+  gusting, a hit. rig/mappedPanel.js on its stand-in: the Rig's wind and direction, each part's response, stiffness,
+  damping and mass, live and kept on its entry's map 0.6 s later (editor/modelStore.js).
+- Tests: test/objectMotionRig.test.js (5: the forces — a gale bends a trunk more than a breeze, a stiffer one less, a
+  heavier one slower, more damping less overshoot, a rigid part stands, a hit comes back; the palm's rig file read
+  into its map and kept by `normalizeEntry`; the Rig's listing, clips and rows, the tank and the frigate on their
+  pivots as before; the palm's 136 796 vertices skinned (each trunk bone and each frond has its own; weights sum to
+  one; painted weights over) in ~0.2–1 s; the palm built with three in node: still in still air, its crown downwind
+  in a gale (+x) and in the Rig's wind (+z), less with a stiffer trunk). objectMotion 8/8, rigStandIn 9/9,
+  rigWorkbench 10/10, groups 12/12, objects 13/13, motionViz 3/3; rigPrep 6/7 and objectsPanel 4/5 fail as they
+  do on main without these changes (the frigate's .glb textures in node: `self is not defined`; objectsPanel's
+  module test).
+- **FEAT-181's test, through FEAT-165/169**: the palm — Separate plant → a use per piece → Prepare rig → Save rig file
+  (now its motion map: plant, Trunk bends, six fronds flutter, `palm-tree#palmTree`) → listed in the Rig, swaying in
+  a gale and in the Rig's wind, its forces edited there → Make group (Palm grove). The tank and the frigate: their
+  pieces, Prepare rig, Save rig file and Make group as GS has them; in the Rig on their pivots (`rigged:pivots`,
+  steer, guns, brace…), not swayed by the weather (2026-12-23: the frigate's sails, flags and cords in it; the tank
+  stands, nothing on it the wind moves: below).
+- In Edge (headless, SwiftShader): the palm listed in the Rig as "Palm tree (mapped: plant)" beside the Tank and the
+  Frigate on their pivots; its section with Trunk and six fronds; still in still air, bent downwind in a gale, towards
+  +z in the Rig's 24 m/s wind; the trunk made stiffer there and kept on its entry; the tank opened after it; no page
+  errors. Seen: where a frond's sector cut runs across a frond, a few triangles stretch between two bones.
+
+- **The Rig's weather on a rig of pivots and on an animal (FEAT-169, 2026-12-23)**: render/rigShipWeather.js
+  `shipWeather` (on the 📦 frigate's stand-in, rig/standIn.js; `isFrigateEntry`: her id or a rig file driven by
+  ship/frigateLayout.js): her simulation (ship/frigateSim.js `Frigate`, all sail set, held as in a dock) stepped in
+  the Rig's wind (`localWind`: turned into the stand-in's frame), her yards trimmed to it once a second or braced as
+  her 'brace' clip swings them, the rain wetting her canvas; her sails' nets drawn by the world's hanging cloth
+  (render/hangingCloth.js ClothSheets, in her layout's frame under the figure's root: `layoutOffset`, by her fore
+  yards' pivot, [−5.51, 5.45, 0]); her 262 lines along their leads sagging by their tension (ship/rigging.js
+  linePointsNow, sagLine), ten times a second, one line mesh; her ensign and pennant the world's (render/frigate.js
+  buildFlags, waveFlags on a host of their own) down the apparent wind; the figure's yard pivots and gaff set to her
+  yards' braces and her spanker's swing; the baked sails and flags hidden while the wind blows (over 0.5 m/s or
+  rain), shown again in still air. The tank: its parts all rigid (`pivotsWindParts` [] — no antenna, tarp or flag
+  on it), no layer; its Skills row "In the wind: stands" (the frigate's "sails, flags, cords"). rig/rigWind.js
+  `beastWind` on a dog's or an animal's stand-in (a fitted one: the camel): after its clip's pose, its tail streamed
+  downwind and lifted in a headwind (fluttering in gusts), its ears laid back, its head lowered and its body leant
+  into the wind, each a damped spring of objects/motionMap.js (`swayParams`, `stepSway`: Tail, Ears, Mane, Body; its
+  motion map's part of that name its forces instead); walking into the wind its stride shortened (`windPace`: a
+  third off in a 25 m/s headwind); its fur shells blown by the Rig's wind (F.windLocal, render/furShade.js
+  FurSpring), not the view's. `?rigDebug=1` puts the stand-in on `window.__rigStandIn` (rig/stage.js).
+- Tests: test/rigWind.test.js (6: the frigate in a 14 m/s beam wind — her simulation stepped, the main topsail
+  bellied 0.8 m+ to leeward, 10+ sails drawn, her main yards and the figure's braced alike, a cord sagging, her
+  ensign streaming to port, the baked canvas hidden and back in still air; the wind in a turned stand-in's frame;
+  the tank: no layer, its row; the camel in still air untouched, walking into a gale (tail lifted, ears back, head
+  down, leant in, stride < ¾), a side gale (tail downwind, leant in, head not lowered), a breeze less; the fur's
+  wind and a motion map's tail; FEAT-181's walk-through: the palm swayed, the tank still, the frigate's layer, each a
+  group of three). test/rigPrep.test.js now 7/7: GLTFLoader's texture read in node (`self`, `createImageBitmap`
+  stubbed in the test), so the ship's walk-through runs. objectMotionRig, objectMotion, rigStandIn, rigWorkbench,
+  flightEnv, frigateSails, ropes, lines, groups, objects, motionViz, surfaceTraceFx pass; groupsStage's palm-grove
+  preset fails as before.
+- In Edge (headless, SwiftShader, ?mode=rig&rigDebug=1): the Frigate in a 16 m/s wind — her 14 sails drawn as cloth
+  bellying, her cords, braced to −0.61; her 'brace' clip: the sim's fore yard and the figure's at 0.357 alike; still
+  air: the baked sails back. The tank in a gale: no layer, nothing hidden, "In the wind: stands". The camel walking
+  into a 24 m/s gale: tail lifted ~0.7 rad, ears back 0.46, neck down 0.25 more than its walk. The palm in a gale:
+  10 of its 11 bones turned. No page errors.
+
+**Left**: rain on a mapped object or an animal (only the frigate's canvas wets: no trace map, the Rig has no world for
+render/surfaceTraceFx.js's sampleEnv); a beast's mane in the wind (its hide's long hair stirs by time only); a template
+animal's tail (render/animals.js: F.tail, not RIG_BONES) only its fur; the world's frigate flags always stream aft
+(render/frigate.js flagWind is never set by render/frigateSail.js; the Rig sets it); soft and cloth models sway on a
+top bone in the Rig, not on sim/softBodies.js or sim/hangingCloth.js; a joint of a rig file dragged in the Rig is the
+Skeleton & IK's (rig file), not written back to `motion.rig`; a merged plant other than a palm is skinned by its
+shape the palm's way (its fronds sectors round the trunk's top).

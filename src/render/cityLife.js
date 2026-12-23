@@ -298,10 +298,13 @@ export class CityLifeRenderer {
     m.group.position.set(P.x, P.y, P.z);
     m.group.rotation.set(P.rollG ?? 0, P.yaw, P.pitchG ?? 0);
     m.body.rotation.set(P.rollS ?? 0, 0, P.pitchS ?? 0);
-    for (const wl of m.wheels ?? []) {
-      wl.steer.rotation.y = wl.front ? P.steer : 0;
-      wl.spin.rotation.z = -(wl.front ? P.spinF : P.spinR);
-    }
+    // (FEAT-176: the plain car's wheels by its file's joints)
+    if (m.pose) m.pose(P);
+    else
+      for (const wl of m.wheels ?? []) {
+        wl.steer.rotation.y = wl.front ? P.steer : 0;
+        wl.spin.rotation.z = -(wl.front ? P.spinF : P.spinR);
+      }
   }
 
   trafficLights(city, t) {

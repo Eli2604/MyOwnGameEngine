@@ -5,6 +5,7 @@ import { startAct } from './acts.js';
 import { massOf, fatOf } from './bodyDesign.js';
 import { groundTop } from './groundContact.js';
 import { CENOTE } from '../models/cenote.js';
+import { tuned } from '../rig/rigTuning.js';
 
 /**
  * A cenote's weather and its people (PLAN3 EZ; models/cenote.js builds it: world.cenotes).
@@ -37,20 +38,9 @@ import { CENOTE } from '../models/cenote.js';
  *   jumpIn(sim, e, C, o)      a man's act: to the rim, the jump, the plunge, the swim to the stair, up it again
  *   caveDive(sim, e, C, o)    a diver's act: down the stair, under, through the passage to the sea and back
  */
-export const CENOTE_WX = {
-  hz: 10, // steps a second
-  reach: 2.5, // m of the table beyond the rim that drains into the shaft
-  hold: 6, // mm of rain the table holds
-  take: 0.6, // the share of the rain it takes up while it has room
-  drain: 240, // s: what it holds drips out (1/e)
-  dripShare: 0.6, // of what it lets go, the share that drips into the shaft (the rest soaks away, dries)
-  wetIn: 45, // s: the walls wet through in a shower (1/e)
-  dry: 900, // s: they dry (1/e) in a dry air with the sun on them; several times slower in the shaft's damp
-  mistT: 40, // s: the mist follows what makes it (1/e)
-  rings: 8, // rings pressed into the wave field a second at most (the drips' and the pours' feet)
-  sites: 40, // roots and vines round the rim
-  streams: 8, // low places of the lip where the water pours over
-};
+// its numbers: public/examples/rigs/cenote.rig.json, rig cenote's tuning (PLAN3 HH, FEAT-206 WP-5; live: the Rig workbench's
+// Tuning): hz, reach, hold (mm), take, drain, dripShare, wetIn, dry, mistT, rings, sites, streams
+export const CENOTE_WX = tuned('cenote#cenote');
 const TAU = Math.PI * 2;
 const hash = (k, s) => {
   const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453;

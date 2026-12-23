@@ -148,6 +148,71 @@ ours to them, never compete with them head-on, and never ship them or their cont
 **In one line:** D5 Render is where a finished scene can go for its best still. Gaea is where a landscape can come from.
 The world in between is lived in here.
 
+## Next to the building and CAD editors: Pascal Editor and FreeCAD
+
+Written 2026-12-22. These two are authoring tools, not engines or renderers. Pascal Editor draws buildings
+as a semantic scene graph (walls, slabs, roofs, levels, openings, rooms, furniture) in the browser and
+exports them; FreeCAD is a parametric 3D CAD modeller on the desktop. The stance is the same as with
+Blender and Gaea: **we take their output in or send ours to them, never compete with them head-on, and
+never ship them or their content.**
+
+| | What it is | Where it is strongest | Our stance |
+|---|---|---|---|
+| **Pascal Editor** (pascalorg/editor; MIT; free; browser-first, with a local CLI and an MCP server) | A free, open-source 3D building editor: walls, doors, windows, levels, slabs, roofs, rooms, furniture, realistic materials, renders, sharing | **The building as editable data**: a semantic scene graph that a person or an agent reads and changes over MCP; trace a plan, scan a room, draw from scratch; runs in the browser with nothing to install | **A building source, in or out.** A Pascal building comes in as GLB (or IFC) into 📦 Objects; our scene or building can go to Pascal as GLB for editing, archviz or sharing. Its MCP server makes a bridge possible, like FEAT-141 for Blender |
+| **FreeCAD** (FreeCAD; LGPL-2.1+; free; Windows, macOS, Linux) | A parametric 3D CAD modeller: parts, assemblies, drawings, BIM/IFC | **Precise parametric parts**: dimensions you change later, assemblies, technical drawings, STEP/IGES solids | **A hard-surface source, in.** Parametric parts (props, machines, fittings) come in as GLB or STL into 📦 Objects; we do not vendor it (LGPL, desktop tool) |
+
+### Pascal Editor: buildings as editable data
+
+- **What it does better.** A building is data, not a mesh: walls, openings, levels and rooms stay
+  editable, and an agent (Claude, Codex, Cursor, or ours) reads and changes the same scene over MCP.
+  It traces a floor plan, starts from a LiDAR scan, draws from scratch, paints materials, and renders
+  stills and video. It runs in the browser with nothing to install. Our world is voxel-based and
+  live; Pascal is wall-based and editable. They are different jobs.
+- **What we do that it doesn't.** A world on and in the building: fire through its walls, smoke in its
+  rooms, water and weather, people and vehicles, destruction, and a live simulation while you build.
+  Pascal ends at the building and its render.
+- **How we integrate.** Two ways, both through files, like D5 and Gaea.
+  - **Pascal → us (in).** Export a building from Pascal as **GLB** (materials, glass as real
+    transmission, and the Pascal structure as glTF extras) and import it into 📦 Objects, then place it
+    with `placeObject`. **IFC** works too, for a BIM round trip, since Pascal imports and exports IFC.
+    A Pascal building becomes a placed object or a scene's building; from there it is ours (voxels,
+    materials, LODs, levels).
+  - **Us → Pascal (out).** Export our scene or a building as **GLB** and open it in Pascal for editing,
+    material painting or a render. Useful when someone wants Pascal's editable walls or its renders on
+    our geometry.
+  - **Live link (optional, later).** Pascal ships an MCP server (`pascal mcp connect`) and WebMCP tools
+    in the browser, so an assistant could drive it as a separate program, in FEAT-141's shape. That
+    is a bridge, not a dependency: Pascal stays installed by the user, and the engine links nothing
+    of it (MIT, but kept external per D2/D7).
+- **Licences.** Pascal's editor, packages, CLI and MCP server are MIT. Its hosted API, credits and
+  storage are Pascal's own service; the open-source core is free to use and self-host. We ship no
+  Pascal code or content.
+- **On this machine.** Pascal runs in the browser and through `npx @pascal-app/cli editor` on the
+  local machine; not yet tried here.
+
+### FreeCAD: precise parts from a parametric model
+
+- **What it does better.** Parametric modelling: change a dimension and the part updates; assemblies,
+  technical drawings, STEP/IGES solids. It is the right tool for a hard-surface prop, a fitting, a
+  machine part or a vehicle component that must be exact.
+- **What we do that it doesn't.** A live world on and around the part: materials, wear, damage,
+  simulation, and a game. FreeCAD ends at the file it exports.
+- **How we integrate.** One way: FreeCAD's files come **in**.
+  - Export from FreeCAD as **GLB/glTF** (supported since 1.0, via OpenCASCADE) or as **STL/OBJ** and
+    import into 📦 Objects. GLB keeps materials; STL and OBJ carry geometry only.
+  - **STEP/IGES** are solid formats we do not read directly; convert to GLB in FreeCAD first, or in a
+    helper, before import. **IFC** is the path when the part is a building element.
+  - From there it is our object like any other: LODs, rigging, materials, placement.
+- **No live link.** FreeCAD runs on its own. A command-line or helper conversion could run it if the
+  user has it installed; that is for later and needs FreeCAD installed by the user (agents install
+  nothing: AAA plan D7).
+- **Licences.** FreeCAD is LGPL-2.1+. We do not vendor it; it is an external authoring tool. The
+  user's FreeCAD licence governs what they export.
+
+**In one line:** Pascal Editor is where a building can be drawn and edited as data, by a person or an
+agent. FreeCAD is where a precise part can be modelled. Both end at a file; the world they feed lives
+here.
+
 ## How to read this with the plans
 
 The look against AAA: the [AAA plan](plans/AAA-plan.md). How the engine runs: the [engine plan](plans/engine-plan.md).

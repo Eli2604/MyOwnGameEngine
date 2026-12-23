@@ -18,7 +18,7 @@ import { bonesOf, ikHandles, ikChain, bakeClip, normalizeClip, sampleClip, apply
  *    of its own), ↺ Built-in again (the saved one removed). Kept in this browser, by its body or species or breed.
  *
  * openBeastKeys({ S (the stand-in), scene, camera, renderer, controls, host, clips: [{ id, label }], onClose })
- *   → { close, clip(), api: { bake(id), fromStanding(), drag(handleId, world [x, y, z]), turn(bone, [x, y, z] rad),
+ *   → { close, clip(), api: { bake(id), fromStanding(), open(id), drag(handleId, world [x, y, z]), turn(bone, [x, y, z] rad),
  *       key(), unkey(), at(t), save(id), revert() } }
  */
 export function skeletonLines(F) {
@@ -356,6 +356,8 @@ export function openBeastKeys(o) {
     api: {
       bake,
       fromStanding,
+      // (a saved clip opened on the timeline, as Open saved does: the Rig workbench's Animations, FEAT-171)
+      open: (id) => (clipsFor(key)[id] ? (use(clipsFor(key)[id], 'As saved'), true) : false),
       drag: (hid, w) => dragTo(H.find((h) => h.id === hid), new THREE.Vector3(...w)),
       turn: (n, e) => (bones[n].rotation.set(...e), keyHere()),
       key: keyHere,
