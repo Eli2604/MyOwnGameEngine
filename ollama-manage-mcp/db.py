@@ -17,7 +17,7 @@ from typing import Any, Iterator
 
 log = logging.getLogger("ollama-manage")
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _migrated: set[str] = set()
 _migrate_lock = threading.Lock()
 
@@ -160,6 +160,12 @@ V1_STATEMENTS = [
     "CREATE INDEX IF NOT EXISTS idx_tasks_chunk ON tasks(chunk_id)",
 ]
 
+# Version 2: a default model per plan and per chunk (NULL = fall back to the next level).
+V2_COLUMNS = {
+    "plans": [("model", "TEXT")],
+    "chunks": [("model", "TEXT")],
+}
+
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
@@ -174,12 +180,19 @@ def migrate(conn: sqlite3.Connection) -> None:
     for stmt in V0_STATEMENTS:
         conn.execute(stmt)
     if version < 1:
-        for table, columns in V1_COLUMNS.items():
-            existing = _columns(conn, table)
-            for name, decl in columns:
-                if name not in existing:
-                    conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
+        _add_columns(conn, V1_COLUMNS)
         for stmt in V1_STATEMENTS:
             conn.execute(stmt)
+    if version < 2:
+        _add_columns(conn, V2_COLUMNS)
+    if version < SCHEMA_VERSION:
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         log.info("database migrated from schema v%s to v%s", version, SCHEMA_VERSION)
+
+
+def _add_columns(conn: sqlite3.Connection, spec: dict[str, list[tuple[str, str]]]) -> None:
+    for table, columns in spec.items():
+        existing = _columns(conn, table)
+        for name, decl in columns:
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")

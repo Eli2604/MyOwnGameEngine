@@ -315,10 +315,10 @@ def plan_create(p: dict[str, Any]) -> dict[str, Any]:
             raise ActionError(f"chunks: {exc}")
     stamp = now()
     with db() as conn:
-        cur = conn.execute("""INSERT INTO plans(title, goal, context, status, auto_accept,
-                                  created_at, updated_at) VALUES(?,?,?,?,?,?,?)""",
-                           (p["title"], p["goal"], p.get("context"), "draft",
-                            int(bool(p.get("auto_accept"))), stamp, stamp))
+        cur = conn.execute("""INSERT INTO plans(title, goal, context, status, notes, auto_accept,
+                                  model, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?)""",
+                           (p["title"], p["goal"], p.get("context"), "draft", p.get("notes"),
+                            int(bool(p.get("auto_accept"))), p.get("model"), stamp, stamp))
         plan_id = cur.lastrowid
         ids = insert_chunk_list(conn, plan_id, items, "todo", "planner") if items else []
     return {"ok": True, "plan_id": plan_id, "status": "draft", "chunk_ids": ids,
@@ -355,14 +355,17 @@ def plan_update(p: dict[str, Any]) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     if p.get("status"):
         fields["status"] = _validate_status(p["status"], PLAN_STATUSES, "plan status")
-    for name in ("title", "goal", "context", "notes"):
+    for name in ("title", "goal"):
         if p.get(name) is not None:
+            fields[name] = p[name]
+    for name in ("context", "notes", "model"):
+        if name in p:  # an explicit null (kept by dispatch) clears the field
             fields[name] = p[name]
     if p.get("auto_accept") is not None:
         fields["auto_accept"] = int(bool(p["auto_accept"]))
     if not fields:
-        raise ActionError("nothing to update: give status, notes, title, goal, context "
-                          "or auto_accept")
+        raise ActionError("nothing to update: give status, notes, title, goal, context, "
+                          "model or auto_accept")
     with db() as conn:
         plan = get_plan(conn, p["plan_id"])
         sets = ", ".join(f"{k}=?" for k in fields)
@@ -371,11 +374,23 @@ def plan_update(p: dict[str, Any]) -> dict[str, Any]:
     return {"ok": True, "plan_id": plan["plan_id"], "updated": sorted(fields)}
 
 
+def resolve_model(p: dict[str, Any], chunk: sqlite3.Row | None = None,
+                  plan: sqlite3.Row | None = None) -> tuple[str, str]:
+    """The model to run with, and where it came from: the call's own model, then the chunk's
+    default model, then the plan's, then the server's OLLAMA_MODEL."""
+    if p.get("model"):
+        return p["model"], "given"
+    for source, row in (("chunk", chunk), ("plan", plan)):
+        if row is not None and row["model"]:
+            return row["model"], source
+    return ollama_api.DEFAULT_MODEL, "server"
+
+
 def plan_propose(p: dict[str, Any]) -> dict[str, Any]:
-    model = p.get("model") or ollama_api.DEFAULT_MODEL
     max_chunks = max(1, min(int(p.get("max_chunks") or 8), MAX_CHUNKS))
     with db() as conn:
         plan = get_plan(conn, p["plan_id"])
+        model, _ = resolve_model(p, plan=plan)
         if plan["status"] in ("done", "cancelled"):
             raise ActionError(f"plan is {plan['status']}")
         busy = conn.execute("""SELECT task_id FROM tasks WHERE plan_id=? AND kind='propose'
@@ -435,18 +450,24 @@ def chunk_add(p: dict[str, Any]) -> dict[str, Any]:
             _next_position(conn, plan["plan_id"])
         stamp = now()
         cur = conn.execute("""INSERT INTO chunks(plan_id, position, title, instructions, acceptance,
-                                  depends_on, status, assignee, notes, created_at, updated_at)
-                              VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                                  depends_on, status, assignee, notes, model, created_at,
+                                  updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
                            (plan["plan_id"], position, p["title"], p.get("instructions") or "",
                             p.get("acceptance") or "", dumps(deps), status, assignee,
-                            p.get("notes"), stamp, stamp))
+                            p.get("notes"), p.get("model"), stamp, stamp))
     return {"ok": True, "chunk_id": cur.lastrowid, "plan_id": plan["plan_id"], "status": status}
 
 
 def chunk_update(p: dict[str, Any]) -> dict[str, Any]:
     fields: dict[str, Any] = {}
-    for name in ("title", "instructions", "acceptance", "notes", "result_summary"):
-        if p.get(name) is not None:
+    if p.get("title") is not None:
+        fields["title"] = p["title"]
+    # An explicit null (kept by dispatch) clears: NULL, or '' for the NOT NULL text columns.
+    for name in ("instructions", "acceptance"):
+        if name in p:
+            fields[name] = p[name] if p[name] is not None else ""
+    for name in ("notes", "result_summary", "model"):
+        if name in p:
             fields[name] = p[name]
     if p.get("order") is not None:
         fields["position"] = int(p["order"])
@@ -465,7 +486,8 @@ def chunk_update(p: dict[str, Any]) -> dict[str, Any]:
                 parse_id_list(p["depends_on"], "depends_on")))
         if not fields:
             raise ActionError("nothing to update: give title, instructions, acceptance, "
-                              "depends_on, order, status, assignee, notes or result_summary")
+                              "depends_on, order, status, assignee, notes, result_summary "
+                              "or model")
         if chunk["status"] in ACTIVE and set(fields) - {"notes"}:
             raise ActionError(f"chunk is {chunk['status']}; only notes can change now "
                               "(cancel its task first)")
@@ -504,10 +526,10 @@ def build_chunk_prompt(conn: sqlite3.Connection, plan: sqlite3.Row, chunk: sqlit
 
 def chunk_run(p: dict[str, Any]) -> dict[str, Any]:
     force = bool(p.get("force"))
-    model = p.get("model") or ollama_api.DEFAULT_MODEL
     with db() as conn:
         chunk = get_chunk(conn, p["chunk_id"])
         plan = get_plan(conn, chunk["plan_id"])
+        model, model_source = resolve_model(p, chunk=chunk, plan=plan)
         if plan["status"] in ("done", "cancelled"):
             raise ActionError(f"plan is {plan['status']}")
         if chunk["status"] in ACTIVE:
@@ -537,7 +559,7 @@ def chunk_run(p: dict[str, Any]) -> dict[str, Any]:
                          (now(), plan["plan_id"]))
     worker.enqueue(task_id)
     return {"ok": True, "chunk_id": chunk["chunk_id"], "task_id": task_id, "status": "queued",
-            "model": model, "prompt_chars": len(prompt),
+            "model": model, "model_source": model_source, "prompt_chars": len(prompt),
             "next": "poll status with task_id; then chunk_review"}
 
 

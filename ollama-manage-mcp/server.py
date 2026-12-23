@@ -24,6 +24,10 @@ mcp = FastMCP(APP_NAME)
 
 OPTS = ["model", "num_predict", "temperature", "num_ctx"]
 
+# Text fields that an explicit null clears. In the tool's signature they default to "" (= not
+# given), so a client sending null is told apart from one leaving the field out.
+CLEARABLE = ("notes", "context", "instructions", "acceptance", "result_summary", "model")
+
 # action -> (handler, required fields, optional fields, one-line help)
 ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], list[str], str]] = {
     "help": (lambda p: {}, [], [], "list actions and their fields"),
@@ -36,13 +40,15 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
     "history": (tasks.history, ["task_id"], [], "all persisted turns of a task"),
     "cancel": (tasks.cancel, ["task_id"], [],
                "cancel a queued task; a running one is discarded when it returns"),
-    "plan_create": (plans.plan_create, ["title", "goal"], ["context", "chunks", "auto_accept"],
-                    "create a plan; optional chunks list (depends_on = 1-based list positions)"),
+    "plan_create": (plans.plan_create, ["title", "goal"],
+                    ["context", "chunks", "auto_accept", "model", "notes"],
+                    "create a plan; optional chunks list (depends_on = 1-based list positions); "
+                    "model = the plan's default model"),
     "plan_list": (plans.plan_list, [], ["status", "limit"], "list plans with chunk counts"),
     "plan_get": (plans.plan_get, ["plan_id"], [], "plan, its chunks and progress counts"),
     "plan_update": (plans.plan_update, ["plan_id"],
-                    ["status", "notes", "title", "goal", "context", "auto_accept"],
-                    "update a plan (status: draft|active|done|cancelled)"),
+                    ["status", "notes", "title", "goal", "context", "auto_accept", "model"],
+                    "update a plan (status: draft|active|done|cancelled; null clears a text field)"),
     "plan_propose": (plans.plan_propose, ["plan_id"], OPTS + ["max_chunks", "prompt"],
                      "ask the local model for draft chunks (stored as status 'proposed')"),
     "plan_accept": (plans.plan_accept, ["plan_id"], ["chunk_ids"],
@@ -51,12 +57,14 @@ ACTIONS: dict[str, tuple[Callable[[dict[str, Any]], dict[str, Any]], list[str], 
                     "markdown follow-up report: status per chunk, attention, next steps"),
     "chunk_add": (plans.chunk_add, ["plan_id", "title"],
                   ["instructions", "acceptance", "depends_on", "order", "assignee", "status",
-                   "notes"], "add a chunk (depends_on = chunk ids)"),
+                   "notes", "model"], "add a chunk (depends_on = chunk ids; model = its default)"),
     "chunk_update": (plans.chunk_update, ["chunk_id"],
                      ["title", "instructions", "acceptance", "depends_on", "order", "status",
-                      "assignee", "notes", "result_summary"], "edit a chunk"),
+                      "assignee", "notes", "result_summary", "model"],
+                     "edit a chunk (null clears a text field)"),
     "chunk_run": (plans.chunk_run, ["chunk_id"], OPTS + ["force"],
-                  "run a chunk on the local model (prompt = goal + chunk + dependency results)"),
+                  "run a chunk on the local model (prompt = goal + chunk + dependency results; "
+                  "model: given > chunk's > plan's > OLLAMA_MODEL)"),
     "chunk_next": (plans.chunk_next, [], ["plan_id", "assignee"],
                    "next runnable chunk (deps done, status todo/ready)"),
     "chunk_review": (plans.chunk_review, ["chunk_id", "verdict"],
@@ -77,8 +85,11 @@ def dispatch(action: str, params: dict[str, Any]) -> dict[str, Any]:
                 "allowed_actions": list(ACTIONS)}
     handler, required, optional, _ = ACTIONS[action]
     given = {k: (v.strip() if isinstance(v, str) else v) for k, v in params.items()}
-    given = {k: v for k, v in given.items() if v is not None and v != ""}
-    missing = [f for f in required if f not in given]
+    # Empty means "not given". An explicit null is kept only for a clearable text field the
+    # action takes: the handler then clears it (stores NULL, or '' for NOT NULL columns).
+    given = {k: v for k, v in given.items()
+             if v != "" and (v is not None or (k in CLEARABLE and k in optional))}
+    missing = [f for f in required if given.get(f) is None]
     if missing:
         return {"ok": False, "error": f"missing required field(s) for {action}: "
                                       f"{', '.join(missing)}",
@@ -104,7 +115,7 @@ def ollama_manage(
     prompt: str | None = None,
     task_id: str | None = None,
     feedback: str | None = None,
-    model: str | None = None,
+    model: str | None = "",
     num_predict: int | None = None,
     temperature: float | None = None,
     num_ctx: int | None = None,
@@ -113,16 +124,16 @@ def ollama_manage(
     chunk_ids: list[int] | str | None = None,
     title: str | None = None,
     goal: str | None = None,
-    context: str | None = None,
+    context: str | None = "",
     chunks: list[Any] | str | None = None,
-    instructions: str | None = None,
-    acceptance: str | None = None,
+    instructions: str | None = "",
+    acceptance: str | None = "",
     depends_on: list[int] | str | None = None,
     order: int | None = None,
     status: str | None = None,
     assignee: str | None = None,
-    notes: str | None = None,
-    result_summary: str | None = None,
+    notes: str | None = "",
+    result_summary: str | None = "",
     verdict: str | None = None,
     reviewer: str | None = None,
     auto_accept: bool | None = None,
@@ -135,14 +146,18 @@ def ollama_manage(
     Tasks:  health, models, submit(prompt), status(task_id), history(task_id),
             feedback(task_id, feedback), cancel(task_id).
             Optional per task: model, num_predict, temperature, num_ctx.
-    Plans:  plan_create(title, goal, [context, chunks, auto_accept]), plan_list, plan_get,
-            plan_update(plan_id, status=draft|active|done|cancelled, notes),
+    Plans:  plan_create(title, goal, [context, chunks, auto_accept, model]), plan_list, plan_get,
+            plan_update(plan_id, status=draft|active|done|cancelled, notes, model),
             plan_propose(plan_id) -> local model drafts chunks, plan_accept(plan_id, [chunk_ids]),
             plan_report(plan_id) -> markdown follow-up.
     Chunks: chunk_add(plan_id, title, ...), chunk_update(chunk_id, ...), chunk_next([plan_id,
             assignee]), chunk_run(chunk_id), chunk_review(chunk_id, verdict=accept|reject,
             feedback). Chunk status: proposed|todo|ready|queued|running|review|done|failed|blocked.
             Assignee: ollama|claude|copilot|freebuff|human.
+    Models: a plan and a chunk may name a default model; chunk_run uses the given model, else
+            the chunk's, else the plan's, else the server's OLLAMA_MODEL.
+    Fields: an empty string means "not given"; an explicit null clears notes, context,
+            instructions, acceptance, result_summary or model (in plan_update/chunk_update).
     Planner loop: plan_create -> plan_propose (or chunk_add) -> plan_accept -> chunk_next ->
             chunk_run -> status (poll) -> chunk_review -> plan_report.
 

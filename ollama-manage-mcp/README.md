@@ -128,14 +128,14 @@ an error that lists them; fields an action does not use are reported under `warn
 | `submit` | `prompt` | `model`, `num_predict`, `temperature`, `num_ctx` |
 | `feedback` | `task_id`, `feedback` | `num_predict`, `temperature`, `num_ctx` |
 | `status`, `history`, `cancel` | `task_id` | – |
-| `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept` |
+| `plan_create` | `title`, `goal` | `context`, `chunks`, `auto_accept`, `model` (the plan's default), `notes` |
 | `plan_list` | – | `status`, `limit` |
 | `plan_get`, `plan_report` | `plan_id` | – |
-| `plan_update` | `plan_id` | `status` (draft/active/done/cancelled), `notes`, `title`, `goal`, `context`, `auto_accept` |
+| `plan_update` | `plan_id` | `status` (draft/active/done/cancelled), `notes`, `title`, `goal`, `context`, `auto_accept`, `model` |
 | `plan_propose` | `plan_id` | `model`, options, `max_chunks`, `prompt` (extra guidance) |
 | `plan_accept` | `plan_id` | `chunk_ids` (default: all proposed) |
-| `chunk_add` | `plan_id`, `title` | `instructions`, `acceptance`, `depends_on`, `order`, `assignee`, `status`, `notes` |
-| `chunk_update` | `chunk_id` | `title`, `instructions`, `acceptance`, `depends_on`, `order`, `status`, `assignee`, `notes`, `result_summary` |
+| `chunk_add` | `plan_id`, `title` | `instructions`, `acceptance`, `depends_on`, `order`, `assignee`, `status`, `notes`, `model` (the chunk's default) |
+| `chunk_update` | `chunk_id` | `title`, `instructions`, `acceptance`, `depends_on`, `order`, `status`, `assignee`, `notes`, `result_summary`, `model` |
 | `chunk_run` | `chunk_id` | `model`, options, `force` |
 | `chunk_next` | – | `plan_id`, `assignee` |
 | `chunk_review` | `chunk_id`, `verdict` (accept/reject) | `feedback` (required to reject), `result_summary`, `reviewer` |
@@ -145,6 +145,13 @@ an error that lists them; fields an action does not use are reported under `warn
   `human`.
 - `depends_on` holds **chunk ids** in `chunk_add`/`chunk_update`, but **1-based positions**
   (or titles) of earlier items inside a `chunks` list given to `plan_create`.
+- **Models**: a plan and a chunk may each name a default `model`. `chunk_run` uses the model
+  given in the call, else the chunk's, else the plan's, else the server's `OLLAMA_MODEL`, and
+  returns it with `model_source` (given/chunk/plan/server). `plan_propose` uses the given model,
+  else the plan's, else `OLLAMA_MODEL`.
+- **Clearing fields**: an empty string means "not given". An explicit `null` clears a text field
+  in `plan_update` (`notes`, `context`, `model`) and `chunk_update` (`notes`, `result_summary`,
+  `model`; `instructions` and `acceptance` become empty). `title` and `goal` cannot be cleared.
 - `chunk_run` builds the prompt from the plan goal and context, the results of the chunks it
   depends on, and the chunk's instructions, acceptance criteria and notes. It refuses when
   dependencies are not done, the chunk is still `proposed`, or it is assigned to someone else
