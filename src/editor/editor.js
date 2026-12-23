@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import GUI from 'lil-gui';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
-import { PATH_STRUCTURES, linkToPath } from '../models/pathStructures.js';
+import { PATH_STRUCTURES, linkToPath, followPaths } from '../models/pathStructures.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
 import { cloneScene, pageScenes } from './sceneKeys.js';
@@ -1835,6 +1835,9 @@ export class Editor {
   }
   rebuild() {
     const C = this.ctx;
+    // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
+    // worker builds: their gizmo, their saved place; FEAT-235 W2)
+    if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
     C.restart();
     C.state.running = this.mode === 'play';
     this.select(this.sel);
