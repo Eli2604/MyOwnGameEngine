@@ -10,7 +10,7 @@ import { loadSailorAssets } from '../operator/rig.js';
  *   bareAssets()            the assets, loaded once in the browser (null until then)
  *   stripKit(fig, A)        none of the soldier's kit on the figure: armour, the knife's sheath on
  *                           his thigh, the flash-bang on his belt, the headset's microphone
- *   seamanOutfit(seed, o)   a seaman's clothes (src/voyage/dress.js)
+ *   seamanOutfit(seed, o)   a seaman's clothes (src/world/services/dress.js)
  */
 let A = null, loading = false;
 export function bareAssets() {
@@ -36,4 +36,4 @@ export function stripKit(fig, assets) {
   return fig;
 }
 
-export { seamanOutfit } from '../voyage/dress.js';
+export { seamanOutfit } from '../world/services/dress.js';

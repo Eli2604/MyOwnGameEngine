@@ -1,7 +1,7 @@
 import { LIVE } from './quality.js';
 import { lod } from './lod.js';
 import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
-import { seamanOutfit } from '../voyage/dress.js';
+import { seamanOutfit } from '../world/services/dress.js';
 import { PRIMARY } from '../ai/loadout.js';
 
 /**

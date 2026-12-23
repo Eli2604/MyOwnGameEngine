@@ -14,7 +14,7 @@ import { enableRigidBodies } from '../physics/simPhysics.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../city/life.js';
 import { attachRail, LINE_PLACES } from '../rail/trains.js';
-import { attachVoyages, sceneVoyages } from '../voyage/voyages.js';
+import { attachVoyages, sceneVoyages } from '../world/services/voyages.js';
 import { attachTerminal } from '../city/terminal.js';
 import { attachCityRig } from '../city/cityRig.js';
 
@@ -133,7 +133,7 @@ export function createSimulation(scene, prebuilt = null) {
   if (term) attachTerminal(sim, term);
   // (a city's buildings on their rig: their doors on hinges, src/city/cityRig.js; none where there are none)
   attachCityRig(sim);
-  // boats on voyages round a world of places (src/voyage/voyages.js): its service in the place that
+  // boats on voyages round a world of places (src/world/services/voyages.js): its service in the place that
   // runs (main.js attaches it again to each place as it is made the one that runs)
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), zone ? scene.zone ?? scene.startZone : null, zone ? zone.origin ?? null : [0, 0, 0]);
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});

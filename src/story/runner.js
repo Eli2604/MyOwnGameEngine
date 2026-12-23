@@ -116,7 +116,7 @@ export class StoryRunner {
   spoke(ev, t) {
     const w = this.h.getSim()?.world;
     if (w) (w.events ??= []).push(...ev);
-    // (a reply's order to a voyage's crew: src/voyage/crewTalk.js applyCrewReply, main.js)
+    // (a reply's order to a voyage's crew: src/story/crewTalk.js applyCrewReply, main.js)
     for (const e of ev) if (e.crew && t.agent?.voyageCrew) this.h.crewReply?.(t.agent, e.crew);
     const att = ev.find((e) => e.type === 'talkEnded')?.attitude ?? ev.find((e) => e.attitude)?.attitude;
     if (t.state.done) {

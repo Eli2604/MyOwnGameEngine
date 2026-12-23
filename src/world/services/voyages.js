@@ -1,22 +1,22 @@
-import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, legOf, legCount, voxelDepth } from './route.js';
-import { placeRowBoat, BOAT_PRESETS } from '../models/rowBoat.js';
-import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../sim/boats.js';
-import { initFloat, floatOwns } from '../sim/buoyancy.js';
-import { MATERIALS } from '../sim/materials.js';
-import { placeObject } from '../models/voxelizer.js';
-import { alive, copiesOf } from '../sim/movingBody.js';
-import { clockHours, timeOf } from '../sim/clock.js';
-import { windHeading } from '../sim/wind.js';
-import { LANDS } from '../models/fantasyIsland.js';
+import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, legOf, legCount, voxelDepth } from '../routes/sea.js';
+import { placeRowBoat, BOAT_PRESETS } from '../../models/rowBoat.js';
+import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../../sim/boats.js';
+import { initFloat, floatOwns } from '../../sim/buoyancy.js';
+import { MATERIALS } from '../../sim/materials.js';
+import { placeObject } from '../../models/voxelizer.js';
+import { alive, copiesOf } from '../../sim/movingBody.js';
+import { clockHours, timeOf } from '../../sim/clock.js';
+import { windHeading } from '../../sim/wind.js';
+import { LANDS } from '../../models/fantasyIsland.js';
 import { seamanOutfit } from './dress.js';
 import { stepShipRoutes } from './ships.js';
-import { holdForPassenger, passengerArrived } from './crewTalk.js';
+import { holdForPassenger, passengerArrived } from '../../story/crewTalk.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
- * Boats on voyages (PLAN3 BK): a boat and its crew go round a route (src/voyage/route.js) from
+ * Boats on voyages (PLAN3 BK): a boat and its crew go round a route (src/world/routes/sea.js) from
  * harbour to harbour (a village's landing stage, an island's pier, a beach); at each the crew goes
- * ashore and either makes camp or goes to the tavern (src/voyage/ashore.js), then they come back,
+ * ashore and either makes camp or goes to the tavern (src/world/services/ashore.js), then they come back,
  * board and sail on to the next.
  *
  * One service for a world of places (as the railway's: src/rail/trains.js), stepped by whichever
@@ -28,7 +28,7 @@ import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf
  *    waves; sim/boats.js: its helmsman rows, motors or sails it for each mark of the leg in turn,
  *    rowToward / sailToward), its crew real people of that world (world.enemies: they walk its
  *    voxels by the guards' paths, ai/enemies.js; they feel heat and flee fire, they run back to
- *    the boat from a fight; src/voyage/ashore.js), the camp's fire real fire (lit in its woodpile,
+ *    the boat from a fight; src/world/services/ashore.js), the camp's fire real fire (lit in its woodpile,
  *    doused when they leave);
  *  - off stage: arithmetic. Under way the boat is s m along its planned leg at its cruising speed
  *    (pointAlong; drawn there by render/voyages.js); ashore the crew's stay a clock (abstractAshore).
@@ -77,7 +77,7 @@ const waterMats = () => (WATER_N === MATERIALS.length ? WATER : ((WATER_N = MATE
 export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships = [] } = {}) {
   const svc = { voyages: [], ships: ships.map((r) => ({ ...r })), t: 0, place: null, origin: [0, 0, 0], box: null, depthAt, level, stats: { steps: 0, ms: 0, max: 0, last: 0 }, seq: 0 };
   specs.forEach((s, k) => svc.voyages.push(makeVoyage(svc, s, k)));
-  // (a voyage made while it runs: a frigate's boat ashore from her anchorage, src/voyage/ships.js)
+  // (a voyage made while it runs: a frigate's boat ashore from her anchorage, src/world/services/ships.js)
   svc.addVoyage = (spec) => addVoyage(svc, spec);
   return svc;
 }
@@ -128,7 +128,7 @@ function makeVoyage(svc, s, k) {
 }
 
 /**
- * A voyage added while the service runs (a frigate's boat sent ashore: src/voyage/ships.js):
+ * A voyage added while the service runs (a frigate's boat sent ashore: src/world/services/ships.js):
  * planned, and put in the place that runs if it is there. Its `party` (spec.party): { done } set
  * when it is back at its first stop (her side) and taken off the water: the voyage is over.
  */
@@ -372,7 +372,7 @@ function holdBerth(f, dt) {
   b.wy = (b.wy ?? 0) * (1 - k) + Math.max(-0.4, Math.min(0.4, d * 0.9)) * k;
 }
 
-/** A crewman as a person of this world (a civilian: nobody's enemy; his own AI, src/voyage/ashore.js). */
+/** A crewman as a person of this world (a civilian: nobody's enemy; his own AI, src/world/services/ashore.js). */
 function putMan(sim, svc, V, c) {
   const w = sim.world;
   const at = V.route.stops[V.stop];
@@ -434,7 +434,7 @@ export function stepVoyages(sim, dt) {
   svc.tod = timeOf(sim).hour;
   for (const V of svc.voyages) stepVoyage(sim, svc, V, dt);
   stepLocals(sim, svc, dt);
-  // the frigates on their routes' legs (src/voyage/ships.js)
+  // the frigates on their routes' legs (src/world/services/ships.js)
   stepShipRoutes(sim, svc);
   heardUpTo(sim.world);
   const ms = now() - t0;
@@ -467,7 +467,7 @@ function stepVoyage(sim, svc, V, dt) {
       for (const c of V.crew) if (!c.dead) c.aboard = true;
       sync(sim, svc, V);
       if (t < V.until) return;
-      // (your passage booked: it waits at the stop till you are in the boat: src/voyage/crewTalk.js)
+      // (your passage booked: it waits at the stop till you are in the boat: src/story/crewTalk.js)
       if (holdForPassenger(svc, V)) return;
       depart(sim, svc, V);
       return;

@@ -51,7 +51,7 @@ export class FloatRenderer {
 
   /**
    * The floats as the world has them now: a boat put on its water while it runs (a voyage's, coming
-   * into the place: src/voyage/voyages.js) drawn, one taken off it no longer (world.floatsVersion).
+   * into the place: src/world/services/voyages.js) drawn, one taken off it no longer (world.floatsVersion).
    */
   sync() {
     const w = this.world;

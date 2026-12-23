@@ -8,7 +8,7 @@ import { AGENTS } from './sim/simulation.js';
 import { sculptStatus } from './operator/rig.js';
 import { Walkthrough } from './walk/walk.js';
 import { attachRail } from './rail/trains.js';
-import { attachVoyages, sceneVoyages, resetSceneVoyages } from './voyage/voyages.js';
+import { attachVoyages, sceneVoyages, resetSceneVoyages } from './world/services/voyages.js';
 import { carryFrigate, shipPlaceAt } from './vehicles/water/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
@@ -70,7 +70,7 @@ import { StoryRunner } from './story/runner.js';
 import { LogicRunner } from './logic/logicRunner.js';
 import { DialogueBox } from './story/dialogueBox.js';
 import { YardTalkUI } from './story/yardTalk.js';
-import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
+import { crewNear, crewConversation, applyCrewReply } from './story/crewTalk.js';
 import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
@@ -2078,7 +2078,7 @@ function talkTo(p, reach = undefined) {
     dialogueBox.open(story.open(near));
     return true;
   }
-  // a voyage's crew (src/voyage/crewTalk.js): ashore or in their boat at a stop, your replies change what they do
+  // a voyage's crew (src/story/crewTalk.js): ashore or in their boat at a stop, your replies change what they do
   const crew = crewNear(sim, p, reach);
   if (!crew) return false;
   dialogueBox.open(story.open({ agent: crew.e, conv: crewConversation(crew) }));

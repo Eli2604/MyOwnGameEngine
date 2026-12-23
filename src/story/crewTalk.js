@@ -1,5 +1,5 @@
-import { newConversation, addLine, addReply } from '../story/dialogue.js';
-import { legOf } from './route.js';
+import { newConversation, addLine, addReply } from './dialogue.js';
+import { legOf } from '../world/routes/sea.js';
 
 /**
  * Answering a voyage's crew (PLAN3 BK): walk up to one of a boat's crew (ashore at the camp or the

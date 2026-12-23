@@ -44,7 +44,7 @@ test('every model builds voxels with its default parameters', () => {
       continue;
     }
     if (type === 'voyage') {
-      // a boat and its crew on a route (src/voyage/): put on the water when it runs, no voxels of its own
+      // a boat and its crew on a route (src/world/services/voyages.js): put on the water when it runs, no voxels of its own
       assert.equal(world.voyageSpecs?.length, 1, 'a voyage is a route, not voxels');
       continue;
     }

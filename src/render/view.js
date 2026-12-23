@@ -402,7 +402,7 @@ export class View {
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.waterForceR = new WaterForceRenderer(this.root, this.waterworks); // buckets, butts and troughs with their water, spouts' streams, sluice gates (sim/waterForce.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
-    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
+    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/world/services/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cars.reflections = this.reflections; // (their mirrors' glass: render/carMirrors.js)
     this.tyresR = new TyreRenderer(this.root); // the tyres squashed close up, a rim's sparks, the spike strips (render/tyres.js, sim/tyres.js)

@@ -33,7 +33,7 @@ export function yardTalkNear(sim, p, reach = 7) {
 }
 
 /**
- * A voyage's crew talking ashore within reach of p (src/voyage/ashore.js openChat: at the bar with
+ * A voyage's crew talking ashore within reach of p (src/world/services/ashore.js openChat: at the bar with
  * the keeper, round their fire, at their table): its last line, said within the last 12 s.
  */
 export function chatNear(sim, p, reach = 6) {
@@ -58,7 +58,7 @@ export function yardTalkView(near, onLeave = () => {}, onSpeak = null) {
     agent: { name: near.line?.name ?? NAMES.master },
     conv: { with: near.line?.name ?? NAMES.master },
     line: () => ({ who: 'agent', text: talk.near.line?.text ?? '…' }),
-    // (a voyage's crew talking: you may speak to them, src/voyage/crewTalk.js: main.js talkTo)
+    // (a voyage's crew talking: you may speak to them, src/story/crewTalk.js: main.js talkTo)
     replies: () => [{ id: 'stand', text: 'Stand by and hear them out' }, ...(onSpeak && talk.near.J.conv ? [{ id: 'speak', text: 'Speak to them' }] : []), { id: 'leave', text: 'Walk on' }],
     choose: (id) => {
       if (id === 'speak') {

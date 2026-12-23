@@ -1,7 +1,7 @@
 /**
  * A seaman's clothes for the bare body (operator/rig.js 'sailor' outfit: a shirt, striped or
  * plain, knee breeches, a kerchief, a knitted cap or a tarred hat), the seed choosing among the
- * usual ones. Plain data: the simulation's people carry it (src/voyage/voyages.js), the renderers
+ * usual ones. Plain data: the simulation's people carry it (src/world/services/voyages.js), the renderers
  * draw it (render/enemies.js, render/boatCrew.js).
  */
 const SHIRTS = [[0.88, 0.85, 0.78], [0.78, 0.74, 0.66], [0.62, 0.66, 0.74], [0.92, 0.9, 0.86]];
