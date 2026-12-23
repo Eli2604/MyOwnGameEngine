@@ -12,6 +12,7 @@ import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
 import { headPen, shieldStrike } from '../ai/agentKit.js';
+import { GEAR_MUNITIONS, munitionE } from '../ai/gearRigs.js';
 import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
@@ -294,17 +295,10 @@ export function addDecal(w, p, n, r, kind, tone = null) {
 /**
  * What each round leaves the muzzle with: speed (m/s) and energy (J). For the sound (the report,
  * the crack of a supersonic round going past: audio/physics.js gunshot, bulletPass) and for what
- * it does to what it hits (a ricochet off steel or stone).
+ * it does to what it hits (a ricochet off steel or stone). By the weapon's (or the missile's) name: the munitions of
+ * the weapons' rig files (WP-W: firearms.rig.json's rounds, bows.rig.json's arrow …; ai/gearRigs.js), v0 and energy.
  */
-export const BALLISTICS = {
-  rifle: { v: 910, E: 1750 },
-  carbine: { v: 880, E: 1500 },
-  mg: { v: 850, E: 3500 },
-  marksman: { v: 830, E: 3300 },
-  shotgun: { v: 400, E: 2800 },
-  pistol: { v: 330, E: 450 }, // (a heavy 9 mm load: subsonic)
-  arrow: { v: 60, E: 90 },
-};
+export const BALLISTICS = Object.fromEntries(Object.entries(GEAR_MUNITIONS).map(([k, M]) => [k, { v: M.v0, E: munitionE(M) }]));
 
 /** What a surface is to a round: 'metal', 'stone' (concrete, brick, rock), 'wood', 'glass', 'soft' (soil, cloth, foam). */
 export function surfaceClass(M) {

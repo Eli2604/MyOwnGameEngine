@@ -1,0 +1,273 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The hand firearms (ai/gearRigs.js): each its 📦 kit object where there is one, how he holds it, its sight’s zero, and its round as its munition: v0 and energy (the muzzle’s: sim/wounds.js shoot, the report and the crack, a shield’s strike), mass, calibre and drag (its G1 bc: sim/bulletFlight.js).",
+  "rigs": {
+    "pistol": {
+      "id": "pistol",
+      "label": "Pistol (9 mm)",
+      "object": "kit/weapons/pistol",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 25,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "pistol": {
+          "label": "9 × 19 mm (a heavy load: subsonic)",
+          "kind": "round",
+          "calibre": 0.009,
+          "mass": 0.008,
+          "v0": 330,
+          "energy": 450,
+          "drag": {
+            "bc": 0.15
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "rifle": {
+      "id": "rifle",
+      "label": "Rifle (5.56 mm)",
+      "object": "kit/weapons/rifle",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 100,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "rifle": {
+          "label": "5.56 × 45 mm ball",
+          "kind": "round",
+          "calibre": 0.0057,
+          "mass": 0.004,
+          "v0": 910,
+          "energy": 1750,
+          "length": 0.023,
+          "drag": {
+            "cd": 0.3,
+            "table": [[0.5,0.23],[1,0.42],[1.5,0.36],[2.5,0.3],[3,0.28]],
+            "bc": 0.27
+          },
+          "penetration": {
+            "mm": 8,
+            "at": 100,
+            "table": [[0,10],[100,8],[300,5],[600,2]]
+          },
+          "warhead": {
+            "type": "ball",
+            "fuse": "impact"
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "carbine": {
+      "id": "carbine",
+      "label": "Carbine",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 100,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "carbine": {
+          "label": "5.56 × 45 mm from a carbine’s short barrel",
+          "kind": "round",
+          "calibre": 0.0057,
+          "mass": 0.004,
+          "v0": 880,
+          "energy": 1500,
+          "drag": {
+            "bc": 0.25
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "marksman": {
+      "id": "marksman",
+      "label": "Marksman rifle (scoped)",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 100,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "marksman": {
+          "label": "7.62 × 51 mm match",
+          "kind": "round",
+          "calibre": 0.00782,
+          "mass": 0.0113,
+          "v0": 830,
+          "energy": 3300,
+          "drag": {
+            "bc": 0.45
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "shotgun": {
+      "id": "shotgun",
+      "label": "Pump shotgun",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 25,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "shotgun": {
+          "label": "12 gauge buckshot (the load)",
+          "kind": "round",
+          "calibre": 0.0185,
+          "mass": 0.032,
+          "v0": 400,
+          "energy": 2800,
+          "drag": {
+            "bc": 0.05
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    },
+    "mg": {
+      "id": "mg",
+      "label": "Machine gun",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Firearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "zero": {
+          "value": 300,
+          "unit": "m",
+          "min": 5,
+          "max": 1000,
+          "step": 5,
+          "note": "Its sight’s zero (sim/bulletFlight.js: the line crosses the round’s path there)"
+        }
+      },
+      "munitions": {
+        "mg": {
+          "label": "7.62 × 51 mm ball (belted)",
+          "kind": "round",
+          "calibre": 0.00782,
+          "mass": 0.0095,
+          "v0": 850,
+          "energy": 3500,
+          "drag": {
+            "bc": 0.4
+          },
+          "note": "v0 and energy at the muzzle (sim/wounds.js: what it does to whom and what it hits, a shield’s strike, the report); mass and drag.bc its flight (sim/bulletFlight.js, G1)"
+        }
+      }
+    }
+  }
+}

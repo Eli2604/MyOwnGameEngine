@@ -5,9 +5,11 @@
  * The kind and its reader only: the domains move their tables to it (WP-2, WP-3).
  *
  *   munitions: { <id>: {
- *     label, kind: 'round' | 'shell' | 'rocket' | 'missile' | 'torpedo' | 'bomb',
- *     calibre (m), mass (kg), v0 (m/s: at the muzzle, or launch), length? (m)
- *     drag: { cd, area? (m²; the calibre's disc when none), table?: [[mach, cd], …] (cd by Mach number) },
+ *     label, kind: 'round' | 'shell' | 'rocket' | 'missile' | 'torpedo' | 'bomb' | 'arrow' | 'thrown',
+ *     calibre (m), mass (kg), v0 (m/s: at the muzzle, or launch, or release), length? (m),
+ *     energy? (J at the muzzle: what it does to what it hits, sim/wounds.js; none: ½ m v0², ai/gearRigs.js munitionE)
+ *     drag: { cd, area? (m²; the calibre's disc when none), table?: [[mach, cd], …] (cd by Mach number), bc? (G1, lb/in²:
+ *            sim/bulletFlight.js) },
  *     penetration?: { mm, at? (m: the range it is given at), table?: [[range m, mm], …], angle? (° from the normal) },
  *     warhead?: { type: 'ball' | 'ap' | 'apfsds' | 'he' | 'heat' | 'frag' | 'none', filler? (kg), tnt? (kg TNT
  *                 equivalent), radius? (m: its lethal reach), fuse?: 'impact' | 'proximity' | 'delay' | 'time', delay? (s) },
@@ -27,7 +29,7 @@
  */
 import { rigRef, rigFile, RIG_FILE_NAMES } from './rigFiles.js';
 
-export const MUNITION_KINDS = ['round', 'shell', 'rocket', 'missile', 'torpedo', 'bomb'];
+export const MUNITION_KINDS = ['round', 'shell', 'rocket', 'missile', 'torpedo', 'bomb', 'arrow', 'thrown'];
 export const WARHEADS = ['ball', 'ap', 'apfsds', 'he', 'heat', 'frag', 'none'];
 export const FUSES = ['impact', 'proximity', 'delay', 'time'];
 export const SEEKERS = ['none', 'wire', 'laser', 'ir', 'radar', 'acoustic', 'wake'];
@@ -44,9 +46,9 @@ export function normalizeMunition(m = {}, id = null) {
     ...(id ?? M.id ? { id: id ?? M.id } : {}),
     ...(M.label ? { label: String(M.label) } : {}),
     kind: MUNITION_KINDS.includes(M.kind) ? M.kind : 'round',
-    ...pick({ calibre: n(M.calibre), mass: n(M.mass), v0: n(M.v0), length: n(M.length), speed: n(M.speed), range: n(M.range) }, ['calibre', 'mass', 'v0', 'length', 'speed', 'range']),
+    ...pick({ calibre: n(M.calibre), mass: n(M.mass), v0: n(M.v0), energy: n(M.energy), length: n(M.length), speed: n(M.speed), range: n(M.range) }, ['calibre', 'mass', 'v0', 'energy', 'length', 'speed', 'range']),
   };
-  if (isPlain(M.drag)) out.drag = pick({ cd: n(M.drag.cd), area: n(M.drag.area), table: pairs(M.drag.table) }, ['cd', 'area', 'table']);
+  if (isPlain(M.drag)) out.drag = pick({ cd: n(M.drag.cd), area: n(M.drag.area), table: pairs(M.drag.table), bc: n(M.drag.bc) }, ['cd', 'area', 'table', 'bc']);
   if (isPlain(M.penetration)) out.penetration = pick({ mm: n(M.penetration.mm), at: n(M.penetration.at), table: pairs(M.penetration.table), angle: n(M.penetration.angle) }, ['mm', 'at', 'table', 'angle']);
   if (isPlain(M.warhead)) {
     const W = M.warhead;
@@ -68,7 +70,7 @@ export function checkMunition(m) {
   if (m.kind != null && !MUNITION_KINDS.includes(m.kind)) out.push(`kind “${m.kind}” (${MUNITION_KINDS.join(', ')})`);
   for (const k of ['calibre', 'mass']) if (!(n(m[k]) > 0)) out.push(`${k}: a number over 0`);
   if (!(n(m.v0) >= 0) && !(n(m.speed) > 0)) out.push('v0 (or a torpedo’s speed)');
-  if (m.drag != null && !(n(m.drag.cd) > 0) && !pairs(m.drag.table)?.length) out.push('drag: its cd or a table');
+  if (m.drag != null && !(n(m.drag.cd) > 0) && !pairs(m.drag.table)?.length && !(n(m.drag.bc) > 0)) out.push('drag: its cd, a table or a bc');
   if (m.warhead && !WARHEADS.includes(m.warhead.type)) out.push(`warhead “${m.warhead.type}”`);
   if (m.warhead?.fuse && !FUSES.includes(m.warhead.fuse)) out.push(`fuse “${m.warhead.fuse}”`);
   if (m.seeker && !SEEKERS.includes(m.seeker.type)) out.push(`seeker “${m.seeker.type}”`);

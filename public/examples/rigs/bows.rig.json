@@ -1,0 +1,86 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "Bows and the sling (ai/gearRigs.js): the bow’s arrow, the crossbow’s bolt, the sling’s stone as their munitions (mass and speed off the string: E = ½ m v²; the volleys of ai/formations.js, a shield’s strike, sim/wounds.js).",
+  "rigs": {
+    "bow": {
+      "id": "bow",
+      "label": "Bow (arrows)",
+      "object": "kit/weapons/bow",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Bows",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      },
+      "munitions": {
+        "arrow": {
+          "label": "War arrow",
+          "kind": "arrow",
+          "calibre": 0.009,
+          "mass": 0.05,
+          "v0": 60,
+          "note": "Off the string: its energy ½ m v² (90 J); a hole’s and a shield’s strike, the volleys of ai/formations.js"
+        }
+      }
+    },
+    "crossbow": {
+      "id": "crossbow",
+      "label": "Crossbow (bolts)",
+      "object": "kit/weapons/crossbow",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Bows",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      },
+      "munitions": {
+        "bolt": {
+          "label": "Crossbow bolt (a quarrel)",
+          "kind": "arrow",
+          "calibre": 0.011,
+          "mass": 0.08,
+          "v0": 60,
+          "note": "Off the string: its energy ½ m v²"
+        }
+      }
+    },
+    "sling": {
+      "id": "sling",
+      "label": "Sling (stones)",
+      "driver": "ai/gearRigs.js",
+      "gear": "launcher",
+      "note": "The slingers of the formations (ai/formations.js): not a hand weapon of the Agent tab",
+      "munitions": {
+        "stone": {
+          "label": "Sling stone",
+          "kind": "thrown",
+          "calibre": 0.035,
+          "mass": 0.05,
+          "v0": 30,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    }
+  }
+}

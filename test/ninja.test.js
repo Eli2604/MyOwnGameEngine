@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  HAND_WEAPONS, WEAPON_CLASS, OFFHAND_KG, MISSILE_V, MISSILE_E,
+  HAND_WEAPONS, WEAPON_CLASS, OFFHAND_KG,
 } from '../src/ai/agentKit.js';
+import { gearMunition, munitionE } from '../src/ai/gearRigs.js';
 import { KIT_PRESETS as KIT_EXAMPLES } from '../src/ai/kitPresets.js';
 import { PRIMARY, fullKit } from '../src/ai/loadout.js';
 import { MISSILES, missileE } from '../src/ai/formations.js';
@@ -33,8 +34,9 @@ test('the shuriken: a thrown hand weapon in every catalogue (mass, class, flight
   assert.equal(MISSILES.shuriken.m, 0.15);
   assert.equal(MISSILES.shuriken.v, 22, '22 m/s off the hand');
   assert.equal(missileE('shuriken'), 0.5 * 0.15 * 22 * 22, 'the thrown energy (~36 J)');
-  assert.equal(MISSILE_V.shuriken, 22);
-  assert.equal(MISSILE_E.shuriken, 36, 'agents catalogue: 36 J');
+  // (one source, WP-W: the shuriken's rig in blades.rig.json, its munition)
+  assert.equal(gearMunition('shuriken').v0, 22);
+  assert.equal(munitionE(gearMunition('shuriken')), missileE('shuriken'), '~36 J, the same for a shield');
   assert.ok(WEAPONS.shuriken && WEAPONS.shuriken.dmg > 0 && WEAPONS.shuriken.bleed > 1, 'cuts and bleeds');
   assert.equal(fullKit(undefined, { primary: 'shuriken' }).primary, 'shuriken', 'the kit keeps it');
   assert.equal(fullKit(undefined, { primary: 'ninjaStar' }).primary, 'rifle', 'an unknown one still falls back');

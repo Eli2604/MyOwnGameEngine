@@ -78,7 +78,8 @@ function hitMan(sim, e, p, dir, m, v, push) {
   const E = 0.5 * m * v * v;
   if (E < FRAG.wound * 0.25) return null;
   const zone = hitZone(e, p) ?? 'torso';
-  const r = wound(sim, e, zone, 'fragment', p, dir, { dmgK: Math.min(3, Math.max(0.15, E / 1700)) });
+  // (its own speed and energy: a shield it meets reads them, ai/agentKit.js shieldStrike)
+  const r = wound(sim, e, zone, 'fragment', p, dir, { dmgK: Math.min(3, Math.max(0.15, E / 1700)), v, E });
   if (push) for (let a = 0; a < 3; a++) push[a] += dir[a] * m * v;
   const w = sim.world;
   w.fragStats ??= { tracked: 0, hits: 0, statHits: 0, holes: 0, chips: 0, glass: 0, knocked: 0 };

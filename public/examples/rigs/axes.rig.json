@@ -1,0 +1,88 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "Axes (ai/gearRigs.js: ai/agentKit.js HAND_WEAPONS): each its 📦 kit object, how he holds it, the hand axe thrown as its munition.",
+  "rigs": {
+    "handAxe": {
+      "id": "handAxe",
+      "label": "Hand axe (a hatchet)",
+      "object": "kit/weapons/hand-axe",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Axes",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "dual": {
+          "value": true,
+          "note": "Fit to be held in the other hand too (dual-wielding)"
+        },
+        "throw": {
+          "value": true,
+          "note": "The skill tree’s throwBlade lets him throw it"
+        }
+      },
+      "munitions": {
+        "handAxe": {
+          "label": "A hand axe thrown",
+          "kind": "thrown",
+          "calibre": 0.05,
+          "mass": 0.9,
+          "v0": 13,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    },
+    "battleAxe": {
+      "id": "battleAxe",
+      "label": "Battle axe (bearded)",
+      "object": "kit/weapons/battle-axe",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Axes",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 1,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "warAxe": {
+      "id": "warAxe",
+      "label": "War axe (a long-hafted Dane axe)",
+      "object": "kit/weapons/war-axe",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Axes",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    }
+  }
+}

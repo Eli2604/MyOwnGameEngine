@@ -1,0 +1,627 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The shields (ai/gearRigs.js: ai/agentKit.js SHIELD_KINDS, ai/formations.js SHIELDS): each its 📦 kit object; its tuning its size, shape, kg in wood, cover (the chance a missile from his front meets it), block (the chance he gets it in the way of a cut he sees), boss (the share of it that is metal), its material. materials: what a shield may be made of (SHIELD_MATS): its face (sim/ballistics.js class), the plies a missile goes through ([class, m]), kg × the wooden one’s, colour.",
+  "rigs": {
+    "round": {
+      "id": "round",
+      "label": "Round shield (a Viking’s, 0.85 m)",
+      "object": "kit/shields/round-shield",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "round",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.85,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 0.85,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 5.5,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0.12,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        }
+      }
+    },
+    "kite": {
+      "id": "kite",
+      "label": "Kite shield (Norman)",
+      "object": "kit/shields/kite-shield",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "kite",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.6,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 1.15,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 6,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.65,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        }
+      }
+    },
+    "heater": {
+      "id": "heater",
+      "label": "Heater shield (a knight’s)",
+      "object": "kit/shields/heater-shield",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "heater",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.56,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 0.72,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 3.5,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        }
+      }
+    },
+    "tower": {
+      "id": "tower",
+      "label": "Tower shield (a pavise, long)",
+      "object": "kit/shields/tower-shield",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "tower",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.7,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 1.4,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 11,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.85,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        }
+      }
+    },
+    "buckler": {
+      "id": "buckler",
+      "label": "Buckler (a fist shield)",
+      "object": "kit/shields/buckler",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "round",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.32,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 0.32,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 1.4,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.12,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.55,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        }
+      }
+    },
+    "riot": {
+      "id": "riot",
+      "label": "Riot shield (clear)",
+      "object": "kit/shields/riot-shield",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "riot",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.55,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 0.95,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 4.5,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.7,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.4,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        },
+        "mat": {
+          "value": "polycarbonate",
+          "note": "Its material when none is chosen (materials)"
+        }
+      }
+    },
+    "scutum": {
+      "id": "scutum",
+      "label": "Scutum (a legionary’s)",
+      "object": "kit/shields/scutum",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "scutum",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.66,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 1.05,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 8,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.8,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0.1,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        },
+        "mat": {
+          "value": "hide",
+          "note": "Its material when none is chosen (materials)"
+        }
+      }
+    },
+    "aspis": {
+      "id": "aspis",
+      "label": "Aspis (a hoplite’s round)",
+      "object": "kit/shields/aspis",
+      "driver": "ai/gearRigs.js",
+      "gear": "shield",
+      "tuning": {
+        "shape": {
+          "value": "round",
+          "note": "operator/kitGear.js and its 📦 object draw it"
+        },
+        "w": {
+          "value": 0.9,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Across"
+        },
+        "h": {
+          "value": 0.9,
+          "unit": "m",
+          "min": 0.1,
+          "max": 2.5,
+          "step": 0.01,
+          "note": "High"
+        },
+        "kg": {
+          "value": 7,
+          "unit": "kg",
+          "min": 0.1,
+          "max": 40,
+          "step": 0.1,
+          "note": "In wood (its material’s kgK × this)"
+        },
+        "cover": {
+          "value": 0.7,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "How much of him it covers held before him: the chance a blow or a missile from his front meets it"
+        },
+        "block": {
+          "value": 0.45,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The chance he gets it in the way of a cut he sees coming (× his skill)"
+        },
+        "boss": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "note": "The share of it that is metal (a missile there meets the boss)"
+        },
+        "mat": {
+          "value": "bronze",
+          "note": "Its material when none is chosen (materials)"
+        }
+      }
+    },
+    "materials": {
+      "id": "materials",
+      "label": "Shield materials",
+      "driver": "ai/gearRigs.js",
+      "gear": "shieldMaterials",
+      "tuning": {
+        "wood.label": {
+          "value": "Wood (planks)"
+        },
+        "wood.face": {
+          "value": "wood",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "wood.layers": {
+          "value": [["wood",0.012]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "wood.kgK": {
+          "value": 1,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "wood.colour": {
+          "value": "#8a6a44",
+          "note": "The bare stuff’s colour"
+        },
+        "hide.label": {
+          "value": "Hide-covered wood"
+        },
+        "hide.face": {
+          "value": "hide",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "hide.layers": {
+          "value": [["hide",0.003],["wood",0.01]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "hide.kgK": {
+          "value": 1.1,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "hide.colour": {
+          "value": "#9c7b55",
+          "note": "The bare stuff’s colour"
+        },
+        "ironRim.label": {
+          "value": "Wood, iron-rimmed and bossed"
+        },
+        "ironRim.face": {
+          "value": "wood",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "ironRim.layers": {
+          "value": [["wood",0.012]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "ironRim.kgK": {
+          "value": 1.25,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "ironRim.colour": {
+          "value": "#7a5a3a",
+          "note": "The bare stuff’s colour"
+        },
+        "ironRim.rim": {
+          "value": true,
+          "note": "An iron rim (drawn)"
+        },
+        "bronze.label": {
+          "value": "Bronze-faced wood"
+        },
+        "bronze.face": {
+          "value": "metal",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "bronze.layers": {
+          "value": [["metal",0.0008],["wood",0.012]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "bronze.kgK": {
+          "value": 1.2,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "bronze.colour": {
+          "value": "#b08a4a",
+          "note": "The bare stuff’s colour"
+        },
+        "steel.label": {
+          "value": "Steel (2 mm plate)"
+        },
+        "steel.face": {
+          "value": "steel",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "steel.layers": {
+          "value": [["steel",0.002],["wood",0.006]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "steel.kgK": {
+          "value": 1.6,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "steel.colour": {
+          "value": "#9aa0a6",
+          "note": "The bare stuff’s colour"
+        },
+        "polycarbonate.label": {
+          "value": "Polycarbonate (clear)"
+        },
+        "polycarbonate.face": {
+          "value": "polymer",
+          "note": "The surface a missile meets (sim/ballistics.js class: its glance)"
+        },
+        "polycarbonate.layers": {
+          "value": [["polymer",0.006]],
+          "note": "The plies a missile goes through square on: [[class, m], …]"
+        },
+        "polycarbonate.kgK": {
+          "value": 0.7,
+          "min": 0.1,
+          "max": 5,
+          "step": 0.05,
+          "note": "kg × the wooden one’s"
+        },
+        "polycarbonate.colour": {
+          "value": "#c8d8e8",
+          "note": "The bare stuff’s colour"
+        }
+      }
+    }
+  }
+}

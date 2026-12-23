@@ -1,0 +1,126 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "Spears and polearms (ai/gearRigs.js: ai/agentKit.js HAND_WEAPONS): each its 📦 kit object, how he holds it, the spear thrown as its munition.",
+  "rigs": {
+    "spear": {
+      "id": "spear",
+      "label": "Spear",
+      "object": "kit/weapons/spear",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Polearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "throw": {
+          "value": true,
+          "note": "The skill tree’s throwBlade lets him throw it"
+        }
+      },
+      "munitions": {
+        "spear": {
+          "label": "A spear thrown",
+          "kind": "thrown",
+          "calibre": 0.025,
+          "mass": 1.8,
+          "v0": 17,
+          "note": "Mass and speed at release: its energy ½ m v² (ai/formations.js volleys, a shield’s strike, sim/wounds.js)"
+        }
+      }
+    },
+    "bannerSpear": {
+      "id": "bannerSpear",
+      "label": "Spear with a banner",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Polearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      },
+      "note": "The spear’s 📦 object with a banner (operator/kitGear.js)"
+    },
+    "pike": {
+      "id": "pike",
+      "label": "Pike (5.5 m)",
+      "object": "kit/weapons/pike",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Polearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "halberd": {
+      "id": "halberd",
+      "label": "Halberd (axe, spike and hook)",
+      "object": "kit/weapons/halberd",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Polearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    },
+    "goedendag": {
+      "id": "goedendag",
+      "label": "Goedendag (a club with a spike)",
+      "object": "kit/weapons/goedendag",
+      "driver": "ai/gearRigs.js",
+      "gear": "weapon",
+      "tuning": {
+        "group": {
+          "value": "Polearms",
+          "note": "The Agent tab’s group it is listed under"
+        },
+        "hands": {
+          "value": 2,
+          "unit": "hands",
+          "min": 1,
+          "max": 2,
+          "step": 1,
+          "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        }
+      }
+    }
+  }
+}

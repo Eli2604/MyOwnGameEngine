@@ -315,14 +315,14 @@ glass door wants its key). Their animations run with the walk (`o.pose[target].u
 
 ## Munitions: what it fires, as data
 
-A rig file's `munitions` (src/rig/munitions.js): rounds, shells, rockets, missiles, torpedoes and bombs, named by what
-fires them (`'gun-rest#gunRest/rifle'`).
+A rig file's `munitions` (src/rig/munitions.js): rounds, shells, rockets, missiles, torpedoes, bombs, arrows and
+thrown missiles, named by what fires them (`'firearms#rifle/rifle'`).
 
 ```
 munitions: { <id>: {
-  label, kind: round | shell | rocket | missile | torpedo | bomb,
-  calibre (m), mass (kg), v0 (m/s), length?, speed? (a torpedo's run), range?, note?
-  drag:        { cd, area? (m²; the calibre's disc), table?: [[mach, cd], …] }
+  label, kind: round | shell | rocket | missile | torpedo | bomb | arrow | thrown,
+  calibre (m), mass (kg), v0 (m/s), energy? (J at the muzzle; none: ½ m v0²), length?, speed? (a torpedo's run), range?, note?
+  drag:        { cd, area? (m²; the calibre's disc), table?: [[mach, cd], …], bc? (G1) }
   penetration: { mm, at? (m), table?: [[range m, mm], …], angle? (°) }
   warhead:     { type: ball | ap | apfsds | he | heat | frag | none, filler?, tnt? (kg), radius? (m),
                  fuse?: impact | proximity | delay | time, delay? (s) }
@@ -336,8 +336,11 @@ munitions: { <id>: {
 `dragCd(m, mach)` (its table, linear, held at its ends), `dragDecel(m, v, rho, c)` (m/s²; defaults air, rho 1.225,
 c 343; water: rho 1000, c 1500), `penetrationAt(m, range)`.
 
-Files with munitions: gun-rest.rig.json (the rifle round) and submarine.rig.json (its torpedoes, read by
-sub/torpedo.js). The other weapons, vehicles and ships still keep their own tables.
+Files with munitions: submarine.rig.json (its torpedoes, read by sub/torpedo.js) and the hand weapons' (WP-W:
+firearms.rig.json's rounds, bows.rig.json's arrow, bolt and sling stone, blades.rig.json's thrown dagger, shuriken and
+pilum, axes' hand axe, polearms' spear; read by ai/gearRigs.js for sim/wounds.js `BALLISTICS`, the shield strike,
+ai/formations.js `MISSILES` and sim/bulletFlight.js; the gun rest fires the rifle's). The vehicles and ships still keep
+their own tables. The workbench has no Munitions section yet (a weapon's and a shield's other numbers are its Tuning).
 
 ## Files
 

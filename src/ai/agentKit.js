@@ -33,47 +33,18 @@
  * Every field is optional; normalizeGear keeps only what was chosen (null: nothing), so an old kit loads as it was.
  */
 import { resolveImpact } from '../sim/ballistics.js';
-import { SHIELDS as DRILL_SHIELDS } from './formations.js';
+import { HAND_WEAPONS_RIGS, SHIELD_RIGS, SHIELD_MAT_RIGS, gearMunition, munitionE } from './gearRigs.js';
 
 /* ---------------------------------------------------------------- the hand weapons */
 
 /**
  * The hand weapons a man may hold, by kind, as the Agent tab lists them (each key a PRIMARY of ai/loadout.js:
  * one list of weapons). hands 1 or 2 (a two-handed weapon wants both: a paralysed arm takes it to a one-handed
- * grip, weaker), dual (fit to be held in the other hand too), throw (the skill tree's throwBlade lets him throw it).
+ * grip, weaker), dual (fit to be held in the other hand too), throw (the skill tree's throwBlade lets him throw it),
+ * zero (a firearm's sight). Each is its rig file's (WP-W: public/examples/rigs/blades, axes, polearms, maces, bows,
+ * firearms .rig.json, read by ai/gearRigs.js; what it fires or throws is that rig's munitions); 'none' the tab's own.
  */
-export const HAND_WEAPONS = {
-  none: { group: 'None', label: 'Nothing in his hands' },
-  dagger: { group: 'Knives', label: 'Dagger (a fighting knife)', hands: 1, dual: true, throw: true },
-  shuriken: { group: 'Thrown', label: 'Shuriken (a throwing star)', hands: 1, dual: true, throw: true },
-  machete: { group: 'Knives', label: 'Machete', hands: 1, dual: true },
-  shortsword: { group: 'Swords', label: 'Short sword (an arming sword)', hands: 1, dual: true },
-  gladius: { group: 'Swords', label: 'Gladius (and pilum)', hands: 1, dual: true },
-  longsword: { group: 'Swords', label: 'Longsword (hand-and-a-half)', hands: 2 },
-  twoHander: { group: 'Swords', label: 'Two-handed sword (zweihänder)', hands: 2 },
-  sabre: { group: 'Swords', label: 'Sabre (curved, one-handed)', hands: 1, dual: true },
-  rapier: { group: 'Swords', label: 'Rapier (a thrusting sword)', hands: 1 },
-  katana: { group: 'Swords', label: 'Katana', hands: 2 },
-  wakizashi: { group: 'Swords', label: 'Wakizashi (the short companion)', hands: 1, dual: true },
-  handAxe: { group: 'Axes', label: 'Hand axe (a hatchet)', hands: 1, dual: true, throw: true },
-  battleAxe: { group: 'Axes', label: 'Battle axe (bearded)', hands: 1 },
-  warAxe: { group: 'Axes', label: 'War axe (a long-hafted Dane axe)', hands: 2 },
-  spear: { group: 'Polearms', label: 'Spear', hands: 2, throw: true },
-  bannerSpear: { group: 'Polearms', label: 'Spear with a banner', hands: 2 },
-  pike: { group: 'Polearms', label: 'Pike (5.5 m)', hands: 2 },
-  halberd: { group: 'Polearms', label: 'Halberd (axe, spike and hook)', hands: 2 },
-  goedendag: { group: 'Polearms', label: 'Goedendag (a club with a spike)', hands: 2 },
-  mace: { group: 'Maces and hammers', label: 'Flanged mace', hands: 1, dual: true },
-  warHammer: { group: 'Maces and hammers', label: 'War hammer (beak and hammer)', hands: 1 },
-  bow: { group: 'Bows', label: 'Bow (arrows)', hands: 2 },
-  crossbow: { group: 'Bows', label: 'Crossbow (bolts)', hands: 2 },
-  pistol: { group: 'Firearms', label: 'Pistol (9 mm)', hands: 1 },
-  rifle: { group: 'Firearms', label: 'Rifle (5.56 mm)', hands: 2 },
-  carbine: { group: 'Firearms', label: 'Carbine', hands: 2 },
-  marksman: { group: 'Firearms', label: 'Marksman rifle (scoped)', hands: 2 },
-  shotgun: { group: 'Firearms', label: 'Pump shotgun', hands: 2 },
-  mg: { group: 'Firearms', label: 'Machine gun', hands: 2 },
-};
+export const HAND_WEAPONS = { none: { group: 'None', label: 'Nothing in his hands' }, ...HAND_WEAPONS_RIGS };
 export const WEAPON_GROUPS = [...new Set(Object.values(HAND_WEAPONS).map((W) => W.group))];
 /** The pairs he can dual-wield (two of a one-handed kind, or these): his skill tree's dualWield lets him. */
 export const DUAL_PAIRS = [['katana', 'wakizashi'], ['rapier', 'dagger'], ['longsword', 'dagger'], ['shortsword', 'dagger'], ['sabre', 'dagger']];
@@ -91,31 +62,17 @@ export function dualOk(main, off) {
 /**
  * Shields: w × h (m), shape (operator/kitGear.js draws it), kg in wood (each material its own factor), how much
  * of him it covers held before him (cover: the chance a blow or a missile from his front meets it), block (the
- * chance he gets it in the way of a cut he sees coming). The scutum and the aspis are the formations' (ai/formations.js SHIELDS).
+ * chance he gets it in the way of a cut he sees coming), boss (the share of it that is metal), mat (its material when
+ * none is chosen). Each is its rig in public/examples/rigs/shields.rig.json (WP-W, ai/gearRigs.js), attached to its 📦
+ * kit object; the formations' scutum and aspis are the same (ai/formations.js SHIELDS). 'none' the tab's own.
  */
-export const SHIELD_KINDS = {
-  none: { label: 'None' },
-  round: { label: 'Round shield (a Viking’s, 0.85 m)', shape: 'round', w: 0.85, h: 0.85, kg: 5.5, cover: 0.55, block: 0.5, boss: 0.12 },
-  kite: { label: 'Kite shield (Norman)', shape: 'kite', w: 0.6, h: 1.15, kg: 6, cover: 0.65, block: 0.5, boss: 0 },
-  heater: { label: 'Heater shield (a knight’s)', shape: 'heater', w: 0.56, h: 0.72, kg: 3.5, cover: 0.45, block: 0.5, boss: 0 },
-  tower: { label: 'Tower shield (a pavise, long)', shape: 'tower', w: 0.7, h: 1.4, kg: 11, cover: 0.85, block: 0.45, boss: 0 },
-  buckler: { label: 'Buckler (a fist shield)', shape: 'round', w: 0.32, h: 0.32, kg: 1.4, cover: 0.12, block: 0.55, boss: 0.5 },
-  riot: { label: 'Riot shield (clear)', shape: 'riot', w: 0.55, h: 0.95, kg: 4.5, cover: 0.7, block: 0.4, boss: 0, mat: 'polycarbonate' },
-  scutum: { label: 'Scutum (a legionary’s)', shape: 'scutum', w: DRILL_SHIELDS.scutum.w, h: DRILL_SHIELDS.scutum.h, kg: DRILL_SHIELDS.scutum.kg, cover: 0.8, block: 0.45, boss: DRILL_SHIELDS.scutum.boss, mat: 'hide' },
-  aspis: { label: 'Aspis (a hoplite’s round)', shape: 'round', w: DRILL_SHIELDS.aspis.w, h: DRILL_SHIELDS.aspis.h, kg: DRILL_SHIELDS.aspis.kg, cover: 0.7, block: 0.45, boss: 0, mat: 'bronze' },
-};
+export const SHIELD_KINDS = { none: { label: 'None' }, ...SHIELD_RIGS };
 /**
  * What a shield is made of: its face (sim/ballistics.js BALLISTIC class: a glance below its critical angle), the
- * plies a missile goes through ([class, m]), kg × the wooden one's, colour of the bare stuff.
+ * plies a missile goes through ([class, m]), kg × the wooden one's, colour of the bare stuff, rim (iron). The
+ * shields' rig file's materials (shields.rig.json#materials, its tuning by material).
  */
-export const SHIELD_MATS = {
-  wood: { label: 'Wood (planks)', face: 'wood', layers: [['wood', 0.012]], kgK: 1, colour: '#8a6a44' },
-  hide: { label: 'Hide-covered wood', face: 'hide', layers: DRILL_SHIELDS.scutum.layers, kgK: 1.1, colour: '#9c7b55' },
-  ironRim: { label: 'Wood, iron-rimmed and bossed', face: 'wood', layers: [['wood', 0.012]], kgK: 1.25, colour: '#7a5a3a', rim: true },
-  bronze: { label: 'Bronze-faced wood', face: 'metal', layers: DRILL_SHIELDS.aspis.layers, kgK: 1.2, colour: '#b08a4a' },
-  steel: { label: 'Steel (2 mm plate)', face: 'steel', layers: [['steel', 0.002], ['wood', 0.006]], kgK: 1.6, colour: '#9aa0a6' },
-  polycarbonate: { label: 'Polycarbonate (clear)', face: 'polymer', layers: [['polymer', 0.006]], kgK: 0.7, colour: '#c8d8e8' },
-};
+export const SHIELD_MATS = SHIELD_MAT_RIGS;
 /** The painted designs (operator/kitGear.js paints them; 'image': the chosen picture). */
 export const DESIGNS = { plain: 'Plain', cross: 'A cross', saltire: 'A saltire', chevron: 'A chevron', quartered: 'Quartered', pale: 'Per pale (halved)', bend: 'A bend', star: 'A star', sun: 'A sun in splendour', rings: 'Rings (a target)', dragon: 'A dragon (a wyvern’s silhouette)', image: 'A picture (chosen)' };
 
@@ -754,15 +711,14 @@ export function shieldStrike(m, zone, kind, dir, { v = null, E = null, rand = Ma
   const N = unit(n);
   const cos = Math.max(0.15, -(d[0] * N[0] + d[1] * N[1] + d[2] * N[2]));
   const layer = Object.assign(M.layers.map(([c, t]) => [c, (t * (boss ? 2 : 1)) / cos]), { open: true });
-  const vv = v ?? MISSILE_V[kind] ?? 900;
-  const EE = E ?? MISSILE_E[kind] ?? 1750;
+  // (what it is when the hit does not say: its kind's munition, the rig file's (ai/gearRigs.js); else a rifle round)
+  const Mu = gearMunition(kind) ?? gearMunition('rifle');
+  const vv = v ?? Mu.v0;
+  const EE = E ?? munitionE(Mu);
   const R = resolveImpact({ cls: boss ? 'metal' : M.face, d, n: N, v: vv, E: EE, layer, rand });
   if (R.outcome === 'ricochet') return { outcome: 'glance', E: R.E, dir: R.dir };
   if (R.outcome === 'penetrate' && R.E > 20) return { outcome: 'through', E: R.E, dir: R.dir, k: R.E / EE };
   return { outcome: 'stuck', E: 0, dir: null };
 }
-/** A missile's speed (m/s) and energy (J) by its kind, when the hit does not say (sim/wounds.js shoot's kinds). */
-export const MISSILE_V = { rifle: 900, bullet: 900, mg: 820, marksman: 800, carbine: 400, pistol: 360, shotgun: 400, arrow: 50, bolt: 60, fragment: 600, stone: 30, hail: 25, shuriken: 22 };
-export const MISSILE_E = { rifle: 1750, bullet: 1750, mg: 3300, marksman: 3400, carbine: 550, pistol: 500, shotgun: 2500, arrow: 80, bolt: 120, fragment: 150, stone: 22, hail: 3, shuriken: 36 };
 
 /* the kitted agents to start from (the armoury, the agent presets) are files: public/examples/kits/ (ai/kitPresets.js, WP-O) */
