@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { installFakeDom } from './fakeDom.js';
 import { RIG_FILE_NAMES, ITEM_RIG_FILES, rigFile, rigFileOfItem } from '../src/rig/rigFiles.js';
-import { rigFileItems, rigFilesWithoutItem, rigItemGroup, rigTargetForRigItem, rigItemOf, itemOfRig, rigItemRows, RIG_ITEM_PICK } from '../src/rig/rigItems.js';
+import {
+  rigFileItems, rigFilesWithoutItem, rigObjectList, listedRigItems, objectHasRigItem, rigPickTarget, rigTargetForRigItem, rigItemOf, itemOfRig, rigItemRows, rigGroupOf, OTHER_RIGS, RIG_ITEM_PICK,
+} from '../src/rig/rigItems.js';
 import { tuningSections, tuningGroupLabel, tuningTable } from '../src/rig/rigTuning.js';
 import { RIG_SECTIONS } from '../src/rig/rigWorkbench.js';
 
@@ -34,20 +36,64 @@ test('every rig file in public/examples/rigs has a workbench item (and every rig
       assert.ok(item, `${f}#${id} has no workbench item`);
       assert.deepEqual([rigFileOfItem(item).file, rigFileOfItem(item).id], [f, id], `${item} opens ${f}#${id}`);
     }
-  const G = rigItemGroup();
-  assert.equal(G.items.length, rigFileItems().length, 'the Object list has them all');
-  assert.ok(G.items.every((x) => x.value.startsWith(RIG_ITEM_PICK)));
-  for (const k of ['volcano', 'feast', 'navalLauncher', 'catapult', 'smithy', 'cenote', 'climbGym'])
-    assert.ok(G.items.some((x) => x.value === RIG_ITEM_PICK + k), `${k} in the Object list`);
+});
+
+test('the Rig’s Object list: every rig once, no rig twice, each in the group of what it is', async () => {
+  const O = await import('../src/rig/objects.js');
+  const L = rigObjectList({ kinds: O.RIG_OBJECTS, creatures: O.rigCreatures() });
+  const items = listedRigItems(L);
+  const rigs = items.map((i) => { const R = rigItemOf(i); return `${R.file}#${R.id}`; });
+  assert.equal(new Set(rigs).size, rigs.length, `a rig twice: ${rigs.filter((r, i) => rigs.indexOf(r) !== i).join(', ')}`);
+  assert.deepEqual([...rigs].sort(), rigFileItems().map((R) => `${R.file}#${R.id}`).sort(), 'every rig in the list');
+  const values = L.flatMap((g) => g.items.map((i) => i.value));
+  assert.equal(new Set(values).size, values.length, 'no entry twice');
+  assert.equal(new Set(L.map((g) => g.group)).size, L.length, 'no group twice');
+  assert.ok(!L.some((g) => g.group === OTHER_RIGS), 'every rig in a group of what it is');
+  for (const R of rigFileItems()) assert.notEqual(rigGroupOf(R), OTHER_RIGS, `${R.file}#${R.id} has a group`);
+  // (the Rig's own kinds and the picks that are a rig's carry its item, not a second entry)
+  const of = (v) => L.flatMap((g) => g.items).find((i) => i.value === v);
+  assert.equal(of('dragon').item, 'dragon');
+  assert.equal(of('cr:shark').item, 'shark');
+  assert.equal(of('veh:tank').item, 'tank');
+  assert.ok(!values.includes('rig:dragon') && !values.includes('rig:tank') && !values.includes('rig:shark'));
+  const groupOf = (v) => L.find((g) => g.items.some((i) => i.value === v))?.group;
+  assert.equal(groupOf('rig:volcano'), 'Places & routines');
+  assert.equal(groupOf('rig:smithy'), 'Places & routines');
+  assert.equal(groupOf('rig:catapult'), 'Weapons');
+  assert.equal(groupOf('rig:navalLauncher'), 'Weapons');
+  assert.equal(groupOf('rig:drawbridge'), 'Doors & gates');
+  assert.equal(groupOf('rig:rocketTruck'), 'Vehicles');
+  assert.equal(groupOf('veh:tank'), 'Vehicles', 'merged with the stand-in vehicles');
+  for (const k of ['volcano', 'feast', 'navalLauncher', 'catapult', 'smithy', 'cenote', 'climbGym']) assert.ok(values.includes(RIG_ITEM_PICK + k), `${k} in the Object list`);
+  // (a 📦 object a rig file rigs is listed as that rig, not again under Rigged objects)
+  assert.ok(objectHasRigItem('ships/ships/frigate'));
+  assert.ok(!objectHasRigItem('my/camel-from-a-photo'));
+});
+
+test('every pick opens the one way (rigPickTarget): a kind, a stand-in with its rig pinned, a parts rig, a rig of its own', async () => {
+  const O = await import('../src/rig/objects.js');
+  const o = { forCreature: O.rigTargetForCreature, forEntry: O.rigTargetForEntry, getEntry: () => null };
+  assert.deepEqual(rigPickTarget('dragon', o), { kind: 'dragon' });
+  assert.deepEqual(rigPickTarget('squad', o), { kind: 'squad' });
+  const sh = rigPickTarget('cr:shark', o);
+  assert.deepEqual([sh.standIn.kind, sh.standIn.pick, sh.bench], ['creature', 'cr:shark', 'shark']);
+  const husky = rigPickTarget('dog:husky', o);
+  assert.equal(husky.standIn.kind, 'dog');
+  assert.equal(husky.bench, undefined, 'a breed is an agent: its stage finds its rig');
+  assert.deepEqual(rigPickTarget('rig:van', o), { kind: 'parts', rig: 'van', bench: 'van' });
+  assert.equal(rigPickTarget('rig:volcano', o).standIn.kind, 'rigItem');
+  assert.equal(rigPickTarget('rig:heli', o).kind, 'helicopter', 'an alias: its rig’s');
+  assert.equal(rigPickTarget('obj:nothing', o), null);
+  assert.equal(rigPickTarget('', o), null);
 });
 
 test('what the Rig shows for a rig item: its own kind, a stand-in of its kind, its object rigged, else a stand-in of its own', async () => {
   const O = await import('../src/rig/objects.js');
   const o = { forCreature: O.rigTargetForCreature, forEntry: O.rigTargetForEntry, getEntry: () => null };
-  assert.deepEqual(rigTargetForRigItem('dragon', o), { kind: 'dragon', bench: 'dragon' });
+  assert.deepEqual(rigTargetForRigItem('dragon', o), { kind: 'dragon' });
   const tank = rigTargetForRigItem('tank', o);
   assert.equal(tank.standIn.kind, 'vehicle');
-  assert.equal(tank.standIn.pick, 'rig:tank', 'the list shows the rig item picked');
+  assert.equal(tank.standIn.pick, 'veh:tank', 'the list shows its entry picked');
   assert.equal(tank.bench, 'tank');
   assert.equal(rigTargetForRigItem('shark', o).standIn.kind, 'creature');
   const V = rigTargetForRigItem('volcano', o);

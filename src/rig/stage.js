@@ -105,7 +105,7 @@ import { diveSummary } from '../ai/dive.js';
 import squadModel from '../models/squad.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
-import { rigItemGroup, rigTargetForRigItem, RIG_ITEM_PICK } from './rigItems.js';
+import { rigObjectList, rigPickTarget, objectHasRigItem, RIG_ITEM_PICK } from './rigItems.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
@@ -4085,20 +4085,18 @@ export function mountRig(root, opts = {}) {
   /* ================= the Object drop-down ================= */
   let kind = 'human';
   const objSel = $('objSel');
-  for (const o of RIG_OBJECTS) objSel.appendChild(Object.assign(document.createElement('option'), { value: o.kind, textContent: o.label }));
-  // every dog breed, animal species and stand-in vehicle (what a squad's member can be): on a stand-in (rig/standIn.js)
-  for (const g of rigCreatures()) {
+  // (WP-F: one list, each rig once: the Rig's own kinds at the top; every dog breed, animal species and stand-in vehicle
+  // (what a squad's member can be: on a stand-in, rig/standIn.js); and every other rig of the rig files in the group of
+  // what it is: places, vehicles, weapons, doors … (rig/rigItems.js rigObjectList))
+  for (const g of rigObjectList({ kinds: RIG_OBJECTS, creatures: rigCreatures() })) {
+    const opts = g.items.map((it) => Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
+    if (!g.group) {
+      objSel.append(...opts);
+      continue;
+    }
     const og = document.createElement('optgroup');
     og.label = g.group;
-    for (const it of g.items) og.appendChild(Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
-    objSel.appendChild(og);
-  }
-  // (WP-F: every rig of every rig file, its workbench: the volcano, the feast, the smithy … beside the dragon: rig/rigItems.js)
-  {
-    const G = rigItemGroup();
-    const og = document.createElement('optgroup');
-    og.label = G.group;
-    for (const it of G.items) og.appendChild(Object.assign(document.createElement('option'), { value: it.value, textContent: it.label }));
+    og.append(...opts);
     objSel.appendChild(og);
   }
   // the rigged objects of the 📦 Objects library (a camel made from a photo): on a stand-in (rig/standIn.js), listed as they come in
@@ -4106,7 +4104,8 @@ export function mountRig(root, opts = {}) {
   rigGroup.label = 'Rigged objects (📦 Objects)';
   function listRigged() {
     const was = objSel.value;
-    rigGroup.replaceChildren(...libraryEntries().filter((E) => rigTargetForEntry(E)).sort((a, b) => a.name.localeCompare(b.name)).map((E) => Object.assign(document.createElement('option'), { value: `obj:${E.id}`, textContent: `${E.name} (${rigListLabel(E)})` })));
+    // (one a rig file rigs is listed as that rig, above: not twice)
+    rigGroup.replaceChildren(...libraryEntries().filter((E) => rigTargetForEntry(E) && !objectHasRigItem(E.id)).sort((a, b) => a.name.localeCompare(b.name)).map((E) => Object.assign(document.createElement('option'), { value: `obj:${E.id}`, textContent: `${E.name} (${rigListLabel(E)})` })));
     if (rigGroup.children.length && !rigGroup.parentNode) objSel.appendChild(rigGroup);
     else if (!rigGroup.children.length) rigGroup.remove();
     objSel.value = was;
@@ -4115,18 +4114,11 @@ export function mountRig(root, opts = {}) {
   const offRigged = onRegistered(listRigged);
   objSel.onchange = () => {
     wbPin = null;
-    const v = objSel.value;
-    if (v.startsWith('obj:')) {
-      const T = rigTargetForEntry(getEntry(v.slice(4)));
-      return T ? selectWhat(T) : setKind('human');
-    }
-    if (v.startsWith(RIG_ITEM_PICK)) return selectWhat(rigItemTarget(v.slice(RIG_ITEM_PICK.length)) ?? { kind: 'human' });
-    const C = rigTargetForCreature(v);
-    if (C) return selectWhat(C);
-    setKind(v);
+    // (WP-F: every pick the one way, rig/rigItems.js rigPickTarget: a kind of the Rig's own, a stand-in, a rig of a rig file)
+    const T = rigPickTarget(objSel.value, { getEntry, forEntry: rigTargetForEntry, forCreature: rigTargetForCreature });
+    if (!T) return setKind('human');
+    return T.standIn || T.bench ? selectWhat(T) : setKind(T.kind, T);
   };
-  /** A rig of a rig file as what the Rig shows (WP-F: rig/rigItems.js), its workbench kept on its rig. */
-  const rigItemTarget = (item) => rigTargetForRigItem(item, { getEntry, forEntry: rigTargetForEntry, forCreature: rigTargetForCreature });
   const STATS = {
     dragon: 'The simulation’s dragon · ai/dragon.js',
     phoenix: 'The simulation’s phoenix · ai/phoenix.js · render/phoenix.js',
@@ -4716,7 +4708,7 @@ export function mountRig(root, opts = {}) {
     if (what.bench) wbPin = what.bench;
     else if (wbPin && wbPin !== wbUrlPin) wbPin = null;
     setKind(rigKind(what), what);
-    if (what.bench) objSel.value = RIG_ITEM_PICK + what.bench;
+    if (what.bench) objSel.value = what.standIn?.pick ?? RIG_ITEM_PICK + what.bench;
     if (kind !== 'human') return;
     // (a dog, an animal, a vehicle of the world: its agent of the library if one is like it, else it as it is: rig/standIn.js)
     if (what.standIn) {
@@ -4732,8 +4724,8 @@ export function mountRig(root, opts = {}) {
       const like = lib.find((a) => same(a) && (S.name ? a.name === S.name : false)) ?? lib.find((a) => same(a) && (S.kind === 'dog' ? a.dog?.breed === S.dog.breed : S.kind === 'animal' ? a.animal?.species === S.animal.species : a.vehicle?.type === S.vehicle.type));
       if (like && !S.entry && !S.pick) return void agentUI.select(like.name);
       showSections(S.kind);
-      if (S.entry) objSel.value = `obj:${S.entry}`;
-      else if (S.pick) objSel.value = S.pick;
+      if (S.pick) objSel.value = S.pick;
+      else if (S.entry) objSel.value = `obj:${S.entry}`;
       // (a rigged object that is no animal, an octopus, a ship's parts on pivots: no agent of the library, its stand-in only)
       if (S.kind === 'rigged') return void syncStandIn(S);
       // (shown in the agent panel as one not yet of the library: its looks, skills, groom edited on it)

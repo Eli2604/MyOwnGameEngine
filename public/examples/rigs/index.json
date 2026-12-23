@@ -1,7 +1,7 @@
 {
   "kind": "fireSim.rigIndex",
   "version": 1,
-  "note": "The rig files the page reads (rig/rigFiles.js, PLAN3 HH): each <name>.rig.json of this folder, in the order the editor lists them; a new kind is a file here and a line in files, no code. items: the Rig workbench's item ids → the rig they play (file#rig): every rig of every file has one (WP-F, test/rigWorkbenchItems.test.js), picked in the Rig's Object list under \"Every rig file\".",
+  "note": "The rig files the page reads (rig/rigFiles.js, PLAN3 HH): each <name>.rig.json of this folder, in the order the editor lists them; a new kind is a file here and a line in files, no code. items: the Rig workbench's item ids → the rig they play (file#rig): every rig of every file has one (WP-F, test/rigWorkbenchItems.test.js), each listed once in the Rig's Object list (rig/rigItems.js rigObjectList).",
   "files": [
     "dragon",
     "phoenix",
