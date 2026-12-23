@@ -11,12 +11,12 @@ import { gaitOf, crowdGait } from '../src/ai/crowdGait.js';
 import { CrowdFigures, CROWD_FIG } from '../src/render/crowdFigures.js';
 import { rootAt, MOVES } from '../src/ai/parkour.js';
 import { formatClips, parseClips, writeClips, readClips, libraryOf, mergeInto, CLIPS_FILE } from '../scripts/clipData.mjs';
-import SHIPPED from '../src/data/clips.js';
+import SHIPPED from '../src/files/clips.js';
 
 /**
  * A clip edited in the Rig, taken further (ai/customAnims.js, scripts/clipData.mjs, ai/crowdGait.js):
  * baked into keys it plays as the built-in did (the whole motion as keys); the project's shipped
- * animations (src/data/clips.js) read, written and installed under the browser's own; the crowd's
+ * animations (src/files/clips.js) read, written and installed under the browser's own; the crowd's
  * instanced figures walk as an overridden walk does; a Save-as of a parkour act keeps its move and
  * goes over the obstacle as the act does.
  */

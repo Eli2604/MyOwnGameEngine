@@ -10,7 +10,7 @@
  *                                           the scenes given its file's id (`file`: read as it is, no plan made)
  *
  *   node scripts/makeCity.mjs scene         each city place of the scenes (its zone with a `city` and a cityStreets) made
- *                                           again from its seed and the rules (src/data/cityRules.json;
+ *                                           again from its seed and the rules (src/files/rules/cityRules.json;
  *                                           src/world/gen/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
  *                                           crowd, traffic, police and people read), its streets' layout, its buildings
  *                                           (each its file), their furniture where it stands, its insides as places

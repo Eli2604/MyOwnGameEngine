@@ -3401,14 +3401,14 @@ export function mountRig(root, opts = {}) {
     const n = Object.values(D.clip.bones).reduce((s, x) => s + x.keys.length, 0);
     return `Baked: ${Object.keys(D.clip.bones).length} bones, ${n} keys and the root over the rest pose (Ctrl+Z to undo; Save to keep)`;
   }
-  /** ⇪ To the project: the saved animations into src/data/clips.js (the dev server's save), else downloaded as clips.json. */
+  /** ⇪ To the project: the saved animations into src/files/clips.js (the dev server's save), else downloaded as clips.json. */
   async function trToProject() {
     const L = projectLibrary(customLibrary());
     const json = JSON.stringify(L);
     const n = `${Object.keys(L.clips).length} animations, ${Object.keys(L.overrides).length} overrides`;
     try {
       const r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
-      if (r.ok) return `Written into the project: src/data/clips.js (${n}): shipped with the game from the next load`;
+      if (r.ok) return `Written into the project: src/files/clips.js (${n}): shipped with the game from the next load`;
     } catch {
       /* (no dev server's save: downloaded instead) */
     }
@@ -3484,8 +3484,8 @@ export function mountRig(root, opts = {}) {
     delete customLibrary().overrides?.[id];
     trKeep();
     trRefresh();
-    // (the project ships an edit of it: that one plays: src/data/clips.js)
-    return savedOverride(id) ? `${LABELS[id] ?? id}: back to the project’s shipped edit (src/data/clips.js)` : `${LABELS[id] ?? id}: as made`;
+    // (the project ships an edit of it: that one plays: src/files/clips.js)
+    return savedOverride(id) ? `${LABELS[id] ?? id}: back to the project’s shipped edit (src/files/clips.js)` : `${LABELS[id] ?? id}: as made`;
   }
   TR.bar = mountTransport(root, {
     clock: TR.clock,

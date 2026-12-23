@@ -1,4 +1,4 @@
-import RULES from '../../../data/cityRules.json' with { type: 'json' };
+import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 import { search } from '../../../sim/navSearch.js';
 /**
  * The city's streets as its people and its traffic use them (no three.js, no DOM): built once
@@ -25,7 +25,7 @@ import { search } from '../../../sim/navSearch.js';
  * along from its stop line at the start.
  */
 
-// (src/data/cityRules.json's streets)
+// (src/files/rules/cityRules.json's streets)
 export const CROSS_W = RULES.streets.crossing; // a crossing's width (m)
 export const KERB_STEP = RULES.streets.kerbStep; // kerb bays this far apart (m)
 export const CYCLE = RULES.streets.cycle;

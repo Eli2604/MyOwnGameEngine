@@ -32,7 +32,7 @@ import { mk } from '../ui/dom.js';
  *                          kept), Save as… (a new animation: its name and group), ↺ Revert to
  *                          original, and the mark.
  *                          ⤓ Bake to keys (the whole clip sampled into keys: retimed as a recording);
- *                          ⇪ To the project (the saved animations into src/data/clips.js: the dev
+ *                          ⇪ To the project (the saved animations into src/files/clips.js: the dev
  *                          server's save, or a download to merge with scripts/clips.mjs).
  *     o: { state() → { id, label, builtin, overridden, edited, baked } | null, save() → message,
  *          saveAs({ name, group }) → message, revert() → message, groups() → names,
@@ -338,7 +338,7 @@ export function mountSaveRow(el, o) {
   }, 'clipSaveAs');
   const revert = button('↺ Revert to original', 'The built-in clip as made: the saved copy (and any edit not saved) dropped', () => say(o.revert?.()), 'clipRevert');
   const bake = button('⤓ Bake to keys', 'The whole clip recorded into keys (every bone, the root, 12 a second) over the rest pose: the motion all there to retime and edit, not only the changes', () => say(o.bake?.()), 'clipBake');
-  const toProject = button('⇪ To the project', 'The animations saved in this browser into the project (src/data/clips.js: shipped with the game). With the dev server’s save on (serve.mjs --dev-save) it is written; else clips.json is downloaded to put in with scripts/clips.mjs', () => {
+  const toProject = button('⇪ To the project', 'The animations saved in this browser into the project (src/files/clips.js: shipped with the game). With the dev server’s save on (serve.mjs --dev-save) it is written; else clips.json is downloaded to put in with scripts/clips.mjs', () => {
     say('…');
     Promise.resolve(o.toProject?.()).then(say, (e) => say(String(e?.message ?? e)));
   }, 'clipToProject');

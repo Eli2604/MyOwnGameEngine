@@ -33,9 +33,9 @@
 import * as THREE from 'three';
 import { Building, bakeBuilding } from './buildingDesign.js';
 import { floorPlan, WT, IW, CORE_W } from '../world/gen/city/plan.js';
-import RULES from '../data/cityRules.json' with { type: 'json' };
+import RULES from '../files/rules/cityRules.json' with { type: 'json' };
 
-/** The walls by kind: [material, palette] (src/data/cityRules.json's walls). */
+/** The walls by kind: [material, palette] (src/files/rules/cityRules.json's walls). */
 export const CITY_WALLS = Object.fromEntries(Object.entries(RULES.walls).filter(([k]) => k !== 'note'));
 
 const ST = 0.2; // a floor slab

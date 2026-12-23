@@ -3,7 +3,7 @@
  * a ninja: a kit's primary and gear, the archetype he is deployed as, a few looks), each a file in
  * public/examples/kits/<id>.kit.json, listed in order by that folder's index.json; no code table. Read once at start
  * (this module waits for them at its end, so its importers do; node reads them from the disk, the page fetches them:
- * data/publicFiles.js, as the rig files are read). Used by the agents' library (ai/agents.js: the kitted examples),
+ * files/publicFiles.js, as the rig files are read). Used by the agents' library (ai/agents.js: the kitted examples),
  * the portrait (models/portrait.js: Kitted as) and so the armoury showcase.
  *
  *   KIT_PRESETS                { <id>: { name, archetype, kit, looks } } in the index's order
@@ -13,7 +13,7 @@
  * The file: { kind: 'fireSim.kitPreset', version: 1, id, name, archetype, kit: { primary, gear, … }, looks? }
  * (kit and looks as an agent's: ai/agentKit.js normalizeGear, ai/agents.js normalizeAgent read them).
  */
-import { readPublicJson } from '../data/publicFiles.js';
+import { readPublicJson } from '../files/publicFiles.js';
 
 export const KIT_PRESET_KIND = 'fireSim.kitPreset';
 export const KIT_PRESET_INDEX_KIND = 'fireSim.kitPresetIndex';

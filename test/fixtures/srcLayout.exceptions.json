@@ -108,7 +108,5 @@
     "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/rowBoat.js",
     "vehicles/, world/ (not gen/), player/, weapons/ import nothing from models/: src/world/services/voyages.js -> src/models/voxelizer.js"
   ],
-  "placeFoldersLeft": [
-    "data"
-  ]
+  "placeFoldersLeft": []
 }

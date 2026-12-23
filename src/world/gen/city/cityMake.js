@@ -9,7 +9,7 @@ import { liftPlaces } from '../../../models/composite.js';
 
 /**
  * The city generator as a tool (FEAT-205 (e) 8, PLAN3 HI): what a scene's city place holds, made again from its seed
- * and the rules (src/data/cityRules.json) as scripts/makeCity.mjs writes it into the scene's file, so the scene reads it
+ * and the rules (src/files/rules/cityRules.json) as scripts/makeCity.mjs writes it into the scene's file, so the scene reads it
  * and nothing is generated as it opens. Not loaded by the page (only the script and the tests).
  *
  *   cityOfZone(zd, key) → { zone, interiors, layout }: the city place zd (the scene's zone `key`, with a `city` and its

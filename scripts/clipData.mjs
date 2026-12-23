@@ -1,5 +1,5 @@
 /**
- * The project's shipped animations (src/data/clips.js), read and written (node only): the dev
+ * The project's shipped animations (src/files/clips.js), read and written (node only): the dev
  * server's save (scripts/serve.mjs --dev-save, POST /__dev/clips) and scripts/clips.mjs use it.
  *
  * The file is a module the browser and node import as it is: a comment, then one line
@@ -17,7 +17,7 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-export const CLIPS_FILE = resolve(fileURLToPath(new URL('../src/data/clips.js', import.meta.url)));
+export const CLIPS_FILE = resolve(fileURLToPath(new URL('../src/files/clips.js', import.meta.url)));
 const MARK = 'export default ';
 const HEADER = `/**
  * The animations shipped with the game: built-in clips edited in the Rig and saved (overrides)

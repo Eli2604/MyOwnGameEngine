@@ -16,9 +16,9 @@
 import { liftPlaces } from '../models/composite.js';
 import { readSceneFile, sceneOfFile, applyAt } from './sceneFile.js';
 import { SCENES_DIR, readExamplesIndex, findExample, exampleUrl } from './project.js';
-import WEATHER_FILE from '../data/weathers.json' with { type: 'json' };
+import WEATHER_FILE from '../files/rules/weathers.json' with { type: 'json' };
 
-/** Named weathers a place can start in (src/data/weathers.json): LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN. */
+/** Named weathers a place can start in (src/files/rules/weathers.json): LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN. */
 export const WEATHERS = WEATHER_FILE.weathers;
 
 /** A copy of a scene to edit (its places in objects zones again: models/composite.js). */

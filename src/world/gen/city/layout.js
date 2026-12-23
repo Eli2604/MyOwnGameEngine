@@ -1,7 +1,7 @@
 import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR, GENERATOR_RUNS } from './plan.js';
 import { STATION, stationPlan } from '../railPlan.js';
 import { mulberry32 } from '../../../sim/rng.js';
-import RULES from '../../../data/cityRules.json' with { type: 'json' };
+import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -40,12 +40,12 @@ import RULES from '../../../data/cityRules.json' with { type: 'json' };
  * A building's units (flats, offices, shops, wards, classrooms) are counted from its floor plan
  * (src/world/gen/city/plan.js), the plan its model is built from (models/cityBuilding.js).
  *
- * Its rules are data: src/data/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
+ * Its rules are data: src/files/rules/cityRules.json (the roads, the grid's spacing, the blocks' uses, the civic buildings,
  * the kinds by district, the buildings' widths, depths and storeys). It is the generator: scripts/makeCity.mjs runs
  * it and writes the city into its scene's file (the scene's `city.layout`, its objects); a scene that opens reads that.
  */
 
-/** The roads' kinds (src/data/cityRules.json). */
+/** The roads' kinds (src/files/rules/cityRules.json). */
 export const ROADS = { avenue: RULES.roads.avenue, street: RULES.roads.street };
 /** Floor heights (m, slab to slab): multiples of 0.4 so the stairs' steps fall on a 0.2 m grid. */
 export const FLOOR_H = RULES.floorH;

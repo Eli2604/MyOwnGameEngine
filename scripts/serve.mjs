@@ -15,7 +15,7 @@
  *
  *   node scripts/serve.mjs [port] --dev-save
  *     (dev only, opt in) the Rig's "⇪ To the project" may write the project's shipped
- *     animations: POST /__dev/clips with the library as JSON writes src/data/clips.js and nothing
+ *     animations: POST /__dev/clips with the library as JSON writes src/files/clips.js and nothing
  *     else (scripts/clipData.mjs). Only from this machine (a loopback address, the Host header
  *     localhost or 127.0.0.1, the request's Origin this server), JSON of at most 8 MB, checked as
  *     the game loads it. GET /__dev/clips says whether it is on (the Rig downloads the file
@@ -33,7 +33,7 @@ const PORT = Number(ARGS.find((a) => /^\d+$/.test(a)) ?? process.env.PORT ?? 517
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 
-/** POST /__dev/clips (--dev-save): the library into src/data/clips.js, from this machine only. */
+/** POST /__dev/clips (--dev-save): the library into src/files/clips.js, from this machine only. */
 async function devClips(req, res) {
   const say = (code, o) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(o));
   if (!DEV_SAVE) return say(404, { enabled: false });
@@ -54,7 +54,7 @@ async function devClips(req, res) {
     const { normalizeLibrary } = await import('../src/ai/customAnims.js');
     const L = normalizeLibrary(libraryOf(Buffer.concat(parts).toString('utf8')));
     await writeClips(CLIPS_FILE, L);
-    return say(200, { written: 'src/data/clips.js', clips: Object.keys(L.clips).length, overrides: Object.keys(L.overrides).length });
+    return say(200, { written: 'src/files/clips.js', clips: Object.keys(L.clips).length, overrides: Object.keys(L.overrides).length });
   } catch (e) {
     return say(400, { error: String(e?.message ?? e) });
   }
@@ -148,5 +148,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`My own game engine (unbundled) on http://localhost:${PORT}/`);
   console.log(`  e.g. http://localhost:${PORT}/?scenario=temple&walk=1`);
-  if (DEV_SAVE) console.log('  --dev-save: the Rig may write src/data/clips.js (POST /__dev/clips, from this machine only)');
+  if (DEV_SAVE) console.log('  --dev-save: the Rig may write src/files/clips.js (POST /__dev/clips, from this machine only)');
 });

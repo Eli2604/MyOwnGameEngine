@@ -5,7 +5,7 @@ import { MELEE } from './melee.js';
 import { LABELS, ONCE } from '../operator/rig.js';
 import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
 import { MOVES as PK_MOVES } from './parkour.js';
-import SHIPPED from '../data/clips.js';
+import SHIPPED from '../files/clips.js';
 import { normalizeCues, normalizeAudio } from '../audio/cues.js';
 import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk or run does)
 
@@ -358,9 +358,9 @@ export function bakeClip(c, src, rest, o = {}) {
   return B;
 }
 
-/* ---------- the project's shipped animations (src/data/clips.js) ---------- */
+/* ---------- the project's shipped animations (src/files/clips.js) ---------- */
 let SHIPPED_N = null;
-/** The animations shipped with the game (src/data/clips.js), normalized. */
+/** The animations shipped with the game (src/files/clips.js), normalized. */
 export function shippedLibrary() {
   return (SHIPPED_N ??= normalizeLibrary(SHIPPED ?? {}));
 }
@@ -473,7 +473,7 @@ function uninstall() {
 export function installCustom(lib = loadCustom()) {
   uninstall();
   LIB = normalizeLibrary(lib);
-  // (the project's shipped animations under the browser's own: src/data/clips.js; an edit here wins)
+  // (the project's shipped animations under the browser's own: src/files/clips.js; an edit here wins)
   const USE = mergeLibraries(shippedLibrary(), LIB);
   for (const [k, D] of Object.entries(USE.disciplines)) {
     if (DISCIPLINES[k]) continue;

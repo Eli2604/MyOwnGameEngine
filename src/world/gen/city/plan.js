@@ -30,9 +30,9 @@
  * found by ai/enemies.js paths (a step up of at most 0.45 m in 0.4 m).
  */
 
-import RULES from '../../../data/cityRules.json' with { type: 'json' };
+import RULES from '../../../files/rules/cityRules.json' with { type: 'json' };
 
-// (the sizes: src/data/cityRules.json's plan)
+// (the sizes: src/files/rules/cityRules.json's plan)
 const S = RULES.plan;
 export const WT = S.outerWall; // outer walls (m)
 export const IW = S.innerWall; // inner walls

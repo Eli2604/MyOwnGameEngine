@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The project's shipped animations (src/data/clips.js) from the command line.
+ * The project's shipped animations (src/files/clips.js) from the command line.
  *
  *   node scripts/clips.mjs list
  *   node scripts/clips.mjs merge <file.json> [--only id,id]   an exported library (the Rig's
