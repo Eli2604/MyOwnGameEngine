@@ -14,7 +14,7 @@ import { holds, groupState } from '../src/story/story.js';
 
 const doc = installFakeDom();
 const { TopBar, MODULES, moduleOf } = await import('../src/editor/topBar.js');
-const { mountGroupsPanel, openNewGroup, GROUP_SECTIONS } = await import('../src/groups/panel.js');
+const { mountGroupsPanel, openNewGroup, GROUP_SECTIONS } = await import('../src/editor/groups/panel.js');
 const { openOverlay, setOverlaySection, closeOverlays } = await import('../src/ui/overlay.js');
 
 function memory() {

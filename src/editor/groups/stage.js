@@ -6,7 +6,7 @@
  * on the ground. ▶ Preview plays its behaviour there (ai/groupBehaviour.js: flocking, grazing and
  * moving on, following the leader, the route, fleeing from ⚠ a threat).
  *
- * Its panels (src/groups/panel.js) follow the editor's layout rule: the members in the left dock, the
+ * Its panels (src/editor/groups/panel.js) follow the editor's layout rule: the members in the left dock, the
  * section's panel in the right dock, the preview's transport in a strip along the bottom between them,
  * the sections in the top bar's second row; the view is framed between the docks.
  *
@@ -28,18 +28,18 @@
  */
 import * as THREE from 'three';
 import { mountGroupsPanel } from './panel.js';
-import { previewWorld, stepGroup } from '../ai/groupBehaviour.js';
-import { moraleLabel } from '../ai/groupMorale.js';
-import { homePolygon } from '../ai/groups.js';
-import { EnemyRenderer } from '../render/enemies.js';
-import { DogRenderer } from '../render/dogs.js';
-import { AnimalRenderer } from '../render/animals.js';
-import { ApeRenderer } from '../render/apes.js';
-import { SEA_SPECIES } from '../models/seaLife.js';
-import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
-import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
-import { placeMembers } from '../ai/groups.js';
-import { editorStage } from '../render/stage.js';
+import { previewWorld, stepGroup } from '../../ai/groupBehaviour.js';
+import { moraleLabel } from '../../ai/groupMorale.js';
+import { homePolygon } from '../../ai/groups.js';
+import { EnemyRenderer } from '../../render/enemies.js';
+import { DogRenderer } from '../../render/dogs.js';
+import { AnimalRenderer } from '../../render/animals.js';
+import { ApeRenderer } from '../../render/apes.js';
+import { SEA_SPECIES } from '../../models/seaLife.js';
+import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../../rig/layout.js';
+import { stageOrbit, frameBetweenDocks } from '../../render/stageControls.js';
+import { placeMembers } from '../../ai/groups.js';
+import { editorStage } from '../../render/stage.js';
 
 /** A frame's time for making a new group's figures (ms): the others the next frames. */
 export const BUILD_MS = 12;
@@ -420,7 +420,7 @@ export function mountGroups(root, opts = {}) {
     },
   });
   addEventListener('resize', resize);
-  // a member dragged in from the Members palette (groups/panel.js): where it lands on the ground (or the water), the nearest place in the formation
+  // a member dragged in from the Members palette (editor/groups/panel.js): where it lands on the ground (or the water), the nearest place in the formation
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   const groundAt = (e) => {
     const r = canvas.getBoundingClientRect();

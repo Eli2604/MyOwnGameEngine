@@ -37,7 +37,7 @@ import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { TopBar, moduleOf } from './topBar.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
-// the 👥 Groups module (ai/groups.js, src/groups/): named groups of agents, placed as one object (models/agentGroup.js)
+// the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
 import { newGroup as createGroup, putGroup } from '../ai/groups.js';
 import { ensureGroups, saveGroups, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
@@ -582,7 +582,7 @@ export class Editor {
         : m === 'vehicles'
         ? (await import('../editor/vehiclePage.js')).mountVehicles(box, this.vehiclesOpts())
         : m === 'groups'
-        ? (await import('../groups/stage.js')).mountGroups(box, this.groupsOpts())
+        ? (await import('./groups/stage.js')).mountGroups(box, this.groupsOpts())
         : m === 'story'
         ? (async () => {
             const { mountStory } = await import('../story/storyPage.js');
@@ -829,7 +829,7 @@ export class Editor {
     void st;
   }
 
-  /* ---------------- the 👥 Groups module (ai/groups.js, src/groups/) ---------------- */
+  /* ---------------- the 👥 Groups module (ai/groups.js, src/editor/groups/) ---------------- */
 
   /** The Groups' selection in the bar: the group's name. */
   showGroupSelection() {
@@ -838,7 +838,7 @@ export class Editor {
     this.libActs('groups');
   }
 
-  /** The Groups stage's options (src/groups/stage.js): the libraries, the group shown, placing, files. */
+  /** The Groups stage's options (src/editor/groups/stage.js): the libraries, the group shown, placing, files. */
   groupsOpts() {
     return {
       toolbar: this.topBar.tools('groups'),
@@ -915,9 +915,9 @@ export class Editor {
     return this.selectGroup(n.id);
   }
 
-  /** + New group… (src/groups/panel.js openNewGroup): then picked. */
+  /** + New group… (src/editor/groups/panel.js openNewGroup): then picked. */
   async newGroup(lib) {
-    const { openNewGroup } = await import('../groups/panel.js');
+    const { openNewGroup } = await import('./groups/panel.js');
     openNewGroup(lib, { save: (L) => saveGroups(L), onCreate: (G) => this.selectGroup(G.id) });
   }
 

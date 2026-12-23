@@ -7,7 +7,7 @@ import { GROUP_PRESETS, ensureGroups, loadGroups, saveGroups, groupObject } from
 import { previewWorld, stepGroup } from '../src/ai/groupBehaviour.js';
 import { VoxelGridCollider } from '../src/physics/voxelCollider.js';
 
-// The 👥 Groups stage's preview (src/groups/stage.js): every preset drawn by the world's own renderers
+// The 👥 Groups stage's preview (src/editor/groups/stage.js): every preset drawn by the world's own renderers
 // in its little world (ai/groupBehaviour.js previewWorld) without throwing, frame after frame, the men
 // as the full figures (render/enemies.js updateOperators: the world's events, its voxels under the
 // ragdolls and the lights); and Place, which flushes the panel (and so draws once more) on its way to
@@ -19,8 +19,8 @@ const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
 doc.createElement = (t) => Object.assign(mk(t), t === 'canvas' ? { getContext: () => ctx } : {});
 globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
 globalThis.cancelAnimationFrame ??= (i) => clearTimeout(i);
-const { groupRenderers, drawGroupMembers } = await import('../src/groups/stage.js');
-const { mountGroupsPanel } = await import('../src/groups/panel.js');
+const { groupRenderers, drawGroupMembers } = await import('../src/editor/groups/stage.js');
+const { mountGroupsPanel } = await import('../src/editor/groups/panel.js');
 const { loadOperatorAssets } = await import('../src/operator/rig.js');
 const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });
 

@@ -123,7 +123,8 @@ for (const abs of scan) {
   const fixRel = (spec) => {
     const [p, tail = ''] = spec.split(/(?=[?#])/);
     const target = posix.normalize(posix.join(oldDir, p));
-    if (!existedBefore(target)) return null;
+    // a target not in this tree (a submodule not checked out): still kept right when the file itself moves
+    if (!existedBefore(target) && oldDir === newDir) return null;
     const to = fileMap.get(target) ?? target;
     if (to === target && oldDir === newDir) return null;
     let r = posix.relative(newDir, to);

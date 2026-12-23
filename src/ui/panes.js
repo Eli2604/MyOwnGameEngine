@@ -176,7 +176,7 @@ export function paneLayout(w, h, panes, { bar = 70, gap = 8, tab = PANE_TAB.w, t
 }
 
 /**
- * Each module's docks (px; the CSS of each pane: src/style.css, rig/stage.js, groups/stage.js,
+ * Each module's docks (px; the CSS of each pane: src/style.css, rig/stage.js, editor/groups/stage.js,
  * objects/stage.js, story/storyPage.js). A module's views: its docks at once.
  */
 export const MODULE_DOCKS = {

@@ -1,5 +1,5 @@
 /**
- * The 👥 Groups module's panels (the DOM only: src/groups/stage.js adds the stage's view; the tests
+ * The 👥 Groups module's panels (the DOM only: src/editor/groups/stage.js adds the stage's view; the tests
  * drive this with test/fakeDom.js). Laid out by the editor's layout rule (rig/layout.js,
  * docs/engine/editor-and-tools.md "The editor's layout"):
  *
@@ -23,7 +23,7 @@
  *
  * Members (PLAN3 FY): dragged in from the palette of the Members section (the library's agents by
  * kind, the species by kind; searched) onto the members' list or the stage (where it lands: the
- * nearest place in the formation, groups/stage.js); a click on a tile adds one too. Dragged out of the
+ * nearest place in the formation, editor/groups/stage.js); a click on a tile adds one too. Dragged out of the
  * list (onto anywhere but it), or Delete on one picked: taken out. A kind's ×n is the count of a big
  * herd or flock at once. One undo step per add or remove (Ctrl+Z, Ctrl+Y). The members' list is a
  * tree (ui/tree.js): each kind of member a branch, folding; the docks fold to tabs (ui/panes.js).
@@ -32,18 +32,18 @@
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../ai/groups.js';
-import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../ai/archetypes.js';
-import { CUE_SOUNDS } from '../audio/cues.js';
-import { VOCALS } from '../audio/voice.js';
-import { KINDS, UI_KINDS, uiKind, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
-import { SQUAD_TREE } from '../ai/squadSkills.js';
-import { MORALE_CAUSES } from '../ai/groupMorale.js';
-import { openOverlay, setOverlaySection } from '../ui/overlay.js';
-import { mk, slider as rangeRow } from '../ui/dom.js';
-import { registerPane, typing } from '../ui/panes.js';
-import { mountTree, treeTools, foldHeadings } from '../ui/tree.js';
-import { openContextMenu } from '../ui/contextMenu.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon, LAYER_ORDER, LAYER_LABELS, LAYER_PARAMS, layersForMode } from '../../ai/groups.js';
+import { ARCHETYPE_KEYS, SCULPT_KEYS } from '../../ai/archetypes.js';
+import { CUE_SOUNDS } from '../../audio/cues.js';
+import { VOCALS } from '../../audio/voice.js';
+import { KINDS, UI_KINDS, uiKind, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../../ai/agents.js';
+import { SQUAD_TREE } from '../../ai/squadSkills.js';
+import { MORALE_CAUSES } from '../../ai/groupMorale.js';
+import { openOverlay, setOverlaySection } from '../../ui/overlay.js';
+import { mk, slider as rangeRow } from '../../ui/dom.js';
+import { registerPane, typing } from '../../ui/panes.js';
+import { mountTree, treeTools, foldHeadings } from '../../ui/tree.js';
+import { openContextMenu } from '../../ui/contextMenu.js';
 
 /** The sections, in the bar's order. */
 export const GROUP_SECTIONS = [
@@ -289,7 +289,7 @@ export function mountGroupsPanel(root, o = {}) {
   const strip = mk('div', 'grp-strip');
   strip.dataset.id = 'grpStrip';
   root.append(list, props, strip);
-  // each dock folds to a tab at its edge (ui/panes.js); the view framed in the room left (groups/stage.js)
+  // each dock folds to a tab at its edge (ui/panes.js); the view framed in the room left (editor/groups/stage.js)
   registerPane(list, { module: 'groups', id: 'members', label: 'Members', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), o.onLayout?.()) });
   registerPane(props, { module: 'groups', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
   // the sections in the bar's second row

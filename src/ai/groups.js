@@ -13,7 +13,7 @@ import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
 
 /**
- * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
+ * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/editor/groups/): named groups,
  * kept in a library beside the agents' (ai/agents.js) and used across the editor (placed in Edit
  * world as one object that expands into its members: models/agentGroup.js; run by Play; named by
  * the Story).

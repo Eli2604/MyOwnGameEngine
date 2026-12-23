@@ -11,7 +11,7 @@
  *   second row   the active module's own tools: the Scene's ▶ Play, ✎ Edit world, ⛰ Terrain (and
  *                the ◇ Patrols and 🎬 Movie toggles, editor/patrolPanel.js and cinemaPanel.js);
  *                the Rig's sections (rig/stage.js puts them there); the Groups' sections (Members,
- *                Formation, Behaviour, Home area, Place: src/groups/stage.js); the Objects' sections (Shape,
+ *                Formation, Behaviour, Home area, Place: src/editor/groups/stage.js); the Objects' sections (Shape,
  *                Sculpt, Materials, Physics, Import/Export, Place: src/objects/stage.js); the Story's tools and ▶ Run
  *                (story/storyPage.js puts them there).
  *

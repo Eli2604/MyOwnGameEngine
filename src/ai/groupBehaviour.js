@@ -5,7 +5,7 @@ import { newMorale, stepMorale } from './groupMorale.js';
 import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
 /**
- * A group's behaviour played in a small area (the Groups module's ▶ Preview: src/groups/stage.js;
+ * A group's behaviour played in a small area (the Groups module's ▶ Preview: src/editor/groups/stage.js;
  * the tests). Pure logic: a little world of the group's members ({ enemies, dogs, animals, apes,
  * fish }, as the world's renderers take them: render/enemies.js, dogs.js, animals.js, apes.js) and a
  * step that moves them as the group's behaviour says:
