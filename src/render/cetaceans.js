@@ -3,6 +3,7 @@ import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, cullSkinned } from './culling.js';
 import { clipFor, playClip } from '../rig/beastClips.js';
+import { seaFilesWanted } from '../models/seaLife.js';
 
 /**
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
@@ -778,9 +779,10 @@ export class CetaceanRenderer {
    * their looks are loaded (or a file could not be read: nothing to wait for then). Starts the loads.
    */
   filesReady(world) {
-    const M = world?.marine;
-    if (M?.pods?.length && !lookIn('dolphin')) return false;
-    if (M?.whales?.length && !lookIn('whale')) return false;
+    // (what its areas will lay out too: a near-only area's dolphins asked for from the start, FEAT-223)
+    const M = world?.marine, W = seaFilesWanted(world);
+    if ((W.dolphins || M?.pods?.length) && !lookIn('dolphin')) return false;
+    if ((W.whales || M?.whales?.length) && !lookIn('whale')) return false;
     return true;
   }
 

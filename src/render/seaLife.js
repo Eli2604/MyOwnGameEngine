@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { SEA_SPECIES } from '../models/seaLife.js';
+import { SEA_SPECIES, seaFilesWanted } from '../models/seaLife.js';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment, fishFigure, fishFigureSettled } from './fishLook.js';
@@ -338,8 +338,10 @@ export class SeaLifeRenderer {
   /** The fishes' figure read, when the world has fish (main.js sceneReady's files: render/fishLook.js FISH_FIGURE); the sea
    *  creatures' (SEA_CREATURES_FIGURE), when it has a shark, an octopus, a jellyfish, a crab or a ray. */
   filesReady(world) {
-    const M = world?.marine;
-    return (!(M?.schools?.length || M?.fish?.length) || fishFigureSettled()) && (!hasCreatures(M) || (partFigure(SEA_CREATURES_FIGURE), partFigureSettled(SEA_CREATURES_FIGURE)));
+    // (what its areas will lay out too, not only what is laid: a near-only area's life asked for from the start, FEAT-223)
+    const M = world?.marine, W = seaFilesWanted(world);
+    const fish = W.fish || !!(M?.schools?.length || M?.fish?.length), creatures = W.creatures || hasCreatures(M);
+    return (!fish || fishFigureSettled()) && (!creatures || (partFigure(SEA_CREATURES_FIGURE), partFigureSettled(SEA_CREATURES_FIGURE)));
   }
 
   clear() {
