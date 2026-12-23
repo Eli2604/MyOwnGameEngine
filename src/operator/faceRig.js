@@ -791,6 +791,10 @@ export function cutMouth(G) {
   return { up, dn, n: on.length };
 }
 
+/** The mouth's inside's occlusion (its vertices' aAO) by its depth at rest: darker towards the back. */
+export const MOUTH_AO = { back: 0.3, front: 0.8, z: [0.062, 0.088] };
+export const mouthAO = (z) => MOUTH_AO.back + (MOUTH_AO.front - MOUTH_AO.back) * sstep(MOUTH_AO.z[0], MOUTH_AO.z[1], z);
+
 /** The lips' rims (the cut's edges turned in), the mouth's inside and the teeth. */
 function addMouth(G, C, detail) {
   // the rims: each lip's edge again, 4 mm in and a little away from the line. The cut's two ends (each
@@ -824,7 +828,10 @@ function addMouth(G, C, detail) {
     const a = (-1 + (2 * i) / (NA - 1)) * 1.5, bq = -1 + (2 * j) / (NB - 1), b = bq * 1.5;
     const x = 0.029 * Math.sin(a) * Math.cos(b);
     const n = [-Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)];
-    return G.add([x, FC.MY - 0.002 + 0.011 * Math.sin(b), zr(x) - 0.03 * Math.cos(a) * Math.cos(b)], n, FID.mouth, sstep(0.3, -0.3, bq), bq, 0.3);
+    // (its occlusion by depth: 0.3 at the back, 0.8 at the front by the lips, MOUTH_AO; FEAT-233 T2's browser check: 0.3 all over
+    // left the light from the sky (which the occlusion scales) none, a black hole)
+    const z = zr(x) - 0.03 * Math.cos(a) * Math.cos(b);
+    return G.add([x, FC.MY - 0.002 + 0.011 * Math.sin(b), z], n, FID.mouth, sstep(0.3, -0.3, bq), bq, mouthAO(z));
   });
   // the teeth: an arc's front and its biting edge; the upper row the skull's, the lower the jaw's
   const NT = detail ? 19 : 11;

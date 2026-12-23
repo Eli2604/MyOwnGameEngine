@@ -57,6 +57,13 @@ export const TC = {
   GUM_B: [1, 0.6, 0, -1, -1],
   GUM_N: [0, 0, -0.0015, -0.0012, 0],
   GUM_V: [0.0006, -0.003, -0.0055, -0.003, 0.0006],
+  // a tusk (FEAT-233 T2, the browser check: its tip came out on the cheek): its axis forward out of the gum, then up in front
+  // of the lips (its out at its tip TUSK_F × its length, rising TUSK_R of the way at once, the rest by t²), out to the side by
+  // TUSK_S[0] + TUSK_S[1] × tilt of the arch's sideways (so it stands by the mouth's corners, not on the cheek), thicker
+  TUSK_F: 0.85,
+  TUSK_R: 0.15,
+  TUSK_S: [0.1, 0.4],
+  TUSK_W: 1.15,
   // the cross-fade between the strip and the teeth (s)
   FADE: 0.3,
   // a tooth's columns round it and its rings (t: TRING); a gum's columns along a row and its points across
@@ -213,13 +220,22 @@ export function toothLocal(c, W, B, L, ch, sink, t, ph, cap, out = [0, 0, 0]) {
   else if (c === 1 || c === 4) (a = W * (1 - 0.75 * t2)), (b = B * (1 - 0.6 * t2)), (e = 1), (cv = c === 4 ? -0.08 : 0);
   else if (c === 2) (a = W * (1 - 0.25 * t2)), (b = B * (1 - 0.25 * t2)), (dip = 0.05);
   else if (c === 3) (a = W * (1 - 0.12 * t2)), (b = B * (1 - 0.12 * t2)), (dip = 0.07);
-  else if (c === 5) (a = W * (1 - 0.8 * t)), (b = B * (1 - 0.8 * t)), (e = 1), (cv = 0.5);
+  else if (c === 5) (a = W * TC.TUSK_W * (1 - 0.75 * t)), (b = B * TC.TUSK_W * (1 - 0.75 * t)), (e = 1);
   else (a = W * (1 - 0.5 * t2)), (b = B * (1 - 0.5 * t2)), (e = 1);
   const k = 0.86 + 0.14 * sstep(0, 0.3, t);
   a *= k;
   b *= k;
   const cs = Math.cos(ph), sn = Math.sin(ph);
   out[0] = cap ? 0 : a * Math.sign(cs) * Math.pow(Math.abs(cs), e);
+  if (c === 5) {
+    // (a tusk: its ring across its curved axis (n forward, v up), turned as the axis turns)
+    const F = TC.TUSK_F * L, R0 = TC.TUSK_R, S = L + sink;
+    const dn = F * (2 - 2 * t), dv = S * (R0 + 2 * (1 - R0) * t), dl = Math.hypot(dn, dv);
+    const o = cap ? 0 : b * Math.sign(sn) * Math.pow(Math.abs(sn), e);
+    out[1] = F * (2 * t - t2) + (o * dv) / dl;
+    out[2] = -sink + S * (R0 * t + (1 - R0) * t2) - (o * dn) / dl;
+    return out;
+  }
   out[1] = (cap ? 0 : b * Math.sign(sn) * Math.pow(Math.abs(sn), e)) + cv * L * t2;
   let v = -sink + (L + sink) * t;
   if (cap) v -= dip * L;
@@ -271,8 +287,12 @@ export function teethPartPoint(ux, uy, TE, TP, out = [0, 0, 0]) {
     out[2] = A.z;
     return out;
   }
-  const th = procOf(c, r) + 0.45 * tilt, ct = Math.cos(th), st = Math.sin(th);
-  // (its axis: down or up, leant out by th; its "out" turned with it)
+  const th = c === 5 ? 0 : procOf(c, r) + 0.45 * tilt, ct = Math.cos(th), st = Math.sin(th);
+  // (its axis: down or up, leant out by th; its "out" turned with it. A tusk's out mostly forward: its own curve)
+  if (c === 5) {
+    const sx = A.nx * (TC.TUSK_S[0] + TC.TUSK_S[1] * tilt), kn = 1 / Math.hypot(sx, A.nz);
+    (A.nx = sx * kn), (A.nz *= kn), (A.tx = A.nz), (A.tz = -A.nx);
+  }
   const ev = [st * A.nx, ct * V, st * A.nz], en = [ct * A.nx, -st * V, ct * A.nz];
   const cap = ux > 5.25, ph = cap ? 0 : (ux - 4) * Math.PI * 2;
   toothLocal(c, W, B, L, ch, TC.SINK + rec * TC.RECEDE, t, ph, cap, _l);
@@ -304,15 +324,13 @@ export function teethPartNormal(ux, uy, TE, TP, out = [0, 0, 0]) {
   const e1 = [a[0] - p[0], a[1] - p[1], a[2] - p[2]], e2 = [(b[0] - p[0]) * (fw ? 1 : -1), (b[1] - p[1]) * (fw ? 1 : -1), (b[2] - p[2]) * (fw ? 1 : -1)];
   let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
   // (out from the middle: the tooth's axis at its height, the gum's ridge inside)
-  const m = gum ? teethPartPoint(2.5, uy, TE, TP, [0, 0, 0]) : teethPartPoint(5.5, 8 + 2 * Math.floor((uy - 8) * 0.5 + 1e-4) + 1, TE, TP, [0, 0, 0]);
-  const root = gum ? null : teethPartPoint(5.5, 8 + 2 * Math.floor((uy - 8) * 0.5 + 1e-4), TE, TP, [0, 0, 0]);
+  const m = gum ? teethPartPoint(2.5, uy, TE, TP, [0, 0, 0]) : null;
   let c0 = m;
   // (a gum's middle: inside it, from its ridge towards the teeth)
   if (gum) c0 = [m[0], m[1] + (r ? 0.0035 : -0.0035), m[2]];
   else {
-    // (the axis point at this ring's height: between its root and its tip by t)
-    const t = vAt;
-    c0 = [root[0] + (m[0] - root[0]) * t, root[1] + (m[1] - root[1]) * t, root[2] + (m[2] - root[2]) * t];
+    // (the axis point at this ring's t: its cap's middle's maths there)
+    c0 = teethPartPoint(5.5, 8 + 2 * Math.floor((uy - 8) * 0.5 + 1e-4) + vAt, TE, TP, [0, 0, 0]);
   }
   if (n[0] * (p[0] - c0[0]) + n[1] * (p[1] - c0[1]) + n[2] * (p[2] - c0[2]) < 0) n = n.map((q) => -q);
   const k = 1 / (Math.hypot(...n) || 1);
@@ -404,9 +422,11 @@ vec3 toothL(int c,float W,float B,float L,float ch,float sk,float t,float ph,boo
  else if(c==1||c==4){a=W*(1.-.75*t2);b=B*(1.-.6*t2);e=1.;cv=c==4?-.08:0.;}
  else if(c==2){a=W*(1.-.25*t2);b=B*(1.-.25*t2);dip=.05;}
  else if(c==3){a=W*(1.-.12*t2);b=B*(1.-.12*t2);dip=.07;}
- else if(c==5){a=W*(1.-.8*t);b=B*(1.-.8*t);e=1.;cv=.5;}
+ else if(c==5){a=W*${g(TC.TUSK_W)}*(1.-.75*t);b=B*${g(TC.TUSK_W)}*(1.-.75*t);e=1.;}
  else{a=W*(1.-.5*t2);b=B*(1.-.5*t2);e=1.;}
  float k=.86+.14*smoothstep(0.,.3,t);a*=k;b*=k;float cs=cos(ph),sn=sin(ph);
+ if(c==5){float F=${g(TC.TUSK_F)}*L,S=L+sk,dn=F*(2.-2.*t),dv=S*(${g(TC.TUSK_R)}+${g(2 * (1 - TC.TUSK_R))}*t),dl=length(vec2(dn,dv));float o=cap?0.:b*sign(sn)*pow(abs(sn),e);
+  return vec3(cap?0.:a*sign(cs)*pow(abs(cs),e),F*(2.*t-t2)+o*dv/dl,-sk+S*(${g(TC.TUSK_R)}*t+${g(1 - TC.TUSK_R)}*t2)-o*dn/dl);}
  vec3 l=vec3(cap?0.:a*sign(cs)*pow(abs(cs),e),(cap?0.:b*sign(sn)*pow(abs(sn),e))+cv*L*t2,-sk+(L+sk)*t);
  if(cap)l.z-=dip*L;l.z*=1.-ch*.55*(cap?.5:.5+.5*cs)*t;return l;}
 float teethRow(float uy){return (uy>=40.&&uy<79.)||uy>83.5?1.:0.;}
@@ -421,7 +441,8 @@ vec3 teethP(float ux,float uy){
  float cx=P.x,W=P.y,L=P.z;int c=int(E.x/8.+1e-4);float fr=E.w-floor(E.w+1e-4),ch=fr>0.?fr/.99:0.;
  float m=2.*D*cx/(hw*hw),kt=inversesqrt(1.+m*m);vec3 Tg=vec3(kt,0.,-m*kt),N=vec3(m*kt,0.,kt);float z=zc-D*cx*cx/(hw*hw);
  if(W<=0.)return vec3(cx,yg,z);
- float th=(r>.5?(${tbl(PROC, 1)}):(${tbl(PROC, 0)}))+.45*P.w,ct=cos(th),st=sin(th);
+ if(c==5){vec2 q=normalize(vec2(N.x*(${g(TC.TUSK_S[0])}+${g(TC.TUSK_S[1])}*P.w),N.z));N=vec3(q.x,0.,q.y);Tg=vec3(q.y,0.,-q.x);}
+ float th=c==5?0.:(r>.5?(${tbl(PROC, 1)}):(${tbl(PROC, 0)}))+.45*P.w,ct=cos(th),st=sin(th);
  vec3 ev=vec3(st*N.x,ct*V,st*N.z),en=vec3(ct*N.x,-st*V,ct*N.z);bool cap=ux>5.25;
  vec3 l=toothL(c,W,E.z,L,ch,${g(TC.SINK)}+rec*${g(TC.RECEDE)},t,cap?0.:(ux-4.)*6.2831853,cap);
  return vec3(cx,yg,z)+Tg*l.x+en*l.y+ev*l.z;}
@@ -432,7 +453,7 @@ vec3 teethN(float ux,float uy,vec3 p){
  vec3 a=gum?teethP(ux,uy+du):teethP(4.+mod(ux-4.+du,1.),uy);
  vec3 b=gum?teethP(ux+sg*dc,uy):teethP(ux,uy+sg*dc);
  vec3 n=cross(a-p,(b-p)*sg);
- vec3 c0;if(gum){c0=teethP(2.5,uy);c0.y+=r>.5?.0035:-.0035;}else{vec3 rt=teethP(5.5,kb),tp=teethP(5.5,kb+1.);c0=mix(rt,tp,va);}
+ vec3 c0;if(gum){c0=teethP(2.5,uy);c0.y+=r>.5?.0035:-.0035;}else c0=teethP(5.5,kb+va);
  if(dot(n,n)<1e-30)return vec3(0.,0.,1.);if(dot(n,p-c0)<0.)n=-n;return normalize(n);}
 `;
 /**
