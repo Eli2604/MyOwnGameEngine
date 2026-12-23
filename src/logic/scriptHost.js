@@ -25,8 +25,12 @@
  * (window, document, fetch, localStorage, Function, setTimeout, …) shadowed, and a check that refuses
  * eval, import(), constructor, prototype and __proto__ in the code. A script that throws is reported
  * (onError, host.errors) and stopped after MAX_ERRORS; one that takes too long, after MAX_SLOW slow calls.
- * A loop that never ends still holds the page: a script from someone else should run in a worker (left
- * for later: FEAT-152's status).
+ * A loop that never ends would hold the thread it runs on: in the game the scripts run in a Web Worker
+ * (logic/scriptSandbox.js SandboxHost, this class inside it), and one that does not answer in time is
+ * stopped there and reported; this class alone (in node, or where there is no Worker) is the fallback.
+ *
+ *   new ScriptHost(S, { onError, now, random, onScript(id, where) })   onScript: called before a script
+ *   is loaded or stepped (the sandbox tells the page which script runs)
  *
  * No DOM, no three.js (tested in node).
  */
@@ -173,6 +177,7 @@ export class ScriptHost {
       return this.stop(X, `${err.name}: ${err.message}`, 'load'), X;
     }
     const api = this.api(X);
+    this.o.onScript?.(X.id, 'load');
     this.call(X, 'load', () => fn(...HIDDEN.map(() => undefined), ...API.map((k) => api[k])));
     trace(this.S, { script: X.id, log: prev ? `reloaded (v${X.version})` : 'loaded' });
     return X;
@@ -305,6 +310,7 @@ export class ScriptHost {
     const S = this.S;
     for (const X of this.scripts.values()) {
       if (!X.on || X.stopped) continue;
+      this.o.onScript?.(X.id, 'step'); // (the sandbox's: which script runs, should it never finish)
       if (!X.started) {
         X.started = true;
         for (const f of X.starts) this.call(X, 'onStart', () => f());
