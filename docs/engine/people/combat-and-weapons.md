@@ -4,7 +4,7 @@ How the people fight: the weapons in their hands and what each allows, the weapo
 (magazines, cases, attachments, sway), the solid bodies everyone has, and the fight without guns
 (boxing and judo, thrown men as bodies, disarms and takedowns, the martial arts). Who knows which
 move is the skill tree's ([skills-and-gear.md](skills-and-gear.md)); carrying, switching and
-dropping weapons is [skills-and-gear.md › Gear](skills-and-gear.md#gear-carrying-switching-dropping-picking-up-experience);
+dropping weapons is [skills-and-gear.md › Gear](skills-and-gear.md#gear-carrying-switching-dropping-picking-up);
 the wall moves and vaults are [climbing-parkour-ropes.md](climbing-parkour-ropes.md).
 
 ## Swords

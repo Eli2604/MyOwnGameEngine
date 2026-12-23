@@ -81,7 +81,7 @@ the distance along the strand; each lock flutters with the wind's strength.
 snow); a creature's fur `d.wx` / `a.wx` ({ wet, snow }) or `creatureWeather(F, wet, snow)`; the shared coats
 `setCreatureWeather` (`CREATURE_WX`). Wet clumps and flattens the strands (a quarter shorter, more droop), darkens
 (× 0.55) and glosses them (highlight 3× as strong and sharper); snow sits white on the up-facing strands' outer shells
-(sim/groom.js `wetGroom` uses the same numbers). Driven by [the weather on the body](weather-and-harm.md#the-weather-on-the-body):
+(sim/groom.js `wetGroom` uses the same numbers). Driven by [the weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes):
 his hair the wettest of his head, the face's lower half (the beard) and a sweating brow; rime (`uFurRime`, hard frost)
 whitens the tips whichever way they face; each figure's spring takes its own wind (`windLocal`).
 

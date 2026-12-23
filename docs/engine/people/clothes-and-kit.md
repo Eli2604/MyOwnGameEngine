@@ -90,7 +90,7 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   darkens it (× 0.55), glosses it, makes live cloth heavier and pulls the cloth in towards his skin (clinging by how far it
   stood off), to the water line; snow lies white on what faces up; mud in the ground's colour drying paler; sweat's dark
   patches spread from the back's middle, the chest's middle and the armpits
-  ([weather on the body](weather-and-harm.md#the-weather-on-the-body)).
+  ([weather on the body](weather-and-harm.md#weather-on-body-hair-fur-and-clothes)).
 - *Material* (`clothMaterial`): a MeshStandardMaterial with the print drawn in the pattern's own coordinates (it follows
   the cut), a weave, the material's roughness and sheen; both sides drawn.
 
