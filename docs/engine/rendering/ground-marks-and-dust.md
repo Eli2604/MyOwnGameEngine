@@ -109,8 +109,8 @@ frame (a continuous band, not prints); sim/snowDrift.js `packUnderCars` pressed 
 middle (not under its wheels); sim/groundContact.js `packSnow` (now `packSnowStrip` under the stamp); sim/mud.js's
 own `w.footprints` list (drawn by nothing); the roost's clods lying as lumps (`addClod`) in a line behind each wheel.
 
-Cost (node, the laptop): a foot's stamp ~5–35 µs (soil, with its print and the field's press), on snow ~5–15 µs, a
-tyre's patch ~25–60 µs; a print ~390 B, a field tile 48 KB (64² cells × 12 B). The prints are capped at 4000 in the
+Cost (node, the laptop): a foot's stamp ~10–60 µs (soil, with its print and the field's press), on snow ~5–20 µs, a
+tyre's patch ~25–70 µs (the spread: the machine's load between runs); a print ~390 B, a field tile 48 KB (64² cells × 12 B). The prints are capped at 4000 in the
 sim and drawn by the quality ladder (350 at lowest to 4000 at ultra, the table above); the snow's packing is the snow
 field's own cells (no extra memory). test/groundMarksOne.test.js.
 
