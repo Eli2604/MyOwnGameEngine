@@ -8,9 +8,12 @@
  *     o: { get() → the scene's logic (may be missing), edit(fn(L)) (an edit: one undo step of the scene,
  *          L the logic made sound, saved with the scene), debug() → the runner's debug or null }
  *
- * A rule: its line in words (ruleText), on/off, ✎ to edit it as JSON (checked as it is typed:
- * checkRules, on the whole list with it in; Save refused while it does not check), ✕. + Rule: a new one
- * from a trigger (event, start, every, after, when), opened in the editor, saved on Save.
+ * A rule: its nodes in a line of chips (When → If → Do), on/off, ✎ to edit it as a node graph
+ * (logic/ruleGraph.js on ui/nodeGraph.js: a trigger node, condition nodes, action nodes wired in a chain;
+ * nodes added from a palette, wired, deleted, moved, their fields edited in place; the places kept in
+ * the rule's `layout`) or, "advanced", as JSON; checked as it changes (checkRules, on the whole list
+ * with it in; Save refused while it does not check), ✕. + Rule: a new one from a trigger (event, start,
+ * every, after, when), opened in the editor, saved on Save. The scripts' time limit (ms) of the scene.
  * A script: its name, what it belongs to (self), on/off, its state while playing (stopped: why, its
  * errors, its handlers), ✎ to edit its code (checked as it is typed: checkScript; Tab indents), ✕.
  * + Script: a small example to start from. A script changed while the game plays is loaded again at

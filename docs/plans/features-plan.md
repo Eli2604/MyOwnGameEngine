@@ -642,8 +642,20 @@ engine (no 2D); we close the gaps that stop a game maker from shipping a game ma
   undo step of the scene. Tests: test/logicSandbox.test.js (a real worker_threads endless loop stopped),
   test/logicPanel.test.js. **To check in a browser:** the pane in Edit world and Play; a script with `for (;;) {}`
   stopped and shown in red while the game goes on.
-  **Left:** a node-graph view of the rules; the behaviour-tree editor and the AI decisions' debug view; scripts on
-  library objects (saved in their library files, not only the scene's).
+  *WP-G follow-up (2026-12-23):* the time limit is **per scene** (`scene.logic.limitMs`, 50–10000, default 1000;
+  rules.js logicLimit; the pane's "Time limit (ms)" field; the assistant's setLogicLimit; listLogic and debug() give
+  it). **Rules as node graphs**: the pane shows each rule as a line of chips (When → If → Do) and edits it as a graph
+  (src/logic/ruleGraph.js on a small reusable widget, src/ui/nodeGraph.js, DOM + SVG, no dependency): a trigger node,
+  condition nodes (an `if` of `{ all: [...] }` one node each), action nodes, wired in a chain; a palette (Condition,
+  Say, Set, Emit, Wait, World), wires made out-port → in-port and taken out with a click, nodes deleted (the wire
+  through them kept) and dragged, each node's fields edited in place (trigger kind and value, a condition or an
+  action as JSON or as kind + value). The graph is only a view: the rule stays the same JSON, the nodes' places in an
+  optional `layout` written once a node is moved; a rule saved unchanged is the same JSON key for key. JSON stays
+  as the "advanced" toggle. Tests: test/nodeGraph.test.js (the widget's model, the rule ⇄ graph round trip, the
+  widget in fakeDom), test/logicPanel.test.js. **To check in a browser:** the graph in the pane (drag, wire, the
+  palette, the field editors), a long rule scrolling in its box.
+  **Left:** the behaviour-tree editor (on ui/nodeGraph.js) and the AI decisions' debug view; scripts on library
+  objects (saved in their library files, not only the scene's).
 - **FEAT-153** · open · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of
   the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen
   later).
