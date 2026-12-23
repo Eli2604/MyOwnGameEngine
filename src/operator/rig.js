@@ -7453,6 +7453,9 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
+    // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
+    if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
   }
   /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name. */
   setFaceState(s) {

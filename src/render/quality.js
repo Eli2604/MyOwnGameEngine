@@ -190,7 +190,8 @@ export const FX_TIERS = {
  *                     your first-person hands sculpted at the finest level ('full': the fingers on the grip and trigger);
  *                     jiggle: his fat and muscle swinging against his bones at the close rung (operator/rig.js jiggleStep);
  *                     digits: the rig file's digits (PLAN3 HA, operator/figureDetail.js: 2 every joint at close and the pose
- *                     baked whole at near, 1 the baked pose only, 0 none), muscles: muscles working under load at close (1/0)
+ *                     baked whole at near, 1 the baked pose only, 0 none), muscles: muscles working under load at close (1/0),
+ *                     eyes: the close eye (FEAT-233: 2 lash cards, tear line, caruncle, the eye-occlusion shell; 1 wedge lashes)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -372,11 +373,13 @@ export const TIER_SECTIONS = {
     // relief a few noise taps a pixel, the strands and live cloth the tier's own; the budget holds them to the nearest few)
     // (jiggle: his fat and muscle swinging at the close rung, PLAN3 FH: eight springs a figure, a few µs; off at the lowest)
     // (digits, muscles: PLAN3 HA, the rig file's lod lowered: 2 every digit joint at close, 1 the hand pose baked whole only, 0 none)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0 },
+    // (eyes: FEAT-233 T4+T5, the close eye at the close rung: 2 the lash cards, the tear line, the caruncle and the
+    // eye-occlusion shell (~1.3k triangles a face, in the head's own mesh and draw); 1 the lashes as thin wedges)
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)

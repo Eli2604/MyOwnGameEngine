@@ -8,7 +8,8 @@
  *
  *  - **Eyes**: the iris's colour (its pattern, the limbal ring and the pupil drawn by the shader), the
  *    pupil's size, the sclera's tint (yellowed, bloodshot), the eyes' size, spacing, height and tilt,
- *    their shape (the upper lid's arc, the lower lid's, a hood over the lid, a monolid).
+ *    their shape (the upper lid's arc, the lower lid's, a hood over the lid, a monolid), the lashes'
+ *    length, curl and density.
  *  - **Mouth**: its width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
  *  - **Teeth**: a teeth set by name (`teeth: 'anatomy/teeth/pirate'`: a 📦 library object of data only,
  *    models/teethSet.js: its shade, gaps, missing and gold teeth painted on the strip), and over it the sliders:
@@ -29,7 +30,7 @@
  */
 import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
 
-export const FX_N = 13;
+export const FX_N = 14;
 
 /** The sliders: key → [group, label, min, max] (each 0 at the base face but where noted). */
 const F = (group, label, min = -1, max = 1) => ({ group, label, min, max });
@@ -46,6 +47,10 @@ export const FACE_FIELDS = {
   eyeLower: F('eyes', 'Lower lid: arc'),
   hood: F('eyes', 'Hooded lid', 0, 1),
   monolid: F('eyes', 'Monolid', 0, 1),
+  // (FEAT-233 T4: the lashes; length and curl move the lashes drawn at every tier, density the close eye's cards)
+  lashLen: F('eyes', 'Lashes: length'),
+  lashCurl: F('eyes', 'Lashes: curl'),
+  lashDens: F('eyes', 'Lashes: density'),
   mouthWidth: F('mouth', 'Mouth width'),
   upperLip: F('mouth', 'Upper lip fullness'),
   lowerLip: F('mouth', 'Lower lip fullness'),
@@ -196,7 +201,7 @@ export function faceTeeth(f) {
  *  3 eyeOpen, eyeLower, hood, monolid · 4 mouthWidth, upperLip, lowerLip, bow · 5 lips rgb, lips on
  *  6 corners, teethShade, teethSize, teethGap · 7 missing (a bit a tooth), browArch, browAngle, browThick
  *  8 browHeight, browGap, brows on, lines · 9 brows rgb, fem · 10 noseLength, noseWidth, noseBridge, noseTip
- *  11 cheekbones, jaw, chin, ears · 12 earsOut, forehead, faceWidth, gold teeth (a bit a tooth)
+ *  11 cheekbones, jaw, chin, ears · 12 earsOut, forehead, faceWidth, gold teeth (a bit a tooth) · 13 lashLen, lashCurl, lashDens, 0
  *  (the teeth's, 6 and 7 and 12.w: faceTeeth, his teeth set's under his sliders)
  */
 export function faceUniforms(f, ctx = {}, out = new Float32Array(FX_N * 4)) {
@@ -221,6 +226,7 @@ export function faceUniforms(f, ctx = {}, out = new Float32Array(FX_N * 4)) {
   put(10, v('noseLength'), v('noseWidth'), v('noseBridge'), v('noseTip'));
   put(11, v('cheekbones'), v('jaw'), v('chin'), v('ears'));
   put(12, v('earsOut'), v('forehead'), v('faceWidth'), gold);
+  put(13, v('lashLen'), v('lashCurl'), v('lashDens'), 0);
   return out;
 }
 /** Is a uniform array the base face's (every slot 0)? */

@@ -19,6 +19,8 @@
  *   A = jaw 0..1 open · lidL, lidR -0.3 wide .. 0 open .. 1 shut (L: his left, x > 0) · wide -1 pursed .. 1 spread
  *   B = browIn -1 drawn down and together .. 1 raised · browOut -1..1 · corner -1 down .. 1 up · lipUp 0..1 the upper lip raised
  *   G = gazeX (rad, + to his left) · gazeY (rad, + up) · squint 0..1 the lower lids raised · lashes 0 folded .. 1 shown
+ *       (the wedges) · 2 the close eye (FEAT-233 T4+T5: the lash cards, the tear line, the caruncle, the occlusion shell;
+ *       the wedges folded): operator/rig.js updateFace at the close rung where the tier's figureLadder.eyes is 2
  * and, close up (FEAT-233 T3: garment.js uFT, uFR; 0 at rest, so a face far off costs nothing more):
  *   T = tongueUp 0..1 the tip to the ridge behind the upper teeth (t, d, n, l) · tongueOut -1 back (k, g) .. 1 out (th,
  *       ARKit tongueOut) · funnel 0..1 the lips pushed out in a ring (oo, w; ARKit mouthFunnel) · press 0..1 the lips
@@ -60,6 +62,16 @@ export const FC = {
   // the lashes' length (upper, lower: the longest, mid-lid) and how many (upper, lower) on each eye
   LASH: [0.0052, 0.0019],
   NLASH: [64, 20],
+  // the close eye's lash cards (FEAT-233 T4): columns along the lid (upper, lower), rows out along the lash, the
+  // upper lid's layers (a second card behind the first, fanned up: the lashes' depth); the card's length over the wedge's
+  CARD: [21, 11],
+  CARD_T: 4,
+  CARD_LAYERS: 2,
+  CARD_LEN: 1.15,
+  // the tear line's columns along the lower lid, the caruncle's grid (along the lid, edge to edge), its reach along u
+  TEAR_N: 17,
+  CAR: [5, 4],
+  CAR_U: 0.15,
   WIDE: 0.16,
   // the mouth's line: y = MY - MC (1 - cos(MK x)), |x| < MW
   MY: -0.0528,
@@ -121,18 +133,27 @@ export function jawWeight(x, y, z) {
  * normal in out[3..5].
  */
 export function lidPoint(side, u, v, upper, lid, squint, out = [], X = null) {
+  const e = lidEdges(u, lid, squint, X);
+  const phi = upper ? e.up + (FC.ROOT_U - e.up) * v : e.low + (FC.ROOT_L - e.low) * v;
+  const r = (upper ? FC.RLU + 0.0008 * (X?.[15] ?? 0) * Math.sin(Math.PI * v) : FC.RLL) + FC.FLARE * v * v;
+  return eyeSphere(side, u, phi, r, out);
+}
+/** The lids' edges at u (their angles up from the eye's middle, rad): the lower's (low) and the upper's (up) for this lid and squint. */
+export function lidEdges(u, lid, squint, X = null, o = {}) {
   const k = 1 - u * u;
   const c = FC.TILT * u;
   // (the face's sculpt, sim/faceSculpt.js uFX: the upper lid's arc, the lower's, a monolid's fuller lid)
-  const AU = FC.AU * (1 + 0.35 * (X?.[12] ?? 0)), AL = FC.AL * (1 + 0.3 * (X?.[13] ?? 0)), mono = X?.[15] ?? 0;
+  const AU = FC.AU * (1 + 0.35 * (X?.[12] ?? 0)), AL = FC.AL * (1 + 0.3 * (X?.[13] ?? 0));
   const low = c - AL * k * (1 - 0.6 * squint);
-  let phi;
-  if (upper) {
-    const open = c + AU * k;
-    const edge = lid >= 0 ? open + (low - 0.03 * k - open) * Math.min(lid, 1) : open - lid * FC.WIDE * k;
-    phi = edge + (FC.ROOT_U - edge) * v;
-  } else phi = low + (FC.ROOT_L - low) * v;
-  const th = u * FC.TH, r = (upper ? FC.RLU + 0.0008 * mono * Math.sin(Math.PI * v) : FC.RLL) + FC.FLARE * v * v;
+  const open = c + AU * k;
+  o.low = low;
+  o.up = lid >= 0 ? open + (low - 0.03 * k - open) * Math.min(lid, 1) : open - lid * FC.WIDE * k;
+  o.k = k;
+  return o;
+}
+/** A point on a sphere round the eye's middle (side 1 his left): u along the lid (its angle across: u·TH), phi up, r its radius; its normal in out[3..5]. */
+function eyeSphere(side, u, phi, r, out) {
+  const th = u * FC.TH;
   const nx = side * Math.sin(th) * Math.cos(phi), ny = Math.sin(phi), nz = Math.cos(th) * Math.cos(phi);
   out[0] = side * FC.E[0] + r * nx;
   out[1] = FC.E[1] + r * ny;
@@ -141,6 +162,60 @@ export function lidPoint(side, u, v, upper, lid, squint, out = [], X = null) {
   out[4] = ny;
   out[5] = nz;
   return out;
+}
+
+/**
+ * The close eye's parts (FEAT-233 T4+T5), lid ids (20) told apart by their aUV.y as the lids' and lashes' are:
+ *   8 + t   an upper lash card (t 0 its root .. 1 its tip; aUV.x the lid's u, + 4 on the second layer)
+ *   10 + t  a lower lash card
+ *   12 + s  the tear line: a wet strip from the lower lid's edge (s 0) in to the eyeball (s 1)
+ *   14 + w  the caruncle: the pink of the inner corner, between the lids' edges (w 0 the lower's .. 1 the upper's),
+ *           aUV.x 0 at the corner .. 1 CAR_U along the lid
+ * All of it shown (show 1) only where the pose's G[3] is 2 (the close rung on a tier that draws it); else folded to a
+ * point or a line on the lid's edge (no area: nothing drawn). The shader's maths (FACE_VERT).
+ */
+export const EYE_PART = { card: 8, cardLow: 10, tear: 12, car: 14, layer: 4 };
+/** Which part an aUV.y is: 0 a lid, 1 a wedge lash, 2 a lash card, 3 the tear line, 4 the caruncle. */
+export const lidPartOf = (y) => (y < 3.5 ? 0 : y < 7.5 ? 1 : y < 11.5 ? 2 : y < 13.5 ? 3 : 4);
+/**
+ * A lash card's point: p a lid's edge point (lidPoint's), out to t along it; upper; layer 0 or 1 (fanned up); show 0
+ * folded; X the face's sculpt (slot 13: the lashes' length, curl). Its card a little longer than the wedge (CARD_LEN:
+ * its strands, drawn on it, are 0.55..1 of it).
+ */
+export function lashCardAt(p, upper, u, t, show, layer = 0, X = null) {
+  const s = upper ? 1 : -1, len = X?.[52] ?? 0, curl = X?.[53] ?? 0;
+  const L = (upper ? FC.LASH[0] : FC.LASH[1]) * (1 - 0.55 * u * u) * show * (1 + 0.45 * len) * FC.CARD_LEN * (layer ? 0.85 : 1);
+  let dx = p[3], dy = p[4] + (layer ? 0.5 : 0.25) * s, dz = p[5];
+  const k = 1 / Math.hypot(dx, dy, dz);
+  const c = (upper ? 0.0034 : 0.0012) * (1 + 0.8 * curl) * t * t * show;
+  p[0] += dx * k * L * t + p[3] * 0.0003;
+  p[1] += dy * k * L * t + p[4] * 0.0003 + s * c;
+  p[2] += dz * k * L * t + p[5] * 0.0003;
+  return p;
+}
+/**
+ * A point of the lids' added parts (a lash's, a card's, the tear line's, the caruncle's: aUV x, y), as the vertex shader
+ * places it: side, lid (how far shut), squint, g3 (the pose's G[3]), X the sculpt, tears (uFL.z). → out (normal in 3..5).
+ */
+export function lidPartPoint(side, x, y, lid, squint, g3, X = null, tears = 0, out = []) {
+  const pk = lidPartOf(y), cs = g3 > 1.5 ? 1 : 0;
+  if (pk <= 1) {
+    const lash = pk === 1, upper = lash ? y < 5.5 : y < 1.5;
+    lidPoint(side, x, lash ? 0 : upper ? y : y - 2, upper, lid, squint, out, X);
+    return lash ? lashAt(out, upper, x, y - (upper ? 4 : 6), g3 > 1.5 ? 0 : g3, X) : out;
+  }
+  if (pk === 2) {
+    const layer = x > 2 ? 1 : 0, u = x - 4 * layer, upper = y < 9.5;
+    lidPoint(side, u, 0, upper, lid, squint, out, X);
+    return lashCardAt(out, upper, u, y - (upper ? 8 : 10), cs, layer, X);
+  }
+  if (pk === 3) {
+    const e = lidEdges(x, lid, squint, X), s = (y - 12) * cs;
+    return eyeSphere(side, x, e.low + 0.03 * s * (0.3 + 0.7 * e.k) * (1 + 1.2 * tears), FC.RLL + (FC.RE + 0.00015 - FC.RLL) * s, out);
+  }
+  const u = -0.99 + FC.CAR_U * x * cs, w = y - 14, e = lidEdges(u, lid, squint, X);
+  const m = 0.5 + (0.1 + 0.8 * w - 0.5) * cs;
+  return eyeSphere(side, u, e.low + (e.up - e.low) * m, FC.RE + 0.0003 + 0.00055 * Math.sin(Math.PI * w) * Math.sin(Math.PI * x) * cs, out);
 }
 
 /**
@@ -153,11 +228,12 @@ const lashLen = (u) => {
   const x = Math.sin(Math.fround(u * 91.7)) * 437.5;
   return 0.75 + 0.5 * (x - Math.floor(x));
 };
-export function lashAt(p, upper, u, t, show) {
-  const s = upper ? 1 : -1, L = (upper ? FC.LASH[0] : FC.LASH[1]) * (1 - 0.55 * u * u) * show * lashLen(u);
+export function lashAt(p, upper, u, t, show, X = null) {
+  // (the face's sculpt, slot 13: the lashes' length and curl, FEAT-233)
+  const s = upper ? 1 : -1, L = (upper ? FC.LASH[0] : FC.LASH[1]) * (1 - 0.55 * u * u) * show * lashLen(u) * (1 + 0.45 * (X?.[52] ?? 0));
   let dx = p[3], dy = p[4] + 0.3 * s, dz = p[5];
   const k = 1 / Math.hypot(dx, dy, dz);
-  const c = (upper ? 0.0034 : 0.0012) * t * t * show;
+  const c = (upper ? 0.0034 : 0.0012) * (1 + 0.8 * (X?.[53] ?? 0)) * t * t * show;
   p[0] += dx * k * L * t + p[3] * 0.0003;
   p[1] += dy * k * L * t + p[4] * 0.0003 + s * c;
   p[2] += dz * k * L * t + p[5] * 0.0003;
@@ -181,9 +257,7 @@ export function deformHead(h, id, uv, pose, out = [], X = null) {
     y = FC.E[1] + y1;
     z = FC.E[2] - qx * sy + z1 * cy;
   } else if (id === FID.lid) {
-    const lash = uv[1] > 3.5, upper = lash ? uv[1] < 5.5 : uv[1] < 1.5;
-    const p = lidPoint(sx, uv[0], lash ? 0 : upper ? uv[1] : uv[1] - 2, upper, sx > 0 ? A[1] : A[2], G[2], [], X);
-    if (lash) lashAt(p, upper, uv[0], uv[1] - (upper ? 4 : 6), G[3]);
+    const p = lidPartPoint(sx, uv[0], uv[1], sx > 0 ? A[1] : A[2], G[2], G[3], X, pose.L?.[2] ?? 0, []);
     x = p[0];
     y = p[1];
     z = p[2];
@@ -398,14 +472,20 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
  if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;float cp=cos(uFG.y),sp=sin(uFG.y),cy=cos(uFG.x),sy=sin(uFG.x);
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
- else if(fid==${FID.lid}){bool lash=aUV.y>3.5;bool up=lash?aUV.y<5.5:aUV.y<1.5;float u=aUV.x,v=lash?0.:up?aUV.y:aUV.y-2.;float lid=fsx>0.?uFA.y:uFA.z;
-  float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z);float phi;
-  if(up){float open=c+${f(FC.AU)}*(1.+.35*uFX[3].x)*k;float edge=lid>=0.?mix(open,low-.03*k,min(lid,1.)):open-lid*${f(FC.WIDE)}*k;phi=mix(edge,${f(FC.ROOT_U)},v);}
-  else phi=mix(low,${f(FC.ROOT_L)},v);
+ else if(fid==${FID.lid}){float yv=aUV.y;int pk=yv<3.5?0:yv<7.5?1:yv<11.5?2:yv<13.5?3:4;float u=aUV.x;bool ly=u>2.;if(ly)u-=4.;
+  bool up=pk==0?yv<1.5:pk==1?yv<5.5:pk==2?yv<9.5:false;float v=pk==0?(up?yv:yv-2.):0.;float lid=fsx>0.?uFA.y:uFA.z;float cs=uFG.w>1.5?1.:0.;
+  if(pk==4)u=-.99+${f(FC.CAR_U)}*aUV.x*cs;
+  float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z);
+  float open=c+${f(FC.AU)}*(1.+.35*uFX[3].x)*k;float edge=lid>=0.?mix(open,low-.03*k,min(lid,1.)):open-lid*${f(FC.WIDE)}*k;
+  float phi=up?mix(edge,${f(FC.ROOT_U)},v):mix(low,${f(FC.ROOT_L)},v);float rr=(up?${f(FC.RLU)}+.0008*uFX[3].w*sin(3.14159265*v):${f(FC.RLL)})+${f(FC.FLARE)}*v*v;
+  if(pk==3){float s=(yv-12.)*cs;phi+=.03*s*(.3+.7*k)*(1.+1.2*uFL.z);rr=mix(${f(FC.RLL)},${f(FC.RE + 0.00015)},s);}
+  else if(pk==4){float w=yv-14.;phi=mix(low,edge,.5+(.1+.8*w-.5)*cs);rr=${f(FC.RE + 0.0003)}+.00055*sin(3.14159265*w)*sin(3.14159265*aUV.x)*cs;}
   float th=u*${f(FC.TH)};fn=vec3(fsx*sin(th)*cos(phi),sin(phi),cos(th)*cos(phi));
-  h=vec3(fsx*FE.x,FE.yz)+fn*((up?${f(FC.RLU)}+.0008*uFX[3].w*sin(3.14159265*v):${f(FC.RLL)})+${f(FC.FLARE)}*v*v);
-  if(lash){float t=aUV.y-(up?4.:6.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*uFG.w*(.75+.5*fract(sin(u*91.7)*437.5));
-   h+=normalize(fn+vec3(0.,.3*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*t*t*uFG.w,0.);}}
+  h=vec3(fsx*FE.x,FE.yz)+fn*rr;
+  if(pk==1){float t=yv-(up?4.:6.),s=up?1.:-1.,sw=uFG.w>1.5?0.:uFG.w;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*sw*(.75+.5*fract(sin(u*91.7)*437.5))*(1.+.45*uFX[13].x);
+   h+=normalize(fn+vec3(0.,.3*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*sw,0.);}
+  else if(pk==2){float t=yv-(up?8.:10.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*cs*(1.+.45*uFX[13].x)*${f(FC.CARD_LEN)}*(ly?.85:1.);
+   h+=normalize(fn+vec3(0.,(ly?.5:.25)*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*(1.+.8*uFX[13].y)*t*t*cs,0.);}}
  else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
   if(fid<3){float ax=abs(h.x);float front=smoothstep(.04,.06,h.z);
    float s=.03*clamp((ax-${f(FC.MW)})/.02,0.,1.)+1e-6;float ym=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*h.x));
@@ -549,7 +629,57 @@ function addEyes(G, detail) {
         G.idx.push(vs[0], vs[1], vs[2], vs[0], vs[2], vs[1]);
       }
     }
+    addCloseEye(G, side);
   }
+}
+
+/**
+ * The close eye's parts on one eye (FEAT-233 T4+T5; EYE_PART, lidPartPoint): the lash cards (CARD columns along each
+ * lid's edge, CARD_T rows out, both faces; the upper lid's CARD_LAYERS deep), the tear line along the lower lid and the
+ * caruncle in the inner corner. Laid where the rest pose (G[3] 1) has them: folded (no area, no shadow: the shadow pass
+ * draws the sculpt as laid); the vertex shader opens them where G[3] is 2. Each triangle wound by the part as shown.
+ */
+function addCloseEye(G, side) {
+  const p = [], q = [];
+  const shown = new Map();
+  const at = (x, y, ao) => {
+    // (as the attribute keeps them: the shader's and deformHead's places from the same numbers)
+    x = Math.fround(x);
+    y = Math.fround(y);
+    lidPartPoint(side, x, y, 0, 0, 1, null, 0, p);
+    lidPartPoint(side, x, y, 0, 0, 2, null, 0, q);
+    const i = G.add(p, [q[3], q[4], q[5]], FID.lid, x, y, ao);
+    shown.set(i, q.slice(0, 3));
+    return i;
+  };
+  // (a triangle wound to face along its normals as the part is shown: G.tri's test, on the shown places)
+  const triShown = (a, b, c) => {
+    const A = shown.get(a), B = shown.get(b), C = shown.get(c), N = G.nrm;
+    const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+    const tx = uy * vz - uz * vy, ty = uz * vx - ux * vz, tz = ux * vy - uy * vx;
+    const d = tx * (N[a * 3] + N[b * 3] + N[c * 3]) + ty * (N[a * 3 + 1] + N[b * 3 + 1] + N[c * 3 + 1]) + tz * (N[a * 3 + 2] + N[b * 3 + 2] + N[c * 3 + 2]);
+    if (d < 0) G.idx.push(a, c, b);
+    else G.idx.push(a, b, c);
+  };
+  const grid = (nu, nv, vert, both) => {
+    const I = [];
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) I.push(vert(i, j));
+    for (let j = 0; j < nv - 1; j++)
+      for (let i = 0; i < nu - 1; i++) {
+        const a = I[i + j * nu], b = I[i + 1 + j * nu], c = I[i + 1 + (j + 1) * nu], d = I[i + (j + 1) * nu];
+        if (both) G.idx.push(a, b, c, a, c, d, a, c, b, a, d, c);
+        else (triShown(a, b, c), triShown(a, c, d));
+      }
+  };
+  // the lash cards: u across the lid's edge (its corners left bare, as the lashes thin out there)
+  for (const upper of [true, false])
+    for (let layer = 0; layer < (upper ? FC.CARD_LAYERS : 1); layer++) {
+      const nu = FC.CARD[upper ? 0 : 1], u0 = upper ? -0.9 : -0.8, u1 = upper ? 0.95 : 0.9;
+      grid(nu, FC.CARD_T, (i, j) => at(u0 + ((u1 - u0) * i) / (nu - 1) + layer * EYE_PART.layer, (upper ? EYE_PART.card : EYE_PART.cardLow) + j / (FC.CARD_T - 1), 0.7), true);
+    }
+  // the tear line, the caruncle
+  grid(FC.TEAR_N, 2, (i, j) => at(-0.97 + (1.94 * i) / (FC.TEAR_N - 1), EYE_PART.tear + j, 0.75), false);
+  grid(FC.CAR[0], FC.CAR[1], (i, j) => at(i / (FC.CAR[0] - 1), EYE_PART.car + j / (FC.CAR[1] - 1), 0.7), false);
 }
 
 /**

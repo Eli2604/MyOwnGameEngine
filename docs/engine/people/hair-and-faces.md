@@ -142,7 +142,8 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233); the tools:
 [lip sync tools](../lip-sync-and-lip-reading-tools.md#6-the-mouths-insides-teeth-tongue-lashes-checked-2026-12-23)).
 
-- **Lashes:** drawn: 64 upper and 20 lower thin wedges an eye, moved with the lid (operator/faceRig.js).
+- **Lashes:** 64 upper and 20 lower thin wedges an eye, moved with the lid (operator/faceRig.js); at the close rung on
+  high and ultra, lash cards in their place ([the close eye](#the-close-eye-lash-cards-tear-line-caruncle-occlusion)).
 - **Lips:** the skin is cut along the mouth line with an inner rim; sliders set width, fullness, the cupid's bow, the
   corners and the colour (sim/faceSculpt.js). The colour is a painted mask in the skin shader, not a piece of its own.
   Besides the jaw, the width (pursed .. spread), the upper lip and the corners, close up they have their own channels
@@ -173,8 +174,43 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
   (render/creatureSculpt.js), apart from the humans'.
 - All of the mouth is built only on the full and game sculpts, and animated within faceNear: new close detail belongs there.
 
-**Files:** `src/operator/faceRig.js` (the rig in the vertex shader), `src/operator/faceAnim.js` (blinks, gaze, speech,
-expressions, LOD), `src/render/apeFace.js`.
+### The close eye: lash cards, tear line, caruncle, occlusion
+
+[FEAT-233](../../plans/PLAN.md#feat-233) T4+T5 (2026-12-23). What a close-up of the eye has in a AAA face besides the ball and
+the lids, at the **close rung** on the **high and ultra** tiers only (render/quality.js `figureLadder.eyes` 2; medium and
+below 1: the wedges; the near rung and past it 0: no lashes, as before). operator/rig.js `updateFace` sets the pose's
+`G[3]` (`uFG.w`) to 2 there; the vertex shader opens the parts at 2 and folds them to a point or a line on the lid's edge
+below it, so a face drawn at any other tier or rung draws nothing of them.
+
+- **Lash cards** (`EYE_PART` 8..11): curved ribbons along each lid's edge (`FC.CARD` 21 columns on the upper lid, 11 on
+  the lower, `CARD_T` 4 rows out along the lash; the upper lid two layers deep, the second fanned up), placed by the
+  vertex shader from the lid's edge as the wedges are (`lashCardAt`: out from the lid, curling up or down, longest
+  mid-lid), so they blink, squint and widen with it. The strands are drawn on the card in its fragment (garment.js): a
+  strand every 1/46 of the lid's u (1/18 on the lower), each its own length (0.55..1 of the card) and lean, tapering to
+  its tip, its edge by the pixel's footprint (`fwidth`) and alpha-tested against a screen dither (`discard`), so a lash
+  thinner than a pixel thins out instead of flickering. Both faces drawn. The groom's cards (sim/groom.js,
+  objects/hairGroom.js) were not reused: they are a mesh and material of their own, laid once over a hair piece; the
+  lashes must follow the lid in the head's own vertex shader.
+- **Tear line** (12..13): a wet strip from the lower lid's edge in onto the eyeball (~0.4 mm high seen from the front,
+  wider with tears: `uFL.z`), pink by the lid, clear by the ball, glossy; reddened with red eyes.
+- **Caruncle** (14..15): the inner corner's moist pink, between the lids' edges over the first ~15 % of the lid by the
+  nose; it closes with them.
+- **Eye-occlusion shell**: drawn on the eyeball's own shading (garment.js, id 23), not as a mesh over it: a shell is
+  blended, so it needs a transparent material and a draw of its own (the budget is 118 materials of 119). At 2, a
+  softer, wider shade under both lids' edges and into the corners than the shade every tier has, the ball's sharp
+  reflections dulled there and a little colour taken out, from the lids' edges as this pose has them.
+- **The face sculpt**: the lashes' length and curl move the wedges and the cards; density sets the cards' strands.
+- **Cost** (measured 2026-12-23, `test/closeEye.test.js`): 532 vertices and 1312 triangles more a rigged head (cards
+  1200, both faces; tear line 64; caruncle 48), in the head's own mesh: no draw call, no material, no uniform more;
+  laid folded, so the shadow pass draws nothing of them. Opened only at the close rung on high and ultra (at most 5 or 8
+  faces at once); elsewhere their vertices run the vertex shader and their triangles have no area. The logic: one
+  comparison a face a frame (`updateFace` ~2 µs a face either way: medium 1.9–2.8 µs, high 1.7–2.4 µs, within the
+  noise). The fragment cost is the cards' few pixels round each eye and their `fwidth`.
+- **Not done here**: the stand-in shown while the figure's program compiles (shader.js `makeOperatorLite`) draws the
+  opened cards as plain skin for that moment. Not yet checked in a browser (faces.html close-ups at ultra, high, medium).
+
+**Files:** `src/operator/faceRig.js` (the rig in the vertex shader; the close eye: `EYE_PART`, `lidPartPoint`,
+`lashCardAt`), `src/operator/faceAnim.js` (blinks, gaze, speech, expressions, LOD), `src/render/apeFace.js`.
 History: [PLAN3 phase BV](../../plans/history/plan3-ba-bz.md#phase-bv--faces-that-move)
 
 ### Teeth sets
@@ -226,7 +262,9 @@ squads with his looks, `agentToMan`).
 
 **What it holds** (`FACE_FIELDS`, each −1..1 or 0..1, 0 the base face):
 - **Eyes**: iris colour (null: his seed's, garment.js `faceOf`), pupil, sclera yellowed and bloodshot, limbal ring; the
-  eyes' size, spacing, height, tilt; upper and lower lid arc, a hood, a monolid.
+  eyes' size, spacing, height, tilt; upper and lower lid arc, a hood, a monolid; the lashes' length, curl and density
+  (`lashLen`, `lashCurl`, `lashDens`, uFX slot 13: length and curl move the lashes at every tier, density the close eye's
+  cards: [the close eye](#the-close-eye-lash-cards-tear-line-caruncle-occlusion)).
 - **Mouth**: width, upper and lower lip fullness, cupid's bow, corners, lip colour.
 - **Teeth**: a teeth set (`teeth`, [above](#teeth-sets)), and over it shade (white to stained), size, gaps, and which
   of the twenty are missing (0..9 the upper row from his right, 10..19 the lower).
@@ -329,7 +367,7 @@ same rung** (render/people.js `RUNG`, `ladderOf`; API and costs:
 
 | rung | who | his face | his skin | his hair | his clothes, his mantle | jewellery, small kit |
 |---|---|---|---|---|---|---|
-| 0 close | within `faceNear` and among the tier's `figureLadder.closeN` nearest of everyone's people (`people.close`) | alive: expressions by its muscles, the gaze on what he attends to, saccades, blinks, the lids, the mouth with his voice, the nostrils and ears, tears, red eyes | fine: pores, freckles, bruises and scars in relief, goosebumps | the tier's (`hair`: strands and cards) | the tier's (`cloth`: simulated within `clothNear`) | drawn |
+| 0 close | within `faceNear` and among the tier's `figureLadder.closeN` nearest of everyone's people (`people.close`) | alive: expressions by its muscles, the gaze on what he attends to, saccades, blinks, the lids, the mouth with his voice, the nostrils and ears, tears, red eyes; on high and ultra the close eye (lash cards, tear line, caruncle, occlusion) | fine: pores, freckles, bruises and scars in relief, goosebumps | the tier's (`hair`: strands and cards) | the tier's (`cloth`: simulated within `clothNear`) | drawn |
 | 1 near | his full sculpt (`people.ask` 0: `figDetail`, `figFull`) | blinks only | baked: freckles, bruises, scars as colour | the shells | skinned (the baked drape on his bones) | not drawn |
 | 2 figure | his low meshes (`people.ask` 1: `figFar`) | painted | none | a painted cap | baked (a robe, a cloak kept: `LOOSE`) | not drawn |
 | 3 crowd | the instanced crowd figure (`people.ask` 2) | — | — | — | the colours | — |
