@@ -1,0 +1,308 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 1,
+  "note": "The fairground's run (models/fairground.js places it, sim/fairground.js plays it): the darts at the board's balloons, the gallery's shots at the bunch, a balloon let go, the balls, the jellies' table, the hand on the water bed, the sandbags, the man's balloon in his hand: its times and sizes as its tuning (FEAT-206, WP-F206: what was inline in sim/fairground.js). What the soft bodies do is the solver's (sim/softBodies.js).",
+  "rigs": {
+    "fairground": {
+      "id": "fairground",
+      "label": "Fairground",
+      "object": null,
+      "driver": "sim/fairground.js",
+      "tuning": {
+        "tie.board": {
+          "value": 5,
+          "unit": "s",
+          "min": 0,
+          "note": "A burst balloon of the darts board tied on again after"
+        },
+        "tie.bunch": {
+          "value": 8,
+          "unit": "s",
+          "min": 0,
+          "note": "A balloon gone from the seller's bunch tied on again after"
+        },
+        "tie.rags": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "A new one's burst rags kept for"
+        },
+        "dart.first": {
+          "value": 2,
+          "unit": "s",
+          "min": 0,
+          "note": "The first dart thrown at"
+        },
+        "dart.every": {
+          "value": 3.5,
+          "unit": "s",
+          "min": 1,
+          "max": 20,
+          "step": 0.5,
+          "note": "A dart thrown every (the placement's default: models/fairground.js dartEvery)"
+        },
+        "dart.spread": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "note": "The thrower's spread about the balloon he aims at (each axis)"
+        },
+        "dart.speed": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 0.1,
+          "note": "Its speed along the line to its mark (its flight time the distance over it)"
+        },
+        "dart.flight": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "note": "A dart kept that long in flight"
+        },
+        "dart.stuck": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "note": "A dart stuck in the board or the ground kept that long"
+        },
+        "dart.ground": {
+          "value": 0.02,
+          "unit": "m",
+          "min": 0,
+          "note": "It sticks in the ground under this height"
+        },
+        "shot.first": {
+          "value": 6,
+          "unit": "s",
+          "min": 0,
+          "note": "The first shot from the gallery at"
+        },
+        "shot.every": {
+          "value": 11,
+          "unit": "s",
+          "min": 3,
+          "max": 60,
+          "step": 1,
+          "note": "A shot from the gallery every (the placement's default: shotEvery)"
+        },
+        "shot.past": {
+          "value": 2,
+          "unit": "m",
+          "min": 0,
+          "note": "The round goes on past the balloon it is fired at"
+        },
+        "shot.trace": {
+          "value": 0.12,
+          "unit": "s",
+          "min": 0,
+          "note": "Its trace shown for"
+        },
+        "letGo.first": {
+          "value": 9,
+          "unit": "s",
+          "min": 0,
+          "note": "The first balloon let go at"
+        },
+        "letGo.every": {
+          "value": 16,
+          "unit": "s",
+          "min": 4,
+          "max": 90,
+          "step": 1,
+          "note": "A balloon of the bunch let go every (the placement's default: letGoEvery)"
+        },
+        "letGo.keep": {
+          "value": 2,
+          "min": 0,
+          "step": 1,
+          "note": "Not one let go when the bunch has this many or fewer"
+        },
+        "ball.first": {
+          "value": 7,
+          "unit": "s",
+          "min": 0,
+          "note": "The ball dropped again first at"
+        },
+        "ball.every": {
+          "value": 7,
+          "unit": "s",
+          "min": 0.5,
+          "note": "The ball dropped again every"
+        },
+        "kick.first": {
+          "value": 4,
+          "unit": "s",
+          "min": 0,
+          "note": "The beach ball first kicked at"
+        },
+        "kick.every": {
+          "value": 9,
+          "unit": "s",
+          "min": 0.5,
+          "note": "The beach ball kicked every"
+        },
+        "kick.far": {
+          "value": 1,
+          "unit": "m",
+          "min": 0,
+          "note": "Kicked back towards where it lay when farther than this from it, else anywhere"
+        },
+        "kick.speed": {
+          "value": 3,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its speed along the ground kicked back"
+        },
+        "kick.up": {
+          "value": 3.5,
+          "unit": "m/s",
+          "min": 0,
+          "note": "Its speed up"
+        },
+        "kick.spread": {
+          "value": [1.6, 2.5],
+          "unit": "m/s",
+          "note": "Kicked anywhere: its speed along x and z within ± half these"
+        },
+        "kick.stir": {
+          "value": 120,
+          "unit": "steps",
+          "min": 0,
+          "step": 1,
+          "note": "The solver's steps it is kept awake for"
+        },
+        "knock.first": {
+          "value": 3,
+          "unit": "s",
+          "min": 0,
+          "note": "The jellies' table first knocked at"
+        },
+        "knock.every": {
+          "value": 5,
+          "unit": "s",
+          "min": 0.5,
+          "note": "The jellies' table knocked every"
+        },
+        "knock.speed": {
+          "value": 0.6,
+          "unit": "m/s",
+          "min": 0,
+          "note": "The sideways jolt through the jellies' bottoms"
+        },
+        "knock.stir": {
+          "value": 120,
+          "unit": "steps",
+          "min": 0,
+          "step": 1,
+          "note": "The solver's steps they are kept awake for"
+        },
+        "press.cycle": {
+          "value": 10,
+          "unit": "s",
+          "min": 1,
+          "note": "The hand on the water bed: its round"
+        },
+        "press.down": {
+          "value": 2,
+          "unit": "s",
+          "min": 0.1,
+          "note": "Pressing down over"
+        },
+        "press.hold": {
+          "value": 5,
+          "unit": "s",
+          "min": 0,
+          "note": "Held down until (in its round)"
+        },
+        "press.up": {
+          "value": 7,
+          "unit": "s",
+          "min": 0,
+          "note": "Lifted off by (in its round)"
+        },
+        "press.over": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "note": "The hand's rest over the bed's top"
+        },
+        "press.depth": {
+          "value": 0.2,
+          "unit": "m",
+          "min": 0,
+          "note": "How far it presses down"
+        },
+        "press.half": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "note": "The hand's half-length (a capsule of the solver's)"
+        },
+        "press.r": {
+          "value": 0.1,
+          "unit": "m",
+          "min": 0,
+          "note": "Its radius"
+        },
+        "press.m": {
+          "value": 60,
+          "unit": "kg",
+          "min": 0,
+          "note": "Its mass (what it presses with)"
+        },
+        "press.stir": {
+          "value": 30,
+          "unit": "steps",
+          "min": 0,
+          "step": 1,
+          "note": "The solver's steps the bed is kept awake for (at least)"
+        },
+        "sand.first": {
+          "value": 0,
+          "unit": "s",
+          "min": 0,
+          "note": "The sandbags first dropped at"
+        },
+        "sand.every": {
+          "value": 24,
+          "unit": "s",
+          "min": 1,
+          "note": "The sandbags dropped onto the pile every"
+        },
+        "sand.wait": {
+          "value": 1.5,
+          "unit": "s",
+          "min": 0,
+          "note": "The first let fall after"
+        },
+        "sand.gap": {
+          "value": 1.6,
+          "unit": "s",
+          "min": 0,
+          "note": "Each next one after the one before"
+        },
+        "carried.hand": {
+          "value": [0.25, 1.05],
+          "unit": "m",
+          "note": "The man's hand: out ahead of him, up from his feet"
+        },
+        "carried.above": {
+          "value": 1.25,
+          "unit": "m",
+          "min": 0,
+          "note": "His balloon made that far over his hand"
+        },
+        "carried.string": {
+          "value": 1.05,
+          "unit": "m",
+          "min": 0,
+          "note": "Its string"
+        },
+        "carried.colour": {
+          "value": "#e8579a",
+          "note": "Its colour"
+        }
+      }
+    }
+  }
+}

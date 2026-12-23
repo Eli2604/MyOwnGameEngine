@@ -1,5 +1,5 @@
 {
-  "note": "WP-F206 (FEAT-206): recorded from the code before the move (sha-256 of the JSON the test makes): the submarine's layout and walk boxes (vehicles/sub/layout.js), each nation's flags sampled on seven grids (src/ai/nations.js), the smithy's shop and blank (sim/smithy.js).",
+  "note": "WP-F206 (FEAT-206): recorded from the code before the move (sha-256 of the JSON the test makes): the submarine's layout and walk boxes (vehicles/sub/layout.js), each nation's flags sampled on seven grids (src/ai/nations.js), the fairground's run for 60 s on its own softs (sim/fairground.js, the soft bodies' solver stepped with it), the smithy's shop and blank (sim/smithy.js).",
   "sub": {
     "lay": "a63350e28a62dba0feb2fea6d8264f6184495b4d07418e1fcdb932e9f91ecec8",
     "boxes": "ddf5415d5261ce6b329f0734ad5bdd252049e42a4f84c3e7f0ce82e9293c8176",
@@ -116,6 +116,15 @@
       "temperMax": 0,
       "hardness": 18,
       "body": null
+    }
+  },
+  "fairground": {
+    "h": "5475ce8eef879f6e277c84c10adcc22e3620721d81d8f1868a0d10477bdebb03",
+    "events": 28,
+    "stats": {
+      "softs": 35,
+      "darts": 1,
+      "pops": 14
     }
   }
 }

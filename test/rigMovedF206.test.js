@@ -12,6 +12,9 @@ import { subLayout, subDeckBoxes, ladderAt } from '../src/vehicles/sub/layout.js
 import { initSmithy, newBlade, weapons } from '../src/sim/smithy.js';
 import { tuningTable, retune, checkTuning } from '../src/rig/rigTuning.js';
 import { rigOf } from '../src/rig/rigFiles.js';
+import { addBuiltSofts, stepSoftBodies } from '../src/sim/softBodies.js';
+import { stepFairground, FAIR } from '../src/sim/fairground.js';
+import fairground from '../src/models/fairground.js';
 
 const FIX = JSON.parse(fs.readFileSync(new URL('./fixtures/rigMovedF206.json', import.meta.url), 'utf8'));
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -81,6 +84,32 @@ test('the submarine\'s sizes from her rig file\'s layout.sizes: her layout and w
   assert.equal(sha(JSON.stringify(L.ladders.map((l) => [0, 0.3, 0.77, 1].map((t) => ladderAt(l, t))))), FIX.sub.ladderAt);
   const Z = rigOf('submarine', 'submarine').layout.sizes;
   assert.ok(Z.plate > 0 && Z.ladder.rise > 0 && Z.sides.casing.h > 0, 'her sizes in the file');
+});
+
+test('the fairground\'s run from its rig file (fairground.rig.json): 60 s of darts, shots, balloons, balls, the bed and the sandbags as before', () => {
+  const p = Object.fromEntries(Object.entries(fairground.params).map(([k, v]) => [k, v.value]));
+  assert.deepEqual([p.dartEvery, p.shotEvery, p.letGoEvery], [FAIR.dart.every, FAIR.shot.every, FAIR.letGo.every], 'the placement\'s defaults are the file\'s');
+  const out = fairground.build(p, { h: 0.1 });
+  assert.ok(out.softs?.length, 'its softs');
+  const w = { lines: [], enemies: [{ key: 'balloonMan', p: [1, 0, 2], yaw: 0.4 }], events: [], time: 0 };
+  const toWorld = (x, y, z) => [x + 100, y + 2, z + 50];
+  addBuiltSofts(w, out, toWorld, 1);
+  w.fairground = { ...out.fairground, owner: 1, toWorld: Object.fromEntries(Object.entries(out.fairground.points).map(([k, q]) => [k, toWorld(...q)])) };
+  const sim = { world: w, solid: (x, y) => y < 2 };
+  const log = [];
+  for (let i = 0; i < 1800; i++) {
+    w.time = i / 30;
+    stepFairground(sim, 1 / 30);
+    stepSoftBodies(sim, 1 / 30);
+    if (i % 30 === 0) {
+      const F = w.fairground;
+      log.push(JSON.stringify({ d: F.darts, tr: F.traces, cap: F.cap, s: F.stats, nd: F.nextDart, ns: F.nextShot, nl: F.nextLetGo, nk: F.nextKick, ss: F.nextSand, x: w.lines.map((N) => Array.from(N.x ?? []).slice(0, 12)) }));
+    }
+  }
+  const ev = JSON.stringify(w.events.map((e) => [e.type, e.time, e.name]));
+  assert.deepEqual(w.fairground.stats, FIX.fairground.stats);
+  assert.equal(w.events.length, FIX.fairground.events);
+  assert.equal(sha(log.join('\n') + ev), FIX.fairground.h, 'every second of it, to the bit');
 });
 
 test('the smithy\'s weapons from its rig file (make.*): the shop stocked and the blank as before', () => {
