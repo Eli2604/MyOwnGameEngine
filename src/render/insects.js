@@ -36,6 +36,17 @@ const POINTS = 1200; // specks at most
  * Made by scripts/creatureFigures/makeInsects.mjs from the code that built them. The scene waits for it (filesReady).
  */
 export const INSECTS_FIGURE = 'creatures/animals/insects';
+/**
+ * Will the world have insects (sim/insects.js: bees by hives and flowers, flies round dung, herds and the dead, ants on the
+ * trees near the eye)? Out or not yet: they come with the sim's steps, the eye and the time of day, so the scene's readiness
+ * asks for their figure from the start, not once the first one is out (it said ready, then files: false: FEAT-223).
+ */
+export function insectsWanted(w) {
+  if (!w) return false;
+  const I = w.insects;
+  if (I?.bees?.length || I?.flies?.length || I?.ants?.length) return true;
+  return !!(w.flowers?.length || w.animals?.length || w.trees?.length || w.deadWood?.length || w.props?.some((pr) => pr.type === 'village' && (pr.kind === 'hive' || pr.kind === 'dung')));
+}
 /** A kind's geometry from the file (its arrays the figure's, shared). */
 function insectGeometry(fig, kind) {
   const G = fig.geometries[kind];
@@ -63,8 +74,7 @@ export class InsectRenderer {
 
   /** Their figure read, when the world has insects (main.js sceneReady's files). */
   filesReady(world) {
-    const I = world?.insects;
-    return !(I?.bees?.length || I?.flies?.length || I?.ants?.length) || (partFigure(INSECTS_FIGURE), partFigureSettled(INSECTS_FIGURE));
+    return !insectsWanted(world) || (partFigure(INSECTS_FIGURE), partFigureSettled(INSECTS_FIGURE));
   }
 
   build(fig) {

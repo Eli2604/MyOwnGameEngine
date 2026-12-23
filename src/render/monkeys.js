@@ -126,8 +126,10 @@ export class MonkeyRenderer {
 
   /** The scene ready once its monkeys' figures (their builds' prims) are in, or given up on (render/sceneReady.js). */
   filesReady(world) {
-    const all = world?.monkeys ?? [];
-    return !all.length || monkeyFiguresSettled(all.map((m) => monkeyBuild(m.species, m.coat)));
+    // (and a troop placed but not yet made: sim/monkeys.js makes it at the first step, after the scene could say ready: FEAT-223)
+    const builds = (world?.monkeys ?? []).map((m) => monkeyBuild(m.species, m.coat));
+    for (const pr of world?.props ?? []) if (pr.type === 'monkeys' && !pr.troop) builds.push(monkeyBuild(pr.params?.species, pr.params?.coat && pr.params.coat !== 'auto' ? pr.params.coat : pr.params?.species));
+    return !builds.length || monkeyFiguresSettled(builds);
   }
 
   /** Every build of the scene's monkeys asked of the worker at once, coarsest first. */

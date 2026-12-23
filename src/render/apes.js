@@ -401,8 +401,10 @@ export class ApeRenderer {
 
   /** The scene ready once its apes' figures (their builds' prims) are in, or given up on (render/sceneReady.js). */
   filesReady(world) {
-    const list = world?.apes ?? [];
-    return !list.length || apeFiguresSettled(list.map((m) => buildOf(m.species, m.role)));
+    // (and a troop placed but not yet made: sim/apes.js makes it at the first step: FEAT-223)
+    const builds = (world?.apes ?? []).map((m) => buildOf(m.species, m.role));
+    for (const pr of world?.props ?? []) if (pr.type === 'apes' && !pr.troop) builds.push(buildOf(pr.params?.species === 'chimpanzee' ? 'chimpanzee' : 'gorilla', null));
+    return !builds.length || apeFiguresSettled(builds);
   }
 
   /**
