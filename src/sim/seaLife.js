@@ -117,6 +117,35 @@ export function layoutSea(sim) {
 
 /** The lists of w.marine an area's layout puts its life into. */
 const marineLists = (M) => [M.sharks, M.schools, M.fish, M.octopi, M.jellies, M.crabs, M.rays, M.pods, M.whales, ...Object.values(M.plants)];
+
+/**
+ * An owner's near-only areas (a terrain's reefs) taken again from w.seaSpawns, after its ground was
+ * laid again in place (a Reef stroke on a taken-over ground, models/terrainRebuild.js; FEAT-207): its
+ * old ones out of w.marine (and their life, if laid), its areas now in w.seaSpawns in their place,
+ * laid when an eye comes near (looked at on the next step). → changed (M.laid moved on).
+ */
+export function relaySeaSpawns(w, owner) {
+  const M = w.marine;
+  if (!M?.lazy) return false;
+  const old = M.lazy.filter((L) => L.sp.owner === owner);
+  const now = (w.seaSpawns ?? []).filter((sp) => sp.owner === owner && sp.near > 0);
+  if (!old.length && !now.length) return false;
+  const tags = new Set(old.filter((L) => L.on).map((L) => L.n));
+  if (tags.size)
+    for (const l of marineLists(M)) {
+      let j = 0;
+      for (let i = 0; i < l.length; i++) if (!tags.has(l[i].spawn)) l[j++] = l[i];
+      l.length = j;
+    }
+  M.lazy = M.lazy.filter((L) => L.sp.owner !== owner);
+  // (fresh tags: an area's index in w.seaSpawns has moved, and a laid one's life is tagged by it)
+  M.lazyN ??= 1000 + (w.seaSpawns?.length ?? 0);
+  for (const sp of now) M.lazy.push({ sp, n: M.lazyN++, on: false });
+  M.big = [...M.sharks, ...M.fish, ...M.octopi, ...M.rays];
+  M.laid = (M.laid ?? 0) + 1;
+  M.lazyT = 1;
+  return true;
+}
 /** How far (m, across the water) a point is from a box [x0, z0, x1, z1] (0 inside). */
 export const boxDistance = (B, x, z) => Math.hypot(Math.max(B[0] - x, 0, x - B[2]), Math.max(B[1] - z, 0, z - B[3]));
 

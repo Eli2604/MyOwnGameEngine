@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MODELS, resolveParams } from '../src/models/index.js';
-import { terrainField, newArea, SURFACE_KEYS } from '../src/models/terrain.js';
+import { terrainField, terrainSwarmRegions, newArea, SURFACE_KEYS } from '../src/models/terrain.js';
 import { layerFor, encodeLayer, decodeLayer, applyStroke } from '../src/models/terrainLayer.js';
-import { reefCell, reefLife, reefTerrain, REEF_SURFACES } from '../src/models/reef.js';
+import { reefCell, reefLife, reefTerrain, reefSwarm, REEF_FISH, REEF_SURFACES } from '../src/models/reef.js';
+import { SWARM_SPECIES } from '../src/models/swarmPaint.js';
+import { placeObject } from '../src/models/voxelizer.js';
 import { groundSampler, waterSampler, reefMessage, TOOLS } from '../src/editor/terrainMode.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { stepSea, spawnNear, boxDistance } from '../src/sim/seaLife.js';
+import { stepSea, spawnNear, boxDistance, relaySeaSpawns } from '../src/sim/seaLife.js';
 
 /**
  * A reef painted with the terrain editor (PLAN3 HG, FEAT-207): the Reef brush and the reef area act
@@ -161,4 +163,92 @@ test('the reef life is laid out only near the eye, and taken away again far off'
   assert.ok(spawnNear(w, M, [w.eye]));
   assert.equal(M.schools.length + M.fish.length + M.octopi.length + M.crabs.length, 0);
   assert.equal(M.laid, 2);
+});
+
+/* ---- FEAT-207, built on the Swarm brush (WP-J): the reef's small fish, its strength, its life laid again in place ---- */
+
+test('its small fish: a swarm region of reef fish made from each reef (the brush\'s by its dabs, an area\'s by its box), none with no life', () => {
+  const brush = reefSwarm({ id: 'reef-1', name: 'Reef 1', box: [-12, 0, 12, 14], area: 600, life: 1, seed: 5, points: [[-10, 6], [-6, 6], [0, 6], [10, 6]], radius: 9 });
+  assert.equal(brush.kind, 'fish');
+  assert.equal(brush.id, 'reef-1-fish');
+  assert.ok(brush.discs.length >= 2 && brush.discs.every((d) => d[2] === 9), 'its dabs, every half radius');
+  assert.deepEqual(Object.keys(brush.mix).sort(), Object.keys(REEF_FISH).sort());
+  for (const sp of Object.keys(REEF_FISH)) assert.equal(SWARM_SPECIES[sp]?.kind, 'fish', `${sp} a fish of the swarms`);
+  const area = reefSwarm({ name: 'Reef', box: [0, 0, 40, 20], area: 700, life: 2, seed: 3 });
+  // (its box covered by its discs)
+  for (const [x, z] of [[1, 1], [39, 19], [20, 10]]) assert.ok(area.discs.some(([cx, cz, r]) => Math.hypot(cx - x, cz - z) <= r), `${x}, ${z} covered`);
+  assert.ok(area.density > brush.density, 'more life, more fish');
+  assert.equal(reefSwarm({ box: [0, 0, 10, 10], area: 100, life: 0 }), null);
+  assert.equal(reefSwarm({ box: [0, 0, 10, 10], area: 0 }), null);
+});
+
+test('the terrain builds its reefs\' small fish as swarms (in the water only), and they go with the reef', () => {
+  const p = coast();
+  const [g, wt] = samplers(p);
+  const D = layerFor(p);
+  applyStroke(D, { tool: 'reef', points: [[-10, 6], [10, 6]], radius: 9 }, g, wt);
+  p.layer = encodeLayer(D);
+  const out = MODELS.terrain.build(p, { h: H });
+  const fish = (out.swarms ?? []).find((s) => s.id === `${D.reefs[0].id}-fish`);
+  assert.ok(fish, 'the reef\'s fish laid out');
+  assert.equal(fish.kind, 'fish');
+  assert.ok(fish.count > 20, `${fish.count} fish`);
+  const kinds = Object.keys(fish.species);
+  assert.ok(kinds.some((k) => k === 'chromis' || k === 'damselfish' || k === 'anthias'), kinds.join());
+  // (each in the water: between the bed (the reef's) and the surface)
+  const [g2] = samplers(p);
+  for (const A of Object.values(fish.species))
+    for (let o = 0; o < A.length; o += 12) {
+      const y = A[o + 1] + A[o + 5];
+      assert.ok(y < 7 && y > g2(A[o], A[o + 2]) - 0.05, `a fish at ${y.toFixed(2)}`);
+    }
+  // a Swarm brush's region kept beside them; the reef's not saved in the layer
+  assert.ok(!(decodeLayer(p.layer).swarms ?? []).length);
+  assert.ok(terrainSwarmRegions(p, terrainField(p, H)).some((R) => R.id.endsWith('-fish')));
+  // no life: no fish
+  const D0 = layerFor(coast());
+  applyStroke(D0, { tool: 'reef', points: [[-10, 6], [10, 6]], radius: 9, life: 0 }, g, wt);
+  assert.equal(MODELS.terrain.build({ ...coast(), layer: encodeLayer(D0) }, { h: H }).swarms, undefined);
+  // erased: the reef gone, its fish too
+  const D1 = layerFor(p);
+  applyStroke(D1, { tool: 'erase', points: [[-14, 6], [14, 6]], radius: 16, strength: 1, falloff: 0 }, g, wt);
+  assert.equal(D1.reefs.length, 0);
+  assert.equal(MODELS.terrain.build({ ...p, layer: encodeLayer(D1) }, { h: H }).swarms, undefined);
+});
+
+test('the Reef brush\'s strength: a light stroke moves the bed part of the way, as the other brushes', () => {
+  const p = coast();
+  const [g, wt] = samplers(p);
+  const full = layerFor(p), light = layerFor(p);
+  applyStroke(full, { tool: 'reef', points: [[0, 6]], radius: 6, falloff: 0.2, depth: 4 }, g, wt);
+  applyStroke(light, { tool: 'reef', points: [[0, 6]], radius: 6, falloff: 0.2, depth: 4, strength: 0.3 }, g, wt);
+  let a = 0, b = 0;
+  for (let c = 0; c < full.dh.length; c++) (a += Math.abs(full.dh[c])), (b += Math.abs(light.dh[c]));
+  assert.ok(b > 0.05 * a && b < 0.6 * a, `light ${b.toFixed(1)} of full ${a.toFixed(1)}`);
+});
+
+test('a reef laid again in place: its sea-life areas replaced, not doubled, and its laid life taken back', () => {
+  const rec = { type: 'terrain', params: reefTerrain({ width: 40, depth: 40, seaLevel: 8.5, land: 8, shallows: 16, deep: 6, slope: 8 }), x: 20, z: 20 };
+  const sim = createSimulation({ world: { size: [40, 12, 40], h: 0.4, ground: 'none' }, weather: { windSpeed: 0 }, noFire: true, objects: [rec] });
+  const w = sim.world;
+  assert.equal(w.seaSpawns.length, 1);
+  w.eye = [20, 12, 25];
+  stepSea(sim, sim.dt);
+  const M = w.marine;
+  spawnNear(w, M, [w.eye]);
+  assert.ok(M.schools.length >= 1);
+  const laid = M.laid;
+  // (the ground laid again in a few columns, as models/terrainRebuild.js does after a stroke)
+  placeObject(w, rec, 0, { clip: [0, 0, 3, 3] });
+  assert.equal(w.seaSpawns.length, 1, 'replaced, not doubled');
+  assert.ok(relaySeaSpawns(w, 0));
+  assert.equal(M.schools.length + M.octopi.length + M.crabs.length, 0, 'the old life taken back');
+  assert.equal(M.lazy.length, 1);
+  assert.equal(M.lazy[0].sp, w.seaSpawns[0]);
+  assert.ok(M.laid > laid);
+  // the eye still near: laid again
+  assert.ok(spawnNear(w, M, [w.eye]));
+  assert.ok(M.schools.length >= 1);
+  // nothing of an owner's: nothing done
+  assert.equal(relaySeaSpawns(w, 7), false);
 });

@@ -43,7 +43,9 @@ export const SWARMS_FIGURE = 'creatures/animals/swarms';
 
 /** A species' geometry from the figure (its arrays the figure's, shared), or null while the figure is coming. */
 function swarmShape(sp) {
-  const G = partFigure(SWARMS_FIGURE)?.geometries?.[sp];
+  const geos = partFigure(SWARMS_FIGURE)?.geometries;
+  // a species with no shape of its own in the figure (the reef's chromis and anthias) borrows another's (its `shape`)
+  const G = geos?.[sp] ?? geos?.[SWARM_SPECIES[sp]?.shape];
   if (!G) return null;
   const g = new THREE.BufferGeometry();
   for (const [n, A] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(A.array, A.itemSize, A.normalized));

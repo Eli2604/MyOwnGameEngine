@@ -1,7 +1,7 @@
 import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { applyLayer, decodeLayer, cellCentre, strokeCells } from './terrainLayer.js';
-import { reefLife } from './reef.js';
+import { reefLife, reefSwarm } from './reef.js';
 import { terrainSwarmLayouts } from './swarmPaint.js';
 import { duneField, marramCover } from './dunes.js';
 import { duneFieldOptions } from './dunePaint.js';
@@ -441,13 +441,22 @@ export function terrainPrims(p, F) {
 /**
  * A terrain's reefs (PLAN3 HG): the Reef brush's (kept in its layer, models/terrainLayer.js) and its
  * areas' with the reef character (in F, its field, found as it was made). → [{ box (its frame:
- * [x0, z0, x1, z1]), area (m² under water), life, seed, name }].
+ * [x0, z0, x1, z1]), area (m² under water), life, seed, name; a brush's also id, points, radius }].
  */
 export function terrainReefs(p, F = null) {
   const out = [];
-  for (const r of decodeLayer(p.layer)?.reefs ?? []) if (r.area > 0) out.push({ box: r.box, area: r.area, life: r.life ?? 1, seed: r.seed ?? 1, name: r.name });
+  for (const r of decodeLayer(p.layer)?.reefs ?? []) if (r.area > 0) out.push({ box: r.box, area: r.area, life: r.life ?? 1, seed: r.seed ?? 1, name: r.name, id: r.id, points: r.points, radius: r.radius });
   for (const r of F?.reefs ?? []) out.push(r);
   return out;
+}
+
+/**
+ * A terrain's swarm regions (models/swarmPaint.js): its Swarm brush's (kept in its layer) and its
+ * reefs' small fish (models/reef.js reefSwarm: made from each reef, not kept; FEAT-207). → [region, …].
+ */
+export function terrainSwarmRegions(p, F = null) {
+  const fish = terrainReefs(p, F).map(reefSwarm).filter(Boolean);
+  return [...(decodeLayer(p.layer)?.swarms ?? []), ...fish];
 }
 
 /**
@@ -591,7 +600,8 @@ export default {
     const marram = terrainMarram(p, F);
     // the insects and small fish schools painted with the Swarm brush (PLAN3 HM d, models/swarmPaint.js): laid
     // out once here, spawned near the eye and posed in the GPU (render/swarms.js)
-    const swarms = terrainSwarmLayouts(decodeLayer(p.layer)?.swarms, F, p);
+    // (and each reef's small fish, FEAT-207: damselfish, chromis and anthias as a swarm region, models/reef.js reefSwarm)
+    const swarms = terrainSwarmLayouts(terrainSwarmRegions(p, F), F, p);
     // the Ivy brush's climbing plants (models/ivyPaint.js): their vines and leaves, and the climbable
     // rock faces the steep painted cliffs make (climbRocks: placed at their point of the terrain)
     const iD = decodeLayer(p.layer);

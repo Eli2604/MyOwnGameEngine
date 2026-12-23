@@ -221,7 +221,7 @@ test('WP-E: the swarm shapes are their figure file (creatures/animals/swarms), r
   const F = partFigure(SWARMS_FIGURE);
   assert.ok(F, 'the figure read');
   for (const [sp, S] of Object.entries(SWARM_SPECIES)) {
-    const G = F.geometries[sp];
+    const G = F.geometries[sp] ?? F.geometries[S.shape]; // a species may borrow another's shape (the reef's chromis, anthias)
     assert.ok(G, sp);
     for (const a of ['position', 'normal', 'color', 'aWing']) assert.ok(G.attributes[a], `${sp}.${a}`);
     const W = G.attributes.aWing.array, n = W.length;
