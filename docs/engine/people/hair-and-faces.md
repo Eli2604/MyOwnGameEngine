@@ -175,6 +175,9 @@ Checked 2026-12-23 (the plan for more: [FEAT-233](../../plans/PLAN.md#feat-233);
 - **Objects' heads** ([FEAT-213](../../plans/PLAN.md#feat-213)): a teeth piece is found by its name; a simple jaw and
   eyes, no lashes, lip mask or mouth inside. **Creatures** have teeth and gums of their own, in code
   (render/creatureSculpt.js), apart from the humans'.
+- **Tongues:** one human tongue (T3) for every head; creatures' tongues are drawn in their own code. Tongue sets (a
+  forked snake's, a dog's, a chameleon's, a dragon's) with motions of their own (a flick, panting, a lick) are planned:
+  [FEAT-233](../../plans/PLAN.md#feat-233) T9.
 - All of the mouth is built only on the full and game sculpts, and animated within faceNear: new close detail belongs there.
 
 ### The close eye: lash cards, tear line, caruncle, occlusion
