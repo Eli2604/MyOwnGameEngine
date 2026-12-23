@@ -24,6 +24,7 @@ import { OperatorFigure, loadOperatorAssets } from '../operator/rig.js';
 import { Simulation } from '../../vendor/drones/src/core/sim.js';
 import { ensureStageFonts } from '../stageFonts.js';
 import { editorStage } from '../render/stage.js';
+import { objectModel, wantObjectFile } from '../render/objectFiles.js';
 
 /* Layout: full-bleed camp; a field panel docked left with views, speed, jammer, and the EW log */
 const CSS = `
@@ -158,7 +159,7 @@ export function mountCamp(root, opts = {}) {
 
   /* ================= the camp ================= */
   const mat = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const M = { canvas: mat('#5d6748'), hesco: mat('#b49c74'), wood: mat('#7b5f3c'), metal: mat('#4b4f52', 0.5), desk: mat('#3f4347', 0.6), screen: mat('#0b0e12', 0.3), bag: mat('#a28c66') };
+  const M = { wood: mat('#7b5f3c'), metal: mat('#4b4f52', 0.5), desk: mat('#3f4347', 0.6), screen: mat('#0b0e12', 0.3), bag: mat('#a28c66') };
   function box(w, h, d, m, x, y, z, ry = 0, parent = scene) {
     const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
     o.position.set(x, y, z);
@@ -167,34 +168,37 @@ export function mountCamp(root, opts = {}) {
     parent.add(o);
     return o;
   }
-  function tent(x, z, w, d, ry, open = false) {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.rotation.y = ry;
-    const h = 2.2;
-    box(w, h, 0.05, M.canvas, 0, h / 2, -d / 2, 0, g);
-    if (!open) box(w, h, 0.05, M.canvas, 0, h / 2, d / 2, 0, g);
-    box(0.05, h, d, M.canvas, -w / 2, h / 2, 0, 0, g);
-    box(0.05, h, d, M.canvas, w / 2, h / 2, 0, 0, g);
-    const roof = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.58, w * 0.58, d, 3, 1, false, 0, Math.PI * 2), M.canvas);
-    roof.rotation.set(Math.PI / 2, 0, Math.PI / 2);
-    roof.scale.set(1, 1, 0.42);
-    roof.position.y = h + 0.3;
-    roof.castShadow = true;
-    g.add(roof);
-    scene.add(g);
-    return g;
+  // the bastions and tents: the library's files (FEAT-200, WP-E: props/military/*, scripts/makeCampFiles.mjs), the world's
+  // camp's own; each drawn part one instanced mesh, the parts that are only the world's voxels left out
+  async function placeFile(id, list) {
+    await wantObjectFile(id);
+    const F = objectModel(id);
+    const voxelsOnly = new Set((F.entry.parts ?? []).filter((p) => (p.tags ?? []).includes('hidden')).map((p) => String(p.name).split(' / ').pop()));
+    F.group.updateMatrixWorld(true);
+    const at = new THREE.Matrix4(), m = new THREE.Matrix4();
+    F.group.traverse((o) => {
+      if (!o.isMesh || !o.visible || voxelsOnly.has(o.parent?.name)) return;
+      const I = new THREE.InstancedMesh(o.geometry, o.material, list.length);
+      list.forEach((q, k) => {
+        at.compose(new THREE.Vector3(q.x, 0, q.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, q.ry, 0)), new THREE.Vector3(...(q.scale ?? [1, 1, 1])));
+        I.setMatrixAt(k, m.multiplyMatrices(at, o.matrixWorld));
+      });
+      I.castShadow = I.receiveShadow = true;
+      scene.add(I);
+    });
   }
-  // perimeter of HESCO bastions with a gate to the south
-  for (let a = 0; a < Math.PI * 2; a += 0.075) {
+  // a perimeter of HESCO cells (1.1 m each, joined) with a gate to the south
+  const ringR = CAMP_R * 0.85, cells = [];
+  const nCells = Math.round((2 * Math.PI * ringR) / 1.1);
+  for (let k = 0; k < nCells; k++) {
+    const a = (k / nCells) * Math.PI * 2;
     if (Math.abs(a - Math.PI * 1.5) < 0.12) continue;
-    box(1.05, 1.3, 1.05, M.hesco, Math.cos(a) * CAMP_R * 0.85, 0.65, Math.sin(a) * CAMP_R * 0.85, -a);
+    cells.push({ x: Math.cos(a) * ringR, z: Math.sin(a) * ringR, ry: -a });
   }
-  tent(-9, 8, 5, 8, 0.1);
-  tent(-10, -4, 5, 8, -0.1);
-  tent(10, 9, 4, 6, 0.4);
-  // the command tent, open to the east, with the operations desk
-  tent(4, 2, 6, 5, Math.PI / 2, true);
+  // the crews' tents (their ridge along their length: the crew tent's file, 5 × 3.6 m, stretched to each) and the command
+  // tent, open to the east, with the operations desk
+  const crew = [[-9, 8, 5, 8, 0.1], [-10, -4, 5, 8, -0.1], [10, 9, 4, 6, 0.4]].map(([x, z, w, d, ry]) => ({ x, z, ry: ry + Math.PI / 2, scale: [d / 5, 1, w / 3.6] }));
+  Promise.all([placeFile('props/military/hesco-bastion', cells), placeFile('props/military/tent-crew', crew), placeFile('props/military/tent-command', [{ x: 4, z: 2, ry: 0 }])]).catch((e) => console.warn('camp: the bastions’ and tents’ files', e));
   for (let i = 0; i < 9; i++) box(0.6, 0.3, 0.35, M.bag, -14 + (i % 3) * 0.62, 0.15 + Math.floor(i / 3) * 0.3, -12, 0.2);
   // the desk (scene space): in front of the operator's chair, screens on it
   const desk = new THREE.Group();

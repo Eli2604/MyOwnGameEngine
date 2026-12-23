@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
 import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../models/swarmPaint.js';
+import { partFigure, partFigureSettled } from './partFigures.js';
 
 /**
  * The insects and small fish schools painted on a terrain (world.swarms, models/swarmPaint.js;
@@ -17,7 +18,7 @@ import { SWARM_SPECIES, stepSwarmChunks, swarmShare } from '../models/swarmPaint
  *  - fish (minnows, sticklebacks, sardines, damselfish): a school circling its home, flat, each
  *    fish's tail swaying in a wave down its body (its beat by its phase), milling slowly in the school.
  *
- * The shapes are a few triangles each, made here (they have no bones to key). Tiers (SWARM_TIERS):
+ * The shapes are a few triangles each, read from their figure file (SWARMS_FIGURE; no bones to key). Tiers (SWARM_TIERS):
  * instances a species at most, and the reach (× a region's near). Cost in this.cost (ms a frame:
  * last, mean, n), counts in this.stats.
  */
@@ -31,44 +32,22 @@ export const SWARM_TIERS = {
 
 /* ---------------------------------------------------------------- shapes (unit length along +z) */
 
-function triangles(list) {
-  const pos = [], col = [], wing = [];
-  for (const [a, b, c, color, w] of list) {
-    const C = new THREE.Color(color);
-    for (const p of [a, b, c]) (pos.push(...p), col.push(C.r, C.g, C.b), wing.push(w ? 1 : 0));
-  }
+/**
+ * Their shapes are a file (FEAT-208 d, WP-E): creatures/animals/swarms/figure.glb (render/partFigures.js), a geometry a
+ * species, a unit long along +z: an insect a diamond body and a quad a wing a side (the butterfly's and the dragonfly's
+ * two pairs; aWing 1 on a wing's vertices), a fish a body flattened sideways (its back the body colour, its belly the
+ * light one) and a forked tail; coloured by vertex. Made by scripts/creatureFigures/makeSwarms.mjs from the code that
+ * made them here. The scene waits for it (filesReady).
+ */
+export const SWARMS_FIGURE = 'creatures/animals/swarms';
+
+/** A species' geometry from the figure (its arrays the figure's, shared), or null while the figure is coming. */
+function swarmShape(sp) {
+  const G = partFigure(SWARMS_FIGURE)?.geometries?.[sp];
+  if (!G) return null;
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('aWing', new THREE.Float32BufferAttribute(wing, 1));
-  g.computeVertexNormals();
+  for (const [n, A] of Object.entries(G.attributes)) g.setAttribute(n, new THREE.BufferAttribute(A.array, A.itemSize, A.normalized));
   return g;
-}
-
-/** An insect: a diamond body and its wings (a quad a wing a side; the butterfly's and the dragonfly's two pairs). */
-function insectShape(sp) {
-  const S = SWARM_SPECIES[sp];
-  const [body, wcol] = S.colors;
-  const H = [0, 0, 0.5], T = [0, 0, -0.5], L = [-0.12, 0, 0], R = [0.12, 0, 0], U = [0, 0.1, 0], D = [0, -0.1, 0];
-  const tri = [[H, U, R], [H, R, D], [H, D, L], [H, L, U], [T, R, U], [T, D, R], [T, L, D], [T, U, L]].map((t) => [...t, body, 0]);
-  const wings = { butterfly: [[1.0, 0.6, 0.2], [0.8, 0.55, -0.2]], dragonfly: [[0.75, 0.12, 0.2], [0.7, 0.12, -0.02]], midge: [[0.5, 0.3, 0.05]], moth: [[0.9, 0.55, 0.05]] }[sp] ?? [[0.6, 0.4, 0.05]];
-  for (const [span, chord, zc] of wings)
-    for (const s of [-1, 1]) {
-      const a = [s * 0.06, 0.04, zc + chord * 0.15], b = [s * span, 0.04, zc + chord * 0.2], c = [s * span * 0.85, 0.04, zc - chord * 0.7], d = [s * 0.06, 0.04, zc - chord * 0.6];
-      tri.push([a, b, c, wcol, 1], [a, c, d, wcol, 1]);
-    }
-  return triangles(tri);
-}
-
-/** A fish: a body flattened sideways (its back the body colour, its belly the light one) and a forked tail. */
-function fishShape(sp) {
-  const [back, belly] = SWARM_SPECIES[sp].colors;
-  const N = [0, 0, 0.5], U = [0, 0.13, 0.05], D = [0, -0.1, 0.05], L = [-0.06, 0, 0.1], R = [0.06, 0, 0.1], T = [0, 0, -0.3], TU = [0, 0.14, -0.5], TD = [0, -0.14, -0.5];
-  return triangles([
-    [N, U, R, back], [N, R, D, belly], [N, D, L, belly], [N, L, U, back],
-    [U, T, R, back], [R, T, D, belly], [D, T, L, belly], [L, T, U, back],
-    [T, TU, TD, back],
-  ].map((t) => [...t, 0]));
 }
 
 /* ---------------------------------------------------------------- the shader */
@@ -170,6 +149,10 @@ export class SwarmRenderer {
     this.cost = { last: 0, mean: 0, n: 0 };
     this.stats = { regions: 0, chunks: 0, instances: 0, draws: 0, refills: 0, spawned: 0, despawned: 0 };
   }
+  /** Their figure read, when the world has swarms (main.js sceneReady's files). */
+  filesReady(world) {
+    return !world?.swarms?.length || (partFigure(SWARMS_FIGURE), partFigureSettled(SWARMS_FIGURE));
+  }
   setTier(name) {
     const T = SWARM_TIERS[name] ?? SWARM_TIERS.medium;
     if (T !== this.tier) (this.tier = T), (this.lastEye = null), (this.dirty = true);
@@ -177,7 +160,8 @@ export class SwarmRenderer {
   pool(sp) {
     let P = this.pools.get(sp);
     if (P) return P;
-    const base = SWARM_SPECIES[sp].kind === 'fish' ? fishShape(sp) : insectShape(sp);
+    const base = swarmShape(sp);
+    if (!base) return null; // (its figure is coming: the next refill)
     const geo = new THREE.InstancedBufferGeometry();
     for (const k of ['position', 'normal', 'color', 'aWing']) geo.setAttribute(k, base.getAttribute(k));
     const mesh = new THREE.Mesh(geo, swarmMaterial(sp));
@@ -253,6 +237,7 @@ export class SwarmRenderer {
       // (its own phase as a fixed random: the first `share` of them out, the same ones as the share moves)
       if (!(A[n * 12 + 7] < share)) return;
       const P = this.pool(sp);
+      if (!P) return void (this.dirty = true); // (its figure not read yet: filled again next update)
       const k = counts[sp] ?? 0;
       if (k >= this.tier.cap) return;
       if (k >= P.cap) {

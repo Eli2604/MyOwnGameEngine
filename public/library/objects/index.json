@@ -4254,6 +4254,15 @@
    ]
   },
   {
+   "id": "props/military/tent-command",
+   "name": "Command tent (6 × 5 m)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:44:50.350Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "buildings/houses/cottage",
    "name": "Cottage (the dragon isle’s)",
    "rev": 15,
@@ -4307,6 +4316,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/military/tent-crew",
+   "name": "Crew tent (5 × 3.6 m)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:44:50.564Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -5212,6 +5230,15 @@
    ]
   },
   {
+   "id": "props/military/hesco-bastion",
+   "name": "HESCO bastion (one cell)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:44:49.622Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "kit/headgear/hood",
    "name": "Hood",
    "rev": 2,
@@ -5661,6 +5688,15 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "ships/boats/motor-launch",
+   "name": "Motor launch (the Rig’s)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:33:44.402Z",
+   "files": [
+    "object.glb"
    ]
   },
   {
@@ -7028,6 +7064,16 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
+   ]
+  },
+  {
+   "id": "creatures/animals/swarms",
+   "name": "Swarms (insects and small fish)",
+   "rev": 4,
+   "savedAt": "2026-12-23T07:49:34.653Z",
+   "files": [
+    "object.glb",
+    "figure.glb"
    ]
   },
   {

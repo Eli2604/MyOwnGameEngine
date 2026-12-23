@@ -1,0 +1,1127 @@
+{
+ "id": "creatures/animals/swarms",
+ "name": "Swarms (insects and small fish)",
+ "tags": [
+  "insect",
+  "fish",
+  "swarm",
+  "butterfly",
+  "dragonfly",
+  "midge",
+  "moth",
+  "minnow",
+  "stickleback",
+  "sardine",
+  "damselfish",
+  "creature"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 13868
+  },
+  {
+   "name": "figure.glb",
+   "type": "model/gltf-binary",
+   "size": 13076
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.21
+ },
+ "parts": [
+  {
+   "name": "object / Butterflies: body 1",
+   "color": "#2a2420",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Butterflies: wings",
+   "color": "#f0a030",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "drawn"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Dragonflies: body 1",
+   "color": "#1f6fb0",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Dragonflies: wings",
+   "color": "#d8e8f0",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "drawn"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Midges: body 1",
+   "color": "#202020",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Midges: wings",
+   "color": "#707070",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "drawn"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Moths: body 1",
+   "color": "#6a5a48",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Moths: wings",
+   "color": "#b8a888",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "drawn"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Minnows: body 1",
+   "color": "#8a9078",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Minnows: body 2",
+   "color": "#c8c8b0",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sticklebacks: body 1",
+   "color": "#5a6a40",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sticklebacks: body 2",
+   "color": "#b04030",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sardines: body 1",
+   "color": "#4a6a88",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Sardines: body 2",
+   "color": "#d0dce8",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Damselfish: body 1",
+   "color": "#1060e0",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Damselfish: body 2",
+   "color": "#40a0ff",
+   "material": "skin",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 0.01,
+ "shape": {
+  "min": [
+   -3.3499999046325684,
+   0,
+   -1.3424999713897705
+  ],
+  "max": [
+   3.3499999046325684,
+   0.2800000011920929,
+   1.3424999713897705
+  ],
+  "size": [
+   6.700000047683716,
+   0.2800000047683715,
+   2.684999942779541
+  ],
+  "cell": 0.21,
+  "origin": [
+   -3.36,
+   -0.06999999940395354,
+   -1.365
+  ],
+  "n": [
+   32,
+   2,
+   13
+  ],
+  "cells": "BAABAQcAAQMHAAEFBgABBwUAAwIBAQQCAwABAwYAAgUGAAEHCAACAQYAAQMGAAIFBgABBwQABAICAQMCAwABAwYAAgUCAAQIAgcDCAQAAgEFAAIDBgACBQYAAgcDAAQCAgEEAgEEAwMCBAEAAgYCBQIGBAgCBwMIBAACAQYAAQMGAAIFBgACBwMABAICAQQCAQQCAwQEAgYCBQIGBAgCBwMIBAABAQcAAQMGAAIFBgABBwQABAICAQQCAgABAwYAAgUGAAEHKAABAQcAAQMHAAEFBgABB4gBAAEJBwABCwcAAQ0GAAEPCAABCQcAAQsHAAENBgABDwgAAQoHAAEMBgACDgYAARAIAAEJBwABCwYAAg0GAAEPCAACCgYAAQwGAAIOBgABEAgAAgkGAAELBgACDQYAAQ8IAAEKBwABDAYAAg4GAAEQCAACCQYAAQsGAAINBgABDwgAAQoHAAEMBgACDgYAARAIAAEJBwABCwYAAg0GAAEPBAA=",
+  "count": 195,
+  "hull": [
+   [
+    0.48564,
+    0.83982,
+    0.24261,
+    1.63311
+   ],
+   [
+    0,
+    0.96071,
+    0.27754,
+    0.5071
+   ],
+   [
+    0,
+    -0.99737,
+    0.07254,
+    0.02484
+   ],
+   [
+    0,
+    -0.97619,
+    0.21693,
+    0.15456
+   ],
+   [
+    0.15983,
+    -0.98649,
+    -0.03587,
+    0.3793
+   ],
+   [
+    0,
+    -0.99934,
+    -0.03634,
+    -0.01245
+   ],
+   [
+    -0.39128,
+    -0.89836,
+    0.19963,
+    1.06176
+   ],
+   [
+    -0.22979,
+    -0.97068,
+    0.07059,
+    0.56418
+   ],
+   [
+    0,
+    0.99478,
+    -0.10203,
+    0.31603
+   ],
+   [
+    -0.41459,
+    0.87426,
+    0.25256,
+    1.43575
+   ],
+   [
+    0.26537,
+    -0.96161,
+    0.06994,
+    0.6741
+   ],
+   [
+    0.45503,
+    -0.86927,
+    0.19317,
+    1.25245
+   ],
+   [
+    0,
+    -0.98058,
+    -0.19612,
+    0.10933
+   ],
+   [
+    -0.14983,
+    -0.98806,
+    -0.03593,
+    0.33978
+   ],
+   [
+    -0.15174,
+    -0.98752,
+    -0.04215,
+    0.34902
+   ],
+   [
+    -0.14509,
+    -0.98711,
+    -0.06758,
+    0.35267
+   ],
+   [
+    -0.03315,
+    -0.98004,
+    -0.19601,
+    0.18717
+   ],
+   [
+    0,
+    -0.90482,
+    -0.4258,
+    0.40876
+   ],
+   [
+    0.12899,
+    0.99148,
+    0.01803,
+    0.59982
+   ],
+   [
+    0,
+    0.99934,
+    -0.03634,
+    0.26737
+   ],
+   [
+    0,
+    0.99983,
+    0.01818,
+    0.28618
+   ],
+   [
+    0.06234,
+    0.9974,
+    -0.03627,
+    0.41959
+   ],
+   [
+    0.08613,
+    0.99601,
+    -0.02349,
+    0.48186
+   ],
+   [
+    0.16118,
+    -0.98594,
+    -0.04396,
+    0.38876
+   ],
+   [
+    0.09316,
+    -0.97632,
+    -0.19526,
+    0.33711
+   ],
+   [
+    -0.05682,
+    0.99772,
+    -0.03628,
+    0.40047
+   ],
+   [
+    -0.06808,
+    0.99718,
+    -0.03171,
+    0.42833
+   ],
+   [
+    -0.08189,
+    0.99638,
+    -0.02275,
+    0.46365
+   ],
+   [
+    -0.11343,
+    0.99338,
+    0.01806,
+    0.55088
+   ],
+   [
+    0.0081,
+    0.98735,
+    -0.15834,
+    0.37676
+   ],
+   [
+    0.0155,
+    0.95291,
+    -0.30287,
+    0.55224
+   ]
+  ],
+  "tris": 92
+ },
+ "category": "Creatures",
+ "design": {
+  "from": "example"
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T07:49:34.653Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Butterflies: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Butterflies: wings",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Dragonflies: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Dragonflies: wings",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Midges: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Midges: wings",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Moths: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Moths: wings",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Minnows: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Minnows: body 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sticklebacks: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sticklebacks: body 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sardines: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Sardines: body 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Damselfish: body 1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Damselfish: body 2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-butterflies-wings",
+   "name": "Butterflies: wings",
+   "shape": "box",
+   "center": [
+    -2.35,
+    0.18,
+    -0.89
+   ],
+   "size": [
+    2,
+    0.05,
+    0.905
+   ],
+   "multiplier": 1,
+   "hp": 1,
+   "effect": "break",
+   "linkedPart": "Butterflies: wings"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-butterflies-body-1",
+   "name": "Butterflies: body 1",
+   "regions": [
+    0
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-butterflies-wings",
+   "name": "Butterflies: wings",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-dragonflies-body-1",
+   "name": "Dragonflies: body 1",
+   "regions": [
+    2
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-dragonflies-wings",
+   "name": "Dragonflies: wings",
+   "regions": [
+    3
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-midges-body-1",
+   "name": "Midges: body 1",
+   "regions": [
+    4
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-midges-wings",
+   "name": "Midges: wings",
+   "regions": [
+    5
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-moths-body-1",
+   "name": "Moths: body 1",
+   "regions": [
+    6
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-moths-wings",
+   "name": "Moths: wings",
+   "regions": [
+    7
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-minnows-body-1",
+   "name": "Minnows: body 1",
+   "regions": [
+    8
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-minnows-body-2",
+   "name": "Minnows: body 2",
+   "regions": [
+    9
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sticklebacks-body-1",
+   "name": "Sticklebacks: body 1",
+   "regions": [
+    10
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sticklebacks-body-2",
+   "name": "Sticklebacks: body 2",
+   "regions": [
+    11
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sardines-body-1",
+   "name": "Sardines: body 1",
+   "regions": [
+    12
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-sardines-body-2",
+   "name": "Sardines: body 2",
+   "regions": [
+    13
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-damselfish-body-1",
+   "name": "Damselfish: body 1",
+   "regions": [
+    14
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-damselfish-body-2",
+   "name": "Damselfish: body 2",
+   "regions": [
+    15
+   ],
+   "material": "skin",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

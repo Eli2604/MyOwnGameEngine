@@ -44,6 +44,17 @@ test('FEAT-176: the motor boat’s outboard and propeller, the row boats’ oars
   B.pose({ steer: 2 });
   assert.equal(B.motor.rotation.y, J.motor.min, 'within its limits');
   B.dispose();
+  // (WP-E: drawn from its library object, named by its rig file; its hull's paint its own colour, its glass wet)
+  assert.equal(rigOf('boats', 'motorBoat').object, 'ships/boats/motor-launch');
+  const C = buildBoatMesh({ color: '#2050a0' });
+  assert.equal(C.model.id, 'ships/boats/motor-launch');
+  for (const n of ['Hull', 'Strake', 'Cabin', 'Glass', 'Outboard', 'Propeller']) assert.ok(C.model.pieces.has(n), n);
+  assert.ok(C.model.meshesOf('Hull').every((m) => m.material === C.hullMat));
+  assert.equal(C.hullMat.color.getHexString(), new THREE.Color('#2050a0').getHexString());
+  assert.ok(C.prop.parent === C.motor, 'the propeller on the outboard');
+  assert.deepEqual(C.prop.position.toArray().map((v) => +v.toFixed(6)), J.prop.pivot, 'at the file’s pivot under it');
+  assert.ok(C.model.meshesOf('Propeller').length && C.model.meshesOf('Propeller').every((m) => C.prop.children.includes(m.parent) || m.parent.parent === C.prop));
+  C.dispose();
   const { buildRowBoatMesh } = await import('../src/render/rowBoatMesh.js');
   const R = buildRowBoatMesh({ length: 4.3, beam: 1.45, depth: 0.62, thwarts: 3, oars: true });
   const row = { oars: [{ out: true, sweep: 0.4, dip: 0.5 }, { out: true, sweep: 0.4, dip: 0.5 }] };

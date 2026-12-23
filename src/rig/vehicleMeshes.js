@@ -1,8 +1,9 @@
 /**
  * The rig's vehicles as meshes with moving parts. The car is drawn from its library object (FEAT-200: vehicles/road/plain-car,
  * the boxes and wheels of its simulation model, models/car.js, sized by its rig file car.rig.json), the jet is render/jetMesh.js
- * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat is the island's rowing-boat size with a small
- * cabin and an outboard (the island's boats are only voxels). Frame: front +x, left -z, up +y.
+ * (the one that flies, from its 📦 object's file: its flaps are the file's pieces on its hinges), the boat (the motor launch) is
+ * its library object too (ships/boats/motor-launch, by its rig file boats.rig.json motorBoat): the island's rowing-boat size
+ * with a small cabin and an outboard. Frame: front +x, left -z, up +y.
  * Each returns { group, ..., dispose() } (dispose frees its geometries and materials).
  */
 import * as THREE from 'three';
@@ -143,102 +144,38 @@ export function buildJet(params = {}) {
 }
 
 /* ---------------------------------------------------------------- the boat */
-/** An open hull: sections [x, half-beam, depth below the gunwale], bottom half-rings joined. */
-function hullGeometry(sections, gun, n = 14) {
-  const pos = [];
-  const idx = [];
-  for (const [x, w, d] of sections)
-    for (let k = 0; k <= n; k++) {
-      const a = Math.PI * (k / n); // 0: starboard gunwale … π: port gunwale
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      pos.push(x, gun - Math.abs(s) ** 0.55 * d, Math.sign(c) * Math.abs(c) ** 0.8 * w);
-    }
-  for (let i = 0; i + 1 < sections.length; i++)
-    for (let k = 0; k < n; k++) {
-      const a = i * (n + 1) + k;
-      const b = a + n + 1;
-      idx.push(a, a + 1, b, a + 1, b + 1, b);
-    }
-  // the transom (stern): a fan from its middle
-  const c0 = pos.length / 3;
-  pos.push(sections[0][0], gun - sections[0][2] * 0.5, 0);
-  for (let k = 0; k < n; k++) idx.push(c0, k + 1, k);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
-}
+/** The motor launch's rig (public/examples/rigs/boats.rig.json motorBoat): its object, its paint and glass, its joints. */
+const BOAT_RIG = rigOf('boats', 'motorBoat');
+export const BOAT_OBJECT = BOAT_RIG.object;
+drawsFrom(BOAT_OBJECT);
 
+/**
+ * The Rig's motor launch drawn from its library object (FEAT-200, WP-E: ships/boats/motor-launch, made by
+ * scripts/makeMotorLaunchFile.mjs from the code that built it here): the island's rowing-boat size with a small cabin and
+ * an outboard; its hull's paint its own (params.color), its glass its own (wet in the rain: render/glassRain.js); the
+ * outboard and its propeller on the file's pivots, driven by the rig file's joints (FEAT-176). Throws when the file is not
+ * read yet (main.js reads it before a scene opens: render/objectFiles.js drawsFrom).
+ */
 export function buildBoatMesh(params = {}) {
+  const model = objectModel(BOAT_OBJECT);
+  if (!model) throw new Error(`buildBoatMesh: ${BOAT_OBJECT}'s files are not read yet (render/objectFiles.js loadObjectFiles)`);
+  const R = BOAT_RIG;
   const group = new THREE.Group(); // (heave, pitch and roll on the waves)
-  const gun = 0.55;
-  const sections = [[-2.4, 0.84, 0.85], [-1.6, 0.92, 0.97], [-0.4, 0.92, 1.0], [0.8, 0.85, 0.95], [1.6, 0.62, 0.82], [2.1, 0.34, 0.66], [2.42, 0.03, 0.42]];
-  const hullMat = mat('paint', { color: params.color ?? '#b3332a', rough: 0.5, side: THREE.DoubleSide, wear: 0.2, dirt: 0.15 });
-  const hull = shadow(new THREE.Mesh(hullGeometry(sections, gun), hullMat));
-  group.add(hull);
-  const wood = mat('wood', { color: 0x9a7a52, dirt: 0.2 });
-  const white = mat('paint', { color: 0xe9e6dc, rough: 0.55, wear: 0.15 });
-  const dark = mat('gunmetal', { color: 0x1f2124, rough: 0.6 });
-  // the boot-top stripe and the rubbing strake along the gunwale
-  const strake = new THREE.Mesh(hullGeometry(sections.map(([x, w]) => [x, w + 0.025, 0.06]), gun + 0.02, 14), white);
-  group.add(strake);
-  // the floor boards inside, the foredeck
-  const floor = shadow(new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.04, 1.3), wood));
-  floor.position.set(-0.3, -0.05, 0);
-  group.add(floor);
-  const fd = new THREE.Shape([new THREE.Vector2(1.3, -0.82), new THREE.Vector2(2.1, -0.34), new THREE.Vector2(2.42, 0), new THREE.Vector2(2.1, 0.34), new THREE.Vector2(1.3, 0.82)]);
-  const deck = shadow(new THREE.Mesh(new THREE.ExtrudeGeometry(fd, { depth: 0.04, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, gun + 0.02, 0), white));
-  group.add(deck);
-  // the cabin (wheelhouse): walls, a roof, windows all round
-  const cabin = new THREE.Group();
-  cabin.position.set(0.45, gun, 0);
-  const walls = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.42, 1.25), white));
-  walls.position.y = 0.21 - 0.15;
-  const roof = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 1.35), white));
-  roof.position.y = 0.82;
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 1.19), wearRain(matUnique('glass', { color: 0x1b2a33, rough: 0.05, opacity: 0.55 })));
-  glass.position.y = 0.6;
-  const posts = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), white);
-    m.position.set(sx * 0.62, 0.6, sz * 0.6);
-    return m;
-  }));
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.015, 6, 16), dark);
-  wheel.position.set(-0.7, 0.5, 0);
-  wheel.rotation.y = Math.PI / 2;
-  cabin.add(walls, roof, glass, ...posts, wheel);
-  group.add(cabin);
-  // benches, the fuel tank, the outboard on the transom (it swings to steer)
-  const bench = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 1.6), wood));
-  bench.position.set(-1.3, 0.3, 0);
-  group.add(bench);
-  const tank = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.36), mat('plastic', { color: 0xc23a22, rough: 0.5 })));
-  tank.position.set(-1.75, 0.2, 0.5);
-  group.add(tank);
-  // (FEAT-176: the outboard and its propeller on their rig file's pivots, driven by its joints: boats.rig.json motorBoat)
-  const BJ = rigOf('boats', 'motorBoat').joints;
-  const motor = new THREE.Group();
-  motor.position.set(...BJ.motor.pivot);
-  const cowl = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.32), dark));
-  cowl.position.set(-0.15, 0.2, 0);
-  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.08), dark);
-  leg.position.set(-0.18, -0.4, 0);
-  const prop = new THREE.Group();
-  prop.position.set(...BJ.prop.pivot);
-  for (let k = 0; k < 3; k++) {
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.2, 0.06), dark);
-    blade.position.y = 0.09;
-    const b = new THREE.Group();
-    b.rotation.x = (k * Math.PI * 2) / 3;
-    b.add(blade);
-    prop.add(b);
-  }
-  motor.add(cowl, leg, prop);
-  group.add(motor);
-  const joints = compileJoints(BJ, { motor, prop });
-  return { group, hull, hullMat, cabin, glass, motor, prop, joints, pose: (state) => jointsPose(joints, state), dims: [4.8, 1.4, 1.84], dispose: () => disposeTree(group) };
+  group.add(model.group);
+  // (the file's geometries are every copy's, its looks the library's: kept when this one is freed)
+  const keep = new Set(model.materials);
+  model.group.traverse((m) => m.isMesh && keep.add(m.geometry));
+  const hullMat = matUnique(R.paint.kind, { ...R.paint.draw, color: params.color ?? R.paint.draw.color });
+  const glassMat = wearRain(matUnique(R.glass.kind, R.glass.draw));
+  for (const name of R.paint.pieces) for (const m of model.meshesOf(name)) m.material = hullMat;
+  for (const name of R.glass.pieces) for (const m of model.meshesOf(name)) (m.material = glassMat), (m.castShadow = false);
+  const hull = model.pieces.get(R.paint.pieces[0]);
+  const glass = model.pieces.get(R.glass.pieces[0]);
+  const cabin = model.pieces.get('Cabin');
+  const motor = model.nodes.get('motor');
+  const prop = model.nodes.get('prop');
+  const joints = compileJoints(R.joints, { motor, prop });
+  return { group, model, hull, hullMat, cabin, glass, motor, prop, joints, pose: (state) => jointsPose(joints, state), dims: [4.8, 1.4, 1.84], dispose: () => disposeTree(group, keep) };
 }
 
 /* ---------------------------------------------------------------- the sea (for the boat) */

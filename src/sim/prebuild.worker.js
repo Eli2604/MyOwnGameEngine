@@ -5,10 +5,17 @@
 import { buildWorld } from './createSimulation.js';
 import { packBuilt } from './prebuild.js';
 import { loadCityFiles } from '../models/cityBuilding.js';
+import { loadBuildingFiles, BUILDING_FILES } from '../models/buildingFile.js';
+
+// (the buildings' and props' files the models read (the drone camp's bastions and tents, the braziers …): a worker has
+// none of the page's; read once, before the first world)
+let buildingFiles = null;
 
 self.onmessage = async (e) => {
   const { id, desc } = e.data;
   try {
+    buildingFiles ??= loadBuildingFiles(BUILDING_FILES).catch((err) => console.warn('prebuild: building files', err?.message ?? err));
+    await buildingFiles;
     // (its city buildings' files read here first: a worker has none of the page's, models/cityBuilding.js)
     await loadCityFiles(desc);
     const t0 = performance.now();

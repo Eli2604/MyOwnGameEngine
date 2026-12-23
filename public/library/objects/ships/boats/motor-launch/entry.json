@@ -1,0 +1,2102 @@
+{
+ "id": "ships/boats/motor-launch",
+ "name": "Motor launch (the Rig’s)",
+ "tags": [
+  "boat",
+  "motorboat",
+  "launch",
+  "outboard",
+  "vehicle"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 44724
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Hull",
+   "color": "#b3332a",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#b3332a",
+    "draw": {
+     "color": "#b3332a",
+     "rough": 0.5,
+     "side": 2,
+     "wear": 0.2,
+     "dirt": 0.15
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Strake",
+   "color": "#e9e6dc",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#e9e6dc",
+    "draw": {
+     "color": "#e9e6dc",
+     "rough": 0.55,
+     "wear": 0.15
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Floor",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#9a7a52",
+    "draw": {
+     "color": "#9a7a52",
+     "dirt": 0.2
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Foredeck",
+   "color": "#e9e6dc",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#e9e6dc",
+    "draw": {
+     "color": "#e9e6dc",
+     "rough": 0.55,
+     "wear": 0.15
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cabin",
+   "color": "#e9e6dc",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paint",
+    "kind": "paint",
+    "color": "#e9e6dc",
+    "draw": {
+     "color": "#e9e6dc",
+     "rough": 0.55,
+     "wear": 0.15
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Glass",
+   "color": "#1b2a33",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "look": {
+    "name": "glass",
+    "kind": "glass",
+    "color": "#1b2a33",
+    "draw": {
+     "color": "#1b2a33",
+     "rough": 0.05,
+     "opacity": 0.55
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / Wheel",
+   "color": "#1f2124",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "gunmetal",
+    "kind": "gunmetal",
+    "color": "#1f2124",
+    "draw": {
+     "color": "#1f2124",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Bench",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#9a7a52",
+    "draw": {
+     "color": "#9a7a52",
+     "dirt": 0.2
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Fuel tank",
+   "color": "#c23a22",
+   "material": "plastic",
+   "tags": [
+    "physics:fluid"
+   ],
+   "look": {
+    "name": "plastic",
+    "kind": "plastic",
+    "color": "#c23a22",
+    "draw": {
+     "color": "#c23a22",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Outboard",
+   "color": "#1f2124",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "gunmetal",
+    "kind": "gunmetal",
+    "color": "#1f2124",
+    "draw": {
+     "color": "#1f2124",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Propeller",
+   "color": "#1f2124",
+   "material": "steel",
+   "tags": [
+    "physics:spring"
+   ],
+   "look": {
+    "name": "gunmetal",
+    "kind": "gunmetal",
+    "color": "#1f2124",
+    "draw": {
+     "color": "#1f2124",
+     "rough": 0.6
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 450,
+ "shape": {
+  "min": [
+   -2.6100001335144043,
+   0,
+   -0.9449999928474426
+  ],
+  "max": [
+   2.6100001335144043,
+   1.8499999046325684,
+   0.9449999928474426
+  ],
+  "size": [
+   5.2200000286102295,
+   1.8499999642372131,
+   1.8899999856948853
+  ],
+  "cell": 0.16,
+  "origin": [
+   -2.64,
+   -0.035000047683715785,
+   -0.96
+  ],
+  "n": [
+   33,
+   12,
+   12
+  ],
+  "cells": "RgASAQ0AFgELABYBCwAWAQsAFgEBAgEE0QEAFAELABgBAgMHABkBCAAGAQMIEAEIAAYBAwgQAQgAAQEUAgQBAQKYAQALBQ0AEQEMABkBCAACARQDBQEGABsBBgAGAQMIEwEFAAYBAwgFAQkFBQEFABkCAwETAAkFGAAJBRgAAQUHBgEFGAABBQcGAQUXAAsFCwAVAQoAGwEGAAEBGAMEAQQAHQEEAAYBAwgUAQQAAQEFAAMIBQAJBQQAAgEEABsCAgESAAkFGAAJBRgACQYYAAkGFwALBQsAFQEIAAELAQAcAQUAAQEZAwQBAwAeAQMABgEDCBUBCQADCAUACQUGAAEBAwAdAgEBEQAJBRgACQUYAAkGGAAJBhcACwULABYBBwACChwBAwACCgEBGQMEAQEAAgofAQIKAQEFAAMIFQABAQIKBgADCAUACQUGAAIBAgoeAgEBAwoNAAkFCAADCg0ACQUIAAMKDQAJBhgACQYXAAsFCwAWAQcAAgocAQMAAgoBARkDBAEBAAIKHwECCgEBBQADCBQAAgECCgYAAwgFAAkFBgACAQIKHgIBAQMKDQAJBQgAAwoNAAkFCAADCg0ACQYYAAkGFwALBQsAFQEIAAELAQAcAQUAAQEZAwQBAwADAQQJFwEDAAMBAwkDCBUBBgADCQMIBQAJBQYAAQEDAB0CAQERAAkFGAAJBRgACQYYAAkGFwALBQsAFQEKABsBBgABARcDBAEFAAMBFwkDAQQAAwEBCQIAAwgSCQIBBAABAQIAAwkDCAUACQUEAAIBBAAbAgIBEgAJBRgACQUYAAkGGAAJBhcACwUNABEBDAAZAQgAAgEUAwUBBgADARUJAwEGAAMBAQkCAAMIEAkDAQUAAwEDCQMIBQEJBQUBBQAZAgMBEwAJBRgACQUYAAEFBwYBBRgAAQUHBgEFFwALBSwAFAELABgBAgMHAAMBBAkSAQgAAwEDCQMIEAEIAAMBAwkDCBABCAABARQCBAEBApgBAAsFTQASAQ0AFgELABYBCwAWAQsAFgEBAgEErAEA",
+  "count": 2358,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    1.85
+   ],
+   [
+    0,
+    0.30935,
+    0.95095,
+    1.21418
+   ],
+   [
+    -0.99332,
+    -0.11537,
+    0,
+    2.47835
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.61
+   ],
+   [
+    -0.86757,
+    -0.05285,
+    -0.49449,
+    2.29117
+   ],
+   [
+    -0.86976,
+    0,
+    -0.49348,
+    2.34902
+   ],
+   [
+    0.48219,
+    0.22073,
+    -0.8478,
+    1.6388
+   ],
+   [
+    -0.25281,
+    0.7787,
+    0.57421,
+    1.84967
+   ],
+   [
+    -0.17167,
+    0.98515,
+    0,
+    1.83713
+   ],
+   [
+    -0.86976,
+    0,
+    0.49348,
+    2.34902
+   ],
+   [
+    0.19818,
+    -0.88891,
+    0.41298,
+    0.2854
+   ],
+   [
+    -0.97298,
+    -0.11544,
+    -0.19994,
+    2.4572
+   ],
+   [
+    -0.87472,
+    -0.09665,
+    -0.47489,
+    2.26332
+   ],
+   [
+    -0.25281,
+    0.7787,
+    -0.57421,
+    1.84967
+   ],
+   [
+    -0.11178,
+    -0.27918,
+    -0.95371,
+    0.8567
+   ],
+   [
+    -0.10385,
+    -0.1057,
+    -0.98896,
+    0.97713
+   ],
+   [
+    -0.00299,
+    -0.27315,
+    -0.96197,
+    0.71422
+   ],
+   [
+    -0.00444,
+    -0.28094,
+    -0.95972,
+    0.70975
+   ],
+   [
+    -0.46035,
+    -0.70661,
+    -0.53738,
+    1.14469
+   ],
+   [
+    -0.14424,
+    -0.78764,
+    -0.59901,
+    0.46067
+   ],
+   [
+    -0.72874,
+    -0.3925,
+    -0.56114,
+    1.86242
+   ],
+   [
+    -0.77902,
+    -0.3135,
+    -0.543,
+    1.99609
+   ],
+   [
+    -0.85052,
+    -0.15344,
+    -0.50307,
+    2.19735
+   ],
+   [
+    -0.11487,
+    -0.28981,
+    -0.95017,
+    0.85395
+   ],
+   [
+    -0.08302,
+    -0.99537,
+    0.04843,
+    0.08719
+   ],
+   [
+    -0.08965,
+    -0.99597,
+    0,
+    0.09653
+   ],
+   [
+    -0.08302,
+    -0.99537,
+    -0.04843,
+    0.08719
+   ],
+   [
+    -0.02496,
+    -0.99851,
+    -0.04858,
+    0.00524
+   ],
+   [
+    -0.02496,
+    -0.99851,
+    0.04858,
+    0.00524
+   ],
+   [
+    0.04158,
+    -0.99788,
+    -0.05005,
+    -0.00873
+   ],
+   [
+    -0.02461,
+    -0.99844,
+    -0.05008,
+    0.00517
+   ],
+   [
+    0.18257,
+    -0.95133,
+    -0.24828,
+    0.19101
+   ],
+   [
+    0,
+    0.30935,
+    -0.95095,
+    1.21418
+   ],
+   [
+    0.49301,
+    0,
+    -0.87002,
+    1.44801
+   ],
+   [
+    0.49438,
+    0.00091,
+    -0.86924,
+    1.45033
+   ],
+   [
+    0.4952,
+    0,
+    -0.86878,
+    1.45112
+   ],
+   [
+    1,
+    0,
+    0,
+    2.61
+   ],
+   [
+    0.62055,
+    0.45233,
+    -0.64056,
+    2.11623
+   ],
+   [
+    0.5547,
+    0.83205,
+    0,
+    2.29646
+   ],
+   [
+    -0.14027,
+    -0.77601,
+    -0.61492,
+    0.46688
+   ],
+   [
+    -0.13242,
+    -0.56813,
+    -0.81222,
+    0.65727
+   ],
+   [
+    -0.12813,
+    -0.55278,
+    -0.82342,
+    0.66355
+   ],
+   [
+    0.19818,
+    -0.88891,
+    -0.41298,
+    0.2854
+   ],
+   [
+    0.19701,
+    -0.89102,
+    -0.409,
+    0.28156
+   ],
+   [
+    -0.46035,
+    -0.70661,
+    0.53738,
+    1.14469
+   ],
+   [
+    -0.14424,
+    -0.78764,
+    0.59901,
+    0.46067
+   ],
+   [
+    -0.86757,
+    -0.05285,
+    0.49449,
+    2.29117
+   ],
+   [
+    -0.14027,
+    -0.77601,
+    0.61492,
+    0.46688
+   ],
+   [
+    0,
+    -0.09464,
+    0.99551,
+    0.84423
+   ],
+   [
+    -0.08962,
+    0.43458,
+    0.89616,
+    1.41651
+   ],
+   [
+    0.48219,
+    0.22073,
+    0.8478,
+    1.6388
+   ],
+   [
+    0.36739,
+    -0.84348,
+    0.39187,
+    0.59182
+   ],
+   [
+    0.14491,
+    -0.75763,
+    0.6364,
+    0.38515
+   ],
+   [
+    0.12511,
+    -0.53083,
+    0.83819,
+    0.56706
+   ],
+   [
+    -0.02413,
+    -0.97875,
+    -0.20363,
+    0.0478
+   ],
+   [
+    -0.09917,
+    -0.97421,
+    -0.20269,
+    0.15354
+   ],
+   [
+    -0.14865,
+    -0.91289,
+    -0.38017,
+    0.31219
+   ],
+   [
+    -0.14588,
+    -0.90784,
+    -0.39312,
+    0.3148
+   ],
+   [
+    -0.01711,
+    -0.78365,
+    -0.62097,
+    0.29587
+   ],
+   [
+    0.04969,
+    -0.9077,
+    -0.41666,
+    0.13733
+   ],
+   [
+    0.0419,
+    -0.9978,
+    -0.05146,
+    -0.00841
+   ],
+   [
+    0.17247,
+    -0.9619,
+    -0.21214,
+    0.16417
+   ],
+   [
+    0.36739,
+    -0.84348,
+    -0.39187,
+    0.59182
+   ],
+   [
+    0.05871,
+    -0.27268,
+    -0.96031,
+    0.70003
+   ],
+   [
+    0.05984,
+    -0.26571,
+    -0.96219,
+    0.70541
+   ],
+   [
+    0.15067,
+    -0.26315,
+    -0.95292,
+    0.7891
+   ],
+   [
+    0,
+    -0.09464,
+    -0.99551,
+    0.84423
+   ],
+   [
+    -0.00107,
+    -0.09741,
+    -0.99524,
+    0.84265
+   ],
+   [
+    -0.09904,
+    -0.09693,
+    -0.99035,
+    0.97665
+   ],
+   [
+    -0.08962,
+    0.43458,
+    -0.89616,
+    1.41651
+   ],
+   [
+    0.17322,
+    -0.18734,
+    -0.9669,
+    0.86737
+   ],
+   [
+    0.10934,
+    0,
+    -0.994,
+    0.978
+   ],
+   [
+    0.10127,
+    -0.09567,
+    -0.99025,
+    0.86915
+   ],
+   [
+    0.05855,
+    -0.096,
+    -0.99366,
+    0.8295
+   ],
+   [
+    0.05797,
+    -0.09448,
+    -0.99384,
+    0.83063
+   ],
+   [
+    0.05694,
+    0.20949,
+    -0.97615,
+    1.12419
+   ],
+   [
+    0.10742,
+    0.18677,
+    -0.97651,
+    1.1513
+   ],
+   [
+    -0.11487,
+    -0.28981,
+    0.95017,
+    0.85395
+   ],
+   [
+    -0.72874,
+    -0.3925,
+    0.56114,
+    1.86242
+   ],
+   [
+    -0.13242,
+    -0.56813,
+    0.81222,
+    0.65727
+   ],
+   [
+    -0.12813,
+    -0.55278,
+    0.82342,
+    0.66355
+   ],
+   [
+    -0.77902,
+    -0.3135,
+    0.543,
+    1.99609
+   ],
+   [
+    -0.85052,
+    -0.15344,
+    0.50307,
+    2.19735
+   ],
+   [
+    -0.87472,
+    -0.09665,
+    0.47489,
+    2.26332
+   ],
+   [
+    -0.97298,
+    -0.11544,
+    0.19994,
+    2.4572
+   ],
+   [
+    0.05533,
+    -0.76454,
+    0.6422,
+    0.29867
+   ],
+   [
+    -0.01075,
+    -0.55734,
+    0.83022,
+    0.50202
+   ],
+   [
+    -0.11178,
+    -0.27918,
+    0.95371,
+    0.8567
+   ],
+   [
+    -0.00107,
+    -0.09741,
+    0.99524,
+    0.84265
+   ],
+   [
+    -0.09904,
+    -0.09693,
+    0.99035,
+    0.97665
+   ],
+   [
+    -0.10385,
+    -0.1057,
+    0.98896,
+    0.97713
+   ],
+   [
+    0.10742,
+    0.18677,
+    0.97651,
+    1.1513
+   ],
+   [
+    0.05694,
+    0.20949,
+    0.97615,
+    1.12419
+   ],
+   [
+    0.05797,
+    -0.09448,
+    0.99384,
+    0.83063
+   ],
+   [
+    0.49438,
+    0.00091,
+    0.86924,
+    1.45033
+   ],
+   [
+    0.49301,
+    0,
+    0.87002,
+    1.44801
+   ],
+   [
+    0.4952,
+    0,
+    0.86878,
+    1.45112
+   ],
+   [
+    0.61145,
+    -0.27107,
+    0.74341,
+    1.4747
+   ],
+   [
+    -0.02166,
+    -0.91744,
+    0.39728,
+    0.14081
+   ],
+   [
+    -0.14588,
+    -0.90784,
+    0.39312,
+    0.3148
+   ],
+   [
+    -0.14865,
+    -0.91289,
+    0.38017,
+    0.31219
+   ],
+   [
+    -0.09917,
+    -0.97421,
+    0.20269,
+    0.15354
+   ],
+   [
+    0.04158,
+    -0.99788,
+    0.05005,
+    -0.00873
+   ],
+   [
+    0.0419,
+    -0.9978,
+    0.05146,
+    -0.00841
+   ],
+   [
+    0.04381,
+    -0.97682,
+    0.20952,
+    0.03518
+   ],
+   [
+    -0.02308,
+    -0.9775,
+    0.20966,
+    0.04926
+   ],
+   [
+    -0.02413,
+    -0.97875,
+    0.20363,
+    0.0478
+   ],
+   [
+    -0.02461,
+    -0.99844,
+    0.05008,
+    0.00517
+   ],
+   [
+    0.163,
+    -0.98479,
+    0.0601,
+    0.11451
+   ],
+   [
+    0.16019,
+    -0.98578,
+    0.05084,
+    0.1093
+   ],
+   [
+    0.16019,
+    -0.98578,
+    -0.05084,
+    0.1093
+   ],
+   [
+    0.163,
+    -0.98479,
+    -0.0601,
+    0.11451
+   ],
+   [
+    -0.02308,
+    -0.9775,
+    -0.20966,
+    0.04926
+   ],
+   [
+    -0.02166,
+    -0.91744,
+    -0.39728,
+    0.14081
+   ],
+   [
+    -0.01993,
+    -0.91296,
+    -0.40756,
+    0.14555
+   ],
+   [
+    0.04806,
+    -0.91209,
+    -0.40717,
+    0.13114
+   ],
+   [
+    0.04482,
+    -0.97555,
+    -0.21515,
+    0.0377
+   ],
+   [
+    0.04381,
+    -0.97682,
+    -0.20952,
+    0.03518
+   ],
+   [
+    0.0534,
+    -0.77333,
+    -0.63175,
+    0.28917
+   ],
+   [
+    -0.01493,
+    -0.77435,
+    -0.63258,
+    0.30391
+   ],
+   [
+    -0.01075,
+    -0.55734,
+    -0.83022,
+    0.50202
+   ],
+   [
+    -0.00862,
+    -0.54566,
+    -0.83796,
+    0.5101
+   ],
+   [
+    0.30426,
+    -0.95082,
+    0.05803,
+    0.37348
+   ],
+   [
+    0.30426,
+    -0.95082,
+    -0.05803,
+    0.37348
+   ],
+   [
+    0.61145,
+    -0.27107,
+    -0.74341,
+    1.4747
+   ],
+   [
+    0.05533,
+    -0.76454,
+    -0.6422,
+    0.29867
+   ],
+   [
+    0.05758,
+    -0.54478,
+    -0.8366,
+    0.49537
+   ],
+   [
+    0.05932,
+    -0.53409,
+    -0.84335,
+    0.50465
+   ],
+   [
+    0.12511,
+    -0.53083,
+    -0.83819,
+    0.56706
+   ],
+   [
+    0.14491,
+    -0.75763,
+    -0.6364,
+    0.38515
+   ],
+   [
+    0.62055,
+    0.45233,
+    0.64056,
+    2.11623
+   ],
+   [
+    0.69548,
+    -0.03024,
+    0.71791,
+    1.82383
+   ],
+   [
+    0.6875,
+    -0.07447,
+    -0.72235,
+    1.76207
+   ],
+   [
+    0.67963,
+    -0.11519,
+    -0.72446,
+    1.71579
+   ],
+   [
+    0.58952,
+    -0.12684,
+    -0.79773,
+    1.52557
+   ],
+   [
+    0.57251,
+    -0.08408,
+    -0.81558,
+    1.52296
+   ],
+   [
+    0.69548,
+    -0.03024,
+    -0.71791,
+    1.82383
+   ],
+   [
+    0.05871,
+    -0.27268,
+    0.96031,
+    0.70003
+   ],
+   [
+    -0.00299,
+    -0.27315,
+    0.96197,
+    0.71422
+   ],
+   [
+    -0.00444,
+    -0.28094,
+    0.95972,
+    0.70975
+   ],
+   [
+    -0.00862,
+    -0.54566,
+    0.83796,
+    0.5101
+   ],
+   [
+    0.05758,
+    -0.54478,
+    0.8366,
+    0.49537
+   ],
+   [
+    0.05932,
+    -0.53409,
+    0.84335,
+    0.50465
+   ],
+   [
+    -0.01993,
+    -0.91296,
+    0.40756,
+    0.14555
+   ],
+   [
+    0.0534,
+    -0.77333,
+    0.63175,
+    0.28917
+   ],
+   [
+    -0.01493,
+    -0.77435,
+    0.63258,
+    0.30391
+   ],
+   [
+    -0.01711,
+    -0.78365,
+    0.62097,
+    0.29587
+   ],
+   [
+    0.15067,
+    -0.26315,
+    0.95292,
+    0.7891
+   ],
+   [
+    0.05855,
+    -0.096,
+    0.99366,
+    0.8295
+   ],
+   [
+    0.05984,
+    -0.26571,
+    0.96219,
+    0.70541
+   ],
+   [
+    0.69147,
+    -0.06835,
+    0.71916,
+    1.77625
+   ],
+   [
+    0.69275,
+    -0.06614,
+    0.71814,
+    1.78105
+   ],
+   [
+    0.67963,
+    -0.11519,
+    0.72446,
+    1.71579
+   ],
+   [
+    0.6875,
+    -0.07447,
+    0.72235,
+    1.76207
+   ],
+   [
+    0.57251,
+    -0.08408,
+    0.81558,
+    1.52296
+   ],
+   [
+    0.58952,
+    -0.12684,
+    0.79773,
+    1.52557
+   ],
+   [
+    0.59337,
+    -0.45508,
+    0.66393,
+    1.32076
+   ],
+   [
+    0.50689,
+    -0.67402,
+    0.53736,
+    1.00049
+   ],
+   [
+    0.67965,
+    -0.12569,
+    0.72268,
+    1.70917
+   ],
+   [
+    0.19701,
+    -0.89102,
+    0.409,
+    0.28156
+   ],
+   [
+    0.04969,
+    -0.9077,
+    0.41666,
+    0.13733
+   ],
+   [
+    0.04806,
+    -0.91209,
+    0.40717,
+    0.13114
+   ],
+   [
+    0.04482,
+    -0.97555,
+    0.21515,
+    0.0377
+   ],
+   [
+    0.17247,
+    -0.9619,
+    0.21214,
+    0.16417
+   ],
+   [
+    0.18257,
+    -0.95133,
+    0.24828,
+    0.19101
+   ],
+   [
+    0.31279,
+    -0.94603,
+    0.08474,
+    0.39465
+   ],
+   [
+    0.59847,
+    -0.79795,
+    0.07148,
+    1.09918
+   ],
+   [
+    0.61888,
+    -0.73352,
+    0.28097,
+    1.18983
+   ],
+   [
+    0.35919,
+    -0.87151,
+    0.33383,
+    0.55237
+   ],
+   [
+    0.32853,
+    -0.91388,
+    0.23851,
+    0.45762
+   ],
+   [
+    0.61888,
+    -0.73352,
+    -0.28097,
+    1.18983
+   ],
+   [
+    0.59847,
+    -0.79795,
+    -0.07148,
+    1.09918
+   ],
+   [
+    0.31279,
+    -0.94603,
+    -0.08474,
+    0.39465
+   ],
+   [
+    0.32853,
+    -0.91388,
+    -0.23851,
+    0.45762
+   ],
+   [
+    0.35919,
+    -0.87151,
+    -0.33383,
+    0.55237
+   ],
+   [
+    0.50689,
+    -0.67402,
+    -0.53736,
+    1.00049
+   ],
+   [
+    0.59337,
+    -0.45508,
+    -0.66393,
+    1.32076
+   ],
+   [
+    0.63823,
+    -0.64664,
+    -0.41776,
+    1.29072
+   ],
+   [
+    0.63995,
+    -0.60084,
+    -0.47902,
+    1.32261
+   ],
+   [
+    0.65378,
+    -0.42781,
+    -0.62414,
+    1.46139
+   ],
+   [
+    0.66683,
+    -0.25528,
+    -0.70012,
+    1.5972
+   ],
+   [
+    0.69275,
+    -0.06614,
+    -0.71814,
+    1.78105
+   ],
+   [
+    0.69147,
+    -0.06835,
+    -0.71916,
+    1.77625
+   ],
+   [
+    0.10934,
+    0,
+    0.994,
+    0.978
+   ],
+   [
+    0.10127,
+    -0.09567,
+    0.99025,
+    0.86915
+   ],
+   [
+    0.17322,
+    -0.18734,
+    0.9669,
+    0.86737
+   ],
+   [
+    0.65378,
+    -0.42781,
+    0.62414,
+    1.46139
+   ],
+   [
+    0.63995,
+    -0.60084,
+    0.47902,
+    1.32261
+   ],
+   [
+    0.63823,
+    -0.64664,
+    0.41776,
+    1.29072
+   ],
+   [
+    0.66714,
+    -0.25355,
+    0.70046,
+    1.59901
+   ],
+   [
+    0.66683,
+    -0.25528,
+    0.70012,
+    1.5972
+   ],
+   [
+    0.66714,
+    -0.25355,
+    -0.70046,
+    1.59901
+   ],
+   [
+    0.67965,
+    -0.12569,
+    -0.72268,
+    1.70917
+   ]
+  ],
+  "tris": 752
+ },
+ "category": "Vehicles",
+ "rev": 2,
+ "savedAt": "2026-12-23T07:33:44.402Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "boat",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 1.85,
+  "length": 5.22,
+  "width": 1.89,
+  "body": [
+   -0.19,
+   0.475,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "motor",
+    "label": "Outboard (steers)",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     -2.45,
+     0.55,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": -0.7,
+    "max": 0.7,
+    "parts": [
+     "Outboard"
+    ]
+   },
+   {
+    "name": "prop",
+    "label": "Propeller",
+    "role": "other",
+    "parent": "motor",
+    "at": [
+     -2.69,
+     -0.2,
+     0
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Propeller"
+    ]
+   }
+  ]
+ },
+ "kind": "vehicle",
+ "motion": {
+  "model": "creature",
+  "parts": [
+   {
+    "name": "Hull",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Strake",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Floor",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Foredeck",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cabin",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Glass",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "Wheel",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Bench",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Fuel tank",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Outboard",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Propeller",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "boat",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 1.85,
+   "length": 5.22,
+   "width": 1.89,
+   "body": [
+    -0.19,
+    0.475,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "motor",
+     "label": "Outboard (steers)",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      -2.45,
+      0.55,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": -0.7,
+     "max": 0.7,
+     "parts": [
+      "Outboard"
+     ]
+    },
+    {
+     "name": "prop",
+     "label": "Propeller",
+     "role": "other",
+     "parent": "motor",
+     "at": [
+      -2.69,
+      -0.2,
+      0
+     ],
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Propeller"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 1,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-hull",
+   "name": "Hull",
+   "shape": "box",
+   "center": [
+    0.01,
+    0.05,
+    0
+   ],
+   "size": [
+    4.82,
+    1,
+    1.84
+   ],
+   "multiplier": 1,
+   "hp": 300,
+   "effect": "none",
+   "linkedPart": "Hull"
+  },
+  {
+   "id": "zone-cabin",
+   "name": "Cabin",
+   "shape": "box",
+   "center": [
+    0.45,
+    0.9,
+    0
+   ],
+   "size": [
+    1.45,
+    1,
+    1.35
+   ],
+   "multiplier": 1.2,
+   "hp": 150,
+   "effect": "none",
+   "linkedPart": "Cabin"
+  },
+  {
+   "id": "zone-strake",
+   "name": "Strake",
+   "shape": "box",
+   "center": [
+    0.01,
+    0.54,
+    0
+   ],
+   "size": [
+    4.82,
+    0.06,
+    1.89
+   ],
+   "multiplier": 1.2,
+   "hp": 150,
+   "effect": "none",
+   "linkedPart": "Strake"
+  },
+  {
+   "id": "zone-glass",
+   "name": "Glass",
+   "shape": "box",
+   "center": [
+    0.45,
+    1.15,
+    0
+   ],
+   "size": [
+    1.24,
+    0.36,
+    1.19
+   ],
+   "multiplier": 1.2,
+   "hp": 150,
+   "effect": "none",
+   "linkedPart": "Glass"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-hull",
+   "name": "Hull",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-strake",
+   "name": "Strake",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-floor",
+   "name": "Floor",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-foredeck",
+   "name": "Foredeck",
+   "regions": [
+    3
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cabin",
+   "name": "Cabin",
+   "regions": [
+    4
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass",
+   "name": "Glass",
+   "regions": [
+    5
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wheel",
+   "name": "Wheel",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-bench",
+   "name": "Bench",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fuel-tank",
+   "name": "Fuel tank",
+   "regions": [
+    8
+   ],
+   "material": "plastic",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-outboard",
+   "name": "Outboard",
+   "regions": [
+    9
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-propeller",
+   "name": "Propeller",
+   "regions": [
+    10
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}
