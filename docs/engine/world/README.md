@@ -16,7 +16,7 @@ its limits; the history is in [PLAN3](../../plans/PLAN3.md) and git.
 
 Each page ends with its own **Limits**: [places](places-and-zones.md#limits), [terrain and vegetation](terrain-and-vegetation.md#limits),
 [the Fantasy world](fantasy-world.md#limits), [the Port city](port-city.md#limits). The ones to act on are also items in
-the plans indexed by [docs/TODO.md](../../TODO.md).
+[the plan](../../plans/PLAN.md#area-world).
 
 Related: the weather, sky and water of these worlds in [weather-sky-water.md](../weather-sky-water.md); how they are
 drawn and what they cost in [performance-and-rendering.md](../performance-and-rendering.md); the editor's Edit world

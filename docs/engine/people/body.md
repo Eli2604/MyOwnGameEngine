@@ -362,6 +362,11 @@ hand (the real knife: 2–4 ms in the browser, ~9 ms the first time) and again o
 centimetre, a few degrees); its pose `mesh:<s>:<hash>` is shared by every figure with the same grip, and the near rung
 bakes it as any pose. A carried object with `solve: false` keeps its radius.
 
+The solve is warmed while the page loads (operator/figureDetail.js `warmGripSoon` → `warmGripSolve`: run a few
+times on a made-up handle when the page is idle, in a browser only, once), so the JIT and the rig's tables are ready
+and the first grip in play has no hitch (it was ~230 ms); its time is added to `DETAIL_COST.warmMs`. Test:
+test/gripWarm.test.js.
+
 ### The fingers' contacts
 
 A contact of the rig file (FEAT-201) with `digits` and `u` acts on those digits' joints (0 their roots, 1 their tips),

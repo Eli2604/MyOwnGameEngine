@@ -257,7 +257,7 @@ hair, garments, the world, per area).
 
 ## Phase FS — Areas side by side: walked and driven across, the one next door drawn as if close
 
-(Branch `seamless`; docs/TODO.md Next 52 (now [ENG-13](../engine-plan.md#seamless-areas-and-streaming)), "Later: larger worlds streamed in seamlessly"; docs/engine/world-and-places.md
+(Branch `seamless`; docs/TODO.md Next 52 (now [ENG-13](engine-plan.md#seamless-areas-and-streaming)), "Later: larger worlds streamed in seamlessly"; docs/engine/world-and-places.md
 "Areas side by side".)
 
 A world of places (the Port city, the Fantasy world's isle, the lake house and its neighbours) was a set of zones you
@@ -324,7 +324,7 @@ tier table); test/scenery.test.js (the size ladder with the tier's distance kept
 
 ## Phase FU — Areas side by side, finished: the crossing made ahead, the neighbour's life, what flies over, the city's kerb
 
-(Branch `seamless2`; docs/TODO.md Next 52 (now [ENG-13](../engine-plan.md#seamless-areas-and-streaming)); docs/engine/world-and-places.md "Areas side by side"; performance-and-rendering.md
+(Branch `seamless2`; docs/TODO.md Next 52 (now [ENG-13](engine-plan.md#seamless-areas-and-streaming)); docs/engine/world-and-places.md "Areas side by side"; performance-and-rendering.md
 "Areas side by side". The user: "finish the seamless areas".)
 
 FS left the crossing at 150–215 ms of work and 330–530 ms worst frames, a neighbour's full surface at ~2.5 chunks a second,
@@ -587,10 +587,10 @@ repo once.
 struck-through entries for finished work, known problems and the long-term list) is split into three plans and a
 one-page index:
 
-- [the AAA plan](../AAA-plan.md) (the look) keeps its roadmap A0–A15 and decisions D1–D12 and gains
-  [section 8](../AAA-plan.md#8-backlog-absorbed-from-the-todo), the look notes and look bugs as AAA-1 … AAA-24, each
+- [the AAA plan](AAA-plan.md) (the look) keeps its roadmap A0–A15 and decisions D1–D12 and gains
+  [section 8](AAA-plan.md#8-backlog-absorbed-from-the-todo), the look notes and look bugs as AAA-1 … AAA-24, each
   mapped to a roadmap step;
-- [the engine plan](../engine-plan.md) (how it runs) is new: ENG-1 … ENG-25 (the "one engine" leftovers, performance and
+- [the engine plan](engine-plan.md) (how it runs) is new: ENG-1 … ENG-25 (the "one engine" leftovers, performance and
   culling, seamless areas — the old item 52 and FU's left — the solvers, the renderer path, saves, stability, the
   tooling);
 - [the features plan](../features-plan.md) (what you can do) is new: FEAT-1 … FEAT-53 (the open requests 39, 49, 51, 53,
@@ -599,7 +599,7 @@ one-page index:
 Each item: a stable ID with its old number in brackets, a status, a priority (P1–P3, first guesses for the user) and a
 size (S/M/L). The struck-through entries were not copied: each named a phase that is here (checked by grep: every phase
 the old list cites has its heading in this file). What finished entries still listed as left was carried into the
-plans. [docs/TODO.md](../../TODO.md) is now the index (the plans, the naming, a "New requests (not yet sorted)" section);
+plans. [docs/TODO.md](TODO.md) is now the index (the plans, the naming, a "New requests (not yet sorted)" section);
 the list before the split is in git at 9f1b188c. The links to it and to its numbered items across the docs, src and
 test comments now point at the plan items or the PLAN3 phases; this file's older mentions of "docs/TODO.md item n" are
 left as the record of where a phase came from.

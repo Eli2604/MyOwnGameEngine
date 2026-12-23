@@ -11,7 +11,7 @@ History: [PLAN3 DD](../../plans/history/plan3-da-dn.md#phase-dd--moving-through-
 [DU](../../plans/history/plan3-do-dz.md#phase-du--one-engine-water),
 [EO](../../plans/history/plan3-eo-ez.md#phase-eo--breath-bubbles-that-give-a-diver-away),
 [FO](../../plans/history/plan3-fo-fz.md#phase-fo--the-round-5-look-problems-the-hands-at-the-aimed-pistol-water-on-the-land-the-terrain-showcase);
-the goal: [the engine plan](../../plans/engine-plan.md#one-engine).
+the goal: [the plan: simulation and physics](../../plans/PLAN.md#area-sim).
 
 ## The pieces
 

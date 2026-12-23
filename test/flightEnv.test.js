@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { rigOf } from '../src/rig/rigFiles.js';
 import { FORCE_KINDS, normalizeTrack } from '../src/sim/rigForces.js';
-import { flightSpec, liftShare, flightAir, newFlightState, stepFlightEnv, sampleLift, flightText } from '../src/sim/flightEnv.js';
+import { flightSpec, liftShare, flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../src/sim/flightEnv.js';
 import { createDragonStage } from '../src/rig/dragonStage.js';
 import { createPhoenixStage } from '../src/rig/phoenixStage.js';
 import { createHeliStage } from '../src/rig/heliStage.js';
@@ -248,4 +248,60 @@ test('the camera follows a flyer blown off (FEAT-178): it starts when blown or d
   assert.ok(chase && chased > 100, 'the camera with it');
   run(CALM, 8);
   assert.equal(chase, false, 'calm again: the camera stays where it went');
+});
+
+test('reset or revived, a flyer blown away goes home: the drift undone, its speed 0 (WP-B)', () => {
+  // a flyer whose own flight holds still, blown off by a storm: its drift undone puts it back where it was
+  const F = flightSpec(rigOf('phoenix'));
+  const S = newFlightState();
+  const p = [0, 10, 0], drift = [0, 0, 0];
+  for (let i = 0; i < 8 * 60; i++) {
+    Object.assign(S, { p, ground: 0, airborne: true, phase: (i / 60) % 1, beat: 1, power: 1 });
+    stepFlightEnv(F, S, { ...CALM, wind: [24, 0, 0] }, 1 / 60);
+    for (let k = 0; k < 3; k++) (p[k] += S.dp[k]), (drift[k] += S.dp[k]);
+  }
+  assert.ok(p[0] > 30, `blown ${p[0].toFixed(1)} m`);
+  const was = bringHome(drift, S.v, (dp) => dp.forEach((d, k) => (p[k] += d)));
+  assert.ok(was > 30);
+  assert.ok(Math.hypot(p[0], p[1] - 10, p[2]) < 1e-9, `home again: ${p}`);
+  assert.deepEqual(drift, [0, 0, 0]);
+  assert.deepEqual(S.v, [0, 0, 0]);
+  assert.equal(bringHome(drift, S.v, () => assert.fail('nothing to undo')), 0);
+  // the helicopter (rigBench.reset: its drift undone, then its own reset): at its act's start again
+  const st = createHeliStage(), fresh = createHeliStage();
+  const Y = heliFlyer(st);
+  const H = newFlightState(), hd = [0, 0, 0];
+  for (let i = 0; i < 6 * 30; i++) {
+    st.step(1 / 30);
+    const q = Y.pos();
+    Object.assign(H, { p: q, ground: 0, airborne: Y.airborne(), phase: Y.phase(), beat: Y.beat(), power: Y.power() });
+    stepFlightEnv(Y.spec(), H, { ...CALM, wind: [34, 0, 0] }, 1 / 30);
+    Y.move(H.dp);
+    for (let k = 0; k < 3; k++) hd[k] += H.dp[k];
+  }
+  assert.ok(bringHome(hd, H.v, (dp) => Y.move(dp)) > 5);
+  st.revive();
+  assert.deepEqual(Y.pos(), heliFlyer(fresh).pos());
+
+  // the phoenix blown off, then revived (its own reset at its perch): the jump is seen, its drift's speed zeroed
+  const ps = createPhoenixStage();
+  ps.play('fly');
+  for (let i = 0; i < 60; i++) ps.step(1 / 30);
+  const P = phoenixFlyer(ps);
+  const T = newFlightState();
+  for (let i = 0; i < 6 * 30; i++) {
+    ps.step(1 / 30);
+    const q = P.pos();
+    Object.assign(T, { p: q, ground: P.ground(), airborne: P.airborne(), phase: P.phase(), beat: P.beat(), power: P.power() });
+    assert.equal(jumpedHome(T, q), false, 'no jump while it flies and drifts');
+    stepFlightEnv(P.spec(), T, { ...CALM, wind: [24, 0, 0] }, 1 / 30);
+    P.move(T.dp);
+    T.last = P.pos().slice();
+  }
+  assert.ok(Math.hypot(...T.v) > 1, 'drifting');
+  ps.revive();
+  ps.step(1 / 30);
+  assert.ok(Math.hypot(P.pos()[0] - ps.center[0], P.pos()[2] - ps.center[2]) < 3, `revived at its perch: ${P.pos().map((v) => v.toFixed(1))}`);
+  assert.equal(jumpedHome(T, P.pos()), true);
+  assert.deepEqual(T.v, [0, 0, 0]);
 });

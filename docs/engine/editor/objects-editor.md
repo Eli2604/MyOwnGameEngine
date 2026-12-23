@@ -62,7 +62,11 @@ two-wheel, siege), ships (ships, boats, parts), creatures (animals, birds, sea, 
 buildings (and parts: doors, gates, walls), furniture, props (lights, signs, containers, village, city, range,
 pickups), machines (harbour, energy, comms), nature (trees, plants, rocks), kit (weapons, shields, armour,
 garments, headgear, jewellery, tools), scans and imported (the user's own). `public/library/objects/index.json`
-lists them; the editor loads them at start (`objects/projectLibrary.js`).
+lists them; the editor loads them lazily (`objects/projectLibrary.js`): at start only the index and the entries
+newer than this browser's copy, 8 at a time and made known to the world at once (one rebuild of a scene waiting for
+its models, not one per entry); an object's `.glb` is fetched the first time it is needed (placed, opened, edited,
+named by an example) through `editor/modelStore.js` `files` (one request shared, then kept in IndexedDB; a newer
+entry drops the old files). On a fresh profile the editor is up in about 8 s and 0.1–3 MB is fetched at start.
 
 `public/library/layout.json` is the one source of the folders, their names, and every old id (the flat
 `example-<thing>` ones, a user's own with its random end) with its id now. `node scripts/libraryLayout.mjs`
@@ -102,6 +106,14 @@ pieces' triangles with colours per vertex, about a joint; a region a level dropp
 `checkObjectFiles`: its entry reads, its files are there, its main file a mesh, its pieces' regions and its rig's
 parts real, each level's file a mesh, listed in the index; a part named as a plant's is not of wood or skin; for the
 kraken, the rig file that names it finds its body and eyes, its frame a matrix, its weight the rig file's).
+
+The inventory: `codeObjects --check` finds every file matching the code (782 files), so every object the Objects
+list shows is a file and every rig the Rig lists is a rig file. The last pieces moved to files were the Rig's motor
+launch (`ships/boats/motor-launch`, named by boats.rig.json `motorBoat`), the swarms' shapes (one figure file,
+`creatures/animals/swarms`) and the drone camp's bastions and tents (`props/military/hesco-bastion`, `tent-command`,
+`tent-crew`, made by `scripts/makeCampFiles.mjs`, laid by `models/droneCamp.js` and drawn instanced by
+`render/villageDrawing.js`). What the world's own builders still make in code is listed in
+[code to files](../../plans/code-to-files.md).
 
 ## Creatures as objects
 
@@ -232,6 +244,12 @@ the base is saved as `base.glb` beside `object.glb`. A modifier that fails is pa
 The sections that pick the mesh's own faces (Edit, Sculpt, Materials, Hair, Head, Textures & UV: `BASE_SECTIONS`)
 show the base, the others the result.
 
+Every stack edit is a step of the Objects' own undo (`objects/panel.js` `recordStack`): an add, a value, a toggle, a
+move or a removal is undone and redone; an apply is one step with its mesh, so undo brings back the mesh and the
+applied modifiers together; the assistant's change is one step with its mesh. The stage frames the base and the
+stack's result together (`objects/modifierPanel.js` `stackFraming`): a long array stays on screen, framed again only
+when the result grows out of the view. Tests: `test/modifiers.test.js`.
+
 ### Materials
 
 Its regions, each a name, a colour, a **look** and a sim material (wood, steel, glass, …: what burns, breaks,
@@ -278,7 +296,10 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
 - **Head** (`objects/headFace.js`, FEAT-213): a head piece (role `body` with a head/face/skull/eye/teeth name, tag
   `head` or `face`, or its name) as a face: morph targets (when the mesh has them) and a simple jaw, lids and eyes rig
   computed from the piece's shape; the stage plays a stored lip-sync track or a recorded speech line on it (visemes
-  from `operator/faceAnim.js`). Kept on the entry as `headFace`.
+  from `operator/faceAnim.js`). Kept on the entry as `headFace`. The Head section (`objects/panel.js`) lists the
+  piece and its morph targets (or says the simple rig is used), has an **Expression** choice (calm, joy, surprise,
+  anger, fear, pain, shout, disgust, asleep, dead: `operator/faceAnim.js` `EXPRESSIONS`, kept as `headFace.expression`,
+  calm by default) and a **Speech line** with *Say it*.
 
 ### Textures & UV
 
@@ -462,4 +483,4 @@ Into the scene where Edit world's view looks.
 - Worn gear: [PLAN3 GU](../../plans/history/plan3-gr-hb.md#phase-gu--worn-gear-as-the-librarys-objects-worngear); garments from a piece: [PLAN3 HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer).
 - The look picker: [PLAN3 HL](../../plans/history/plan3-hg-ho.md#phase-hl--the-editors-views-draw-the-textured-looks-the-objects-look-picker-editorlooks); Splat: [PLAN3 GT](../../plans/history/plan3-gr-hb.md#phase-gt--wet-mud-stains-and-sand-on-skin-cloth-and-hair-wettraces).
 - Library files (an object as a file): [PLAN3 FW](../../plans/history/plan3-fo-fz.md#phase-fw--library-files-the-rigs-agents-groups-objects-and-story-open-save-import-and-export-as-the-scene-does).
-- Modifiers FEAT-143, hair FEAT-212, head FEAT-213: [features plan](../../plans/features-plan.md).
+- What is left: the modifiers' [FEAT-229](../../plans/PLAN.md#feat-229), hair [FEAT-212](../../plans/PLAN.md#feat-212), head [FEAT-213](../../plans/PLAN.md#feat-213).

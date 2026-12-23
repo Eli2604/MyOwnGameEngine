@@ -106,4 +106,4 @@ Chrome / Edge 113+ on Windows, macOS, ChromeOS; Firefox 141+ on Windows; Safari 
 - Finer voxels still cost on the CPU (the solid passes, activity, `updateDerived`, the change scan grow with the
   grid).
 - A lighter readback (only the fields the CPU reads each step) and a list of touched cells instead of the compare
-  scans are not done ([ENG-15](../../plans/engine-plan.md#solvers-and-physics-cores)).
+  scans are not done ([ENG-15](../../plans/PLAN.md#eng-15)).

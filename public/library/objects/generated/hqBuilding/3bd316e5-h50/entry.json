@@ -1,0 +1,992 @@
+{
+ "id": "generated/hqBuilding/3bd316e5-h50",
+ "name": "Headquarters building (its corridor a place inside) (width 1",
+ "tags": [
+  "generated",
+  "hqbuilding"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 182168
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / concrete #1",
+   "color": "#b8b29b",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.7215686274509804,
+      0.6980392156862745,
+      0.6078431372549019
+     ],
+     "variation": 0.04,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #2",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #3",
+   "color": "#b8b29b",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.7215686274509804,
+      0.6980392156862745,
+      0.6078431372549019
+     ],
+     "variation": 0.04,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / stone #4",
+   "color": "#9e9480",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "mode": "carve"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #5",
+   "color": "#6b6b66",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.42,
+      0.42,
+      0.4
+     ],
+     "anchored": true,
+     "mode": "replace"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / glass #6",
+   "color": "#597380",
+   "material": "glass",
+   "tags": [
+    "physics:glass"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "glass",
+     "color": [
+      0.35,
+      0.45,
+      0.5
+     ],
+     "density": 0.012
+    }
+   },
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  },
+  {
+   "name": "object / steel #7",
+   "color": "#3d4d38",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "finish": "paintedSteel",
+     "color": [
+      0.24,
+      0.3,
+      0.22
+     ],
+     "density": 0.008,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / concrete #8",
+   "color": "#80807a",
+   "material": "concrete",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "concrete",
+     "color": [
+      0.5,
+      0.5,
+      0.48
+     ],
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #9",
+   "color": "#b3b8b3",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "finish": "paintedSteel",
+     "color": [
+      0.7,
+      0.72,
+      0.7
+     ],
+     "density": 0.15
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #10",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "density": 0.008,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / steel #11",
+   "color": "#d9d9d9",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "steel",
+     "color": [
+      0.85,
+      0.85,
+      0.85
+     ],
+     "density": 0.008,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / fabric #12",
+   "color": "#4d613d",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "gen": {
+    "kind": "prim",
+    "props": {
+     "material": "fabric",
+     "color": [
+      0.3,
+      0.38,
+      0.24
+     ],
+     "density": 0.004,
+     "anchored": true
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": null,
+ "shape": {
+  "min": [
+   -7.25,
+   0,
+   -5.5
+  ],
+  "max": [
+   7.25,
+   10.5,
+   5.5
+  ],
+  "size": [
+   14.5,
+   10.5,
+   11
+  ],
+  "cell": 0.25,
+  "origin": [
+   -7.25,
+   0,
+   -5.5
+  ],
+  "n": [
+   58,
+   42,
+   44
+  ],
+  "cells": "5gYBdAOqCwCuAwEBBssCAQEDDAEBAF4BCQMBBGoDqgsA5gYBdAOqCwBSAQECXgEBAhQBAQLSAQEBAhQBAQKKAQEBAsABAQEDDAEBBF4BAwMBBBADAQQDAwEEWwOqCwDmBgF0A6oLAEABAQIRAQECXgEBAAIBAQIGAQEACgEBAhwBAQC1AQEBAAIBAQIGAQEACgEBAhwBAQBqAQECAgEBAsABAQEDDAEBBF4BAwMBAAEEAQMBBAYDAQACAwEEAwMBBAMDAQQcAwEAPgOqCwDmBgF0AyQABwkBAAcJKwAHCQEABwm9CgDmBgF0AyQABwkBAAcJKwAHCQEABwm9CgDmBgF0AwgAAwoZAAcJAQAHCQ8AAwoZAAcJAQAHCQ8AAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKLwBSAQECcwEBAucBAQEC2AIBAQReARgDAQRbAwcABAoZAAcJAQAHCQ8AAwoZAAcJAQAHCQ4ABAo3AAMKNgAECjcAAwo2AAQKNwADCjYABAo3AAMKNgAECjcAAwo2AAQKNwADCjYABAo3AAMKNgAECjcAAwo2AAQKNwADCjYABAo3AAMKNgAECjcAAwo2AAQKLwDmBgF0AwgAAwoZAAcJAQAHCQ8AAwoZAAcJAQAHCQ8AAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKNwADCjcAAwo3AAMKLwBSAQECcwEBAucBAQECywIBAQMMAQEEXgEJAwEEDgMBBFsDqgsA5gYBdAOqCwBAAQECEQEBAl4BAQACAQECBgEBAAoBAQIcAQEAtQEBAQICAQECBgEBAAoBAQIcAQEAagEBAgIBAQLAAQEBAwwBAQReAQMDAQABBAEDAQQGAwEAAgMBBAMDAQQDAwEEHAMBAD4DqgsA5gYBdAOqCwBAAQECEQEBAl4BAQICAQECBgEBAAoBAQIcAQEAAgEBArIBAQECAgEBAgYBAQAKAQECHAEBAAIBAQJnAQECAgEBAsABAQEDDAEBBF4BAQMBBAEDAgQBAAEEAgMBAAMDAQACAwEEAwMBBAMDAQQcAwEAAgMBBDsDqgsA5gYBdAOqCwBAAQECEQEBAl4BAQACAQECBgEBAAoBAQIcAQEAAgEBArIBAQECAgEBAgYBAQAKAQECHAEBAAIBAQJnAQECAgEBAsABAQEDDAEBBF4BAQMBBAEDAQABBAEAAQQCAwEAAwMBAAIDAQQDAwEEAwMBBBwDAQACAwEEOwOqCwDmBgF0A6oLAEABAQIRAQECXgEBAAIBAQIGAQEACgEBAhwBAQACAQECsgEBAQICAQECBgEBAAoBAQIcAQEAAgEBAmcBAQICAQECwAEBAQMMAQEEXgEBAwEEAQMBAAEEAQABBAIDAQADAwEAAgMBBAMDAQQDAwEEHAMBAAIDAQQ7A6oLAOYGAXQDqgsAQAEBAhEBAQJeAQEAAgEBAgYBAQAKAQECHAEBAAIBAQKyAQEBAgIBAQIGAQEACgEBAhwBAQACAQECZwEBAgIBAQLAAQEBAwwBAQReAQEDAQQBAwEAAQQBAAEEAgMBAAMDAQACAwEEAwMBBAMDAQQcAwEAAgMBBDsDqgsA5gYBdAOqCwBAAQECEQEBAl4BAQACAQECBgEBAAoBAQIcAQEAAgEBArIBAQEAAgEBAgYBAQAKAQECHAEBAAIBAQJnAQECAgEBAsABAQEDDAEBBF4BAQMBBAEDAQABBAEAAQQCAwEAAwMBAAIDAQQDAwEEAwMBBBwDAQACAwEEOwOqCwDmBgF0A6oLAEABAQIRAQECXgEBAAIBAQIGAQEACgEBAhwBAQACAQECsgEBAQACAQECBgEBAAoBAQIcAQEAAgEBAmcBAQICAQECwAEBAQMMAQEEXgEBAwEEAQMBAAEEAQABBAIDAQADAwEAAgMBBAMDAQQDAwEEHAMBAAIDAQQ7A6oLAOYGAXQDqgsAQAEBAhEBAQJeAQEAAgEBAgYBAQAKAQECHAEBAAIBAQKyAQEBAAIBAQIGAQEACgEBAhwBAQACAQECZwEBAgIBAQLAAQEBAwwBAQReAQEDAQQBAwEAAQQBAAEEAgMBAAMDAQACAwEEAwMBBAMDAQQcAwEAAgMBBDsDqgsA5gYBdAOqCwBAAQECEQEBAl4BAQACAQECBgEBAAoBAQIcAQEAAgEBArIBAQEAAgEBAgYBAQAKAQECHAEBAAIBAQJnAQECAgEBAsABAQEDDAEBBF4BAQMBBAEDAQABBAEAAQQCAwEAAwMBAAIDAQQDAwEEAwMBBBwDAQACAwEEOwOqCwDmBgF0A6oLAEABAQIGAQEHCgEBAhwBAQcCAQEHPgEBAAIBAQIGAQEHCgEBAhwBAQACAQECsgEBAQACAQECBgEBBwoBAQIcAQEAAgEBAmcBAQICAQECwAEBAQMMAQEEXgEBAwEEAQMBAAEEAQABBAIDAQADAwEAAgMBBAMDAQQDAwEEHAMBAAIDAQQ7A6oLAOYGAXQDqgsARwEBBwoBAQccAQEHAgEBB0EBAQYGAQEHCgEBBxwBAQcCAQEHtQEBAQYGAQEHCgEBBxwBAQYCAQEGZwEBBgIBAQbAAQEBAwwBAQBeAXQDqgsAsgYBAQMzAXQDwA8AAgg4AAsILwALCC8ACwjPEQABCDUACwgvAAsILwALCMsRAAIIOAALCC8ACwgvAAsIhRIACwgvAAsILwALCNMgAAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCwEAAQwBAAEMMwADCwYMMQADCwYMMQADCwYMMQADCwYMMQADCwYMrwUAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLBgwxAAMLBgwxAAMLBgwxAAMLBgwxAAMLBgwxAAMLBgyvBQADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLBgwxAAMLBgwxAAMLBgwxAAMLBgwxAAMLBgyvBQADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADCzcAAws3AAMLNwADC5sFAA==",
+  "count": 35385,
+  "hull": [
+   [
+    -0.35898,
+    0,
+    0.93335,
+    5.40264
+   ],
+   [
+    0,
+    0,
+    -1,
+    5.5
+   ],
+   [
+    -1,
+    0,
+    0,
+    7.25
+   ],
+   [
+    1,
+    0,
+    0,
+    7.25
+   ],
+   [
+    -0.95578,
+    0.29409,
+    0,
+    8.10574
+   ],
+   [
+    -0.55125,
+    0.65115,
+    0.52166,
+    8.16616
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0.29409,
+    -0.95578,
+    6.43313
+   ],
+   [
+    0,
+    1,
+    0,
+    10.5
+   ],
+   [
+    0,
+    0.94299,
+    0.33282,
+    8.90294
+   ],
+   [
+    0,
+    0,
+    1,
+    5.5
+   ],
+   [
+    0.31623,
+    0,
+    0.94868,
+    5.1387
+   ],
+   [
+    0.50387,
+    0.86378,
+    0,
+    7.10818
+   ],
+   [
+    0.44721,
+    0.89443,
+    0,
+    7.26722
+   ],
+   [
+    0.47299,
+    0.88073,
+    -0.02446,
+    7.08662
+   ],
+   [
+    0.09535,
+    0.95346,
+    0.28604,
+    8.70035
+   ]
+  ],
+  "tris": 4560
+ },
+ "category": "From the code: places",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:50:50.981Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     -1.25
+    ]
+   },
+   "built": {
+    "type": "built",
+    "at": [
+     0,
+     0,
+     0
+    ],
+    "built": {
+     "portals": [
+      {
+       "p": [
+        -3,
+        0,
+        4.7
+       ],
+       "r": 0.9,
+       "to": "inside",
+       "label": "Door: into the headquarters",
+       "arrive": {
+        "p": [
+         -3,
+         0,
+         5.9
+        ],
+        "yaw": 1.5707963267948966
+       }
+      }
+     ]
+    },
+    "h": 0.5,
+    "made": {
+     "rev": "f015e5af",
+     "owner": 6
+    }
+   }
+  }
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "concrete #1",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #2",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #3",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "stone #4",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #5",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "glass #6",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   },
+   {
+    "name": "steel #7",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "concrete #8",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #9",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #10",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "steel #11",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "fabric #12",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-concrete-1",
+   "name": "concrete #1",
+   "shape": "box",
+   "center": [
+    0,
+    1.75,
+    -1.25
+   ],
+   "size": [
+    14.5,
+    3.5,
+    8.5
+   ],
+   "multiplier": 1,
+   "hp": 400,
+   "effect": "break",
+   "linkedPart": "concrete #1"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-concrete-1",
+   "name": "concrete #1",
+   "regions": [
+    0
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-2",
+   "name": "stone #2",
+   "regions": [
+    1
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-3",
+   "name": "concrete #3",
+   "regions": [
+    2
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-stone-4",
+   "name": "stone #4",
+   "regions": [
+    3
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-5",
+   "name": "concrete #5",
+   "regions": [
+    4
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-glass-6",
+   "name": "glass #6",
+   "regions": [
+    5
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-7",
+   "name": "steel #7",
+   "regions": [
+    6
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-concrete-8",
+   "name": "concrete #8",
+   "regions": [
+    7
+   ],
+   "material": "concrete",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-9",
+   "name": "steel #9",
+   "regions": [
+    8
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-10",
+   "name": "steel #10",
+   "regions": [
+    9
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-steel-11",
+   "name": "steel #11",
+   "regions": [
+    10
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-fabric-12",
+   "name": "fabric #12",
+   "regions": [
+    11
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

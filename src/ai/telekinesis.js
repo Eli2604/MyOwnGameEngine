@@ -3,7 +3,7 @@ import { FOCUS_MAX } from './magic.js';
 import { startFlung } from './thrown.js';
 
 /**
- * Telekinesis (docs/plans/PLAN1.md 3b): a rigid body in sight (physics/body.js: debris, a crate, a part torn
+ * Telekinesis (docs/plans/history/PLAN1.md 3b): a rigid body in sight (physics/body.js: debris, a crate, a part torn
  * off a car, a chunk knocked loose) held at a point in front of the caster by a force generator on
  * it: a spring and damper (a PD controller) towards the hold point, his strength holding up its
  * weight. So it swings, hits things and catches on them like any body.

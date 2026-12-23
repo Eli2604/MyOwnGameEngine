@@ -95,6 +95,8 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
 - With nothing selected the right shows the world: name, size, voxel size, ground, weather, the fire at start.
 - Every change rebuilds the scene: the voxels are made from the description.
 - In a scene of several zones (the carrier), *Scene objects › Zone* takes you to any of them and lists its objects.
+- **⚙ Logic** opens the Game logic pane: the scene's rules and scripts, played in Play. See
+  [Game logic](game-logic.md).
 
 ### The outliner
 

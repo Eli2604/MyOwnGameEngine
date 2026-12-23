@@ -1,0 +1,388 @@
+{
+ "id": "props/military/power-panel",
+ "name": "Power panel",
+ "tags": [
+  "military",
+  "camp",
+  "prop",
+  "power",
+  "panel",
+  "electric"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 6420
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [
+  {
+   "name": "object / Cabinet",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.62,
+    0.66,
+    0.56
+   ]
+  },
+  {
+   "name": "object / Doors",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.5,
+    0.53,
+    0.45
+   ]
+  },
+  {
+   "name": "object / Cabinet (voxels)",
+   "color": "#8c9180",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored",
+    "density:0.1"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 160,
+ "shape": {
+  "min": [
+   -0.41999998688697815,
+   0,
+   -0.2849999964237213
+  ],
+  "max": [
+   0.41999998688697815,
+   1.6399999856948853,
+   0.2849999964237213
+  ],
+  "size": [
+   0.8399999737739563,
+   1.6399999976158144,
+   0.5699999928474426
+  ],
+  "cell": 0.05,
+  "origin": [
+   -0.42500000000000004,
+   -0.00500000715255744,
+   -0.30000000000000004
+  ],
+  "n": [
+   17,
+   33,
+   12
+  ],
+  "cells": "wwQBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwAkAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AJAEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPACQBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwAkAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AJAEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPACQBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwAkAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AJAEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAAIBDwACAQ8AAgEPAMMEAYYCAAECAQABAg4AAQIBAAECDgABAgEAAQIOAAECAQABAuQBABEC",
+  "count": 2011,
+  "hull": [
+   [
+    0,
+    1,
+    0,
+    1.64
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.42
+   ],
+   [
+    0,
+    0,
+    1,
+    0.285
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.285
+   ],
+   [
+    1,
+    0,
+    0,
+    0.42
+   ],
+   [
+    -0.99992,
+    -0.0125,
+    0,
+    0.39997
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.0125,
+    -0.99992,
+    0.26498
+   ],
+   [
+    0,
+    -0.01829,
+    0.99983,
+    0.25569
+   ],
+   [
+    0.03143,
+    -0.03161,
+    0.99901,
+    0.24734
+   ],
+   [
+    0.99992,
+    -0.0125,
+    0,
+    0.39997
+   ],
+   [
+    0,
+    -0.14834,
+    0.98894,
+    0.2324
+   ],
+   [
+    0.02325,
+    -0.03505,
+    0.99911,
+    0.24409
+   ],
+   [
+    -0.03143,
+    -0.03161,
+    0.99901,
+    0.24734
+   ],
+   [
+    0,
+    -0.03284,
+    0.99946,
+    0.24424
+   ],
+   [
+    -0.02325,
+    -0.03505,
+    0.99911,
+    0.24409
+   ]
+  ],
+  "tris": 72
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:04:46.140Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     -0.015
+    ]
+   }
+  }
+ },
+ "motion": {
+  "parts": [
+   {
+    "name": "Cabinet",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Doors",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cabinet (voxels)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-doors",
+   "name": "Doors",
+   "shape": "box",
+   "center": [
+    0,
+    0.86,
+    0
+   ],
+   "size": [
+    0.84,
+    1.56,
+    0.57
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Doors"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-cabinet",
+   "name": "Cabinet",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-doors",
+   "name": "Doors",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cabinet-voxels-",
+   "name": "Cabinet (voxels)",
+   "regions": [
+    2
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

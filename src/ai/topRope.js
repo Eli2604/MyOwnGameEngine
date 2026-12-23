@@ -1,5 +1,5 @@
 /**
- * A top rope (docs/plans/PLAN1.md 5): a rock with an anchor over each lane at its top
+ * A top rope (docs/plans/history/PLAN1.md 5): a rock with an anchor over each lane at its top
  * (models/climbRock.js topRope), the rope from the climber's harness up through the anchor and
  * back down to his belayer at the foot, who takes it in as he climbs (SLACK left out). When he
  * comes off, the rope catches him: he falls the slack, then the rope stretches until it holds him

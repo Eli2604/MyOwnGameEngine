@@ -416,7 +416,7 @@ their own, subscreens staying on a module switch.
     before: the rule is applied to the Rig; the dragon's, phoenix's, helicopter's and vehicles' acts
     and hit parts are still one section each (not split into Acts and Hit parts); the Rig's old
     standalone page (rig.html, without the editor's layout) keeps its old side panel.
-  - Mouse-wheel zoom in sculpt mode: to see in the browser ([ENG-24](../engine-plan.md#tests-and-verification)).
+  - Mouse-wheel zoom in sculpt mode: to see in the browser ([ENG-24](engine-plan.md#tests-and-verification)).
 
 ## Phase CL — editing any animation in the Rig; parkour against its obstacles
 

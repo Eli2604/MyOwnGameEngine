@@ -126,7 +126,7 @@ Highlights from existing showcases, chosen later by the user: the best photoreal
 the sea and the storm, fire, the city, the dragon, water works, the cenote's light, the battle formations), each
 2–3 s, ending on the title.
 
-**To build before it can be made** (filed as [FEAT-1](../plans/features-plan.md#open-requests)): starting
+**To build before it can be made** (filed as [FEAT-1](../plans/PLAN.md#feat-1)): starting
 an agent from one shape; an object's construction played in order (a house's plan → walls by courses → roof →
 fittings; usable for any building); recording the editor's UI with the view (today `record` takes the canvas only);
 and the showcase highlights picked by the user. (The time-lapse speed per shot is in: `record { speed }` sets how
@@ -136,4 +136,4 @@ many seconds of the work go into one second of the movie, and `record { action: 
 
 docs/showcase/shots/: the land and the house (01-, 02-), her skeleton, muscle and bare skin on the Rig's stage (03-),
 her face and her garments (04-), Ravi (06-), the team at the farmhouse and the film's first shot (07-, 08-), a teaser
-frame (teaser-p05). Judged against photoreal: [AAA-1 … AAA-8](../plans/AAA-plan.md#8-backlog-absorbed-from-the-todo) (the old TODO's "The MCP test drive's look, against photoreal").
+frame (teaser-p05). Judged against photoreal: [AAA-1 … AAA-8](../plans/PLAN.md#area-look) (in the plan's look) (the old TODO's "The MCP test drive's look, against photoreal").

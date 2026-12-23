@@ -1,0 +1,438 @@
+{
+ "id": "props/military/lamp-pole",
+ "name": "Floodlight pole",
+ "tags": [
+  "military",
+  "camp",
+  "prop",
+  "lamp",
+  "pole",
+  "light"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 10232
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.16
+ },
+ "parts": [
+  {
+   "name": "object / Pole",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "drawn",
+    "look:steel"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tint": [
+    0.6,
+    0.62,
+    0.64
+   ]
+  },
+  {
+   "name": "object / Pole (voxels)",
+   "color": "#85878c",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "hidden",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 60,
+ "shape": {
+  "min": [
+   -0.14000000059604645,
+   0,
+   -0.14000000059604645
+  ],
+  "max": [
+   0.14000000059604645,
+   5.199999809265137,
+   0.14000000059604645
+  ],
+  "size": [
+   0.2800000011920929,
+   5.199999809265137,
+   0.2800000011920929
+  ],
+  "cell": 0.16,
+  "origin": [
+   -0.16,
+   -0.040000095367431765,
+   -0.16
+  ],
+  "n": [
+   2,
+   33,
+   2
+  ],
+  "cells": "hAEB",
+  "count": 132,
+  "hull": [
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    1,
+    0,
+    0,
+    0.14
+   ],
+   [
+    0,
+    0,
+    1,
+    0.14
+   ],
+   [
+    0,
+    1,
+    0,
+    5.2
+   ],
+   [
+    0.99993,
+    0.0116,
+    0,
+    0.14034
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.14
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.14
+   ],
+   [
+    0,
+    0.0116,
+    0.99993,
+    0.14034
+   ],
+   [
+    0,
+    0.0116,
+    -0.99993,
+    0.14034
+   ],
+   [
+    -0.99993,
+    0.0116,
+    0,
+    0.14034
+   ],
+   [
+    0.99133,
+    0.01504,
+    -0.13051,
+    0.15751
+   ],
+   [
+    0.13051,
+    0.01504,
+    -0.99133,
+    0.15751
+   ],
+   [
+    -0.99133,
+    0.01504,
+    0.13051,
+    0.15751
+   ],
+   [
+    -0.13051,
+    0.01504,
+    0.99133,
+    0.15751
+   ],
+   [
+    0.13051,
+    0.01504,
+    0.99133,
+    0.15751
+   ],
+   [
+    0.99133,
+    0.01504,
+    0.13051,
+    0.15751
+   ],
+   [
+    -0.13051,
+    0.01504,
+    -0.99133,
+    0.15751
+   ],
+   [
+    -0.99133,
+    0.01504,
+    -0.13051,
+    0.15751
+   ],
+   [
+    0.92369,
+    0.02004,
+    -0.38261,
+    0.18348
+   ],
+   [
+    0.79315,
+    0.02262,
+    -0.60861,
+    0.19692
+   ],
+   [
+    0.38261,
+    0.02004,
+    -0.92369,
+    0.18348
+   ],
+   [
+    0.60861,
+    0.02262,
+    -0.79315,
+    0.19692
+   ],
+   [
+    -0.92369,
+    0.02004,
+    0.38261,
+    0.18348
+   ],
+   [
+    -0.79315,
+    0.02262,
+    0.60861,
+    0.19692
+   ],
+   [
+    -0.38261,
+    0.02004,
+    0.92369,
+    0.18348
+   ],
+   [
+    -0.60861,
+    0.02262,
+    0.79315,
+    0.19692
+   ],
+   [
+    0.38261,
+    0.02004,
+    0.92369,
+    0.18348
+   ],
+   [
+    0.60861,
+    0.02262,
+    0.79315,
+    0.19692
+   ],
+   [
+    0.92369,
+    0.02004,
+    0.38261,
+    0.18348
+   ],
+   [
+    0.79315,
+    0.02262,
+    0.60861,
+    0.19692
+   ],
+   [
+    -0.38261,
+    0.02004,
+    -0.92369,
+    0.18348
+   ],
+   [
+    -0.60861,
+    0.02262,
+    -0.79315,
+    0.19692
+   ],
+   [
+    -0.92369,
+    0.02004,
+    -0.38261,
+    0.18348
+   ],
+   [
+    -0.79315,
+    0.02262,
+    -0.60861,
+    0.19692
+   ]
+  ],
+  "tris": 220
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 2,
+ "savedAt": "2026-12-23T08:04:46.489Z",
+ "kind": "thing",
+ "layout": {
+  "points": {
+   "origin": {
+    "type": "origin",
+    "at": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "motion": {
+  "parts": [
+   {
+    "name": "Pole",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Pole (voxels)",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-pole",
+   "name": "Pole",
+   "shape": "box",
+   "center": [
+    0,
+    2.6,
+    0
+   ],
+   "size": [
+    0.28,
+    5.2,
+    0.28
+   ],
+   "multiplier": 1,
+   "hp": 80,
+   "effect": "break",
+   "linkedPart": "Pole"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-pole",
+   "name": "Pole",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pole-voxels-",
+   "name": "Pole (voxels)",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

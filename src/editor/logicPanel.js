@@ -8,9 +8,12 @@
  *     o: { get() → the scene's logic (may be missing), edit(fn(L)) (an edit: one undo step of the scene,
  *          L the logic made sound, saved with the scene), debug() → the runner's debug or null }
  *
- * A rule: its line in words (ruleText), on/off, ✎ to edit it as JSON (checked as it is typed:
- * checkRules, on the whole list with it in; Save refused while it does not check), ✕. + Rule: a new one
- * from a trigger (event, start, every, after, when), opened in the editor, saved on Save.
+ * A rule: its nodes in a line of chips (When → If → Do), on/off, ✎ to edit it as a node graph
+ * (logic/ruleGraph.js on ui/nodeGraph.js: a trigger node, condition nodes, action nodes wired in a chain;
+ * nodes added from a palette, wired, deleted, moved, their fields edited in place; the places kept in
+ * the rule's `layout`) or, "advanced", as JSON; checked as it changes (checkRules, on the whole list
+ * with it in; Save refused while it does not check), ✕. + Rule: a new one from a trigger (event, start,
+ * every, after, when), opened in the editor, saved on Save. The scripts' time limit (ms) of the scene.
  * A script: its name, what it belongs to (self), on/off, its state while playing (stopped: why, its
  * errors, its handlers), ✎ to edit its code (checked as it is typed: checkScript; Tab indents), ✕.
  * + Script: a small example to start from. A script changed while the game plays is loaded again at
@@ -23,7 +26,9 @@
  * No three.js; the DOM only (test/logicPanel.test.js drives it with test/fakeDom.js).
  */
 import { el as el0 } from '../ui/dom.js';
-import { normalizeLogic, checkRules, ruleText, ruleId, TRIGGERS } from '../logic/rules.js';
+import { normalizeLogic, checkRules, ruleText, ruleId, TRIGGERS, logicLimit, LOGIC_LIMIT_RANGE, LOGIC_ACTIONS, WORLD_ACTIONS } from '../logic/rules.js';
+import { RULE_KINDS, ruleToGraph, graphToRule, insertNode } from '../logic/ruleGraph.js';
+import { mountNodeGraph } from '../ui/nodeGraph.js';
 import { checkScript } from '../logic/scriptHost.js';
 import { registerPane } from '../ui/panes.js';
 
@@ -70,6 +75,76 @@ const targetText = (t) => {
   return k ? `${k} ${t[k]}` : '';
 };
 
+/* ---------------- a rule as nodes: its chips in the list, its nodes' fields ---------------- */
+
+const short = (v, n = 22) => {
+  const s = typeof v === 'string' ? v : String(JSON.stringify(v) ?? '');
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
+};
+/** Which trigger an `on` is. */
+export const triggerOf = (on = {}) => (on.event != null ? 'event' : on.start ? 'start' : on.every != null ? 'every' : on.after != null ? 'after' : on.when != null ? 'when' : 'event');
+const TRIGGER_NEW = { event: { event: 'doorOpen' }, start: { start: true }, every: { every: 5 }, after: { after: 10 }, when: { when: { flag: 'ready' } } };
+const triggerChip = (on = {}) => ({ event: `on ${on.event}`, start: 'at the start', every: `every ${on.every} s`, after: `after ${on.after} s`, when: `when ${short(on.when, 18)}` })[triggerOf(on)];
+
+/** A rule's line as its nodes: When → If → Do chips. */
+export function ruleChips(r) {
+  const G = ruleToGraph(r);
+  const out = [];
+  for (const N of G.nodes) {
+    if (out.length) out.push(el('span', { class: 'chipArrow' }, '→'));
+    const t = N.kind === 'trigger' ? triggerChip(N.fields.on) : N.kind === 'cond' ? short(N.fields.cond) : (() => {
+      const k = Object.keys(N.fields.action ?? {})[0] ?? '?';
+      return `${k} ${short(N.fields.action[k], 18)}`;
+    })();
+    out.push(el('span', { class: `chip chip-${N.kind}` }, t));
+  }
+  out.push(el('span', { class: 'muted' }, ` ${r.name ?? r.id}${r.once ? ' · once' : ''}${r.enabled === false ? ' · off' : ''}`));
+  return out;
+}
+
+/** A field that holds JSON: red while it does not read, set when it does. */
+function jsonField(value, set, attrs = {}) {
+  const i = el('input', { type: 'text', class: 'jsonField', value: JSON.stringify(value ?? null), ...attrs });
+  i.addEventListener('input', () => {
+    try {
+      set(JSON.parse(i.value));
+      i.classList?.remove?.('bad');
+    } catch {
+      i.classList?.add?.('bad');
+    }
+  });
+  return i;
+}
+
+const ACTION_KEYS = [...LOGIC_ACTIONS.filter((k) => k !== 'if'), ...WORLD_ACTIONS];
+const SCALAR = (v) => v == null || ['string', 'number', 'boolean'].includes(typeof v);
+
+/** A node's fields, edited in place (changed(): the rule anew). */
+export function nodeFields(N, changed) {
+  const box = el('div', { class: 'ngFields' });
+  if (N.kind === 'trigger') {
+    const on = (N.fields.on ??= { event: '' });
+    const kind = triggerOf(on);
+    box.append(el('select', { 'data-id': 'triggerKind', title: 'What starts the rule', onchange: (e) => ((N.fields.on = JSON.parse(JSON.stringify(TRIGGER_NEW[e.target.value]))), changed(), box.replaceWith?.(nodeFields(N, changed))) }, ...TRIGGERS.map((t) => el('option', { value: t, selected: t === kind }, t))));
+    if (kind === 'event') {
+      box.append(el('input', { type: 'text', value: on.event ?? '', placeholder: 'the event', 'data-id': 'triggerValue', oninput: (e) => ((on.event = e.target.value), changed()) }));
+      box.append(jsonField(on.match ?? {}, (v) => (v && Object.keys(v).length ? (on.match = v) : delete on.match, changed()), { title: 'match: { field: part of its value }', 'data-id': 'triggerMatch' }));
+    } else if (kind === 'every' || kind === 'after') box.append(el('input', { type: 'number', min: 0, step: 0.5, value: on[kind], 'data-id': 'triggerValue', oninput: (e) => ((on[kind] = +e.target.value || 0), changed()) }), el('span', { class: 'small' }, ' s'));
+    else if (kind === 'when') box.append(jsonField(on.when, (v) => ((on.when = v), changed()), { title: 'The condition that becomes true', 'data-id': 'triggerValue' }));
+  } else if (N.kind === 'cond') {
+    box.append(jsonField(N.fields.cond, (v) => ((N.fields.cond = v), changed()), { title: 'A condition: { flag, is? } { counter, atLeast | below } { agent, state } … { chance }', 'data-id': 'condValue' }));
+  } else {
+    const a = N.fields.action ?? {};
+    const keys = Object.keys(a);
+    if (keys.length === 1 && SCALAR(a[keys[0]]) && ACTION_KEYS.includes(keys[0])) {
+      const k = keys[0];
+      box.append(el('select', { 'data-id': 'actionKind', title: 'The action', onchange: (e) => ((N.fields.action = { [e.target.value]: a[k] }), changed(), box.replaceWith?.(nodeFields(N, changed))) }, ...ACTION_KEYS.map((q) => el('option', { value: q, selected: q === k }, q))));
+      box.append(el('input', { type: typeof a[k] === 'number' ? 'number' : 'text', value: a[k] ?? '', 'data-id': 'actionValue', oninput: (e) => ((a[k] = typeof a[k] === 'number' ? +e.target.value || 0 : e.target.value), changed()) }));
+    } else box.append(jsonField(a, (v) => ((N.fields.action = v), changed()), { title: 'The action as JSON', 'data-id': 'actionValue' }));
+  }
+  return box;
+}
+
 export function mountLogicPanel(root, o = {}) {
   const state = { open: null }; // { kind: 'rule' | 'script', id, isNew, text, name, tKind, tName }
   const logic = () => normalizeLogic(clone(o.get?.() ?? null));
@@ -94,7 +169,7 @@ export function mountLogicPanel(root, o = {}) {
       const F = fired.get(r.id);
       const row = el('div', { class: 'row logicRule', 'data-rule': r.id },
         el('input', { type: 'checkbox', checked: r.enabled !== false, title: 'On / off', onchange: (e) => (editRules((M) => { const q = M.rules.find((x) => x.id === r.id); if (q) e.target.checked ? delete q.enabled : (q.enabled = false); }), refresh()) }),
-        el('span', { class: 'small grow' }, ruleText(r)),
+        el('span', { class: 'small grow ruleChips', title: ruleText(r) }, ruleChips(r)),
         el('span', { class: 'muted small', title: 'While the game plays: how often it fired, and when last', 'data-id': 'fired' }, firedText(F)),
         el('button', { type: 'button', title: 'Edit this rule', 'data-act': 'editRule', onclick: () => openRule(r.id) }, '✎'),
         el('button', { type: 'button', title: 'Delete this rule', 'data-act': 'deleteRule', onclick: () => deleteRule(r.id) }, '✕'),
@@ -109,6 +184,10 @@ export function mountLogicPanel(root, o = {}) {
     // ---------------- scripts
     root.append(el('h4', {}, `Scripts (${L.scripts.length})`));
     if (!L.scripts.length) root.append(el('p', { class: 'muted small' }, 'No scripts yet. A script is JavaScript run in a sandbox: it listens to the world’s events and sets flags and counters the rules share.'));
+    root.append(el('div', { class: 'row' },
+      el('label', { class: 'small', title: 'A script that runs longer than this (an endless loop) is stopped and reported; saved with the scene' }, 'Time limit (ms) '),
+      el('input', { type: 'number', min: LOGIC_LIMIT_RANGE[0], max: LOGIC_LIMIT_RANGE[1], step: 50, value: logicLimit(L), style: 'width:80px', 'data-id': 'limitMs', onchange: (e) => setLimit(e.target.value) }),
+    ));
     const run = new Map((D?.scripts ?? []).map((s) => [s.id, s]));
     for (const s of L.scripts) {
       const R = run.get(s.id);
@@ -157,17 +236,25 @@ export function mountLogicPanel(root, o = {}) {
     }
   }
 
+  /** The scene's script time limit (ms), kept in range; the default (1000) is not written. */
+  function setLimit(v) {
+    const ms = logicLimit({ limitMs: v });
+    if (ms === logicLimit(logic())) return refresh();
+    editRules((L) => (ms === 1000 ? delete L.limitMs : (L.limitMs = ms)));
+    refresh();
+  }
+
   // ---------------- the rule editor
   function openRule(id) {
     const r = logic().rules.find((q) => q.id === id);
     if (!r) return;
-    state.open = { kind: 'rule', id, isNew: false, text: JSON.stringify(r, null, 2) };
+    state.open = { kind: 'rule', id, isNew: false, text: JSON.stringify(r, null, 2), mode: state.ruleMode ?? 'graph' };
     refresh();
   }
   function newRule(trigger) {
     const L = logic();
     const r = ruleTemplate(trigger, L.rules);
-    state.open = { kind: 'rule', id: r.id, isNew: true, text: JSON.stringify(r, null, 2) };
+    state.open = { kind: 'rule', id: r.id, isNew: true, text: JSON.stringify(r, null, 2), mode: state.ruleMode ?? 'graph' };
     refresh();
   }
   /** The rule being edited: its problems ([] when it checks), the rule (or null). */
@@ -190,27 +277,96 @@ export function mountLogicPanel(root, o = {}) {
   function ruleEditor(L) {
     const S = state.open;
     const msg = el('div', { class: 'small', 'data-id': 'ruleCheck' });
-    const ta = el('textarea', { class: 'logicCode', rows: 10, spellcheck: 'false', 'data-id': 'ruleText' });
-    ta.value = S.text;
     const save = el('button', { type: 'button', 'data-act': 'saveRule', title: 'Save the rule (one undo step)', onclick: () => saveRule() }, 'Save');
     const show = () => {
       const { problems } = ruleProblems(L, S.text);
-      msg.className = `small ${problems.length ? 'bad' : 'good'}`;
-      msg.textContent = problems.length ? problems.join('; ') : `✓ ${ruleText(JSON.parse(S.text))}`;
+      const warn = S.mode === 'graph' ? (S.graphProblems ?? []) : [];
+      msg.className = `small ${problems.length ? 'bad' : warn.length ? 'warn' : 'good'}`;
+      msg.textContent = problems.length ? [...problems, ...warn].join('; ') : `✓ ${ruleText(JSON.parse(S.text))}${warn.length ? ` (${warn.join('; ')})` : ''}`;
       save.disabled = problems.length > 0;
     };
-    ta.addEventListener('input', () => ((S.text = ta.value), show()));
-    tabIndents(ta, (v) => ((S.text = v), show()));
+    // (the graph view, or the JSON: the "advanced" view; the text is the rule either way)
+    const toJson = el('button', { type: 'button', 'data-act': 'ruleMode', title: S.mode === 'graph' ? 'Advanced: the rule as JSON' : 'The rule as nodes', onclick: () => switchMode() }, S.mode === 'graph' ? '{ } JSON (advanced)' : '⛓ Nodes');
+    const body = [];
+    if (S.mode === 'graph') body.push(...graphView(S, show));
+    else {
+      const ta = el('textarea', { class: 'logicCode', rows: 10, spellcheck: 'false', 'data-id': 'ruleText' });
+      ta.value = S.text;
+      ta.addEventListener('input', () => ((S.text = ta.value), show()));
+      tabIndents(ta, (v) => ((S.text = v), show()));
+      body.push(el('p', { class: 'muted small' }, 'on: { event, match?, count? } | { start: true } | { every: s } | { after: s } | { when: condition }; if?: condition; do: [say, set { flags, add, counters }, emit, wait, if/then/else, enable, disable, log, or a world action]; once?, cooldown?'), ta);
+    }
     show();
     return el('div', { class: 'logicEditor' },
-      el('p', { class: 'muted small' }, 'on: { event, match?, count? } | { start: true } | { every: s } | { after: s } | { when: condition }; if?: condition; do: [say, set { flags, add, counters }, emit, wait, if/then/else, enable, disable, log, or a world action]; once?, cooldown?'),
-      ta, msg,
+      el('div', { class: 'row' }, toJson),
+      ...body, msg,
       el('div', { class: 'row' }, save, el('button', { type: 'button', 'data-act': 'cancel', onclick: () => ((state.open = null), refresh()) }, 'Cancel')),
     );
+  }
+
+  /** Nodes ⇄ JSON: to nodes only when the JSON reads as a rule. */
+  function switchMode() {
+    const S = state.open;
+    if (S.mode === 'graph') S.mode = 'json';
+    else {
+      let r;
+      try {
+        r = JSON.parse(S.text);
+      } catch {
+        return o.notify?.('The JSON does not read: fix it before going back to the nodes.');
+      }
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return o.notify?.('A rule is an object.');
+      S.mode = 'graph';
+    }
+    S.G = null;
+    state.ruleMode = S.mode;
+    refresh();
+  }
+
+  /** The rule as nodes (logic/ruleGraph.js on ui/nodeGraph.js): its id, name and once above; each change into the text. */
+  function graphView(S, show) {
+    if (!S.G) {
+      S.base = JSON.parse(S.text);
+      S.G = ruleToGraph(S.base);
+      S.graphProblems = [];
+    }
+    const sync = () => {
+      const { rule, problems } = graphToRule(S.G, S.base);
+      S.text = JSON.stringify(rule, null, 2);
+      S.graphProblems = problems.filter((p) => !/does nothing/.test(p));
+      show();
+    };
+    const head = el('div', { class: 'row' },
+      el('label', { class: 'small' }, 'id '),
+      el('input', { type: 'text', value: S.base.id ?? '', style: 'width:80px', 'data-id': 'ruleId', oninput: (e) => ((S.base.id = e.target.value), sync()) }),
+      el('label', { class: 'small' }, ' name '),
+      el('input', { type: 'text', value: S.base.name ?? '', style: 'width:100px', 'data-id': 'ruleName', oninput: (e) => (e.target.value ? (S.base.name = e.target.value) : delete S.base.name, sync()) }),
+      el('label', { class: 'small', title: 'Fires once only' }, el('input', { type: 'checkbox', checked: !!S.base.once, 'data-id': 'ruleOnce', onchange: (e) => (e.target.checked ? (S.base.once = true) : delete S.base.once, sync()) }), ' once'),
+    );
+    const box = el('div', { class: 'ruleGraph', 'data-id': 'ruleGraph' });
+    const W = mountNodeGraph(box, {
+      graph: S.G,
+      kinds: RULE_KINDS,
+      palette: [
+        { label: 'Condition', title: 'A condition: the rule acts only when it holds', add: (G) => insertNode(G, 'cond', { cond: { flag: 'ready' } }) },
+        { label: 'Say', title: 'An action: a line said', add: (G) => insertNode(G, 'action', { action: { say: '…' } }) },
+        { label: 'Set', title: 'An action: flags and counters set', add: (G) => insertNode(G, 'action', { action: { set: { flags: { done: true } } } }) },
+        { label: 'Emit', title: 'An action: an event of our own', add: (G) => insertNode(G, 'action', { action: { emit: 'myEvent' } }) },
+        { label: 'Wait', title: 'An action: the rest later (s)', add: (G) => insertNode(G, 'action', { action: { wait: 1 } }) },
+        { label: 'World', title: 'An action on the world (a message, a load, a riot…)', add: (G) => insertNode(G, 'action', { action: { message: '…' } }) },
+      ],
+      renderFields: (N, changed) => nodeFields(N, () => (changed(), sync())),
+      onChange: (G, why) => why !== 'fields' && sync(),
+      onRefuse: (why) => o.notify?.(why),
+    });
+    S.widget = W;
+    sync();
+    return [head, box];
   }
   function saveRule() {
     const S = state.open;
     if (S?.kind !== 'rule') return false;
+    state.ruleMode = S.mode;
     const { problems, rule } = ruleProblems(logic(), S.text);
     if (problems.length || !rule) return false;
     editRules((L) => {

@@ -135,7 +135,7 @@ animation editor*).
 - **✏️ Edit on a clip**, the figure live beside it; saved for him or for his archetype; played so in
   the world. Under 1 ms a frame for a figure (the test's bound).
 - What's left: motion-captured clips; full-body IK on uneven ground
-  ([AAA-23](../AAA-plan.md#8-backlog-absorbed-from-the-todo)).
+  ([AAA-23](AAA-plan.md#8-backlog-absorbed-from-the-todo)).
 
 ## Phase BH — custom animations in the skill tree
 

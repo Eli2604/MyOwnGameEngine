@@ -1,0 +1,414 @@
+{
+ "id": "props/city/bench",
+ "name": "Street bench",
+ "tags": [
+  "bench",
+  "seat",
+  "street",
+  "city",
+  "park"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 17452
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.06
+ },
+ "parts": [
+  {
+   "name": "object / Slats",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:timberPlanks",
+    "kind": "paint",
+    "pbr": "timberPlanks",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#a77a52",
+     "scale": 0.4,
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ends",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "pbr:wroughtIron",
+    "kind": "paint",
+    "pbr": "wroughtIron",
+    "color": "#ffffff",
+    "draw": {
+     "color": "#2a2e2c",
+     "space": "object"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 60,
+ "shape": {
+  "min": [
+   -0.26808881759643555,
+   0,
+   -0.8999999761581421
+  ],
+  "max": [
+   0.26808881759643555,
+   0.8746566772460938,
+   0.8999999761581421
+  ],
+  "size": [
+   0.5361776500940323,
+   0.8746566758491099,
+   1.7999999523162842
+  ],
+  "cell": 0.06,
+  "origin": [
+   -0.27,
+   -0.01267166137695308,
+   -0.8999999999999999
+  ],
+  "n": [
+   9,
+   15,
+   30
+  ],
+  "cells": "PwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAQICBAACAgEAAgIEAAICAQACAgQAAgIBAAICBAACAgEAAgIEAAICAQACAgQAAgIBAAICBAACAgEABwEBAgEABwEBAgcAAgEBAAYCAgEIAgEBAQIHAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAT8ABwECAAcBCAACAQcAAgEIAAEBCAACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgECAgQAAgIBAAICBAACAgEAAgIEAAICAQACAgQAAgIBAAICBAACAgEAAgIEAAICAQACAgQAAgIBAAcBAQIBAAcBAQIHAAIBAQAGAgIBCAIBAQECBwACAQcAAgEHAAIBPwAHAQIABwEIAAIBBwACAQgAAQEIAAIBBwACAQcAAgE/AAcBAgAHAQgAAgEHAAIBCAABAQgAAgEHAAIBBwACAQ==",
+  "count": 840,
+  "hull": [
+   [
+    0.9925,
+    -0.12221,
+    0,
+    0.1607
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.26809
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.9
+   ],
+   [
+    0.96347,
+    -0.11864,
+    0.24011,
+    0.34208
+   ],
+   [
+    0,
+    0,
+    1,
+    0.9
+   ],
+   [
+    0.96347,
+    -0.11864,
+    -0.24011,
+    0.34208
+   ],
+   [
+    0.24696,
+    0.96716,
+    -0.0601,
+    0.94675
+   ],
+   [
+    0,
+    -0.27472,
+    -0.96152,
+    0.74518
+   ],
+   [
+    0,
+    -0.27472,
+    0.96152,
+    0.74518
+   ],
+   [
+    0.2474,
+    0.96891,
+    0,
+    0.90181
+   ],
+   [
+    -0.40824,
+    0.48127,
+    -0.77571,
+    1.03192
+   ],
+   [
+    0.54878,
+    -0.18583,
+    -0.81505,
+    0.72052
+   ],
+   [
+    -0.9982,
+    0,
+    0.05989,
+    0.31402
+   ],
+   [
+    0.24696,
+    0.96716,
+    0.0601,
+    0.94675
+   ],
+   [
+    -0.3759,
+    0.92666,
+    0,
+    0.72795
+   ],
+   [
+    -0.38296,
+    0.92376,
+    0,
+    0.72396
+   ],
+   [
+    -0.9982,
+    0,
+    -0.05989,
+    0.31402
+   ],
+   [
+    -0.99123,
+    0.13216,
+    0,
+    0.32653
+   ],
+   [
+    -0.9903,
+    0.13101,
+    -0.04632,
+    0.36165
+   ],
+   [
+    0.54878,
+    -0.18583,
+    0.81505,
+    0.72052
+   ],
+   [
+    0.65913,
+    -0.1683,
+    -0.73295,
+    0.67476
+   ],
+   [
+    -0.40824,
+    0.48127,
+    0.77571,
+    1.03192
+   ],
+   [
+    0.65913,
+    -0.1683,
+    0.73295,
+    0.67476
+   ],
+   [
+    0.70921,
+    -0.16118,
+    -0.68633,
+    0.64673
+   ],
+   [
+    -0.9903,
+    0.13101,
+    0.04632,
+    0.36165
+   ],
+   [
+    0.70921,
+    -0.16118,
+    0.68633,
+    0.64673
+   ]
+  ],
+  "tris": 204
+ },
+ "category": "Props",
+ "design": {
+  "crease": 45
+ },
+ "rev": 8,
+ "savedAt": "2026-12-23T08:16:33.957Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Slats",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ends",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-ends",
+   "name": "Ends",
+   "shape": "box",
+   "center": [
+    0.038,
+    0.432,
+    0
+   ],
+   "size": [
+    0.536,
+    0.875,
+    1.56
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Ends"
+  },
+  {
+   "id": "zone-slats",
+   "name": "Slats",
+   "shape": "box",
+   "center": [
+    0.026,
+    0.649,
+    0
+   ],
+   "size": [
+    0.498,
+    0.432,
+    1.8
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Slats"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-slats",
+   "name": "Slats",
+   "regions": [
+    0
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ends",
+   "name": "Ends",
+   "regions": [
+    1
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

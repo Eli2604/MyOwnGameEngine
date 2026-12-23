@@ -1,0 +1,2717 @@
+{
+ "id": "kit/tools/ship-tools",
+ "name": "Ship’s tools",
+ "tags": [
+  "tools",
+  "ship",
+  "frigate",
+  "gun crew",
+  "shipwright",
+  "sponge",
+  "rammer",
+  "cutlass",
+  "pistol"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 50808
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.03
+ },
+ "parts": [
+  {
+   "name": "object / Sponge head",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#4a4038",
+    "draw": {
+     "color": "#4a4038"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Rammer head",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#7a5a38",
+    "draw": {
+     "color": "#7a5a38",
+     "wear": 0.3
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Saw top handle",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#7a5a38",
+    "draw": {
+     "color": "#7a5a38",
+     "wear": 0.3
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Maul head",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#1c1c1e",
+    "draw": {
+     "color": "#1c1c1e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Swab head",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#b8ab88",
+    "draw": {
+     "color": "#b8ab88",
+     "dirt": 0.4
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Adze blade",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#1c1c1e",
+    "draw": {
+     "color": "#1c1c1e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Mallet head",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "woodPale",
+    "kind": "woodPale",
+    "color": "#c9a777",
+    "draw": {
+     "color": "#c9a777"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Saw bottom handle",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#7a5a38",
+    "draw": {
+     "color": "#7a5a38",
+     "wear": 0.3
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Tar brush",
+   "color": "#0c0b0a",
+   "material": "pitch",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "soot",
+    "kind": "soot",
+    "color": "#0c0b0a",
+    "draw": {
+     "color": "#0c0b0a",
+     "rough": 0.35,
+     "wet": 0.3
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Ball",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#1c1c1e",
+    "draw": {
+     "color": "#1c1c1e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cartridge",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "fabric",
+    "kind": "fabric",
+    "color": "#d8cfb0",
+    "draw": {
+     "color": "#d8cfb0"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Wad",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "rope",
+    "kind": "rope",
+    "color": "#9a7f55",
+    "draw": {
+     "color": "#9a7f55"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Powder horn",
+   "color": "#c8b890",
+   "material": "bone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "bone",
+    "kind": "bone",
+    "color": "#c8b890",
+    "draw": {
+     "color": "#c8b890",
+     "rough": 0.5
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Coil",
+   "color": "#ffffff",
+   "material": "fabric",
+   "tags": [
+    "physics:fluid"
+   ],
+   "look": {
+    "name": "rope",
+    "kind": "rope",
+    "color": "#9a7f55",
+    "draw": {
+     "color": "#9a7f55"
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Cutlass",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#1c1c1e",
+    "draw": {
+     "color": "#1c1c1e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Pistol",
+   "color": "#ffffff",
+   "material": "steel",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "iron",
+    "kind": "iron",
+    "color": "#1c1c1e",
+    "draw": {
+     "color": "#1c1c1e"
+    }
+   },
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Plane",
+   "color": "#ffffff",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "wood",
+    "kind": "wood",
+    "color": "#7a5a38",
+    "draw": {
+     "color": "#7a5a38",
+     "wear": 0.3
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Papers",
+   "color": "#ebe7db",
+   "material": "paper",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paper",
+    "kind": "paper",
+    "color": "#f4f0e4",
+    "draw": {
+     "color": "#f4f0e4",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Writing",
+   "color": "#ebe7db",
+   "material": "paper",
+   "tags": [
+    "physics:rigid"
+   ],
+   "look": {
+    "name": "paper",
+    "kind": "paper",
+    "color": "#f4f0e4",
+    "draw": {
+     "color": "#f4f0e4",
+     "rough": 0.85
+    }
+   },
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Match",
+   "color": "#ffa040",
+   "material": "wood",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 30,
+ "shape": {
+  "min": [
+   -2.3358359336853027,
+   0,
+   -0.3499999940395355
+  ],
+  "max": [
+   2.3358359336853027,
+   0.8149999976158142,
+   0.3499999940395355
+  ],
+  "size": [
+   4.671671775577124,
+   0.8150000125169754,
+   0.699999988079071
+  ],
+  "cell": 0.07299487292766571,
+  "origin": [
+   -2.3358359336853027,
+   -0.030469238758087158,
+   -0.36497436463832855
+  ],
+  "n": [
+   64,
+   12,
+   10
+  ],
+  "cells": "LAAFDjsABQ47AAUO+gQABw4eAAEFGQAJDjgABw7dBAADBQ8AAgsHAAMOAwADDhsABQUOAAILBwADDgIABA4DAAIRAQADEhQAAgUPAAILBwADDgMAAw4DAAIR0wQAAwQFBQIAAgcKAAILBwACDgUAAg4YAAMEBgUBAAIHCgACCwYAAw4FAAIOAwACEQQSAxMMAAMEAQAEBQMAAQcKAAILBwACDgUAAg4DAAIR0wQAAwQGBQEAAgcGAAIJAgoCCwMMAgACDQEOBgACDg0AAgECAgcDAwQGBQIGAQcGCAIJAgoCCwMMBA0CDgUAAw4CDwIRBBIDEwEUAgECAgcAAwQFBQMAAQcGAAIJAgoCCwMMBAABDgYAAg4BAAIPAhEIAAIBAgIwAAIPCgACATIAAg8KAAIBMgACDz4AAg8+AAIPPgACDz4AAg8+AAIPPgACDxUAAwQGBQEAAgcGAAIJAgoCCwMMAgACDQEOBgACDg0AAgECAgcDAwQGBQIGAQcGCAIJAgoCCwMMBA0CDgUAAw4CDwIRBBIDEwEUAgECAgcAAwQGBQIAAQcGAAIJAgoCCwMMAwACDgYAAg4BAAIPAhEIAAIBAgIwAAIPCgACATIAAg8KAAIBMgACDz4AAg8+AAIPPgACDz4AAg8+AAIPPgACDxUAAwQFBQIAAgcKAAILBwACDgUAAg4YAAMEBgUCBgEHCgACCwYAAw4FAAIOAgABEAIRBBIDEwwAAwQBAAQFAwABBwoAAgsHAAIOBQACDgMAAhHYBAACBQ8AAgsHAAMOAwADDhsABQUOAAILBwADDgIABA4CAAEQAhEDEhUAAgUPAAILBwADDgMAAw4DAAIR8wQABw4eAAEFGQAJDgIAARA1AAcO+gQABQ47AAUOBAABEDYABQ7PBAA=",
+  "count": 564,
+  "hull": [
+   [
+    -0.03378,
+    0.44026,
+    0.89723,
+    0.31163
+   ],
+   [
+    0,
+    0.42356,
+    0.90587,
+    0.34882
+   ],
+   [
+    0.82698,
+    0.34254,
+    0.44584,
+    1.95738
+   ],
+   [
+    0.82698,
+    0.34254,
+    -0.44584,
+    1.95738
+   ],
+   [
+    0.22766,
+    0.39195,
+    0.89137,
+    0.67322
+   ],
+   [
+    0.05788,
+    0.39117,
+    0.9185,
+    0.41152
+   ],
+   [
+    -0.10875,
+    0.99407,
+    0,
+    0.64668
+   ],
+   [
+    0.67422,
+    0.62762,
+    0.38925,
+    1.62637
+   ],
+   [
+    0.63081,
+    0.68515,
+    0.3642,
+    1.53026
+   ],
+   [
+    0.62897,
+    0.68322,
+    0.37095,
+    1.52587
+   ],
+   [
+    0.67422,
+    0.62762,
+    -0.38925,
+    1.62637
+   ],
+   [
+    0,
+    1,
+    0,
+    0.815
+   ],
+   [
+    -0.10807,
+    0.99104,
+    -0.07852,
+    0.64554
+   ],
+   [
+    -0.10006,
+    0.94613,
+    0.30794,
+    0.62191
+   ],
+   [
+    -0.10807,
+    0.99104,
+    0.07852,
+    0.64554
+   ],
+   [
+    -0.30902,
+    0,
+    0.95106,
+    0.7665
+   ],
+   [
+    -0.80902,
+    0,
+    0.58779,
+    1.90208
+   ],
+   [
+    -1,
+    0,
+    0,
+    2.33584
+   ],
+   [
+    -0.01128,
+    -0.97807,
+    -0.20795,
+    0.02475
+   ],
+   [
+    0.0922,
+    0,
+    0.99574,
+    0.44521
+   ],
+   [
+    0.08222,
+    -0.49831,
+    0.86309,
+    0.35095
+   ],
+   [
+    0.22603,
+    0,
+    0.97412,
+    0.65136
+   ],
+   [
+    -0.01128,
+    -0.97807,
+    0.20795,
+    0.02475
+   ],
+   [
+    -0.0562,
+    0.26517,
+    0.96256,
+    0.29784
+   ],
+   [
+    -0.13306,
+    0,
+    0.99111,
+    0.36959
+   ],
+   [
+    -0.0505,
+    -0.49936,
+    0.86492,
+    0.2123
+   ],
+   [
+    0.67626,
+    0.73666,
+    0,
+    1.6407
+   ],
+   [
+    0.63081,
+    0.68515,
+    -0.3642,
+    1.53026
+   ],
+   [
+    0.62897,
+    0.68322,
+    -0.37095,
+    1.52587
+   ],
+   [
+    -0.08534,
+    -0.96111,
+    0.26265,
+    0.1396
+   ],
+   [
+    -0.80902,
+    0,
+    -0.58779,
+    1.90208
+   ],
+   [
+    0.31189,
+    -0.9146,
+    -0.25736,
+    0.67079
+   ],
+   [
+    0.37366,
+    -0.90213,
+    -0.21573,
+    0.81467
+   ],
+   [
+    0.74679,
+    -0.50637,
+    -0.43115,
+    1.70891
+   ],
+   [
+    0.82348,
+    -0.34109,
+    -0.45336,
+    1.89794
+   ],
+   [
+    0.82348,
+    -0.34109,
+    0.45336,
+    1.89794
+   ],
+   [
+    0.01424,
+    -0.99733,
+    0.0716,
+    0.00659
+   ],
+   [
+    0.02,
+    -0.99935,
+    0.02993,
+    0.00077
+   ],
+   [
+    0.03631,
+    -0.99786,
+    0.05435,
+    0.02729
+   ],
+   [
+    0.0645,
+    -0.98453,
+    0.16293,
+    0.09339
+   ],
+   [
+    0.09915,
+    -0.89728,
+    0.43019,
+    0.21705
+   ],
+   [
+    0.09618,
+    -0.87003,
+    0.48352,
+    0.23044
+   ],
+   [
+    -0.03095,
+    -0.90133,
+    0.43203,
+    0.07938
+   ],
+   [
+    -0.04781,
+    -0.68328,
+    0.72859,
+    0.16499
+   ],
+   [
+    -0.09746,
+    -0.68081,
+    0.72595,
+    0.21965
+   ],
+   [
+    -0.09028,
+    -0.76428,
+    0.63853,
+    0.19114
+   ],
+   [
+    -0.09028,
+    -0.76428,
+    -0.63853,
+    0.19114
+   ],
+   [
+    -0.09746,
+    -0.68081,
+    -0.72595,
+    0.21965
+   ],
+   [
+    -0.04781,
+    -0.68328,
+    -0.72859,
+    0.16499
+   ],
+   [
+    -0.03095,
+    -0.90133,
+    -0.43203,
+    0.07938
+   ],
+   [
+    0,
+    0.42356,
+    -0.90587,
+    0.34882
+   ],
+   [
+    0.15735,
+    0.33096,
+    -0.93043,
+    0.51551
+   ],
+   [
+    0.14621,
+    -0.49463,
+    -0.85672,
+    0.4161
+   ],
+   [
+    -0.0505,
+    -0.49936,
+    -0.86492,
+    0.2123
+   ],
+   [
+    -0.10006,
+    0.94613,
+    -0.30794,
+    0.62191
+   ],
+   [
+    -0.03378,
+    0.44026,
+    -0.89723,
+    0.31163
+   ],
+   [
+    -0.0562,
+    0.26517,
+    -0.96256,
+    0.29784
+   ],
+   [
+    -0.13306,
+    0,
+    -0.99111,
+    0.36959
+   ],
+   [
+    -0.30902,
+    0,
+    -0.95106,
+    0.7665
+   ],
+   [
+    -0.07816,
+    -0.98954,
+    0.12124,
+    0.11308
+   ],
+   [
+    -0.08521,
+    -0.99444,
+    0.06191,
+    0.12574
+   ],
+   [
+    -0.08454,
+    -0.99642,
+    0,
+    0.12273
+   ],
+   [
+    -0.06076,
+    -0.99815,
+    0,
+    0.07411
+   ],
+   [
+    0.37366,
+    -0.90213,
+    0.21573,
+    0.81467
+   ],
+   [
+    0.74679,
+    -0.50637,
+    0.43115,
+    1.70891
+   ],
+   [
+    0.31189,
+    -0.9146,
+    0.25736,
+    0.67079
+   ],
+   [
+    0.02014,
+    -0.99942,
+    0.02758,
+    0.00042
+   ],
+   [
+    0.11865,
+    -0.7938,
+    -0.59649,
+    0.29314
+   ],
+   [
+    0.0645,
+    -0.98453,
+    -0.16293,
+    0.09339
+   ],
+   [
+    0.03631,
+    -0.99786,
+    -0.05435,
+    0.02729
+   ],
+   [
+    0.02,
+    -0.99935,
+    -0.02993,
+    0.00077
+   ],
+   [
+    0.01424,
+    -0.99733,
+    -0.0716,
+    0.00659
+   ],
+   [
+    -0.08534,
+    -0.96111,
+    -0.26265,
+    0.1396
+   ],
+   [
+    -0.07816,
+    -0.98954,
+    -0.12124,
+    0.11308
+   ],
+   [
+    -0.08521,
+    -0.99444,
+    -0.06191,
+    0.12574
+   ],
+   [
+    0.01386,
+    -0.99972,
+    0.01897,
+    -0.0019
+   ],
+   [
+    -0.00667,
+    -0.99843,
+    0.0556,
+    0.00091
+   ],
+   [
+    -0.01129,
+    -0.99994,
+    0,
+    0.00155
+   ],
+   [
+    -0.00667,
+    -0.99843,
+    -0.0556,
+    0.00091
+   ],
+   [
+    0.02358,
+    -0.99972,
+    0,
+    0.00071
+   ],
+   [
+    0.01508,
+    -0.99989,
+    0,
+    -0.00207
+   ],
+   [
+    0.01386,
+    -0.99972,
+    -0.01897,
+    -0.0019
+   ],
+   [
+    0.02014,
+    -0.99942,
+    -0.02758,
+    0.00042
+   ],
+   [
+    0.02275,
+    -0.99963,
+    0.0152,
+    0.00089
+   ],
+   [
+    0.02372,
+    -0.99971,
+    0.00472,
+    0.0009
+   ],
+   [
+    0.02679,
+    -0.99963,
+    0.00533,
+    0.00512
+   ],
+   [
+    0.02855,
+    -0.99941,
+    0.01908,
+    0.00921
+   ],
+   [
+    0.02372,
+    -0.99971,
+    -0.00472,
+    0.0009
+   ],
+   [
+    0.02275,
+    -0.99963,
+    -0.0152,
+    0.00089
+   ],
+   [
+    0.02855,
+    -0.99941,
+    -0.01908,
+    0.00921
+   ],
+   [
+    0.02679,
+    -0.99963,
+    -0.00533,
+    0.00512
+   ]
+  ],
+  "tris": 892
+ },
+ "category": "Kit",
+ "design": {
+  "crease": 89
+ },
+ "rev": 4,
+ "savedAt": "2026-12-23T08:28:03.030Z",
+ "rig": {
+  "kind": "pivots",
+  "like": "other",
+  "forward": "+z",
+  "yaw": 0,
+  "scale": 1,
+  "height": 0.82,
+  "length": 4.67,
+  "width": 0.7,
+  "body": [
+   2.336,
+   0.333,
+   0
+  ],
+  "pivots": [
+   {
+    "name": "sponge-head",
+    "label": "Sponge head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0.065,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Sponge head"
+    ]
+   },
+   {
+    "name": "rammer-head",
+    "label": "Rammer head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0.213,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Rammer head"
+    ]
+   },
+   {
+    "name": "saw-top-handle",
+    "label": "Saw top handle",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0.545,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Saw top handle"
+    ]
+   },
+   {
+    "name": "maul-head",
+    "label": "Maul head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     0.92,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Maul head"
+    ]
+   },
+   {
+    "name": "swab-head",
+    "label": "Swab head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     1.227,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Swab head"
+    ]
+   },
+   {
+    "name": "adze-blade",
+    "label": "Adze blade",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     1.536,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Adze blade"
+    ]
+   },
+   {
+    "name": "mallet-head",
+    "label": "Mallet head",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     1.622,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Mallet head"
+    ]
+   },
+   {
+    "name": "saw-bottom-handle",
+    "label": "Saw bottom handle",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     1.889,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Saw bottom handle"
+    ]
+   },
+   {
+    "name": "tar-brush",
+    "label": "Tar brush",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     2.199,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Tar brush"
+    ]
+   },
+   {
+    "name": "ball",
+    "label": "Ball",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     2.335,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Ball"
+    ]
+   },
+   {
+    "name": "cartridge",
+    "label": "Cartridge",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     2.485,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Cartridge"
+    ]
+   },
+   {
+    "name": "wad",
+    "label": "Wad",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     2.663,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Wad"
+    ]
+   },
+   {
+    "name": "powder-horn",
+    "label": "Powder horn",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     2.872,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Powder horn"
+    ]
+   },
+   {
+    "name": "coil",
+    "label": "Coil",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     3.385,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Coil"
+    ]
+   },
+   {
+    "name": "cutlass",
+    "label": "Cutlass",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     3.857,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Cutlass"
+    ]
+   },
+   {
+    "name": "pistol",
+    "label": "Pistol",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     3.91,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Pistol"
+    ]
+   },
+   {
+    "name": "plane",
+    "label": "Plane",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     4.013,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Plane"
+    ]
+   },
+   {
+    "name": "papers",
+    "label": "Papers",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     4.216,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Papers"
+    ]
+   },
+   {
+    "name": "writing",
+    "label": "Writing",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     4.488,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Writing"
+    ]
+   },
+   {
+    "name": "match",
+    "label": "Match",
+    "role": "other",
+    "parent": "body",
+    "at": [
+     4.654,
+     0,
+     0
+    ],
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "min": 0,
+    "max": 6.283185307179586,
+    "parts": [
+     "Match"
+    ]
+   }
+  ]
+ },
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Sponge head",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Rammer head",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Saw top handle",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Maul head",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Swab head",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Adze blade",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Mallet head",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Saw bottom handle",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Tar brush",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Ball",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cartridge",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Wad",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Powder horn",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Coil",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Cutlass",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Pistol",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Plane",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Papers",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Writing",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Match",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ],
+  "rig": {
+   "kind": "pivots",
+   "like": "other",
+   "forward": "+z",
+   "yaw": 0,
+   "scale": 1,
+   "height": 0.82,
+   "length": 4.67,
+   "width": 0.7,
+   "body": [
+    2.336,
+    0.333,
+    0
+   ],
+   "pivots": [
+    {
+     "name": "sponge-head",
+     "label": "Sponge head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.065,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Sponge head"
+     ]
+    },
+    {
+     "name": "rammer-head",
+     "label": "Rammer head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.213,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Rammer head"
+     ]
+    },
+    {
+     "name": "saw-top-handle",
+     "label": "Saw top handle",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.545,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Saw top handle"
+     ]
+    },
+    {
+     "name": "maul-head",
+     "label": "Maul head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      0.92,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Maul head"
+     ]
+    },
+    {
+     "name": "swab-head",
+     "label": "Swab head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      1.227,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Swab head"
+     ]
+    },
+    {
+     "name": "adze-blade",
+     "label": "Adze blade",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      1.536,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Adze blade"
+     ]
+    },
+    {
+     "name": "mallet-head",
+     "label": "Mallet head",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      1.622,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Mallet head"
+     ]
+    },
+    {
+     "name": "saw-bottom-handle",
+     "label": "Saw bottom handle",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      1.889,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Saw bottom handle"
+     ]
+    },
+    {
+     "name": "tar-brush",
+     "label": "Tar brush",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      2.199,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Tar brush"
+     ]
+    },
+    {
+     "name": "ball",
+     "label": "Ball",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      2.335,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Ball"
+     ]
+    },
+    {
+     "name": "cartridge",
+     "label": "Cartridge",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      2.485,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Cartridge"
+     ]
+    },
+    {
+     "name": "wad",
+     "label": "Wad",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      2.663,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Wad"
+     ]
+    },
+    {
+     "name": "powder-horn",
+     "label": "Powder horn",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      2.872,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Powder horn"
+     ]
+    },
+    {
+     "name": "coil",
+     "label": "Coil",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      3.385,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Coil"
+     ]
+    },
+    {
+     "name": "cutlass",
+     "label": "Cutlass",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      3.857,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Cutlass"
+     ]
+    },
+    {
+     "name": "pistol",
+     "label": "Pistol",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      3.91,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Pistol"
+     ]
+    },
+    {
+     "name": "plane",
+     "label": "Plane",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      4.013,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Plane"
+     ]
+    },
+    {
+     "name": "papers",
+     "label": "Papers",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      4.216,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Papers"
+     ]
+    },
+    {
+     "name": "writing",
+     "label": "Writing",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      4.488,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Writing"
+     ]
+    },
+    {
+     "name": "match",
+     "label": "Match",
+     "role": "other",
+     "parent": "body",
+     "at": [
+      4.654,
+      0,
+      0
+     ],
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "min": 0,
+     "max": 6.283185307179586,
+     "parts": [
+      "Match"
+     ]
+    }
+   ]
+  }
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-coil",
+   "name": "Coil",
+   "shape": "box",
+   "center": [
+    3.385,
+    0,
+    0
+   ],
+   "size": [
+    0.7,
+    0.087,
+    0.7
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Coil"
+  },
+  {
+   "id": "zone-swab-head",
+   "name": "Swab head",
+   "shape": "box",
+   "center": [
+    1.227,
+    0,
+    0
+   ],
+   "size": [
+    0.448,
+    0.128,
+    0.448
+   ],
+   "multiplier": 1.2,
+   "hp": 50,
+   "effect": "none",
+   "linkedPart": "Swab head"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-sponge-head",
+   "name": "Sponge head",
+   "regions": [
+    0
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-rammer-head",
+   "name": "Rammer head",
+   "regions": [
+    1
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-saw-top-handle",
+   "name": "Saw top handle",
+   "regions": [
+    2
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-maul-head",
+   "name": "Maul head",
+   "regions": [
+    3
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-swab-head",
+   "name": "Swab head",
+   "regions": [
+    4
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-adze-blade",
+   "name": "Adze blade",
+   "regions": [
+    5
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-mallet-head",
+   "name": "Mallet head",
+   "regions": [
+    6
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-saw-bottom-handle",
+   "name": "Saw bottom handle",
+   "regions": [
+    7
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-tar-brush",
+   "name": "Tar brush",
+   "regions": [
+    8
+   ],
+   "material": "pitch",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-ball",
+   "name": "Ball",
+   "regions": [
+    9
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cartridge",
+   "name": "Cartridge",
+   "regions": [
+    10
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-wad",
+   "name": "Wad",
+   "regions": [
+    11
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-powder-horn",
+   "name": "Powder horn",
+   "regions": [
+    12
+   ],
+   "material": "bone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-coil",
+   "name": "Coil",
+   "regions": [
+    13
+   ],
+   "material": "fabric",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-cutlass",
+   "name": "Cutlass",
+   "regions": [
+    14
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-pistol",
+   "name": "Pistol",
+   "regions": [
+    15
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-plane",
+   "name": "Plane",
+   "regions": [
+    16
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-papers",
+   "name": "Papers",
+   "regions": [
+    17
+   ],
+   "material": "paper",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-writing",
+   "name": "Writing",
+   "regions": [
+    18
+   ],
+   "material": "paper",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-match",
+   "name": "Match",
+   "regions": [
+    19
+   ],
+   "material": "wood",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

@@ -1,0 +1,575 @@
+{
+ "id": "props/city/statue",
+ "name": "Statue",
+ "tags": [
+  "statue",
+  "monument",
+  "square",
+  "route"
+ ],
+ "source": "designed",
+ "created": 1797984000000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 11160
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.09
+ },
+ "parts": [
+  {
+   "name": "object / Statue",
+   "color": "#a7a39a",
+   "material": "stone",
+   "tags": [
+    "physics:rigid"
+   ],
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  }
+ ],
+ "kg": 3000,
+ "shape": {
+  "min": [
+   -0.6499999761581421,
+   0,
+   -0.6499999761581421
+  ],
+  "max": [
+   0.6499999761581421,
+   2.940000057220459,
+   0.6499999761581421
+  ],
+  "size": [
+   1.2999999523162842,
+   2.940000057220459,
+   1.2999999523162842
+  ],
+  "cell": 0.09,
+  "origin": [
+   -0.6749999999999999,
+   -0.014999971389770383,
+   -0.6749999999999999
+  ],
+  "n": [
+   15,
+   33,
+   15
+  ],
+  "cells": "tAEBuwIAtAEBuwIAtAEBuwIAtAEBBgADAQwAAwEMAAMBDAADAQwAAwEMAAMBDQABAQ4AAQEOAAEBuwEAtAEBBAAHAQgABwEIAAcBCAAHAQgABwEJAAYBCQAFAQoABQEKAAUBCgAFAQoABQEKAAUBCgAFAQoABQEKAAUBCgAFARsAAQEOAAEBJQC0AQEDAAkBBwAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCgADAQsABQEKAAUBCgAFAQsAAwEGALQBAQMACQEGAAkBBgAJAQYACQEGAAkBBgAJAQcABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEJAAUBCgAFAQoABQEKAAUBCgAFAQUAtAEBAwAJAQYACQEGAAkBBgAJAQYACQEGAAkBBwAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQkABQEJAAcBCAAHAQkABQEKAAUBBQC0AQEDAAkBBgAJAQYACQEGAAkBBgAJAQYACQEHAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCQAFAQoABQEKAAUBCgAFAQoABQEFALQBAQMACQEHAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEIAAcBCAAHAQgABwEKAAMBCwAFAQoABQEKAAUBCwADAQYAtAEBBAAHAQgABwEIAAcBCAAHAQgABwEIAAYBCgAFAQoABQEKAAUBCgAFAQoABQEKAAUBCgAFAQoABQEKAAUBCgAFARsAAQEOAAEBJQC0AQEGAAMBDAADAQwAAwEMAAMBDAADAQwAAwENAAEBDgABAQ4AAQG7AQC0AQG7AgC0AQG7AgC0AQG7AgA=",
+  "count": 3649,
+  "hull": [
+   [
+    1,
+    0,
+    0,
+    0.65
+   ],
+   [
+    0,
+    0,
+    -1,
+    0.65
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1,
+    0.65
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.65
+   ],
+   [
+    0.97289,
+    0.23127,
+    0,
+    0.86365
+   ],
+   [
+    0,
+    0.23127,
+    -0.97289,
+    0.86365
+   ],
+   [
+    0.65792,
+    0.36646,
+    0.65792,
+    1.22175
+   ],
+   [
+    0.91878,
+    0.3086,
+    0.24619,
+    1.06583
+   ],
+   [
+    0.91878,
+    0.3086,
+    -0.24619,
+    1.06583
+   ],
+   [
+    -0.24619,
+    0.3086,
+    -0.91878,
+    1.06583
+   ],
+   [
+    0,
+    0.23127,
+    0.97289,
+    0.86365
+   ],
+   [
+    0.24619,
+    0.3086,
+    0.91878,
+    1.06583
+   ],
+   [
+    -0.23222,
+    0.44158,
+    -0.86665,
+    1.42283
+   ],
+   [
+    0.23222,
+    0.44158,
+    -0.86665,
+    1.42283
+   ],
+   [
+    0.65792,
+    0.36646,
+    -0.65792,
+    1.22175
+   ],
+   [
+    0.24619,
+    0.3086,
+    -0.91878,
+    1.06583
+   ],
+   [
+    -0.63443,
+    0.44158,
+    -0.63443,
+    1.42283
+   ],
+   [
+    -0.65792,
+    0.36646,
+    -0.65792,
+    1.22175
+   ],
+   [
+    0.11442,
+    0.98682,
+    -0.11442,
+    2.90126
+   ],
+   [
+    0.45067,
+    0.88449,
+    -0.12076,
+    2.62342
+   ],
+   [
+    0.32991,
+    0.88449,
+    -0.32991,
+    2.62342
+   ],
+   [
+    0.86665,
+    0.44158,
+    -0.23222,
+    1.42283
+   ],
+   [
+    0.69475,
+    0.69475,
+    -0.18616,
+    2.10872
+   ],
+   [
+    0.86665,
+    0.44158,
+    0.23222,
+    1.42283
+   ],
+   [
+    0.63443,
+    0.44158,
+    0.63443,
+    1.42283
+   ],
+   [
+    -0.86665,
+    0.44158,
+    -0.23222,
+    1.42283
+   ],
+   [
+    -0.63443,
+    0.44158,
+    0.63443,
+    1.42283
+   ],
+   [
+    -0.65792,
+    0.36646,
+    0.65792,
+    1.22175
+   ],
+   [
+    -0.24619,
+    0.3086,
+    0.91878,
+    1.06583
+   ],
+   [
+    0.63443,
+    0.44158,
+    -0.63443,
+    1.42283
+   ],
+   [
+    0.50859,
+    0.69475,
+    -0.50859,
+    2.10872
+   ],
+   [
+    -0.11442,
+    0.98682,
+    -0.11442,
+    2.90126
+   ],
+   [
+    -0.11442,
+    0.98682,
+    0.11442,
+    2.90126
+   ],
+   [
+    -0.32991,
+    0.88449,
+    0.32991,
+    2.62342
+   ],
+   [
+    0.23222,
+    0.44158,
+    0.86665,
+    1.42283
+   ],
+   [
+    -0.18616,
+    0.69475,
+    0.69475,
+    2.10872
+   ],
+   [
+    -0.23222,
+    0.44158,
+    0.86665,
+    1.42283
+   ],
+   [
+    -0.50859,
+    0.69475,
+    0.50859,
+    2.10872
+   ],
+   [
+    -0.86665,
+    0.44158,
+    0.23222,
+    1.42283
+   ],
+   [
+    -0.91878,
+    0.3086,
+    -0.24619,
+    1.06583
+   ],
+   [
+    -0.97289,
+    0.23127,
+    0,
+    0.86365
+   ],
+   [
+    -0.91878,
+    0.3086,
+    0.24619,
+    1.06583
+   ],
+   [
+    -0.32991,
+    0.88449,
+    -0.32991,
+    2.62342
+   ],
+   [
+    -0.50859,
+    0.69475,
+    -0.50859,
+    2.10872
+   ],
+   [
+    -0.69475,
+    0.69475,
+    -0.18616,
+    2.10872
+   ],
+   [
+    -0.45067,
+    0.88449,
+    -0.12076,
+    2.62342
+   ],
+   [
+    0.18616,
+    0.69475,
+    -0.69475,
+    2.10872
+   ],
+   [
+    0.32991,
+    0.88449,
+    0.32991,
+    2.62342
+   ],
+   [
+    0.11442,
+    0.98682,
+    0.11442,
+    2.90126
+   ],
+   [
+    0.1563,
+    0.98682,
+    -0.04188,
+    2.90126
+   ],
+   [
+    0.1563,
+    0.98682,
+    0.04188,
+    2.90126
+   ],
+   [
+    0.45067,
+    0.88449,
+    0.12076,
+    2.62342
+   ],
+   [
+    -0.04188,
+    0.98682,
+    -0.1563,
+    2.90126
+   ],
+   [
+    0.04188,
+    0.98682,
+    -0.1563,
+    2.90126
+   ],
+   [
+    -0.12076,
+    0.88449,
+    -0.45067,
+    2.62342
+   ],
+   [
+    0.12076,
+    0.88449,
+    -0.45067,
+    2.62342
+   ],
+   [
+    -0.45067,
+    0.88449,
+    0.12076,
+    2.62342
+   ],
+   [
+    -0.1563,
+    0.98682,
+    0.04188,
+    2.90126
+   ],
+   [
+    -0.1563,
+    0.98682,
+    -0.04188,
+    2.90126
+   ],
+   [
+    -0.69475,
+    0.69475,
+    0.18616,
+    2.10872
+   ],
+   [
+    0.50859,
+    0.69475,
+    0.50859,
+    2.10872
+   ],
+   [
+    0.18616,
+    0.69475,
+    0.69475,
+    2.10872
+   ],
+   [
+    0.69475,
+    0.69475,
+    0.18616,
+    2.10872
+   ],
+   [
+    0.12076,
+    0.88449,
+    0.45067,
+    2.62342
+   ],
+   [
+    -0.12076,
+    0.88449,
+    0.45067,
+    2.62342
+   ],
+   [
+    -0.18616,
+    0.69475,
+    -0.69475,
+    2.10872
+   ],
+   [
+    0.04188,
+    0.98682,
+    0.1563,
+    2.90126
+   ],
+   [
+    -0.04188,
+    0.98682,
+    0.1563,
+    2.90126
+   ]
+  ],
+  "tris": 268
+ },
+ "category": "Props",
+ "design": {
+  "crease": 45
+ },
+ "rev": 6,
+ "savedAt": "2026-12-23T08:16:34.524Z",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Statue",
+    "phys": {
+     "role": "body",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "normal",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 0
+ },
+ "hitZones": [
+  {
+   "id": "zone-statue",
+   "name": "Statue",
+   "shape": "box",
+   "center": [
+    0,
+    1.47,
+    0
+   ],
+   "size": [
+    1.3,
+    2.94,
+    1.3
+   ],
+   "multiplier": 1,
+   "hp": 100,
+   "effect": "none",
+   "linkedPart": "Statue"
+  }
+ ],
+ "pieces": [
+  {
+   "id": "piece-statue",
+   "name": "Statue",
+   "regions": [
+    0
+   ],
+   "material": "stone",
+   "phys": {
+    "role": "body",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "normal",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  }
+ ]
+}

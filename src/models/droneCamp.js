@@ -15,13 +15,16 @@
  * The camp lays them out by its parameters (the ring round its radius, the gap at its gate) as a file of its layout kept
  * in memory (campFile: models/buildingFile.js registerLayoutFile); their voxels the pieces' (the earth fill, anchored;
  * the canvas at its thickness, fabric: it burns, a blast tears it), hidden, and drawn over by render/villageDrawing.js
- * (its kind 'camp': one instanced draw a piece's part, each copy tied to its voxels). The desk, the pads, the mast's
- * foot, the jammers, the panel, the lamp poles and the sandbags are still prims here; the small things (screens,
- * drones, lamps, antennas) are drawn (render/campPower.js).
+ * (its kind 'camp': one instanced draw a piece's part, each copy tied to its voxels). So are its small pieces (the
+ * user's "yes" of 2026-12-23): the operations desk and its rack, the launch pads, the mast's foot (and the mast's
+ * voxels), the jammers' cases, the power panel, the floodlights' poles and the sandbags by the gate, each its file
+ * (props/military/*) laid where campSpots says. The small things that light up or move (screens, drones, lamp heads,
+ * antennas, the mast's lattice) are drawn by render/campPower.js.
  */
 import { buildingPrims, buildingRig, registerLayoutFile, hasBuildingFile, CAMP_FILES } from './buildingFile.js';
+import { layoutPoint } from '../rig/rigLayout.js';
 
-const [BASTION, COMMAND_TENT, CREW_TENT] = CAMP_FILES;
+const [BASTION, COMMAND_TENT, CREW_TENT, DESK, PAD, JAMMER, PANEL, MAST_FOOT, LAMP_POLE, SANDBAGS] = CAMP_FILES;
 /** A bastion's cell along the ring (m: its cage's width, the cells sharing their walls). */
 const CELL = 1.1;
 
@@ -31,8 +34,29 @@ const gateAngle = (gate) => {
   return Math.atan2(-Math.cos(g), Math.sin(g));
 };
 
-/** The camp's layout (its parts: the pieces laid by the ring's radius and the gate's bearing). */
-export function campLayout(R, gate) {
+/** Where the camp's small things stand (m, the camp's frame; by its radius, gate, drones and jammers). */
+export function campSpots(R, gate, drones = 4, jammers = 2) {
+  const gateDir = gateAngle(gate);
+  // the launch pads: east of the tents, inside the ring
+  const padSpots = [[5.2, -5.4], [7.2, -2.6], [5.2, 5.4], [7.2, 2.6], [3, -7.2], [3, 7.2], [-1, -7.6], [-1, 7.6]];
+  const pads = padSpots.slice(0, Math.max(drones, 2)).filter(([x, z]) => Math.hypot(x, z) < R - 1.2);
+  return {
+    // the operations desk across the command tent, the screens on it facing east
+    desk: [2.6, 0, 0],
+    pads,
+    mast: [-6.8, 0, 1.6],
+    jammers: [[-6.6, -1.8], [-7.6, -0.4], [-6.2, 3.9], [-5.6, -3.4]].slice(0, jammers).map(([x, z], k) => ({ p: [x, 0, z], kind: k % 2 ? 'comms' : 'gnss' })),
+    // where the cables come in (between the crews' tents)
+    panel: [-4.2, 0, 1.4],
+    // floodlights on poles (the two by the crews' tents east of them)
+    lamps: [[0.8, -R + 1.6], [0.8, R - 1.6], [R - 2.2, 0.2], [-R + 1.8, -2.6]].map(([x, z]) => [x, 5.2, z]),
+    // sandbags by the gate
+    sandbags: [Math.cos(gateDir) * (R - 1.6), 0, Math.sin(gateDir) * (R - 1.6) - 0.8],
+  };
+}
+
+/** The camp's layout (its parts: the pieces laid by the ring's radius, the gate's bearing, its drones and jammers). */
+export function campLayout(R, gate, drones = 4, jammers = 2) {
   const gateDir = gateAngle(gate);
   const mid = (id) => {
     const S = buildingRig(id)?.shape;
@@ -58,13 +82,27 @@ export function campLayout(R, gate) {
     const yaw = -(phi + Math.PI / 2);
     parts.push({ object: CREW_TENT, inst: 'crewTent', at: [r * Math.cos(phi) + w[0], w[1], r * Math.sin(phi) + w[2]], rot: [0, (yaw * 180) / Math.PI, 0], name: `crew tent ${s < 0 ? 'north' : 'south'}` });
   }
+  // the small pieces, each its file where campSpots puts it (unturned, as the camp's boxes were): its maker's origin
+  // (its layout's point `origin`, in its file's frame: scripts/makeCampFiles.mjs) at the spot
+  const S = campSpots(R, gate, drones, jammers);
+  const put = (object, inst, [x, y, z], name) => {
+    const q = mid(object), E = buildingRig(object), o = (E && layoutPoint(E, 'origin')?.position) ?? [0, 0, 0];
+    parts.push({ object, inst, at: [x + q[0] - o[0], y + q[1] - o[1], z + q[2] - o[2]], rot: [0, 0, 0], name });
+  };
+  put(DESK, 'desk', S.desk, 'operations desk');
+  S.pads.forEach(([x, z], k) => put(PAD, 'pad', [x, 0, z], `launch pad ${k + 1}`));
+  put(MAST_FOOT, 'mast', S.mast, 'radio mast');
+  S.jammers.forEach((j, k) => put(JAMMER, 'jammer', j.p, `jammer ${k + 1}`));
+  put(PANEL, 'panel', S.panel, 'power panel');
+  S.lamps.forEach(([x, , z], k) => put(LAMP_POLE, 'lampPole', [x, 0, z], `floodlight ${k + 1}`));
+  put(SANDBAGS, 'sandbags', S.sandbags, 'sandbags');
   return { parts };
 }
 
-/** The camp's layout file for a radius and a gate (kept in memory, made once a pair): its id. */
-export function campFile(R, gate) {
-  const id = `props/military/drone-camp@${+R}/${+gate}`;
-  if (!hasBuildingFile(id)) registerLayoutFile(id, campLayout(+R, +gate), { name: 'Drone camp (its bastions and tents)' });
+/** The camp's layout file for a radius, a gate, its drones and jammers (kept in memory, made once each): its id. */
+export function campFile(R, gate, drones = 4, jammers = 2) {
+  const id = `props/military/drone-camp@${+R}/${+gate}/${+drones}/${+jammers}`;
+  if (!hasBuildingFile(id)) registerLayoutFile(id, campLayout(+R, +gate, +drones, +jammers), { name: 'Drone camp (its pieces laid out)' });
   return id;
 }
 
@@ -82,46 +120,15 @@ export default {
     tentMoisture: { value: 0.08, min: 0.02, max: 1, step: 0.01, label: 'Tent canvas moisture (kg/kg)' },
   },
   build(p, { h }) {
-    const thin = (m) => Math.min(1, Math.max(0.004, m / h));
     const R = p.radius;
     const prims = [];
-    const gateDir = gateAngle(p.gate);
-    // the bastions and tents: their files laid by the camp's layout (their voxels hidden: render/villageDrawing.js draws
-    // them), the tents' canvas as wet as the camp says
-    const file = campFile(R, p.gate);
+    // every piece of it (bastions, tents, desk, pads, mast's foot, jammers, panel, poles, sandbags): their files laid by
+    // the camp's layout (their voxels hidden: render/villageDrawing.js draws them), the tents' canvas as wet as it says
+    const file = campFile(R, p.gate, p.drones, p.jammers);
     const laid = buildingPrims(file, h);
     if (!laid) console.warn(`droneCamp: its pieces are not read (${CAMP_FILES.join(', ')}: models/buildingFile.js loadBuildingFiles)`);
     for (const q of laid ?? []) prims.push(q.material === 'fabric' ? { ...q, moisture: p.tentMoisture } : q);
-    // the operations desk (steel frame, a wooden top) across the tent, the screens on it facing east
-    const desk = [2.6, 0, 0];
-    prims.push(
-      { shape: 'box', min: [desk[0] - 0.4, 0.7, -1.2], max: [desk[0] + 0.4, 0.78, 1.2], material: 'wood', color: [0.38, 0.33, 0.27], anchored: true },
-      { shape: 'box', min: [desk[0] - 0.35, 0, -1.15], max: [desk[0] + 0.35, 0.7, -1.05], material: 'steel', density: thin(0.004), anchored: true },
-      { shape: 'box', min: [desk[0] - 0.35, 0, 1.05], max: [desk[0] + 0.35, 0.7, 1.15], material: 'steel', density: thin(0.004), anchored: true },
-      // the electronics under it (racks: what burns and what a blast wrecks)
-      { shape: 'box', min: [desk[0] - 0.9, 0, 1.6], max: [desk[0] - 0.2, 1.4, 2.2], material: 'steel', color: [0.15, 0.16, 0.17], density: 0.12, anchored: true },
-    );
-    // the launch pads: concrete slabs east of the tents, inside the ring
-    const padSpots = [[5.2, -5.4], [7.2, -2.6], [5.2, 5.4], [7.2, 2.6], [3, -7.2], [3, 7.2], [-1, -7.6], [-1, 7.6]];
-    const pads = padSpots.slice(0, Math.max(p.drones, 2)).filter(([x, z]) => Math.hypot(x, z) < R - 1.2);
-    for (const [x, z] of pads) prims.push({ shape: 'box', min: [x - 1, -0.2, z - 1], max: [x + 1, 0.12, z + 1], material: 'concrete', color: [0.55, 0.55, 0.53], anchored: true });
-    // the radio mast (its foot: a steel box), the jammers (cases on the ground), the power panel
-    const mast = [-6.8, 0, 1.6];
-    prims.push(
-      { shape: 'box', min: [mast[0] - 0.4, 0, mast[2] - 0.4], max: [mast[0] + 0.4, 0.5, mast[2] + 0.4], material: 'concrete', anchored: true },
-      { shape: 'cylinder', a: [mast[0], 0.5, mast[2]], b: [mast[0], 9, mast[2]], r: 0.15, material: 'steel', density: thin(0.004), anchored: true, hidden: true },
-    );
-    const jammers = [[-6.6, -1.8], [-7.6, -0.4], [-6.2, 3.9], [-5.6, -3.4]].slice(0, p.jammers).map(([x, z], k) => ({ p: [x, 0, z], kind: k % 2 ? 'comms' : 'gnss' }));
-    for (const j of jammers) prims.push({ shape: 'box', min: [j.p[0] - 0.35, 0, j.p[2] - 0.25], max: [j.p[0] + 0.35, 0.55, j.p[2] + 0.25], material: 'plastic', color: [0.3, 0.33, 0.27], density: 0.3, anchored: true });
-    const panel = [-4.2, 0, 1.4]; // where the cables come in (between the crews' tents)
-    prims.push({ shape: 'box', min: [panel[0] - 0.4, 0, panel[2] - 0.25], max: [panel[0] + 0.4, 1.6, panel[2] + 0.25], material: 'steel', color: [0.55, 0.57, 0.5], density: 0.1, anchored: true });
-    // floodlights on poles (the two by the crews' tents east of them)
-    const lamps = [[0.8, -R + 1.6], [0.8, R - 1.6], [R - 2.2, 0.2], [-R + 1.8, -2.6]].map(([x, z]) => [x, 5.2, z]);
-    for (const [x, , z] of lamps) prims.push({ shape: 'cylinder', a: [x, 0, z], b: [x, 5.2, z], r: 0.08, material: 'steel', density: thin(0.004), anchored: true, hidden: true });
-    // sandbags by the gate
-    const gx = Math.cos(gateDir) * (R - 1.6);
-    const gz = Math.sin(gateDir) * (R - 1.6);
-    prims.push({ shape: 'box', min: [gx - 0.4, 0, gz - 1.2], max: [gx + 0.4, 0.9, gz - 0.4], material: 'quarrySand', color: [0.62, 0.55, 0.4], anchored: true });
+    const { desk, pads, mast, jammers, panel, lamps } = campSpots(R, p.gate, p.drones, p.jammers);
     return {
       prims,
       loads: [{ grid: p.grid, ops: p.opsLoad * 1000, lights: p.lightsLoad * 1000, p: desk.slice(), label: 'drone camp' }],
@@ -141,7 +148,7 @@ export default {
           ring: R,
         },
         // (its bastions and tents drawn over their voxels: render/villageDrawing.js, kind 'camp')
-        { type: 'village', kind: 'camp', params: { file, camp: [R, p.gate], ctx: {} }, p: [0, 0, 0] },
+        { type: 'village', kind: 'camp', params: { file, camp: [R, p.gate, p.drones, p.jammers], ctx: {} }, p: [0, 0, 0] },
       ],
     };
   },

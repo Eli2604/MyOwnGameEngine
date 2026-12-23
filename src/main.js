@@ -97,6 +97,7 @@ import { loadObjectFiles, worldObjectFiles } from './render/objectFiles.js';
 import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
+import { fileShapesSettled } from './render/fileShapes.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -2564,6 +2565,7 @@ function figuresStatus() {
     ['monkeys', view.monkeys?.filesReady?.(sim?.world) ?? true],
     ['dragons', view.dragons?.filesReady?.(sim?.world) ?? true],
     ['city', cityFilesReady(scene)],
+    ['shapes', fileShapesSettled()],
   ];
   const waiting = fileTerms.filter(([, ok]) => !ok).map(([n]) => n);
   const files = { ready: !waiting.length, waiting };

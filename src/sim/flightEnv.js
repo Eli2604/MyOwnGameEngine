@@ -25,6 +25,8 @@ import { compileRigForces, keyValue, sampleRigForces, G } from './rigForces.js';
  *   newFlightState()                    { v, dp, anchor, out }
  *   stepFlightEnv(F, S, E, dt)          one step: S { v, p, ground, airborne, phase, beat, power, anchor } (S.dp, S.out)
  *   flightText(out)                     the readout
+ *   bringHome(drift, v, move)           a reset: the environment's drift undone (move(-drift)), its speed 0 → how far it was
+ *   jumpedHome(S, p, dp)                its own code put it back (a revive: a jump): the drift's speed 0 → true
  */
 
 export const AIR_RHO = 1.225;
@@ -174,4 +176,30 @@ export function flightText(out) {
   const kN = (x) => (Math.abs(x) >= 1000 ? `${(x / 1000).toFixed(1)} kN` : `${x.toFixed(0)} N`);
   const what = { holds: 'holds its line', blown: 'blown off its line', sinks: 'sinks: not lift enough', down: 'down on the ground', stands: 'stands', slides: 'slides', floats: 'no air: no lift, no wind; what pushes it, it keeps' }[out.state] ?? out.state;
   return `${what}: lift ${kN(out.lift)} (needs ${out.need.toFixed(2)} × its weight, gives up to ${out.most.toFixed(2)} ×), wind ${out.wind.toFixed(1)} m/s`;
+}
+
+/**
+ * Reset / revive (WP-B): a flyer blown, pushed or towed away goes home. drift: how far the environment moved it in
+ * all ([x, y, z], the sum of its steps' dp); v: its drift's speed; move(dp): moves it in its own simulation. Its place
+ * is moved back by the drift and the drift and its speed are zeroed (its own reset may put it at its start as well).
+ * → how far it had drifted (m).
+ */
+export function bringHome(drift, v, move) {
+  const d = Math.hypot(drift[0], drift[1], drift[2]);
+  if (d > 0) move?.([-drift[0], -drift[1], -drift[2]]);
+  drift[0] = drift[1] = drift[2] = 0;
+  if (v) v[0] = v[1] = v[2] = 0;
+  return d;
+}
+
+/**
+ * Its own code put it somewhere else since the last step (a revive at its start, a new act: a jump of more than
+ * `far` m from where the last step left it, S.last): the environment's drift speed is zeroed then. Notes p in S.last.
+ * → true when it jumped.
+ */
+export function jumpedHome(S, p, far = 8) {
+  const L = S.last;
+  const jumped = !!L && Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) > far;
+  if (jumped) S.v[0] = S.v[1] = S.v[2] = 0;
+  return jumped;
 }

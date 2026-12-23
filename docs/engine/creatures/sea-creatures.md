@@ -316,10 +316,13 @@ loaded no kraken is drawn.
 - **The body:** the ring of the arms' roots, the head with its brow ridges, the neck, the sack of
   the mantle with its folds (it breathes); two eyes (a gold iris, the octopus's level bar of a
   pupil, a faint shine in the dark).
-- **The arms** are simulated chains, so their shape is the simulation's: one mesh built every frame
-  from the simulation's points (a Catmull-Rom curve, oval rings, the sucker side turned to what the
-  arm holds and carried along it between), the suckers painted on the pale underside and, near,
-  real cups (one InstancedMesh).
+- **The arms** are simulated chains, so their shape is the simulation's, drawn skinned: a bone at
+  each ring of each arm (oval rings, the sucker side turned to what the arm holds), set every frame
+  along the simulation's chain (its centre, its way on, its sucker side, its radius as the bone's
+  scale), the rings' vertices fixed in their bones so no vertex is written per frame (one
+  SkinnedMesh a level; `ringBends` gives the skin each ring's bend). The suckers are painted on the
+  pale underside and, near, real cups (one InstancedMesh). Skinning cut the arms' update from
+  1.2–2.7 to 0.6–1.1 ms a frame.
 - **The skin:** a MeshPhysicalMaterial with a clear coat (wet), coloured in the shader from a noise
   fixed to the skin: a dark red-brown back, darker blotches that swell and shrink (faster and
   redder roused), pale spots, a cream underside, blanched when it flinches, warts as a bump; under

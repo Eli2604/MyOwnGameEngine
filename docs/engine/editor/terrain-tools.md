@@ -216,6 +216,12 @@ sea's or a lake's; on land they do nothing and say so ("⚠ A reef goes only und
   jellies, rays, a shark on a big one) by its area (`models/reef.js` `reefLife`), saved in
   `params.layer.reefs` or the area, laid out only when the eye comes within 70 m and taken away past
   1.5 × that (`sim/seaLife.js` `spawnNear`).
+- **Its small fish** come as a swarm region of the Swarm brush (`models/reef.js` `reefSwarm`: damselfish, chromis,
+  anthias, sardines, × its *Life*), made when the terrain builds and gone with the reef; they are posed on the GPU by
+  `render/swarms.js`, spawned in 16 m chunks within 45 m of the eye, and swim and scatter as any swarm does.
+- **Strength** (0..1) works as on the other brushes: how far a stroke takes the bed toward the reef's shape.
+- **A taken-over ground** re-laid in place no longer doubles a reef's sea life: its life and its bed's dressing are
+  laid again, not added (`sim/seaLife.js` `relaySeaSpawns`).
 - **The Reef scene** is such a terrain (`models/reef.js` `reefTerrain`). The assistant's `placeReef`
   ("put a reef off the beach": the shallows off the nearest beach, a strip along the shore; or at a point)
   refuses on land.

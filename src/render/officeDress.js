@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { material } from './pbr.js';
-import { acUnit, ventStack } from './cityProps.js';
+import { CITY_PROP_FILES } from './cityProps.js';
+import { fileShape, fileShapesReady, loadFileShapes } from './fileShapes.js';
 import { cabinetLive } from '../sim/surveil.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { patchShader } from './shaderPatch.js';
@@ -605,11 +606,17 @@ export class OfficeDress {
       bx(geos.leaf, d.w - 0.04, H - 0.02, 0.04, lx2, y0 + (H - 0.02) / 2 + 0.005, lz2);
       bx(geos.alu, 0.12, 0.025, 0.05, lx2 + (d.w - 0.04) / 2 - 0.1, y0 + 1.02, lz2 + room * 0.04);
     }
-    // on the roof: air-conditioning units by the plant room, vent stacks
+    // on the roof: air-conditioning units by the plant room, vent stacks (the city's: their files,
+    // props/city/ac-unit and vent-stack, render/fileShapes.js; drawn once they are in)
     const [px0, py0, pz0, px1, , pz1] = P.plant;
-    const ac = acUnit(), vs = ventStack();
-    for (const [x, z, r] of [[px0 - 1.4, pz0 + 0.8, 0], [px0 - 1.4, pz1 - 0.6, 0], [-2.5, 3.5, Math.PI / 2]]) geos.unit.push(ac.clone().rotateY(r).translate(x, py0, z));
-    for (const [x, z] of [[-9, -2.5], [-3, -5], [2.5, 4.8], [10.5, 2]]) geos.unit.push(vs.clone().translate(x, py0, z));
+    const PLANT = [CITY_PROP_FILES.ac, CITY_PROP_FILES.vent];
+    const plant = (list) => {
+      const ac = fileShape(CITY_PROP_FILES.ac, 'Casing'), vs = fileShape(CITY_PROP_FILES.vent, 'Stack');
+      if (ac) for (const [x, z, r] of [[px0 - 1.4, pz0 + 0.8, 0], [px0 - 1.4, pz1 - 0.6, 0], [-2.5, 3.5, Math.PI / 2]]) list.push(ac.clone().rotateY(r).translate(x, py0, z));
+      if (vs) for (const [x, z] of [[-9, -2.5], [-3, -5], [2.5, 4.8], [10.5, 2]]) list.push(vs.clone().translate(x, py0, z));
+      return list;
+    };
+    if (fileShapesReady(PLANT)) plant(geos.unit);
     const add = (list, mat, shadow = true) => {
       if (!list.length) return;
       const merged = mergeAll(list);
@@ -627,6 +634,8 @@ export class OfficeDress {
     add(geos.frame, frameM);
     add(geos.sash, sashM, false);
     add(geos.lit, litM, false);
+    // (the roof plant's files not in yet: added when they are)
+    if (!fileShapesReady(PLANT)) loadFileShapes(PLANT).then(() => add(plant([]), unitM));
   }
 
   update(dt) {

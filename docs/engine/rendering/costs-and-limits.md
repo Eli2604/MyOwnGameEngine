@@ -1,8 +1,7 @@
 # Costs and known limits
 
 The latest measured step and frame times, what is still too slow, the load time, and the tests that fail under load.
-What is to be done about them is in the plans ([engine plan](../../plans/engine-plan.md), indexed from
-[docs/TODO.md](../../TODO.md)). How to measure: [voxels-and-performance.md](voxels-and-performance.md#measuring).
+What is to be done about them is in [the plan](../../plans/PLAN.md#area-perf). How to measure: [voxels-and-performance.md](voxels-and-performance.md#measuring).
 
 All figures were taken on the test laptop (i5-1335U, Intel UHD, ANGLE D3D11), often with other agents loading it: runs
 swing by up to 2×, frame times come in vsync steps of 16.7 ms; take differences under ~15–20 % as noise. The
@@ -36,7 +35,7 @@ Unpinned and loaded the great forest has measured up to 224 ms a step. What is l
 air cell and solid for what woke (~10 ms: every one each step at 0.2 s steps, the guarantee that a change made from
 outside the step is seen within 0.2 s), labelling the air spaces again every other step (~6 ms; an incremental labelling
 is not done), the rain (~5 ms), the solid passes (~7 ms), the snow (~2 ms). The air on the GPU is the next step
-([ENG-15](../../plans/engine-plan.md#solvers-and-physics-cores)).
+([ENG-15](../../plans/PLAN.md#eng-15)).
 
 Other scenes in node:
 
@@ -76,8 +75,9 @@ The spread is the machine's load between runs. What the frame is made of at medi
   under one group), the windows' instanced frames (~0.7 M triangles), the stations (~80 draws: sign panels each with its
   own texture; an atlas would merge them), the figures (~20 draws each);
 - **matrices** (`updateMatrixWorld` ~3 %), the crews' posing (render/frigateCrew.js, operator/rig.js IK: ~5 % at the
-  dock), `structure()` (every solid's flags looked at each step to find what falls or flows: 2–13 ms though nothing
-  does; a count kept by what sets F_FALLING / F_LIQUID would skip it), the activity scans (sim/activity.js gasRows,
+  dock), `structure()` (every solid's flags looked at to find what falls or flows; it now gathers the movers in its
+  one look at every solid and looks again only when the lists are made again, `world.listStamp`: rescueTeam 2.87 →
+  2.27 ms a step in node, the world the same to the bit after 100 steps), the activity scans (sim/activity.js gasRows,
   solidsAt: 6–8 %), the CPU air's sweep for heat arriving (`exchange`, 4–10 ms when the CPU steps the air).
 
 In the city, switching each post pass off in turn changes nothing; the water's mirror off saves ~10 %, half resolution
@@ -99,8 +99,11 @@ compile-when-drawn: [renderer-core.md](renderer-core.md#shader-compiles-lights-a
 loading screen is held till the surface and the programs are in (main.js `settleScene`). The figures are sculpted in
 workers, each with its own list (operator/rig.js `sculptParts`), the bare body beside the soldier's, and a stand-in of
 three triangles starts the figures' program at once (`operatorStub`): in squadClash the sculpt is in at ~29 s (a lab page
-alone: 6–8 s for all eleven parts), the figures ready ~57 s after they were asked for. The loading screen goes after
-~35 s (intro), ~40 s (greatForest), ~50 s (city) on the loaded machine; the aim is 20–30 s. What is left:
+alone: 6–8 s for all eleven parts), the figures ready ~57 s after they were asked for. In windowEntry the load is
+~24 s cold (was 42.5 s) and ~20 s warm (was 31 s), within the 20–30 s aimed at; the voxels' pattern atlas is kept in
+IndexedDB (`?patternCache=0` to skip it) and the loading screen waits for the figures till 20 s after the load began.
+Heavier scenes were ~35 s (intro), ~40 s (greatForest), ~50 s (city) on the loaded machine before that work and have
+not been measured again. What is left:
 
 - the figures' program (operator/shader.js with operator/garment.js) is ~30–55 s to compile on D3D beside the scene's
   own (a second visit takes it from the browser's cache in seconds); the loading screen's 20 s cap for the figures

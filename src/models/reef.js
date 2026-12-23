@@ -82,8 +82,11 @@ export function reefCell({ x, z, g, lv, w, depth = REEF_DEFAULTS.depth, crest = 
 /**
  * A reef's sea life (models/seaLife.js's spec, as its build gives it): box [x0, z0, x1, z1] (the
  * caller's frame), area (m² under water), life (× its kind's), seed. Scaled by the area: per
- * 1000 m² about 1½ schools, a grouper or a wrasse, an octopus, jellies, crabs, half a ray; a shark
- * from 1200 m². The bed's plants are the terrain's (its zones), not the sea life's.
+ * 1000 m² about 2 groupers or wrasses, 1½ octopuses, jellies, crabs, a ray; a shark from 1200 m².
+ * Its small fish are not here: they are the GPU's swarm (reefSwarm, render/swarms.js), which
+ * scatters from the same threats. Only a reef with a shark keeps one boid school (sim/fishSchool.js)
+ * for it to hunt: a bait ball it rushes (FEAT-207, WP-J: the CPU's per-fish schools were 4 per
+ * 1000 m², 60 fish each). The bed's plants are the terrain's (its zones), not the sea life's.
  */
 export function reefLife({ box, area, life = 1, seed = 1, near = REEF_NEAR }) {
   const k = Math.max(0, life) * Math.max(0, area) / 1000;
@@ -95,8 +98,9 @@ export function reefLife({ box, area, life = 1, seed = 1, near = REEF_NEAR }) {
     hunts: true,
     hunger: 0.5,
     sharks: area >= 1200 && life > 0 ? 1 : 0,
-    schools: n(4, 14, life > 0 && area >= 40 ? 1 : 0),
-    fishPerSchool: 60,
+    // (one school a shark can hunt, where there is one; the rest of the small fish the GPU's)
+    schools: area >= 1200 && life > 0 ? 1 : 0,
+    fishPerSchool: 40,
     bigFish: n(2, 8),
     octopi: n(1.5, 6),
     jellies: n(3, 12),

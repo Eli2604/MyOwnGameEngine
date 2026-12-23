@@ -3,9 +3,9 @@
 The engine **as it is now**, by subsystem: what it does, how to use it, its files and its limits. This is the engine's
 index; the map of all the documentation is [docs/README.md](../README.md), the overview the project's
 [README](../../README.md). Which phase built what, and what was tried, is in [the plans' history](../plans/history/README.md)
-and in git. What is still missing is in [the plans](../plans/README.md), mainly three: [the AAA plan](../plans/AAA-plan.md) (the look: what stands between it and AAA, and the open
-data and tools to close it), [the engine plan](../plans/engine-plan.md) (how it runs) and
-[the features plan](../plans/features-plan.md) (what you can do, and the known bugs). Where the engine stands next to Blender, Godot and Jolt: [positioning.md](../positioning.md).
+and in git. What is still missing is in [the plan](../plans/PLAN.md): one list by focus area (code to files, people, creatures,
+vehicles, world, simulation, the AAA look, performance, the editor, the assistant, making a game, showcases, tests) and
+priority. Where the engine stands next to Blender, Godot and Jolt: [positioning.md](../positioning.md).
 
 ## The subsystems, one folder each
 
@@ -15,7 +15,7 @@ content is now, so old links and code comments still land.
 
 | Subsystem | Its subjects | The old page, now an index |
 |---|---|---|
-| [The editor](editor/editor.md) (`editor/`) | the editor and its modules and modes, [Play](editor/play.md), [projects and files](editor/projects-and-files.md), [the Objects module](editor/objects-editor.md) and [rigging an object](editor/objects-rigging.md), [the Rig](editor/rig.md) and [rig files](editor/rig-files.md), [the animation editors](editor/animation-editor.md), [Groups](editor/groups.md), [Story](editor/story.md), [films](editor/films.md), [Terrain](editor/terrain-tools.md), [the assistant](editor/assistant.md), [annotations](editor/annotations.md), [the model library](editor/model-library.md), [vehicle parts](editor/vehicle-parts.md), [internals](editor/editor-internals.md) | [editor-and-tools.md](editor-and-tools.md) |
+| [The editor](editor/editor.md) (`editor/`) | the editor and its modules and modes, [Play](editor/play.md), [projects and files](editor/projects-and-files.md), [the Objects module](editor/objects-editor.md) and [rigging an object](editor/objects-rigging.md), [the Rig](editor/rig.md) and [rig files](editor/rig-files.md), [the animation editors](editor/animation-editor.md), [Groups](editor/groups.md), [Story](editor/story.md), [game logic](editor/game-logic.md), [films](editor/films.md), [Terrain](editor/terrain-tools.md), [the assistant](editor/assistant.md), [annotations](editor/annotations.md), [the model library](editor/model-library.md), [vehicle parts](editor/vehicle-parts.md), [internals](editor/editor-internals.md) | [editor-and-tools.md](editor-and-tools.md) |
 | [People](people/README.md) (`people/`) | bodies, anatomy, hair and faces, clothes and kit, skills and gear, senses, combat and weapons, squad tactics, climbing and ropes, magic, battle formations, the city's crowds | [people-and-ai.md](people-and-ai.md) |
 | [Creatures](creatures/README.md) (`creatures/`) and [the walk-through](walk-through.md) | the land animals, sea creatures, the dragon and the phoenix, the animals' lives; walking through a scene as a firefighter | [walk-through-and-creatures.md](walk-through-and-creatures.md) |
 | [Vehicles](vehicles.md) (`vehicles/`) | [vehicle physics](vehicles/vehicle-physics.md), [cars and bikes](vehicles/cars.md), [aircraft](vehicles/aircraft.md), [armour](vehicles/armour.md), [the people in a vehicle](vehicles/people-in-vehicles.md), [the railway](vehicles/rail.md), [the frigate](vehicles/frigate.md), [her crew and voyages](vehicles/ship-crew-and-voyages.md), [the sea battle](vehicles/sea-battle.md), [the submarine](vehicles/submarine.md) | [vehicles.md](vehicles.md) |
@@ -37,13 +37,13 @@ content is now, so old links and code comments still land.
 | [Open-source tools: what they could bring, and how to integrate them](open-source-tools.md) | LATO.2, AutoRemesher, QuadriFlow, Flecs ECS, Jolt Physics, Lua scripting, Gaussian Splat Lite and Kimodo: what each is, its licence, what it could bring to the engine, its limits, and the steps to integrate it. Also the 2026-12-21 check of Humanoit, Voicebox, AC9 Cloth Sim, Mesh2Hair and Foil, with a recommendation for each: embed, use as a local service, or only add the feature in our editor (written from the projects' own pages; none was installed or tested) |
 | [Floor plans and map areas as 3D content](floorplan-and-map-tools.md) | Tools for a 3D house from a floor plan (PlanTo3D, CAD-BLENDER-UNREAL-auto-flat, Floorplan CAD, PlanForge) and for a map area as terrain with buildings (three-map-terrain, map2threejs, ilu, meshcity and others); licences, inputs, outputs, and how to expose them as tools the editor's assistant and MCP clients can call |
 | [Free asset sources](free-asset-sources.md) | External free 3D, 2D and audio assets (Kenney, NVIDIA SimReady and others): licences, formats, where to get them and how to bring them into the engine as GLB/STL/voxel objects |
-| [Engine audit: one system for each thing](engine-audit.md) | The audit of 2026-12-04 behind "one engine for all scenes": each thing the engine does (ground marks, water, vehicles, bodies, sound, particles, navigation, materials…), where it was done more than one way, and the merge that made it one; what is left is in [the engine plan](../plans/engine-plan.md) |
+| [Engine audit: one system for each thing](engine-audit.md) | The audit of 2026-12-04 behind "one engine for all scenes": each thing the engine does (ground marks, water, vehicles, bodies, sound, particles, navigation, materials…), where it was done more than one way, and the merge that made it one; what is left is in [the engine plan](../plans/PLAN.md) |
 | [A photo to a 3D model, a video to a clip](local-3d-generation.md) | The two local features that run without an NVIDIA GPU: a 3D model from a photo or text, and an animation clip from a video; their setup and limits |
 | [Lip reading, lip sync and face capture](lip-sync-and-lip-reading-tools.md) | Tools for capturing a film's lip, eye and head motion onto a head model, and for reading speech from a silent video |
 
 ## Not yet described here
 
-The features built in [PLAN2](../plans/PLAN2.md) phases A–I that the pages above do not cover yet
+The features built in [PLAN2](../plans/history/PLAN2.md) phases A–I that the pages above do not cover yet
 (the crag climber, the temple as an object of objects, trees through the seasons, rain on
 everything, glass and windows, weather zones, flood lights, alarms (the gravity and time zones are in [physics/gravity-and-time-zones.md](physics/gravity-and-time-zones.md)),
 the human acts (C4, sitting, bound hands, the laser cutter, the spear, the bow), the catapult) are

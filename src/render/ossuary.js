@@ -1,9 +1,18 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod as detail } from './lod.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
+import { fileShapes, fileShapesReady, drawsShapesFrom } from './fileShapes.js';
+
+/**
+ * The skull and the bone ends are a library file (WP-L): props/ossuary-bones, made by scripts/makeRenderFiles.mjs
+ * from the code that made them here (scripts/renderFiles/ossuary.mjs): a piece a kind of instance (in K_ order), in
+ * units of about 1 (each copy scaled here), their vertex colours the cavities' and the grime's shading.
+ */
+export const BONES_FILE = 'props/ossuary-bones';
+drawsShapesFrom(BONES_FILE);
+const BONE_PIECES = ['Skull', 'Ball end', 'Knuckle end', 'Long bone', 'Broken end', 'Knob end'];
 
 /**
  * Ossuary walls built of bones, as in the catacombs of Paris: the facade of each
@@ -43,158 +52,6 @@ function hash(a, b, c) {
   let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-/** Push every vertex in or out a little (old bone is not smooth). */
-function rough(g, amount, seed) {
-  const p = g.attributes.position;
-  for (let k = 0; k < p.count; k++) {
-    const x = p.getX(k);
-    const y = p.getY(k);
-    const z = p.getZ(k);
-    const n = Math.sin(x * 7.1 + seed) * Math.sin(y * 6.3 - seed) * Math.sin(z * 5.7 + seed * 2) + 0.5 * Math.sin(x * 15 + y * 13 + z * 11 + seed);
-    const s = 1 + n * amount;
-    p.setXYZ(k, x * s, y * s, z * s);
-  }
-  return g;
-}
-
-/** A skull, about 1 unit in radius, face towards +z; vertex colours darken the cavities. */
-function skullGeometry() {
-  const g = new THREE.SphereGeometry(1, 20, 16);
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  const gauss = (d, c, s) => Math.exp(-((d.x - c[0]) ** 2 + (d.y - c[1]) ** 2 + (d.z - c[2]) ** 2) / (s * s));
-  const v = new THREE.Vector3();
-  for (let k = 0; k < p.count; k++) {
-    const d = v.fromBufferAttribute(p, k).clone();
-    let sx = 0.9;
-    let sy = 0.86;
-    let sz = 1.0;
-    if (d.y < -0.1) sx *= 1 - 0.38 * Math.min(1, (-d.y - 0.1) / 0.8); // the face narrows to the jaw
-    if (d.z > 0.4 && d.y < 0.25) sz *= 0.88;
-    if (d.z < -0.3) sz *= 1.05; // the occiput bulges at the back
-    const s = Math.max(gauss(d, [-0.36, 0, 0.93], 0.27), gauss(d, [0.36, 0, 0.93], 0.27)); // eye sockets
-    const n = gauss(d, [0, -0.36, 0.93], 0.17) * (d.y < -0.2 ? 1 : 0.5); // nose cavity
-    const brow = gauss(d, [0, 0.3, 0.92], 0.35) * 0.06;
-    const cheek = Math.max(gauss(d, [-0.62, -0.25, 0.7], 0.22), gauss(d, [0.62, -0.25, 0.7], 0.22)) * 0.05;
-    const teeth = gauss(d, [0, -0.72, 0.68], 0.25) * 0.05;
-    const temple = Math.max(gauss(d, [-0.9, 0.05, 0.3], 0.3), gauss(d, [0.9, 0.05, 0.3], 0.3)) * 0.06;
-    const bump = 0.025 * Math.sin(d.x * 11 + d.z * 7) * Math.sin(d.y * 9 - d.z * 5); // old, pitted bone
-    const r = 1 - 0.55 * s - 0.4 * n + brow + cheek + teeth - temple + bump;
-    p.setXYZ(k, d.x * sx * r, d.y * sy * r, d.z * sz * r);
-    // bone, darker in the cavities and the cheek hollows; grime in the sutures at the back
-    const suture = gauss(d, [0, 0.55, -0.6], 0.25) * 0.25 + Math.abs(Math.sin(d.x * 9 + d.y * 4)) * (d.z < 0 ? 0.08 : 0);
-    const ao = Math.max(0.03, 1 - 1.1 * Math.min(1, s * 1.8 + n * 1.6) - 0.2 * gauss(d, [0, -0.45, 0.6], 0.5) - suture + bump * 2);
-    col[k * 3] = ao;
-    col[k * 3 + 1] = ao * 0.95;
-    col[k * 3 + 2] = ao * 0.86;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  return g;
-}
-
-function withAO(g, f) {
-  const p = g.attributes.position;
-  const col = new Float32Array(p.count * 3);
-  for (let k = 0; k < p.count; k++) {
-    const x = p.getX(k);
-    const y = p.getY(k);
-    const z = p.getZ(k);
-    const stain = 0.82 + 0.18 * Math.sin(x * 9.3 + y * 4.1) * Math.sin(y * 7.7 - z * 5.3) + 0.08 * Math.sin(x * 23 + y * 19);
-    const ao = f(x, y, z) * stain;
-    col[k * 3] = ao;
-    col[k * 3 + 1] = ao * 0.95;
-    col[k * 3 + 2] = ao * 0.85;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
-/** Merge parts, each with its own smooth normals (computed while still indexed: rounded, not faceted). */
-function merged(parts) {
-  for (const q of parts) {
-    q.deleteAttribute('uv');
-    q.computeVertexNormals();
-  }
-  return mergeGeometries(parts.map((q) => q.toNonIndexed()));
-}
-
-/** The shaft going into the wall (along -z). */
-function shaft(r = 0.55) {
-  const s = new THREE.CylinderGeometry(r, r * 1.08, 1.6, 6, 1, true);
-  s.rotateX(Math.PI / 2);
-  s.translate(0, 0, -0.75);
-  return s;
-}
-
-/** Bone ends stacked end-on, facing +z, about 1 unit across. */
-function boneEndGeometry(kind) {
-  const parts = [shaft()];
-  if (kind === K_KNUCKLE) {
-    // a femur's lower end: two condyles side by side
-    for (const s of [-1, 1]) {
-      const k = new THREE.SphereGeometry(0.62, 7, 5);
-      k.scale(1, 1.15, 0.8);
-      k.translate(s * 0.46, 0, 0.05);
-      parts.push(rough(k, 0.08, s * 3));
-    }
-  } else if (kind === K_BROKEN) {
-    // a broken-off shaft: a ring with the dark marrow hollow in it
-    const ring = new THREE.CylinderGeometry(0.62, 0.62, 0.18, 9, 1, true);
-    ring.rotateX(Math.PI / 2);
-    const cap = new THREE.RingGeometry(0.2, 0.62, 9);
-    cap.translate(0, 0, 0.09);
-    const hole = new THREE.CircleGeometry(0.2, 8);
-    hole.translate(0, 0, 0.0);
-    parts.push(ring, cap, hole);
-    return withAO(merged(parts), (x, y, z) => (Math.hypot(x, y) < 0.21 && z < 0.05 ? 0.3 : Math.max(0.2, Math.min(1, 0.8 + z * 0.6))));
-  } else if (kind === K_KNOB) {
-    // the top of a tibia: a flat oval plateau with two shallow cups and a rim
-    const k = new THREE.CylinderGeometry(0.95, 0.75, 0.35, 12, 1, false);
-    k.rotateX(Math.PI / 2);
-    k.scale(1.25, 0.85, 1);
-    const p = k.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i);
-      const y = p.getY(i);
-      const z = p.getZ(i);
-      if (z > 0.1) p.setZ(i, z - 0.12 * Math.exp(-((Math.abs(x) - 0.5) ** 2 + y * y) / 0.12)); // the cups
-    }
-    parts.push(rough(k, 0.06, 5));
-  } else {
-    // a femur or humerus head: a ball on a neck, to one side of the shaft, with a bump beside it
-    const k = new THREE.SphereGeometry(0.78, 9, 7);
-    k.translate(-0.25, 0.12, 0.12);
-    parts.push(rough(k, 0.08, 1));
-    const t = new THREE.SphereGeometry(0.42, 7, 5);
-    t.scale(1, 1.3, 0.9);
-    t.translate(0.55, -0.15, -0.05);
-    parts.push(rough(t, 0.12, 3));
-  }
-  const notch = kind === K_KNUCKLE;
-  return withAO(merged(parts), (x, y, z) => {
-    let ao = Math.max(0.15, Math.min(1, 0.82 + z * 0.65));
-    if (notch) ao *= 0.35 + 0.65 * Math.min(1, Math.abs(x) / 0.3); // the notch between the knuckles
-    else if (z > 0.3) ao *= 0.55 + 0.45 * Math.min(1, Math.hypot(x, y) / 0.35); // the pit in a head
-    return ao;
-  });
-}
-
-/** A whole long bone lying down (along x): shaft with a head at one end, condyles at the other. */
-function longBoneGeometry() {
-  const s = new THREE.CylinderGeometry(0.5, 0.55, 14, 7, 1, true);
-  s.rotateZ(Math.PI / 2);
-  const head = rough(new THREE.SphereGeometry(0.85, 8, 6), 0.1, 2);
-  head.translate(7.2, 0, 0);
-  const parts = [s, head];
-  for (const sg of [-1, 1]) {
-    const k = new THREE.SphereGeometry(0.6, 7, 5);
-    k.translate(-7.1, 0, sg * 0.45);
-    parts.push(k);
-  }
-  return withAO(merged(parts), (x, y) => Math.max(0.35, Math.min(1, 0.8 + y * 0.25)));
 }
 
 /** The skulls of a motif (a cross or a heart) centred at u, height yc. */
@@ -312,7 +169,9 @@ diffuseColor.rgb *= 0.8 + 0.2 * smoothstep(-0.4, 0.5, boneHeight(vBoneP));`,
 
   geometries() {
     if (!this.geo) {
-      this.geo = [skullGeometry(), boneEndGeometry(K_BALL), boneEndGeometry(K_KNUCKLE), longBoneGeometry(), boneEndGeometry(K_BROKEN), boneEndGeometry(K_KNOB)];
+      // (their file's, shared: in K_ order)
+      const S = fileShapes(BONES_FILE);
+      this.geo = BONE_PIECES.map((n) => S.get(n) ?? new THREE.BufferGeometry());
       this.loadScannedSkull();
     }
     return this.geo;
@@ -739,9 +598,14 @@ diffuseColor.rgb *= 0.8 + 0.2 * smoothstep(-0.4, 0.5, boneHeight(vBoneP));`,
     }
   }
 
+  /** Its bones' file read (render/fileShapes.js). */
+  filesReady() {
+    return fileShapesReady(BONES_FILE);
+  }
+
   update(time, cameraLocal) {
     const w = this.world;
-    if (!w) return;
+    if (!w || !this.filesReady()) return;
     // rescan at most once a second, and only when something in the world changed
     if (w.geomVersion !== this.version && time - this.lastScan > 1) {
       this.version = w.geomVersion;

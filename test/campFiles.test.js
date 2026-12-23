@@ -40,7 +40,7 @@ test('the camp laid from them: a ring of cells with the gate open, the tents ins
   assert.equal(L.parts.filter((q) => q.inst === 'crewTent').length, 2);
   // the tents (with their stakes) clear of the cells' inner faces
   const shape = (id) => buildingRig(id).shape;
-  for (const q of L.parts.filter((x) => x.inst !== 'bastion')) {
+  for (const q of L.parts.filter((x) => x.inst === 'commandTent' || x.inst === 'crewTent')) {
     const S = shape(q.object);
     const yaw = (q.rot[1] * Math.PI) / 180;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
@@ -68,7 +68,8 @@ test('the camp laid from them: a ring of cells with the gate open, the tents ins
   assert.equal(D.insts.filter((q) => q.inst.startsWith('bastion')).length / 4, cells.length, 'a bastion: its liner, top, mesh and coils');
   const d = new VillageDrawing(pr, w);
   assert.ok(d.stats.instanced >= 4 + 6 + 6, `${d.stats.instanced} instanced meshes`);
-  assert.ok(d.stats.drawCalls < 30, `${d.stats.drawCalls} draws`);
+  // (a draw a piece's drawn part, instanced over the camp: the bastion 4, the tents 12, the small pieces 14)
+  assert.ok(d.stats.drawCalls <= 32, `${d.stats.drawCalls} draws`);
   assert.ok(d.parts.list.every((q) => !q.state.gone), 'all standing');
 });
 
@@ -79,4 +80,39 @@ test('the camp file is made again for another radius or gate (and once a pair)',
   const D = buildingDrawing(b, {});
   const cells = D.insts.filter((q) => q.inst.startsWith('bastion')).length / 4;
   assert.ok(cells > Math.round((2 * Math.PI * 9) / 1.1), `${cells} cells round 12 m`);
+});
+
+test('WP-E: the camp small pieces are files too (desk, pads, mast foot, jammers, panel, poles, sandbags), laid at the old prims spots', () => {
+  const small = CAMP_FILES.slice(3);
+  assert.equal(small.length, 7);
+  for (const id of small) assert.ok(buildingRig(id)?.layout?.points?.origin, `${id}: its maker's origin`);
+  const L = campLayout(9, 90, 4, 3);
+  const count = (inst) => L.parts.filter((q) => q.inst === inst).length;
+  assert.equal(count('desk'), 1);
+  assert.equal(count('pad'), 4);
+  assert.equal(count('jammer'), 3);
+  assert.equal(count('lampPole'), 4);
+  for (const k of ['mast', 'panel', 'sandbags']) assert.equal(count(k), 1, k);
+  // the camp built: the old prims' materials there (the desk's wood, the pads' concrete, the sandbags' sand), all hidden,
+  // the desk's top at the old box (0.7 to 0.78 m over the ground, x 2.2 to 3.0)
+  const w = camp({ jammers: 3 }, 0.1);
+  const h = w.h;
+  let wood = 0, sand = 0, shown = 0, topOk = true;
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    const m = w.mat[i];
+    if (m !== MAT.wood && m !== MAT.quarrySand && m !== MAT.concrete) continue;
+    if (!(w.flags[i] & F_HIDDEN)) shown++;
+    if (m === MAT.quarrySand) sand++;
+    if (m === MAT.wood) {
+      wood++;
+      const y = (Math.floor(i / w.nx) % w.ny) * h;
+      if (y < 0.6 || y > 0.8) topOk = false;
+    }
+  }
+  assert.ok(wood > 100 && topOk, `the desk's top: ${wood} voxels`);
+  assert.ok(sand >= 500 && sand <= 800, `sandbags: ${sand} voxels`);
+  assert.equal(shown, 0, 'drawn by their files, not as voxels');
+  const pr = w.props.find((p) => p.type === 'village' && p.kind === 'camp');
+  assert.deepEqual(pr.params.camp, [9, 90, 4, 3]);
 });

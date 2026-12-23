@@ -22,7 +22,7 @@ One format for all (the rig events' own):
 
 ```json
 {
-  "kind": "fireSim.rigEvents", "version": 1, "note": "what it is",
+  "kind": "fireSim.rigEvents", "version": 2, "note": "what it is",
   "defaults": { "openTime": { "hinge": 0.9, "slide": 1.1 } },
   "rigs": {
     "tank": {
@@ -111,6 +111,13 @@ Each file's `note` says what it is and who plays it.
 The workbench's **Skeleton & IK** edits the bones (name, parent, hinge or slide, axis, pivot, limits) and IK chains
 (rig/rigSkeleton.js: `addBone`, `updateBone`, `removeBone`, `setIK`), seeded from the file's joints or the entry's
 pivots; saved as the rig's `skeleton` and, in the file, its `joints`.
+
+Every skeleton has one frame convention: each bone's pivot is in its parent's frame (a root's from the object's
+origin), as the file's joints and three.js bones are; there is no `frame` field. That is rig file version 2
+(rig/rigFiles.js `RIG_FILE_VERSION`). A version 1 file, whose skeleton was in the object's frame, is converted when it
+is read (`upgradeRigFile`, through rig/rigSkeleton.js `parentFrameOf`, the bones' places in the object kept), and
+objects/rigPrep.js writes the parent frame too. `node scripts/skeletonFrames.mjs` converts the folder's files in place,
+checking that no bone moves; `--check` only lists files still in the object's frame.
 
 Its **Weights** block paints a skinned figure's weights (rig/weightPaint.js, rig/skinWeights.js): a bone, 🖌 Paint (add,
 subtract, smooth, normalize; radius, strength) on the stage with the heat shown, Normalize, By nearness, 💾 Keep (into

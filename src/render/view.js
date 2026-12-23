@@ -107,6 +107,7 @@ import { AnimalRenderer } from './animals.js';
 import { InsectRenderer } from './insects.js';
 import { SwarmRenderer } from './swarms.js';
 import { insectWeather } from '../sim/insects.js';
+import { ThreatMemory, swarmThreatSources } from '../sim/swarmThreats.js';
 import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
 import { WireRenderer } from './wire.js';
@@ -2121,7 +2122,13 @@ export class View {
     // the painted insects and fish schools (world.swarms): spawned by the eye, out by the day's weather (once a second)
     if (this.world?.swarms?.length) {
       if (!(this._swarmWxT > this.time - 1) || this._swarmWxT > this.time) (this._swarmWx = sim ? insectWeather(sim) : null), (this._swarmWxT = this.time);
-      this.swarms.update(this.world, this.time, this.cameraLocal(), this._swarmWx);
+      // (what scares them: swimmers, walkers, boats, sharks, the eye, a splash or a shot; gathered 10 times a second, faded each frame: sim/swarmThreats.js)
+      const eye = this.cameraLocal();
+      this._swarmThreats ??= new ThreatMemory();
+      if (sim && (!(this._swarmThT > this.time - 0.1) || this._swarmThT > this.time)) (this._swarmSrc = swarmThreatSources(sim, eye)), (this._swarmThT = this.time);
+      const packed = this._swarmThreats.update(this._swarmSrc ?? [], this.time, eye);
+      this._swarmSrc = [];
+      this.swarms.update(this.world, this.time, eye, this._swarmWx, packed);
     } else if (this.swarms.list) this.swarms.update(this.world, this.time, this.cameraLocal());
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)

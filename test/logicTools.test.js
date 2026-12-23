@@ -81,6 +81,11 @@ test('logic tools: set, preview, apply (one undo step), refuse what does not che
   const chk = await api.call('checkLogic', { rule: { id: 'gate2', on: { every: -1 }, do: [{ say: 'x' }] }, source: 'on(' });
   assert.ok(chk.rule.some((x) => x.includes('on.every')));
   assert.match(chk.source, /SyntaxError/);
+  // the scene's script time limit (WP-G)
+  assert.equal((await api.call('listLogic', {})).limitMs, 1000);
+  assert.ok((await api.call('setLogicLimit', { ms: 2500, apply: true })).applied);
+  assert.equal(ed.ctx.scene.logic.limitMs, 2500);
+  assert.match((await api.call('setLogicLimit', { ms: 5, apply: true })).error, /50 to 10000/);
   // saved with the scene file, read back the same
   const back = readSceneFile(sceneFileText(toSceneFile(ed.ctx.scene)));
   assert.deepEqual((back.scene ?? back).logic, ed.ctx.scene.logic);
@@ -88,5 +93,5 @@ test('logic tools: set, preview, apply (one undo step), refuse what does not che
   assert.ok((await api.call('deleteLogicRule', { id: 'gate', apply: true })).applied);
   assert.ok((await api.call('deleteLogicScript', { id: 'count', apply: true })).applied);
   assert.match((await api.call('deleteLogicRule', { id: 'gate', apply: true })).error, /No rule/);
-  assert.deepEqual(ed.ctx.scene.logic, { rules: [], scripts: [] });
+  assert.deepEqual(ed.ctx.scene.logic, { rules: [], scripts: [], limitMs: 2500 });
 });
