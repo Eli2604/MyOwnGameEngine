@@ -605,6 +605,50 @@
             "unit": "m",
             "note": "the sail's half-width at each station (x): rounded forward, drawn in aft; 0 past its ends (along's)"
           }
+        },
+        "sizes": {
+          "note": "Her walk boxes' and fittings' sizes (vehicles/sub/layout.js reads them; FEAT-206: the numbers here, the rules in the code). Metres.",
+          "plate": 0.22,
+          "slice": 0.5,
+          "probe": 0.02,
+          "minHalf": 0.15,
+          "minSpan": 0.05,
+          "ladder": {
+            "rise": 0.25,
+            "headroom": 1.95,
+            "holeExtra": 0.25,
+            "holeEnd": 0.02,
+            "holeSide": 0.12,
+            "note": "a step a quarter metre up; the hole over a ladder from where a head meets the deck above (headroom under it), its margins"
+          },
+          "inset": {
+            "main": 0.05,
+            "lowerOver": 0.1,
+            "lower": 0.08,
+            "tower": 0.06,
+            "bridge": 0.12,
+            "note": "each deck's width in from the hull (the lower deck's taken lowerOver above it)"
+          },
+          "lamps": { "main": 2.25, "lower": 2, "tower": 2.2, "every": 4, "note": "the deckhead lamps: their height over each deck, one per that many metres of a compartment" },
+          "sides": {
+            "main": { "h": 2.4, "t": 0.3 },
+            "lower": { "h": 2.4, "t": 0.3 },
+            "bridge": { "h": 1.2, "t": 0.2 },
+            "casing": { "h": 0.12, "t": 0.08 },
+            "note": "the sides along each deck: the pressure hull's, the bridge's coaming, the casing's toe rail (height, thickness)"
+          },
+          "ends": {
+            "t": 0.3,
+            "h": 2.4,
+            "domeOver": 0.2,
+            "domeOut": 0.3,
+            "lowerHalf": 2.2,
+            "note": "the main deck's ends at the pressure hull's domes, the lower deck's ends"
+          },
+          "sail": { "wall": 0.15, "under": 0.3, "min": 0.05, "note": "the sail's sides from the casing to under the bridge" },
+          "bridgeEnd": { "t": 0.3, "h": 1.2, "half": 1.4 },
+          "towerRing": { "n": 18, "out": 0.12, "half": 0.25, "h": 2.4, "note": "the conning tower's wall: a ring of boxes" },
+          "bulkhead": { "half": 0.08, "over": 0.4, "h": 2.4, "sill": 0.2, "note": "the bulkheads (their width taken over the main deck), the door's sill" }
         }
       }
     }

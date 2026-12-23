@@ -77,16 +77,13 @@ export const FORGE = tuned('smithy#smithy', {}, { group: 'forge' });
 export const HEATS = tuned('smithy#smithy', {}, { group: 'heats' });
 
 /**
- * What he makes (the sword is the one he forges here: its voxels; the others stock the shop).
- * heats: how many heats a journeyman takes to shape it from its blank (drawing out the point, the
- * bevels, the distal taper, straightening); a heat is ~12–15 s and ~15–18 blows on this thin blade.
+ * What he makes (the rig's tuning 'make.<kind>': { label, heats, temper }, in the file's order; the first, the sword, is
+ * the one he forges here: its voxels; the others stock the shop). heats: how many heats a journeyman takes to shape it
+ * from its blank (drawing out the point, the bevels, the distal taper, straightening); a heat is ~12–15 s and ~15–18
+ * blows on this thin blade. temper: its tempering heat (°C). weapons(): [{ kind, label, heats, temper }], live.
  */
-export const WEAPONS = [
-  { kind: 'sword', label: 'sword', heats: 8, temper: 290 },
-  { kind: 'axe', label: 'axe', heats: 6, temper: 250 },
-  { kind: 'spear', label: 'spear', heats: 5, temper: 270 },
-  { kind: 'dagger', label: 'dagger', heats: 4, temper: 240 },
-];
+export const MAKE = tuned('smithy#smithy', {}, { group: 'make' });
+export const weapons = () => Object.entries(MAKE).map(([kind, W]) => ({ kind, ...W }));
 
 /**
  * The sword blank as voxels at voxel size h: [{ x, z (body frame, m), dens, part ('tang' |
@@ -130,7 +127,7 @@ export const CONTACT = tuned('smithy#smithy', {}, { group: 'contact' });
  * The smith's pace (the rig's tuning 'work.*'): work (the blade's working length: from this share of it to the point, in
  * the fire's heart), walk (m/s), blow (s between hammer blows), heatBlows (a heat's work in blows at full forging heat:
  * from forging heat down to working heat, ~12–15 s on the thin blade, he strikes ~15–18 blows, the cooler the steel the
- * less each moves it; with WEAPONS[].heats heats at a journeyman's skill the blade is shaped), stroke (s a stroke of the
+ * less each moves it; with make.<kind>'s heats at a journeyman's skill the blade is shaped), stroke (s a stroke of the
  * bellows).
  */
 export const SMITH_WORK = tuned('smithy#smithy', {}, { group: 'work' });
@@ -226,7 +223,8 @@ export function initSmithy(S, Ta = 20) {
   S.sold = 0;
   S.time = 0;
   S.sparks = 0;
-  for (let k = 0; k < (I.weapons ?? 0); k++) shelve(S, { kind: WEAPONS[k % WEAPONS.length].kind, hardness: 55 + (k % 3), temper: WEAPONS[k % WEAPONS.length].temper, made: -1 });
+  const Ws = weapons();
+  for (let k = 0; k < (I.weapons ?? 0); k++) shelve(S, { kind: Ws[k % Ws.length].kind, hardness: 55 + (k % 3), temper: Ws[k % Ws.length].temper, made: -1 });
   const st = S.stations;
   S.pace = I.pace ?? 1;
   S.skill = I.skill ?? 0.5;
@@ -261,7 +259,7 @@ function shelve(S, wpn) {
 
 /** A new sword blank (its voxels are made in the world: makeBlade). */
 export function newBlade(S, Ta) {
-  const W = WEAPONS[0];
+  const W = weapons()[0];
   return { kind: W.kind, label: W.label, heats: W.heats, temperTarget: W.temper, T: Ta, Tmax: Ta, tip: Ta, base: Ta, Tpeak: Ta, progress: 0, heat: 0, stage: 'forge', place: 'stock', quenched: false, martensite: 0, temperMax: 0, hardness: 18, body: null };
 }
 

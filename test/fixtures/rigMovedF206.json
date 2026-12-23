@@ -1,0 +1,121 @@
+{
+  "note": "WP-F206 (FEAT-206): recorded from the code before the move (sha-256 of the JSON the test makes): the submarine's layout and walk boxes (vehicles/sub/layout.js), each nation's flags sampled on seven grids (src/ai/nations.js), the smithy's shop and blank (sim/smithy.js).",
+  "sub": {
+    "lay": "a63350e28a62dba0feb2fea6d8264f6184495b4d07418e1fcdb932e9f91ecec8",
+    "boxes": "ddf5415d5261ce6b329f0734ad5bdd252049e42a4f84c3e7f0ce82e9293c8176",
+    "ladderAt": "45bbda1ea4d79e98c51618ea513b4a076c32e1ac567cf4649ef4679cbdbae989",
+    "nBoxes": 1059
+  },
+  "flags": {
+    "spain": {
+      "name": "Spain",
+      "adjective": "Spanish",
+      "hostile": false,
+      "samples": "60613619aa7a1c1f5b6963ced97ad3e743714a0ed9f4c6cb28b7f814f6a57f2e"
+    },
+    "britain": {
+      "name": "Great Britain",
+      "adjective": "British",
+      "hostile": false,
+      "samples": "e9b39cd62b077a2695049e520c1a554757a371e519d464e5c430afd68c66f7cb"
+    },
+    "france": {
+      "name": "France",
+      "adjective": "French",
+      "hostile": false,
+      "samples": "9799b2ae051c74077e5a91c65484b32aef2c3265392ee9d9d6b744e69bbf5503"
+    },
+    "pirates": {
+      "name": "pirates",
+      "adjective": "pirate",
+      "hostile": true,
+      "samples": "09dfd6467e24856df76e1e994d494ca93bcb37a8e93362f3b2ecf5985ff67b51"
+    },
+    "netherlands": {
+      "name": "the Dutch Republic",
+      "adjective": "Dutch",
+      "hostile": false,
+      "samples": "84b47215c40151f36256f95accc38762aa34c8770d548e8e3e8db2f36397e633"
+    }
+  },
+  "ids": [
+    "spain",
+    "britain",
+    "france",
+    "pirates",
+    "netherlands"
+  ],
+  "smithy": {
+    "w": [
+      {
+        "kind": "sword",
+        "hardness": 55,
+        "temper": 290,
+        "made": -1,
+        "slot": 0
+      },
+      {
+        "kind": "axe",
+        "hardness": 56,
+        "temper": 250,
+        "made": -1,
+        "slot": 1
+      },
+      {
+        "kind": "spear",
+        "hardness": 57,
+        "temper": 270,
+        "made": -1,
+        "slot": 2
+      },
+      {
+        "kind": "dagger",
+        "hardness": 55,
+        "temper": 240,
+        "made": -1,
+        "slot": 3
+      },
+      {
+        "kind": "sword",
+        "hardness": 56,
+        "temper": 290,
+        "made": -1,
+        "slot": 4
+      },
+      {
+        "kind": "axe",
+        "hardness": 57,
+        "temper": 250,
+        "made": -1,
+        "slot": 5
+      },
+      {
+        "kind": "spear",
+        "hardness": 55,
+        "temper": 270,
+        "made": -1,
+        "slot": 6
+      }
+    ],
+    "b": {
+      "kind": "sword",
+      "label": "sword",
+      "heats": 8,
+      "temperTarget": 290,
+      "T": 20,
+      "Tmax": 20,
+      "tip": 20,
+      "base": 20,
+      "Tpeak": 20,
+      "progress": 0,
+      "heat": 0,
+      "stage": "forge",
+      "place": "stock",
+      "quenched": false,
+      "martensite": 0,
+      "temperMax": 0,
+      "hardness": 18,
+      "body": null
+    }
+  }
+}

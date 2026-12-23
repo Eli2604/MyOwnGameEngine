@@ -50,13 +50,16 @@ function subRig(need) {
   if (!R) throw new Error('submarine.rig.json: her layout is not there');
   return R;
 }
-const LAYOUT = layoutOf(subRig((L) => !!L.dims && !!L.decks && !!L.points));
 const clone = (v) => JSON.parse(JSON.stringify(v));
+const LAYOUT = layoutOf(subRig((L) => !!L.dims && !!L.decks && !!L.points));
 
 /** Her dimensions and decks' heights (her rig file's layout.dims). */
 export const SUB = clone(LAYOUT.dims);
-const T = 0.22; // a deck plate's thickness (walk boxes)
-const SLICE = 0.5;
+// her walk boxes' and fittings' sizes (her rig file's layout.sizes: a deck plate's thickness, the slices, the ladders,
+// the sides, the ends, the lamps)
+const Z = clone(LAYOUT.sizes ?? subRig((L) => !!L.sizes).layout.sizes);
+const T = Z.plate;
+const SLICE = Z.slice;
 
 // Her lines (FEAT-206 R3): offset tables in public/examples/rigs/submarine.rig.json (its rig `submarine`), read
 // through rig/rigLayout.js offsetTable. A copy kept in the browser under her name (the Objects panel keeps a rig
@@ -146,7 +149,7 @@ export function inOuterHull(p, m = 0) {
 const mainHalf = (x) => {
   const r = pressureR(x);
   const d = SUB.main - SUB.AXIS;
-  return r > Math.abs(d) ? Math.sqrt(r * r - d * d) - 0.05 : 0;
+  return r > Math.abs(d) ? Math.sqrt(r * r - d * d) - Z.inset.main : 0;
 };
 /** The pressure hull's half-width at height y (inside), x. */
 export function innerHalf(x, y) {
@@ -173,33 +176,33 @@ export function subLayout() {
   const Lo = clone(LAYOUT);
   // the typed points, by type, each with its id (its name less the type's prefix)
   const pts = (type) => Object.entries(Lo.points ?? {}).filter(([, E]) => E.type === type).map(([name, E]) => ({ id: name.slice(name.indexOf('.') + 1), ...E }));
-  // the ladders (from their foot, `at`, up to their top; a quarter of a metre a step)
+  // the ladders (from their foot, `at`, up to their top; a step of sizes.ladder.rise)
   const ladders = pts('ladder').map((E) => ({ id: E.id, foot: E.at, top: E.top, width: E.width, tread: E.tread }));
   for (const Ld of ladders) {
-    const n = Math.round((Ld.top[1] - Ld.foot[1]) / 0.25);
+    const n = Math.round((Ld.top[1] - Ld.foot[1]) / Z.ladder.rise);
     Ld.n = n;
     Ld.rise = (Ld.top[1] - Ld.foot[1]) / n;
     Ld.dx = (Ld.top[0] - Ld.foot[0]) / n;
   }
   const L = Object.fromEntries(ladders.map((l) => [l.id, l]));
   // the hole over a ladder in the deck it comes up through: its run, where a head passes
-  const holeOver = (Ld, extra = 0.25) => {
+  const holeOver = (Ld, extra = Z.ladder.holeExtra) => {
     const xa = Math.min(Ld.foot[0], Ld.top[0]), xb = Math.max(Ld.foot[0], Ld.top[0]);
     const s = Math.sign(Ld.top[0] - Ld.foot[0]);
-    // (from where a head would meet the deck above: ~1.9 m under it)
-    const k0 = Math.max(0, Math.floor((Ld.top[1] - Ld.foot[1] - 1.95) / Ld.rise));
+    // (from where a head would meet the deck above: its headroom under it)
+    const k0 = Math.max(0, Math.floor((Ld.top[1] - Ld.foot[1] - Z.ladder.headroom) / Ld.rise));
     const xs = Ld.foot[0] + Ld.dx * k0;
-    const h = s > 0 ? { x0: xs - extra, x1: xb + 0.02 } : { x0: xa - 0.02, x1: xs + extra };
-    return { ...h, z0: Ld.foot[2] - Ld.width / 2 - 0.12, z1: Ld.foot[2] + Ld.width / 2 + 0.12 };
+    const h = s > 0 ? { x0: xs - extra, x1: xb + Z.ladder.holeEnd } : { x0: xa - Z.ladder.holeEnd, x1: xs + extra };
+    return { ...h, z0: Ld.foot[2] - Ld.width / 2 - Z.ladder.holeSide, z1: Ld.foot[2] + Ld.width / 2 + Z.ladder.holeSide };
   };
   // each deck's width at x: the hull's (inside the pressure hull at its height; the conning tower's circle; inside
   // the sail's sides on the bridge; the casing's)
   const C = S.ct;
   const HALF = {
     main: mainHalf,
-    lower: (x) => innerHalf(x, S.lower + 0.1) - 0.08,
-    tower: (x) => Math.sqrt(Math.max(0, (C.r - 0.06) ** 2 - (x - C.x) ** 2)),
-    bridge: (x) => Math.max(0, sailHalf(x) - 0.12),
+    lower: (x) => innerHalf(x, S.lower + Z.inset.lowerOver) - Z.inset.lower,
+    tower: (x) => Math.sqrt(Math.max(0, (C.r - Z.inset.tower) ** 2 - (x - C.x) ** 2)),
+    bridge: (x) => Math.max(0, sailHalf(x) - Z.inset.bridge),
     casing: casingHalf,
   };
   const decks = (Lo.decks ?? []).map((D) => {
@@ -223,13 +226,13 @@ export function subLayout() {
   const lights = [];
   for (const c of compartments) {
     if (c.deck === 'bridge') continue;
-    const y = c.deck === 'main' ? M + 2.25 : c.deck === 'lower' ? S.lower + 2.0 : S.tower + 2.2;
-    const n = Math.max(1, Math.round((c.x1 - c.x0) / 4));
+    const y = c.deck === 'main' ? M + Z.lamps.main : c.deck === 'lower' ? S.lower + Z.lamps.lower : S.tower + Z.lamps.tower;
+    const n = Math.max(1, Math.round((c.x1 - c.x0) / Z.lamps.every));
     for (let k = 0; k < n; k++) lights.push({ at: [c.x0 + ((k + 0.5) * (c.x1 - c.x0)) / n, y, 0], comp: c.id });
   }
   // the helm's own point: where you take her (the walk-through: player/subHelm.js)
   const helmE = pts('station').find((E) => E.id === 'helm');
-  const helm = { at: stations.helm.at, r: helmE?.r ?? 1.3 };
+  const helm = { at: stations.helm.at, r: helmE.r };
   // boarding: where you come up her side from a boat, or step across from a quay (the casing deck amidships aft of the sail)
   const B = pts('boarding')[0];
   const boarding = { at: B.at, side: B.side };
@@ -250,62 +253,61 @@ export function subDeckBoxes(L) {
     for (let x = d.x0; x < d.x1 - 1e-6; x += sl) {
       const xb = Math.min(d.x1, x + sl);
       const xm = (x + xb) / 2;
-      const half = Math.min(d.half(x + 0.02), d.half(xb - 0.02), d.half(xm));
-      if (!(half > 0.15)) continue;
+      const half = Math.min(d.half(x + Z.probe), d.half(xb - Z.probe), d.half(xm));
+      if (!(half > Z.minHalf)) continue;
       let spans = [[-half, half]];
       for (const h of d.holes ?? []) {
         if (xb <= h.x0 || x >= h.x1) continue;
-        spans = spans.flatMap(([a, b]) => [[a, Math.min(b, h.z0)], [Math.max(a, h.z1), b]].filter(([p, q]) => q - p > 0.05));
+        spans = spans.flatMap(([a, b]) => [[a, Math.min(b, h.z0)], [Math.max(a, h.z1), b]].filter(([p, q]) => q - p > Z.minSpan));
       }
       const y = d.sheer ? d.sheer(xm) : d.y;
       for (const [a, b] of spans) box([x, y - T, a], [xb, y, b], d.id === 'casing' ? 'casing' : 'deck');
       // the sides: the pressure hull's (inside), the bridge's coaming, a lip along the casing
-      if (d.id === 'main' || d.id === 'lower') {
-        for (const s of [1, -1]) box([x, y, s > 0 ? half : -half - 0.3], [xb, y + 2.4, s > 0 ? half + 0.3 : -half], 'side');
-      } else if (d.id === 'bridge') {
-        for (const s of [1, -1]) box([x, y, s > 0 ? half : -half - 0.2], [xb, y + 1.2, s > 0 ? half + 0.2 : -half], 'side');
-      } else if (d.id === 'casing') {
-        // (a toe rail: a hand's height, you do not walk off by accident; Space hops it)
-        for (const s of [1, -1]) box([x, y, s > 0 ? half : -half - 0.08], [xb, y + 0.12, s > 0 ? half + 0.08 : -half], 'rail');
-      }
+      // (the casing's a toe rail: a hand's height, you do not walk off by accident; Space hops it)
+      const W = Z.sides[d.id];
+      if (W) for (const s of [1, -1]) box([x, y, s > 0 ? half : -half - W.t], [xb, y + W.h, s > 0 ? half + W.t : -half], d.id === 'casing' ? 'rail' : 'side');
     }
   }
-  // the deck ends: the pressure hull's domes
-  for (const [x, s] of [[-27.4, -1], [27.4, 1]]) {
-    const h = innerHalf(x, SUB.main + 0.2) + 0.3;
-    box([s > 0 ? x : x - 0.3, SUB.main, -h], [s > 0 ? x + 0.3 : x, SUB.main + 2.4, h], 'end');
+  // the deck ends: the main deck's at the pressure hull's domes, the lower deck's (where the decks end)
+  const E = Z.ends;
+  const deckOf = (id) => L.decks.find((d) => d.id === id);
+  const Dm = deckOf('main'), Dl = deckOf('lower'), Db = deckOf('bridge');
+  for (const [x, s] of [[Dm.x0, -1], [Dm.x1, 1]]) {
+    const h = innerHalf(x, SUB.main + E.domeOver) + E.domeOut;
+    box([s > 0 ? x : x - E.t, SUB.main, -h], [s > 0 ? x + E.t : x, SUB.main + E.h, h], 'end');
   }
-  // the lower deck's ends
-  for (const [x, s] of [[-8, -1], [9, 1]]) box([s > 0 ? x : x - 0.3, SUB.lower, -2.2], [s > 0 ? x + 0.3 : x, SUB.main - T, 2.2], 'end');
+  for (const [x, s] of [[Dl.x0, -1], [Dl.x1, 1]]) box([s > 0 ? x : x - E.t, SUB.lower, -E.lowerHalf], [s > 0 ? x + E.t : x, SUB.main - T, E.lowerHalf], 'end');
   // the sail's sides from the casing up to under the bridge (you do not walk into it), its after end
   for (let x = SUB.sail.x0; x < SUB.sail.x1 - 1e-6; x += SLICE) {
     const h = Math.max(sailHalf(x), sailHalf(Math.min(SUB.sail.x1, x + SLICE)));
-    if (h < 0.05) continue;
-    for (const s of [1, -1]) box([x, SUB.deck, s > 0 ? h - 0.15 : -h], [x + SLICE, SUB.bridge - 0.3, s > 0 ? h : -h + 0.15], 'sail');
+    if (h < Z.sail.min) continue;
+    for (const s of [1, -1]) box([x, SUB.deck, s > 0 ? h - Z.sail.wall : -h], [x + SLICE, SUB.bridge - Z.sail.under, s > 0 ? h : -h + Z.sail.wall], 'sail');
   }
-  box([SUB.sail.x0, SUB.deck, -sailHalf(SUB.sail.x0)], [SUB.sail.x0 + 0.15, SUB.bridge - 0.3, sailHalf(SUB.sail.x0)], 'sail');
-  // the bridge's ends (fore: the sail's front; aft: open to the ladder down to the casing)
-  box([3.2, SUB.bridge, -1.4], [3.5, SUB.bridge + 1.2, 1.4], 'end');
+  box([SUB.sail.x0, SUB.deck, -sailHalf(SUB.sail.x0)], [SUB.sail.x0 + Z.sail.wall, SUB.bridge - Z.sail.under, sailHalf(SUB.sail.x0)], 'sail');
+  // the bridge's ends (fore: the sail's front, where the bridge deck ends; aft: open to the ladder down to the casing)
+  const BE = Z.bridgeEnd;
+  box([Db.x1, SUB.bridge, -BE.half], [Db.x1 + BE.t, SUB.bridge + BE.h, BE.half], 'end');
   // the conning tower's wall: a ring of boxes round it
   {
     const C = SUB.ct;
-    const n = 18;
+    const R = Z.towerRing, n = R.n;
     for (let k = 0; k < n; k++) {
       const a = ((k + 0.5) / n) * Math.PI * 2;
-      const cx = C.x + Math.cos(a) * (C.r + 0.12), cz = Math.sin(a) * (C.r + 0.12);
-      box([cx - 0.25, SUB.tower, cz - 0.25], [cx + 0.25, SUB.tower + 2.4, cz + 0.25], 'side');
+      const cx = C.x + Math.cos(a) * (C.r + R.out), cz = Math.sin(a) * (C.r + R.out);
+      box([cx - R.half, SUB.tower, cz - R.half], [cx + R.half, SUB.tower + R.h, cz + R.half], 'side');
     }
   }
   // the bulkheads, their doors
+  const K = Z.bulkhead;
   for (const B of L.bulkheads) {
-    const h = innerHalf(B.x, SUB.main + 0.4);
+    const h = innerHalf(B.x, SUB.main + K.over);
     const [z0, z1] = B.door;
-    box([B.x - 0.08, SUB.main, -h], [B.x + 0.08, SUB.main + 2.4, z0], 'bulkhead');
-    box([B.x - 0.08, SUB.main, z1], [B.x + 0.08, SUB.main + 2.4, h], 'bulkhead');
+    box([B.x - K.half, SUB.main, -h], [B.x + K.half, SUB.main + K.h, z0], 'bulkhead');
+    box([B.x - K.half, SUB.main, z1], [B.x + K.half, SUB.main + K.h, h], 'bulkhead');
     // (the door's sill: a step over)
-    box([B.x - 0.08, SUB.main, z0], [B.x + 0.08, SUB.main + 0.2, z1], 'sill');
+    box([B.x - K.half, SUB.main, z0], [B.x + K.half, SUB.main + K.sill, z1], 'sill');
   }
-  // the ladders: steps a quarter metre up
+  // the ladders: their steps
   for (const Ld of L.ladders) {
     for (let k = 0; k < Ld.n; k++) {
       const xa = Ld.foot[0] + Ld.dx * k, xb = xa + Ld.dx;
