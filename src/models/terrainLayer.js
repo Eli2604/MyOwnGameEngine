@@ -96,7 +96,8 @@ export function normalizeRoute(r = {}, k = 0) {
   const legacy = { highway: 'road', rail: 'railway', canal: 'river' };
   const raw = legacy[r.kind] ?? r.kind;
   // (a sea route, FEAT-236 SR1: a line over the water for the boats, the ground untouched; world/transport/sea/drawnRoute.js)
-  if (raw === 'sea') return normalizeSeaRoute(r, k);
+  // (with the transport fields every route has, WP-TR: its mode, vessels, named stops)
+  if (raw === 'sea') { const sea = normalizeSeaRoute(r, k); return { ...sea, ...normalizeTransport({ ...r, points: sea.points }, 'sea'), loop: sea.loop }; }
   const kind = ROUTE_KINDS.includes(raw) ? raw : 'road';
   const def = ROUTE_DEFAULTS[kind];
   const pts = (Array.isArray(r.points) ? r.points : []).map((p) => (Array.isArray(p) ? [+p[0], +p[1]] : [0, 0])).filter((p) => p.every(Number.isFinite));
@@ -696,7 +697,7 @@ export function applyRoute(D, s, ground) {
   const raw = legacy[s.kind] ?? s.kind;
   if (raw === 'sea') {
     // (a sea route: only kept in the list, the ground untouched)
-    const sea = normalizeSeaRoute({ ...s, points: (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]) }, (D.routes ?? []).length);
+    const sea = normalizeRoute({ ...s, kind: 'sea', points: (s.points ?? []).map((p) => [r2v(p[0]), r2v(p[1])]) }, (D.routes ?? []).length);
     if (sea.points.length < 2) return new Map();
     D.routes ??= [];
     const at = D.routes.findIndex((r) => r.id === sea.id || (s.name && r.name === sea.name));
