@@ -2,7 +2,7 @@ import { blow, outcome } from '../../sim/injury.js';
 import { railY, KEEL_Y, DECK_Y } from './frigateLayout.js';
 import { makeHold, holdWater, stepFlood, restOnBed } from '../../sim/buoyancy.js';
 import { shotThroughLines, dropMast } from './parts.js';
-import { shotThroughSails, tearSail } from './sails.js';
+import { shotThroughSails, shotThroughSail, tearSail } from './sails.js';
 import { tuned } from '../../rig/rigTuning.js';
 
 /**
@@ -27,7 +27,7 @@ import { tuned } from '../../rig/rigTuning.js';
  *
  *   damageOf(F) → { hits, hull, rig, water, leaks, down, dead, masts, lines, sunk }
  *   hullStruck(sim, F, q, dirShip, E)  a strike at q (her frame), the shot's way dirShip, E J taken
- *   rigStruck(sim, F, a, b)            a shot's way a → b (her frame) through her rig
+ *   rigStruck(sim, F, a, b, ball)      a shot's way a → b (her frame) through her rig (ball: its contact through the sail)
  *   stepDamage(sim, F, dt)             the sea coming in, the pumps, the water's weight
  */
 // its numbers: public/examples/rigs/frigate.rig.json, rig frigate's tuning 'damage.*' (PLAN3 HH, FEAT-206; live: the Rig workbench's Tuning)
@@ -240,8 +240,13 @@ function splinters(sim, F, q, d) {
   }
 }
 
-/** A shot's way a → b (her frame) through her rig: the sail nearest it torn, lines parted, a mast struck. */
-export function rigStruck(sim, F, a, b) {
+/**
+ * A shot's way a → b (her frame) through her rig: the sail nearest it torn, lines parted, a mast struck. ball: the
+ * ball (its mass, calibre, velocity; kind 'chain': chain or bar shot), its contact pressed through the sail's cloth
+ * where it goes (src/vehicles/ship/sails.js shotThroughSail, FEAT-201: a hole, a chain's slit); none (a blow told
+ * by a film or the kraken), the sail torn by a share only.
+ */
+export function rigStruck(sim, F, a, b, ball = null) {
   const D = damageOf(F);
   const s = F.ship;
   // where it crosses her midships plane (z = 0), or its point nearest it
@@ -279,7 +284,13 @@ export function rigStruck(sim, F, a, b) {
       best.lost = true;
       best.torn = 1;
       sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${best.id} is shot away` });
-    } else tearSail(best, 0.1 + 0.15 * rnd(F), 'load', s.rig);
+    } else {
+      // (what it tears of it: first its contact through the cloth where it goes, the threads under it parted; the
+      // rest split along its cloths from there)
+      const share = 0.1 + 0.15 * rnd(F), t0 = best.torn ?? 0;
+      shotThroughSail(best, s.rig, a, b, ball);
+      tearSail(best, share - ((best.torn ?? 0) - t0), 'load', s.rig);
+    }
   }
   rigHealth(F);
   return { x, y, z, sail: best?.id ?? null, mast: hit };

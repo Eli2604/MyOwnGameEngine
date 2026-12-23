@@ -26,7 +26,7 @@ import { captainOrder } from '../../ai/commanders/battle.js';
 import { friends } from '../../ai/nations.js';
 import { LANDS } from '../../models/fantasyIsland.js';
 import { simRandom } from '../../sim/rng.js';
-import { windHeading } from '../../sim/wind.js';
+import { windHeading, gustAt } from '../../sim/wind.js';
 import { CLOTH_TIERS } from '../../sim/lines.js';
 import { shotThroughSails } from './sails.js';
 
@@ -116,6 +116,8 @@ export function stepFrigates(sim, dt) {
       clothBudget,
       // (rain on her canvas, mm/h → 0..1: wet cloth is heavier)
       rain: Math.min(1, (W.rain ?? 0) / 10),
+      // (the weather's gust on her: what a gale's peak does to her canvas, sails.js gustTear)
+      gust: gustAt(W, w.time ?? 0, ship.body.X, ship.body.Z),
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);

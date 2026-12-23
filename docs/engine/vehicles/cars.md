@@ -192,7 +192,9 @@ file's, public/examples/rigs/suv.rig.json's tuning (`body.*`, `susp.*`, `tyre.*`
   automatic, the rear driven and the front through a clutch coupling that takes more as the rear slips,
   open differentials (a light wheel spins).
 - **Aids**: ABS (each wheel held at the tyre's peak slip), traction control (the engine trimmed), ESP (the
-  outer front braked when it oversteers, the inner rear when it pushes wide).
+  outer front braked when it oversteers, the inner rear when it pushes wide). Their thresholds and rates, the shift
+  points, the converter's lock-up, the starter and the idle governor are suv.rig.json's tuning (abs, traction, esp,
+  shift, converter, start, governor: [tuning](../editor/rig-files.md#tuning-a-kinds-numbers)), live in the Rig.
 - **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g on a 40 m
   skid pad, understeering.
 - **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind it: it

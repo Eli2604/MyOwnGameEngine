@@ -34,6 +34,7 @@
  */
 import { resolveImpact } from '../sim/ballistics.js';
 import { HAND_WEAPONS_RIGS, SHIELD_RIGS, SHIELD_MAT_RIGS, gearMunition, munitionE } from './gearRigs.js';
+import { tuned, tuningTable } from '../rig/rigTuning.js';
 
 /* ---------------------------------------------------------------- the hand weapons */
 
@@ -81,19 +82,13 @@ export const shieldKg = (kind, mat) => (SHIELD_KINDS[kind]?.kg ?? 0) * (SHIELD_M
 
 /* ---------------------------------------------------------------- tools, armour, clothes over, feet, wands, the head */
 
-/** Equipment on the belt or in the hand: kg, and what it lets him do (applyGear: on the man). */
-export const TOOLS = {
-  hammer: { label: 'Hammer', kg: 0.9, use: 'build' },
-  pickaxe: { label: 'Pickaxe', kg: 2.7, use: 'dig', long: true },
-  shovel: { label: 'Shovel', kg: 2.2, use: 'dig', long: true },
-  crowbar: { label: 'Crowbar (a pry bar)', kg: 1.8, use: 'pry' },
-  lantern: { label: 'Lantern (oil)', kg: 1.2, use: 'light' },
-  torch: { label: 'Torch (a burning brand)', kg: 0.6, use: 'light' },
-  rope: { label: 'Rope coil (30 m)', kg: 3.5, use: 'rope' },
-  flask: { label: 'Water flask (1 l)', kg: 1.05, use: 'water' },
-  pouch: { label: 'Pouch', kg: 0.3, use: 'carry' },
-  radio: { label: 'Radio (handheld)', kg: 0.5, use: 'radio' },
-};
+/**
+ * Equipment on the belt or in the hand (the small tools): { label, kg, use: what it lets him do (applyGear: on the
+ * man), long?: a long handle }, each a group of public/examples/rigs/tools.rig.json's tuning (FEAT-206 WP-MUN), live.
+ */
+export const TOOLS = Object.fromEntries(
+  [...new Set(Object.keys(tuningTable('tools#tools')).filter((k) => k.indexOf('.') > 0).map((k) => k.slice(0, k.indexOf('.'))))].map((id) => [id, tuned('tools#tools', {}, { group: id })]),
+);
 /**
  * Armour layers, under to over: kg, the zones it covers (sim/wounds.js ZONES), and per damage class the share of
  * blows it stops (stop) and what one that gets through still does (dmg ×). Plate over mail over a gambeson: each

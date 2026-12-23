@@ -150,6 +150,8 @@ const PULL = { grip: pullTrack('grip'), gripMast: pullTrack('gripMast'), drag: p
 /** An arm's cap (N): the pull of a clip (its track's keyed value; it does not change over the clip). */
 const pullCap = (clip) => PULL[clip].kv[0];
 const SQUEEZE = rigTrack(KRAKEN_FORCES, 'crush', { kind: 'strike' });
+/** An arm's suckers' contact (the file's): what its pull presses on her canvas with (armOnSails). */
+const SUCKER = rigContact(KRAKEN_FORCES, 'sucker');
 /** Each pull clip's hold (its grip track: N a gripping point is pressed on her with; its contact's μ), or null. */
 const GRIP = Object.fromEntries(['grip', 'gripMast', 'drag'].map((c) => {
   const T = rigTrack(KRAKEN_FORCES, c, { kind: 'grip' });
@@ -882,6 +884,7 @@ export class Kraken {
       this.armGoals(a, dt, env);
       this.armMove(a, dt, env);
       this.armPull(a, dt);
+      this.armOnSails(a);
       this.armWater(a, dt, env, w);
       contacts += a.grips;
       if (!vis) for (let k = 4; k < a.n; k += 4) if (a.above[k]) vis = true;
@@ -1894,6 +1897,23 @@ export class Kraken {
     a.setTask('snatch');
     a.prey = { m: c.m, F: c.F ?? null, boat: c.boat ?? null, dx: c.dx, dz: c.dz, phase: 'reach', t: 0 };
     c.m.snatched = c.m.snatched ?? { by: this, reaching: true };
+  }
+
+  /**
+   * An arm hauling on her (its pull a.T) through her canvas: where it lies on a sail set, its suckers' contact
+   * (the file's sucker, at its scale) pressed on the cloth with the pull, four times a second (PREY.limbOnSails:
+   * src/vehicles/ship/sails.js, FEAT-201: sim/rigForceSinks.js rigTear). A touch holds; a haul tears it.
+   */
+  armOnSails(a) {
+    const T = this.target;
+    if (!T?.frigate || !(a.T > 0) || !PREY.limbOnSails || this.t < (a.sailT ?? 0)) return;
+    a.sailT = this.t + 0.25;
+    const n = a.parted ?? 0;
+    const got = PREY.limbOnSails(T.ref.ship, a.x, a.n, a.rad[a.n >> 1], SUCKER, a.T, this.size / KRAKEN.size);
+    if (got) {
+      a.parted = n + got;
+      this.emit('sailTorn', { name: `the kraken's arm tears through her canvas (${got} threads)` });
+    }
   }
 
   /** The gripping arm's pull: on the ship at its hold, back on the kraken's body. */

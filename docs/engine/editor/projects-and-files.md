@@ -143,8 +143,11 @@ There is no scene table in code any more.
    folder left out of the index, the library files' examples read as their kind (exit 1 on any). Then it says the drift
    of the library examples from the code without failing; `node scripts/scenes.mjs drift` fails on it.
 3. `node scripts/scenes.mjs export [id …]` rewrites the project files, the index and the thumbnails from the scene
-   files as it reads them, and the library examples from the code (`editor/libraryExamples.js`). A film's script is its
-   file's own: export keeps it as the file has it.
+   files as it reads them, and the library examples as their files read (`editor/libraryExamples.js`: the agents'
+   presets, the groups, the stories are their own source). A film's script is its file's own: export keeps it as the
+   file has it. A project's data file made from its scene (`"placesFrom": "<scene file>"`, with `"landFrom": "<land>"`:
+   Port City's coast.json, read at start by models/portCoast.js) is written whole from the scene (its zones' frames,
+   its `lands[<land>]`); `check` fails when it differs.
 4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
    `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served
    bake when it still fits. `node scripts/scenes.mjs list` lists them.
