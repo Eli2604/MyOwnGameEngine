@@ -7031,6 +7031,16 @@
    ]
   },
   {
+   "id": "creatures/animals/swarms",
+   "name": "Swarms (insects and small fish)",
+   "rev": 2,
+   "savedAt": "2026-12-23T07:28:50.391Z",
+   "files": [
+    "object.glb",
+    "figure.glb"
+   ]
+  },
+  {
    "id": "kit/weapons/sword-grip",
    "name": "Sword grip",
    "rev": 2,

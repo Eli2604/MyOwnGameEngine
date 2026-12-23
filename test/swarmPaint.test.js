@@ -214,3 +214,34 @@ test('the renderer: one draw a species, filled only when a chunk comes or goes; 
   for (const m of root.getObjectByName('swarms').children) assert.ok(m.geometry.instanceCount <= SWARM_TIERS.lowest.cap);
   R.dispose();
 });
+
+test('WP-E: the swarm shapes are their figure file (creatures/animals/swarms), read by the renderer', async () => {
+  const { SWARMS_FIGURE } = await import('../src/render/swarms.js');
+  const { partFigure } = await import('../src/render/partFigures.js');
+  const F = partFigure(SWARMS_FIGURE);
+  assert.ok(F, 'the figure read');
+  for (const [sp, S] of Object.entries(SWARM_SPECIES)) {
+    const G = F.geometries[sp];
+    assert.ok(G, sp);
+    for (const a of ['position', 'normal', 'color', 'aWing']) assert.ok(G.attributes[a], `${sp}.${a}`);
+    const W = G.attributes.aWing.array, n = W.length;
+    assert.equal(G.attributes.position.array.length, n * 3);
+    const wings = W.filter((v) => v > 0.5).length;
+    // (an insect: its body 8 triangles, two a wing; a fish: 9, no wings)
+    if (S.kind === 'fish') {
+      assert.equal(wings, 0, `${sp}: no wings`);
+      assert.equal(n, 27);
+    } else assert.ok(wings > 0 && n - wings === 24, `${sp}: a body of 8 triangles and its wings`);
+    // a unit long along +z
+    const P = G.attributes.position.array;
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 2; i < P.length; i += 3) (lo = Math.min(lo, P[i])), (hi = Math.max(hi, P[i]));
+    assert.ok(Math.abs(hi - lo - 1) < 0.25, `${sp}: about a unit long (${hi - lo})`);
+  }
+  // the renderer's pool shares the figure's arrays
+  const R = new SwarmRenderer(new THREE.Group());
+  assert.ok(R.filesReady({ swarms: [{}] }));
+  const P = R.pool('moth');
+  assert.equal(P.geo.getAttribute('position').array, F.geometries.moth.attributes.position.array);
+  R.dispose();
+});
