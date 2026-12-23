@@ -973,12 +973,373 @@
         }
       },
       "layout": {
+        "hull": {
+          "name": "Spanish frigate (Fregata Siglo XVIII)",
+          "displacement": 1150000,
+          "halfBeam": 5.75,
+          "keelY": -5,
+          "keelDepth": 0.35,
+          "deckY": { "gun": 1.5, "upper": 3.75, "quarterdeck": 6, "forecastle": 6, "gangway": 6 },
+          "breaks": { "quarterdeck": -11, "forecastle": 11 },
+          "deckThick": 0.25,
+          "beamDepth": 0.2,
+          "plank": 0.1,
+          "frame": 0.3,
+          "wales": [
+            { "id": "mainWale", "y0": 0.55, "y1": 1.2, "out": 0.09 },
+            { "id": "channelWale", "y0": 3.05, "y1": 3.4, "out": 0.07 },
+            { "id": "sheerRail", "y0": 5.35, "y1": 5.5, "out": 0.05 }
+          ],
+          "paint": [
+            { "y0": -99, "y1": 0.15, "paint": "copper" },
+            { "y0": 0.15, "y1": 1.2, "paint": "black" },
+            { "y0": 1.2, "y1": 3.05, "paint": "ochre" },
+            { "y0": 3.05, "y1": 5.5, "paint": "black" },
+            { "y0": 5.5, "y1": 99, "paint": "ochreDark" }
+          ],
+          "inside": "red"
+        },
+        "masts": {
+          "yardForward": 0.55,
+          "shrouds": { "fore": 8, "main": 9, "mizzen": 6 },
+          "list": [
+            {
+              "id": "fore",
+              "x": 15.5,
+              "deck": "forecastle",
+              "lower": { "y0": -4.6, "y1": 20, "r0": 0.38, "r1": 0.3 },
+              "top": { "y": 17.4, "width": 4.8, "length": 3.3 },
+              "topmast": { "y0": 16, "y1": 29, "r0": 0.25, "r1": 0.18 },
+              "crosstrees": { "y": 27.5, "width": 3 },
+              "topgallant": { "y0": 27.4, "y1": 38.4, "r0": 0.15, "r1": 0.08 },
+              "yards": [
+                { "id": "foreYard", "y": 16.6, "length": 18.6, "radius": 0.22, "sail": "foreCourse" },
+                {
+                  "id": "foreTopsailYard",
+                  "y": 27,
+                  "lowered": 20.6,
+                  "length": 14,
+                  "radius": 0.17,
+                  "sail": "foreTopsail"
+                },
+                {
+                  "id": "foreTopgallantYard",
+                  "y": 35,
+                  "lowered": 29.6,
+                  "length": 9,
+                  "radius": 0.11,
+                  "sail": "foreTopgallant"
+                }
+              ]
+            },
+            {
+              "id": "main",
+              "x": 1,
+              "deck": "upper",
+              "lower": { "y0": -4.8, "y1": 22, "r0": 0.42, "r1": 0.33 },
+              "top": { "y": 19.2, "width": 5.2, "length": 3.6 },
+              "topmast": { "y0": 18, "y1": 32.2, "r0": 0.27, "r1": 0.19 },
+              "crosstrees": { "y": 30.6, "width": 3.2 },
+              "topgallant": { "y0": 30.4, "y1": 43, "r0": 0.16, "r1": 0.08 },
+              "yards": [
+                { "id": "mainYard", "y": 18.4, "length": 21, "radius": 0.24, "sail": "mainCourse" },
+                {
+                  "id": "mainTopsailYard",
+                  "y": 30,
+                  "lowered": 22.6,
+                  "length": 15.8,
+                  "radius": 0.18,
+                  "sail": "mainTopsail"
+                },
+                {
+                  "id": "mainTopgallantYard",
+                  "y": 39,
+                  "lowered": 32.8,
+                  "length": 10,
+                  "radius": 0.12,
+                  "sail": "mainTopgallant"
+                }
+              ]
+            },
+            {
+              "id": "mizzen",
+              "x": -14,
+              "deck": "quarterdeck",
+              "lower": { "y0": -1, "y1": 17, "r0": 0.29, "r1": 0.22 },
+              "top": { "y": 14.8, "width": 3.6, "length": 2.6 },
+              "topmast": { "y0": 13.8, "y1": 24.2, "r0": 0.18, "r1": 0.12 },
+              "crosstrees": { "y": 22.8, "width": 2.4 },
+              "topgallant": { "y0": 22.6, "y1": 28.6, "r0": 0.1, "r1": 0.06 },
+              "yards": [
+                { "id": "crossjackYard", "y": 14, "length": 14, "radius": 0.16, "sail": null },
+                {
+                  "id": "mizzenTopsailYard",
+                  "y": 22.4,
+                  "lowered": 17.6,
+                  "length": 10,
+                  "radius": 0.13,
+                  "sail": "mizzenTopsail"
+                }
+              ]
+            }
+          ]
+        },
+        "spars": {
+          "steeve": 30,
+          "bowsprit": { "heel": [17.6, 6.2, 0], "length": 14, "cap": 13.4, "r0": 0.36, "r1": 0.25 },
+          "jibBoom": { "from": 10.5, "to": 22.6, "r0": 0.16, "r1": 0.1, "note": "along the bowsprit from its heel (m)" },
+          "gaff": {
+            "aft": 0.35,
+            "y": 15,
+            "length": 9.5,
+            "angle": 40,
+            "r0": 0.14,
+            "r1": 0.1,
+            "note": "its jaws aft of the mizzen, its height; peaked up angle° from the horizontal"
+          },
+          "boom": {
+            "aft": 0.35,
+            "y": 8,
+            "end": [-12.2, 8.4],
+            "r0": 0.16,
+            "r1": 0.12,
+            "note": "its jaws aft of the mizzen, its height; its end: x from the mizzen, y"
+          }
+        },
+        "guns": {
+          "gun": {
+            "calibre": 0.1371,
+            "weight": 2130,
+            "shot": 8.2,
+            "length": 2.75,
+            "recoil": 1.4,
+            "axisH": 0.82,
+            "carriage": { "length": 1.5, "width": 0.95, "height": 0.62, "truck": 0.23 },
+            "rack": 10,
+            "tools": 1.75,
+            "port": { "sill": 0.5, "head": 1.25, "width": 0.8 },
+            "ports": [
+              { "x": -18.6, "level": "gun" },
+              { "x": -15.85, "level": "gun" },
+              { "x": -13.1, "level": "gun" },
+              { "x": -10.35, "level": "gun" },
+              { "x": -7.6, "level": "gun" },
+              { "x": -4.85, "level": "gun" },
+              { "x": -2.1, "level": "gun" },
+              { "x": 0.65, "level": "gun" },
+              { "x": 3.4, "level": "gun" },
+              { "x": 6.15, "level": "gun" },
+              { "x": 8.9, "level": "gun" },
+              { "x": 11.65, "level": "gun" },
+              { "x": 14.4, "level": "gun" }
+            ],
+            "note": "the gun deck: eighteen-pounders; the port over the deck (sill, head) and its width; the shot rack, the rammer and sponge hung that high"
+          },
+          "upper": {
+            "calibre": 0.1046,
+            "weight": 1100,
+            "shot": 3.7,
+            "length": 2.3,
+            "recoil": 1.2,
+            "axisH": 0.72,
+            "carriage": { "length": 1.25, "width": 0.8, "height": 0.52, "truck": 0.19 },
+            "rack": 6,
+            "tools": 1,
+            "port": { "sill": 0.45, "head": 1.05, "width": 0.68 },
+            "ports": [
+              { "x": -21, "level": "quarterdeck" },
+              { "x": -19, "level": "quarterdeck" },
+              { "x": -12.2, "level": "quarterdeck" },
+              { "x": 17.6, "level": "forecastle" },
+              { "x": 20, "level": "forecastle" }
+            ],
+            "note": "the quarterdeck and forecastle: eight-pounders"
+          }
+        },
+        "fittings": {
+          "booms": { "x0": 3, "x1": 10, "y": 6, "z": 2.2, "note": "across the waist, the boat rests on them" },
+          "capstan": {
+            "x": -6,
+            "deck": "upper",
+            "bars": 10,
+            "barLength": 2.4,
+            "radius": 2.75,
+            "drum": { "radius": 0.42, "y0": 0.12, "y1": 1, "whelps": 8 },
+            "head": { "radius": 0.62, "y0": 1, "y1": 1.45, "bar": 1.22 },
+            "pawls": 4,
+            "haulRadius": 0.47,
+            "note": "heights over its deck; radius: where the bars' ends sweep; one turn of the drum hauls in 2π haulRadius of cable"
+          },
+          "bitts": { "x": 13.4, "deck": "upper", "height": 1.1, "z": [-1, 1], "crosspiece": 0.95 },
+          "anchors": {
+            "sides": ["starboard", "port"],
+            "hawse": { "y": 0.65, "z": 1.45, "inAft": 1.1, "inZ": 1.25, "r": 0.2 },
+            "cathead": { "x": 19.4, "y": 1.05, "sheaves": 3 },
+            "cable": { "length": 219, "diameter": 0.17 },
+            "anchor": { "weight": 2400, "shank": 4.7, "stock": 4.4, "arms": 2.9 },
+            "note": "the hawse over the upper deck, out from her middle; the cathead at x, over the forecastle"
+          },
+          "wheel": {
+            "x": -17.2,
+            "deck": "quarterdeck",
+            "centre": 1,
+            "radius": 0.82,
+            "spokes": 10,
+            "double": true,
+            "drum": { "radius": 0.16, "length": 0.9 },
+            "turnsLockToLock": 3.5
+          },
+          "rudder": { "top": 4.6, "chord": 1.35, "maxAngle": 35, "head": 4.4 },
+          "tiller": { "length": 4.4, "y": 4.45 },
+          "entry": {
+            "side": "starboard",
+            "x": -1.6,
+            "foot": 0.25,
+            "step": 0.36,
+            "note": "battens up her side from the water to the gangway, an entry port in the rail"
+          }
+        },
         "points": {
           "headLine": {"type":"hawser","at":[19.6,5.7,-3.5],"note":"the head line made fast on her bow (starboard), out to a bollard ahead (the quay file’s mooring points name it: buildings/docks/quay)"},
           "foreSpring": {"type":"hawser","at":[12,5.9,-4.95],"note":"a spring at her fore channels, led aft to the quay"},
           "afterSpring": {"type":"hawser","at":[-12,5.9,-4.95],"note":"a spring at her main channels aft, led forward to the quay"},
           "sternLine": {"type":"hawser","at":[-20.6,6.2,-3.3],"note":"the stern line from her quarter, out to a bollard astern"},
-          "browHead": {"type":"brow","at":[-1.6,7,-4.83],"note":"the brow’s head on her rail at the entry port (starboard; the steps go down inboard to her gangway): models/docks.js docksLayout lays the brow from the quay’s foot up to it"}
+          "browHead": {"type":"brow","at":[-1.6,7,-4.83],"note":"the brow’s head on her rail at the entry port (starboard; the steps go down inboard to her gangway): models/docks.js docksLayout lays the brow from the quay’s foot up to it"},
+          "hatch.mainHatch": {
+            "type": "hatch",
+            "at": [4.6, 3.75, 0],
+            "deck": "upper",
+            "size": [2.5, 2],
+            "grating": false,
+            "open": true,
+            "ladder": "mainHatchLadder"
+          },
+          "hatch.foreHatch": {
+            "type": "hatch",
+            "at": [8.6, 3.75, 0],
+            "deck": "upper",
+            "size": [2.6, 1.4],
+            "grating": false,
+            "open": true,
+            "ladder": "foreHatchLadder"
+          },
+          "hatch.afterHatch": {
+            "type": "hatch",
+            "at": [-1.3, 3.75, 0],
+            "deck": "upper",
+            "size": [2.6, 1.4],
+            "grating": false,
+            "open": true,
+            "ladder": "afterHatchLadder"
+          },
+          "hatch.mainGrating": {
+            "type": "hatch",
+            "at": [-9.6, 3.75, 0],
+            "deck": "upper",
+            "size": [1.4, 1.6],
+            "grating": true,
+            "open": false,
+            "ladder": null
+          },
+          "hatch.foreGrating": {
+            "type": "hatch",
+            "at": [13.2, 6, 0],
+            "deck": "forecastle",
+            "size": [1.4, 1.4],
+            "grating": true,
+            "open": false,
+            "ladder": null
+          },
+          "hatch.skylight": {
+            "type": "hatch",
+            "at": [-20, 6, 0],
+            "deck": "quarterdeck",
+            "size": [1.6, 1.3],
+            "grating": false,
+            "skylight": true,
+            "open": false,
+            "ladder": null
+          },
+          "hatch.magazineScuttle": {
+            "type": "hatch",
+            "at": [-6.2, 1.5, 0],
+            "deck": "gun",
+            "size": [0.8, 0.8],
+            "grating": false,
+            "open": false,
+            "ladder": null
+          },
+          "hatch.gunDeckMainHatch": {
+            "type": "hatch",
+            "at": [4.6, 1.5, 0],
+            "deck": "gun",
+            "size": [2.5, 2],
+            "grating": true,
+            "open": false,
+            "ladder": null
+          },
+          "hatch.gunDeckForeHatch": {
+            "type": "hatch",
+            "at": [11.6, 1.5, 0],
+            "deck": "gun",
+            "size": [1.4, 1.4],
+            "grating": true,
+            "open": false,
+            "ladder": null
+          },
+          "ladder.mainHatchLadder": { "type": "ladder", "at": [3.4, 1.5, 0], "top": [5.65, 3.75, 0], "from": "gun", "to": "upper", "width": 0.8 },
+          "ladder.foreHatchLadder": { "type": "ladder", "at": [7.3, 1.5, 0], "top": [9.55, 3.75, 0], "from": "gun", "to": "upper", "width": 0.75 },
+          "ladder.afterHatchLadder": {
+            "type": "ladder",
+            "at": [-2.6, 1.5, 0],
+            "top": [-0.35, 3.75, 0],
+            "from": "gun",
+            "to": "upper",
+            "width": 0.75
+          },
+          "ladder.quarterdeckLadder.port": {
+            "type": "ladder",
+            "at": [-8.75, 3.75, 2.9],
+            "top": [-11, 6, 2.9],
+            "from": "upper",
+            "to": "quarterdeck",
+            "width": 0.8
+          },
+          "ladder.forecastleLadder.port": {
+            "type": "ladder",
+            "at": [8.75, 3.75, 2.9],
+            "top": [11, 6, 2.9],
+            "from": "upper",
+            "to": "forecastle",
+            "width": 0.8
+          },
+          "ladder.quarterdeckLadder.starboard": {
+            "type": "ladder",
+            "at": [-8.75, 3.75, -2.9],
+            "top": [-11, 6, -2.9],
+            "from": "upper",
+            "to": "quarterdeck",
+            "width": 0.8
+          },
+          "ladder.forecastleLadder.starboard": {
+            "type": "ladder",
+            "at": [8.75, 3.75, -2.9],
+            "top": [11, 6, -2.9],
+            "from": "upper",
+            "to": "forecastle",
+            "width": 0.8
+          },
+          "boat.launch": { "type": "boat", "at": [6.5, 6.55, 0], "length": 7.4, "beam": 2.1, "depth": 0.8, "on": "booms" },
+          "lantern.poopLantern.centre": { "type": "lantern", "at": [-23.95, 8.9, 0], "size": 0.75 },
+          "lantern.poopLantern.port": { "type": "lantern", "at": [-23.75, 8.6, 2.3], "size": 0.55 },
+          "lantern.poopLantern.starboard": { "type": "lantern", "at": [-23.75, 8.6, -2.3], "size": 0.55 },
+          "lantern.gunDeckLantern.0": { "type": "lantern", "at": [-12, 2.95, 0], "size": 0.3, "deck": "gun" },
+          "lantern.gunDeckLantern.1": { "type": "lantern", "at": [-3, 2.95, 0], "size": 0.3, "deck": "gun" },
+          "lantern.gunDeckLantern.2": { "type": "lantern", "at": [6, 2.95, 0], "size": 0.3, "deck": "gun" },
+          "lantern.gunDeckLantern.3": { "type": "lantern", "at": [13, 2.95, 0], "size": 0.3, "deck": "gun" },
+          "galley": { "type": "galley", "at": [18, 3.75, 0], "size": [1.4, 1.3, 1.2], "chimney": [18, 7.2, 0] },
+          "pump.1": { "type": "pump", "at": [0, 3.75, 1.05] },
+          "pump.2": { "type": "pump", "at": [0, 3.75, -1.05] }
         },
         "tables": {
           "stemX": {
