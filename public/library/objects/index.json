@@ -59,6 +59,24 @@
    ]
   },
   {
+   "id": "generated/dustyAltar/fcbcd29d-h10",
+   "name": "Altar crypt under the dust (catacombs) (map true, webs true,",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:25:47.230Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "generated/dustyAltar/4f742d94-h10",
+   "name": "Altar crypt under the dust (catacombs) (torches false, galle",
+   "rev": 2,
+   "savedAt": "2026-12-23T10:25:49.809Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "nature/trees/ancient-oak",
    "name": "Ancient oak",
    "rev": 2,

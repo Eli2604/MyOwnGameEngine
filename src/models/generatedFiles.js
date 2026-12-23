@@ -14,6 +14,8 @@ export const PRIM_FILES = [
   "generated/causeway/30003fbe-h50",
   "generated/cryptChapel/10865d57-h20",
   "generated/cryptChapel/adc2612a-h20",
+  "generated/dustyAltar/4f742d94-h10",
+  "generated/dustyAltar/fcbcd29d-h10",
   "generated/fairground/5465b825-h15",
   "generated/guardPost/f4065f5b-h50",
   "generated/guardedOffice/b5818eb0-h20",
