@@ -5293,6 +5293,15 @@
    ]
   },
   {
+   "id": "vehicles/air/heli-weapons",
+   "name": "Helicopter weapons",
+   "rev": 2,
+   "savedAt": "2026-12-23T08:32:41.841Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/military/hesco-bastion",
    "name": "HESCO bastion (one cell)",
    "rev": 2,

@@ -10,6 +10,7 @@ import { CityProps, CITY_PROP_FILES } from '../src/render/cityProps.js';
 import { RouteProps, ROUTE_FILES } from '../src/render/routeProps.js';
 import { signalShapes } from '../src/render/cityLife.js';
 import { PilotFigure } from '../src/render/pilotFigure.js';
+import { buildHeliMesh } from '../src/render/heliMesh.js';
 import { oldModule } from '../scripts/creatureFigures/lib.mjs';
 
 test('each render file read as shapes: a geometry a piece, its normals the file’s', async () => {
@@ -90,4 +91,22 @@ test('the jet pilot from his file posed as the code posed him (each pose: the sa
     const a = box(A), b = box(B);
     for (const k of ['min', 'max']) assert.ok(a[k].distanceTo(b[k]) < 0.01, `${pose}: ${k} ${a[k].toArray()} vs ${b[k].toArray()}`);
   }
+});
+
+test('the armed helicopter’s guns and weapons from their file where the code put them (the same bounds)', async () => {
+  const { buildHeliMesh: old } = await oldModule('b624eaa5', 'src/render/heliMesh.js');
+  const arms = { rockets: 2, atgm: 2, aam: 2, gun: true };
+  const A = buildHeliMesh({ arms }), B = old({ arms });
+  const box = (m, list) => {
+    m.group.updateMatrixWorld(true);
+    const b = new THREE.Box3();
+    for (const o of list(m)) o.traverseVisible((x) => x.isMesh && b.expandByObject(x, true)); // (precise: a merged piece's box turned is not its parts')
+    return b;
+  };
+  for (const [what, list] of [['door guns', (m) => [m.guns.L.g, m.guns.R.g]], ['chin gun', (m) => [m.weapons.turret]], ['pods and missiles', (m) => [...m.weapons.pods, ...m.weapons.rails]]]) {
+    const a = box(A, list), b = box(B, list);
+    for (const k of ['min', 'max']) assert.ok(a[k].distanceTo(b[k]) < 0.005, `${what}: ${k} ${a[k].toArray()} vs ${b[k].toArray()}`);
+  }
+  A.dispose();
+  B.dispose();
 });

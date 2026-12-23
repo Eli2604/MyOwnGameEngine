@@ -24,6 +24,8 @@ import { drawsFrom } from './objectFiles.js';
 const SHAPES = new Map(); // id → Map
 const WAIT = new Map(); // id → promise
 
+const keep = function () {};
+
 function shapesOf(M) {
   const out = new Map();
   for (const p of M.entry.pieces ?? []) {
@@ -33,6 +35,7 @@ function shapesOf(M) {
     // (the renderer's own materials: the regions' colours not needed; a file's own vertex colours kept, its shading)
     if (!M.levels[0].col) g.deleteAttribute('color');
     g.userData.shared = true;
+    g.dispose = keep; // (as render/objectFiles.js's: a drawing let go frees its own, never the file's)
     out.set(p.name, g);
   }
   return out;
