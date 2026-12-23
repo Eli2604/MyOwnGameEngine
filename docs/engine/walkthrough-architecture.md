@@ -5,7 +5,7 @@ floor plans, a 3D model split into parts, a person with hair, cloth, voice, lip 
 and a final scene with shots that can be recorded. Each stage names the editor mode, the code,
 the assistant tool and any outside helper, so a person or the AI can repeat it.
 
-Written 2026-12-21 from the code as it is. Stages marked *(planned)* are not built yet; they
+Written 2026-12-21 from the code as it is; brought up to date on 2026-12-23 (water paths and their structures, layouts with parameters, rig files, groups' home areas, game logic, the files as the source, the src/ layout by subsystem: [src-layout.md](src-layout.md)). Stages marked *(planned)* are not built yet; they
 come from [open-source-tools.md](open-source-tools.md). The whole diagram is a map of the
 tools, not a promise that one button runs it.
 
@@ -175,12 +175,87 @@ flowchart LR
 
 | Stage | What happens | Where | Code |
 |---|---|---|---|
-| Lay out the scene | Place objects, set zones and places, weather and time, water, fire at start | Edit world | `src/editor/editor.js`, `src/scenarios.js`, `src/editor/sceneFile.js` |
+| Lay out the scene | Place objects, set zones and places, weather and time, water, fire at start | Edit world | `src/editor/editor.js`, `src/editor/sceneFile.js`, `src/files/` (the readers); the scene files in `public/examples/scenes/<id>/` |
 | Populate and behave | Agents, squads, patrols, groups, formations, stories with branching talk | Groups, Story, Agent tabs | `src/ai/groups.js`, `src/editor/patrolPanel.js`, `src/story/story.js`, `src/story/conversationEditor.js` |
 | Make it live | Heat, fire, smoke, weather, water, cloth in wind, destruction | Play; simulation core | `src/sim/`, `src/models/clothWorks.js` |
 | Shoot it | Film cameras with lenses, focus, moves, paths, keys; Movie timeline clips and cuts; looks (grades, drawn styles, lens flare, blur) | Edit world › + Add › Film camera; 🎬 Movie; film pane | `src/models/camera.js`, `src/cinema/`, `src/editor/filmPane.js`, `src/render/cinePost.js` |
 | Script it | Beats, cues on time or events, actions (walk, say, spawn, weather, effect) | Film pane; script lane | `src/cinema/filmScript.js`, `src/cinema/scriptPlayer.js` |
 | Save, show, record | Scene saved in JSON or the project folder; showcase card; Play movie; ⏺ Record saves WebM | Scene file, showcase page | `src/editor/libraryFiles.js`, `showcase.html`, `src/cinema/filmPlayer.js` |
+
+## 5 · Today's tools in the same workflow
+
+The stages above were written from the character's side. Since then the world's side and the library have grown:
+the content is files (a scene, a library object, a rig file, an agent, a group, a story), the one-off generators that
+used to write them are retired ([scripts.md](scripts.md)), and each tool below edits a file the next stage reads.
+
+```mermaid
+flowchart LR
+  subgraph T["Terrain mode"]
+    WP["〰 Water paths: stream, race,<br/>channel, canal; per waypoint<br/>width, depth, banks, lining, level"]
+    ST["+ Structure at a waypoint:<br/>sluice gate, weir, lock,<br/>wheel, culvert, spout"]
+    RR["Polyline: ⛙ Route, 🛤 Railway"]
+    VEG["Forests and trees,<br/>grass, ivy, reef, dunes"]
+    WP --> ST
+  end
+  subgraph L["📦 Objects and the Rig"]
+    LAY["Layouts with parameters:<br/>parts sized by the numbers"]
+    RF["Rig files: tuning, layout,<br/>events, munitions"]
+  end
+  subgraph E["Edit world"]
+    PL["Objects placed, zones,<br/>weather, time"]
+    GR["👥 Groups with a home area"]
+    SY["Story, game logic"]
+    FI["Film cameras, Movie"]
+  end
+  LAY --> ST
+  LAY --> PL
+  RF --> PL
+  T --> SIM["The sim: reaches with their own<br/>levels, gates and locks, wheels<br/>turned by the flow; trees on the<br/>ground; ground marks"]
+  E --> SIM
+  SIM --> OUT["Play · record · showcase card"]
+```
+
+| Stage | What it does now | Editor | Code | Engine page | Scene that shows it |
+|---|---|---|---|---|---|
+| Water paths | A stream, mill race, channel or canal along waypoints, each waypoint its own width, depth, banks, lining and level; flow from a source; loose things carried and grounded | Terrain › 〰 Water paths | `src/models/waterPaths.js`, `src/sim/river.js` | [terrain tools](editor/terrain-tools.md), [land water](weather/land-water.md) | waterWorks |
+| Structures on a path | Gates, weirs, locks, wheels, culverts, spouts snapped to a waypoint, sized to the channel, cutting the path into reaches with their own levels; a lock's keeper cycles it | Terrain › Water paths › + Structure; dragged near a path in Edit world | `src/models/pathStructures.js`, `src/sim/pathReaches.js` | [terrain tools](editor/terrain-tools.md) | waterWorks (wheels on a head race and a tail race) |
+| Routes and railways | Polylines clicked in the view, laid with Enter, kept in the terrain layer; the railway runs its timetable | Terrain › Polyline › ⛙ Route, 🛤 Railway | `src/editor/terrainMode.js` (`layRoute`), `src/world/transport/rail/` | [rail](vehicles/rail.md), [terrain tools](editor/terrain-tools.md) | railway, portCity, city |
+| Vegetation | Forests painted; trees seated on the ground and grown to their kind's height (to 60 m); a terrain stroke takes them down onto the new ground | Terrain › forests | `src/models/tree.js`, `src/models/treeGrowth.js`, `src/models/treeFoot.js` | [terrain and vegetation](world/terrain-and-vegetation.md) | wildlife, greatForest, oldWood |
+| Ground marks | One stamp for every foot, hoof, paw, tyre, track and keel; the surface decides the mark (snow packed, mud rutted, sand loose, grass laid) | — (the sim) | `src/sim/groundMarks.js` | [ground marks and dust](rendering/ground-marks-and-dust.md) | winterMorning, motocross |
+| Layouts with parameters | A library object's parts sized by its numbers (a gate's width, a wheel's diameter), laid for any value: one file, no file per size | 📦 Objects; Rig › layout | `src/rig/rigLayout.js`, `src/models/layoutModel.js` | [rig files](editor/rig-files.md) | waterWorks |
+| Rig files | A kind's numbers, layout, events and munitions in its `*.rig.json`; e.g. the bow's draw times and lengths: the archer takes the bow off his back, nocks, draws to the anchor | 🦴 Rig | `src/rig/rigFiles.js`, `src/rig/rigTuning.js`, `src/ai/archery.js`, `src/operator/bowRig.js` | [rig files](editor/rig-files.md), [the Rig](editor/rig.md) | petYard (the archer across the lane) |
+| Faces close up | Teeth sets (per-tooth meshes, fillings, gold, fangs, tusks), tongue sets with their motions, lashes, the tear line | Rig › Face | `src/models/teethSet.js`, `src/models/tongueSet.js`, `src/operator/faceAnim.js` | [hair and faces](people/hair-and-faces.md) | faces.html, faceGallery |
+| Groups with a home | A group's home is a place in the world (a terrain area); squads, guards, patrols keep to it | 👥 Groups | `src/editor/groups/`, `src/ai/placeAreas.js` | [groups](editor/groups.md) | none yet (squads keep to their home in battleFormations and squadRange, not by a drawn area) |
+| Story and game logic | Stories and conversations; rules (event → condition → actions) as node graphs and JavaScript game scripts in a worker | Story; Game logic pane | `src/story/`, `src/logic/`, `src/ui/nodeGraph.js` | [story](editor/story.md), [game logic](editor/game-logic.md) | officeMovie (a film script), intro |
+| Films | Film cameras, the Movie timeline, scripted beats and cues, looks, recording | 🎬 Movie, film pane | `src/cinema/` | [films](editor/films.md) | intro, officeMovie |
+
+### Where the planned tools slot in
+
+```mermaid
+flowchart LR
+  RR["Terrain › Polyline<br/>⛙ Route · 🛤 Railway"] --> SEA["⛴ Sea route (FEAT-236 SR1)<br/>drawn over water deep enough"]
+  RR --> STN["Stations and stops on a route,<br/>named (FEAT-238 RT1):<br/>rail, bus, tram, metro, port, airport"]
+  SEA --> SVC["One route and service model<br/>(FEAT-236 SR2 = FEAT-238 RT2):<br/>timetables at stations"]
+  STN --> SVC
+  SVC --> TRF["Traffic on routes (RT3):<br/>density over the day, vehicle mix,<br/>jams that form and clear"]
+  STN --> AIR["Airports and flights (RT5):<br/>gates, taxi, runway, air routes"]
+  SVC --> PAN["Routing panel (RT4):<br/>timetables, time-distance graph,<br/>density curves; assistant tools"]
+  TRF --> PAN
+  SVC --> STRAT["Strategy map (FEAT-237):<br/>towns, fleets, armies as units<br/>moved along the route graph"]
+  GRP["👥 Groups with a home area"] --> STRAT
+```
+
+- **The routing editor** ([FEAT-238](../plans/PLAN.md#feat-238), P1) goes between Terrain mode and Edit world:
+  stations snap onto a drawn route the way water structures snap onto a path (FEAT-235 W2's mechanism), lines and
+  their timetables are scene data, and traffic is a density curve and a mix per road. It is the stage where a city
+  scene gets its commuters, its buses every ten minutes, its morning jam and its airport.
+- **Sea routes** ([FEAT-236](../plans/PLAN.md#feat-236)) are the same polyline tool over water; the voyages of the
+  Fantasy world and the ferries of the port city become users of the one service model.
+- **The strategy map** ([FEAT-237](../plans/PLAN.md#feat-237), P3) is a new way to play the finished scene: a top-down
+  camera over the same world, its towns, fleets and armies as map units moved along that route graph, their
+  upgrades in their rig or library files, the rules in the game logic.
+- **The assistant** gets each of these as a tool group when it is built (W4, SR3, RT4, ST5:
+  [assistant-architecture.md](assistant-architecture.md#planned)).
 
 ## Built, external and planned
 
@@ -192,6 +267,12 @@ flowchart LR
 | Lip sync from video (MediaPipe Face Landmarker), body mocap from video | Built in the editor |
 | Terrain from a map, house from a floor plan | Editor tools and helpers built; the outside tools are installed by the user |
 | Film cameras, Movie timeline, script cues, recorded movies | Built in the editor |
+| Water paths with gates, weirs, locks and wheels; reaches with their own levels | Built (FEAT-235 W1–W3); the assistant's tool and browser checks left (W4) |
+| Layouts with parameters, rig files, teeth and tongue sets, groups' home areas | Built |
+| Game logic: rules as node graphs, JavaScript game scripts | Built in part ([FEAT-152](../plans/PLAN.md#feat-152)) |
+| Stations, timetables, traffic, airports (the routing editor) | Planned, P1 ([FEAT-238](../plans/PLAN.md#feat-238)) |
+| Sea routes drawn, one route and service model | Planned ([FEAT-236](../plans/PLAN.md#feat-236)) |
+| A strategy map over the world | Planned, P3 ([FEAT-237](../plans/PLAN.md#feat-237)) |
 | Voicebox voice cloning and TTS for lines, dictation for the assistant | External local service, not integrated yet |
 | Foil automatic UV unwrap | To integrate (MIT WASM) |
 | Hair from a mesh (Mesh2Hair approach) | To add as an Objects tool |

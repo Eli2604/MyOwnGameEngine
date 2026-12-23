@@ -5,7 +5,7 @@ index; the map of all the documentation is [docs/README.md](../README.md), the o
 [README](../../README.md). Which phase built what, and what was tried, is in [the plans' history](../plans/history/README.md)
 and in git. What is still missing is in [the plan](../plans/PLAN.md): one list by focus area (code to files, people, creatures,
 vehicles, world, simulation, the AAA look, performance, the editor, the assistant, making a game, showcases, tests) and
-priority. Where the engine stands next to Blender, Godot and Jolt: [positioning.md](../positioning.md).
+priority. Where the engine stands now, where the plan takes it and next to which tools, with the scenes that show each capability: [positioning.md](../positioning.md).
 
 ## The subsystems, one folder each
 
@@ -29,8 +29,8 @@ content is now, so old links and code comments still land.
 
 | Page | What it covers |
 |---|---|
-| [The AI assistant, motion capture and model generation: architecture](assistant-architecture.md) | How the editor's assistant (Ollama, the MCP bridge), spatial annotations, motion capture from video and 3D models from a photo or text fit together, with diagrams, and which open-source parts they use (MediaPipe, TRELLIS.2, UniRig) and why |
-| [The walkthrough: one scene from map to trailer](walkthrough-architecture.md) | The editor's tools as one workflow, with diagrams: terrain from a map, buildings from floor plans, a 3D model split into parts, voice, lip sync, motion, hair and cloth, then the final scene, film cameras and a trailer outline; each stage names its mode, code, assistant tool and outside helper |
+| [The AI assistant, motion capture and model generation: architecture](assistant-architecture.md) | How the editor's assistant (Ollama, the MCP bridge), spatial annotations, motion capture from video and 3D models from a photo or text fit together, with diagrams; its tools by group and size, what it authors, and its planned tools; and which open-source parts they use (MediaPipe, TRELLIS.2, UniRig) and why |
+| [The walkthrough: one scene from map to trailer](walkthrough-architecture.md) | The editor's tools as one workflow, with diagrams: terrain from a map, buildings from floor plans, a 3D model split into parts, voice, lip sync, motion, hair and cloth, then the final scene, film cameras and a trailer outline; today's tools (water paths, layouts with parameters, rig files, groups, game logic) and where the routing editor, sea routes and the strategy map slot in; each stage names its mode, code, assistant tool and outside helper |
 | [GPU offload: rented GPU servers](gpu-offload.md) | Offloading heavy work (Qwen coding model, TRELLIS.2) to a rented GPU server such as Thunder Compute: opt-in settings in Continue and the editor, the Thunder MCP server, SSH tunnel vs https, safety and cost checks |
 | [Fire, air and materials](fire-and-air.md) | How the physics works: materials, heat, drying, pyrolysis, burning, melting, collapse, smoke and steam; the air grid and its pressure solve (wind through doorways, candles in a draught); tear gas and smoke; the model's limitations |
 | [The simulation core](sim-core.md) | What every part shares, done one way: the world's events read through a cursor per consumer (sim/events.js); the simulation's own random stream apart from the renderer's and the audio's, and the seeded generators for placement (sim/rng.js); id counters saved with a game (sim/ids.js); parameters where 0 means "auto"; one meaning per name |
