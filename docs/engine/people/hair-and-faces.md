@@ -385,6 +385,45 @@ changes.
   the creatures' tongue meshes' shapes from their sets (only the motions, and the dragon's colour); a chameleon or
   frog creature (the sets are there for one).
 
+## The head of real proportions (ICT-FaceKit)
+
+AAA-1 step A5, first pass (WP-HEAD): a head of real proportions in place of the sculpted one, behind a switch.
+
+- **The source:** the ICT Face Model Light (USC Institute for Creative Technologies, github.com/USC-ICT/ICT-FaceKit,
+  MIT; its licence in `LICENSE.txt` beside the files). Not a scan of one person: a neutral, 53 expression shapes
+  (ARKit-style names) and 100 identity modes from light-stage scans.
+- **The files:** `public/library/objects/anatomy/heads/ict-face/` (head.json, head.bin 5.9 MB, LICENSE.txt,
+  entry.json): 25 959 vertices, 50 996 triangles (face, back of the head and neck, mouth and eye sockets, gums and
+  tongue, 32 teeth, the eyeballs, the lashes), 55 expression shapes as sparse deltas with their normals' deltas, 32
+  identity modes. Written by `node tools/authoring/ictHead.mjs [--cache <dir>]` (fetches the OBJs at a pinned commit
+  into a cache outside the repo, about 45 s).
+- **The fit:** a sphere fitted to each sclera puts the eyeballs' middles on the rig's eyes (FC.E), the eyes' spacing
+  sets the scale; below the eyes the face is stretched a little in y so the mouth's line lands on FC.MY. The neck
+  is turned with the body (`neckTurn`), and its foot is pulled inside the bare trunk's profile (`fitNeckToBody`,
+  the trunk's radius per centimetre and angle), so there is no gap at the shoulders. Skinned to the head, neck and
+  chest bones by height.
+- **The controls on its shapes** (`ictWeights`): jaw → jawOpen; lids → eyeBlink / eyeWide; squint → eyeSquint and
+  cheekSquint; the brows → browInnerUp, browDown, browOuterUp; the corners → mouthSmile / mouthFrown; the upper lip →
+  mouthUpperUp and noseSneer; wide → mouthStretch / mouthPucker; press → mouthPress and mouthClose; funnel, rolls; the
+  gaze → the eyeLook shapes on the lids (the eyeballs turned by the vertex shader as before). A captured face by its
+  ARKit names: `ictWeightsFromArkit`. Visemes and expressions reach it through the same face pose.
+- **Identity:** the default man's look is a fit of the modes to a list of moves (LOOK_TARGETS: a strong brow ridge,
+  high cheekbones, deep-set eyes, lean cheeks, a defined jaw and chin, a muscular neck). Seven face sliders move it
+  through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face); the
+  four other nose sliders and the cheekbones stay the shader's fields (the modes explain too little of them).
+- **Drawn:** a skinned mesh in the figure, with a sibling of the operator material (same program key, no new program
+  to compile; its own face uniforms so the sculpted face's shader moves are not added twice). Only at the close rung;
+  below it the sculpted head as before. The shapes are mixed on the CPU by delta: about 0.17 ms a frame when the face
+  moves, nothing when still.
+- **The switch:** `faces.html?quality=high&head=ict` (`faceLab.head('ict')`), `rig.html?head=ict`; in code
+  `figure.setHeadModel('ict')` (`null` back to the sculpted head). The sculpted head stays every figure's default
+  until the browser checks are done.
+- **Not yet:** the ICT head as the default; a near-rung copy; the teeth sets' shapes and the tongue sets on its mouth;
+  the hair's shells fitted to its skull; MakeHuman's eyes, brows and lashes.
+
+**Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`), `src/operator/shader.js`
+(`makeOperatorHeadMaterial`), `tools/authoring/ictHead.mjs`, `test/ictHead.test.js`
+
 ## Face sculpt
 
 Sliders, presets and the body's brushes in the sculpt mode's **😀 Face** tab (sim/faceSculpt.js, rig/facePanel.js), kept in

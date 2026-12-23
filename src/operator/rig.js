@@ -49,7 +49,8 @@ import { pistolModel } from '../render/closeCombat.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
-import { makeOperatorMaterial } from './shader.js';
+import { makeOperatorMaterial, makeOperatorHeadMaterial } from './shader.js';
+import { IctHead, loadIctHead, ictCarries, ICT_SLIDERS } from './ictHead.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
@@ -6540,7 +6541,59 @@ export class OperatorFigure {
     if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
     if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
     if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
+    // (his ICT head, AAA-1 A5: its identity by his sliders; its own copy of them, the ones the identity carries zeroed)
+    if (this.ictHead) {
+      this.ictHead.setFace(f, ctx);
+      const X = this.ictMat.userData.uFX.value;
+      X.set(this.faceFX);
+      for (const [k, slot] of Object.entries(ICT_SLIDERS)) if (ictCarries(this.ictHead.D, k)) X[slot] = 0;
+    }
     return this;
+  }
+  /**
+   * His head (AAA-1 step A5, WP-HEAD): 'ict' the ICT-FaceKit head of real proportions in place of the sculpted one at the
+   * close rung (operator/ictHead.js: loaded once, built for his body and his face's sliders, moved by his face's pose);
+   * null the sculpted head at every rung (the default). → a Promise of the head (null: none).
+   */
+  setHeadModel(kind = null) {
+    this.headModel = kind === 'ict' ? 'ict' : null;
+    if (!this.headModel) {
+      if (this.ictMesh) {
+        this.showIct(false);
+        this.ictMesh.parent?.remove(this.ictMesh);
+        this.ictMesh.geometry.dispose();
+        this.ictHead = this.ictMesh = this.ictMat = null;
+      }
+      return Promise.resolve(null);
+    }
+    return loadIctHead().then((D) => {
+      if (this.headModel === 'ict' && !this.gone && !this.ictHead) this.attachIct(D);
+      return this.ictHead;
+    });
+  }
+  /** (setHeadModel's) the ICT head built for him: his body's bind positions for the neck's fit, his skeleton, a sibling of his material. */
+  attachIct(D) {
+    const body = this.A.person?.[0], G = body?.getAttribute('aG')?.array;
+    // (his trunk's vertices only: aG.x 0, rig.js skinWeights; not his arms')
+    this.ictHead = new IctHead(D, { BI, bodyPos: body?.getAttribute('position')?.array ?? null, bodyKeep: G ? (i) => G[i * 2] < 0.5 : null });
+    this.ictMat = makeOperatorHeadMaterial(this.mat);
+    const m = (this.ictMesh = new THREE.SkinnedMesh(this.ictHead.geometry, this.ictMat));
+    m.name = 'ictHead';
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    m.visible = false;
+    this.group.getObjectByName('person').add(m);
+    m.bind(this.skel, BIND_I);
+    this.ictOn = false;
+    this.applyFace(false);
+    return this.ictHead;
+  }
+  /** The ICT head shown (the sculpted head's mesh hidden) or the sculpted one. */
+  showIct(on) {
+    this.ictOn = on;
+    if (this.ictMesh) this.ictMesh.visible = on;
+    const fm = this.lod.find(([, k, i]) => k === 'person' && i === 2)?.[0];
+    if (fm) fm.visible = !on;
   }
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
@@ -7515,6 +7568,12 @@ export class OperatorFigure {
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
     F.update(dt, lv);
+    // (his ICT head, AAA-1 A5: at the close rung only, its shapes by the face's pose; the sculpted head below it)
+    if (this.ictHead) {
+      const on = lv === 2;
+      if (on !== this.ictOn) this.showIct(on);
+      if (on) this.ictHead.pose(F);
+    }
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;

@@ -22,6 +22,17 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
 - The mouth's inside at `jaw=0.8` (mostly black), the ogre's tusks, the switch from the teeth strip (a pop?).
 - `?expr=surprise` and `faceLab.pose({...})`: a held pose lets the lips go, the lids follow.
 
+## The ICT head (WP-HEAD, AAA-1 step A5)
+
+- `faces.html?quality=high` beside `faces.html?quality=high&head=ict`: the new head's proportions, the default man's
+  look (lean, bald, the brow ridge, cheekbones, deep-set eyes, jaw and chin, the neck); no seam or gap at the neck.
+- `…&head=ict&expr=surprise`, `expr=pain`; `…&head=ict&say=Good+evening`; `…&head=ict&look=0.3,0.1`: the
+  lids, brows, mouth and eyes follow; the eyeballs stay in their sockets.
+- `…&head=ict&jaw=0.6`: the teeth and tongue inside; `…&head=ict&jaw=0.8&teeth=pirate` (the set's shade, gaps and gold by slot).
+- The face sliders (chin, jaw, face width, ears, forehead, nose length) on `head=ict`.
+- `…&head=ict&dist=1.5` out to `dist=3`: the sculpted head comes back below the close rung (a pop?).
+- `rig.html?head=ict`: the soldier's head at the close rung (his headset hides with the old face).
+
 ## Motion, by eye
 
 - **Deer and horse** (`?project=pasture`, Edit world › 📦 Red deer, 📦 Horse): walk, trot, gallop as one animal.

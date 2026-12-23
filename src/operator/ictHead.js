@@ -1,0 +1,459 @@
+/**
+ * The head of real proportions (AAA-1, step A5, WP-HEAD): the ICT-FaceKit light model (USC ICT, MIT: its licence with the
+ * files, public/library/objects/anatomy/heads/ict-face/) in place of the sculpted head at the close rung, on a figure
+ * that asks for it (OperatorFigure.setHeadModel('ict'); faces.html `head=ict`, the Rig's `head=ict`). The sculpted head
+ * stays at the other rungs and on every other figure.
+ *
+ * The data (tools/authoring/ictHead.mjs wrote it, already fitted to the rig's head: head-local metres, the eyeballs'
+ * middles on faceRig.js FC.E, the mouth's line on FC.MY): the neutral, 53 expression shapes (ARKit-style names, sparse,
+ * with their normals' deltas), 32 identity modes (PCA of scans, a standard deviation each), the default man's look (a
+ * combination of the modes) and the face sliders' combinations (sim/faceSculpt.js: the nose, cheekbones, jaw, chin,
+ * ears, forehead, face width; ICT_SLIDERS).
+ *
+ * On the figure (IctHead): one skinned mesh (the head, neck, mouth and eye sockets, gums, tongue, teeth, eyeballs, lashes;
+ * ~24.6 k vertices) bound to his skeleton (the head and neck bones, the neck's foot to the chest), drawn by a sibling of
+ * his own material (shader.js makeOperatorHeadMaterial: the same program, its own pose uniforms at rest), so:
+ *  - the face's pose (faceAnim.js A, B, G, T, R) drives the ICT shapes (ictWeights: the jaw, lids, brows, corners, lips,
+ *    squint, the gaze's lids, the funnel, press and rolls), mixed on the CPU into the mesh when they change (no morph
+ *    targets: no program variant to compile); the eyeballs turned by the gaze in the vertex shader as the sculpt's are;
+ *  - his face's sliders: the ones behind identity move the head through the modes (no caricature: the scans' own
+ *    variance), the rest (eyes, mouth, brows, colours, teeth) through the shader as on the sculpted head; his iris,
+ *    lips, brows, teeth's shade, gaps and missing ones painted as there;
+ *  - the neck turned from the head's frame to the body's down its length, its foot pulled inside the body's shoulders
+ *    (fitNeckToBody): no gap where the neck meets the body.
+ *
+ *   loadIctHead()                → Promise of the data (cached); ictHeadReady() → the data or null
+ *   parseIctHead(meta, buffer)   → the data from head.json and head.bin (node tests read the files)
+ *   ictCoeffs(D, face, ctx)      → the identity's coefficients for a face (the look + the sliders')
+ *   ictShape(D, c)               → the head-local positions for them
+ *   ictWeights(pose, D, out)     → each expression shape's weight for a face pose
+ *   ictWeightsFromArkit(bs, D)   → the same from ARKit blendshapes by name (a captured face)
+ *   new IctHead(D, { BI, bodyPos }) → .mesh (a SkinnedMesh's geometry and material set by the figure), setFace, pose
+ */
+import * as THREE from 'three';
+import { SC } from './sculpt.js';
+import { faceValue } from '../sim/faceSculpt.js';
+
+/** Where it is (the library: an anatomy object of data, like the teeth sets). */
+export const ICT_URL = 'library/objects/anatomy/heads/ict-face/';
+/** The source's vertex ranges kept ([first, last + 1]): all but the lacrimal fluid, the eye blend and occlusion shells. */
+export const ICT_KEEP = [[0, 24591], [25351, 26719]];
+/** The parts (the source's ranges): the operator's id (shader.js), the occlusion they are drawn with. */
+export const ICT_PARTS = [
+  { name: 'face', from: 0, to: 9409, id: 1, ao: 1 },
+  { name: 'headNeck', from: 9409, to: 11248, id: 1, ao: 1 },
+  { name: 'mouth', from: 11248, to: 13294, id: 21, ao: 0.35 },
+  { name: 'socketL', from: 13294, to: 13678, id: 21, ao: 0.45 },
+  { name: 'socketR', from: 13678, to: 14062, id: 21, ao: 0.45 },
+  { name: 'gums', from: 14062, to: 17039, id: 21, ao: 0.6 },
+  { name: 'teeth', from: 17039, to: 21451, id: 22, ao: 0.85 },
+  { name: 'eyeL', from: 21451, to: 23021, id: 23, ao: 1 },
+  { name: 'eyeR', from: 23021, to: 24591, id: 23, ao: 1 },
+  { name: 'lashL', from: 25351, to: 26035, id: 19, ao: 1 },
+  { name: 'lashR', from: 26035, to: 26719, id: 19, ao: 1 },
+];
+/**
+ * The 32 teeth (the source's ranges, README "Teeth Details"): [from, to, row 0 upper | 1 lower, the painted strip's slot
+ * 0..9 from his right] (sim/faceSculpt.js counts ten a row: the incisors, canines and premolars; a molar takes the
+ * nearest premolar's slot).
+ */
+export const ICT_TEETH = (() => {
+  const R = [17039, 17230, 17416, 17607, 17730, 17895, 17991, 18067, 18143, 18219, 18295, 18391, 18556, 18679, 18870, 19056,
+    19247, 19426, 19602, 19814, 19952, 20079, 20169, 20263, 20349, 20435, 20529, 20619, 20746, 20884, 21096, 21272, 21451];
+  // each row: his left's third molar to its central incisor, then his right's central incisor to its third molar
+  const SLOT = [9, 9, 9, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0];
+  return R.slice(0, 32).map((a, i) => [a, R[i + 1], i < 16 ? 0 : 1, SLOT[i % 16]]);
+})();
+/** Named vertices of the source (its Multi-PIE 68 landmarks): the inner lips' middles, the chin, the nose's tip, the mouth's corners, the jaw's angles. */
+export const ICT_LANDMARKS = { lipTop: 5533, lipBottom: 5517, chin: 966, noseTip: 4857, bridge: 978, cornerR: 5708, cornerL: 6213, jawR: 1719, jawL: 3927, browR: 1914, browL: 4240 };
+/** The face sliders the identity modes carry on this head (sim/faceSculpt.js uFX slot · 4 + component). */
+export const ICT_SLIDERS = { noseLength: 40, noseWidth: 41, noseBridge: 42, noseTip: 43, cheekbones: 44, jaw: 45, chin: 46, ears: 47, earsOut: 48, forehead: 49, faceWidth: 50 };
+
+const sm01 = (t) => {
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return t * t * (3 - 2 * t);
+};
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const TYPES = { u16: Uint16Array, i16: Int16Array, i8: Int8Array, f32: Float32Array };
+const view = (buf, b) => new TYPES[b.type](buf, b.o, b.n);
+
+/** The data from head.json (meta) and head.bin (an ArrayBuffer). */
+export function parseIctHead(meta, buf) {
+  if (meta?.format !== 'ictHead') throw new Error('not an ictHead');
+  const n = meta.n;
+  const Q = view(buf, meta.pos.blk), pos = new Float32Array(n * 3);
+  for (let i = 0; i < n * 3; i++) pos[i] = meta.pos.min[i % 3] + Q[i] * meta.pos.step[i % 3];
+  const exprs = meta.exprs.map((e) => {
+    const d = view(buf, e.d), nd = view(buf, e.nd);
+    return { name: e.name, idx: view(buf, e.idx), d: Float32Array.from(d, (v) => v * e.step), nIdx: view(buf, e.nIdx), nd: Float32Array.from(nd, (v) => v / 127) };
+  });
+  const byName = Object.fromEntries(exprs.map((e, i) => [e.name, i]));
+  const I = meta.identity;
+  return { meta, n, pos, idx: view(buf, meta.idx.blk), parts: meta.parts, exprs, byName, identity: { K: I.K, d: view(buf, I.d), steps: I.steps }, look: meta.look, sliders: meta.sliders, teeth: meta.teeth, landmarks: meta.landmarks, fit: meta.fit };
+}
+
+let LOADING = null, READY = null;
+/** The data, fetched once (the browser: library/objects/anatomy/heads/ict-face/). */
+export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL } = {}) {
+  return (LOADING ??= (async () => {
+    const [m, b] = await Promise.all([F(base + 'head.json'), F(base + 'head.bin')]);
+    if (!m.ok || !b.ok) throw new Error('the ICT head: not found');
+    READY = parseIctHead(await m.json(), await b.arrayBuffer());
+    return READY;
+  })().catch((e) => {
+    LOADING = null;
+    throw e;
+  }));
+}
+export const ictHeadReady = () => READY;
+/** (tests, the node tools) the data given directly. */
+export function setIctHead(D) {
+  READY = D;
+  LOADING = Promise.resolve(D);
+  return D;
+}
+
+/** The identity's coefficients for a face (looks.face; ctx { woman }): the default man's look plus each slider's combination by its value. */
+export function ictCoeffs(D, face = null, ctx = {}, out = new Float32Array(D.identity.K)) {
+  out.set(D.look.c);
+  for (const [k, S] of Object.entries(D.sliders)) {
+    if (!S.c) continue;
+    const v = faceValue(face, k, ctx);
+    if (v) for (let i = 0; i < out.length; i++) out[i] += v * S.c[i];
+  }
+  return out;
+}
+/** Is a slider carried by the identity on this head (else the shader's field moves it, as on the sculpted head)? */
+export const ictCarries = (D, k) => !!D.sliders[k]?.c;
+
+/** The head-local positions for identity coefficients c (the neutral plus each mode by its coefficient). */
+export function ictShape(D, c, out = new Float32Array(D.n * 3)) {
+  out.set(D.pos);
+  const { K, d, steps } = D.identity, N = D.n * 3;
+  for (let m = 0; m < K; m++) {
+    const w = c[m] * steps[m];
+    if (!w) continue;
+    const o = m * N;
+    for (let i = 0; i < N; i++) out[i] += w * d[o + i];
+  }
+  return out;
+}
+
+/**
+ * Each expression's weight (Float32Array by D.exprs) for a face pose { A, B, G, T, R } (faceAnim.js FaceAnim's arrays; the
+ * same meaning as faceRig.js FACE_VERT's): jaw → jawOpen (the rig's 0.24 rad wide open is half of ICT's), the lids →
+ * eyeBlink or eyeWide, wide → mouthStretch or mouthPucker, the brows → browInnerUp, browOuterUp, browDown, the corners →
+ * mouthSmile or mouthFrown, lipUp → mouthUpperUp (and the nose's sneer as it nears 1), the squint → eyeSquint and
+ * cheekSquint, the gaze → the lids' eyeLook shapes, funnel, press (mouthPress; mouthClose with the jaw open), the rolls.
+ */
+export function ictWeights(F, D, out = new Float32Array(D.exprs.length)) {
+  out.fill(0);
+  const I = D.byName;
+  const set = (k, v) => {
+    const i = I[k];
+    if (i !== undefined) out[i] = clamp(out[i] + v);
+  };
+  const A = F.A ?? [0, 0, 0, 0], B = F.B ?? [0, 0, 0, 0], G = F.G ?? [0, 0, 0, 0], T = F.T ?? [0, 0, 0, 0], R = F.R ?? [0, 0, 0, 0];
+  const jaw = clamp(A[0]) * JAW_K;
+  set('jawOpen', jaw);
+  for (const [s, lid] of [['_L', A[1]], ['_R', A[2]]]) {
+    set('eyeBlink' + s, lid);
+    set('eyeWide' + s, -lid / 0.3);
+    set('eyeSquint' + s, G[2]);
+    set('cheekSquint' + s, 0.6 * G[2]);
+    set('browInnerUp' + s, B[0]);
+    set('browDown' + s, -B[0] - 0.5 * B[1]);
+    set('browOuterUp' + s, B[1]);
+    set('mouthSmile' + s, B[2]);
+    set('mouthFrown' + s, -B[2]);
+    set('mouthUpperUp' + s, B[3]);
+    set('noseSneer' + s, (B[3] - 0.5) * 1.4);
+    set('mouthStretch' + s, 0.7 * A[3]);
+    set('mouthPress' + s, T[3]);
+  }
+  set('mouthPucker', -A[3]);
+  set('mouthFunnel', T[2]);
+  set('mouthClose', Math.min(T[3], jaw));
+  set('mouthRollUpper', R[0]);
+  set('mouthRollLower', R[1]);
+  // (the gaze, + to his left and up: his left eye looks out, his right in; faceAnim.js faceFromArkit's inverse)
+  const gx = G[0] / GAZE_X, gy = G[1] / GAZE_Y;
+  set('eyeLookOut_L', gx);
+  set('eyeLookIn_R', gx);
+  set('eyeLookIn_L', -gx);
+  set('eyeLookOut_R', -gx);
+  set('eyeLookUp_L', gy);
+  set('eyeLookUp_R', gy);
+  set('eyeLookDown_L', -gy);
+  set('eyeLookDown_R', -gy);
+  return out;
+}
+/** The rig's jaw wide open (FC.JAW, 0.24 rad) as a share of ICT's jawOpen. */
+export const JAW_K = 0.5;
+/** The gaze (rad) at which the lids' look shapes are whole (faceAnim.js faceFromArkit: 0.6 across, 0.4 up). */
+export const GAZE_X = 0.6, GAZE_Y = 0.4;
+
+/** ARKit's blendshape name → ICT's ('eyeBlinkLeft' → ['eyeBlink_L'], 'browInnerUp' → both sides); written by qwen2.5-coder:7b (WP-HEAD). */
+export function arkitToIct(name) {
+  if (typeof name !== 'string') return [];
+  if (/^(mouth|jaw)(Left|Right)$/.test(name)) return [name];
+  if (name.endsWith('Left')) return [name.slice(0, -4) + '_L'];
+  if (name.endsWith('Right')) return [name.slice(0, -5) + '_R'];
+  if (name === 'browInnerUp') return ['browInnerUp_L', 'browInnerUp_R'];
+  if (name === 'cheekPuff') return ['cheekPuff_L', 'cheekPuff_R'];
+  if (name === 'tongueOut') return [];
+  return [name];
+}
+/** The expression weights from ARKit blendshapes by name (a captured face, MediaPipe's 52): each its ICT shape directly. */
+export function ictWeightsFromArkit(bs, D, out = new Float32Array(D.exprs.length)) {
+  out.fill(0);
+  for (const [k, v] of Object.entries(bs ?? {})) {
+    if (!Number.isFinite(v)) continue;
+    for (const n of arkitToIct(k)) if (D.byName[n] !== undefined) out[D.byName[n]] = clamp(v);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ on the figure */
+
+/**
+ * The head's frame turned by t (0 none .. 1 the head's own, sculpt.js P: Euler rx, ry), at the head's origin: the neck's
+ * frame down its length goes from the head's turn to the body's (none).
+ */
+function frameAt(t, o = {}) {
+  const rx = SC.P.rot.rx * t, ry = SC.P.rot.ry * t, cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+  o.x = [cy, sx * sy, -cx * sy];
+  o.y = [0, cx, sx];
+  o.z = [sy, -sx * cy, cx * cy];
+  return o;
+}
+/** How much of the head's turn a vertex at head-local y keeps: all above the jaw, none at the neck's foot. */
+export const neckTurn = (y) => 1 - sm01((-0.07 - y) / 0.08);
+
+/** Head-local positions to the figure's bind space: the head's frame (sculpt.js P.H), turned back to the body's down the neck. */
+export function headToFigure(H, n, out = new Float32Array(n * 3)) {
+  const O = SC.P.H.o, F = {};
+  for (let i = 0; i < n; i++) {
+    const x = H[i * 3], y = H[i * 3 + 1], z = H[i * 3 + 2];
+    frameAt(neckTurn(y), F);
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = O[k] + F.x[k] * x + F.y[k] * y + F.z[k] * z;
+  }
+  return out;
+}
+
+/**
+ * The body's outline about the neck's axis (bind space): its trunk's outer radius by height (1 cm) and angle (32 bins), -1
+ * where none; keep(i): which of its vertices are the trunk's (not the arms': a shoulder's top would stand for the neck's foot).
+ */
+export function bodyProfile(bodyPos, { y0 = 1.36, y1 = 1.52, dy = 0.01, nA = 32, keep = null } = {}) {
+  const nY = Math.round((y1 - y0) / dy) + 1, R = new Float32Array(nY * nA).fill(-1);
+  for (let i = 0; i < bodyPos.length / 3; i++) {
+    if (keep && !keep(i)) continue;
+    const x = bodyPos[i * 3], y = bodyPos[i * 3 + 1], z = bodyPos[i * 3 + 2];
+    if (y < y0 - dy / 2 || y > y1 + dy / 2 || Math.abs(x) > 0.25 || Math.abs(z) > 0.25) continue;
+    const j = Math.round((y - y0) / dy), a = Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA) % nA;
+    const r = Math.hypot(x, z);
+    if (r > R[j * nA + a]) R[j * nA + a] = r;
+  }
+  return { y0, dy, nY, nA, R, at(y, x, z) {
+    const j = Math.round((y - y0) / dy);
+    if (j < 0 || j >= nY) return -1;
+    const a = Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA) % nA;
+    return R[j * nA + a];
+  } };
+}
+/** Below this (bind space, m) the neck's skin is kept inside the body's shoulders; the body's top closes just above it. */
+export const NECK_FOOT = { top: 1.475, full: 1.455, inset: 0.004 };
+/**
+ * The neck's foot inside the body (P figure-space positions, the skin's vertices [0, skinEnd)): below NECK_FOOT.top each
+ * vertex outside the body's outline at its height and angle is pulled in to it less NECK_FOOT.inset, all of the way below
+ * NECK_FOOT.full: the neck comes out of the body's top, no gap and no skin over the shirt.
+ */
+export function fitNeckToBody(P, skinEnd, prof) {
+  let moved = 0;
+  for (let i = 0; i < skinEnd; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (y > NECK_FOOT.top) continue;
+    const rb = prof.at(y, x, z);
+    if (rb < 0) continue;
+    const r = Math.hypot(x, z), lim = rb - NECK_FOOT.inset;
+    if (r <= lim) continue;
+    const w = sm01((NECK_FOOT.top - y) / (NECK_FOOT.top - NECK_FOOT.full));
+    const k = (r + w * (lim - r)) / r;
+    P[i * 3] = x * k;
+    P[i * 3 + 2] = z * k;
+    moved++;
+  }
+  return moved;
+}
+
+/** Skin weights (bind space y): the head above the jaw's line, the neck down it, the chest at its foot (as the body's neck, rig.js skinWeights). */
+export function ictSkin(P, n, BI) {
+  const SI = new Uint16Array(n * 4), SW = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const y = P[i * 3 + 1];
+    const t = sm01((1.555 - y) / 0.05), wC = t * sm01((1.5 - y) / 0.06), wN = t - wC;
+    const w = [['head', 1 - t], ['neck', wN], ['chest', wC]].filter((a) => a[1] > 1e-4).sort((a, b) => b[1] - a[1]);
+    const s = w.reduce((a, b) => a + b[1], 0);
+    w.forEach(([b, v], k) => ((SI[i * 4 + k] = BI[b]), (SW[i * 4 + k] = v / s)));
+  }
+  return { SI, SW };
+}
+
+/** The per-vertex ids, uvs and occlusion (shader.js): skin (its uv.x 1: a head with eyes of its own, none painted), the mouth's inside, teeth on the painted strip's slots, eyeballs (their uv from the eye's middle, the back of the ball off the iris), lashes (hair). */
+export function ictAttributes(D, H) {
+  const n = D.n, id = new Float32Array(n), uv = new Float32Array(n * 2), ao = new Float32Array(n);
+  for (const p of D.parts) {
+    for (let i = p.s; i < p.s + p.c; i++) {
+      id[i] = p.id;
+      ao[i] = p.ao;
+      if (p.id === 1) uv[i * 2] = 1;
+      else if (p.id === 19) uv[i * 2 + 1] = 1;
+      else if (p.id === 23) {
+        const x = H[i * 3], y = H[i * 3 + 1], z = H[i * 3 + 2];
+        const front = z > 0.0765; // (faceRig.js FC.E's z: the eyeball's middle)
+        uv[i * 2] = front ? (Math.abs(x) - 0.031) / 0.0122 : 3;
+        uv[i * 2 + 1] = front ? (y - 0.017) / 0.0122 : 3;
+      }
+    }
+  }
+  for (const t of D.teeth) for (let i = t.s; i < t.s + t.c; i++) (uv[i * 2] = t.row), (uv[i * 2 + 1] = (t.slot - 5 + 0.5) / 4.5);
+  return { id, uv, ao };
+}
+
+/** The skin's end (the face and the back of the head and neck: the vertices the neck's fit and the sliders' fields move). */
+export const skinEndOf = (D) => {
+  const h = D.parts.find((p) => p.name === 'headNeck');
+  return h.s + h.c;
+};
+
+/** The expression deltas in the figure's space (the head's frame), once per data. */
+function figureDeltas(D) {
+  if (D.fig) return D.fig;
+  const F = SC.P.H, rot = (d, o, out) => {
+    for (let j = 0; j < d.length; j += 3) for (let k = 0; k < 3; k++) out[j + k] = F.x[k] * d[j] + F.y[k] * d[j + 1] + F.z[k] * d[j + 2];
+    return out;
+  };
+  return (D.fig = D.exprs.map((e) => ({ idx: e.idx, d: rot(e.d, 0, new Float32Array(e.d.length)), nIdx: e.nIdx, nd: rot(e.nd, 0, new Float32Array(e.nd.length)) })));
+}
+
+/**
+ * The head on one figure. new IctHead(D, { BI (rig.js bone indices), bodyPos (his body's bind positions: the neck's fit),
+ * face, ctx }) → .geometry (position, normal, aId, aUV, aAO, aG, skinIndex, skinWeight, index); setFace(face, ctx) the
+ * identity again; pose(F) the expression shapes mixed in (→ whether anything changed); weights the last mix.
+ */
+export class IctHead {
+  constructor(D, { BI, bodyPos = null, bodyKeep = null, face = null, ctx = {} } = {}) {
+    this.D = D;
+    this.BI = BI;
+    this.prof = bodyPos ? bodyProfile(bodyPos, { keep: bodyKeep }) : null;
+    this.skinEnd = skinEndOf(D);
+    this.c = new Float32Array(D.identity.K);
+    this.H = new Float32Array(D.n * 3);
+    this.weights = new Float32Array(D.exprs.length);
+    this.next = new Float32Array(D.exprs.length);
+    this.mixes = 0;
+    this.dz = figureDeltas(D);
+    const g = (this.geometry = new THREE.BufferGeometry());
+    g.setIndex(new THREE.BufferAttribute(D.idx, 1));
+    this.build(face, ctx, true);
+  }
+  /** The identity for a face: the neutral by the modes, to the figure, the neck's foot fitted, normals, skin weights. */
+  build(face, ctx = {}, first = false) {
+    const D = this.D, n = D.n, g = this.geometry;
+    ictCoeffs(D, face, ctx, this.c);
+    ictShape(D, this.c, this.H);
+    const P = headToFigure(this.H, n);
+    this.moved = this.prof ? fitNeckToBody(P, this.skinEnd, this.prof) : 0;
+    this.P0 = P;
+    const pos = first ? new THREE.BufferAttribute(P.slice(), 3) : g.getAttribute('position');
+    if (!first) pos.array.set(P);
+    pos.needsUpdate = true;
+    if (first) {
+      g.setAttribute('position', pos);
+      const A = ictAttributes(D, D.pos);
+      g.setAttribute('aId', new THREE.BufferAttribute(A.id, 1));
+      g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
+      g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
+    }
+    g.computeVertexNormals();
+    this.N0 = g.getAttribute('normal').array.slice();
+    const G = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) (G[i * 2] = 3), (G[i * 2 + 1] = P[i * 3 + 1]);
+    g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
+    const { SI, SW } = ictSkin(P, n, this.BI);
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+    g.computeBoundingSphere();
+    this.weights.fill(0);
+    this.mixes = 0;
+    this.faceKey = JSON.stringify([face ?? null, !!ctx.woman]);
+    return this;
+  }
+  /** His face's sliders again (rebuilt only when they changed). */
+  setFace(face, ctx = {}) {
+    if (JSON.stringify([face ?? null, !!ctx.woman]) !== this.faceKey) this.build(face, ctx);
+    return this;
+  }
+  /** The face's pose (faceAnim.js FaceAnim: A, B, G, T, R) on the mesh: → true when the mesh changed. */
+  pose(F) {
+    return this.mix(ictWeights(F, this.D, this.next));
+  }
+  /** The expression shapes by weight (Float32Array by D.exprs) into the mesh. */
+  mix(w) {
+    const g = this.geometry, P = g.getAttribute('position'), N = g.getAttribute('normal'), p = P.array, nn = N.array;
+    let lo = Infinity, hi = -1, any = false, rest = true;
+    for (let e = 0; e < w.length; e++) if (w[e] >= 1e-3) rest = false;
+    if (rest) {
+      // (all at rest: the mesh exactly as built, whatever the mixes left of float error)
+      if (!this.weights.some((v) => v > 0)) return false;
+      p.set(this.P0);
+      nn.set(this.N0);
+      this.weights.fill(0);
+      this.mixes = 0;
+      lo = 0;
+      hi = this.D.n - 1;
+    } else {
+      // each shape by how much its weight changed (no reset: the work is the shapes that move, a talking jaw's mostly)
+      for (let e = 0; e < w.length; e++) {
+        const dw = (w[e] < 1e-3 ? 0 : w[e]) - this.weights[e];
+        if (Math.abs(dw) < 1e-4) continue;
+        any = true;
+        this.weights[e] += dw;
+        const S = this.dz[e], I = S.idx, d = S.d, NI = S.nIdx, nd = S.nd;
+        if (I.length) (lo = Math.min(lo, I[0])), (hi = Math.max(hi, I[I.length - 1]));
+        if (NI.length) (lo = Math.min(lo, NI[0])), (hi = Math.max(hi, NI[NI.length - 1]));
+        for (let j = 0, k = 0; j < I.length; j++, k += 3) {
+          const i = I[j] * 3;
+          p[i] += dw * d[k];
+          p[i + 1] += dw * d[k + 1];
+          p[i + 2] += dw * d[k + 2];
+        }
+        for (let j = 0, k = 0; j < NI.length; j++, k += 3) {
+          const i = NI[j] * 3;
+          nn[i] += dw * nd[k];
+          nn[i + 1] += dw * nd[k + 1];
+          nn[i + 2] += dw * nd[k + 2];
+        }
+      }
+      if (!any) return false;
+      // (now and then rebuilt from rest by the weights as they are: the float error of many small steps not kept)
+      if (++this.mixes > 600) {
+        this.mixes = 0;
+        const W = this.weights.slice();
+        this.weights.fill(0);
+        p.set(this.P0);
+        nn.set(this.N0);
+        this.mix(W);
+        lo = 0;
+        hi = this.D.n - 1;
+      }
+    }
+    for (const A of [P, N]) {
+      A.clearUpdateRanges?.();
+      A.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3);
+      A.needsUpdate = true;
+    }
+    return true;
+  }
+}

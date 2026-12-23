@@ -135,6 +135,8 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
   from the bare body's skin (`skinDepth`, worked out as it is sculpted: geometry `userData.skinDepth`) and reads his
   sculpt and his muscles' shares there (sim/bodySculpt.js `anchorsOf`), so the clothes follow the body he was
   sculpted as.
+- **The ICT head on the bare body** (behind its switch): its neck's foot is pulled inside the trunk's profile at the
+  shoulders, so no gap shows where the head meets the body ([the head of real proportions](hair-and-faces.md#the-head-of-real-proportions-ict-facekit)).
 
 **Files:** `src/operator/sculpt.js`, `src/operator/rig.js` (`loadAnatAssets`), `src/sim/bodySculpt.js` (`anchorsOf`)
 
