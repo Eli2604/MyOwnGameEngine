@@ -44,26 +44,68 @@ async function readBytes(id, name) {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+/* ---- what a page's file reads are doing (the scene's files status names them: main.js filesPending) ---- */
+const STAGES = new Map(); // 'id/name' (a model: 'id') → { stage, at }
+const stage = (key, s) => STAGES.set(key, { stage: s, at: STAGES.get(key)?.at ?? Date.now() });
+/** The file reads out now: [{ file: 'id/name' | 'id', stage: 'store' | 'entry' | 'fetch' | 'levels', s: seconds out }]. */
+export function filesPending(now = Date.now()) {
+  return [...STAGES].map(([file, { stage: st, at }]) => ({ file, stage: st, s: Math.round((now - at) / 100) / 10 }));
+}
+
+/**
+ * How long a page waits on its 📦 copy (IndexedDB) before it reads the project's file: the copy is only asked whether the
+ * user edited the object here; a store that does not answer (busy, stalled) must not hold a scene's files for ever.
+ */
+export const STORE_WAIT_MS = 3000;
+const TIMED_OUT = Symbol('timed out');
+function bounded(p, ms) {
+  let t;
+  return Promise.race([p, new Promise((ok) => (t = setTimeout(() => ok(TIMED_OUT), ms)))]).finally(() => clearTimeout(t));
+}
+const warned = new Set();
+const storeSlow = (key, ms) => {
+  if (warned.has(key)) return;
+  warned.add(key);
+  console.warn(`${key}: this browser's 📦 library did not answer in ${ms} ms: the project's file read`);
+};
+const parseJson = (b) => JSON.parse(new TextDecoder().decode(b));
+
+/**
+ * The page's 📦 copy of an object's file when it is newer than the project's (its entry's rev or savedAt), else null.
+ * S: the store (editor/modelStore.js: get(id), files(id)); entry: () → Promise of the project's entry.
+ */
+export async function storeCopyBytes(S, id, name, entry) {
+  const mine = await S.get(id);
+  if (!mine?.files?.some((f) => f.name === name)) return null;
+  const prj = await entry().catch(() => null);
+  if (prj && !((mine.rev ?? 0) > (prj.rev ?? 0) || (mine.savedAt ?? '') > (prj.savedAt ?? ''))) return null;
+  const f = (await S.files(id)).find((q) => q.name === name);
+  return f?.data ?? null;
+}
+
 /**
  * A file of an object's folder, its bytes: the page's 📦 copy when the user edited the object there after the
  * project's was saved (as fileModel), else the project's. (A creature's figure.glb: objects/figureFile.js.)
+ * o: { store (a page's library; node: none asked unless given), wait (ms the store is waited on: STORE_WAIT_MS) }.
  */
-export async function fileBytes(id, name) {
-  if (!isNode)
-    try {
-      const { modelStore } = await import('../editor/modelStore.js');
-      const S = modelStore(), mine = await S.get(id);
-      if (mine?.files?.some((f) => f.name === name)) {
-        const prj = await readBytes(id, 'entry.json').then((b) => JSON.parse(new TextDecoder().decode(b))).catch(() => null);
-        if (!prj || (mine.rev ?? 0) > (prj.rev ?? 0) || (mine.savedAt ?? '') > (prj.savedAt ?? '')) {
-          const f = (await S.files(id)).find((q) => q.name === name);
-          if (f?.data) return f.data;
-        }
+export async function fileBytes(id, name, { store = null, wait = STORE_WAIT_MS } = {}) {
+  const key = `${id}/${name}`;
+  try {
+    if (!isNode || store)
+      try {
+        stage(key, 'store');
+        const S = store ?? (await import('../editor/modelStore.js')).modelStore();
+        const mine = await bounded(storeCopyBytes(S, id, name, () => readBytes(id, 'entry.json').then(parseJson)), wait);
+        if (mine === TIMED_OUT) storeSlow(key, wait);
+        else if (mine) return mine;
+      } catch {
+        // (no library in this page: the project's)
       }
-    } catch {
-      // (no library in this page: the project's)
-    }
-  return readBytes(id, name);
+    stage(key, 'fetch');
+    return await readBytes(id, name);
+  } finally {
+    STAGES.delete(key);
+  }
 }
 
 const ARRAY = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array };
@@ -138,29 +180,39 @@ export function fileModel(id0) {
   const id = resolveObjectId(id0);
   if (!MODELS.has(id)) {
     const p = (async () => {
-      let entry = JSON.parse(new TextDecoder().decode(await readBytes(id, 'entry.json')));
+      stage(id, 'entry');
+      let entry = parseJson(await readBytes(id, 'entry.json'));
       let read = (n) => readBytes(id, n);
       // (edited in this page's 📦 Objects after the project's was saved: that one, as the user left it; as
-      // the kraken's look reads it so too: render/kraken.js)
+      // the kraken's look reads it so too: render/kraken.js. A store that does not answer: the project's, STORE_WAIT_MS)
       if (!isNode)
         try {
-          const { modelStore } = await import('../editor/modelStore.js');
-          const S = modelStore(), mine = await S.get(id);
-          if (mine && ((mine.rev ?? 0) > (entry.rev ?? 0) || (mine.savedAt ?? '') > (entry.savedAt ?? ''))) {
-            const all = await S.files(id);
-            if (all.some((f) => f.name === (mine.main ?? 'object.glb'))) {
-              entry = mine;
-              read = async (n) => all.find((f) => f.name === n)?.data ?? readBytes(id, n);
-            }
+          stage(id, 'store');
+          const S = (await import('../editor/modelStore.js')).modelStore();
+          const mine = await bounded(
+            (async () => {
+              const m = await S.get(id);
+              if (!(m && ((m.rev ?? 0) > (entry.rev ?? 0) || (m.savedAt ?? '') > (entry.savedAt ?? '')))) return null;
+              const all = await S.files(id);
+              return all.some((f) => f.name === (m.main ?? 'object.glb')) ? { m, all } : null;
+            })(),
+            STORE_WAIT_MS,
+          );
+          if (mine === TIMED_OUT) storeSlow(id, STORE_WAIT_MS);
+          else if (mine) {
+            entry = mine.m;
+            read = async (n) => mine.all.find((f) => f.name === n)?.data ?? readBytes(id, n);
           }
         } catch {
           // (no library in this page: the project's)
         }
+      stage(id, 'levels');
       const names = [entry.main ?? 'object.glb', ...(entry.lod?.levels ?? []).map((l) => l.file).filter(Boolean)];
       const levels = await Promise.all(names.map(async (n) => readGlbMesh(await read(n))));
       if (!levels[0]) throw new Error(`${id}: its ${names[0]} is not a mesh`);
       return { id, entry, levels: levels.filter(Boolean), thresholds: entry.lod?.thresholds ?? [] };
     })();
+    p.finally(() => STAGES.delete(id)).catch(() => {});
     MODELS.set(id, p);
     p.catch(() => MODELS.delete(id));
   }

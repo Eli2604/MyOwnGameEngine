@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { fileModel, pieceGeometry, regionsOf, levelFor } from '../src/render/fileModels.js';
+import { fileModel, pieceGeometry, regionsOf, levelFor, fileBytes, filesPending } from '../src/render/fileModels.js';
 import { checkObjectFiles } from '../src/objects/fileCheck.js';
 import { rigOf } from '../src/rig/rigFiles.js';
 
@@ -214,4 +214,29 @@ test('the solar park drawn from its files: one panel file instanced at every pan
   const mx = rack.geometry.boundingBox.max.x;
   assert.ok(mx > w / 2 + 0.03 && mx < w / 2 + 0.046, `the rack as wide as the row, its posts as thick (${mx})`);
   assert.ok(Math.abs(rack.geometry.boundingBox.min.y) < 1e-6, 'its posts on the ground');
+});
+
+test('a file read in a page: its 📦 copy when newer; a library that does not answer does not hold it (the reef’s and the harbour’s files)', async () => {
+  const id = 'creatures/sea/fish', name = 'figure.glb';
+  const project = new Uint8Array(await readFile(new URL(`../public/library/objects/${id}/${name}`, import.meta.url)));
+  const entry = JSON.parse(await readFile(new URL(`../public/library/objects/${id}/entry.json`, import.meta.url), 'utf8'));
+  // a store that never answers (IndexedDB busy or stalled): the project's file after the wait, its stage named meanwhile
+  const stalled = { get: () => new Promise(() => {}), files: () => new Promise(() => {}) };
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const p = fileBytes(id, name, { store: stalled, wait: 40 });
+    await new Promise((ok) => setTimeout(ok, 10));
+    assert.deepEqual(filesPending().map((f) => [f.file, f.stage]), [[`${id}/${name}`, 'store']], 'named while it waits on the store');
+    const got = await p;
+    assert.deepEqual(got, project, 'the project’s file');
+    assert.deepEqual(filesPending(), [], 'no longer out');
+  } finally {
+    console.warn = warn;
+  }
+  // a copy edited here after the project's was saved: that one; one as old as the project's: the project's
+  const mine = new Uint8Array([1, 2, 3]);
+  const store = (rev) => ({ get: async () => ({ ...entry, rev, files: [{ name }] }), files: async () => [{ name, data: mine }] });
+  assert.deepEqual(await fileBytes(id, name, { store: store((entry.rev ?? 0) + 1) }), mine, 'the newer copy');
+  assert.deepEqual(await fileBytes(id, name, { store: store(entry.rev ?? 0) }), project, 'as old: the project’s');
 });

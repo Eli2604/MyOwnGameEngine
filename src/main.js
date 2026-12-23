@@ -98,6 +98,9 @@ import { coverFilesReady } from './render/coverFigures.js';
 import { loadBuildingFiles } from './models/buildingFile.js';
 import { loadCityFiles, cityFilesReady, cityFiles } from './models/cityBuilding.js';
 import { fileShapesSettled } from './render/fileShapes.js';
+import { filesPending as fileReadsPending } from './render/fileModels.js';
+import { figuresPending } from './objects/figureCache.js';
+import { cetaceanLooksPending } from './render/cetaceans.js';
 import { notify, fail } from './ui/dialogs.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -2569,8 +2572,11 @@ function figuresStatus() {
   ];
   const waiting = fileTerms.filter(([, ok]) => !ok).map(([n]) => n);
   const files = { ready: !waiting.length, waiting };
+  // (and what those terms wait on: each figure asked for and not in, each cetacean look and its stage, each file read
+  // out and its stage ('store': this browser's 📦 library asked; 'fetch': the project's file), seconds out)
+  const pending = waiting.length ? [...figuresPending().map((f) => `figure ${f.id} ${f.s} s`), ...cetaceanLooksPending().map((c) => `${c.kind} look: ${c.stage} ${c.s} s`), ...fileReadsPending().map((f) => `${f.file}: ${f.stage} ${f.s} s`)] : [];
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
-  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files, ...(waiting.length ? { filesWaiting: waiting } : {}) };
+  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files, ...(waiting.length ? { filesWaiting: waiting, filesPending: pending } : {}) };
 }
 
 /** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (cinema/filmHold.js busyMax). */
