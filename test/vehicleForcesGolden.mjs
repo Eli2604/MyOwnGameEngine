@@ -3,7 +3,9 @@
 // car and through a brick wall (sim/tankCrush.js). test/vehicleForces.test.js runs the same scenes after the rams
 // moved onto the rig files' contacts and force tracks (public/examples/rigs/vehicle.rig.json, tank.rig.json) and
 // compares with test/fixtures/vehicleForcesGolden.json, recorded from the old code
-// (`node test/vehicleForcesGolden.mjs --write` before the move).
+// (`node test/vehicleForcesGolden.mjs --write` before the move). Re-recorded 2026-12-23 (WP-219) from the rig files' rams
+// after two deliberate changes outside them: a structure standing as built in its spans (HJ, b67ecb3b: more of the
+// houses stands) and a tyre's or a track's tread pressed by the vehicle's mass (a15a852e: the car's rut, a few mm).
 import { houseFileFor } from '../src/models/houseGenerator.js';
 import { writeFileSync } from 'node:fs';
 import { createSimulation } from '../src/sim/createSimulation.js';
