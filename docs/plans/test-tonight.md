@@ -155,3 +155,21 @@ WP-D against screenshots of before; the Rig's flyer camera.
 - Tests: `archery` (3), `acts`, `agentKit`, `animations`, `gearRigs`, `munitions`, `ballistics`, `formations`, `rigFiles`, `rigTuning`, `animAdjust`, `customAnims`, `clipOverride`.
 - Seen here (`?scenario=petYard`, the archer at x 34, z 29.5; `fire.state.timeScale` cut to 0.8 to follow it): the bow on his back, taken over the shoulder, the arrow nocked toward the target, the string starting a V to the hand. Not seen: the string hand reaching the anchor under the jaw (the full draw). Watch a full cycle closely and tune `bowDrawPose` in operator/rig.js if the draw stays short; check the handle in the left fist, the bow on the back, the side-on turn.
 - Also: Rig › Animate `bowTake` and `bowDraw` with a bow; a volley line (bows on their backs between volleys); horse archers (`horseBow`).
+
+### Trees on the ground and to their height (WP-TREES, FEAT-217)
+
+- Tests: `treeFoot` (4), `vegetation`, `trees`, `treekinds`, `treeDetail`, `terrain`, `terrainRebuild`, `terrainMode`, `terrainTakeover`, `groundCover`, `heliTreeFall`. Known, the same before: `seamlessAhead` (a bare `three` import in a worker), `sceneryPolish` pasture "10:horse near its ground", `saveGame` "save, load, step".
+- Seen here: `?project=wildlife`: trunks on the ground, crowns round. Still to see: `sim.world.treeRoom` in the console (`{ asked: 10, top: 17, cut: false }`), 30 s with nothing falling; `?project=pasture` (trees cut at 16.5 m now, none floating); Terrain mode Lower/Raise under an 'auto' tree (apeGlade, riverBank).
+- Cost to watch: the wildlife world 10 → 17 m tall, sim step ~2.85 → ~3.7 ms, +76 MB.
+
+### The path's water drives its structures (WP-W3, FEAT-235 W3)
+
+- Tests: `pathReaches` (7), `waterStructures`, `waterPaths`, `waterForce`, `water`, `riverBank`, `waterfall`, `terrain`, `terrainMode`, `terrainRebuild`, `waterConservation`, `waterFlood`, `runoff`, `rainPuddles`, `fireSupport`; `scenes` for waterWorks.
+- Seen here at 30 s: the pond full, the raised strip with its head race and tail race and both wheels. Still to see over 2 minutes: the undershot wheel ~4 rpm, the overshot ~9 rpm, the gate bursting at 25 kN and reclosing about every 2 minutes, the pump, trough and hoses; the frame time against before (node: ~36 ms a step against 19–28 for the old scene).
+- Terrain editor: a gate (openAt 20) and a weir on a path, a lock with `cycle` 10 on a stepped path: water rising in layers behind the gate, the jet when it opens, the lock's gates in turn.
+- Core change to look at: `sim/simulation.js structure()` now updates the air's view of solids at most 5 times a second when voxels slide.
+
+### One ground-marks system (WP-MARKS, FEAT-218)
+
+- Tests: `groundMarksOne` (7), `groundContact`, `groundDust`, `mud`, `contact`, `snowDrift`, `carWinter`, `detail`, `dustLayer`, `edgeSnow`, `trails`, `armourRange`, `dragon`, `animalLife`, `motorcycle`.
+- Seen here: winterMorning loads clean (no band along the cars), motocross loads (158 s). Still to see: in winterMorning the driver walking round the car leaves boot prints a stride apart, sitting on the packed snow (not floating, not sunk, not dark smudges); a driving car packs snow only under its wheels; motocross: no line of lumps behind the bikes, ruts and tread kept; armourRange's tracks; a dog's and a horse's prints in mud and snow.
