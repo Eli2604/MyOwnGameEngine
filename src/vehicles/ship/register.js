@@ -12,10 +12,11 @@ import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y } from '.
 import { hullStruck, rigStruck, damageOf } from './damage.js';
 import { getUnderWay, floorAt } from './frigateWorld.js';
 import { abandonShip } from '../../ai/commanders/naval.js';
+import { limbOnSails } from './sails.js';
 import '../core/deckRagdoll.js'; // (her men's falls on her decks: registered with sim/flung.js)
 
 onWorldStep('ships', 'frigates', stepFrigates);
 onWorldStep('yards', 'shipyards', stepShipyards);
 
-// the kraken's prey (sim/kraken.js PREY): her shape, what its blows do to her, her crew abandoning her
-Object.assign(PREY, { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y, hullStruck, rigStruck, damageOf, getUnderWay, floorAt, abandonShip });
+// the kraken's prey (sim/kraken.js PREY): her shape, what its blows do to her (its arms through her canvas too), her crew abandoning her
+Object.assign(PREY, { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y, hullStruck, rigStruck, damageOf, getUnderWay, floorAt, abandonShip, limbOnSails });

@@ -216,6 +216,17 @@ draws nothing: `s.rent` (1 − (whole cells still spanned + 0.25 of the rest) / 
 the force on the ship with `s.torn` (the larger of the two; when the net is dropped far off it stays as
 `s.torn`). The main topsail blown out in 22 m/s drives 21 % of what it did. Near the eye a sail's own
 tears run; far off the damage model's "a holed sail splits in a breeze" (src/vehicles/ship/parts.js) applies.
+**A gale splits a sound sail** (FEAT-201: `sailClothLoad`, the gust's hoop load in its cloth against its
+strength; a reefed sail's shorter span holds), and shot, her jib boom in a ram and the kraken's arms tear the
+cloth where they press on it (`shotThroughSail`, `sparThroughSails`, `limbOnSails`): [rig forces: on it
+now](../physics/rig-forces.md#on-it-now). **The cloth meets her rig and hull** (FEAT-241; `sailColliders`, set
+before her sails' nets are stepped): her masts' pieces and her yards as braced now are capsules, her hull to her
+decks upright boxes 3 m along her; a sail aback lies against its mast, a piece torn off falls on her deck or hangs
+down her side, not through her (test/sailTearWorld.test.js: the main course cut from its yard, none of it inside
+her hull; 14 points inside her without them). Far off (no net stepped) nothing collides.
+**Braced for the wind she feels**: `trim(rate, true)` braces her after her next step (a film's `sailOn` puts her
+on a new heading in a beat's new weather, and her state's wind was the last step's: she was braced aback, the
+intro's night).
 
 **By distance** (render/quality.js `hangCloth` `sailSim`, `sailSway`, `sailPoints`): simulated near while
 the fleet's point budget lasts, laid as it fills and swayed by the drawing farther off, no net far off;

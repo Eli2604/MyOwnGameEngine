@@ -2,6 +2,7 @@ import { ramContact, bedContact } from '../../physics/hullContact.js';
 import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from '../../vehicles/ship/frigateLayout.js';
 import { pointVelocity } from '../../physics/floating/hullDynamics.js';
 import { damageOf, hullRammed, DAMAGE } from '../../vehicles/ship/damage.js';
+import { SAIL, sparThroughSails } from '../../vehicles/ship/sails.js';
 import { swimAbility } from '../swim.js';
 import { MATERIALS } from '../../sim/materials.js';
 import { applyMelee, stepKnocked } from '../melee.js';
@@ -205,6 +206,11 @@ export function stepLinks(w) {
     let f = L.k * (len - L.rest) + L.c * vrel;
     if (L.kind === 'grapnel') f = Math.max(0, f);
     f = Math.max(-L.max, Math.min(L.max, f));
+    // (fouled and grinding hard: her jib boom works on in his sails, once a second, src/vehicles/ship/sails.js)
+    if (L.kind === 'fouled' && Math.abs(f) > 0.5 * L.max && (w.time ?? 0) >= (L.tearT ?? -Infinity)) {
+      L.tearT = (w.time ?? 0) + 1;
+      sparThroughSails(sA, sB, Math.abs(f));
+    }
     // (level: the ropes and the stem do not lift or sink the hulls)
     const Fv = [u[0] * f, 0, u[2] * f];
     (sA.extra ??= []).push({ at: L.a, F: Fv });
@@ -340,6 +346,9 @@ function collide(sim, A, B, stemA, p, qB) {
   // his side stove in (a breach under the waterline), her bow and stem started
   hullRammed(sim, B, qB, R.EB, R.holeB);
   hullRammed(sim, A, stemA, R.EA, R.holeA);
+  // her bowsprit and jib boom through his sails: the ram's impulse over its blow (src/vehicles/ship/sails.js, FEAT-201)
+  const torn = sparThroughSails(sA, sB, J / SAIL.ramT);
+  if (torn) w.events?.push({ type: 'seaBattle', time: w.time ?? 0, pos: p.slice(), name: `her jib boom through his canvas (${torn} threads)` });
   // the men thrown off their feet on both decks
   for (const F of [A, B])
     for (const m of F.crew?.men ?? []) {

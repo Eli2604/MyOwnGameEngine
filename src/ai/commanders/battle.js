@@ -322,11 +322,13 @@ export function shotThroughRigs(sim, F) {
   const w = sim.world;
   for (const b of F.ship.balls) {
     const a = b._pp ?? b.p;
+    // (laid for his rig: chain and bar shot, a slit through his canvas, not a hole: src/vehicles/ship/sails.js shotThroughSail)
+    b.kind ??= F.battle?.aim === 'rig' ? 'chain' : 'round';
     for (const G of w.frigates ?? []) {
       if (G === F || G.damage?.sunk) continue;
       const o = G.ship.body;
       if (Math.hypot(b.p[0] - o.X, b.p[2] - o.Z) > 45 && Math.hypot(a[0] - o.X, a[2] - o.Z) > 45) continue;
-      const r = rigStruck(sim, G, G.ship.toShip(a), G.ship.toShip(b.p));
+      const r = rigStruck(sim, G, G.ship.toShip(a), G.ship.toShip(b.p), b);
       if (r) b._rigHit = (b._rigHit ?? 0) + 1;
     }
     b._pp = b.p.slice();

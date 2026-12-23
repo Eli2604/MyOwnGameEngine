@@ -74,7 +74,8 @@ export function sailOn(F, marks, { set = true } = {}) {
   F.demo = null;
   if (set) {
     F.ship.setAll(1);
-    F.ship.trim(1);
+    // (braced for the wind she feels after her next step: the beat's weather, her new heading)
+    F.ship.trim(1, true);
   }
   return P;
 }
