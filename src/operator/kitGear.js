@@ -1119,8 +1119,12 @@ export function wearKitGear(fig, kit) {
 
   /* --- over the armour: a 📦 library garment (its pattern's drape, baked: kit/garments/*), fitted over what he wears (WP-D) --- */
   if (G.over && KIT_GARMENTS.over[G.over]) {
-    // (stood off his armour: its layers' thickness, the breastplate's the most; his kit's colour on its cloth)
-    wearGarment(fig, K, put, { object: KIT_GARMENTS.over[G.over], under: thick, extra: K.coverChest ? { key: 'breastplate', fn: BREAST_SDF } : null, look: kitClothPattern(G.over, G.overColour), clothLike: true, noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
+    // (stood off his armour: its layers' thickness; over a breastplate the one draped over it, the plate's stand-off
+    // its own (its tag's off), the plate's shape kept; his kit's colour on its cloth)
+    const plate = !!K.coverChest;
+    const object = plate ? KIT_GARMENTS.overPlate[G.over] : KIT_GARMENTS.over[G.over];
+    const under = plate ? Math.max(0, thick - ARMOUR_THICK.breastplate) : thick;
+    wearGarment(fig, K, put, { object, under, extra: plate ? { key: 'breastplate', fn: BREAST_SDF } : null, look: kitClothPattern(G.over, G.overColour), clothLike: true, noCover: true }, { wears, points: kitAttachPoints(), pointMatrix });
   }
 
   /* --- the head and the face --- */
@@ -1459,7 +1463,7 @@ function skinMerge(fig, K, holders, shareKey = null) {
   K.skinned = made.length;
 }
 /** (a knight's breastplate as a distance, for the surcoat to hang over: operator/rig.js's BREASTPLATE) */
-const BREAST_SDF = (p) => {
+export const BREAST_SDF = (p) => {
   const qx = Math.abs(p[0]) - 0.2 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.2 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.16 + 0.03;
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
 };

@@ -4242,6 +4242,15 @@
    ]
   },
   {
+   "id": "kit/garments/cloak-over-plate",
+   "name": "Cloak over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:57.811Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "props/city/clothesline",
    "name": "Clothesline",
    "rev": 2,
@@ -5589,6 +5598,15 @@
    "name": "Mantle",
    "rev": 1,
    "savedAt": "2026-12-23T07:41:43.368Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/mantle-over-plate",
+   "name": "Mantle over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:58.063Z",
    "files": [
     "object.glb"
    ]
@@ -7002,6 +7020,15 @@
    ]
   },
   {
+   "id": "kit/garments/surcoat-over-plate",
+   "name": "Surcoat over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:58.857Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
    "id": "vehicles/road/luxury-suv",
    "name": "SUV (luxury)",
    "rev": 2,
@@ -7051,6 +7078,15 @@
    "name": "Tabard",
    "rev": 1,
    "savedAt": "2026-12-23T07:41:19.544Z",
+   "files": [
+    "object.glb"
+   ]
+  },
+  {
+   "id": "kit/garments/tabard-over-plate",
+   "name": "Tabard over a breastplate",
+   "rev": 1,
+   "savedAt": "2026-12-23T07:54:59.485Z",
    "files": [
     "object.glb"
    ]

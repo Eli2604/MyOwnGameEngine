@@ -119,6 +119,14 @@ test('opDesignMesh and opPartData: the sculpt\'s data through a design mesh and 
 });
 
 test('the figure made from them: his helmet and pack the files\' levels, what hangs on the pack shown by his loadout', async () => {
+  // (his textures are canvases: a fake page, as test/clothFigure.test.js's)
+  const { installFakeDom } = await import('./fakeDom.js');
+  const doc = installFakeDom();
+  const mk = doc.createElement.bind(doc);
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  doc.createElement = (t) => Object.assign(mk(t), t === 'canvas' ? { getContext: () => ctx } : {});
+  globalThis.requestAnimationFrame ??= (f) => setTimeout(f, 0);
+  globalThis.cancelAnimationFrame ??= (i) => clearTimeout(i);
   const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
   const { fullKit } = await import('../src/ai/loadout.js');
   const A = await loadOperatorAssets({ lod: 'low', sync: true, distant: false });

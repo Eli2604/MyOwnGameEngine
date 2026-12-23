@@ -246,11 +246,13 @@ export const KIT_OBJECTS = {
 };
 /**
  * The kit's cloth and helmet as 📦 library garments (WP-D: once pattern cloth draped in code and his sculpt), worn through
- * the garment fit (operator/garmentWear.js wearGarment): the cloth over his armour (OVER), the hood; the military helmet
- * (his own, operator/rig.js: its file's levels are his helmet's sculpt).
+ * the garment fit (operator/garmentWear.js wearGarment): the cloth over his armour (OVER; overPlate: the same draped
+ * over a breastplate, its shape hanging off the plate), the hood; the military helmet (his own, operator/rig.js: its
+ * file's levels are his helmet's sculpt).
  */
 export const KIT_GARMENTS = {
   over: { cloak: 'kit/garments/cloak', mantle: 'kit/garments/mantle', surcoat: 'kit/garments/surcoat', tabard: 'kit/garments/tabard' },
+  overPlate: { cloak: 'kit/garments/cloak-over-plate', mantle: 'kit/garments/mantle-over-plate', surcoat: 'kit/garments/surcoat-over-plate', tabard: 'kit/garments/tabard-over-plate' },
   head: { hood: 'kit/headgear/hood' },
   helmet: 'kit/headgear/military-helmet',
   pack: 'kit/tools/backpack',

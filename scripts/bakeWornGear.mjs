@@ -8,6 +8,7 @@
  *    drapedPiece draped it (sim/clothDrape.js drapeGarment: the same stand-off, step and steps), one region, its
  *    pattern's place as its uv (m; each panel its own 4 m of u, so the seams stay its own), tagged as a garment made
  *    on the bind pose (objects/garmentTag.js source.pose 'bind', its own off and a wide ease: fitted as it hung);
+ *    each over-garment again draped over a knight's breastplate (kit/garments/<k>-over-plate: its shape off the plate);
  *  - the soldier's military helmet and his pack (kit/headgear/military-helmet, kit/tools/backpack): his sculpt's
  *    (operator/sculpt.js CHUNKS helmet and pack) at each level of detail the figures are sculpted at (full, game,
  *    far, low: object.glb and lod1–3.glb), a region per operator material id ("<name> [op <id>]": drawn with his
@@ -15,7 +16,8 @@
  *    radio's antenna, the rope coil and its strap, the bedroll, the manpack and its whip) its pieces.
  *
  *   node scripts/bakeWornGear.mjs            write them (entry.json, the .glb files) and their index items
- *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack)
+ *   node scripts/bakeWornGear.mjs cloak hood  only those (cloak, mantle, surcoat, tabard, hood, helmet, pack;
+ *                                             cloak-over-plate … tabard-over-plate: the same draped over a breastplate)
  *
  * Run once (2026-12-23) to make the files: they are the source now; the code they were made from stays only as
  * long as something else draws with it. Then: node scripts/codeObjects.mjs --check.
@@ -87,14 +89,21 @@ const CLOTH = {
   tabard: { id: 'kit/garments/tabard', name: 'Tabard', label: 'Tabard', kind: 'vest', off: 0.016, kg: 0.8, tags: ['garment', 'cloth'] },
   hood: { id: 'kit/headgear/hood', name: 'Hood', label: 'Hood', kind: 'headwear', off: 0.012, kg: 0.3, tags: ['garment', 'cloth'] },
 };
+// (the cloth over a breastplate: as drapedPiece draped it over the plate, its stand-off (0.016 + the plate's 0.04) and
+// the plate's shape (operator/kitGear.js BREAST_SDF); its pattern the same one's)
+for (const k of ['cloak', 'mantle', 'surcoat', 'tabard']) {
+  const C = CLOTH[k];
+  CLOTH[k + '-over-plate'] = { ...C, id: C.id + '-over-plate', name: C.name + ' over a breastplate', piece: k, off: 0.056, plate: true };
+}
 if (Object.keys(CLOTH).some(want)) {
-  const { kitClothPattern } = await import('../src/operator/kitGear.js');
+  const { kitClothPattern, BREAST_SDF } = await import('../src/operator/kitGear.js');
   const { drapeGarment } = await import('../src/sim/clothDrape.js');
   for (const [k, C] of Object.entries(CLOTH)) {
     if (!want(k)) continue;
-    const gm = kitClothPattern(k);
-    // (as operator/clothFigure.js drapedPiece drapes a piece: no armour under it, its h and steps)
-    const D = drapeGarment(gm, { off: C.off, h: 0.03, steps: 60 });
+    const piece = C.piece ?? k;
+    const gm = kitClothPattern(piece);
+    // (as operator/clothFigure.js drapedPiece drapes a piece: its stand-off (the armour under it), its h and steps)
+    const D = drapeGarment(gm, { off: C.off, ...(C.plate ? { extra: BREAST_SDF } : {}), h: 0.03, steps: 60 });
     const uv = new Float32Array(D.n * 2);
     for (let i = 0; i < D.n; i++) (uv[i * 2] = (D.uv?.[i * 2] ?? 0) + 4 * (D.panel?.[i] ?? 0)), (uv[i * 2 + 1] = D.uv?.[i * 2 + 1] ?? 0);
     const mesh = {
@@ -102,7 +111,7 @@ if (Object.keys(CLOTH).some(want)) {
       regions: [{ name: C.label, color: gm.col, material: 'fabric', look: { name: 'fabric', kind: 'fabric', color: gm.col, draw: { color: gm.col, rough: 0.95 } }, phys: CLOTH_PHYS }],
       col: null, uv, texture: null,
     };
-    const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece: k }, off: C.off, ease: 1 });
+    const garment = normalizeGarment({ kind: C.kind, fit: 'cloth', cloth: gm.mat === 'wool' ? 'wool' : gm.mat, box: boxOf(D.pos), source: { box: FIG_BOX, pose: 'bind', from: 'operator', piece }, off: C.off, ease: 1 });
     const E = { ...(await entryOf(C.id, C.name, C.tags, C.kg)), garment, notes: notesOf(C.id, C.name) };
     await store.save(E, { register: false });
     await saveDesign(store, mesh, { entry: E, name: C.name, design: { crease: 180 } });
