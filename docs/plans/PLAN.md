@@ -44,8 +44,8 @@ The packages being built now, each one agent in its own worktree ([how a round r
 
 - **WP-L · What is still made in code, into files** ([FEAT-200](#feat-200), P1 · L), started 2026-12-23 on the user's question "when will the remaining ones be converted": src/models biggest first (catacombs, carrier, waterWorks, hallway, spaceship …) and the drone camp's small pieces (desk, pads, mast, jammers, panel, lamp poles, sandbags) — the wp-e agent; src/render geometry biggest first (routeProps, cityProps, church, enemies …) — the wp-l agent (first part merged: 23 render files read through render/fileShapes.js). No duplicates: one library object reused wherever the same kind of thing is made.
 - **WP-P · A group's home as a place in the world** ([FEAT-232](#feat-232), P2 · M), started 2026-12-23 at the user's request: a placed group's home and a patrol's area name an area of the scene, drawn with the terrain editor's Areas tool.
-- **WP-N · One plan** (this file): the plans merged into PLAN.md, the done items into the history and the engine docs.
 - **WP-O · Why is this still code?** ([FEAT-177](#feat-177), [FEAT-200](#feat-200), [FEAT-206](#feat-206)), 2026-12-23: the objects listed by their files (objects/kit/index.js gone), the agent kit presets as files, the container terminal's data in its files and its behaviour next to the traffic (src/harbour/ gone).
+- **WP-N · One plan** (this file): the plans merged into PLAN.md, the done items into the history and the engine docs.
 
 ## How a round runs
 
