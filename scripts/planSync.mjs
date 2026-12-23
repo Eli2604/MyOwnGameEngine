@@ -251,6 +251,8 @@ function linkIds(text, self, where) {
 }
 
 const PRI = ['P0', 'P1', 'P2', 'P3'];
+/** The text after an item's bold title: ': text', or ' (…' / ', …' as the text starts. */
+const join = (s) => { s = s.trim().replace(/^:\s*/, ''); return /^[,;.]/.test(s) ? s : /^\(/.test(s) ? ' ' + s : ': ' + s; };
 const num = (id) => +id.replace(/\D/g, '');
 const byPri = (a, b) => PRI.indexOf(a.pri) - PRI.indexOf(b.pri) || a.id.localeCompare(b.id, 'en', { numeric: true });
 const fromLabel = (it) => ({ features: 'the features plan', engine: 'the engine plan', AAA: 'the AAA plan' }[it.from] ?? it.fromNote);
@@ -293,6 +295,10 @@ function build() {
   const p0 = open.filter((i) => i.pri === 'P0' && !D.PARKED.includes(i.id)).sort(byPri);
   P.push(`**First to fix (P0):** ${p0.map((i) => `[${i.id}](#${i.id.toLowerCase()}) ${i.title}`).join(' · ')}.`, '');
 
+  P.push('## The round in progress', '', D.ROUND_INTRO, '');
+  for (const r of D.ROUND) P.push(`- ${r}`);
+  P.push('');
+
   for (const a of D.AREAS) {
     const L = areaItems(a.key);
     P.push(`<a id="area-${a.key}"></a>`, '', `## ${a.title}`, '', a.intro, '');
@@ -325,13 +331,14 @@ function build() {
     const from = it.from === 'extra' ? ` *(From ${it.fromNote}.)*` : '';
     let body = relocate(it.c.left, PLANS, phases, it.c.leftDir);
     body = linkIds(body, it.id, planWhere);
-    return `- <a id="${it.id.toLowerCase()}"></a>**${it.id}** · ${it.pri} · ${it.size}${step}${tag}${was ? ` · (${was})` : ''} — **${it.title}**: ${body}${from}`;
+    return `- <a id="${it.id.toLowerCase()}"></a>**${it.id}** · ${it.pri} · ${it.size}${step}${tag}${was ? ` · (${was})` : ''} — **${it.title}**${join(body)}${from}`;
   }
 
   // ---- history/done-items.md
   const H = [];
   H.push('# Done items', '');
   H.push('The plan\'s items that are done, or the done part of one still in [the plan](../PLAN.md) (marked *partly*): its id, what was done in one paragraph, where the engine docs describe it now, and the history (the PLAN3 phase, or the full item in the old plan it came from). Kept as the record; the plan lists only what is left. Built by `node scripts/planSync.mjs` on 2026-12-23 (WP-N) from the old plans; add to it by hand from now on.', '');
+  H.push('Work that had no item id of its own (the documentation rewrite WP-K, the Ollama orchestrator WP-I, …) is recorded with its round: [the next agents\' rounds](next-agents.md) and git.', '');
   const docLink = (id) => {
     const d = D.DOC[id];
     if (!d) { warn.push(`${id}: done but no engine page (planSync.data.mjs DOC)`); return ''; }
@@ -348,7 +355,7 @@ function build() {
       t = linkIds(t, it.id, doneWhere);
       const n = srcName[it.from];
       const srcL = n ? ` · the item: [${n}](${relLink(histPath(n), HIST)}${existsSync(histPath(n)) ? '' : ''})` : '';
-      H.push(`- <a id="${it.id.toLowerCase()}"></a>**${it.id}** — **${it.title}**${partly}: ${t}${docLink(it.id)}${srcL}`);
+      H.push(`- <a id="${it.id.toLowerCase()}"></a>**${it.id}** — **${it.title}**${partly}${join(t)}${docLink(it.id)}${srcL}`);
     }
     H.push('');
   }
@@ -376,12 +383,13 @@ function changedSince(rev) {
     try { old = execFileSync('git', ['show', `${rev}:${rel(oldPath(n))}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20 }); } catch { continue; }
     const tmp = path.join(HIST, `.old-${n}.tmp`);
     writeFileSync(tmp, old);
-    const before = new Map(parseItems(tmp, n === 'AAA-plan' ? /^8\./ : undefined).map((i) => [i.id + '|' + i.title, i.text]));
+    const norm = (s) => s.replace(/\]\([^)]*\)/g, ']()');  // links move with the files: compare the words
+    const before = new Map(parseItems(tmp, n === 'AAA-plan' ? /^8\./ : undefined).map((i) => [i.id + '|' + i.title, norm(i.text)]));
     try { execFileSync(process.platform === 'win32' ? 'cmd' : 'rm', process.platform === 'win32' ? ['/c', 'del', tmp] : [tmp]); } catch { /* left */ }
     for (const it of parseItems(srcOf(n), n === 'AAA-plan' ? /^8\./ : undefined)) {
       const b = before.get(it.id + '|' + it.title);
       if (b === undefined) out.push(`${it.id} new (${n}): ${it.title}`);
-      else if (b !== it.text) out.push(`${it.id} changed (${n}, now ${it.status ?? '?'}): ${it.title}${D.LEFT[it.id]?.left ? '  <- re-read its LEFT' : ''}`);
+      else if (b !== norm(it.text)) out.push(`${it.id} changed (${n}, now ${it.status ?? '?'}): ${it.title}${D.LEFT[it.id]?.left ? '  <- re-read its LEFT' : ''}`);
     }
   }
   for (const n of ['code-to-files', 'next-agents']) {

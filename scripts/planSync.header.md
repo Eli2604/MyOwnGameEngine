@@ -18,8 +18,8 @@ right.
 ## How a round runs
 
 A round is a set of work packages decided by the user, each for **one agent in its own git worktree**; they can run
-in parallel, from any PC with this repository. The coordinator lists the round's packages (with their item ids) in its
-own notes or a page under `docs/plans/` while it runs, and folds the results back into this plan when it ends.
+in parallel, from any PC with this repository. The round's packages (with their item ids) are listed under
+[the round in progress](#the-round-in-progress) while they run; each leaves that list when it is merged.
 
 1. **Start from main**, pulled. Create one worktree and branch per package (`git worktree add ../MOGE-wp-<n> -b wp-<n>`).
    Create worktrees **one at a time**: two `git worktree add` at once can fail half-way. If one fails, remove the
