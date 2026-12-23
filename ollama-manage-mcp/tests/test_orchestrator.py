@@ -178,7 +178,7 @@ class TestMigration(Base):
                          ("completed", "old answer", "task"))
         self.assertEqual(len(self.ok("history", task_id="old-done")["turns"]), 2)
         conn = sqlite3.connect(path)
-        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 1)
+        self.assertEqual(conn.execute("PRAGMA user_version").fetchone()[0], 2)
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         conn.close()
         self.assertTrue({"plans", "chunks", "reviews"} <= tables)
