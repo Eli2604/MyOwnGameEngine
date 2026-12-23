@@ -105,7 +105,8 @@ export function routeNet(routes = [], o = {}) {
   const waypointStep = o.waypointStep ?? 15;
   const lightStep = o.lightStep ?? 24;
   const baseY = o.baseY ?? 0;
-  const R = routes.map((r, k) => normalizeRoute(r, k));
+  // (sea routes, FEAT-236 SR1, are the boats': not in the network of the roads and rails)
+  const R = routes.map((r, k) => normalizeRoute(r, k)).filter((r) => r.kind !== 'sea');
   const nodes = [];
   const edges = [];
   const stations = [];
