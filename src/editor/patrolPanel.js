@@ -16,12 +16,19 @@
  *  - ◇ Patrols (in the mode bar): every squad's path and area in the view, in Edit (from the
  *    scene) and in Play (a debug overlay, from the guards' patrols in the world as they are).
  *
+ *  - Home: round it, or a place in the world (FEAT-232): a terrain ◩ area the squad, guard post, camp
+ *    patrol or placed group keeps to (its `homeArea`, ai/placeAreas.js), picked from the scene's areas
+ *    or made with ◩ New place (a Place area round it, then the Terrain mode's Areas tool on it); the
+ *    linked area is drawn in the view (green) with the object selected.
+ *
  * The path and the area are the object's params (text, its own frame: they move and turn with it),
  * so every change is a change of the scene: undo, redo, saved with it, and it is rebuilt.
  */
 import * as THREE from 'three';
 import { parsePath, formatPath, formatPoly, insertPoint, deletePoint, movePoint, insertIndex, nearestSegment, rectPoly, circlePoly, PACES } from '../ai/patrol.js';
-import { terrainFrame } from './terrainPanel.js';
+import { terrainFrame, PLACE_PRESET } from './terrainPanel.js';
+import { sceneAreaList, worldPlaces, findPlace } from '../ai/placeAreas.js';
+import { DEFAULT_AREAS, newArea, newAreaId } from '../models/terrain.js';
 import { routeFilm } from '../cinema/routeFilm.js';
 import { migrateMovie } from '../cinema/timeline.js';
 import { groundAt } from '../sim/ground.js';
@@ -76,6 +83,7 @@ export function writePath(ob, W) {
 }
 const PATH_COLOR = 0x4fc3ff;
 const AREA_COLOR = 0xffd54a;
+const PLACE_COLOR = 0x6fdc7a;
 const PICK_COLOR = 0xff8a3d;
 const SHOW_KEY = 'fireEditor.showPatrols';
 const r2 = (v) => +(+v).toFixed(2);
@@ -278,7 +286,34 @@ export class PatrolEditing {
     const path = T.W.map((q) => this.ground(T, ...q.p));
     const area = T.A.map((q) => this.ground(T, ...q));
     drawPatrol(this.group, { path, order: this.orderOf(T.ob), stops: T.W, area, pick: this.pick });
+    // its home a place in the world: the terrain area it names, draped over the ground (ai/placeAreas.js)
+    const P = T.ob.params.homeArea ? findPlace(worldPlaces(w), T.ob.params.homeArea) : null;
+    if (P) this.drawPlace(P);
     this.handles = [...path.map((p, i) => ({ kind: 'path', i, p })), ...area.map((p, i) => ({ kind: 'area', i, p }))];
+  }
+
+  /** A place's outline (world [[x, z]…]) over the ground, a point about every metre. */
+  drawPlace(P) {
+    const w = this.ed.ctx.sim.world;
+    const h = w.h;
+    const gy = (x, z) => {
+      const cx = Math.floor(x / h), cz = Math.floor(z / h);
+      const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop?.[cx + w.nx * cz] : -1;
+      return top != null && top >= 0 ? (top + 1) * h + 0.14 : 0.14;
+    };
+    const pts = [];
+    P.poly.forEach((p, k) => {
+      const q = P.poly[(k + 1) % P.poly.length];
+      const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])));
+      for (let s = 0; s < n; s++) {
+        const x = p[0] + ((q[0] - p[0]) * s) / n, z = p[1] + ((q[1] - p[1]) * s) / n;
+        pts.push(new THREE.Vector3(x, gy(x, z), z));
+      }
+    });
+    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: PLACE_COLOR, dashSize: 0.8, gapSize: 0.3, depthTest: false, transparent: true }));
+    line.computeLineDistances();
+    line.renderOrder = 7;
+    this.group.add(line);
   }
 
   /** A world point on the screen (client pixels). */
@@ -451,6 +486,7 @@ export class PatrolEditing {
         K.area ? tb('◯ Circle', 'A round area (8 m radius) round it', false, () => this.preset('circle')) : null,
       ),
     );
+    box.append(this.homeRow(T));
     const list = el('div', { class: 'list' });
     const row = (kind, i, label, tags) =>
       el(
@@ -544,6 +580,68 @@ export class PatrolEditing {
     place.movie.active = S.indexOf(F.sequence);
     ed.rebuild();
     ed.setHint(`Filmed: a tracking camera and ${F.cameras.length - 1} cut-aways, a lap of ~${Math.round(F.lapTime)} s. 🎬 Movie › ▶ Play movie`);
+  }
+
+  /* ---------------- its home: a place in the world (FEAT-232) ---------------- */
+  /** Home: round it, or one of the scene's terrain areas; ◩ New place. */
+  homeRow(T) {
+    const ed = this.ed;
+    const places = sceneAreaList(ed.ctx.scene?.objects ?? []);
+    const cur = T.ob.params.homeArea ?? '';
+    const found = cur ? findPlace(places, cur) : null;
+    const round = T.ob.type === 'agentGroup' ? 'round it (its own home area)' : T.K === KINDS.squad ? 'round it (as drawn)' : 'round it';
+    const sel = el(
+      'select',
+      { title: 'Where they keep to: round where it stands (its own home area, or the patrol drawn), or a place in the world: a terrain ◩ area (several groups may share one)', onchange: (e) => this.setHome(e.target.value === '' ? null : places[+e.target.value] ?? undefined) },
+      el('option', { value: '', selected: !cur }, round),
+      ...places.map((P, i) => el('option', { value: String(i), selected: found === P }, `◩ ${P.name} (${P.terrain})`)),
+      cur && !found ? el('option', { value: 'missing', selected: true }, `${cur}: not in this scene`) : null,
+    );
+    return el(
+      'div',
+      { class: 'add home' },
+      el('span', { class: 'muted' }, 'Home: '),
+      sel,
+      el('button', { title: 'A new place round it: a Place area of the terrain (it changes nothing of the ground), linked as its home; then the Terrain mode’s ◩ Areas tool on it to shape it', onclick: () => this.newPlace() }, '◩ New place'),
+    );
+  }
+  /** Its home: null round it, else a scene area (sceneAreaList's): named by its id (one given now if it has none). */
+  setHome(P) {
+    if (P === undefined) return;
+    this.change((T) => {
+      if (!P) return void (T.ob.params.homeArea = '');
+      const areas = P.own ? P.node.params.areas : (P.node.params = { ...(P.node.params ?? {}), areas: JSON.parse(JSON.stringify(DEFAULT_AREAS)) }).areas;
+      const a = areas[P.index];
+      if (a && !a.id) a.id = newAreaId();
+      T.ob.params.homeArea = a?.id ?? P.name;
+    });
+  }
+  /** ◩ New place: a Place area round it on the terrain it stands on (else the first), linked; the Terrain mode on it. */
+  async newPlace() {
+    const ed = this.ed;
+    const T = this.target();
+    const w = ed.ctx.sim.world;
+    const at = w.origins?.[ed.sel];
+    if (!T || !at) return;
+    const terrains = ed.entries().map((e, k) => ({ k, node: e.node })).filter((e) => e.node?.type === 'terrain' && w.origins?.[e.k]);
+    if (!terrains.length) return ed.setHint('This scene has no terrain: lay one in ⛰ Terrain mode (+ New terrain), then a ◩ Place there');
+    const local = (t) => terrainFrame(w.objectTree?.[t.k]?.rec ?? t.node, w.origins[t.k]).toLocal(...at);
+    const on = terrains.find((t) => {
+      const [x, , z] = local(t);
+      return Math.abs(x) <= (t.node.params?.width ?? 30) / 2 && Math.abs(z) <= (t.node.params?.depth ?? 30) / 2;
+    }) ?? terrains[0];
+    const [x, , z] = local(on);
+    ed.snapshot();
+    const areas = ed.terrain.areas(on.node);
+    const a = newArea({ ...JSON.parse(JSON.stringify(PLACE_PRESET)), x: r2(x), z: r2(z), id: newAreaId(), name: `${T.ob.params.name || T.ob.type}’s home` });
+    areas.push(a);
+    T.ob.params.homeArea = a.id;
+    ed.rebuild();
+    // (the Terrain mode on that terrain, its Areas tool, the new place picked: drag its corners)
+    ed.terrain.pending = { k: on.k, area: areas.length - 1 };
+    ed.terrainMode.k = on.k;
+    await ed.setMode('terrain');
+    ed.terrainMode.setTool?.('areas');
   }
 
   preset(kind) {

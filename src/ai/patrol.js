@@ -29,6 +29,8 @@
  *                                       crouch, walk | patrol | run
  *   patrolArea  "x,z; x,z; x,z; …"       a polygon's corners
  * so they are saved, loaded and undone with the scene, and can be typed in the properties too.
+ * `homeArea` names a place in the world instead (a terrain ◩ area, ai/placeAreas.js, FEAT-232): the area
+ * (or a path's zone) is then the place's outline in the world, put in when the world is built.
  *
  * Pure logic (no three.js): the editor's helpers (insert / delete / move a point, the nearest
  * segment, point in polygon, rectangle and circle presets) are here as well.
@@ -42,6 +44,8 @@ export const PATROL_PARAMS = {
   patrolArea: { value: '', label: 'Drawn patrol area: "x,z; x,z; …" (a polygon)' },
   areaSweep: { value: 'random', options: ['random', 'sweep'], label: 'In the area: random spots, or a systematic sweep (rows across it)' },
   leash: { value: 15, min: 0, max: 100, step: 1, label: 'Leash (m): in a fight they go no further than this outside the area / path (0: no leash)' },
+  // (a place in the world: a terrain ◩ area by its id or name, ai/placeAreas.js; empty: round it / as drawn)
+  homeArea: { value: '', label: 'Home: a place in the world (a terrain area’s name; empty: round where it stands, or as drawn)' },
 };
 export const ORDERS = { loop: 'loop', 'back and forth': 'pingpong', 'one way': 'once', pingpong: 'pingpong', once: 'once' };
 export const PACES = ['walk', 'patrol', 'run'];
@@ -165,6 +169,9 @@ export function drawnPatrol(p, level = p.level ?? 0) {
   const A = parsePoly(p.patrolArea);
   const leash = Number.isFinite(+p.leash) && +p.leash > 0 ? +p.leash : 0;
   const at = ([x, z]) => [x, level, z];
+  // (a place in the world named, homeArea: marked `place`, its corners or zone put in the world's when it is
+  // built, ai/placeAreas.js linkPlaces; till then the drawn area, or a circle round it)
+  const place = typeof p.homeArea === 'string' && p.homeArea.trim() ? { place: p.homeArea.trim() } : null;
   if (W.length) {
     return {
       mode: 'route',
@@ -173,9 +180,10 @@ export function drawnPatrol(p, level = p.level ?? 0) {
       stops: W.map(({ pause, until, halt, look, stance, speed }) => ({ pause: pause ?? 0, ...(Number.isFinite(until) ? { until } : {}), ...(halt ? { halt: true } : {}), look: !!look, stance: stance ?? 'stand', speed: speed ?? 'walk' })),
       ...(A.length ? { zone: A.map(at) } : {}),
       leash,
+      ...place,
     };
   }
-  if (A.length) return { mode: 'area', poly: true, corners: A.map(at), sweep: p.areaSweep === 'sweep' ? 'sweep' : 'random', leash };
+  if (A.length || place) return { mode: 'area', poly: true, corners: (A.length ? A : circlePoly(0, 0, 8)).map(at), sweep: p.areaSweep === 'sweep' ? 'sweep' : 'random', leash, ...place };
   return null;
 }
 

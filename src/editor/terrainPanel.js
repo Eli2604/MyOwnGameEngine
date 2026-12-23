@@ -12,7 +12,7 @@
  */
 import { VEG_KEYS, FORESTS } from '../models/vegetation.js';
 import * as THREE from 'three';
-import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, resolveArea, areaPolygon, areaInside, fromArea, terrainAt } from '../models/terrain.js';
+import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, newAreaId, resolveArea, areaPolygon, areaInside, fromArea, terrainAt } from '../models/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
 import { rotationMatrix } from '../models/composite.js';
 import { norm360 } from './gizmoPose.js';
@@ -38,6 +38,9 @@ const TOP_OPTS = { through: 'vehicles,trees,plants,hidden', skip: (i, m) => NOT_
 const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);
 
+
+/** A place for agents (a home, a patrol area): changes nothing of the ground. */
+export const PLACE_PRESET = { name: 'Place', shape: 'polygon', width: 16, depth: 16, height: 0, slope: 0, noise: 0, surface: 'keep', points: [[-8, -6], [6, -8], [9, 4], [0, 9], [-8, 5]] };
 
 /** New areas from the panel's buttons (centred where the view looks). */
 const PRESETS = {
@@ -65,6 +68,9 @@ const PRESETS = {
   'Avalanche slope': { name: 'Avalanche slope', shape: 'rectangle', width: 16, depth: 12, height: 6, slope: 4, noise: 0.4, surface: 'snow', character: 'avalanche', snowLine: 1, glacier: 1, snow: 0.6, avalanche: 0.9, lawinePotential: 0.9 },
   'Lava stream': { name: 'Lava stream', shape: 'rectangle', width: 8, depth: 20, height: -0.5, slope: 1.5, surface: 'lava', character: 'lavaStream', level: -0.2 },
   'Lava field': { name: 'Lava field', shape: 'ellipse', width: 14, depth: 12, height: 0.5, slope: 3, surface: 'keep', character: 'lava', heat: 1180, vents: 2 },
+  // (a place for agents, FEAT-232: the ground as it is (no height, its surface kept), a home or patrol area
+  // groups and patrols name: ai/placeAreas.js)
+  Place: PLACE_PRESET,
 };
 
 /** A polygon's corners as text ("x z; x z; …") and back. */
@@ -287,7 +293,7 @@ export class TerrainEditing {
       const p = T.ob.params;
       const W = (p.width ?? 30) / 2, D = (p.depth ?? 30) / 2;
       if (!(Math.abs(x) < W && Math.abs(z) < D)) x = z = 0;
-      const a = newArea({ ...JSON.parse(JSON.stringify(PRESETS[preset])), x: r2(x), z: r2(z) });
+      const a = newArea({ ...JSON.parse(JSON.stringify(PRESETS[preset])), x: r2(x), z: r2(z), id: newAreaId() });
       a.name = `${a.name} ${areas.length + 1}`;
       areas.push(a);
       this.area = areas.length - 1;
@@ -305,6 +311,7 @@ export class TerrainEditing {
       c.x = r2((c.x ?? 0) + 1);
       c.z = r2((c.z ?? 0) + 1);
       c.name = `${c.name ?? 'Area'} copy`;
+      c.id = newAreaId();
       areas.splice(k + 1, 0, c);
       this.area = k + 1;
     });
@@ -328,14 +335,19 @@ export class TerrainEditing {
     const fa = gui.addFolder(`Areas (${areas.length}): later ones lie over earlier ones`);
     const box = el('div', { class: 'terrainAreas' });
     const list = el('div', { class: 'list' });
+    // (the groups and patrols that keep to each area: their homeArea names its id or its name, ai/placeAreas.js)
+    const homes = [];
+    const walk = (L) => L?.forEach((o) => (o?.params?.homeArea && homes.push(String(o.params.homeArea).trim()), walk(o?.children)));
+    walk(this.ed.ctx.scene?.objects);
     areas.forEach((a0, k) => {
       const a = resolveArea(a0);
       const hgt = a.height ? `${a.height > 0 ? '+' : ''}${r2(a.height)} m` : '';
+      const used = homes.filter((h) => (a.id && h === a.id) || h.toLowerCase() === String(a.name).toLowerCase()).length;
       list.append(
         el(
           'div',
           { class: `row${k === this.area ? ' on' : ''}${a.enabled ? '' : ' off'}` },
-          el('button', { class: 'name', title: `${a.name}: ${a.shape}, ${SURFACES[a.surface]?.label ?? 'height only'}${hgt ? `, ${hgt}` : ''}. Click: edit it, the gizmo on it`, onclick: () => this.pick(k === this.area ? -1 : k) }, el('span', { class: 'n' }, String(k + 1)), a.name, el('span', { class: 'tag' }, a.surface), hgt ? el('span', { class: 'tag' }, hgt) : null),
+          el('button', { class: 'name', title: `${a.name}: ${a.shape}, ${SURFACES[a.surface]?.label ?? 'height only'}${hgt ? `, ${hgt}` : ''}. Click: edit it, the gizmo on it`, onclick: () => this.pick(k === this.area ? -1 : k) }, el('span', { class: 'n' }, String(k + 1)), a.name, el('span', { class: 'tag' }, a.surface), hgt ? el('span', { class: 'tag' }, hgt) : null, used ? el('span', { class: 'tag', title: `The home or patrol area of ${used} group${used > 1 ? 's' : ''} or patrol${used > 1 ? 's' : ''}` }, `🏠 ${used}`) : null),
           el('button', { title: 'Earlier: under the ones after it', disabled: k === 0, onclick: () => this.move(k, -1) }, '↑'),
           el('button', { title: 'Later: over the ones before it', disabled: k === areas.length - 1, onclick: () => this.move(k, 1) }, '↓'),
           el('button', { title: 'Duplicate', onclick: () => this.duplicate(k) }, '⧉'),

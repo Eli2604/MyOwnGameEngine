@@ -34,7 +34,9 @@ import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
  *                  (ai/squadSkills.js ids), the route (posts and waits), the vehicle, the flocking
  *                  weights (separation, alignment, cohesion, a wander target), grazing (how long before
  *                  it moves on), following the leader, fleeing from threats (at, to)
- *   home           the area it keeps to: a radius (m) or a polygon ([[x, z]…], in its own frame)
+ *   home           the area it keeps to: a radius (m) or a polygon ([[x, z]…], in its own frame); or
+ *                  `area`: a place in the world (a terrain ◩ area's id or name, ai/placeAreas.js), the
+ *                  placed group's homeArea: resolved in world coordinates when the world is built
  *
  * Kept in the browser (localStorage fireSim.groups, as the agents are), exported and imported as JSON.
  * Pure logic: no three.js, no DOM.
@@ -329,7 +331,7 @@ export function normalizeGroup(g = {}) {
     members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
     formation: { shape, spacing: clamp(F.spacing, 0.3, kind === 'objects' ? 200 : 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
     behaviour: beh,
-    home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
+    home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}), ...(typeof H.area === 'string' && H.area.trim() ? { area: H.area.trim().slice(0, 120) } : {}) },
   };
 }
 
@@ -484,6 +486,8 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
     patrolOrder: G.behaviour.order,
     threatX: G.behaviour.threat[0],
     threatZ: G.behaviour.threat[1],
+    // (its home a place in the world: ai/placeAreas.js; the placed group's own from then on)
+    ...(G.home.area ? { homeArea: G.home.area } : {}),
   };
 }
 /** The group's vehicles (a crew's, its vehicle members): scene objects beside it (the object's children). */

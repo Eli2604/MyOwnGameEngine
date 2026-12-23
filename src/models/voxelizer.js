@@ -20,6 +20,7 @@ import { glassPatch } from './spikeStrip.js';
 import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
+import { linkPlaces } from '../ai/placeAreas.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -310,6 +311,8 @@ export function buildScene(scene) {
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
+  // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
+  linkPlaces(world);
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };

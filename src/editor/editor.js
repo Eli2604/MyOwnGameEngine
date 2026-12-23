@@ -44,6 +44,7 @@ import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
 import { TerrainMode } from './terrainMode.js';
+import { sceneAreaList } from '../ai/placeAreas.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { SceneAnimPanel } from './sceneAnimPanel.js';
@@ -852,6 +853,12 @@ export class Editor {
       },
       place: (G) => this.placeGroup(G),
       files: this.libraryFiles,
+      // (the scene's terrain areas: a group's home as a place in the world, ai/placeAreas.js, FEAT-232)
+      sceneAreas: () => sceneAreaList(this.ctx.scene?.objects ?? []),
+      drawPlace: async () => {
+        await this.setMode('terrain');
+        this.terrainMode.setTool?.('areas');
+      },
     };
   }
 

@@ -74,6 +74,7 @@ export function expandGroup(p) {
       patrolArea: p.patrolArea ?? '',
       areaSweep: p.areaSweep ?? 'random',
       leash: p.leash ?? 15,
+      homeArea: p.homeArea ?? '',
     };
     const E = squad.build(sq).enemies.slice(0, men.length);
     E.forEach((e, k) => {
@@ -99,6 +100,8 @@ export function expandGroup(p) {
   // the animals: one herd or flock (sim/animals.js: the animals of one object, of a species), in the formation
   const An = L.filter((q) => q.as === 'animal');
   const range = G.home.r;
+  // (its home a place in the world: the placed group's homeArea, FEAT-232)
+  const place = typeof p.homeArea === 'string' && p.homeArea.trim() ? p.homeArea.trim() : '';
   for (const [sp, list] of Object.entries(Object.groupBy ? Object.groupBy(An, (q) => q.ref) : An.reduce((o, q) => ((o[q.ref] ??= []).push(q), o), {}))) {
     if (!SPECIES[sp]) continue;
     const S = SPECIES[sp];
@@ -109,6 +112,8 @@ export function expandGroup(p) {
       if (S.kind !== 'bird') a.p[1] = 0;
       a.home = [0, 0, 0];
       a.group = name;
+      // (a place in the world as its home: its outline, linked when the world is built, ai/placeAreas.js)
+      if (place) a.place = place;
       if (m.agent?.animal) Object.assign(a, { size: m.agent.animal.size ?? a.size, ...(m.agent.animal.coat && m.agent.animal.coat !== 'auto' ? { coat: m.agent.animal.coat } : {}), hunts: !!m.agent.animal.hunts && S.kind === 'feline' && sp !== 'cat' });
       // (the group's own behaviour kept with it: a flock's weights, how long a herd grazes before it moves on)
       a.groupBehaviour = { mode: primaryModeOf(G.behaviour), layers: G.behaviour.layers, rigs: G.behaviour.rigs, cues: G.behaviour.cues, flock: G.behaviour.flock, graze: G.behaviour.graze, follow: G.behaviour.follow, flee: G.behaviour.flee };

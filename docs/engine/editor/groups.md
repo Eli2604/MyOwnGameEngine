@@ -53,13 +53,48 @@ Back to the [editor index](../editor-and-tools.md).
     wheel, close, open, charge, retreat) and after how long;
   - **morale** (ai/groupMorale.js): at the start, breaks and flees below, rallies at, comes back when quiet, and
     what brings it down, each weighted (losses, the leader down, outnumbered, under fire, blasts: `MORALE_CAUSES`);
-- its **home area**: a radius or a polygon.
+- its **home area**: a radius or a polygon round where it stands (it moves and turns with the placed group), or
+  **a place in the world** (`home.area`, FEAT-232): a terrain ◩ area of the scene, named by its id (or, an older
+  area without one, its name). *Home: Round it / A place in the world* in the Home area section lists the scene's
+  terrain areas (Edit world's scene) and *◩ Draw a place in Terrain mode* opens the Terrain mode's ◩ Areas tool
+  (**+ Place**: an area of height 0 that keeps the ground's surface, so it changes nothing of the ground). Placed,
+  the group's object carries it as its `homeArea` (ai/groups.js `groupParams`); several groups may share one
+  place. See [a place in the world](#a-place-in-the-world-home-and-patrol-areas).
 
 **The presets** (`GROUP_PRESETS`): a fire team (an officer, two foot soldiers, a medic in a wedge), a sniper team (a
 sniper and his spotter), a guard patrol of 3 on a square route with two posts, a jeep crew, a flock of 40
 starlings, a red deer herd, sheep with their dog, a wolf pack of 6 in file, a school of 60 sardines, a Roman cohort
 of 24 in testudo, a pike square, 8 horse archers, a gorilla troop, and a palm grove (5 rigged palms from the
 project's object library).
+
+## A place in the world: home and patrol areas
+
+One area kind and one resolver for agents (src/ai/placeAreas.js): the terrain's ◩ Areas
+([terrain tools](terrain-tools.md)). A placed group (models/agentGroup.js), a squad, a guard post (enemy) and a
+soldier squad on patrol (campPatrol) have the param **`homeArea`** (ai/patrol.js `PATROL_PARAMS`): empty, today's
+behaviour (the group's own radius or polygon round it, the patrol drawn, the model's own round); else a terrain
+area's id or name. When the world is built (models/voxelizer.js `buildScene` → `linkPlaces`) the area is resolved
+in world coordinates (its terrain's place and turn, the area's own turn; `worldPlaces`):
+
+- a patrol (ai/patrol.js `drawnPatrol` marks its area `place`): with no path drawn, its area is the place's outline
+  (random spots in it, or its sweep; `inArea` is the place); with a path drawn, they walk the path and the place is
+  its zone (the leash). A squad linked to a place patrols it as guards of its own team until contact;
+- a group's animals (a herd, a flock of birds): `homeArea` (the place's outline), their home its middle and
+  their range its reach; sim/herds.js picks the herd's next goal in it and brings it back when it is out of it,
+  sim/animals.js's roaming picks its spots in it. A group's men are a squad: as a patrol above;
+- the Groups ▶ Preview (ai/groupBehaviour.js `previewWorld(g, lib, { home })`): a home given as a polygon in the
+  preview's frame (`placeHome`), the wander targets, the herd's goal and the flock's way back in it.
+
+A name no area of the scene has: a console warning, and they keep to a 12 m circle round where they stand. In Edit
+world the object's **Patrol** folder has **Home**: *round it* or one of the scene's areas (◩ name, its terrain),
+and **◩ New place** (a Place area round it on the terrain it stands on, linked, then the Terrain mode's ◩ Areas tool
+on it); the linked area is drawn green and dashed on the ground while the object is selected. Saved with the scene
+(the param, and the areas' ids in the terrain's params), undone and redone as any change. The assistant:
+`placeGroup { home }` (a terrain area's name); a squad or guard post: `homeArea` in its params.
+
+**Left** (FEAT-232): the apes' troop, a school of fish and a pack's dogs still keep to their range round where the
+group stands; birds in flight use the place's middle and reach (a circle), not its outline; the Groups stage does
+not draw the linked place (it has no scene).
 
 ## The module: stage and panels
 

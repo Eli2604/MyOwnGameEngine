@@ -17,6 +17,7 @@ import { weatherWind } from './wind.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
+import { randomInPoly } from '../ai/patrol.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -489,6 +490,11 @@ function nextAct(sim, a, S, now) {
   };
   const roam = () =>
     dry(() => {
+      // (its home a place in the world: a spot in its outline, ai/placeAreas.js)
+      if (a.homeArea?.length >= 3) {
+        const [x, z] = randomInPoly(a.homeArea, simRandom);
+        return [x, a.p[1], z];
+      }
       const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * range;
       return [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r];
     });

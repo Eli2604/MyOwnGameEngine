@@ -115,6 +115,11 @@ const AREA_DEFAULTS = Object.fromEntries(Object.entries(AREA_PARAMS).map(([k, s]
 export const newArea = (over = {}) => ({ ...AREA_DEFAULTS, ...over });
 /** An area with every field (the defaults for what it leaves out). */
 export const resolveArea = (a) => ({ ...AREA_DEFAULTS, ...a });
+/**
+ * A new area's id (`id`: kept as its name changes; agents name the area by it as their home or patrol
+ * area, ai/placeAreas.js, FEAT-232). An older area has none: it is named by its name.
+ */
+export const newAreaId = () => `area-${Math.random().toString(36).slice(2, 8)}`;
 
 /** What a new terrain has: a grassy hill with a rocky top, a sandy shore and a pond dug into it. */
 export const DEFAULT_AREAS = [
@@ -592,6 +597,8 @@ export default {
   /** A new one: its areas its own (not the defaults' arrays). */
   create(o) {
     o.params = { ...o.params, areas: JSON.parse(JSON.stringify(o.params?.areas ?? DEFAULT_AREAS)) };
+    // (each its own id: a place agents can name, ai/placeAreas.js)
+    for (const a of o.params.areas) if (a && !a.id) a.id = newAreaId();
     return o;
   },
   build(p, { h }) {

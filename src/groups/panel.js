@@ -668,6 +668,22 @@ export function mountGroupsPanel(root, o = {}) {
 
   function drawHome(to) {
     const H = G.home;
+    // round it, or a place in the world: a terrain ◩ area of the scene (ai/placeAreas.js, FEAT-232)
+    const places = o.sceneAreas?.() ?? [];
+    to.append(field('Home', select([['round', 'Round it (where it is placed)'], ['place', 'A place in the world']], H.area ? 'place' : 'round', (v) => {
+      if (v === 'round') delete H.area;
+      else H.area = places[0]?.ref || 'Home';
+      touch();
+      draw();
+    }, 'grpHomeKind')));
+    if (H.area) {
+      const opts = places.map((P) => [P.ref, `◩ ${P.name} (${P.terrain})`]);
+      if (!places.some((P) => P.ref === H.area || P.name === H.area)) opts.unshift([H.area, `${H.area}${places.length ? ': not in this scene' : ''}`]);
+      to.append(field('The place', select(opts, H.area, (v) => ((H.area = v), touch(), draw()), 'grpHomeArea')));
+      to.append(mk('p', 'hint', places.length ? 'The scene’s terrain areas (Edit world’s scene). Placed, the group keeps to it wherever it stands; several groups may share one. A placed group’s own: Edit world › the group › Patrol › Home.' : 'The scene in Edit world has no terrain areas yet: draw one (⛰ Terrain mode › ◩ Areas › + Place), or type its name later in the placed group’s Home.'));
+      if (o.drawPlace) to.append(btn('◩ Draw a place in Terrain mode', () => o.drawPlace(), 'Edit world’s Terrain mode, its ◩ Areas tool: + Place makes an area that changes nothing of the ground', '', 'grpDrawPlace'));
+      to.append(mk('div', 'lab', 'Its own area (the ▶ Preview; placed without a place)'));
+    }
     to.append(field('Home area', select([['radius', 'A radius round it'], ['polygon', 'A polygon']], H.shape, (v) => {
       if (v === 'polygon' && !(H.points?.length >= 3)) H.points = homePolygon({ r: H.r }).filter((_, k) => k % 3 === 0);
       H.shape = v;

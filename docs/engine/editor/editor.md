@@ -159,7 +159,12 @@ of drawn tracks (patrols, rounds, routes, a boat's route, a film of a route) is 
 - a drawn path replaces the model's own patrol (the enemy rectangle, the camp patrol's circle). A squad with one
   patrols it in file as guards of its own team until contact (its threat offset unused), then fights as a fire team;
 - on the leash: a man further than the leash outside the area (or the path, with no area) breaks off and runs back
-  in, and they do not go after a threat that far out.
+  in, and they do not go after a threat that far out;
+- **Home** (FEAT-232): *round it* (as drawn) or a place in the world, one of the scene's terrain ◩ areas (the
+  `homeArea` param; a placed group has it too): with no path drawn they patrol the place, with a path it is the
+  path's zone. **◩ New place** lays a Place area round the object on its terrain, links it and opens the Terrain
+  mode's ◩ Areas tool on it. The linked place is drawn green and dashed while the object is selected. See
+  [Groups › a place in the world](groups.md#a-place-in-the-world-home-and-patrol-areas).
 
 **◇ Patrols** (the Scene's second row) shows every squad's path and area: in Edit all of the scene's, dim; in Play a
 debug overlay of the guards' patrols as the world has them. In Edit a press on a point of any route or patrol shown

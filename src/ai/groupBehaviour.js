@@ -67,13 +67,21 @@ export function emptyGround(w, h = 0.25) {
   });
 }
 
-/** The group's little world: its members in formation at the origin, the group facing −z. */
-export function previewWorld(g, lib = [], { seed = 1 } = {}) {
+/**
+ * The group's little world: its members in formation at the origin, the group facing −z. `home`: the
+ * home it keeps to in the world's coordinates when it is a place in the world (ai/placeAreas.js
+ * placeHome: a polygon); else its own home round the origin.
+ */
+export function previewWorld(g, lib = [], { seed = 1, home = null } = {}) {
   const G = normalizeGroup(g);
   const L = placeMembers(G, lib);
   const side = SIDES[G.side].side;
   const w = { time: 0, group: G, members: [], enemies: [], dogs: [], animals: [], apes: [], fish: [], threat: null, goal: [0, 0], goalT: 0, leg: 0, dir: 1, wait: 0, visited: [], alarm: false, rand: rngOf(seed), size: [80, 10, 80] };
   emptyGround(w);
+  // (its home: a place in the world, else its own round it; the middle the flock turns back to)
+  w.home = home ?? G.home;
+  const HP = home ? homePolygon(home) : null;
+  w.homeC = HP ? [HP.reduce((s, q) => s + q[0], 0) / HP.length, HP.reduce((s, q) => s + q[1], 0) / HP.length] : [0, 0];
   let apeK = 0;
   L.forEach((m, k) => {
     const base = { p: m.slot.slice(), vel: [0, 0, 0], yaw: Math.PI, speed: 0, slot: m.slot.slice(), as: m.as, k, home: m.slot.slice(), group: G.name, seed: w.rand() };
@@ -123,15 +131,16 @@ function centre(M) {
 }
 /** A point of the home area (random). */
 function homePoint(w) {
-  const H = w.group.home;
+  const H = w.home ?? w.group.home;
+  const [cx, cz] = w.homeC ?? [0, 0];
   const P = homePolygon(H);
   const xs = P.map((q) => q[0]), zs = P.map((q) => q[1]);
   for (let t = 0; t < 20; t++) {
     const x = Math.min(...xs) + w.rand() * (Math.max(...xs) - Math.min(...xs));
     const z = Math.min(...zs) + w.rand() * (Math.max(...zs) - Math.min(...zs));
-    if (inHome(H, x, z)) return [x * 0.8, z * 0.8];
+    if (inHome(H, x, z)) return [cx + (x - cx) * 0.8, cz + (z - cz) * 0.8];
   }
-  return [0, 0];
+  return [cx, cz];
 }
 /** Steer m's velocity towards (vx, vz) by rate k (per s), its speed clamped. */
 function steer(m, vx, vz, k, dt, max) {
@@ -213,10 +222,11 @@ function flock(w, M, dt) {
       fz += B.wander * (dz / d) * max * 0.5;
     }
     // (back into the home area)
-    if (!inHome(w.group.home, m.p[0], m.p[2])) {
-      const d = Math.max(0.5, len2(m.p[0], m.p[2]));
-      fx -= (m.p[0] / d) * max * 1.5;
-      fz -= (m.p[2] / d) * max * 1.5;
+    if (!inHome(w.home ?? w.group.home, m.p[0], m.p[2])) {
+      const [cx, cz] = w.homeC ?? [0, 0];
+      const ox = m.p[0] - cx, oz = m.p[2] - cz, d = Math.max(0.5, len2(ox, oz));
+      fx -= (ox / d) * max * 1.5;
+      fz -= (oz / d) * max * 1.5;
     }
     m.vel[0] += fx * dt;
     m.vel[2] += fz * dt;
