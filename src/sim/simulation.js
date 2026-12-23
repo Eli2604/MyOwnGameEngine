@@ -645,7 +645,7 @@ export class Simulation {
     lap('formations');
     if (w.formationsLinked ? w.formations?.length : w.enemies.length) stepFormations(this, dt); // the historic formations: their drill, shields, pikes, horse archers, morale (sim/formations.js)
     stepFlung(this, dt); // men flung (thrown, blasted, crashed, knocked off): through the air, off walls, down, into the water, up again (sim/flung.js)
-    stepFallingThroughTrees(this); // a man in the air falling through a tree: leaves part and shed, limbs snap (sim/trees.js)
+    stepFallingThroughTrees(this, null, dt); // a man in the air falling through a tree: leaves part and shed, limbs snap (sim/trees.js)
     for (const e of w.enemies) if (e.breathOut && !e.dead) breathOut(w, e, e.p, dt, e.breathOut); // what a man under water lets go as he breathes (ai/swim.js m.breathOut: his set, his held breath; PLAN3 EO)
     if (w.enemies.length || w.bodyParts?.length) stepBodyHarm(this, dt); // men on fire, rolling; severed parts flying (sim/bodyHarm.js)
     lap('leaks, breach, smithies, inert gas');

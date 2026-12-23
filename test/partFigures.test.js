@@ -243,3 +243,29 @@ test('the dragon from its figure: its parts once at k = 1, its body’s fixed da
   // (its size: the head as long as PLAN.head × k)
   assert.ok(Math.abs(f.head.L - 1.25 * w.dragons[0].k) < 1e-9);
 });
+
+test('a figure that failed stays given up on while it is asked again: a scene said ready does not flip to files: false every retry (WP-M)', async () => {
+  const { partFigure: get, partFigureSettled } = await import('../src/objects/figureCache.js');
+  const id = 'creatures/none/no-such-figure';
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(get(id), null);
+    assert.equal(partFigureSettled(id), false, 'asked: coming');
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(partFigureSettled(id), true, 'failed: given up on');
+    // past the retry time: asked again; given up on still while that is out
+    const now = Date.now;
+    Date.now = () => now() + 6000;
+    try {
+      assert.equal(get(id), null);
+      assert.equal(partFigureSettled(id), true, 'retrying: still given up on');
+    } finally {
+      Date.now = now;
+    }
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(partFigureSettled(id), true, 'failed again');
+  } finally {
+    console.warn = warn;
+  }
+});

@@ -64,17 +64,18 @@ test('extraction: the traffic signal is an object whose three lamps are light pi
 });
 
 test('routes: kinds, defaults and a clean route', () => {
-  assert.deepEqual([...ROUTE_KINDS], ['highway', 'rail', 'path', 'canal']);
-  assert.equal(ROUTE_DEFAULTS.highway.width, 12);
-  assert.equal(ROUTE_DEFAULTS.rail.surface, 'gravel');
-  assert.equal(ROUTE_DEFAULTS.canal.surface, 'water');
+  // (the kinds renamed road, railway, river; an old name read as its new one)
+  assert.deepEqual([...ROUTE_KINDS], ['road', 'railway', 'path', 'river']);
+  assert.equal(ROUTE_DEFAULTS.road.width, 12);
+  assert.equal(ROUTE_DEFAULTS.railway.surface, 'gravel');
+  assert.equal(ROUTE_DEFAULTS.river.surface, 'water');
   const r = normalizeRoute({ kind: 'rail', points: [[0, 0], [10, 0]] }, 1);
-  assert.equal(r.kind, 'rail');
+  assert.equal(r.kind, 'railway');
   assert.equal(r.width, 4);
   assert.equal(r.surface, 'gravel');
   assert.ok(r.id && r.name);
   const bad = normalizeRoute({ kind: 'moon', width: 9999, points: [[0, 0]] }, 0);
-  assert.equal(bad.kind, 'highway');
+  assert.equal(bad.kind, 'road');
   assert.ok(bad.width <= 60);
 });
 
@@ -83,7 +84,7 @@ test('routes: laying a highway keeps it in the layer, paints it, and round-trips
   const D = emptyLayer({ width: 60, depth: 60, level: -0.2 });
   applyStroke(D, { tool: 'route', points: [[-20, 0], [20, 0]], kind: 'highway', width: 12, shoulder: 2, surface: 'paving' }, ground);
   assert.equal(D.routes.length, 1);
-  assert.equal(D.routes[0].kind, 'highway');
+  assert.equal(D.routes[0].kind, 'road', 'laid as a highway: a road');
   assert.ok(D.surfaces.includes('paving'));
   // laying the same route again (by name) updates it instead of duplicating it
   applyStroke(D, { tool: 'route', points: [[-20, 2], [20, 2]], kind: 'highway', width: 12, surface: 'paving', name: D.routes[0].name }, ground);
@@ -92,12 +93,12 @@ test('routes: laying a highway keeps it in the layer, paints it, and round-trips
   applyStroke(D, { tool: 'route', points: [[-20, -12], [20, -12]], kind: 'rail' }, ground);
   applyStroke(D, { tool: 'route', points: [[-20, 12], [20, 12]], kind: 'canal', depth: 1.2, base: 1 }, ground);
   assert.equal(D.routes.length, 3);
-  assert.equal(D.routes[2].kind, 'canal');
+  assert.equal(D.routes[2].kind, 'river');
   const saved = encodeLayer(D);
   assert.ok(saved.routes?.length === 3);
   const back = decodeLayer(saved);
   assert.equal(back.routes.length, 3);
-  assert.equal(back.routes[1].kind, 'rail');
+  assert.equal(back.routes[1].kind, 'railway');
   assert.equal(back.routes[1].surface, 'gravel');
   assert.deepEqual(back.routes[0].points, [[-20, 2], [20, 2]]);
 });

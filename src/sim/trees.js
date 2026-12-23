@@ -207,9 +207,11 @@ function snapLimb(w, t, seg, q) {
 /**
  * Every step (after sim/flung.js stepFlung): a man in the air falling through a tree pushes its
  * leaves aside, sheds some, and snaps the branches he lands on. `men`: the men to watch (default:
- * every flung man in the world). → branches snapped this step.
+ * every flung man in the world); `dt` the step's (s): the way he came this step is swept, not only where he is now
+ * (at 17 m/s a step of 0.2 s is 3.4 m: he went through a crown between two looks, no branch met). → branches
+ * snapped this step.
  */
-export function stepFallingThroughTrees(sim, men = null) {
+export function stepFallingThroughTrees(sim, men = null, dt = sim.dt ?? 0) {
   const w = sim.world;
   const trees = w.trees ?? [];
   if (!trees.length) return 0;
@@ -221,19 +223,25 @@ export function stepFallingThroughTrees(sim, men = null) {
     if (!c || !T?.v || T.v[1] > 0.5) continue; // (only falling, not rising: a jump up through a crown is undergrowth's)
     const speed = Math.hypot(T.v[0], T.v[1], T.v[2]);
     if (speed < 1.5) continue;
+    // (where he was at the step's start: his way since, in pieces of 0.3 m at most)
+    const c0 = [c[0] - T.v[0] * dt, c[1] - T.v[1] * dt, c[2] - T.v[2] * dt];
+    const nPath = Math.max(1, Math.min(24, Math.ceil((speed * dt) / 0.3)));
     for (const t of trees) {
       if (t.fall || t.burnt || !t.segs?.length) continue;
       const C = crownOf(t);
-      const dh = Math.hypot(c[0] - C.c[0], c[2] - C.c[2]);
-      if (dh > C.r + 1 || c[1] < C.base - 1 || c[1] > C.c[1] + C.r + 1) continue;
+      const dh = Math.min(Math.hypot(c[0] - C.c[0], c[2] - C.c[2]), Math.hypot(c0[0] - C.c[0], c0[2] - C.c[2]));
+      if (dh > C.r + 1 || Math.max(c[1], c0[1]) < C.base - 1 || Math.min(c[1], c0[1]) > C.c[1] + C.r + 1) continue;
       // (among its leaves: shaken loose, every step he is in the crown)
       shakeLoose(w, t, c, Math.round(20 + speed * 12));
       // (the branch under him: the nearest limb segment within his body's reach, below his middle)
       let best = null, bd = Infinity, bq = null;
-      for (const s of t.segs) {
-        const [d2, u] = segDist2(c, s.a, s.b);
-        const d = Math.sqrt(d2);
-        if (d < bd) (bd = d), (best = s), (bq = [s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u, s.a[2] + (s.b[2] - s.a[2]) * u]);
+      for (let k = nPath; k >= 0; k--) {
+        const f = k / nPath, p = [c0[0] + (c[0] - c0[0]) * f, c0[1] + (c[1] - c0[1]) * f, c0[2] + (c[2] - c0[2]) * f];
+        for (const s of t.segs) {
+          const [d2, u] = segDist2(p, s.a, s.b);
+          const d = Math.sqrt(d2);
+          if (d < bd) (bd = d), (best = s), (bq = [s.a[0] + (s.b[0] - s.a[0]) * u, s.a[1] + (s.b[1] - s.a[1]) * u, s.a[2] + (s.b[2] - s.a[2]) * u]);
+        }
       }
       if (!best || bd > 0.65) continue; // (not on a branch: only the leaves, above)
       const mass = m.mass ?? 75;

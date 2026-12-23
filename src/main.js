@@ -2546,9 +2546,31 @@ function figuresStatus() {
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   // (and the library files its things are drawn from: the kraken's, the dolphins' and the whale's, FEAT-200)
-  const files = { ready: coverFilesReady(sim?.world) && (view.kraken?.filesReady?.(sim?.world) ?? true) && (view.cetaceans?.filesReady?.(sim?.world) ?? true) && (view.subs?.filesReady?.(sim?.world) ?? true) && (view.props?.filesReady?.() ?? true) && (view.floats?.filesReady?.() ?? true) && (view.dogs?.filesReady?.(sim?.world) ?? true) && (view.animals?.filesReady?.(sim?.world) ?? true) && (view.phoenixes?.filesReady?.(sim?.world) ?? true) && (view.giantSpiders?.filesReady?.(sim?.world) ?? true) && (view.seaLife?.filesReady?.(sim?.world) ?? true) && (view.insectsR?.filesReady?.(sim?.world) ?? true) && (view.swarms?.filesReady?.(sim?.world) ?? true) && (view.apes?.filesReady?.(sim?.world) ?? true) && (view.monkeys?.filesReady?.(sim?.world) ?? true) && (view.dragons?.filesReady?.(sim?.world) ?? true) && cityFilesReady(scene) && fileShapesSettled() };
+  // (each term named: what a scene said ready with files: false still waits on, waiting: ['seaLife', …])
+  const fileTerms = [
+    ['cover', coverFilesReady(sim?.world)],
+    ['kraken', view.kraken?.filesReady?.(sim?.world) ?? true],
+    ['cetaceans', view.cetaceans?.filesReady?.(sim?.world) ?? true],
+    ['subs', view.subs?.filesReady?.(sim?.world) ?? true],
+    ['props', view.props?.filesReady?.() ?? true],
+    ['floats', view.floats?.filesReady?.() ?? true],
+    ['dogs', view.dogs?.filesReady?.(sim?.world) ?? true],
+    ['animals', view.animals?.filesReady?.(sim?.world) ?? true],
+    ['phoenixes', view.phoenixes?.filesReady?.(sim?.world) ?? true],
+    ['giantSpiders', view.giantSpiders?.filesReady?.(sim?.world) ?? true],
+    ['seaLife', view.seaLife?.filesReady?.(sim?.world) ?? true],
+    ['insects', view.insectsR?.filesReady?.(sim?.world) ?? true],
+    ['swarms', view.swarms?.filesReady?.(sim?.world) ?? true],
+    ['apes', view.apes?.filesReady?.(sim?.world) ?? true],
+    ['monkeys', view.monkeys?.filesReady?.(sim?.world) ?? true],
+    ['dragons', view.dragons?.filesReady?.(sim?.world) ?? true],
+    ['city', cityFilesReady(scene)],
+    ['shapes', fileShapesSettled()],
+  ];
+  const waiting = fileTerms.filter(([, ok]) => !ok).map(([n]) => n);
+  const files = { ready: !waiting.length, waiting };
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface, files });
-  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files };
+  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface, files: all.files, ...(waiting.length ? { filesWaiting: waiting } : {}) };
 }
 
 /** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (cinema/filmHold.js busyMax). */
