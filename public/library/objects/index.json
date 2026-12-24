@@ -1022,8 +1022,8 @@
   {
    "id": "ships/boats/canoe",
    "name": "Canoe",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.243Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:26:51.716Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -6982,8 +6982,8 @@
   {
    "id": "ships/boats/motorboat",
    "name": "Motor boat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.238Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:26:51.609Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7787,8 +7787,8 @@
   {
    "id": "ships/boats/rowboat",
    "name": "Rowing boat",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.235Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:26:51.524Z",
    "files": [
     "object.glb",
     "lod1.glb",
@@ -7871,8 +7871,8 @@
   {
    "id": "ships/boats/sailing-dinghy",
    "name": "Sailing dinghy",
-   "rev": 2,
-   "savedAt": "2026-12-17T07:09:53.241Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:26:51.668Z",
    "files": [
     "object.glb",
     "lod1.glb",
