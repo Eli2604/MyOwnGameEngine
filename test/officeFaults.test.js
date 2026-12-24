@@ -15,6 +15,7 @@ import { explode } from '../src/sim/explosions.js';
 import { SHATTER } from '../src/sim/shatter.js';
 import { giveWay, muzzleBlocked, AIM_LOWERED } from '../src/ai/giveWay.js';
 import { FilmDirector } from '../src/cinema/filmDirector.js';
+import { startThrown, stepThrown, flatAfter } from '../src/ai/thrown.js';
 
 test("a van's and a truck's front seats are in the cab, behind the windscreen; a car's where they were", () => {
   const van = newCar({ length: 5.4, width: 2, height: 2.3 });
@@ -191,4 +192,20 @@ test('a man walking his way steers round one standing in it, follows one walking
   const e = { p: [2.0, 0, 2], yaw: Math.PI / 2, anim: 'crouchAim' };
   I.placeOne({ e, path: [], anim: 'crouchAim', delay: 0, walked: 0 }, 0.1);
   assert.equal(e.anim, 'crouch');
+});
+
+test('a man thrown hard over the hip turns over onto his back and no further: not head over heels through the air', () => {
+  assert.equal(flatAfter(0.75 * Math.PI, 5), 1.5 * Math.PI);
+  assert.equal(flatAfter(0.35 * Math.PI, 3), 0.5 * Math.PI);
+  for (const power of [1, 1.45, 2]) {
+    const m = { p: [0, 0, 0], yaw: 0, health: 100 };
+    startThrown(m, 'hipThrow', [0, 1], 0, { power });
+    const host = { solid: () => false, floor: () => 0 };
+    let most = 0;
+    for (let t = 0; t < 4 && m.thrown; t += 1 / 30) {
+      stepThrown(m, 1 / 30, host, t);
+      if (m.thrown?.phase === 'air') most = Math.max(most, m.thrown.tilt);
+    }
+    assert.ok(most <= 1.5 * Math.PI + 1e-9 && most > 1.2 * Math.PI, `power ${power}: turned ${(most / Math.PI).toFixed(2)} π in the air`);
+  }
 });
