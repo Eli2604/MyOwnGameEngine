@@ -1317,6 +1317,7 @@ export function wearKitGear(fig, kit) {
       K.parts.push(w);
       K.silhouette.push(w);
       K.held.wand = w;
+      w.userData.wand = G.wand;
       if (s === 'L') handUsed = true;
     } else if (G.wandAt === 'back' || G.wand === 'staff') put(w, 'chest', [0.08, 0.9, -0.2], { rot: [0, 0, -0.35], silhouette: true });
     else put(w, 'hips', [0.19, 0.98, 0.02], { rot: [Math.PI, 0, 0.15] });
@@ -1605,6 +1606,8 @@ function aimBone(fig, bone, child, to, k = 1) {
   bone.updateMatrixWorld(true);
 }
 const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
+/** Clips that have his arms and body their own way (dying, crawling, swimming, climbing, riding, a pose laid over): no kit's pose over them. */
+const kitBusy = (fig) => fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
 /**
  * His kit over his clip (OperatorFigure.update, after the IK pose; kitBent restored before the next clip): the blade
  * in its scabbard when he is not fighting (sheathed by choice), his left hand on his shield's grip, a dead arm hanging,
@@ -1613,7 +1616,9 @@ const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
 export function kitPose(fig) {
   const K = fig.kitGear;
   fig.kitClear = false;
-  if (!K || !fig.bones) return;
+  if (!fig.bones) return;
+  // (no kit of his own: a weapon of the Agent tab's in his hand all the same, held by its grips and kept clear)
+  if (!K) return void (fig.kitClear = !!fig.sword && fig.detail !== false && !kitBusy(fig));
   const B = fig.bones;
   const sw = fig.sword;
   // the blade drawn or sheathed (sheathed by choice: in its scabbard unless he fights)
@@ -1640,8 +1645,7 @@ export function kitPose(fig) {
   const L = K.limbs ?? {};
   // (posed near the camera only: far off, his low meshes, the blade's place is all)
   if (fig.detail === false) return;
-  const busy = fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
-  if (busy) return;
+  if (kitBusy(fig)) return;
   fig.group.updateMatrixWorld(true);
   // his left hand on the shield's grip (not while it is dead)
   if (K.shield && L.armL !== 'paralysed') {

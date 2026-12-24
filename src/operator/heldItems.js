@@ -21,6 +21,7 @@
 import * as THREE from 'three';
 import { REST } from './rig.js';
 import { rigFile } from '../rig/rigFiles.js';
+import { tuned } from '../rig/rigTuning.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -207,6 +208,22 @@ export function wristSwing(fig, s) {
 }
 const _d = V(), _e = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 
+/** A wrist bent past its limit brought back within it (towards straight on the forearm, its twist kept). */
+export function clampWrist(fig, s) {
+  const { swing } = wristSwing(fig, s);
+  if (swing <= WRISTS.swing) return;
+  const H = fig.bones['hand' + s];
+  const d = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize();
+  const q = H.quaternion.clone();
+  const dd = d.clone().applyQuaternion(q);
+  // (the swing part taken back by the share over the limit: q = swing · twist)
+  const sw = new THREE.Quaternion().setFromUnitVectors(d, dd);
+  const tw = sw.clone().invert().multiply(q);
+  const k = WRISTS.swing / swing;
+  (fig.kitBent ??= []).push([H, q]);
+  H.quaternion.copy(new THREE.Quaternion().slerp(sw, k).multiply(tw));
+  H.updateMatrixWorld(true);
+}
 /** A bone turned by a world rotation R about its own origin (kept on kitBent to restore). */
 function turnBone(fig, bone, R, keep = true) {
   if (keep) (fig.kitBent ??= []).push([bone, bone.quaternion.clone()]);
@@ -245,6 +262,7 @@ function shieldSide(fig) {
   const gq = fig.group.getWorldQuaternion(new THREE.Quaternion());
   const H = B.handR.getWorldPosition(V()).add(V(...SHIELD_SIDE.shift).applyQuaternion(gq));
   reachHand(fig, 'R', H);
+  clampWrist(fig, 'R');
   const lim = Math.max(WRISTS.swing, wristSwing(fig, 'R').swing);
   const ax = V(0, 0, 1).applyQuaternion(gq);
   for (const k of [1, 0.5, 0.25]) {
@@ -273,6 +291,8 @@ export function clearHeld(fig) {
   const caps = bodyCapsules(fig);
   const Si = S ? sh.matrixWorld.clone().invert() : null;
   const Sq = S ? sh.getWorldQuaternion(new THREE.Quaternion()) : null;
+  // (a long shaft by its grips first: its rig file's, gripShafts)
+  gripShafts(fig, items);
   for (const it of items) {
     it.local = heldPoints(it.pts ?? it.obj);
     it.ptsObj = it.pts ?? it.obj;
@@ -282,7 +302,7 @@ export function clearHeld(fig) {
     const lp = hp.clone().applyMatrix4(it.ptsObj.matrixWorld.clone().invert());
     let near = Infinity;
     for (const p of it.local) near = Math.min(near, p.distanceTo(lp));
-    it.other = near < 0.09 && !(o === 'L' && sh) && !items.some((x) => x.s === o) ? { s: o, at: lp } : null;
+    it.other = !it.shaft?.off && near < 0.09 && !(o === 'L' && sh) && !items.some((x) => x.s === o) ? { s: o, at: lp } : null;
     if (it.follow) {
       it.rel = B['hand' + it.s].matrixWorld.clone().invert().multiply(it.obj.matrixWorld);
       (fig.kitBent ??= []).push([it.obj, it.obj.quaternion.clone(), it.obj.position.clone()]);
@@ -290,7 +310,8 @@ export function clearHeld(fig) {
   }
   // (with the shield on his left arm, the weapon hand held off to his right of where the clip has it for two hands,
   // its point leaning out to that side: the weapon beside the shield, not across it)
-  if (sh && items.some((it) => it.s === 'R')) {
+  // (not a shaft carried upright or on the march: that is at his side already)
+  if (sh && items.some((it) => it.s === 'R' && (!it.shaft || it.shaft.mode === 'fight'))) {
     shieldSide(fig);
     for (const it of items) if (it.follow) setFollow(fig, it, false);
   }
@@ -369,7 +390,11 @@ export function clearHeld(fig) {
   for (const it of items) {
     if (it.follow) setFollow(fig, it, false);
     if (it.other) reachHand(fig, it.other.s, it.other.at.clone().applyMatrix4(it.ptsObj.matrixWorld));
+    // (a shaft's other hand back on it at its grip)
+    if (it.shaft?.off) offHand(fig, it.obj, it.shaft.o, it.shaft.off, it.shaft.across);
   }
+  // (a hand the turns above left twisted past its limit: the forearm rolled under it, the hand where it is)
+  for (const s of new Set(items.flatMap((it) => [it.s, it.other?.s, it.shaft?.off && it.shaft.o].filter(Boolean)))) rollForearm(fig, s);
   return first;
 }
 
@@ -385,7 +410,7 @@ function setFollow(fig, it, keep = true) {
 const _sc = V();
 
 /** A hand's wrist to a world point: the arm's two bones (the elbow out and down), its own rotation kept in the world. */
-export function reachHand(fig, s, T) {
+export function reachHand(fig, s, T, poleW = null) {
   const B = fig.bones;
   const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
   const hw = hand.getWorldQuaternion(new THREE.Quaternion());
@@ -393,8 +418,8 @@ export function reachHand(fig, s, T) {
   const a = S.distanceTo(E), b = E.distanceTo(W);
   const d = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, S.distanceTo(T)));
   const dir = T.clone().sub(S).normalize();
-  // (the elbow: where it is now, else out and down)
-  const pole = E.clone().sub(S);
+  // (the elbow: towards poleW, else where it is now, else out and down)
+  const pole = poleW ? poleW.clone() : E.clone().sub(S);
   pole.sub(dir.clone().multiplyScalar(pole.dot(dir)));
   if (pole.lengthSq() < 1e-6) pole.set(s === 'L' ? 1 : -1, -1, 0).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion()));
   pole.normalize();
@@ -411,4 +436,305 @@ export function reachHand(fig, s, T) {
 }
 function aimTo(fig, bone, from, to) {
   turnBone(fig, bone, new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()));
+}
+
+/* ---------------------------------------------------------------- grips from the weapon's rig file */
+
+/**
+ * A long shaft's grips (FEAT-271: "the agents with staff or fire weapons hold them weird"), its rig file's tuning
+ * group 'grip' (polearms.rig.json: the spear, the banner spear, the pike, the halberd, the goedendag, the staff):
+ *   main          where along it the main hand closes, from its origin (m, up its length)
+ *   off           where the other hand closes when he fights with it, from the main hand along it (m; −: below)
+ *   stand*        standing (not fighting, not on the march): the main hand (figure space), the shaft upright, its top
+ *                 leant forward (standLean, rad), the other hand standOff along it from the main (0: his own)
+ *   march*        on the march: the main hand at his side, the shaft pitched forward from upright (marchPitch, rad),
+ *                 the rest of it under his forearm; the other hand his own
+ * null: a weapon without grips (held as the clip has it).
+ */
+const GRIP_RIGS = { spear: 'polearms#spear', bannerSpear: 'polearms#bannerSpear', pike: 'polearms#pike', halberd: 'polearms#halberd', goedendag: 'polearms#goedendag', staff: 'polearms#staff' };
+const GRIPS = new Map();
+export function gripSpec(kind) {
+  const ref = GRIP_RIGS[kind];
+  if (!ref) return null;
+  if (!GRIPS.has(kind)) {
+    const T = tuned(ref, {}, { group: 'grip' });
+    GRIPS.set(kind, Number.isFinite(T.main) ? T : null);
+  }
+  return GRIPS.get(kind);
+}
+/** The mode a clip holds a shaft in: 'fight' (the guard, the cuts and thrusts), 'march' (walking, running) or 'stand'. */
+export function gripMode(fig) {
+  const n = fig.shown ?? '';
+  if (/^(sword|cut|thrust|parry|stab|block|spear)/.test(n) || /^sword/.test(fig.clipName?.(n) ?? '') && !/^(idle|walk|run)/.test(n)) return 'fight';
+  if (/^(walk|run|sprint|jog)/.test(n)) return 'march';
+  return 'stand';
+}
+/** Whether a hand has nothing of its own to hold (no shield, second weapon, tool, crutch; not a dead arm). */
+function handFree(fig, s, items) {
+  const K = fig.kitGear;
+  if (items.some((it) => it.s === s)) return false;
+  if (s === 'L' && K?.shield) return false;
+  if (K?.crutch?.side === s) return false;
+  if (K?.limbs?.['arm' + s] === 'paralysed') return false;
+  return true;
+}
+const UP = V(0, 1, 0);
+/** How far from his shoulder a hand closes round a shaft (m: the arm's two bones and the grip's way in the fist). */
+const REACH = 0.62;
+/** How much the elbow's choice weighs its way out (towards the pole) and staying near where it was, against the forearm square to the shaft. */
+const POLE_K = 0.15, NEAR_K = 0.1;
+/** A standing man's shoulder height (figure space, the idle clip): the shaft's carry heights are for it. */
+const STAND_SHOULDER = 1.34;
+/**
+ * Each long shaft in his hands held by its grips (see gripSpec): slid in the fist to its main grip; standing, upright
+ * beside him; on the march, pitched forward under his forearm; fighting, as the clip has it; the other hand, free,
+ * closed round it at its other grip, its thumb along it. The wrists within their limits. Returns [{ obj, s, spec,
+ * mode, off }] (off: the other hand's point on it, its frame; null: one hand), for the tests.
+ */
+export function gripShafts(fig, items = heldItems(fig)) {
+  const B = fig.bones;
+  const out = [];
+  const gq = fig.group.getWorldQuaternion(new THREE.Quaternion());
+  for (const it of items) {
+    if (it.follow) continue;
+    const kind = it.obj.userData.kind ?? it.obj.userData.wand;
+    const G = gripSpec(kind);
+    if (!G) continue;
+    const s = it.s, o = s === 'R' ? 'L' : 'R';
+    const hand = B['hand' + s];
+    // (slid in the fist to its main grip: the item's own way up, in the hand's frame)
+    const U = it.obj.userData;
+    // (and across the fist, not on along the forearm as a knife's blade: grip.across)
+    const F = shaftGrip(fig, s, G.across);
+    U.gripBase = F.p;
+    it.obj.quaternion.copy(F.q);
+    it.obj.position.copy(F.p).addScaledVector(V(0, 1, 0).applyQuaternion(F.q), -G.main);
+    it.obj.updateMatrixWorld(true);
+    const mode = gripMode(fig);
+    // (figure space: +x his left)
+    const mx = s === 'L' ? 1 : -1;
+    if (mode !== 'fight') {
+      // the main hand where it is held, the shaft turned to its way (the hand turned so, as far as the wrist goes)
+      const st = mode === 'stand';
+      const at = V(mx * G[st ? 'standX' : 'marchX'], G[st ? 'standY' : 'marchY'], G[st ? 'standZ' : 'marchZ']);
+      // (its heights are a standing man's: crouched, as far lower as his shoulder is)
+      at.y += Math.min(0, fig.group.worldToLocal(B['upperArm' + s].getWorldPosition(V())).y - STAND_SHOULDER);
+      const ang = st ? G.standLean : G.marchPitch;
+      const way = V(0, Math.cos(ang), Math.sin(ang)).applyQuaternion(gq);
+      const T = at.applyQuaternion(gq).add(fig.group.getWorldPosition(V()));
+      // (the elbow back and out, down)
+      const pole = V(mx * 0.6, -1, st ? -0.6 : -0.2).applyQuaternion(gq);
+      holdAt(fig, s, { p: U.gripBase, q: it.obj.quaternion }, T, way, pole);
+    } else {
+      // fighting: the shaft on the clip's line (made for a hilt in both hands before him) moved out to the main hand's
+      // side (fightX); the other hand where the clip has the hilt, the main hand off along the shaft from it (the
+      // hands spread), the shaft slid along its line until both hands reach it
+      const C = U.gripBase.clone().applyMatrix4(hand.matrixWorld).add(V(mx * G.fightX, 0, 0).applyQuaternion(gq));
+      const D = V(0, 1, 0).applyQuaternion(it.obj.getWorldQuaternion(new THREE.Quaternion()));
+      const free = handFree(fig, o, items);
+      const spread = free ? G.off : 0;
+      const So = B['upperArm' + o].getWorldPosition(V()), Sm = B['upperArm' + s].getWorldPosition(V());
+      // (and, where sliding is not enough (a thrust at full stretch), drawn in towards his chest: it reaches less far)
+      const mid = So.clone().add(Sm).multiplyScalar(0.5);
+      const at = (j, k) => C.clone().lerp(mid, j).addScaledVector(D, k);
+      const over = (j, k) => Math.max(free ? So.distanceTo(at(j, k)) - REACH : 0, Sm.distanceTo(at(j, k - spread)) - REACH, 0) + 0.02 * (j + Math.abs(k));
+      let J = 0, k = 0;
+      for (const j of [0, 0.05, 0.1, 0.15, 0.2, 0.3]) for (const t of [0, -0.05, -0.1, -0.15, -0.2, -0.3, -0.4, 0.05, 0.1, 0.2]) if (over(j, t) < over(J, k) - 1e-4) (J = j), (k = t);
+      const T = at(J, k - spread);
+      holdAt(fig, s, { p: U.gripBase, q: it.obj.quaternion }, T, D, V(mx * 0.8, -1, -0.3).applyQuaternion(gq));
+    }
+    const free = handFree(fig, o, items);
+    const offAt = mode === 'fight' ? G.off : mode === 'stand' ? G.standOff : 0;
+    const off = free && offAt ? V(0, G.main + offAt, 0) : null;
+    if (off) offHand(fig, it.obj, o, off, G.across);
+    it.shaft = { o, off, across: G.across, mode };
+    out.push({ obj: it.obj, s, spec: G, mode, off });
+  }
+  return out;
+}
+/** The other hand closed round the shaft at its point on it (off, the item's frame), either way along it. */
+export function offHand(fig, obj, o, off, across) {
+  const gq = fig.group.getWorldQuaternion(new THREE.Quaternion());
+  const P = off.clone().applyMatrix4(obj.matrixWorld);
+  const way = V(0, 1, 0).applyQuaternion(obj.getWorldQuaternion(new THREE.Quaternion()));
+  holdAt(fig, o, shaftGrip(fig, o, across), P, way, V((o === 'L' ? 1 : -1) * 0.8, -1, -0.3).applyQuaternion(gq), true);
+}
+/**
+ * A hand closed round a shaft at a point P (world), the shaft along `way` (either way along it when `either`: the other
+ * hand's thumb towards the head or the butt, whichever turns the wrist less): the elbow put where the forearm lies
+ * square to the shaft (a fist holds a shaft across it), down and out of the body, near where it was; the hand straight
+ * on the forearm and turned about it (within the twist's limit) to lay the grip's axis (F, the grip's frame in the
+ * hand: { p, q }) along the shaft, what is left bent at the wrist within its limit; the grip at P.
+ */
+function holdAt(fig, s, F, P, way, pole, either = false) {
+  const B = fig.bones;
+  const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
+  const w = way.clone().normalize();
+  const d = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize();
+  const a = V(0, 1, 0).applyQuaternion(F.q);
+  (fig.kitBent ??= []).push([up, up.quaternion.clone()], [fore, fore.quaternion.clone()], [hand, hand.quaternion.clone()]);
+  let W = P.clone().sub(F.p.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())));
+  for (let k = 0; k < 3; k++) {
+    armTo(fig, s, W, w, pole);
+    // the hand straight on the forearm, turned about it to lay the grip's axis along the shaft
+    const fq = fore.getWorldQuaternion(new THREE.Quaternion());
+    const wl = w.clone().applyQuaternion(fq.clone().invert());
+    const aP = a.clone().addScaledVector(d, -a.dot(d)), wP = wl.clone().addScaledVector(d, -wl.dot(d));
+    let th = Math.atan2(aP.clone().cross(wP).dot(d), aP.dot(wP));
+    if (either) {
+      const th2 = Math.atan2(aP.clone().cross(wP.clone().negate()).dot(d), -aP.dot(wP));
+      if (Math.abs(th2) < Math.abs(th)) th = th2;
+    }
+    const sgn = either && Math.abs(th) > Math.PI / 2 ? -1 : 1;
+    th = Math.max(-WRISTS.twist, Math.min(WRISTS.twist, th));
+    hand.quaternion.setFromAxisAngle(d, th);
+    hand.updateMatrixWorld(true);
+    // (what is left: bent at the wrist, within its limit)
+    const hq = hand.getWorldQuaternion(new THREE.Quaternion());
+    const ax = a.clone().applyQuaternion(hq);
+    const tgt = either && ax.dot(w) < 0 ? w.clone().negate() : w;
+    void sgn;
+    const bend = new THREE.Quaternion().setFromUnitVectors(ax, tgt);
+    for (let t = 1, i = 0; i < 8; i++, t *= 0.7) {
+      setWorldQ(hand, new THREE.Quaternion().slerp(bend, t).multiply(hq));
+      if (wristSwing(fig, s).swing <= WRISTS.swing) break;
+      if (i === 7) setWorldQ(hand, hq);
+    }
+    W = P.clone().sub(F.p.clone().applyQuaternion(hand.getWorldQuaternion(new THREE.Quaternion())));
+  }
+  // (the arm to the last wrist, the hand as it is turned in the world)
+  const hw = hand.getWorldQuaternion(new THREE.Quaternion());
+  armTo(fig, s, W, w, pole);
+  setWorldQ(hand, hw);
+  rollForearm(fig, s);
+  clampWrist(fig, s);
+}
+/**
+ * A hand bent at the wrist past its limit by its clip (the left hand under a rifle's fore-end, aiming: the clip's
+ * elbow out and down, the hand turned to the gun) eased: the elbow moved round the circle it can be on (shoulder and
+ * wrist where they are) to where the forearm runs most nearly as the hand points, not up past his shoulder; the hand
+ * as it is in the world (on its grip), what is left twisted taken by the forearm (rollForearm). For a firearm in
+ * his hands (rig.js update, after the kit's pose).
+ */
+export function easeWrists(fig) {
+  const B = fig.bones;
+  if (!B) return;
+  readWrists();
+  fig.group.updateMatrixWorld(true);
+  for (const s of ['R', 'L']) {
+    if (wristSwing(fig, s).swing <= WRISTS.swing) continue;
+    const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
+    (fig.kitBent ??= []).push([up, up.quaternion.clone()], [fore, fore.quaternion.clone()], [hand, hand.quaternion.clone()]);
+    const S = up.getWorldPosition(V()), E = fore.getWorldPosition(V()), H = hand.getWorldPosition(V());
+    const hw = hand.getWorldQuaternion(new THREE.Quaternion());
+    const hd = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize().applyQuaternion(hw);
+    const a = S.distanceTo(E), dist = S.distanceTo(H);
+    const dir = H.clone().sub(S).normalize();
+    const c = (a * a + dist * dist - E.distanceToSquared(H)) / (2 * a * dist);
+    const C = S.clone().addScaledVector(dir, c * a), rho = Math.sqrt(Math.max(0, 1 - c * c)) * a;
+    const u = (Math.abs(dir.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0)).cross(dir).normalize(), v = dir.clone().cross(u);
+    const down = V(0, -1, 0).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion()));
+    let best = null;
+    for (let i = 0; i < 36; i++) {
+      const t = (i / 36) * Math.PI * 2;
+      const El = C.clone().addScaledVector(u, Math.cos(t) * rho).addScaledVector(v, Math.sin(t) * rho);
+      const sw = Math.acos(Math.max(-1, Math.min(1, H.clone().sub(El).normalize().dot(hd))));
+      // (an elbow up above the line from shoulder to wrist is no way to hold a gun)
+      const score = Math.max(sw, WRISTS.swing * 0.8) + 0.5 * Math.max(0, -El.clone().sub(C).normalize().dot(down)) + 0.05 * El.distanceTo(E);
+      if (!best || score < best.score) best = { score, El };
+    }
+    aimTo(fig, up, E.clone().sub(S), best.El.clone().sub(S));
+    const E2 = fore.getWorldPosition(V());
+    aimTo(fig, fore, hand.getWorldPosition(V()).sub(E2), H.clone().sub(E2));
+    setWorldQ(hand, hw);
+    rollForearm(fig, s);
+  }
+}
+/**
+ * A hand twisted past its limit on the forearm (the arm turned under it by the last reach): the forearm rolled about
+ * its own line by what is over (the hand stays as it is in the world), what is still over taken off the hand.
+ */
+function rollForearm(fig, s) {
+  const fore = fig.bones['foreArm' + s], hand = fig.bones['hand' + s];
+  const d = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize();
+  const q = hand.quaternion.clone();
+  const sw = new THREE.Quaternion().setFromUnitVectors(d, d.clone().applyQuaternion(q));
+  const qt = sw.clone().invert().multiply(q);
+  let tw = 2 * Math.atan2(qt.x * d.x + qt.y * d.y + qt.z * d.z, qt.w);
+  tw = Math.atan2(Math.sin(tw), Math.cos(tw));
+  const over = Math.abs(tw) - WRISTS.twist;
+  if (over <= 0) return;
+  const hw = hand.getWorldQuaternion(new THREE.Quaternion());
+  const ax = d.clone().applyQuaternion(fore.getWorldQuaternion(new THREE.Quaternion()));
+  turnBone(fig, fore, new THREE.Quaternion().setFromAxisAngle(ax, Math.sign(tw) * Math.min(over + 0.02, 0.8)));
+  setWorldQ(hand, hw);
+  const left = wristSwing(fig, s).twist - WRISTS.twist;
+  if (left > 0) {
+    const q2 = hand.quaternion.clone();
+    const sw2 = new THREE.Quaternion().setFromUnitVectors(d, d.clone().applyQuaternion(q2));
+    const t2 = sw2.clone().invert().multiply(q2);
+    let a2 = 2 * Math.atan2(t2.x * d.x + t2.y * d.y + t2.z * d.z, t2.w);
+    a2 = Math.atan2(Math.sin(a2), Math.cos(a2));
+    hand.quaternion.copy(sw2.multiply(new THREE.Quaternion().setFromAxisAngle(d, Math.sign(a2) * WRISTS.twist)));
+    hand.updateMatrixWorld(true);
+  }
+}
+/**
+ * The arm's two bones to a wrist point W (world): the elbow on the circle it can be on, where the forearm is most
+ * nearly square to the shaft (along `way`), out and down (towards pole), and near where it was.
+ */
+function armTo(fig, s, W, way, pole) {
+  const B = fig.bones;
+  const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
+  const S = up.getWorldPosition(V()), E = fore.getWorldPosition(V()), H = hand.getWorldPosition(V());
+  const a = S.distanceTo(E), b = E.distanceTo(H);
+  const dist = Math.min(a + b - 1e-3, Math.max(Math.abs(a - b) + 1e-3, S.distanceTo(W)));
+  const dir = W.clone().sub(S).normalize();
+  const Wt = S.clone().addScaledVector(dir, dist);
+  const c = (a * a + dist * dist - b * b) / (2 * a * dist);
+  const C = S.clone().addScaledVector(dir, c * a), rho = Math.sqrt(Math.max(0, 1 - c * c)) * a;
+  const u = (Math.abs(dir.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0)).cross(dir).normalize(), v = dir.clone().cross(u);
+  const pl = pole.clone().normalize();
+  let best = null;
+  for (let i = 0; i < 24; i++) {
+    const t = (i / 24) * Math.PI * 2;
+    const El = C.clone().addScaledVector(u, Math.cos(t) * rho).addScaledVector(v, Math.sin(t) * rho);
+    const f = Wt.clone().sub(El).normalize();
+    const out = El.clone().sub(C).normalize();
+    const score = Math.abs(f.dot(way)) + POLE_K * (1 - out.dot(pl)) + NEAR_K * El.distanceTo(E);
+    if (!best || score < best.score) best = { score, El };
+  }
+  aimTo(fig, up, E.clone().sub(S), best.El.clone().sub(S));
+  const E2 = fore.getWorldPosition(V()), H2 = hand.getWorldPosition(V());
+  aimTo(fig, fore, H2.sub(E2), Wt.clone().sub(E2));
+}
+
+/** The grip frame of a hand (operator/rig.js knifeHand; the left hand's its mirror): { p, q } in the hand's frame. */
+function handGrip(fig, s) {
+  const T = fig.A?.knifeHand;
+  if (!T) return { p: V(), q: new THREE.Quaternion() };
+  if (s === 'R') return { p: T.p.clone(), q: T.q.clone() };
+  const M = new THREE.Matrix4().makeRotationFromQuaternion(T.q);
+  const x = V(), y = V(), z = V();
+  M.extractBasis(x, y, z);
+  const mx = (v) => V(-v.x, v.y, v.z);
+  const E = mx(x), Bv = mx(y);
+  return { p: mx(T.p), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(E, Bv, E.clone().cross(Bv))) };
+}
+/**
+ * A shaft's frame in a fist: the knife's grip (handGrip) turned so the shaft lies `across` (rad) from the forearm's
+ * line, towards the thumb's side (π/2: square across the fist), round the same point.
+ */
+export function shaftGrip(fig, s, across = Math.PI / 2) {
+  const F = handGrip(fig, s);
+  const d = REST['hand' + s].clone().sub(REST['foreArm' + s]).normalize();
+  const a = V(0, 1, 0).applyQuaternion(F.q);
+  const ap = a.clone().addScaledVector(d, -a.dot(d)).normalize();
+  const t = d.clone().multiplyScalar(Math.cos(across)).addScaledVector(ap, Math.sin(across));
+  return { p: F.p, q: new THREE.Quaternion().setFromUnitVectors(a, t).multiply(F.q) };
+}
+function setWorldQ(bone, q) {
+  const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+  bone.quaternion.copy(pq.multiply(q));
+  bone.updateMatrixWorld(true);
 }

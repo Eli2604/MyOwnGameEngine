@@ -25,6 +25,110 @@
         "throw": {
           "value": true,
           "note": "The skill tree’s throwBlade lets him throw it"
+        },
+        "grip.main": {
+          "value": 0.35,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.4,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.14,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.05,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1.02,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
         }
       },
       "munitions": {
@@ -123,6 +227,110 @@
           "max": 0.05,
           "step": 0.005,
           "note": "The little wave it is laid with (off the flat, more towards its fly): what starts it folding"
+        },
+        "grip.main": {
+          "value": 0.35,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.4,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.14,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.04,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1.02,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.15,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
         }
       },
       "note": "The spear’s 📦 object with a banner (operator/kitGear.js); the banner live cloth (FEAT-243: operator/bannerCloth.js, its banner.* here)"
@@ -145,6 +353,110 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "grip.main": {
+          "value": -0.2,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.45,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.14,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.03,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1.02,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.25,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
         }
       }
     },
@@ -166,6 +478,110 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "grip.main": {
+          "value": 0.4,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.4,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.14,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.05,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1.02,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.3,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
         }
       }
     },
@@ -187,6 +603,223 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "grip.main": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.35,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.1,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.14,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.3,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.1,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.22,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 1,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.1,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.9,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
+        }
+      }
+    },
+    "staff": {
+      "id": "staff",
+      "label": "Staff (with its stone)",
+      "object": "kit/weapons/staff",
+      "driver": "ai/gearRigs.js",
+      "gear": "wand",
+      "tuning": {
+        "grip.main": {
+          "value": 0.45,
+          "unit": "m",
+          "min": -1,
+          "max": 2,
+          "step": 0.01,
+          "note": "Where along it the main hand closes, from its origin (up its length): operator/heldItems.js gripShafts, FEAT-271"
+        },
+        "grip.across": {
+          "value": 1.35,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.75,
+          "step": 0.01,
+          "note": "The shaft across the fist: its angle from the forearm’s line (π/2 square across), the thumb along it"
+        },
+        "grip.off": {
+          "value": 0.4,
+          "unit": "m",
+          "min": -1.5,
+          "max": 1.5,
+          "step": 0.01,
+          "note": "Fighting with it: the other hand this far up it from the main hand (+: towards the head), the hands spread"
+        },
+        "grip.fightX": {
+          "value": 0.06,
+          "unit": "m",
+          "min": 0,
+          "max": 0.3,
+          "step": 0.01,
+          "note": "Fighting with it: its line moved out to the main hand’s side from where the clip has a hilt (before his middle)"
+        },
+        "grip.standX": {
+          "value": 0.12,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "Standing: the main hand out to its side (figure space)"
+        },
+        "grip.standY": {
+          "value": 1.05,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "Standing: the main hand’s height"
+        },
+        "grip.standZ": {
+          "value": 0.25,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "Standing: the main hand forward of him"
+        },
+        "grip.standLean": {
+          "value": 0.06,
+          "unit": "rad",
+          "min": -0.5,
+          "max": 0.8,
+          "step": 0.01,
+          "note": "Standing: the shaft upright, its top leant forward this much"
+        },
+        "grip.standOff": {
+          "value": 0.26,
+          "unit": "m",
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "note": "Standing: the other hand along it from the main hand (0: his other hand his own)"
+        },
+        "grip.marchX": {
+          "value": 0.24,
+          "unit": "m",
+          "min": 0,
+          "max": 0.5,
+          "step": 0.01,
+          "note": "On the march: the main hand out to its side"
+        },
+        "grip.marchY": {
+          "value": 0.98,
+          "unit": "m",
+          "min": 0.5,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the main hand’s height"
+        },
+        "grip.marchZ": {
+          "value": 0.12,
+          "unit": "m",
+          "min": -0.2,
+          "max": 0.6,
+          "step": 0.01,
+          "note": "On the march: the main hand forward of him"
+        },
+        "grip.marchPitch": {
+          "value": 0.9,
+          "unit": "rad",
+          "min": 0,
+          "max": 1.6,
+          "step": 0.01,
+          "note": "On the march: the shaft pitched forward from upright, the rest of it under his forearm"
         }
       }
     }
