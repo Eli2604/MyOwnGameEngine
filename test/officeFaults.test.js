@@ -109,3 +109,15 @@ test("a helicopter's fast ropes are thrown out and pay out to the ground; nobody
   assert.ok(low() < 0.3, `paid out to the ground: ${low().toFixed(2)}`);
   assert.ok(HELI.ropePayOut >= 2, 'the men wait for it (heli.rig.json heli.ropePayOut)');
 });
+
+test('a wound bleeds from where it is now: standing where it went in; lying, near the floor; on a ragdoll, its bone', async () => {
+  const { woundPoint, LYING_WOUND } = await import('../src/sim/wounds.js');
+  const s = { zone: 'torso', at: [0.1, 1.3, 0] };
+  const e = { p: [5, 4, 5] };
+  assert.deepEqual(woundPoint(e, s), [5.1, 5.3, 5], 'standing: where it went in');
+  e.dead = true;
+  const q = woundPoint(e, s);
+  assert.ok(q[1] <= 4 + LYING_WOUND + 1e-9, `dead on the floor: the drops start at his body, not ${q[1].toFixed(2)} m up`);
+  e.body = { bones: { spine: { p: [6, 4.15, 5.5], q: [0, 0, 0, 1] } } };
+  assert.deepEqual(woundPoint(e, s), [6, 4.15, 5.5], 'a ragdoll: its bone');
+});
