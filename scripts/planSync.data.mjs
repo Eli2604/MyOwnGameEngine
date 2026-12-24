@@ -50,7 +50,7 @@ export const AREA_OF = {
   editor: 'FEAT-8 FEAT-9 FEAT-13 FEAT-14 FEAT-15 FEAT-16 FEAT-17 FEAT-70 FEAT-71 FEAT-110 FEAT-111 FEAT-112 FEAT-113 FEAT-145 FEAT-146 FEAT-147 FEAT-148 FEAT-149 FEAT-150 FEAT-151 FEAT-167 FEAT-168 FEAT-211 FEAT-212 FEAT-213 FEAT-221 FEAT-228 FEAT-229 FEAT-170 FEAT-171 FEAT-172 FEAT-173 FEAT-174 FEAT-175 FEAT-176 FEAT-178 FEAT-179 FEAT-181 FEAT-199 FEAT-5 FEAT-55 FEAT-56 FEAT-57 FEAT-58 FEAT-59 FEAT-143 FEAT-144 FEAT-165 FEAT-169 FEAT-232 FEAT-238 FEAT-247 FEAT-251 FEAT-255 FEAT-256',
   tools: 'FEAT-3 FEAT-4 FEAT-6 FEAT-7 FEAT-131 FEAT-160 FEAT-161 FEAT-162 FEAT-140 FEAT-141 FEAT-142 FEAT-163 FEAT-164 FEAT-166 FEAT-60 FEAT-130 FEAT-132 FEAT-133',
   game: 'FEAT-152 FEAT-153 FEAT-154 FEAT-155 FEAT-18 FEAT-43 FEAT-44 FEAT-12 FEAT-224 FEAT-225 FEAT-237',
-  showcase: 'FEAT-10 FEAT-11 FEAT-19 FEAT-20 FEAT-52 FEAT-239 FEAT-241 FEAT-242 FEAT-244',
+  showcase: 'FEAT-10 FEAT-11 FEAT-19 FEAT-20 FEAT-52 FEAT-239 FEAT-241 FEAT-242 FEAT-244 FEAT-261',
   quality: 'ENG-20 ENG-21 ENG-22 ENG-23 ENG-24 ENG-25 FEAT-219 FEAT-223 FEAT-231',
 };
 
@@ -254,6 +254,8 @@ export const EXTRA = [
     text: 'The user, 2026-12-24: "the freezing morning scene: the human doesn\'t leave a trail in the snow any longer?!" Since the contact image ([FEAT-246](#feat-246)) a boot packs snow only up to ~390 kg/m³, so settled snow takes no print. Fixed by WP-SNOWFIX: a print on firm snow too, light things only on soft snow; a test in the winterMorning world.' },
   { id: 'FEAT-260', pri: 'P1', size: 'M', title: 'Getting into a car by a rigged animation: the door opened, in, seated, the door shut', from: 'the user, 2026-12-24 (?scenario=winterMorning)',
     text: 'The user, 2026-12-24: "the driver getting into the car isn\'t using a proper rigged animation with opening the door and taking place at the seat!" So: one generic get-in (and get-out) for every vehicle with doors and seats: walk to the door, reach for the handle, the door (a rigged part of the car\'s object) swings open, step in and sit (the hips to the seat, the hands to the wheel for a driver), the door pulled shut; its timings and the seat and handle points in the vehicle\'s rig file. Built on WP-FILM2\'s getting out of a car by its door ([FEAT-242](#feat-242)); used by the winterMorning man, the player, the AI drivers and the films.' },
+  { id: 'FEAT-261', pri: 'P1', size: 'M', title: 'The gravity lab: its objects as modelled ones, not voxels; its water and ground smooth', from: 'the user, 2026-12-24 (?scenario=gravityLab)',
+    text: 'The user, 2026-12-24: "Gravity zones: some of the objects should be modelled while still being voxels I guess now, and the water and ground also still show voxel-like behaviour." So: in the gravity lab (and wherever the same holds) the crates, the windows\' frames and glass shards, the tree\'s leaves and whatever floats in a zone are drawn and moved as their library models (rigid bodies with their meshes), not as voxel clumps; the ground drawn smooth (the terrain\'s surface, not voxel steps) and the water as the water surface, also where a zone\'s gravity is low or sideways (the water\'s surface and what floats in it following the zone\'s pull, smoothly). Find each place the scene still shows voxels, list it, and move it to the modelled path; a test that the scene has no voxel-drawn movable objects.' },
 ];
 
 /** The roadmap of the look (from the AAA plan, section 4): the steps still open, in its order. */
@@ -332,4 +334,5 @@ export const ROUND = [
   '**17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M).',
   '**18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default).',
   '**19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant\'s ground tool.',
+  '**20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth.',
 ];
