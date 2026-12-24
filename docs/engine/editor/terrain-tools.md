@@ -108,11 +108,22 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 | **⛴ Sea route** | Polyline over the water: a boats' route, each point snapped into water deep enough for the vessel's draught, the line green where deep enough and red over land or shallows as it is drawn ([sea routes](#sea-routes)). |
 | **🪸 Reef** | A reef under water ([below](#a-reef-painted-under-water)). |
 | **🏜 Dunes** | The Dunes scene's dunes: rows shaped by the wind, a blow-out, paths, marram grass in tufts, of a material (sand, white sand, black sand, pebbles, desert sand). |
-| **🌿 Ivy** | Climbing plants (ivy, creeper): vines routed over the ground, leaves from a procedural leaf texture; on a steep cliff the ivy makes a climbable rock face. |
+| **🌿 Ivy** (On objects) | An object brush: climbing plants (ivy, creeper) grown over the wall, rock or thing under the cursor, vines walking its surface from roots near the stroke, leaves from a procedural leaf texture. Also in an object's menu (**🌿 Grow ivy over it**) for the whole object. Older terrain ivy in scene files still builds. |
+| **🪨 Boulders** (On objects) | An object brush: library boulders (hill rock, basalt, sandstone, stone; sizes and spacing in `src/files/rules/surfaceBrushes.json`) laid along a wall's foot or on top of a thing; each is an ordinary object afterwards. In an object's menu: **🪨 Boulders against it**. |
+| **📍 Walk-in start** | Click any floor (ground, a gallery underground, a room, a deck) to set where the player walks in; kept in the scene (or the place) as `walkStart`. |
 | **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |
 | **❄ Snow field** | Paints snow on the ground. |
 | **❄ Avalanche slope** | A snow-covered slope with an avalanche potential. |
 | **🦋 Swarm** | A region of insects (butterflies, dragonflies, midges, moths) or small fish schools (only in water; refused on land): density and species mix, laid out only near the eye, posed in the GPU (`models/swarmPaint.js`, `render/swarms.js`; kept in the layer's `swarms`). |
+
+**Brushes on any surface** (FEAT-264): in a place without a height-field terrain (the catacombs, an
+interior, a gallery under rock) the brushes paint on the surface the cursor is on: raise, lower,
+flatten, smooth, noise, paint (fluids and snow too), lava stream, snow field and swarm are kept in the
+place's `surfacePaint` list and rebuilt with it (`models/surfacePaint.js`, `editor/surfaceBrush.js`).
+Under a roof **✂ Cut away** hides the rock above a height (its slider) so the floor below can be seen and
+painted. A brush that cannot apply says why in the panel (vegetation and reefs need open ground, fish need
+water, lowering stops at the world's bottom, and so on: the texts are in `surfaceBrushes.json` under
+`refusals`).
 
 **Brush settings**: a radius (**[** **]**), a strength and a falloff (0: a hard edge). The stroke is
 previewed over the ground as you draw (its cells, coloured by the tool) and applied when you let go: one

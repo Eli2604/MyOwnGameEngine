@@ -57,6 +57,7 @@
   "dunesCovered": "🏜 No wind under a roof: dunes are not made here. Nothing was painted.",
   "avalanche": "❄ An avalanche slope is a terrain's snow-covered mountain side: not on a floor, a roof or under one. Paint ❄ Snow field here instead.",
   "fishDry": "🐟 Fish go only in water: there is none over this floor, nothing was painted (paint water first with 🖌 Paint › Water).",
+  "bottom": "▼ The floor here is the bottom of this place's world: it cannot go lower. Raise the ground round it instead.",
   "noSurface": "Nothing under the cursor to paint on (out of the world, or only sky)."
  }
 }

@@ -73,6 +73,8 @@ import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
+import { aroundBox, bouldersAlong, surfaceStroke } from '../models/surfacePaint.js';
+import { walkHost } from './walkStart.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -1944,6 +1946,11 @@ export class Editor {
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
         { label: '⌖ Focus', title: 'The view turned to it, close', action: () => this.focusObject() },
         '-',
+        // (the object brushes, FEAT-264: on its surface; to paint them where you want, the Terrain mode's 🌿 Ivy and 🪨 Boulders)
+        { label: '🌿 Grow ivy over it', title: 'Ivy grown over its walls from their foot all round, up and over them (the Terrain mode’s 🌿 Ivy brush paints it where you want)', action: () => this.objectBrush('ivy') },
+        { label: '🪨 Boulders against it', title: 'Boulders scattered at its foot all round and on its top (the Terrain mode’s 🪨 Boulders brush puts them where you paint)', action: () => this.objectBrush('boulders') },
+        { label: '🖌 Paint on it (brushes)…', title: 'The Terrain mode with the object brushes: ivy and boulders where you paint them on it', action: () => (this.setMode('terrain'), this.terrainMode.setTool('ivy')) },
+        '-',
         { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },
         { label: '⇤ Out', disabled: e.parent < 0, title: 'Take it out of the object it is in', action: () => this.moveOut() },
         '-',
@@ -1979,6 +1986,37 @@ export class Editor {
     V.controls.target.copy(at);
     V.camera.position.copy(at).add(d.setLength(r * 1.6));
     V.controls.update?.();
+    return true;
+  }
+  /**
+   * An object brush over the selected object (FEAT-264, its menu): ivy grown over its walls from their foot
+   * all round, or boulders scattered at its foot and on its top (models/surfacePaint.js). One undo step.
+   */
+  objectBrush(tool) {
+    const C = this.ctx;
+    const w = C.sim?.world;
+    if (this.sel < 0 || !w) return false;
+    this.placeGizmo();
+    const b = this.box.box;
+    if (b.isEmpty()) return false;
+    const min = b.min.toArray(), max = b.max.toArray();
+    const height = max[1] - min[1];
+    const radius = +Math.min(6, Math.max(1.5, height * 0.8)).toFixed(2);
+    const pts = aroundBox(min, max, Math.max(1, radius * 0.6));
+    const name = this.node()?.label ?? MODELS[this.node()?.type]?.label?.replace(/ \(.*\)$/, '') ?? 'it';
+    if (tool === 'boulders') {
+      const recs = bouldersAlong(w, surfaceStroke('boulders', pts, { radius: Math.min(radius, 2), strength: 0.5, seed: (this.sel % 997) + 1 }));
+      if (!recs.length) return void notify('🪨 No floor round it to put a boulder on.', { error: true });
+      this.snapshot();
+      C.scene.objects.push(...recs);
+      notify(`🪨 ${recs.length} boulders against ${name} (each an object).`, { ms: 3500 });
+    } else {
+      const host = walkHost(C.scene);
+      this.snapshot();
+      (host.surfacePaint ??= []).push(surfaceStroke('ivy', pts, { radius, density: 0.75, kind: 'ivy', seed: (this.sel % 997) + 1 }));
+      notify(`🌿 Ivy grown over ${name} (one undo step; the ⌫ Erase brush takes it away where you paint).`, { ms: 3500 });
+    }
+    this.rebuild();
     return true;
   }
   /** Take the selected object out of the one it is in (to after it, in the one that one is in). */
