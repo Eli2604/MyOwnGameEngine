@@ -72,6 +72,8 @@ import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep } from './bowRig.js';
 import { crossbowStep } from './crossbowRig.js';
+import { XBOW, SPAN, spanTimes, xbowPhase } from '../ai/crossbow.js';
+import { braceFrame, leverAt } from './crossbowSpan.js';
 import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
@@ -2898,6 +2900,118 @@ export function blowShotPose(t) {
   p.rPole = [-1, -0.8, 0];
   return p;
 }
+/* spanning the crossbow by hand (FEAT-249, WP-SPAN; ai/crossbow.js SPAN: its rig file's span.*; operator/crossbowSpan.js
+   where it is braced and where the hands go on it): the clip's points are where the hands' grips go (the wrists solved
+   to put them there), the feet where he stands with it (the guard he holds a hand weapon in: swordGuard) throughout */
+/** The bones' figure-space matrices for a solved pose (the rest turns are none: each bone at its rest offset). */
+function poseMats(out) {
+  const M = { hips: new THREE.Matrix4().compose(out.hipsPos, out.hips, _ONE) };
+  for (const [n, par] of [['spine', 'hips'], ['chest', 'spine'], ['upperArmR', 'chest'], ['foreArmR', 'upperArmR'], ['handR', 'foreArmR'], ['upperArmL', 'chest'], ['foreArmL', 'upperArmL'], ['handL', 'foreArmL'], ['thighR', 'hips'], ['shinR', 'thighR'], ['footR', 'shinR'], ['thighL', 'hips'], ['shinL', 'thighL'], ['footL', 'shinL']])
+    M[n] = M[par].clone().multiply(new THREE.Matrix4().compose(REST[n].clone().sub(REST[par]), out[n], _ONE));
+  return M;
+}
+/** A hand's grip point in its bone's frame (the right fist's; the left its mirror): where the fingers close. */
+export const HAND_GRIP = { R: K_G0.clone(), L: new THREE.Vector3(-K_G0.x, K_G0.y, K_G0.z) };
+let SPAN_REF = null;
+/**
+ * Where he stands with the crossbow before and after (figure space; the guard he holds it in, clipName: swordGuard): his
+ * ankles (the feet stay there), his hands' grips (they start and end there), his front foot (the stirrup over its toes).
+ */
+function spanRef() {
+  if (SPAN_REF) return SPAN_REF;
+  const c = CLIPS.swordGuard;
+  const p = c ? c[1](0, 0) : HANDS_FRONT(handsFree(stance(pose0())), FREE_L.slice(), FREE_R.slice());
+  const M = poseMats(solve(p));
+  const at = (n) => new THREE.Vector3().setFromMatrixPosition(M[n]).toArray();
+  const ankleR = at('footR'), ankleL = at('footL');
+  const trunk = {};
+  for (const k of ['hipsPos', 'hips', 'spine', 'chest', 'neck', 'head']) trunk[k] = p[k].slice();
+  SPAN_REF = { trunk, ankleR, ankleL, front: ankleR[2] > ankleL[2] ? 'R' : 'L', gripR: HAND_GRIP.R.clone().applyMatrix4(M.handR).toArray(), gripL: HAND_GRIP.L.clone().applyMatrix4(M.handL).toArray() };
+  return SPAN_REF;
+}
+/** His front foot as he stands with the crossbow ('R' or 'L'): the stirrup is set over its toes. */
+export const spanFoot = () => spanRef().front;
+/** Solve the pose with each hand's grip on its point (figure space): the wrists moved by what the grips miss (three passes). */
+function gripsTo(p, L, R) {
+  HANDS_FRONT(p, L.slice(), R.slice());
+  for (let i = 0; i < 3; i++) {
+    const M = poseMats(solve(p));
+    for (const [s, G] of [['L', L], ['R', R]]) {
+      const g = HAND_GRIP[s].clone().applyMatrix4(M['hand' + s]);
+      const w = p[s.toLowerCase() + 'TW'];
+      for (let k = 0; k < 3; k++) w[k] += Math.max(-0.08, Math.min(0.08, G[k] - g.getComponent(k)));
+    }
+  }
+  return p;
+}
+/** A point of the braced crossbow (its frame) in figure space. */
+const braced = (F, v) => new THREE.Vector3(v[0], v[1], v[2]).applyQuaternion(F.q).add(F.p).toArray();
+/**
+ * Spanning at t s into xbowSpanStirrup / xbowSpanLever (ai/crossbow.js xbowPhase, its steps): the crossbow set down
+ * (brace), the hands to the string or the lever (hook), the string drawn to the latch (draw), a bolt from the quiver
+ * (fetch) laid in the groove (lay), the crossbow lifted back into his hand (lift). His feet where he stood with it.
+ */
+export function xbowSpanPose(t, by = 'stirrup') {
+  const p = handsFree(stance(pose0()));
+  p.sling2 = 1;
+  const T = spanTimes();
+  const ph = xbowPhase(Math.max(XBOW.loose, XBOW.spanAfter) + Math.min(t, T.clip - 1e-6));
+  const { step, u } = ph;
+  const ref = spanRef();
+  const F = braceFrame(by, ref['ankle' + ref.front]);
+  const grip = braced(F, [0, 0, 0]);
+  const lever = by === 'lever';
+  // (the hands' points: the string's (or the handle's) on the crossbow's frame, mirrored for the left)
+  const onString = (k) => {
+    const h = SPAN.hook0.map((v, i) => v + (SPAN.hook1[i] - v) * k);
+    return { L: braced(F, h), R: braced(F, [-h[0], h[1], h[2]]) };
+  };
+  const handle = (phi) => braced(F, leverAt(phi).H.toArray());
+  const sw = SPAN.swing, hold = braced(F, SPAN.hold);
+  const hooked = lever ? { L: hold, R: handle(sw[0]) } : onString(0);
+  // (drawn a little past the latch: the string caught on it)
+  const drawn = lever ? { L: hold, R: handle(sw[1] + 0.04) } : onString(1.04);
+  const groove = braced(F, SPAN.groove);
+  // (the string on the latch: his left hand steadies the crossbow by its butt (in the stirrup) or keeps the fore-end)
+  const steady = lever ? hold : braced(F, SPAN.steady);
+  let L, R, bend;
+  const e = sm01(u);
+  if (step === 'brace') (L = ref.gripL), (R = mix3(ref.gripR, grip, e)), (bend = 0.55 * e);
+  else if (step === 'hook') (L = mix3(ref.gripL, hooked.L, e)), (R = mix3(grip, hooked.R, e)), (bend = 0.55 + 0.45 * e);
+  else if (step === 'draw') {
+    if (lever) (L = hold), (R = handle(sw[0] + (sw[1] + 0.04 - sw[0]) * e));
+    else ({ L, R } = onString(1.04 * e));
+    bend = 1 - 0.15 * e;
+  } else if (step === 'fetch') (L = mix3(drawn.L, steady, sm01(u / 0.4))), (R = mix3(drawn.R, SPAN.quiver, sm01(u / SPAN.grab))), (bend = lever ? 0.85 : 0.85 - 0.5 * env(u, 0, 0.4, 0.7, 1));
+  else if (step === 'lay') (L = steady), (R = mix3(SPAN.quiver, groove, e)), (bend = 0.85);
+  else {
+    // (the lift: his right hand back on the grip, the crossbow up into it and carried; the left hand let go)
+    const k = sm01((u - 0.3) / 0.7);
+    L = mix3(steady, ref.gripL, sm01(u / 0.6));
+    R = u < 0.3 ? mix3(groove, grip, sm01(u / 0.3)) : mix3(grip, ref.gripR, k);
+    bend = 0.85 * (1 - k);
+  }
+  // bent over it from the guard he stood in: the hips down and back, the back stooped, the head up to the work (at the
+  // lever, leant out to the handle as he takes it, up as he pulls it back); the feet planted, the knees out
+  const out = step === 'hook' ? e : step === 'draw' ? 1 - e : 0;
+  const b = lever ? bend * (0.35 + 0.45 * out) : bend, tr = ref.trunk;
+  p.hipsPos = add3(tr.hipsPos, [0, -0.46 * b, -0.2 * b]);
+  p.hips = add3(tr.hips, [0.95 * b, 0, 0]);
+  p.spine = add3(tr.spine, [0.4 * b, 0, 0]);
+  p.chest = add3(tr.chest, [0.25 * b, 0, 0]);
+  p.neck = add3(tr.neck, [-0.25 * b, 0, 0]);
+  p.head = add3(tr.head, [-0.2 * b, 0, 0]);
+  p.lFT = ref.ankleL.slice();
+  p.rFT = ref.ankleR.slice();
+  p.lFW = p.rFW = 1;
+  // (the knee over the stirrup out of the crossbow's way)
+  p.lKnee = [ref.front === 'L' ? 0.8 : 0.3, 0, 1];
+  p.rKnee = [ref.front === 'R' ? -0.8 : -0.3, 0, 1];
+  gripsTo(p, L, R);
+  p.lPole = [1, -0.6, 0.1];
+  p.rPole = [-1, -0.6, 0.1];
+  return p;
+}
 const HANDS_FRONT = (p, l, r, w = 1) => {
   p.lW = p.rW = w;
   p.lTW = l;
@@ -3443,6 +3557,12 @@ const ACT_CLIPS = {
   // then the shot (blowShot): up to the lips, level on the aim, a breath in, the puff (the dart off the muzzle), lowered
   blowTake: [pipeTimes().take, (t) => blowTakePose(t)],
   blowShot: [pipeTimes().shot, (t) => blowShotPose(t)],
+  // spanning the crossbow by hand (FEAT-249, ai/crossbow.js SPAN: its rig file's span.*): set down nose first with the
+  // stirrup over the toes of his front foot, bent over it, the string drawn up to the latch with both hands; or braced at his right
+  // hip, the string drawn back by a goat's-foot lever; a bolt from the quiver laid in the groove; the crossbow lifted back
+  // into his hand (operator/crossbowRig.js holds the clip at the time since his shot; the string follows his hands)
+  xbowSpanStirrup: [spanTimes().clip, (t) => xbowSpanPose(t, 'stirrup')],
+  xbowSpanLever: [spanTimes().clip, (t) => xbowSpanPose(t, 'lever')],
   ...DRILL_CLIPS,
 };
 const GEAR_CLIPS = {
@@ -3599,7 +3719,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowTake: 'Bow: off his back into the hand', bowDraw: 'Bow: nock, draw, loose', blowTake: 'Blowpipe: off his back into the hands', blowShot: 'Blowpipe: to the lips, a breath, the puff', xbowSpanStirrup: 'Crossbow: spanned in the stirrup, a bolt laid', xbowSpanLever: 'Crossbow: spanned with a goat\'s-foot lever, a bolt laid', haulRope: 'Haul a windlass' };
 
 /** The idle clip's numbers (human.rig.json tuning, group idle: period s, chest, spine, headPitch, headYaw rad, hips m). */
 export const IDLE = tuned('human#human', { period: 4.2, chest: 0.018, spine: 0.006, headPitch: 0.01, headYaw: 0.015, hips: 0.004 }, { group: 'idle' });
@@ -3990,7 +4110,7 @@ CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0
 
 export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1, throwShuriken: 1,
   placeBreaker: 1, windowSwing: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowTake: 1, bowDraw: 1, blowTake: 1, blowShot: 1, xbowSpanStirrup: 1, xbowSpanLever: 1, ...PEEK, ...TORCH_CLIPS, curtainAside: 1, clothSlash: 1 };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -4011,7 +4131,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { throwShuriken: 1, ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, pistolHold: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1 });
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1, clothSlash: 1, xbowSpanStirrup: 1, xbowSpanLever: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -7224,6 +7344,11 @@ export class OperatorFigure {
    */
   play(name, o = {}) {
     if (this.shown === 'die' && name !== 'die' && !o.force) return this;
+    // (spanning his crossbow, operator/crossbowRig.js: its clip held through it; what is asked for meanwhile comes after)
+    if (this.spanning && name !== this.spanning && name !== 'die' && !o.force) {
+      if (!ONCE[name]) this.resume = name;
+      return this;
+    }
     this.switching = null;
     // a custom clip (ai/customAnims.js): its base clip played under its keys; one that is gone: idle, said once
     if (isCustomId(name) && !CUSTOM[name]) {
@@ -7601,7 +7726,7 @@ export class OperatorFigure {
     // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
     if (this.sword?.userData.bow) bowStep(this, dt);
     // (the crossbow: its string at the latch with a bolt laid, snapped forward at a shot (loose), spanned again: operator/crossbowRig.js)
-    else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt);
+    else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt, HAND_GRIP, spanFoot());
     // (a banner spear's banner live cloth, flying in the wind at him and swinging as he goes: operator/bannerCloth.js, FEAT-243)
     else if (this.sword?.userData.kind === 'bannerSpear') bannerStep(this, dt);
     // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)

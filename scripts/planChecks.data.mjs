@@ -563,11 +563,21 @@ export const CHECKS = {
   // ---- the crossbow's string (WP-XBOW)
   'FEAT-198': [
     { wp: 'WP-XBOW', title: 'The crossbow cocked and shooting', link: '/?scenario=armoury',
-      steps: ['The crossbowman behind his pavise: cocked, the string to the latch, a bolt against it; the prod flat across the stock.', 'Shooting (more than 4 m off): the string snaps forward and quivers; a second later drawn back over 2.4 s, a bolt appears (else the crossbow\'s `draw.*` in bows.rig.json).'],
+      steps: ['The crossbowman behind his pavise: cocked, the string to the latch, a bolt against it; the prod flat across the stock.', 'Shooting (more than 4 m off): the string snaps forward and quivers; a second later he spans it by hand (FEAT-249\'s check).'],
       answer: 'Does the string draw and shoot right?', state: 'waiting' },
     { wp: 'WP-XBOW', title: 'The string at a few metres', link: '/?scenario=petYard',
       steps: ['The string a thin cord at a few metres (not a vanishing line), on the crossbow and the archer\'s bow.'],
       answer: 'Is the string visible?', state: 'waiting' },
+  ],
+
+  // ---- spanning the crossbow by hand (WP-SPAN)
+  'FEAT-249': [
+    { wp: 'WP-SPAN', title: 'Spanned in the stirrup', link: '/?scenario=armoury',
+      steps: ['Watch the crossbowman behind his pavise shoot (more than 4 m from him) and span again.', 'He sets the crossbow down nose first, the stirrup at its nose over the toes of his front foot, bends over it and takes the string in both hands either side of the stock.', 'He draws the string up to the latch: the string moves with his hands (not on its own), the prod bending; then his right hand takes a bolt at his right hip and lays it in the groove against the string, and he lifts the crossbow back into his hand.', 'His feet stay where they were all through (no sliding).'],
+      answer: 'Does the spanning look like a man spanning a crossbow, his hands drawing the string?', state: 'waiting' },
+    { wp: 'WP-SPAN', title: 'Spanned with a goat\'s-foot lever', link: '/?scenario=armoury',
+      steps: ['In the Rig, the crossbow (bows.rig.json), Tuning: set `span.by` to `lever`; back in the scene, let him shoot again.', 'He braces the crossbow before his right hip, nose down, his left hand under the fore-end; a lever appears on the stock, its claws on the string, its handle in his right hand.', 'He swings the handle back over the stock: the claws draw the string to the latch with it; the lever goes; a bolt from his hip laid in the groove; the crossbow back in his hand.'],
+      answer: 'Does the lever draw the string, his hand on its handle?', state: 'waiting', note: 'Set `span.by` back to `stirrup` after (or do not save the rig file).' },
   ],
 
   // ---- brushes, walk-in start and Focus (WP-BRUSH)
