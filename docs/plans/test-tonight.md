@@ -427,3 +427,20 @@ libraryThumbs, rigTuningMoved, assistantMcpLoad. Run with `npm run dev` (the obj
   wrist straight-ish (not bent back). The pistol cupped in both hands aimed, one hand on the move.
 - Expect still: the veteran holds his crutch and his pistol in the same hand; a blow that meets the shield is turned
   aside, not stopped; the fingers do not wrap to each grip's size.
+
+## The small boats' hulls in the library (WP-HULLS, FEAT-276)
+
+Tests (node, all pass): boatHulls (5), boatKinds, inspectVehicles, rigCore, shipLooks, libraryThumbs, srcLayout,
+rigTuningMoved. First rebake their pictures (`node scripts/objectThumbs.mjs --only ships/boats/rowboat,ships/boats/motorboat,ships/boats/sailing-dinghy,ships/boats/canoe`).
+
+- 📦 Objects, open the Rowing boat, the Motor boat, the Sailing dinghy and the Canoe: each a whole smooth hull (red
+  wooden rowing boat, grey aluminium motor boat, white dinghy, green canoe), its stripe and strake along the sides,
+  floorboards and thwarts inside, no saw-toothed slivers; seen from below and from the stern closed (the transom; the
+  canoe pointed both ends). The motor boat's outboard on the transom and a small cabin with its windscreen forward;
+  the dinghy's mast, boom and sail, its tiller; the rowing boat's oars along the thwarts; the canoe's paddle across.
+- Zoom out on each: the far levels still a whole hull (no holes, no slivers).
+- The Rig › Vehicles › Row boat (and Boat): the boat drawn whole. In the island or the harbour scene, a rowing boat,
+  a motor boat, a dinghy and a canoe on the water: no pale sheet across the boat at the gunwale (the stripe and the
+  strake now a band down each side), the inside of the hull visible from above.
+- Their pivots in the Objects editor's rig: the oars, the outboard, the sail (with the boom) and the tiller, the
+  paddle each turns its piece about the right place.
