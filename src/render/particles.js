@@ -574,6 +574,8 @@ export class ParticleSystem {
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
     });
+    // (the WebGPU path draws it with its TSL port: render/tslFx.js particleMaterial; not enumerable, nothing else sees it)
+    Object.defineProperty(this.material.userData, 'tsl', { value: 'particles' });
     const top = PARTICLE_TIERS.ultra;
     this.pools = {
       lit: new Pool(this, 'lit', cap?.lit ?? top.lit, true),

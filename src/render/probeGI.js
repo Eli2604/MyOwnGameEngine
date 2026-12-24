@@ -28,7 +28,8 @@ import { ProbeTracer, TraceGridBuilder, traceCellVoxels, planProbes, openSH, fib
  * weighted, strength, specOcc), 4 (factor min, max, normal offset, 0). A probe not traced yet holds the open sky's
  * harmonics: the old ambient until it is.
  *
- * The WebGPU path (?gpu=webgpu) does not have it yet (its node lights would take the grid for three's own): left.
+ * The WebGPU path (?gpu=webgpu): the grid is kept out of the scene (three's node lights would take it for a light) and read by
+ * the node materials (render/tslLook.js probeGI: the trilinear lookup on every tier; FEAT-332 stage 2).
  */
 export const PROBE_GI = RULES;
 export const PROBE_PAGES = 4;

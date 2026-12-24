@@ -151,6 +151,8 @@ export function coatCardMaterial(pattern = 0, patch = [0.03, 0.03, 0.03]) {
   if (m) return m;
   m = matUnique('organic', { color: 0xffffff, rough: 0.82, metal: 0, vary: 0, maps: false, side: THREE.DoubleSide, vertexColors: true });
   const U = { uPattern: { value: pattern }, uPatch: { value: new THREE.Color(...patch) } };
+  // (the WebGPU path's port reads them: render/tslLook.js coatCardNode)
+  m.userData.coat = { ...U, strands: COAT_RULES.card.strands };
   patchShader(m, 'coatCards:card', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader

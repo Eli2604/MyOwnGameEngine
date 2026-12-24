@@ -341,8 +341,10 @@ export class View {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
-    // the voxel irradiance probes (FEAT-343, AAA A4: render/probeGI.js): their grid in the scene on every tier (a switch compiles nothing); not on WebGPU yet
-    this.probeGI = new ProbeGI(this.scene, { off: this.webgpu });
+    // the voxel irradiance probes (FEAT-343, AAA A4: render/probeGI.js): their grid in the scene on every tier (a switch compiles nothing);
+    // on WebGPU the grid is read by the node materials (render/tslLook.js probeGI), not put in the scene (three's node lights would take it for a light)
+    this.probeGI = new ProbeGI(this.webgpu ? null : this.scene);
+    if (this.webgpu) this.nodes?.setProbeGrid?.(this.probeGI.grid);
     // the sky by the time of day: the dome, the stars, the moon (render/sky.js; outdoors)
     this.skyR = new SkyRenderer(this.scene);
     for (const o of [this.skyR.dome, this.skyR.moon]) o.userData.noAO = true;
@@ -467,6 +469,8 @@ export class View {
     this.rain = new RainRenderer(this.root);
     this.hail = new HailRenderer(this.root); // hail falling, bouncing, rolling round the eye (sim/hail.js, PLAN3 BQ)
     this.spray = new SprayRenderer(this.overlay);
+    // (the WebGPU path: the overlay drawn inside the scene's pass, its particles by their TSL port behind the scene's depth: render/tslFx.js)
+    if (this.webgpu) this.scene.add(this.overlay);
     this.debris = new DebrisRenderer(this.root);
     // the voxel world as smooth, textured surfaces (render/worldSurface.js; the cubes are this.voxels)
     this.surface = new WorldSurface(this.root);
@@ -2494,7 +2498,7 @@ export class View {
       this.volume.density = this.smoke.density;
       this.volume.render(this.scene, this.camera, this);
     } else if (this.preset.post && this.webgpu) {
-      // the WebGPU path: the scene through the node chain (render/nodePost.js); the overlay is ShaderMaterials, not drawn yet
+      // the WebGPU path: the scene through the node chain (render/nodePost.js); the overlay is in the scene there (its particles' TSL port)
       this.ensureComposer();
       this.post.render();
       overlayDone = true;
