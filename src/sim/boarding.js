@@ -7,10 +7,13 @@
  *
  *   const R = startRun({ kind, clip (or 'in' / 'out'), at (the seat, vehicle frame), toWorld(local),
  *                        setPart(id, open 0..1, value), onSeat(), onDone(), from (where he is: the
- *                        first moment eases from there), dims, by (the person, for the cues) });
+ *                        first moment eases from there), dims, by (the person, for the cues),
+ *                        door (the seat's door when the vehicle says: a shaped car's, sim/carDoors.js),
+ *                        sx (where he stands at it, along the vehicle) });
  *   stepRun(R, dt)  → true while it goes on; R.p (world), R.yaw (a man's: atan2(dx, dz) of his
  *                     front), R.anim and R.animPhase (his figure's clip and its phase), R.open
- *                     (the parts' openness), R.seated (after onSeat for 'in', before it for 'out')
+ *                     (the parts' openness), R.seated (after onSeat for 'in', before it for 'out'),
+ *                     R.hand ({ outside, inside }: his hand on the door's handles, 0..1; null: the clip has none)
  *
  * The seat logic stays with the vehicle (sim/cars.js boardCar / leaveCar, sim/boats.js boardSeat,
  * the helicopter's crew): onSeat is called once, at the clip's seat time (rig/rigParts.js seatTime).
@@ -35,8 +38,8 @@ export function rigKindOf(V) {
 export function startRun(o) {
   const c = typeof o.clip === 'object' && o.clip ? o.clip : o.clip && o.clip !== 'in' && o.clip !== 'out' ? partClip(o.clip) : boardingClip(o.kind, o.clip ?? 'in');
   if (!c?.person || !RIGS[c.kind]) return null;
-  const A = anchors(c.kind, o.at, { dims: o.dims, W: o.W, drop: o.drop });
-  const R = { c, A, t: 0, ts: seatTime(c), seated: c.end === 'out', o, p: null, yaw: 0, anim: null, animPhase: null, open: {}, done: false, from: o.from ? o.from.slice() : null, ease: o.ease ?? 0.3 };
+  const A = anchors(c.kind, o.at, { dims: o.dims, W: o.W, drop: o.drop, sx: o.sx });
+  const R = { c, A, t: 0, hand: null, ts: seatTime(c), seated: c.end === 'out', o, p: null, yaw: 0, anim: null, animPhase: null, open: {}, done: false, from: o.from ? o.from.slice() : null, ease: o.ease ?? 0.3 };
   stepRun(R, 0);
   return R;
 }
@@ -46,7 +49,8 @@ export function stepRun(R, dt) {
   const c = R.c, o = R.o;
   const t0 = R.t;
   R.t = Math.min(c.length, R.t + dt);
-  const S = samplePartClip(c, R.t, o.at);
+  const S = samplePartClip(c, R.t, o.at, o.door ?? null);
+  R.hand = S.hand;
   for (const [id, v] of Object.entries(S.parts)) {
     R.open[id] = S.open[id];
     o.setPart?.(id, S.open[id], v);

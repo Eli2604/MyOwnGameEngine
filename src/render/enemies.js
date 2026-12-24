@@ -203,6 +203,20 @@ export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] &&
  * shut. (Before, these figures stood in the seat: their head out through the roof.)
  */
 export const CAR_LEAN = 0.3;
+/**
+ * His hand on a car door's handle while he gets in or out (sim/occupants.js doorHand, FEAT-260): the
+ * figure's IK pose (operator/rig.js setIKPose) with that hand on the handle where the door has swung
+ * it, by its weight over the clip's own reach (the clip's hand goes there roughly; this puts it on
+ * it, and keeps it on it as the door turns). null: no hand on a door.
+ */
+export function doorIK(e, out = null) {
+  const H = e?.doorHand;
+  if (!H || !(H.w > 1e-3) || e.dead || !H.p) return null;
+  const v = out?.hands?.[H.hand] ?? new THREE.Vector3();
+  v.set(H.p[0], H.p[1], H.p[2]);
+  // (reach: leaning out to it when his arm alone does not get there: operator/rig.js reachFor)
+  return { hands: { [H.hand]: v }, w: { hands: Math.min(1, H.w), feet: 0, seat: 0 }, reach: true };
+}
 export function carRest(e) {
   if (!e || e.dead || e.held || e.ejected || e.body) return null;
   const B = e.boarding;
@@ -1145,6 +1159,11 @@ export class EnemyRenderer {
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
     // on a bike: his hips, hands and feet on its saddle, grips and pegs or pedals (render/riderIK.js)
     // (near the camera his grips and his feet's edges too: CLIMB_NEAR; further, the limbs on the holds only)
+    // at a car's door: his hand on its handle (sim/occupants.js doorHand, FEAT-260)
+    if (!f.rideIK && e.doorHand) {
+      const P = doorIK(e, f.doorIKPose);
+      if (P) f.rideIK = f.doorIKPose = P;
+    }
     if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, !lod.cam || Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) < CLIMB_NEAR) : f.rideIK ?? null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera

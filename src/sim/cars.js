@@ -1031,7 +1031,8 @@ export function placeAboard(c) {
     m.yaw = c.yaw + Math.PI / 2;
     m.moving = false;
     m.speed = 0;
-    if (!m.dead && !m.vehFiring) {
+    // (not while his getting-in or -out clip plays: pulling the door shut, pushing it open, FEAT-260 sim/occupants.js)
+    if (!m.dead && !m.vehFiring && !m.boarding && !m.alighting) {
       m.anim = m.down ? 'woundedDown' : s.drive ? 'carDrive' : 'carSit';
       m.animPhase = m.anim === 'carDrive' ? wheelPhase(c.wheelAngle ?? 0) : null;
     }

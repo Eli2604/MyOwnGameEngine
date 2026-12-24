@@ -135,7 +135,11 @@
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.4,1],[0.85,1],[1.05,0]],
+            "inside": [[2.15,0],[2.35,1],[2.88,1],[2.95,0]]
+          }
         },
         "getOut": {
           "label": "Car: open the door, step out, close",
@@ -173,7 +177,11 @@
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "inside": [[0,0],[0.18,1],[0.5,1],[0.62,0]],
+            "outside": [[1.75,0],[1.94,1],[2.3,1],[2.4,0]]
+          }
         },
         "startUp": {
           "label": "Car: in the seat, start the engine",
@@ -322,7 +330,11 @@
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.4,1],[0.85,1],[1.05,0]],
+            "inside": [[2.15,0],[2.35,1],[2.88,1],[2.95,0]]
+          }
         },
         "getOut": {
           "label": "SUV: open the door, step down and out, close",
@@ -360,7 +372,11 @@
               "sound": "doorSlam",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "inside": [[0,0],[0.18,1],[0.5,1],[0.62,0]],
+            "outside": [[1.75,0],[1.94,1],[2.3,1],[2.4,0]]
+          }
         }
       },
       "animations": [],
@@ -494,7 +510,11 @@
               "sound": "slideThud",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "outside": [[0,0],[0.35,1],[1.1,1],[1.3,0]],
+            "inside": [[2.5,0],[2.75,1],[3.45,1],[3.6,0]]
+          }
         },
         "getOut": {
           "label": "Van: slide the door open, step down, slide it shut",
@@ -530,7 +550,11 @@
               "sound": "slideThud",
               "volume": 1
             }
-          ]
+          ],
+          "hand": {
+            "inside": [[0,0],[0.18,1],[0.8,1],[0.95,0]],
+            "outside": [[2.2,0],[2.4,1],[3.05,1],[3.2,0]]
+          }
         }
       },
       "animations": [],
