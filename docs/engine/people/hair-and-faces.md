@@ -160,7 +160,8 @@ History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting
 
 ## Faces that move
 
-The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` shows a sailor and a
+The face rig and its animation (operator/faceRig.js, operator/faceAnim.js). The lab page `faces.html` (its FPS, frame ms,
+triangles and draw calls in the top right corner: ui/perfReadout.js, FEAT-293) shows a sailor and a
 soldier close up (`hair=beard`, `clay=1|2`, `cy=`; `quality=ultra|high|...` the tier's numbers for people as the game's
 view sets them, none given: medium's; `eyes=2|1` the close eye forced; `jaw=0.8`, `teeth=pirate`, `tongue=up,out` the mouth
 held open with a teeth set; `tongueSet=snake&tongueMotion=flick` a tongue set and one of its motions looped;

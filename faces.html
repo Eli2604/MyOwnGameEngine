@@ -51,6 +51,7 @@ import { loadIctHead } from './src/operator/ictHead.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
+import { PerfReadout } from './src/ui/perfReadout.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -252,18 +253,22 @@ turn.dataset.id = 'faceTurn';
 turn.oninput = () => lab.turn(+turn.value);
 turnL.append(turn);
 bar.append(turnL);
-if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
+// (the frame's readout in the top right corner, as the main page's: FPS, ms, triangles, draw calls; FEAT-293)
+const perf = new PerfReadout();
+if (qs.get('ui') === '0') bar.style.display = info.style.display = perf.el.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
 let frames = 0, fpsT = performance.now(), fps = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
-  const dt = Math.min(0.05, clock.getDelta());
+  const raw = clock.getDelta();
+  const dt = Math.min(0.05, raw);
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
   for (const f of lab.figs) f.mh?.update();
   frame();
   renderer.render(scene, camera);
+  perf.update(raw, renderer);
   if (++frames === 4) lab.ready = true;
   if (frames % 30 === 0) {
     const now = performance.now();

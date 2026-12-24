@@ -150,7 +150,12 @@ There is no scene table in code any more.
    its `lands[<land>]`); `check` fails when it differs.
 4. `node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]` bakes examples to
    `public/examples/scenes/<id>/<id>.bake` for a build or a demo machine (not kept in git); the editor uses a served
-   bake when it still fits. `node scripts/scenes.mjs list` lists them.
+   bake when it still fits. `node scripts/scenes.mjs list` lists them. A bake made is listed (`"bake": "<id>.bake"` in
+   its project.json and its entry of scenes/index.json; `export` lists one only when it is on the disk, `check` fails
+   when a listed one is not): the page asks for a bake only when the index lists it, so an example without one
+   leaves no 404 in the console (FEAT-296). The same for the library's objects (a file not in
+   library/objects/index.json not asked for: models/buildingFile.js) and the Poly Haven copy (public/ph/index.json,
+   always served).
 
 ## Bake
 

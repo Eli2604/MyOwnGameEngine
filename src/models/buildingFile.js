@@ -92,18 +92,35 @@ const ENTRIES = new Map(); // id → entry (read without its mesh)
 const LIB = typeof document === 'undefined' && typeof self !== 'undefined' && typeof self.importScripts === 'function' ? new URL('../../library/objects/', import.meta.url).href : 'library/objects/';
 const isNode = typeof process !== 'undefined' && !!process.versions?.node && typeof process.getBuiltinModule === 'function';
 
+/**
+ * The library's index (library/objects/index.json: { items: [{ id }] }), read once: → its ids (a Set), or null when it
+ * cannot be read (then each file is asked for). A file it does not list is not asked for: a city's building the
+ * library has not got (made in memory then) leaves no 404 in the console (FEAT-296).
+ */
+let listing = null;
+function libraryIndex() {
+  return (listing ??= fetch(`${LIB}index.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null));
+}
+async function libraryListed() {
+  const m = await libraryIndex();
+  return Array.isArray(m?.items) ? new Set(m.items.map((x) => x.id)) : null;
+}
+
 /** Its entry and mesh, read from the project's folder (a browser: fetched; node: from the disk). */
 export async function loadBuildingFiles(ids = null) {
+  const listed = await libraryListed();
   if (ids == null) {
     // (and every house the generator wrote to the library: the editor's, PLAN3 HI; not the city's buildings' files,
     // read with the scene that places them: models/cityBuilding.js loadCityFiles)
-    const more = await fetch('library/objects/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    ids = [...new Set([...BUILDING_FILES, ...(more?.items ?? []).map((x) => x.id).filter((id) => /^buildings\/houses\//.test(id))])];
+    ids = [...new Set([...BUILDING_FILES, ...[...(listed ?? [])].filter((id) => /^buildings\/houses\//.test(id))])];
     await loadObjectEntries(ENTRY_FILES);
   }
   await Promise.all(
     ids.map(resolveObjectId).map(async (id) => {
       if (FILES.has(id)) return;
+      if (listed && !listed.has(id)) throw new Error(`${id}: not in the library`);
       const get = async (n) => {
         const r = await fetch(`${LIB}${objectPath(id)}/${encodeURIComponent(n)}`);
         if (!r.ok) throw new Error(`${id}/${n}: ${r.status}`);

@@ -431,11 +431,14 @@ export class SceneFiles {
     const t0 = performance.now();
     const x = await this.resolveExample(id);
     const [read, project] = await Promise.all([this.fetchExample(id), this.fetchExampleProject(x)]);
-    // (a bake made by scripts/scenes.mjs bake, served in its project's folder (a variant's: its base's): optional)
+    // (a bake made by scripts/scenes.mjs bake, served in its project's folder (a variant's: its base's): asked
+    // for only when the index lists it, so a project without one leaves the console clean, FEAT-296)
     let bake = null;
     try {
       const bid = read.base ?? x.project.id;
-      const r = await this.fetchExampleFile(bid, `${bid}.bake`);
+      const listed = read.base ? (await this.resolveExample(bid)).project.bake : x.project.bake;
+      const r = listed ? await this.fetchExampleFile(bid, listed) : null;
+      if (!r) throw new Error('no bake listed');
       if (r.ok && /octet|bake/.test(r.headers.get('content-type') ?? 'octet')) bake = await readBakeFile(new Uint8Array(await r.arrayBuffer()));
     } catch {
       bake = null;
@@ -453,7 +456,8 @@ export class SceneFiles {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
     const moved = movedExampleUrl(url);
-    const r = await this.fetchFirst(moved ? [url, moved] : [url]);
+    // (an old address: where it is now first, so it does not 404 on the way, FEAT-296)
+    const r = await this.fetchFirst(moved ? [moved, url] : [url]);
     if (!r.ok) throw new Error(`${r.status}`);
     const read = readSceneFile(await r.text());
     await this.openRead(read, { name: decodeURIComponent(url.split('/').pop()), example: true, id: read.id, as, walk, t0 });
