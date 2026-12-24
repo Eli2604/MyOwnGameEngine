@@ -31,6 +31,7 @@ import { wade, stepRings, safeToWade } from './wading.js';
 import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
 import { stepWaterFx } from './waterWake.js';
+import { stepSeaBodies } from './seaDisplace.js';
 import { stepBloodWater } from './bloodWater.js';
 import { runWorldSteps } from './worldSteps.js';
 import { stepKrakens } from './kraken.js';
@@ -627,6 +628,7 @@ export class Simulation {
     if (w.travellers) stepTravellers(this, dt); // an airport's travellers on them: through the terminal to the gates, off the flights, cars in the tower (src/world/life/travellers.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
+    if (w.frigates?.length || w.floats?.length || w.seaBodies?.size || w.seaSwirls?.length) stepSeaBodies(this, dt); // big bodies going down: their air, their swirl; the field's scale (sim/seaDisplace.js, FEAT-265)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
     if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
     if (w.bubbles?.n) stepBubbles(w, dt); // the air let go under water rising, bursting at the surface (sim/waterBody.js)

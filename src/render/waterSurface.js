@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, DRY_GLSL, DRY_MAX, DRY_NX, DRY_NY, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
 import { SWASH_GLSL } from './oceanShore.js';
 import { patchShader } from './shaderPatch.js';
 
@@ -35,6 +35,11 @@ export const WATER_UNIFORMS = {
   uWWakeBox: { value: new THREE.Vector4(0, 0, 0, 0) },
   uWBlood: { value: null },
   uWBloodBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // no sea inside an open hull (FEAT-320, sim/hullMask.js; render/waterOptics.js DRY_GLSL): render/waterFx.js sets them
+  uWDry: { value: Array.from({ length: DRY_MAX }, () => new THREE.Matrix4()) },
+  uWDryBox: { value: Array.from({ length: DRY_MAX }, () => new THREE.Vector4()) },
+  uWDryHalf: { value: new Float32Array(DRY_MAX * DRY_NX * DRY_NY) },
+  uWDryN: { value: 0 },
   // splashes (sim/cetaceans.js: a dolphin's leap, a whale's breach): their rings and their foam (render/cetaceans.js sets them)
   uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
@@ -430,12 +435,14 @@ export class InlandWaterRenderer {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIWK = wWakeVary(transformed.xz);\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${DRY_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 // (past its outline, the columns' coverage under a half: the water's edge rounded off the voxels' steps)
 if (vIWE > 1.0) discard;
+// (no water inside a boat's open hull: FEAT-320, render/waterOptics.js DRY_GLSL)
+if (wDry(vIW)) discard;
 iwSlick = wSlick(vIW.xz);
 // ripples: the wind's, choppier when stirred, calmed by an oil film
 float iwRip = (0.03 + 0.012 * min(uWWind, 12.0)) * (1.0 + 2.5 * uWTurb) * (1.0 - 0.85 * iwSlick);

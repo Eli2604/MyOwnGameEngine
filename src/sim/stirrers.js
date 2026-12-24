@@ -192,6 +192,12 @@ export function waterStirAt(w, x, z, out = [0, 0]) {
     out[0] += t[0];
     out[1] += t[1];
   }
+  // (the swirl where something big went down: sim/seaDisplace.js, FEAT-265; no funnel drawn)
+  for (const s of w.seaSwirls ?? []) {
+    vortexCurrent(s, x, z, t);
+    out[0] += t[0];
+    out[1] += t[1];
+  }
   return out;
 }
 

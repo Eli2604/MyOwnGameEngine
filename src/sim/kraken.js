@@ -1,7 +1,7 @@
 import { rot, waveHeight } from './buoyancy.js';
 import { seaWaves } from './waveSpray.js';
-import { pushSpray } from './hullSpray.js';
-import { splashAt } from './cetaceans.js';
+import { seaBody, partWater, partWake, sectionRadius, domeHeight } from './seaDisplace.js';
+import { wakeSource } from './waterWake.js';
 import { emitSound } from '../ai/perception.js';
 import { snatchMan, releaseMan, stepSnatched } from './bodyRagdoll.js';
 import { cursor } from './events.js';
@@ -53,12 +53,14 @@ export const PREY = {};
  *    a boat: its body's rates) and back on the kraken's body.
  *  - recoil: let go and drawn back (flinching).
  *
- * The water. A point of an arm coming up through the surface throws a splash (pushSpray: a
- * column, render/waveSpray.js emitColumn), one slapped down on it a bigger one with its rings
- * and foam (sim/cetaceans.js splashAt); an arm standing through the surface leaves white water
- * round it (a 'wake' event). The body coming up: a swell over it (K.swell: render/ocean.js lifts
- * the sea there), the water boiling white as it nears, columns round the mantle as it breaks
- * through; going down the same and the hole closing over it.
+ * The water (FEAT-265: the sea's one simulation, by volume and speed, sim/seaDisplace.js). Its body
+ * is three balls along its axis (head, middle, mantle: MANTLE), pressed into the sea as any big body
+ * is: the dome over it coming up, the sea bulging round it as it breaks through, the water pouring
+ * off it as it rises, the hole and the inrush over it going down, the swell what floats rides
+ * (K.swell: render/ocean.js lifts the sea there), the boil, the columns and rings. Its arms' points
+ * through the surface push the water too (a segment's breadth × its way down: the sea heaves round
+ * a slapping arm), and throw spray coming up and slapped down, rings and foam (seaDisplace.js
+ * partWater), white water round an arm standing in it (partWake).
  *
  * What it does (K.state):
  *   lurk      deep (KRAKEN.depth under the sea), roaming slowly round where it lives;
@@ -196,6 +198,8 @@ export const krakenSqueezeEvery = (r) => SQUEEZE.every * (1 - SQUEEZE.jitter + 2
 
 
 const G = 9.81;
+/** Its mantle's radius along its axis (× size; u 0 at the head .. 1 at the mantle's end: r·(1 − taper·u²)), as its shot is checked against (hurts). */
+const MANTLE = { r: 0.24, taper: 0.6, balls: [0, 0.35, 0.7] };
 const UP = [0, 1, 0];
 const MASTS = { fore: 15.5, main: 1, mizzen: -14 }; // (src/vehicles/ship/damage.js: where her masts stand)
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -2007,87 +2011,64 @@ export class Kraken {
     };
   }
 
-  /** The arm through the sea's surface: splashes coming up and slapped down, white water where it stands in it. */
+  /**
+   * The arm through the sea's surface (sim/seaDisplace.js): its points pushing the water (a segment's
+   * breadth × its way down through it, out onto a ring round it; one rising under it lifts it),
+   * splashes coming up and slapped down, white water where it stands in it.
+   */
   armWater(a, dt, env, w) {
     a.splashT -= dt;
     a.wakeT -= dt;
     const x = a.x, v = a.v;
     const lvl = env.level, amp = env.amp + 1;
     let wake = -1;
+    a.clock = this.t;
+    a.ringT = this.ringT;
     for (let k = 2; k < a.n; k++) {
       const i = k * 3;
       const y = x[i + 1];
-      let ab;
-      if (y > lvl + amp) ab = 1;
-      else if (y < lvl - amp) ab = 0;
-      else ab = y > env.surf(x[i], x[i + 2]) ? 1 : 0;
+      const r = a.rad[k];
+      let ab, s = lvl;
+      if (y > lvl + amp + r) ab = 1;
+      else if (y < lvl - amp - 3 * r) ab = 0;
+      else {
+        s = env.surf(x[i], x[i + 2]);
+        ab = y > s ? 1 : 0;
+        // (the water it pushes: through the surface its segment's breadth × its way; just under it rising, a dome)
+        const d = s - y, vy = v[i + 1];
+        if (Math.abs(vy) > 0.3) {
+          if (Math.abs(d) < r) wakeSource(w, { p: [x[i], s, x[i + 2]], r, a: Math.max(r, sectionRadius(r, d)), Q: -vy * 2 * r * a.seg });
+          else if (d > r) {
+            const H = domeHeight(vy, d - r, r);
+            if (Math.abs(H) > 0.01) wakeSource(w, { p: [x[i], s, x[i + 2]], r, a: 0, H });
+          }
+        }
+      }
       const was = a.above[k];
       a.above[k] = ab;
       if (ab !== a.above[k - 1] && k > 2) wake = k;
-      if (ab === was || a.splashT > 0 || this.t < 0.5) continue;
-      const vy = v[i + 1];
-      const r = a.rad[k];
-      const sp = Math.hypot(v[i], vy, v[i + 2]);
-      if (ab && vy > 2.5) {
-        // up out of it: the water it lifts falling off it
-        a.splashT = 0.3;
-        pushSpray(w, { kind: 'splash', shot: true, p: [x[i], lvl, x[i + 2]], spray: Math.min(260, 35 * r * r * vy), vUp: Math.min(16, 3 + 1.1 * vy), r: 1.3 * r, v: [0, 0, 0], energy: 500 * r * r * vy * vy, kraken: true });
-      } else if (!ab && vy < -3) {
-        // slapped down: a wall of spray along it, the rings, the crack of it
-        a.splashT = 0.22;
-        const hard = Math.min(1, -vy / 14);
-        pushSpray(w, { kind: 'splash', shot: true, p: [x[i], lvl, x[i + 2]], spray: Math.min(420, 70 * r * r * -vy), vUp: Math.min(22, 5 + 1.3 * -vy), r: 1.6 * r, v: [0, 0, 0], energy: 500 * r * r * vy * vy, kraken: true });
-        if (hard > 0.3 && this.t - (this.ringT ?? -9) > 0.6) {
-          this.ringT = this.t;
-          splashAt(w, [x[i], lvl, x[i + 2]], sp, 5 * r + 2, { kind: 'slap', flat: 2, source: this });
-        }
-      }
+      if (this.t < 0.5) continue;
+      partWater(w, a, [x[i], y, x[i + 2]], [v[i], v[i + 1], v[i + 2]], r, lvl, ab, was, this);
     }
-    if (wake > 0 && a.wakeT <= 0) {
-      a.wakeT = 0.45;
-      const i = wake * 3;
-      pushSpray(w, { kind: 'wake', p: [x[i], lvl, x[i + 2]], r: 1.6 * a.rad[wake] + 0.6, s: 0.3 });
-    }
+    this.ringT = a.ringT;
+    if (wake > 0) partWake(w, a, [x[wake * 3], 0, x[wake * 3 + 2]], a.rad[wake], lvl);
   }
 
-  /** The body at the surface: the swell over it coming up, the boil, breaking through; going down. */
+  /** Its body at the surface, as any big body's (sim/seaDisplace.js seaBody): the swell, the boil, breaking through, the run-off; going down. */
   bodyWater(dt, env, w, top) {
     const S = this.size;
-    const lvl = env.level;
-    const sw = this.swell;
     const ap = this.apex(_a);
-    // (over its bulk: between the head and the mantle's end)
-    sw.x = this.p[0] + (ap[0] - this.p[0]) * 0.45;
-    sw.z = this.p[2] + (ap[2] - this.p[2]) * 0.45;
-    sw.r = S * 0.62;
-    const under = lvl - top; // m of sea over it
-    const rising = this.v[1] > 0.3 ? 1 : 0.35;
-    const want = under > 0 ? 2.2 * rising * smooth(0.6 * S, 0, under) * Math.min(1, Math.abs(this.v[1]) / 2 + 0.25) : 0.5;
-    sw.h += (want - sw.h) * (1 - Math.exp(-dt * 1.5));
-    if (under > 0.7 * S && sw.h < 0.02) sw.h = 0;
-    const near = under < 7 && under > -3;
-    // the boil: white water over it as it nears the surface and while it lies in it
-    this.boilT -= dt;
-    if (near && this.boilT <= 0 && (Math.abs(this.v[1]) > 0.4 || this.surfaced)) {
-      this.boilT = this.surfaced ? 0.5 : 0.18;
-      const a = this.rand() * 6.283, r = sw.r * (this.surfaced ? 0.75 + 0.35 * this.rand() : Math.sqrt(this.rand()) * 0.9);
-      pushSpray(w, { kind: 'wake', p: [sw.x + Math.cos(a) * r, lvl, sw.z + Math.sin(a) * r], r: 2.5 + 4 * this.rand(), s: 0.35 });
-    }
-    // breaking through, or gone under: the columns round it, the rings, the roar
-    if (this.surfaced !== this.wasSurfaced) {
-      const up = this.surfaced;
-      if (this.wasSurfaced !== undefined) {
-        const sp = Math.max(2, Math.abs(this.v[1]));
-        for (let k = 0; k < 9; k++) {
-          const a = (k / 9) * 6.283 + this.rand(), r = sw.r * (0.35 + 0.5 * this.rand());
-          pushSpray(w, { kind: 'splash', shot: true, p: [sw.x + Math.cos(a) * r, lvl, sw.z + Math.sin(a) * r], spray: 240, vUp: (up ? 9 : 6) + 6 * this.rand(), r: 2.2, v: [0, 0, 0], energy: 2e5, kraken: true });
-        }
-        splashAt(w, [sw.x, lvl, sw.z], sp * 1.5, S, { kind: 'breach', flat: up ? 1.5 : 1, source: this });
-        emitSound(w, { pos: [sw.x, lvl, sw.z], loudness_dB: 112, kind: 'splash', source: this });
-        if (up) this.emit('surfaced', { name: 'the kraken breaks the surface' });
-      }
-      this.wasSurfaced = this.surfaced;
-    }
+    const balls = (this._balls ??= MANTLE.balls.map(() => [0, 0, 0, 0]));
+    MANTLE.balls.forEach((u, k) => {
+      const q = balls[k];
+      for (let j = 0; j < 3; j++) q[j] = this.p[j] + (ap[j] - this.p[j]) * u;
+      q[3] = S * MANTLE.r * (1 - MANTLE.taper * u * u);
+    });
+    const mid = (this._mid ??= [0, 0]);
+    mid[0] = this.p[0] + (ap[0] - this.p[0]) * 0.45;
+    mid[1] = this.p[2] + (ap[2] - this.p[2]) * 0.45;
+    const r = seaBody(w, { id: this, balls, top, v: this.v, size: S, mid, level: env.level, surf: env.surf, swell: this.swell, rand: this.rand, kraken: true, source: this }, dt);
+    if (r.breached === 'up') this.emit('surfaced', { name: 'the kraken breaks the surface' });
   }
 }
 
@@ -2153,7 +2134,7 @@ function hurts(sim, K, dt) {
         const px = b.p[0] - (b.v[0] / (sp0 || 1)) * s, py = b.p[1] - (b.v[1] / (sp0 || 1)) * s, pz = b.p[2] - (b.v[2] / (sp0 || 1)) * s;
         const u = clamp(((px - K.p[0]) * ax + (py - K.p[1]) * ay + (pz - K.p[2]) * az) / (ax * ax + ay * ay + az * az), 0, 1);
         const d = Math.hypot(px - K.p[0] - ax * u, py - K.p[1] - ay * u, pz - K.p[2] - az * u);
-        if (d <= S * 0.24 * (1 - 0.6 * u * u) + 1) hit = [px, py, pz];
+        if (d <= S * MANTLE.r * (1 - MANTLE.taper * u * u) + 1) hit = [px, py, pz];
       }
       if (!hit) continue;
       const sp = Math.hypot(b.v[0], b.v[1], b.v[2]);

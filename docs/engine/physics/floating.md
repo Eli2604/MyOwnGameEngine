@@ -320,3 +320,16 @@ instead of swinging round (the fantasy's boats, FEAT-277). An island's sea has i
 
 The orbit camera goes through the surface the way it is moved: zoomed or orbited down it goes under the water, up it comes
 out; standing still it is kept on the side it is on, off the moving wave (render/seaEye.js, FEAT-282).
+
+## No sea inside the hull (FEAT-320)
+
+A boat dipping on the waves no longer shows the sea inside its hull: every water's surface is cut away inside the nearest
+hulls by their own shape (sim/hullMask.js, the `hull.half(x, y)` they float by), the same for every boat and ship; the sea
+shows inside only where it is let in (holed or green water: up to the water aboard's level; swamped or sunk: all of it).
+See the water engine's [no sea inside an open hull](../weather/water-engine.md#no-sea-inside-an-open-hull-feat-320).
+
+## A ship's boats and men when she goes down (FEAT-312)
+
+An abandoned ship's boats are hoisted out of her booms (or torn free as the sea reaches them) and then float as bodies of
+this model on the waves (sim/shipWreck.js, numbers in src/files/rules/shipWreck.json); the dead in the water float face
+down by their own buoyancy on the waves. See the [kraken's wreck](../creatures/sea-creatures.md#the-ships-part-is-her-own).

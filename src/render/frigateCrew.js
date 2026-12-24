@@ -136,6 +136,8 @@ export function driveCrew(d, dt) {
   d._crew.update(dt);
 }
 
+const _fq = new THREE.Quaternion(), _fe = new THREE.Euler(), _fv = new THREE.Vector3();
+
 export class CrewDrawing {
   /** o.orders false: no orders panel (the shipyard's men: render/shipyardDrawing.js); o.name: its group's. */
   constructor(d, F, o = {}) {
@@ -409,6 +411,22 @@ export class CrewDrawing {
   place(fig, m) {
     fig.group.position.set(m.p[0], m.p[1], m.p[2]);
     this.turn(fig.group, m.pose?.yaw ?? m.yaw, onDeck(m, m.pose ?? {}));
+    if (m.pose?.float) this.floatFaceDown(fig.group, m.pose.float);
+  }
+
+  /**
+   * A dead man afloat (src/ai/commanders/naval.js, src/sim/shipWreck.js floatDrowned: FEAT-312): face down on
+   * the waves, along his heading (world), pitched and rolled as they are under him; his middle where his
+   * body floats (g.position, in her frame), his feet half his height behind it. Upright to the world, not to her.
+   */
+  floatFaceDown(g, f) {
+    this.group.updateMatrixWorld();
+    const qG = this.group.getWorldQuaternion(_fq).invert();
+    _fe.set(Math.PI / 2 + (f.pitch ?? 0), f.yaw ?? 0, f.roll ?? 0, 'YXZ');
+    g.quaternion.setFromEuler(_fe).premultiply(qG);
+    // (his feet back from his middle along his length: the figure's origin is at his feet)
+    _fv.set(0, 0.88, 0).applyQuaternion(g.quaternion);
+    g.position.sub(_fv);
   }
 
   /**
@@ -481,6 +499,7 @@ export class CrewDrawing {
     g.position.set(m.p[0], m.p[1], m.p[2]);
     const deck = onDeck(m, P);
     this.turn(g, P.yaw ?? m.yaw, deck);
+    if (P.float) this.floatFaceDown(g, P.float);
     const clip = P.clip ?? 'idle';
     const custom = !!CREW_CLIPS[clip];
     if (fig.shown !== clip) fig.play(clip, { fade: 0.25 });

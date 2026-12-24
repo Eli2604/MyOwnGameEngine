@@ -2,7 +2,7 @@ import { LIVE } from './quality.js';
 import { alwaysDrawn } from './culling.js';
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, DRY_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS, setWaterSwash } from './waterSurface.js';
 import { SWASH } from './waterOptics.js';
 import { funnelDepth } from '../sim/stirrers.js';
@@ -1168,12 +1168,14 @@ vOWorld = oW + oD;
 vOLocal = vec2(oW.x, -oW.z);`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL)
+        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL + DRY_GLSL)
         .replace(
           '#include <color_fragment>',
           /* glsl */ `#include <color_fragment>
 // the hull's footprint: no sea inside the ship
 if (uHasHole > 0.5 && vOLocal.x > uHole.x && vOLocal.x < uHole.z && -vOLocal.y > uHole.y && -vOLocal.y < uHole.w) discard;
+// no sea inside an open hull (a boat dipping: FEAT-320, render/waterOptics.js DRY_GLSL; the water let in drawn up to its level)
+if (wDry(vOWorld)) discard;
 // frozen over: the ice is drawn there (render/ice.js), not the sea
 if (oIce(vOWorld.xz) > 0.5) discard;
 // a whirlpool's funnel is drawn there (render/stirrers.js)
