@@ -1,7 +1,7 @@
 import { readRoute, startAIClimb, stepAIClimb, lowerOff } from '../ai/climbAI.js';
 import { PLAN } from '../ai/climbPlan.js';
 import { rockFrame } from '../ai/climb.js';
-import { clearOut } from './climbers.js';
+import { clearOut, standClear } from './climbers.js';
 import { dressedAs } from '../ai/archetypes.js';
 import { timeOf } from './clock.js';
 import { LIVE } from '../render/quality.js';
@@ -132,6 +132,7 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
     })(),
     train: { hang: g.train.hang.map((q) => ({ s: S(q.s), bar: P(q.bar), via: q.via })), campus: { s: S(g.train.campus.s), via: g.train.campus.via } },
     mats: g.mats.map((M) => ({ r: rect(M.r), h: M.h })),
+    floors: (g.floors ?? []).map((M) => ({ r: rect(M.r), h: M.h })),
     bar: {
       staff: S(g.bar.staff), order: S(g.bar.order), pickup: S(g.bar.pickup), queue: g.bar.queue.map(S),
       coffee: S(g.bar.coffee), tap: S(g.bar.tap), fridge: S(g.bar.fridge), sink: S(g.bar.sink), via: g.bar.via, staffVia: g.bar.staffVia,
@@ -145,10 +146,10 @@ export function gymToWorld(g, toWorld, dirToWorld, owner) {
 
 /* ------------------------------------------------------------------ ways */
 
-/** The floor's top at (x, z): the hall's floor, the mats' tops. */
+/** The floor's top at (x, z): the hall's floors as drawn (concrete, rubber, oak, the street's pavement), the mats' tops. */
 export function floorAt(G, x, z) {
   let y = G.floorY;
-  for (const M of G.mats) if (x >= M.r[0] && x <= M.r[2] && z >= M.r[1] && z <= M.r[3]) y = Math.max(y, G.floorY + M.h);
+  for (const L of [G.mats, G.floors ?? []]) for (const M of L) if (x >= M.r[0] && x <= M.r[2] && z >= M.r[1] && z <= M.r[3]) y = Math.max(y, G.floorY + M.h);
   return y;
 }
 function graphOf(G) {
@@ -698,6 +699,9 @@ function stepClimb(sim, G, P, T, dt, R, done) {
     if (r === 'fell') {
       P.falls++;
       G.stats.falls++;
+      // (where he lands: out of the wall's foot, on the mats' top)
+      standClear(wallsOf(w, G).all, e.p);
+      e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
       w.events.push({ type: 'matLand', pos: e.p.slice(), h: e.climbFall?.from ?? 1, time: w.time });
     }
     if (r === 'up' || r === 'dead' || P.t > GYM.climbMax) return endClimb(G, P, T, done);
@@ -723,6 +727,8 @@ function stepClimb(sim, G, P, T, dt, R, done) {
     e.p[0] += D.out[0] * dt;
     e.p[2] += D.out[1] * dt;
     e.anim = 'jump';
+    // (down past the wall's foot: off a slab he would drop into it; kept out of it, along its face, FEAT-267)
+    standClear(wallsOf(w, G).all, e.p);
     if (e.p[1] <= floorAt(G, e.p[0], e.p[2])) {
       e.p[1] = floorAt(G, e.p[0], e.p[2]);
       w.events.push({ type: 'matLand', pos: e.p.slice(), h: D.from, time: w.time });
@@ -1547,6 +1553,17 @@ export function stepClimbGyms(sim, dt) {
     if (G.closed) for (const P of G.people) P.stay = 0;
     climbLod(sim, G);
     for (const P of G.people.slice()) stepPerson(sim, G, P, dt, R);
+    // (no one off the walls stands in one: off the foot of a slab he dropped from, under an overhang, after a fall or a
+    // lowering: out along its face's normal, onto the floor there; FEAT-267)
+    const walls = wallsOf(w, G).all;
+    for (const P of G.people) {
+      const e = P.e;
+      // (one who fell and lies where he landed: on the floor's top there, the mats' or the rubber's, not the wall's foot)
+      if (e.onRock?.fall?.landed) e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
+      if (e.onRock) continue;
+      standClear(walls, e.p);
+      e.p[1] = Math.max(e.p[1], floorAt(G, e.p[0], e.p[2]));
+    }
     stepBarman(sim, G, dt);
     // the front door: opens when someone (a member or the player) is near, closes again behind them
     G.doorsOpened ??= [];
