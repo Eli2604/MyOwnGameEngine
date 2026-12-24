@@ -50,6 +50,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | checks | run |
 |---|---|---|
 | `codeObjects.mjs` | every 📦 library object whole, the index | `node scripts/codeObjects.mjs --check` |
+| `optimizeModels.mjs` | the library's .glb files optimised (reindexed, quantised, the missing lower rungs made; [the model pipeline](rendering/model-pipeline.md)) | `node scripts/optimizeModels.mjs --check` |
 | `scenes.mjs` | the example projects against the scene files (also `export`, `bake`, `list`) | `node scripts/scenes.mjs check` |
 | `libraryLayout.mjs` | the library's folders as `public/library/layout.json` says | `node scripts/libraryLayout.mjs --check` |
 | `checkDocLinks.mjs` | every relative link and anchor in README.md and docs/ | `node scripts/checkDocLinks.mjs --quiet` |

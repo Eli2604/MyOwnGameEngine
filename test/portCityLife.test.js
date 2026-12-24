@@ -7,6 +7,7 @@ import { namedPlace } from '../src/world/namedPlace.js';
 import { lifeClock, setClockSpeed } from '../src/sim/clockControl.js';
 import { SEATS } from '../src/files/seats.js';
 import fs from 'node:fs';
+import { readGlbMesh } from '../src/objects/glbRead.js';
 
 /**
  * FEAT-292: Port City alive after its bake. The user in its park: "You'll see the agents in sitting pose but there is no
@@ -126,14 +127,10 @@ test('&place=park: the city\'s park, the camera looking at it', () => {
 /** The bench object's vertices (its glb): [x, y, z] each. */
 function benchVerts() {
   const b = fs.readFileSync(new URL('../public/library/objects/props/city/bench/object.glb', import.meta.url));
-  const jl = b.readUInt32LE(12), J = JSON.parse(b.subarray(20, 20 + jl).toString()), bin = 20 + jl + 8;
+  // (its points as the library reads them: the model pipeline's file quantised, FEAT-330)
+  const P = readGlbMesh(b).pos;
   const out = [];
-  for (const m of J.meshes)
-    for (const p of m.primitives) {
-      const a = J.accessors[p.attributes.POSITION], v = J.bufferViews[a.bufferView];
-      const off = bin + (v.byteOffset ?? 0) + (a.byteOffset ?? 0), st = v.byteStride ?? 12;
-      for (let i = 0; i < a.count; i++) out.push([0, 4, 8].map((k) => b.readFloatLE(off + i * st + k)));
-    }
+  for (let i = 0; i < P.length; i += 3) out.push([P[i], P[i + 1], P[i + 2]]);
   return out;
 }
 

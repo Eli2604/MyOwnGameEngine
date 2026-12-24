@@ -1,0 +1,28 @@
+{
+  "_": "The model pipeline's numbers (FEAT-330, the AAA plan's A8; objects/meshOpt.js, scripts/optimizeModels.mjs, docs/engine/rendering/model-pipeline.md). The library's .glb files (the engine's own, objects/glb.js writeGlb) are deduplicated, put in vertex-cache order and quantised (KHR_mesh_quantization); an object with many triangles and no detail ladder gets one, made by the library's own recipe (objects/lod.js, decimate.js: quadric edge collapses keeping uv seams, region borders and open rims). Textures: 1K in the repo, larger rungs only where a tier asks for them.",
+  "version": 1,
+  "cacheSize": 16,
+  "position": { "bits": 16, "maxError": 0.0005, "_maxError": "metres: a file whose 16-bit step would move a point more than this keeps float positions (a very large object)", "thinSheet": 0.005, "_thinSheet": "metres: a file with a region thinner than this (a steel door, a sheet roof: filled into the voxel world as a share of a voxel by its thickness) keeps float positions, so its faces stay where they were against the voxels' middles" },
+  "normal": { "bits": 8, "maxDeg": 1.5, "_maxDeg": "degrees: a normal off by more than this after 8 bits gets 16 bits" },
+  "uv": { "bits": 16, "_": "only uv inside [0, 1] (a repeating map's uv beyond it stays float)" },
+  "color": { "bits": 16 },
+  "check": { "boundsTolerance": 0.001, "_boundsTolerance": "metres, or the quantisation step where that is larger", "normalDeg": 2 },
+  "rungs": {
+    "minTriangles": 5000,
+    "_minTriangles": "an object of the engine's own files with at least this many triangles and no detail ladder gets the library's usual one (most of its objects': lod1 decimated to 0.4, lod2 to 0.3 of that, small parts and materials thinned)",
+    "thresholds": [80, 20],
+    "levels": [
+      { "method": "decimate", "params": { "ratio": 0.4 }, "from": 0, "drop": 0, "materials": 0 },
+      { "method": "decimate", "params": { "ratio": 0.3 }, "from": 1, "drop": 0.03, "materials": 3 }
+    ],
+    "targetTolerance": 0.25,
+    "_targetTolerance": "a rung within this share above its target triangle count counts as on target (the simplifier stops where a collapse would tear a seam or a border)"
+  },
+  "textures": {
+    "repoSize": 1024,
+    "rungs": [1024, 2048, 4096],
+    "_rungs": "a scanned set's sizes (assets/textures/<layer>/): 1K kept in the repo; a 2K or 4K file only where a tier's tex asks for it (render/quality.js), listed in the manifest's rungs",
+    "preferWebp": true
+  },
+  "report": "docs/engine/rendering/model-pipeline-report.json"
+}
