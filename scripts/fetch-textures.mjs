@@ -56,6 +56,15 @@ export const SETS = {
   roofTiles: { src: 'ph:clay_roof_tiles' },
   gravel: { src: 'ph:gravel' },
   rope: { src: 'acg:Rope001', tile: 0.25 },
+  // the garments' fabrics (AAA-4, A3: operator/clothFigure.js FABRICS' scan; canvas the burlap's): fine weaves at their real size
+  fabricCotton: { src: 'ph:stretch_poplin' },
+  fabricDenim: { src: 'ph:denim_fabric_04' },
+  fabricWool: { src: 'ph:poly_wool_herringbone' },
+  fabricKnit: { src: 'ph:knitted_fleece' },
+  fabricNylon: { src: 'ph:bi_stretch' },
+  fabricSilk: { src: 'ph:crepe_satin' },
+  fabricLeather: { src: 'ph:leather_white' },
+  fabricSheer: { src: 'ph:crepe_georgette' },
 };
 
 const UA = { 'User-Agent': 'texture-fetch' };

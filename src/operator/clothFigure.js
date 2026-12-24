@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey } from '../sim/clothPattern.js';
-import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes } from '../sim/clothDrape.js';
+import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey, clothOpen } from '../sim/clothPattern.js';
+import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes, clothStrain } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -14,6 +14,8 @@ import { I3 } from '../sim/body.js';
 import { matUnique } from '../render/materials.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { tuned } from '../rig/rigTuning.js';
+import { loadScans } from '../render/pbrScans.js';
+import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -266,6 +268,8 @@ export function drapeGeometry(D, skel) {
   }
   g.setAttribute('aCl', new THREE.BufferAttribute(cl, 4));
   g.setAttribute('aSeam', new THREE.BufferAttribute((D.seamNear ??= seamNearness(D)), 1));
+  // (how the drape squeezes its cloth, and which way: the wrinkles' normal; AAA-4. A shell's sweep is no pattern: none)
+  g.setAttribute('aStr', new THREE.BufferAttribute((D.strain ??= D.shell ? new Float32Array(D.n * 3) : clothStrain(D, GARMENTS.wrinkle)), 3));
   weatherAttributes(g, D);
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
@@ -395,9 +399,26 @@ export const FABRICS = {
   silk: { weave: 'satin', period: 0.0005, relief: 0.05, streak: 0.06, stitch: 0.0026, sheen: 1, sheenRough: 0.3 },
   leather: { weave: 'leather', period: 0.0013, relief: 0.22, streak: 0, stitch: 0.0042, sheen: 0.12, sheenRough: 0.5 },
 };
+// (the sheer cloths' own: src/files/rules/garments.json sheer.cloths)
+for (const [k, c] of Object.entries(GARMENTS.sheer.cloths)) FABRICS[k] = c.fabric;
 const KNITTED = new Set(['tshirt', 'scarf', 'hood', 'gloves']);
 /** A garment's fabric (FABRICS) by its cloth and its template. */
-export const fabricOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? FABRICS.woolKnit : FABRICS[g.mat] ?? FABRICS.cotton);
+export const fabricKeyOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? 'woolKnit' : FABRICS[g.mat] ? g.mat : 'cotton');
+export const fabricOf = (g) => FABRICS[fabricKeyOf(g)];
+/**
+ * A fabric's scanned CC0 set (src/files/rules/garments.json scans.set: assets/textures/<set>/, render/pbrScans.js
+ * loadScans): a promise of { albedo, nh, tile, mean } or null (none named, none there: node, ?scans=0, a failed load).
+ * Loaded once a set; every garment of the fabric shares its textures.
+ */
+const SCANS = new Map();
+export function fabricScan(key) {
+  const set = GARMENTS.scans.set[key];
+  if (!set) return Promise.resolve(null);
+  if (!SCANS.has(set)) SCANS.set(set, loadScans([set]).then((m) => m.get(set) ?? null).catch(() => null));
+  return SCANS.get(set);
+}
+/** What the scans did: sets asked, garments given one. */
+export const FABRIC_SCAN_STATS = { garments: 0 };
 
 /**
  * The fabric in the fragment (AAA-4): fabW(q (the pattern's m), fw (the pixel's footprint, m), sd (m from the panel's
@@ -408,11 +429,17 @@ export const fabricOf = (g) => (g.mat === 'wool' && KNITTED.has(g.t) ? FABRICS.w
  */
 const FABRIC_GLSL = `
 uniform vec4 uFab;uniform vec4 uFab2;varying float vSeam;vec2 fabG,fabD1,fabD2;float fabR;vec4 fabS;
+uniform sampler2D uScA,uScN;uniform vec4 uScan;uniform vec3 uScM;uniform vec4 uWr;varying vec3 vStr;
 float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
  int k=int(uFab.x+.5);float p=uFab.y,A=uFab.z,S=uFab.w;
  const float TP=6.2831853;
  fabG=vec2(0.);fabR=0.;fabS=vec4(0.);float al=1.;
  float a=(1.-smoothstep(.3,.7,fw/p))*det;
+ // the fabric's scan (garments.json scans): its light and dark over its mean (the garment's colour kept) and its
+ // normal's slope, in the pattern's metres at its real size (its mips band-limit it); then no procedural weave
+ if(uScan.x>.5){vec2 tq=q*uScan.y;vec3 sa=texture2D(uScA,tq).rgb;vec3 sn=texture2D(uScN,tq).rgb;const vec3 LU=vec3(.2126,.7152,.0722);
+  al*=mix(1.,dot(sa,LU)/max(.002,dot(uScM,LU)),uScan.z*det);
+  vec2 nx=sn.xy*2.-1.;fabG=det*uScan.w*(-nx/sqrt(max(.05,1.-dot(nx,nx))));fabR=.06*det*(sn.z-.5);a=0.;S=0.;k=-1;}
  if(a>0.){vec2 s=q*(TP/p);float h=0.;vec2 g=vec2(0.);
   if(k==1||k==4||k==5||k==6){float su=sin(s.x),cu=cos(s.x),sv=sin(s.y),cv=cos(s.y);
    // plain: the warp over the weft, then under (a checker of crossings), each thread's rounded back
@@ -428,6 +455,12 @@ float fabW(vec2 q,float fw,float sd,vec2 sg,float det){
    // leather: the grain's pebbles (a slope of its noise, not its waves)
    h=n0-.5;g=vec2(n1-n0,n2-n0)*4./TP;}
   fabG=.4*A*TP*a*g;al+=.3*A*a*h;fabR=.06*a*h;}
+ // the wrinkles from the cloth's strain (aStr; garments.json wrinkle): ridges across the way it is squeezed, their
+ // spacing by its stiffness (uWr.x), wandering (uWr.z), in and out along their length; faded under ~2 pixels
+ if(vStr.x>.01&&uWr.y>0.){float L=uWr.x,aw=(1.-smoothstep(.3,.7,fw/L))*det;
+  if(aw>0.){float th=.5*atan(vStr.z,vStr.y+1e-6);vec2 d=vec2(cos(th),sin(th));
+   float ph=TP*dot(q,d)/L+uWr.z*TP*(clN(q/(L*2.5)+3.7)-.5);float env=smoothstep(.15,.65,clN(q/(L*4.)+vec2(9.1,1.3)));
+   float W=min(vStr.x,1.)*uWr.y*aw*env;fabG+=W*cos(ph)*d;al*=1.+.1*W*sin(ph);}}
  // ripstop: the grid of heavier threads every 5.5 mm, raised
  if(k==4){float G=.0055;float ag=(1.-smoothstep(.3,.7,fw/(G*.18)))*det;
   if(ag>0.){vec2 e=fract(q/G+.5)-.5;vec2 b=exp(-e*e/.0016);fabG+=ag*.012*vec2(-2.*e.x/.0016*b.x,-2.*e.y/.0016*b.y);al*=1.+.06*ag*(b.x+b.y);}}
@@ -468,20 +501,34 @@ export function clothMaterial(g) {
   const F = fabricOf(g);
   const kind = g.mat === 'leather' ? 'leather' : g.mat === 'canvas' ? 'canvas' : 'fabric';
   // (no wandering, rain or settled dust of the library's: the garment's own weather draws them, by his masks)
-  const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough });
+  const open = clothOpen(g.mat);
+  // (a sheer cloth blended over what is under it: his skin, the garments under it; AAA-4)
+  const sheer = open > 0 ? { transparent: true, depthWrite: true } : {};
+  const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough, ...sheer });
+  const WR = GARMENTS.wrinkle;
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4(WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2), WR.depth, WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) } };
+  // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
+  fabricScan(fabricKeyOf(g)).then((S) => {
+    if (!S) return;
+    const C = GARMENTS.scans;
+    U.uScA.value = S.albedo;
+    U.uScN.value = S.nh;
+    U.uScM.value.fromArray(S.mean ?? [0.5, 0.5, 0.5]);
+    U.uScan.value.set(1, 1 / Math.max(0.01, (S.tile ?? 0.27) * C.scale), C.albedo, C.relief);
+    FABRIC_SCAN_STATS.garments++;
+  });
   mat.userData.cloth = U;
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL)
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL)
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;')
+      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec2 uOpen;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform vec4 uWxR[18];uniform vec4 uWxE[2];uniform vec4 uWxS[18];vec4 clW;
 ${TRACE_GLSL}
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}
@@ -548,10 +595,13 @@ ${FABRIC_GLSL}`)
         `#include <normal_fragment_maps>
  {vec3 fp1=dFdx(-vViewPosition),fp2=dFdy(-vViewPosition);vec3 r1=cross(fp2,normal),r2=cross(normal,fp1);float fdt=dot(fp1,r1);
   vec2 fg=fabG*(1.-.7*clW.x);vec3 sgv=sign(fdt)*(r1*(fabD1.x*fg.x+fabD1.y*fg.y)+r2*(fabD2.x*fg.x+fabD2.y*fg.y));
-  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}`,
+  if(abs(fdt)>0.)normal=normalize(abs(fdt)*normal-sgv);}
+ // a sheer cloth (AAA-4): the light through its weave, less at a grazing angle (open ^ (1 / cos)); wet, it clings and
+ // shows more
+ if(uOpen.x>0.){float cs=max(uOpen.y,abs(dot(normal,normalize(vViewPosition))));diffuseColor.a*=1.-pow(min(.95,uOpen.x*(1.+.35*clW.x)),1./cs);}`,
       );
   });
-  mat.customProgramCacheKey = () => 'cloth-v3';
+  mat.customProgramCacheKey = () => 'cloth-v4';
   // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
   mat.clone = () => clothMaterial(g);
   return mat;
@@ -804,7 +854,7 @@ export class ClothRig {
   }
   /** What his garments cover of his bare skin (skinCover), from their drapes as they are now: not one a blade has cut. */
   coverNow() {
-    this.cover = this.items.length ? coverOfDrapes(this.items.filter((it) => !it.cutter).map((it) => ({ g: it.g, D: it.D })), COVER) : null;
+    this.cover = this.items.length ? coverOfDrapes(this.items.filter((it) => !it.cutter).map((it) => ({ g: it.g, D: it.D })), { ...COVER, join: GARMENTS.skinMask }) : null;
     this.coverKey = null;
   }
   /** His skin's cover on his material (the shader's uSkC), when it changed. */
@@ -1040,6 +1090,8 @@ export class ClothRig {
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
       g.setAttribute('aCl', it.mesh.geometry.attributes.aCl);
       if (it.mesh.geometry.attributes.aSeam) g.setAttribute('aSeam', it.mesh.geometry.attributes.aSeam);
+      // (its strain its own: the wrinkles as it is simulated now, liveStrain)
+      if (it.mesh.geometry.attributes.aStr) g.setAttribute('aStr', new THREE.BufferAttribute(Float32Array.from(it.mesh.geometry.attributes.aStr.array), 3));
       // (the weather read by the bind pose's place and region, as the baked drape's)
       if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
       if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
@@ -1076,6 +1128,7 @@ export class ClothRig {
     const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0, floor, press: floor + CLOTH_EASE.press });
     // into the mesh's space (its parent's), its normals
     this.drawLive(it, pos);
+    liveStrain(it, pos, dt);
     it.simOn = true;
   }
   /** What is drawn now: { mode, garments, live (simulated garments), verts, bare }. */
@@ -1089,6 +1142,22 @@ export class ClothRig {
       kit: this.kit,
     };
   }
+}
+
+/**
+ * The wrinkles of a simulated garment as it lies now (AAA-4): its strain (sim/clothDrape.js clothStrain) from the
+ * simulated places, every garments.json wrinkle.liveEvery s (a few thousand triangles: well under a millisecond).
+ */
+export function liveStrain(it, pos, dt) {
+  const A = it.liveMesh?.geometry?.attributes?.aStr;
+  if (!A || !pos) return false;
+  it.strainT = (it.strainT ?? Infinity) + dt;
+  if (it.strainT < GARMENTS.wrinkle.liveEvery) return false;
+  it.strainT = 0;
+  const idx = it.liveMesh.geometry.index?.array ?? it.D.idx;
+  A.array.set(clothStrain({ n: it.D.n, uv: it.D.uv, idx, pos }, GARMENTS.wrinkle));
+  A.needsUpdate = true;
+  return true;
 }
 
 /** A carrier's geometry pushed out from his torso's axis by k (m), cached per base. */

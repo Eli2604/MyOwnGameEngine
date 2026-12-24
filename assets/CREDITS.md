@@ -43,6 +43,14 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 | assets/textures/burlap | burlap | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/hessian_230> |
 | assets/textures/roofTiles | roofTiles | Amal Kumar | CC0 1.0 | <https://polyhaven.com/a/clay_roof_tiles> |
 | assets/textures/gravel | gravel | Dimitrios Savva | CC0 1.0 | <https://polyhaven.com/a/gravel> |
+| assets/textures/fabricCotton | fabricCotton | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/stretch_poplin> |
+| assets/textures/fabricDenim | fabricDenim | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/denim_fabric_04> |
+| assets/textures/fabricWool | fabricWool | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/poly_wool_herringbone> |
+| assets/textures/fabricKnit | fabricKnit | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/knitted_fleece> |
+| assets/textures/fabricNylon | fabricNylon | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/bi_stretch> |
+| assets/textures/fabricSilk | fabricSilk | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/crepe_satin> |
+| assets/textures/fabricLeather | fabricLeather | Rob Tuytel | CC0 1.0 | <https://polyhaven.com/a/leather_white> |
+| assets/textures/fabricSheer | fabricSheer | colormass, Rico Cilliers | CC0 1.0 | <https://polyhaven.com/a/crepe_georgette> |
 
 ## Library objects
 
