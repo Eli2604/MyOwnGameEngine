@@ -29,14 +29,14 @@ right.
 | [Simulation and physics](#area-sim) | 2 | 1 | 4 | 11 | 18 |
 | [Rendering and the AAA look](#area-look) | · | 6 | 14 | 8 | 28 |
 | [Performance, loading and streaming](#area-perf) | · | 5 | 11 | 11 | 27 |
-| [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | · | 2 | 12 | 17 | 31 |
+| [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | 1 | 2 | 12 | 17 | 32 |
 | [The assistant, local AI and outside tools](#area-tools) | · | 1 | 5 | 8 | 14 |
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | 2 | 1 | 5 | 8 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 12 | 26 | 73 | 91 | 202 |
+| **all** | 13 | 26 | 73 | 91 | 203 |
 
-**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below.
+**First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below · [FEAT-251](#feat-251) A group's rally point set up as a military camp or a campfire, from the terrain editor.
 
 ## The round in progress
 
@@ -45,6 +45,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **Merged on 2026-12-23** (integrate-dec23, then main): WP-TR, WP-SR1, WP-RT3, WP-RT4 (with the road traffic's hook, world/life/roadTrafficHook.js), WP-RT5, WP-F198, WP-F205, WP-F197, WP-F201, WP-219, WP-F206 and the drone camp's fix, and WP-FIX4 (the four tests the merges broke: the route kinds, the frigate's ram breach at the waterline, the materials budget, the dragon's ragdoll capture).
 - **Next, in this order** (one agent each; the user's answers in [decisions](#decisions-taken)):
 - **Next · WP-TRACE · traces from every rigged motion** ([FEAT-246](#feat-246); P0 · L): one contact image from below (pressure, slip, motion) for everything touching the ground; carts, balls, crates; applied to snow, dust, mud by the engine. The Rig's ground view: soil type and depth to preview the traces (not for sky or underwater motions). **The user's priority (2026-12-24): starts in the next free slot.**
+- **Then · WP-CAMP · a rally point as a camp or a campfire** ([FEAT-251](#feat-251); P0 · M): the user's priority (2026-12-24), after WP-TRACE.
 - **1 · WP-TEAR · sails, cloth and skins tearing in the world** ([FEAT-201](#feat-201); P0 · M): rigTear's first users: the frigate's sails in a storm and under shot and ramming in the sea battle; seen in the sea battle and a storm; then FEAT-201 closed.
 - **2 · WP-MUN · rounds, rockets and missiles as munitions** ([FEAT-206](#feat-206); P0 · M): the munition schema with a lumped drag and the game numbers (rate, spread, damage, HE energy, flight life), the flights kept identical; ai/agentKit.js `TOOLS` into a rig file.
 - **3 · WP-F205b · the scenes' last code** ([FEAT-205](#feat-205); P0 · M): ai `AGENT_PRESETS` to files; the terminal's `bayGap` and `shipFill` into the scene; the scene the one source for coast.json.
@@ -382,6 +383,10 @@ The aim: 30 fps at medium on the laptop, a load within 20–30 s, areas side by 
 ## The editor: 📦 Objects, the Rig, terrain, editor/groups, films
 
 Now: [the editor](../engine/editor/editor.md), [📦 Objects](../engine/editor/objects-editor.md), [the Rig](../engine/editor/rig.md).
+
+**P0**
+
+- <a id="feat-251"></a>**FEAT-251** · P0 · M — **A group's rally point set up as a military camp or a campfire, from the terrain editor**: The user, 2026-12-24: "Via the terrain editor: the military camp, a campfire are options that can be set on the rally point for the area a group patrols and uses as home location." So: the group's home place ([FEAT-232](#feat-232): its home and patrol areas, the rally point) gets a set-up option in the terrain editor: none, a campfire (fire, logs to sit on, a wood pile) or a military camp (the camp's tents, the fire, the stacks and the sentry posts as in the camp scene), laid out round the rally point as library objects fitted to the ground; the group uses it (sleeping, eating, sitting round the fire, sentries) as its home. Saved in the scene file; the options themselves as library presets, so more (a hunters' lodge, a bandits' hideout) can be added as files. *(From the user, 2026-12-24.)*
 
 **P1**
 
