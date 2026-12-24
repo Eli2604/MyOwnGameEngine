@@ -1,5 +1,18 @@
 {
  "format": "fireSim.lookBench",
  "version": 1,
- "runs": []
+ "runs": [
+  {
+   "dir": "2026-12-24-baseline-A0",
+   "label": "baseline-A0",
+   "date": "2026-12-24",
+   "commit": "3900548c",
+   "size": [
+    1280,
+    720
+   ],
+   "shots": 60,
+   "failed": 0
+  }
+ ]
 }
