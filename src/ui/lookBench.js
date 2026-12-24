@@ -14,6 +14,7 @@
  */
 import * as THREE from 'three';
 import { editorStage } from '../render/stage.js';
+import { VIEW_PARTS, normalizeView } from '../rig/rigWorkbench.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frames = (n) => new Promise((r) => {
@@ -37,6 +38,27 @@ async function hdriStudio(studio) {
   pm.dispose();
   tex.dispose();
   return (hdriEnv = rt.texture);
+}
+
+/**
+ * A Rig close-up shows the figure alone: the workbench's View set to the object (no skeleton, IK handles, physics
+ * bodies, hit zones, forces, LOD or ground), the transport's hand and foot paths off, and every element of the page
+ * over the stage's canvas hidden (the docks, the clip bar, the Force box: they are drawn over the canvas's rect).
+ */
+function cleanRigShot(canvas) {
+  const P = globalThis.__rigWorkbenchPanel;
+  const it = P?.curItem?.();
+  if (it) {
+    const v = normalizeView(it.view);
+    if (!v.object) P.toggleView('object');
+    for (const k of VIEW_PARTS) if (k !== 'object' && normalizeView(P.curItem().view)[k]) P.toggleView(k);
+  }
+  const paths = document.querySelector('[data-id="trPaths"]');
+  if (paths?.getAttribute('aria-pressed') === 'true') paths.click();
+  canvas.dataset.benchShot = '1';
+  const st = document.createElement('style');
+  st.textContent = 'body *{visibility:hidden!important}canvas[data-bench-shot]{visibility:visible!important}';
+  document.head.appendChild(st);
 }
 
 /** Wait until ok() or the timeout (s): → true if it came. */
@@ -74,6 +96,7 @@ export async function runBench(B, ctx) {
       camera = st.camera;
       if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
       canvas = st.renderer.domElement;
+      cleanRigShot(canvas);
       await frames(S.frames);
       await sleep(S.rigMs);
     } else {
