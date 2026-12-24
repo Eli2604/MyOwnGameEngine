@@ -1515,7 +1515,9 @@ export class AnimalRenderer {
         const T = LIVE.animalLife ?? MOOD_NEAR;
         F.moodL = { mood: d < T.mood, twitch: d < T.twitch, hackles: d < T.hackles, face: d < T.face };
       }
-      poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
+      // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
+      const pv = a.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
+      poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, pt, pdt);
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? groomPresetOf(a.species, a.coat))) applyAnimalGroom(F, a);
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)

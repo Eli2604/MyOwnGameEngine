@@ -958,4 +958,12 @@ export const CHECKS = {
       steps: ['Right-click the kraken › ⌖ Focus before it rises (world paused, or the first seconds): the camera goes under the sea, level with it.', 'The body and arms show through the water.', 'Pick something else or leave Edit world: the water as murky as before.'],
       answer: 'Is the whole kraken visible under water?', state: 'waiting' },
   ],
+  'FEAT-294': [
+    { wp: 'WP-ANIMLIST', title: 'Animals by name in the list, and the kind filter', link: '/?project=pasture',
+      steps: ['Edit world (E). The outliner has a branch 🐾 Animals: each animal by its species and icon (🦌 Red deer ×7, 🐗 Wild boar ×5, 🐎 Horse …), none called "Animal"; two of one species numbered (Horse 1, Horse 2).', 'Right-click one: the menu\'s title is that name; select it: the properties\' title is "n. 🐎 Horse 1".', 'Rename one (✎ Rename… Bella): the list shows 🐎 Bella with Horse beside it.', 'The kind filter under the list: 🐾 Animals shows only the animals; 🧍 People only the riders (Cavalry); All kinds everything again.'],
+      answer: 'Can you find each animal in the list by its name now, and does the filter show only that kind?', state: 'waiting' },
+    { wp: 'WP-ANIMLIST', title: 'A horse\'s gaits played in Edit world', link: '/?project=pasture',
+      steps: ['Edit world: select the horses (🐎 Horse in the list). At the top of the properties: ▶ Gaits & moves.', 'Click ▶ Walk, then ▶ Trot, ▶ Canter, ▶ Gallop: the horses play each gait in place (they do not move off, the world does not run).', 'Move Speed (× its own) to 0.3 and to 2: the gait plays slower and faster.', 'Click ▶ Graze, then ■ Stop: they stand as they were.', 'Select the red deer and play its Gallop; then select another object: the deer stop.', '↶ Undo stays as it was before you played them (no undo step made).'],
+      answer: 'Do the gaits play plainly named, at the speed set, and does Stop put them back with nothing changed in the scene?', state: 'waiting' },
+  ],
 };
