@@ -736,6 +736,9 @@ export function openSculpt(env) {
     express: (e) => fig.setFaceState?.(e),
     frame: frameFace,
     brushUI: (b) => brushUI(b),
+    // (FEAT-273: his skin and age, made on the head)
+    looks: looksOf,
+    setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
   });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });

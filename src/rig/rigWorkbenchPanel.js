@@ -14,8 +14,8 @@
  *
  * Hit it has the Splat beside it (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
- * once or by a click on the figure; time sped up or paused, what is on him read out, Reset to clean (the stage's
- * onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
+ * once or by a click on the figure; time sped up or paused, what is on him read out; washed off by Hit it's one ↺ Reset hits and splats (FEAT-273: resetAll, the stage's
+ * onReset and onSplatReset together; the stage's onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
  *
  * Hit it has the Forces under it (FEAT-201): the item's force clips (its rig file's `forces`: push, grip, pull, strike,
  * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
@@ -24,9 +24,10 @@
  * edited here and saved with the rig file (💾 Save the rig file).
  *
  * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
- * all the time; its section tabs are the only ones. A kind's own controls sit in the shared sections (o.ownPane), an
- * agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) come after the shared ones,
- * clearly its own. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
+ * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
+ * (FEAT-273: rigWorkbench.js rigNav, src/files/rules/rigLayout.json). A kind's own controls sit in the shared sections
+ * (o.ownPane); an agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) sit in those groups,
+ * drawn dashed. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
  * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
  * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
  *
@@ -35,7 +36,7 @@
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, sectionApplies, rigNav, rigLayoutOf, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -78,7 +79,8 @@ const CSS = `
 .rigWbPanel input[type=number]{width:58px}
 .rigWbPanel.docked{position:static;left:auto;top:auto;width:auto;max-height:none;overflow:visible;z-index:auto;border:0;border-radius:0;box-shadow:none;padding:6px 6px 10px;background:transparent}
 .rigWbPanel.docked .wbRow{padding:4px}
-.rigWbPanel .wbTabs .wbOwnHead{color:#a9a6a0;font-size:11px;align-self:center;margin-left:4px}
+.rigWbPanel .wbTabs .wbGroup{display:inline-flex;flex-wrap:wrap;gap:2px;align-items:center;border-left:2px solid #3a3d44;padding-left:4px;margin-right:4px}
+.rigWbPanel .wbTabs .wbGroupHead{color:#a9a6a0;font-size:11px;align-self:center;margin-right:2px;white-space:nowrap}
 .rigWbPanel .wbTabs button.wbOwnTab{border-style:dashed}
 .rigWbPanel .wbOwn>.wbOwnBox{min-width:0}
 `;
@@ -1057,24 +1059,32 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
+    /** The Splat's reset: the one reset of Hit it (FEAT-273: everything Hit it and the Splat did undone). */
     splatReset() {
-      this.splatOut = o.onSplatReset?.() ?? '';
-      this.status = 'Clean and dry again.';
-      this.render();
+      this.resetAll();
     },
     splatSpeed(v) {
       this.splatSpeedV = +v;
       o.onSplatSpeed?.(+v);
       this.render();
     },
+    /** (the old name: the one reset of Hit it) */
     resetZones() {
+      this.resetAll();
+    },
+    /**
+     * FEAT-273: ↺ Reset: the item as it started: its zones whole (their hp), the stage's own reset (its hp, alive and
+     * standing, the parts broken off back, the effects out, at rest where it stood) and the Splat's (clean and dry, no drips).
+     */
+    resetAll() {
       const it = this.curItem();
       it.entry = resetZonesTo(it.entry);
       this.saveItem();
       o.onReset?.(it);
+      this.splatOut = o.onSplatReset?.() ?? '';
       this.glow = null;
       this.last = null;
-      this.status = 'Zones reset to whole.';
+      this.status = '↺ As it started: whole, at rest, clean and dry.';
       this.render();
     },
     // view
@@ -1188,14 +1198,17 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
         this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
-      const all = this.sections();
-      // (an own section of another kind left open: back to Animations)
-      if (!all.some((s) => s.id === this.section)) this.section = 'animations';
-      const tabs = el('div', { class: 'wbTabs', role: 'tablist' });
-      let ownHead = false;
-      for (const s of all) {
-        if (s.own && !ownHead) (ownHead = true), tabs.append(el('span', { class: 'wbOwnHead', title: 'Its own sections: after the shared ones, only for the kinds that have them' }, 'its own:'));
-        tabs.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+      // (FEAT-273: its sections by what rigging is, grouped, only those its kind's layout shows: src/files/rules/rigLayout.json)
+      const nav = rigNav(it.kind, this.sections());
+      const all = nav.flatMap((g) => g.sections);
+      // (an own section of another kind, or one its kind does not show, left open: back to Animations, else the first)
+      if (!all.some((s) => s.id === this.section)) this.section = all.some((s) => s.id === 'animations') ? 'animations' : all[0]?.id;
+      const L = rigLayoutOf(it.kind);
+      const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
+      for (const g of nav) {
+        const grp = el('span', { class: 'wbGroup', 'data-group': g.id }, el('span', { class: 'wbGroupHead', title: g.note }, g.label));
+        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+        tabs.append(grp);
       }
       panel.append(tabs);
       const cur = all.find((s) => s.id === this.section);
@@ -1422,7 +1435,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const fSel = el('select', { title: 'The weapon or force', 'data-id': 'wbForce', onchange: (e) => { this.force = e.target.value; } }, ...FORCE_KEYS.map((k) => el('option', { value: k, selected: k === this.force }, FORCES[k].label)));
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit it'), el('span', { class: 'wbSmall' }, 'with'), fSel,
           el('span', { class: 'wbSmall' }, 'then click the item on the stage (or a zone’s 💥 here): its damage and effect play'),
-          el('button', { title: 'The item whole again: its zones, its parts, the effects', onclick: () => this.resetZones() }, '↺ Reset to whole')));
+          el('button', { title: 'Everything the hits and the splats did undone: its zones and hp whole, alive and standing where it stood, broken parts back, the effects out, clean and dry', 'data-id': 'wbReset', onclick: () => this.resetAll() }, '↺ Reset hits and splats')));
         if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No hit zones yet: add them under Hit zones.'));
         for (const z of zones) {
           const pct = z.hpMax > 0 ? Math.round((100 * z.hp) / z.hpMax) : 0;
@@ -1443,7 +1456,7 @@ export function mountRigWorkbenchPanel(o = {}) {
             ...((this.splatFluid ?? '') === 'paint' && !this.splatPreset ? [el('input', { type: 'color', value: this.splatColour ? '#' + this.splatColour.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#d9d9d9', title: 'The paint’s colour', onchange: (e) => { const h = e.target.value; this.splatColour = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); } })] : []),
             el('button', { title: 'Throw it now (the preset, or at his chest from the front)', 'data-id': 'wbSplatThrow', onclick: () => this.splat(this.splatPreset ? {} : { from: [0.1, 1.35, 1], at: [0, 1.32, 0.1] }) }, '💦 Throw'),
             el('label', { class: 'wbField', title: 'A click on the figure throws it there (instead of a hit)' }, el('input', { type: 'checkbox', checked: !!this.splatClick, 'data-id': 'wbSplatClick', onchange: (e) => (this.splatClick = e.target.checked) }), 'by a click on him'),
-            sp, el('button', { title: 'Washed clean and dry', 'data-id': 'wbSplatReset', onclick: () => this.splatReset() }, '↺ Reset to clean')));
+            sp));
           const out = this.splatOut ?? o.splatReadout?.() ?? '';
           B.append(el('p', { class: 'wbOut', 'data-id': 'wbSplatOut' }, out || 'Throw something at him: it soaks, runs, spreads, sticks, dries and washes off; the readout says what is where.'));
           // (the readout kept up while it runs and dries)

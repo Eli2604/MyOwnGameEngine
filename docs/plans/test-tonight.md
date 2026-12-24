@@ -335,3 +335,26 @@ Tests (node, all pass): objectThumbs (9), projectLibrary, focusFrame, editorStag
   figure flickers between looks; the soldier-archetype sitters (the miner, the reveller, the riot officer, the climber,
   the veteran) wear their own clothes and only the kit their file lists, no headset or boots of the soldier's.
   (Weapons through shields and the staff and gun grips are WP-ARMS'.)
+
+## The Rig: reset after hits, its sections about rigging, looks where they are made (WP-RIGUI, FEAT-273)
+
+Tests (node, all pass): rigResetAfterHits (2), rigLooksMoved (4), rigWorkbench, rigOverlay, sculptPanel, rigStandIn,
+riggedObjects, rigWorkbenchItems, agentPresetsMoved, srcLayout, rigTuningMoved, assistantMcpLoad.
+
+- `?mode=rig`, a soldier: Hit it › 💥 Hit the head, then the chest (or click him twice); he flinches or falls, his
+  helmet off, blood puffs. Then **↺ Reset hits and splats**: he stands where he stood, whole (hp 100), helmet on, no
+  puffs, the zones' bars full. The same after a 💦 Throw of wine: clean and dry again with the same button (there is
+  no second reset in the Splat row any more).
+- The same with 🫠 Go limp after the hits: the reset gets him up. A shell on a car's or the tank's part (broken off,
+  on fire): the reset puts it back and out. The dragon: hit it bleeding, reset: whole and its blood gone from the
+  ground. A dog or a horse stand-in: hit it twice, reset: it holds the pose it had before the first hit.
+- The workbench's tabs: grouped as The item · Skeleton & IK · Animations & events · Hits & forces · Physics · View ·
+  Wears & looks. A soldier shows no Layout or Munitions; a dog the same; the dragon no Layout and no Agent sections;
+  the tank all of the shared ones. A palm: no Skeleton, Hit zones or Hit it.
+- Wears & looks › Looks (a soldier, then the crusader): no clothing colour, garment, hair, beard, skin or age fields.
+  His kit's pieces each with **📦 Open in Objects** (it opens the 📦 Objects module on that object); **🎒 Choose in
+  Gear & loadout** opens that section. A civilian (Tom, Jonas): "Clothing colour … (from his older looks, still
+  drawn …)": he still wears it; **✕ Take off**: the uniform's camouflage again. The knight's chains the same.
+- **😀 Face…** opens the sculpt mode on the Face tab: Skin and age at the top; change his skin to dark and his age to
+  0.8: shown on him at once, and kept when the Rig is opened again. **✂ Groom…**: Hair colour beside the hairstyle and
+  beard; a new colour shown on his hair and kept.

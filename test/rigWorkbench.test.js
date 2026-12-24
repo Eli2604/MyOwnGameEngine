@@ -7,7 +7,7 @@ import {
   RIG_SECTIONS, RIG_SECTION_IDS, sectionApplies, normalizeZone, normalizeZones, listZones, addZone,
   updateZone, removeZone, hitZone, FORCE_KEYS, VIEW_PARTS, normalizeView, toggleView,
   pivotSkeleton, pivotClips, sampleIK, ENVIRONMENTS, normalizeEnvironment, stepEnvironment,
-  SPECIES_KEYS, speciesGroomPreset, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
+  SPECIES_KEYS, speciesGroomPreset, rigNavIds, rigLayoutOf, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
   OWN_SECTION_IDS, ownSections, agentPaneOf, sectionOfAgentPane, mocapWhyNot, keysWhyNot,
 } from '../src/rig/rigWorkbench.js';
 import { sectionsFor } from '../src/rig/agentPanel.js';
@@ -335,8 +335,12 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // (the fake DOM's selectors read dataset; the panel's attributes are set: found by them)
   const byAttr = (k, v) => P.panel.querySelectorAll('*').find((n) => n.getAttribute(k) === v) ?? null;
   const tabs = () => P.panel.querySelectorAll('*').map((b) => b.getAttribute('data-section')).filter(Boolean);
-  assert.deepEqual(tabs(), [...RIG_SECTION_IDS, 'agent', 'looks', 'body', 'skills', 'gear'], 'the shared sections, then his own');
-  assert.match(P.panel.textContent, /its own:/);
+  // (FEAT-273: by what rigging is, grouped: the item, skeleton & IK, animations & events, hits & forces, physics, view, wears & looks)
+  assert.deepEqual(tabs(), ['agent', 'skills', 'tuning', 'skeleton', 'body', 'animations', 'events', 'hitZones', 'hit', 'physics', 'view', 'gear', 'looks'], 'his sections in the navigation’s order (a person: no layout, no munitions)');
+  assert.deepEqual(tabs(), rigNavIds('human', [...RIG_SECTIONS, ...ownSections(sectionsFor('human'))]));
+  const groups = P.panel.querySelectorAll('*').map((n) => n.getAttribute('data-group')).filter(Boolean);
+  assert.deepEqual(groups, ['item', 'skeleton', 'motion', 'damage', 'physics', 'view', 'made']);
+  assert.match(P.panel.textContent, /Wears & looks/);
   assert.match(P.panel.textContent, /Open clips/, 'his clips’ controls under Animations');
   P.openSection('looks');
   assert.deepEqual(calls.sections, ['looks'], 'the stage told');
@@ -359,7 +363,8 @@ test('FEAT-170/171/178: the panel docked for every kind: open, the shared sectio
   // the dragon: the same sections, none of its own; motion capture says why; its keys on the timeline
   kind = 'dragon';
   P.setItem('dragon', 'dragon');
-  assert.deepEqual(tabs(), RIG_SECTION_IDS, 'the same sections, in the same order');
+  assert.deepEqual(tabs(), ['tuning', 'skeleton', 'animations', 'events', 'hitZones', 'hit', 'munitions', 'physics', 'view'], 'a creature’s layout: no agent’s own, no layout');
+  assert.deepEqual(tabs(), rigNavIds('dragon'));
   assert.ok(!byAttr('data-id', 'wbMocapGo'));
   assert.match(byAttr('data-id', 'wbMocap').textContent, /wings/);
   P.openKeys('fly');

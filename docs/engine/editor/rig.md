@@ -71,8 +71,9 @@ in the Rig (sim/companions.js `heelSpot`).
 
 Per kind (rig/agentPanel.js `sectionsFor`): a human has **Agent · Looks · Body · Skills · Gear & loadout**, plus his
 **Clips** (shown as the workbench's Animations) and **Hit zones** (the workbench's Hit zones). Every other kind (dog,
-animal, vehicle, a rigged object, a creature) has the same list without Body. In the workbench these come after the
-shared sections, marked *its own:* (rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections`).
+animal, vehicle, a rigged object, a creature) has the same list without Body. In the workbench they sit in the
+navigation's groups with the shared sections (Agent and Skills under The item, Body under Skeleton & IK, Gear & loadout
+and Looks under Wears & looks: rig/rigWorkbench.js `OWN_SECTIONS`, `ownSections`, `rigNav`), drawn dashed.
 
 ### Agent
 
@@ -82,24 +83,28 @@ the editor the older 🪖 Squad designer overlay, rig/agentPanel.js `squadDesign
 
 ### Looks
 
-`LOOKS` in `LOOK_GROUPS`, shown on him as they are set and drawn the same in the world (render/enemies.js
-`setLooks`, `outfitFor`):
+The Rig is about rigging and animation (FEAT-273): a person's looks are made where the thing is made, and the Looks
+section only shows them, each with the button to where it is made (rig/rigReferences.js `wearsOf`, `headOf`; the
+texts in src/files/rules/rigLayout.json `text`):
 
-- *Clothing*: its colour over the camouflage and how much of it; a **period garment** drawn on the body
-  (operator/garment.js: a seaman's, a villager's, a gentleman's coat, a pirate's) in place of what he is deployed as
-  wears, and its colour;
-- *Hair*: none, short, long, a ponytail; its colour; the **beard** (clean shaven, stubble, full);
-- *Skin and face*: skin tone, **age** (grey, lined);
-- *Head* (FEAT-248): the head to start from: the default man, a woman, older, younger, broader, leaner (his face's
-  `head`, [head presets](../people/hair-and-faces.md#head-presets)); the face sliders (🗿 Sculpt… › 😀 Face, which
-  offers the same **Head** choice) lie on top of it;
-- *Extras*: chains across the chest, a rope coiled over the shoulder;
+- **Wears**: what he is deployed as wears, then each piece of his kit (headgear, face gear, armour, the cloth over it,
+  footwear, accessories, the objects and garments worn) with **📦 Open in Objects** (its cloth, colour and pattern are
+  the 📦 object's: in the editor `selectObject`); **🎒 Choose in Gear & loadout** to choose and fit them. His older
+  looks' clothing (`LOOKS`' clothing colour over the camouflage, a period garment, chains, a rope, the forearms'
+  tattoos: rigLayout.json `looks.wears`) is kept and still drawn as before (render/enemies.js `setLooks`, `outfitFor`),
+  shown here with **✕ Take off** (`oldLooksOff`): no longer edited as loose fields.
+- **Head**: his head preset, face, hair, hair colour, beard, skin, age and groom as set (rigLayout.json `looks.head`),
+  with **😀 Face…** (the sculpt mode's Face tab: the head preset, the face, and now **Skin and age**) and **✂ Groom…**
+  (the Groom tab: hairstyle, beard and now **hair colour** as its style). Saved in his looks as before (the agent
+  panel's `setGroom` takes the head's looks).
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
   **+ Scar** at a spot and size (ai/agentKit.js `scarAt`: a segment in his body's skin layer,
   `body.layers.skin.scars`, the sculpt mode's own), ✕ to clear, 🗿 Sculpt…; tattoos (his looks' `marks`, up to four:
   a spot, a design or a picture, its size, turn and ink); **🦿 Limbs** — each arm and leg sound, weak or paralysed, a
   crutch, and what it leaves him (`limbEffects`).
+
+Every example agent (public/examples/agents/) loads with the same looks in its data (test/rigLooksMoved.test.js).
 
 A dog's looks: breed (build, coat), size, markings. An animal's: species, coat, size, markings. A vehicle's: type and
 paint.
@@ -296,12 +301,16 @@ rig/beastClips.js, rig/beastClipPanel.js. A dog or animal on a stand-in (a camel
 
 **🧩 Rig workbench** (rig/rigWorkbenchPanel.js; rig/rigBench.js draws and plays it on the stage) is docked in the Rig's
 properties (the right dock, `mountRigWorkbenchPanel({ dock })`), open all the time under the selection (a person's
-name and health). Its tab row is the Rig's only one. The same sections in the same order for every kind
-(rig/rigWorkbench.js `RIG_SECTIONS`):
+name and health). Its tab row is the Rig's only one: its sections grouped by what rigging is (FEAT-273;
+rig/rigWorkbench.js `rigNav`, the groups, layouts and texts in src/files/rules/rigLayout.json):
 
-**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Munitions · Layout**
+**The item** (Agent · Skills · Tuning · Layout) · **Skeleton & IK** (Skeleton & IK · Body) · **Animations & events**
+(Animations · Events) · **Hits & forces** (Hit zones · Hit it · Munitions) · **Physics** (Physics & environment) ·
+**View** · **Wears & looks** (Gear & loadout · Looks: references to where they are made)
 
-A section that does not apply says so; it never looks different. The workbench follows what is on the stage
+One layout per kind of item (`rigLayoutOf`: a person, an animal, a creature, a vehicle, a machine or object, a plant)
+shows only what applies: a person and an animal have no Layout or Munitions, a creature no Layout, a plant no
+skeleton or hits; a kind not listed is a machine. The same order for every kind. The workbench follows what is on the stage
 (rig/stage.js `benchItem`: `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`,
 `rowBoat`, the parts rig's kind, or a 📦 entry's id) and opens by itself for every kind that is not a person. A
 kind's own controls sit under the shared sections (stage.js `ownPaneFor`): speed, flight, crew and the parts' clips
@@ -402,13 +411,16 @@ ray: stage.js `benchPick`) or a zone's 💥. The kind's own hit runs (the soldie
 and blood, a vehicle part's damage, fire, flat tyre or sinking, the helicopter's parts) and the zone's effect plays
 where the zone is (rig/rigBench.js: blood, oil or fuel running, fire with smoke, smoke, a linked part broken off and
 falling, a stagger, death); the blow pushes it; the readout gives what was hit, the damage, the hit points before and
-after and what followed. **↺ Reset to whole**: the zones, the kind's own reset (revive, repair), broken parts back,
-effects out.
+after and what followed. **↺ Reset hits and splats** (FEAT-273; the one reset of Hit it): the item as it started: its
+zones and hp whole, the kind's own reset (the soldier up and whole where he stood, his helmet back; the dragon revived
+and its blood washed off the ground; a vehicle repaired; a stand-in back to what it played before the first hit), out of
+a limp ragdoll, broken parts back, the effects out, the blows' push undone, and the Splat's trace map and drips washed
+off. (Before, the Splat's own "Reset to clean" only washed the splats and left the hits: test/rigResetAfterHits.test.js.)
 
 - **Splat** (on the human): a fluid (water, rain, puddle, mud, sand, blood, oil, fuel, wine, paint) or a throw as it is
   done (wineInFace, mudFall, bloodSpatter, bucket, sandKick, puddleStep), how much, how wide, the paint's colour; Throw,
-  or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60; Reset to
-  clean; a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
+  or a click on him (taken back to his bind pose: operator/traceFig.js `bindOfHit`); time × 0, 1, 10 or 60 (washed off by
+  Hit it's ↺ Reset hits and splats); a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
   (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
   assistant's `splat` tool does the same (stage.js `__rigSplat`).
   **On a creature stand-in** (FEAT-243: a dog, an animal, a hoofed beast, a bird, an ape, a monkey): the throw goes
@@ -489,6 +501,7 @@ the world lays over them (aim, IK to a ledge).
 | src/ai/agents.js | the agent library, kinds, presets, companions |
 | src/rig/stage.js | the Rig's stage: `applyAgent`, `benchItem`, `ownPaneFor`, `viewFit`, `benchPick`, `createFromVideo`, the .glb export |
 | src/rig/agentPanel.js | the agent's own sections (`sectionsFor`), New agent, squad designer |
+| src/rig/rigReferences.js, src/files/rules/rigLayout.json | Looks as references (`wearsOf`, `headOf`, `oldLooksOff`); the workbench's groups and layouts per kind (`rigNav`) |
 | src/rig/agentKitPanel.js, src/ai/agentKit.js, src/ai/loadout.js, src/operator/kitGear.js | the kit (Gear & loadout, Looks' skin and limbs) |
 | src/rig/attachPanel.js, src/operator/attachMeshes.js | weapon attachments |
 | src/rig/bodyPanel.js, src/rig/bodyDesignPanel.js, src/sim/body.js, src/sim/bodyDesign.js | Body and its design |
