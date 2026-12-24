@@ -23,8 +23,8 @@ import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.sc
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
 import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
 
-/** The intro as the player plays it. */
-export const INTRO_FILM = { Director: FilmDirector, sound: {}, skipLabel: 'Skip intro ▸▸ (Esc)' };
+/** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle). */
+export const INTRO_FILM = { Director: FilmDirector, sound: {} };
 /** The office raid as the player plays it: its sound (the rain, its world's events); its script its scene file's film. */
 export const OFFICE_FILM = {
   Director: FilmDirector,
@@ -39,7 +39,7 @@ export const SPELL_FILM = {
 };
 
 export const FILM_KINDS = {
-  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE, endTitle: 'Wreck Point' },
+  intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE },
   office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
   spellHall: { flag: FILM_FLAGS.spellHall, base: SPELL_FILM, script: (film) => hydrateFilm(film), file: SPELL_FILE, endTitle: 'The spell hall' },
 };
@@ -56,10 +56,17 @@ export function filmOf(sc) {
   const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
   if (!film) return F.base;
   try {
-    return { ...F.base, script: F.script(film) };
+    // (its skip button's label as its film has it, any film's: FEAT-241, the intro's no longer in code)
+    return { ...F.base, ...(typeof film.skipLabel === 'string' ? { skipLabel: film.skipLabel } : {}), script: F.script(film) };
   } catch (e) {
     console.warn('the film script of this scene does not play (its code hooks?):', e);
     return F.base;
   }
 }
-export const filmEndTitle = (sc) => FILM_KINDS[filmKindOf(sc)]?.endTitle ?? '';
+/** What is said as you walk in at a film's end: its film's endTitle (data, any film), else its kind's. */
+export const filmEndTitle = (sc) => {
+  const F = FILM_KINDS[filmKindOf(sc)];
+  if (!F) return '';
+  const film = sc.film?.beats?.length ? sc.film : F.file?.scene.film;
+  return (typeof film?.endTitle === 'string' ? film.endTitle : null) ?? F.endTitle ?? '';
+};

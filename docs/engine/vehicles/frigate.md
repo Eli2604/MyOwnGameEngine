@@ -304,8 +304,11 @@ on `world.walkBodies` with `ship` and `moving`, moved every step to her origin w
 world's vertical meets a box top: heeled 10°, 4 m across her deck slopes 0.7 m). The walk-through stands
 on it and rides it as in a railway car (player/trainRide.js `noteBody` takes any `moving` body; `rideBody`
 keeps you in her frame and turns you with her heading). Her hull's drawing stops following the voxels
-(render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
-voxels is built unbound and tied to them once berthed).
+(render/frigateSail.js `hullFollowsBerth`: `hull.bound` off while `F.mode` is not 'berth'; a drawing built away from her
+voxels is built unbound and tied to them once berthed). It is looked at before the hull's drawing is brought up to
+its voxels each frame (render/frigate.js `update`): after it, the frame she got under way found a fifth of her
+parts' voxels gone and took those parts away for good (FEAT-241: her planking at the bow and stern missing as she
+sailed out).
 
 ### Her bed off her place's grid
 

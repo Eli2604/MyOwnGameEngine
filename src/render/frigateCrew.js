@@ -97,6 +97,8 @@ const _c3 = V(), _e = V(), _up = V(), _q1 = new THREE.Quaternion(), _q2 = new TH
  * (operator/rig.js groundFeet).
  */
 export const CREW_DECK = { upright: 0.92 };
+/** A climber's left (THREE.Vector3s): he faces in against `out` (his back to it), `up` along his climb: out × up. */
+export const climbLeft = (out, up) => new THREE.Vector3().crossVectors(out, up).normalize();
 
 /** Whether he stands on her deck (his feet on it: not aloft, climbing, on a ladder, seated or down). */
 export function onDeck(m, P) {
@@ -519,10 +521,11 @@ export class CrewDrawing {
       o.twist = P.twist ?? 0;
     } else if (P.lean) o.lean = P.lean;
     if (P.out) {
-      // (climbing: the elbows and knees out from the shrouds)
+      // (climbing: the elbows and knees out from the shrouds; he faces in, against `out`, so his left is
+      // out × up: FEAT-241, it was up × out, his right, and his elbows and knees were bent across him)
       const out = dir(P.out);
       const up = dir(P.torso ?? [0, 1, 0]);
-      const left = new THREE.Vector3().crossVectors(up, out).normalize();
+      const left = climbLeft(out, up);
       o.elbow = { L: left.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(up, -0.4), R: left.clone().multiplyScalar(-0.6).addScaledVector(out, 1).addScaledVector(up, -0.4) };
       o.knee = { L: left.clone().multiplyScalar(0.5).addScaledVector(out, 0.8), R: left.clone().multiplyScalar(-0.5).addScaledVector(out, 0.8) };
     }

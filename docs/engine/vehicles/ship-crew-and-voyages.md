@@ -26,6 +26,11 @@ clips). **Aloft** (`aloftRoute`): from the deck onto the rail, up the lower ratl
 shrouds to the top's rim, up the topmast ratlines, onto the crosstrees and up the topgallant shrouds, as
 high as the yard's footrope is now, then out along the footrope to his place; a yard's points are in its
 own frame (`onYard`), so the men on it go round with its brace. Coming down is the way up reversed.
+On the ratlines (`ratlinePose`, FEAT-241) his hands and feet are on the rungs as drawn (`ratlineAt`: the straight rung
+between each pair of neighbouring shrouds, from the set's first rung `y0` every `spacing` up), moved two at a time,
+his hands on the shrouds over the top rung; his left on his left (he faces in: out × up), and the drawing's IK bends
+his elbows and knees out to his own sides (render/frigateCrew.js `climbLeft`). Its numbers: the frigate's rig
+file, `crew.climbLimbs` (the rungs his hands reach above his feet, the spread, the offsets).
 
 **Everything is in the ship's frame** (x forward, y up, z to port; `ship.toWorld` / `toShip`): places,
 paths and poses, so they ride with her as she heaves, rolls and sails. The drawing is a group under hers.
@@ -59,8 +64,11 @@ sponger, loader, tackle, boy), `brace.<line>.<k>`, `line.<line>.<k>`, `yard.<yar
 when idle. The orders are data (crew.js `CREW_ORDERS`, ai/orders.js) with priorities: a task claims men
 through `crew.pick` (a sail's topmen by role, its gang tailing on), and a higher order takes men off a
 lower one as its `preempt` rules allow: the fire party (priority 80, src/vehicles/ship/fire.js) after 3 s off
-anything below 60, after 10 s below 80; the task gives them up (`onPreempt`: a sail's gang refilled when
-they come back, a gun's crew doubling up, the boy reassigned) and the set rises only as fast as those left
+anything below 60, after 10 s below 80; the brace (priority 45) at once off anything below 61, the guns too
+(bracing is the crew's first job: at quarters every free hand is at the guns, and a brace order waited behind them,
+the yards braced for the old wind, FEAT-241); the task gives them up (`onPreempt`: a sail's gang refilled when
+they come back, a gun's crew doubling up, the boy reassigned; a man called off his gun to another task goes back
+to it when that is done, `GunCrew.manUp`, a powder boy to his guns) and the set rises only as fast as those left
 haul. Standing orders (`when`: start, underWay, atAnchor, fire, leaks, quarters) are posted each second;
 `carpenter` sends her carpenters to the lowest leak (`ship.repairHands`).
 

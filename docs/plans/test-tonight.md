@@ -79,7 +79,18 @@ The user's check before FEAT-201 closes.
 - **Reefed holds**: in the storm scene, reef a topsail to half from the console as the page opens (`world.frigates[0].ship.sails.mainTopsail.setTarget = 0.5`, the world as the console exposes it): that sail does not split. (The Rig workbench's ship weather has no gust: no sail splits there.)
 - **A missed blow into cloth**: place two fighters (a fight pair) beside hanging laundry (`?scenario=laundry`, add them in the editor): a missed kick that goes into a sheet tears it (the close-combat event "– into the cloth: it tears"). The console free of errors from sim/closeCombat.js.
 - Save the game in the storm after a sail split, load it: the sail as torn as it was.
-- **The intro film** (`http://localhost:5173/?scenario=intro`, FEAT-241 (3) and (4)): in the night beat our ship's square sails fill from aft (not aback: she was braced for the departure's wind before); the topsails split in the gale. Close on a sail: aback it lies against its mast, not through it; a torn piece falls on her deck or hangs down her side, not through her hull. Still left: the pirates' yards stay braced for the wind they had while their crew's brace order waits behind beat-to-quarters (a few seconds aback in the pirates' and kraken beats).
+- **The intro film** (`http://localhost:5173/?scenario=intro`, FEAT-241 (3) and (4)): in the night beat our ship's square sails fill from aft (not aback: she was braced for the departure's wind before); the topsails split in the gale. Close on a sail: aback it lies against its mast, not through it; a torn piece falls on her deck or hangs down her side, not through her hull. The pirates' bracing: see WP-FILM1 below.
+
+## WP-FILM1: the intro's faults (FEAT-241)
+
+The user's check before FEAT-241 closes. `http://localhost:5173/?scenario=intro` (jump to a beat from the console:
+`fire.intro.jump('departure')`, `'pirates'`, `'kraken'`).
+
+- Tests: frigateClimb, frigateHullUnderWay, crewBraceQuarters, frigateCrew, frigateCrewFeet, crewMachines, filmGolden (the intro's pirates and kraken recorded again), filmScript, filmActions, frigateDrawingGolden (the sea battle's track recorded again).
+- **The climbers** (the departure beat, as she makes sail; or `?scenario=frigate`, key 1: set all sail): close on a topman going up the ratlines on each side. Look for: his hands and feet on the rungs (not in the gaps or a hand's breadth off them), his left hand on his left side on the starboard ratlines as well as the port, his elbows and knees bent out to his sides and back from the shrouds (not crossed in front of him); on the topmast ratlines too; over the top rung his hands on the shrouds. Not yet: the futtocks and the topgallant shrouds have no rungs to grip.
+- **Her hull as she sails out** (the departure beat): follow her out of the harbour and on at sea (the night beat). Look for: her planking whole at the bow and the stern all the way (nothing missing, no seeing through her ends); the same far off.
+- **The pirates' bracing** (the pirates and kraken beats): once they beat to quarters, their yards come round for the wind within a few seconds of a change (not braced for the old wind, aback); their guns still manned (the men back at them after the braces). At `?scenario=frigate`: key 7 (quarters), then key 3 (brace to the wind): the yards come round at once.
+- **The end title**: skip the film (Esc): you walk in at Wreck Point ("Wreck Point" said), the skip button reads "Skip intro ▸▸ (Esc)" (both from the film's data now).
 
 ## Traffic on every road, the density slider, the city's cars on the flow model (WP-TRAFFIC2, FEAT-238)
 

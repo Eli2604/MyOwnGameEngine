@@ -322,6 +322,14 @@
    "step": 0.5,
    "yard": 0.55
   },
+  "climbLimbs": {
+   "reach": 4,
+   "hand": 0.24,
+   "foot": 0.13,
+   "handOut": 0.04,
+   "footOut": 0.06,
+   "ankle": 0.08
+  },
   "pushF": 650,
   "pushV": 1.35,
   "barR": [

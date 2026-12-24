@@ -798,6 +798,17 @@
           },
           "note": "m/s up the rigging, by its part"
         },
+        "crew.climbLimbs": {
+          "value": {
+            "reach": 4,
+            "hand": 0.24,
+            "foot": 0.13,
+            "handOut": 0.04,
+            "footOut": 0.06,
+            "ankle": 0.08
+          },
+          "note": "A man on the ratlines: his hands reach rungs above his feet; m his hands and feet apart from his middle along the rung, out from it, his ankle over it"
+        },
         "crew.pushF": {
           "value": 650,
           "unit": "N",

@@ -12,6 +12,9 @@
 // three: a ship sailed on by a film braced for the wind she feels after her next step (cinema/vesselActions.js sailOn,
 // Frigate trim(rate, true): she was braced aback for the last beat's wind), a gale splitting her sails and the
 // kraken's arms tearing them (FEAT-201): the same marks, the kraken's last three 2–3 s apart, the ships a few m.
+// The intro's pirates and kraken re-recorded 2026-12-24 (WP-FILM1, FEAT-241) after the crew's brace order took hands off
+// the guns (it waited behind beat-to-quarters): the same marks, the kraken's snatch 0.6 s earlier, its dragging under
+// and the wreck beat 2.2 s later, the ships within 1 m.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
