@@ -93,5 +93,7 @@ def chat(model: str, messages: list[dict[str, str]], options: dict[str, Any],
             "prompt_eval_count": result.get("prompt_eval_count"),
             "total_duration_ms": ms("total_duration"),
             "eval_duration_ms": ms("eval_duration"),
+            "prompt_eval_duration_ms": ms("prompt_eval_duration"),
+            "load_duration_ms": ms("load_duration"),
         },
     }
