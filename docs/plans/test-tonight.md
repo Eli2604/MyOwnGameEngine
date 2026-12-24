@@ -109,7 +109,8 @@ All on `faces.html?quality=high` (and once each on `quality=ultra`); turn him wi
 - **Marks** (`?scenario=winterMorning`): boot prints a stride apart, the car packing snow only under its wheels;
   `?scenario=motocross`: no line of lumps behind the bikes; armourRange's tracks; a dog's and a horse's prints.
 - **Water** (`?scenario=waterWorks`, 2 minutes): the undershot wheel ~4 rpm, the overshot ~9, the gate bursting and reclosing.
-- **Coats** (`?scenario=petYard`, `rainyYard`, `wildlife`, `winterMorning`): mud and wet where they touched, drying, snow on backs.
+- **Coats** (`?scenario=petYard`, `wildlife`, `winterMorning`): mud and wet where they touched, drying, snow on backs
+  (rainyYard has no animals: its check is the rain on the car and the ground).
 - **Forces** (Rig workbench › the human › Hit it › Forces): sideKick tears the cotton sheet, holds on the sail; shove
   bursts the balloon; a dragon and a helicopter at 30 m/s wind blown off, at 10 m/s holding; a fighter's side kick after a Rig edit.
 - **Flights** (`?project=airfield`): the jet at 08:00 pushing back, taxiing, taking off; the helicopter at 08:05; the far arrows.
@@ -568,3 +569,21 @@ ninja, projects, heldGrips, heldClear, figureOnePiece, srcLayout, rigTuningMoved
 - `?scenario=winterMorning` (FEAT-299): the driver walks to the car and gets in without spinning round at the door; he
   turns towards the door as he walks; getting out he turns back to the door and closes it.
 
+## The rungs, the armoury, the pet yard, the SUV and the pictures (WP-RUNGS, FEAT-300, FEAT-303 … FEAT-305, FEAT-313)
+
+- `?scenario=armoury` (FEAT-313): each man appears whole (his stand-in until his garments, kit, worn objects and hair
+  are in, then himself at once): no flicker of cloth and gear coming one by one. The miner holds his pickaxe by its
+  haft, head up, both hands; the shaman holds his torch upright by its grip (not as a fire arrow). The crusaders in the
+  back no bulkier than the one in front (no blue tabard under the plate). Note any man still drawn piece by piece.
+- `?scenario=winterMorning` and `?scenario=climbGym` (FEAT-300): zoom out and in over the people: the far ones in
+  their garments' colours (shirt and trousers apart), no helmet far off on a man without one close up; the driver a
+  civilian (no helmet, armour or pack). Note the distance of any change of look.
+- `?scenario=petYard` (FEAT-305): the dogs at a dog's pace (walking, trotting; galloping only when sent); walk them
+  through the muddy patch and the puddle between their homes (x -4, z -9 and x 1, z -11): mud on their legs and bellies, wet from the puddle,
+  drying after. Note a dog's speed if it still looks too fast (the FPS too).
+- `?scenario=rainyYard` (FEAT-304): the parked SUV drawn as the library's luxury SUV (its smooth body, glass with the
+  beads running) from the start, not a car of boxes; drive it off and park: still it. Any other scene with a car of
+  boxes: name it.
+- File › Open, 📦 Objects (FEAT-303, after the bake: `node scripts/objectThumbs.mjs --only <the ids in the report>`):
+  each apartment, office, shop and house of `buildings/city` its own whole building (not the same slab); the water
+  props pictured. The anatomy's heads, teeth and tongues still drawn live (not baked yet).

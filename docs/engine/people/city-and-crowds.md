@@ -515,7 +515,12 @@ shoulders, hips, a head with jaw, nose, ears and dark eyes, mitten hands with a 
 
 - **Look** (`figureLook`): the outfit's colours: coat or shirt, breeches or trousers, the calves
   (trousers, white stockings or bare), the waistcoat showing in front of an open coat (or the seaman's
-  kerchief), hair or hat.
+  kerchief), hair or hat. A man dressed in garments by patterns (`looks.garments`) is coloured by them
+  (`garmentLook`, FEAT-300): his outermost garment over the trunk (cloak, coat, smock, tabard, jacket,
+  waistcoat, shirt), his legs' (trousers, cargo, breeches, a skirt); a helm only where one is worn close up.
+- **Shown once dressed** (`operator/dressing.js` `dressGate`, FEAT-313): a full figure whose garments'
+  drapes, kit objects (`kitLoading`), worn objects or hair are still coming stays his stand-in, so he is
+  never seen dressed piece by piece; after `dress.wait` s (the human rig file) he is shown as he is.
 - **Optional pieces** (`FIG_FLAG`, folded away in the vertex shader unless the look has them): a round
   hat's crown and brim (`brim`), a cocked hat or tricorne (`tri`), coat skirts to the knee (`coat`; a
   woman's long skirt too), the riot shield, the hood.

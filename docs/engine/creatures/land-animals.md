@@ -84,7 +84,10 @@ covers everything (`SCENT_SMOKE`). Where the trail is lost the dog casts round a
 it up beyond: across a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
 (`smellRange`'s `air`; gustiness measured in `w.scentAir`).
 
-**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`.
+Its gaits' speeds (walk 1.4, trot 3.6, gallop 9 m/s) and the speeds its legs change gait at are the dog's rig file's
+(`animals.rig.json` `dog`: `speed.*`, `walkFrom`, `trotFrom`, `gallopFrom`; `sim/dogs.js` `GAITS`, FEAT-305).
+
+**Use:** a Dog object (breed, size, side, `unit`, `handler`, skills, `start`); `?scenario=k9`, `?scenario=petYard`.
 **Files:** `models/dog.js`, `sim/dogs.js`, `render/dogs.js`.
 History: [PLAN3 phase BZ](../../plans/history/plan3-ba-bz.md#phase-bz--the-dogs-scent-what-fades-it)
 
