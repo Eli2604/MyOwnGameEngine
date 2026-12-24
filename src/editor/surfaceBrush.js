@@ -24,6 +24,12 @@ import { notify } from '../ui/dialogs.js';
 import { el } from '../ui/dom.js';
 
 const CUT = SURFACE_RULES.cutaway;
+/**
+ * The 📍 walk-in start's mouse cursor (FEAT-308): a map pin, its tip the point clicked (a CSS cursor image; the
+ * crosshair where images are not taken). No brush ring then: the pin's marker is drawn on the floor under it.
+ */
+const PIN_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="32" viewBox="0 0 24 32"><path d="M12 31 C12 31 2 18 2 11 A10 10 0 0 1 22 11 C22 18 12 31 12 31 Z" fill="#e8413a" stroke="#ffffff" stroke-width="1.6"/><circle cx="12" cy="11" r="3.6" fill="#ffffff"/></svg>';
+export const PIN_CURSOR = `url("data:image/svg+xml,${encodeURIComponent(PIN_SVG)}") 12 31, crosshair`;
 /** The plants a click on goes to the terrain under them (a stroke over a forest paints the ground). */
 const PLANTS = new Set(['tree', 'grass', 'vegetation', 'hedge', 'groundCover', 'deadWood', 'flowerBed', 'spiderWeb']);
 
@@ -87,6 +93,7 @@ export class SurfaceBrush {
     this.applyCut();
   }
   leave() {
+    this.pinCursor(false);
     const R = this.ed.ctx.view?.renderer;
     if (R) R.clippingPlanes = [];
     this.stroke = null;
@@ -172,9 +179,15 @@ export class SurfaceBrush {
     this.preview();
     return true;
   }
+  /** The pin cursor on the Terrain mode's canvas (the walk-in start), or the default one. */
+  pinCursor(on) {
+    const cv = this.tm.cv;
+    if (cv?.style) cv.style.cursor = on ? PIN_CURSOR : '';
+  }
   move(e) {
     if (!this.tm.on()) return false;
     const tool = this.tm.tool;
+    this.pinCursor(tool === 'walkstart');
     if (!this.stroke) {
       if (tool !== 'walkstart' && !SURFACE_TOOLS.has(tool)) return false;
       const hit = e.target === this.tm.cv ? this.wants(e) : null;
@@ -267,6 +280,7 @@ export class SurfaceBrush {
   /* ---------------- drawing ---------------- */
   /** The brush's ring on the surface, in its plane. */
   drawRing(hit) {
+    if (this.tm.tool === 'walkstart') return this.drawPin(hit);
     const r = Math.max(this.radius(), 0.15);
     const n = new THREE.Vector3(...hit.normal).normalize();
     const a = Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -280,6 +294,24 @@ export class SurfaceBrush {
     }
     this.tm.ring.geometry.setFromPoints(pts);
     this.tm.ring.material.color.set(this.tm.previewColor?.(this.tm.tool) ?? 0xffffff);
+  }
+  /**
+   * The walk-in start's marker under the pin cursor (FEAT-308; no brush ring): a small circle on the floor and a
+   * post up to the eye's height (the walk-in's eyeAbove), where the walk-through would start.
+   */
+  drawPin(hit) {
+    const eye = SURFACE_RULES.walkIn?.eyeAbove ?? 1.6;
+    const c = new THREE.Vector3(...hit.point);
+    // (on a wall: at its foot, as the click does; the marker stands up all the same)
+    c.y += 0.04;
+    const pts = [];
+    for (let k = 0; k <= 32; k++) {
+      const t = (k / 32) * Math.PI * 2;
+      pts.push(c.clone().add(new THREE.Vector3(Math.cos(t) * 0.3, 0, Math.sin(t) * 0.3)));
+    }
+    pts.push(c.clone(), c.clone().add(new THREE.Vector3(0, eye, 0)));
+    this.tm.ring.geometry.setFromPoints(pts);
+    this.tm.ring.material.color.set(this.tm.previewColor?.('walkstart') ?? 0x4dff7a);
   }
   /** The stroke so far: the floor cells it covers (a wall's points for the object brushes). */
   preview() {
@@ -307,18 +339,31 @@ export class SurfaceBrush {
   }
 
   /* ---------------- the panel ---------------- */
-  /** The cut-away and the walk-in start: a row of the panel. */
+  /**
+   * The cut-away and the walk-in start, at the top of the Terrain panel (FEAT-308: "Where is the turn on ✂ Cut
+   * away ??", "it's even not clear to me what cut-away should do"): the switch named for what it does (a section
+   * view), a line saying it, whether it is on by itself here, its height slider labelled; the 📍 walk-in start
+   * beside it.
+   */
   panelRow() {
     const w = this.world();
     const top = w?.size?.[1] ?? 10;
-    const slider = el('input', { type: 'range', min: 0.2, max: top, step: 0.1, value: this.cut.y, title: 'The height over which nothing is drawn (m): the floors under a roof seen and painted', oninput: (e) => ((this.cut.y = +e.target.value), (this.cut.set = true), this.applyCut(), (label.textContent = `${this.cut.y.toFixed(1)} m`)) });
+    const on = this.cut.on;
+    const auto = !this.cut.set && on;
     const label = el('span', { class: 'muted small' }, `${this.cut.y.toFixed(1)} m`);
+    const slider = el('input', { type: 'range', id: 'cutAwayHeight', min: 0.2, max: top, step: 0.1, value: this.cut.y, title: 'Everything above this height (m) is hidden', oninput: (e) => ((this.cut.y = +e.target.value), (this.cut.set = true), this.applyCut(), (label.textContent = `${this.cut.y.toFixed(1)} m`)) });
+    const toggle = () => ((this.cut.on = !this.cut.on), (this.cut.set = true), this.applyCut(), this.tm.refresh());
     return el(
       'div',
-      { class: 'row' },
-      el('button', { class: this.cut.on ? 'on' : '', title: 'Cut away what is over a height, to see and paint the floors under a roof (underground, indoors): on by itself there', onclick: () => ((this.cut.on = !this.cut.on), (this.cut.set = true), this.applyCut(), this.tm.refresh()) }, '✂ Cut away'),
-      ...(this.cut.on ? [slider, label] : []),
-      el('button', { class: this.tm.tool === 'walkstart' ? 'on' : '', title: 'Click a floor: where the walk-through starts (you face the way the camera looks); saved with the scene', onclick: () => this.tm.setTool('walkstart') }, '📍 Walk-in start'),
+      { class: 'cutaway' },
+      el(
+        'div',
+        { class: 'row' },
+        el('button', { id: 'cutAwayToggle', class: on ? 'on' : '', title: 'A section view: everything above a height is hidden, so the floors under a roof (a gallery underground, the rooms of a building) are seen and painted. Click again to show all.', onclick: toggle }, on ? '✂ Cut away: on (section view)' : '✂ Cut away: off'),
+        el('button', { class: this.tm.tool === 'walkstart' ? 'on' : '', title: 'Click a floor: where the walk-through starts (you face the way the camera looks); saved with the scene. The mouse pointer becomes a pin.', onclick: () => this.tm.setTool('walkstart') }, '📍 Walk-in start'),
+      ),
+      el('p', { class: 'muted small' }, on ? `A section view: everything above ${this.cut.y.toFixed(1)} m is hidden, to see and paint the floors under the roof${auto ? ' (on by itself: this place is underground or indoors)' : ''}. The brushes and the 📍 walk-in start go through to the floor.` : 'Off: everything shown. Turn it on to hide everything above a height and see (and paint) the floors under a roof: underground, indoors. It is on by itself in such places.'),
+      ...(on ? [el('label', { class: 'row', title: 'Everything above this height is hidden' }, el('span', { class: 'small' }, 'Hide above'), slider, label)] : []),
     );
   }
   /** The fields of the boulders' brush. */

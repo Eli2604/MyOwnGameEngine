@@ -1,0 +1,38 @@
+{
+ "format": "fireSim.coatings",
+ "version": 1,
+ "note": "FEAT-309 (WP-OBRUSH): the 📦 Objects editor's coatings, painted on an object (models/coatings.js, objects/coatingPanel.js). Each is a look (a material layer made from a built-in look of the material browser, objects/looks.js BUILTIN_LOOKS, no new material) and a behaviour read from the object's entry wherever it is placed: ivy climbable holds (climb faces, models/climbRock.js), boulders collision and cover (stone voxels). Lengths in metres, angles in degrees.",
+ "maxDabs": 2000,
+ "ivy": {
+  "label": "🌿 Ivy",
+  "look": "Moss",
+  "layerKind": "moss",
+  "opacity": 0.95,
+  "climb": {
+   "binDeg": 15,
+   "binDepth": 0.35,
+   "minHeight": 1.2,
+   "minWidth": 0.8,
+   "maxWidth": 8,
+   "maxHeight": 12,
+   "out": 0.02,
+   "grade": "easy",
+   "maxNormalY": 0.5
+  },
+  "density": 0.8,
+  "burns": true
+ },
+ "boulders": {
+  "label": "🪨 Boulders",
+  "look": "Rock",
+  "layerKind": "dirt",
+  "opacity": 0.7,
+  "every": 0.9,
+  "max": 24,
+  "size": [0.35, 1.1],
+  "rocks": ["hillRock", "basalt", "sandstone", "stone"],
+  "onTopNormalY": 0.6,
+  "gap": 0.05,
+  "cover": true
+ }
+}

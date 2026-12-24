@@ -1959,10 +1959,9 @@ export class Editor {
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
         { label: '⌖ Focus', title: 'The view turned to it, all of it in the view', action: () => this.focusObject() },
         '-',
-        // (the object brushes, FEAT-264: on its surface; to paint them where you want, the Terrain mode's 🌿 Ivy and 🪨 Boulders)
-        { label: '🌿 Grow ivy over it', title: 'Ivy grown over its walls from their foot all round, up and over them (the Terrain mode’s 🌿 Ivy brush paints it where you want)', action: () => this.objectBrush('ivy') },
-        { label: '🪨 Boulders against it', title: 'Boulders scattered at its foot all round and on its top (the Terrain mode’s 🪨 Boulders brush puts them where you paint)', action: () => this.objectBrush('boulders') },
-        { label: '🖌 Paint on it (brushes)…', title: 'The Terrain mode with the object brushes: ivy and boulders where you paint them on it', action: () => (this.setMode('terrain'), this.terrainMode.setTool('ivy')) },
+        // (the object brushes, FEAT-309: coatings of the object, painted in 📦 Objects › Materials › Coatings; shortcuts opening that brush)
+        { label: '🌿 Grow ivy over it…', title: 'Opens it in 📦 Objects with the 🌿 Ivy coating brush: paint where it grows; climbable, saved with the object (every copy has it). An object built in code (not of the library): ivy grown over its walls here.', action: () => this.coatInObjects('ivy') },
+        { label: '🪨 Boulders against it…', title: 'Opens it in 📦 Objects with the 🪨 Boulders coating brush: paint where they lie against it and on it; saved with the object. An object built in code: boulders put at its foot here.', action: () => this.coatInObjects('boulders') },
         '-',
         { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },
         { label: '⇤ Out', disabled: e.parent < 0, title: 'Take it out of the object it is in', action: () => this.moveOut() },
@@ -2017,6 +2016,23 @@ export class Editor {
     if (V.controls.maxDistance < f.distance * FOCUS_RULES.farTimes) V.controls.maxDistance = f.distance * FOCUS_RULES.farTimes;
     cam.updateProjectionMatrix?.();
     V.controls.update?.();
+    return true;
+  }
+  /**
+   * The object's menu's 🌿 Ivy / 🪨 Boulders (FEAT-309): a library object opened in 📦 Objects with that coating's
+   * brush (objects/coatingPanel.js); an object built in code (no library entry to keep a coating) as before: the
+   * place's ivy over it, boulder objects at its foot (objectBrush).
+   */
+  async coatInObjects(kind) {
+    const node = this.node();
+    const id = node?.type === 'imported' ? node.params?.id : null;
+    if (!id || !getEntry(id)) {
+      notify(`${kind === 'ivy' ? '🌿' : '🪨'} It is built in code, not an object of the library: ${kind === 'ivy' ? 'ivy grown over it' : 'boulders put at its foot'} here. (A library object opens in 📦 Objects to paint it as a coating.)`, { ms: 5000 });
+      return this.objectBrush(kind);
+    }
+    await this.selectObject(id);
+    const st = await this.stage('objects');
+    st?.panel?.startCoating?.(kind);
     return true;
   }
   /**

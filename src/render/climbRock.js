@@ -242,6 +242,12 @@ export class ClimbRockRenderer {
     // (the face, its holds and its gear from the file's region, with this rock's spec; in a page the
     // file arrives a moment after the prop)
     const file = rec.object ?? CLIMB_ROCK_FILE;
+    // (a coating's face, FEAT-309: the wall is the object's own, its ivy render/ivy.js's; no rock drawn, only the chalk)
+    if (rec.coating) {
+      this.root.add(g);
+      this.made.set(rec, g);
+      return g;
+    }
     const mount = () => {
       if (g.userData.model) return true;
       const F = objectModel(file, { params: rec.spec });

@@ -99,6 +99,12 @@ export function normalizeLayer(l) {
     opacity: num(l.opacity, 0, 1, P.opacity),
     mask: normalizeMask(l.mask, kind),
   };
+  // (a coating's layer, FEAT-309: its kind, seed and the dabs' normals beside the mask's strokes; models/coatings.js)
+  if (l.coat && typeof l.coat === 'object' && (l.coat.kind === 'ivy' || l.coat.kind === 'boulders')) {
+    const n = (Array.isArray(l.coat.n) ? l.coat.n : []).map((q) => vec3(q, [0, 0, 1]));
+    const len = out.mask.strokes?.length ?? 0;
+    out.coat = { kind: l.coat.kind, seed: Math.round(num(l.coat.seed, 1, 9999, 1)), n: n.slice(Math.max(0, n.length - len)) };
+  }
   if (out.mask.src === 'decal' || kind === 'decal') {
     const d = l.decal && typeof l.decal === 'object' ? l.decal : {};
     const D = P.decal ?? LAYER_PRESETS.decal.decal;
