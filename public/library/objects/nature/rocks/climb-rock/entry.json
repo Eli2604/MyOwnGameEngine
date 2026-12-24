@@ -1829,5 +1829,7 @@
    "value": false,
    "label": "A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)"
   }
- }
+ },
+ "thumbFile": "thumb.webp",
+ "thumbRev": 3
 }

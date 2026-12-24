@@ -6197,5 +6197,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.469Z",
- "notes": "The giant spider the world draws (render/giantSpider.js), its file its source (FEAT-200): at a neutral rest written from the sim’s own leg layout (its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs (bone), eyes (glass), and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too. Its figure.glb holds each part once (the carapace, the abdomen, a chelicera, a fang, an eye, each kind of leg segment near and far, the cocoon; the eyes’ places and the segments’ profiles), which the world instances over the legs and palps, placed by the sim’s IK each frame."
+ "notes": "The giant spider the world draws (render/giantSpider.js), its file its source (FEAT-200): at a neutral rest written from the sim’s own leg layout (its feet where it plants them, its joints by its IK), its chitin under its hair: carapace, abdomen, chelicerae, fangs (bone), eyes (glass), and each leg’s coxa, femur, tibia and metatarsus a piece on a pivot, each the child of the one before, the palps too. Its figure.glb holds each part once (the carapace, the abdomen, a chelicera, a fang, an eye, each kind of leg segment near and far, the cocoon; the eyes’ places and the segments’ profiles), which the world instances over the legs and palps, placed by the sim’s IK each frame.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

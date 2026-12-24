@@ -458,5 +458,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:54.341Z",
- "notes": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon."
+ "notes": "The drone camp’s radio mast (render/campPower.js CampDrawing): a lattice to 9 m on its concrete base, whips and its beacon.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

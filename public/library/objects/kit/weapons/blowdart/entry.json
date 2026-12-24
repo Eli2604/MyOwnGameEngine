@@ -97,5 +97,7 @@
   "crease": 35
  },
  "rev": 1,
- "savedAt": "2026-12-23T16:40:00.000Z"
+ "savedAt": "2026-12-23T16:40:00.000Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
 }

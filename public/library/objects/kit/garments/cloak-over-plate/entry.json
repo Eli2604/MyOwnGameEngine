@@ -1251,5 +1251,7 @@
   "off": 0.056,
   "ease": 1
  },
- "savedAt": "2026-12-23T08:00:16.435Z"
+ "savedAt": "2026-12-23T08:00:16.435Z",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 1
 }

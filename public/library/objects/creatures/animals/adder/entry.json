@@ -1568,5 +1568,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.399Z",
- "notes": "The adder the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look."
+ "notes": "The adder the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

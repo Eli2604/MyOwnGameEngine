@@ -1045,5 +1045,7 @@
    "tags": []
   }
  ],
- "notes": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js)."
+ "notes": "An alarm bell on a wall (models/alarm.js, bell, wall mount) as the world draws it (render/lamps.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

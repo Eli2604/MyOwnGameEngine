@@ -1796,5 +1796,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.391Z",
- "notes": "The rabbit the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; its coat its look (models/animal.js COATS)."
+ "notes": "The rabbit the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size; its coat its look (models/animal.js COATS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

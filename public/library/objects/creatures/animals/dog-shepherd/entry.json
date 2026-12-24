@@ -2796,5 +2796,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.431Z",
- "notes": "The working dog the world draws (render/dogs.js), its file its source (FEAT-200): a German shepherd at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every dog’s body (render/partFigures.js): each part once at the unit size, every breed a variant of it (the shepherd, the Malinois, the husky with its curled tail and the grey wolf are this one shape; the Labrador’s drop ears the one part of its own), drawn at its withers × its size; a breed’s coat and fur its look (models/dog.js BREEDS)."
+ "notes": "The working dog the world draws (render/dogs.js), its file its source (FEAT-200): a German shepherd at rest, its parts as pieces, hit zones, rigged as a four-legged animal. Its figure.glb is every dog’s body (render/partFigures.js): each part once at the unit size, every breed a variant of it (the shepherd, the Malinois, the husky with its curled tail and the grey wolf are this one shape; the Labrador’s drop ears the one part of its own), drawn at its withers × its size; a breed’s coat and fur its look (models/dog.js BREEDS).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

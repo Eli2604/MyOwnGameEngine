@@ -287,5 +287,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.195Z",
- "notes": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and the agent gets +25 health (capped by maxHealth)."
+ "notes": "A health pickup: pieces Crate and Cross. Its rig event (public/examples/rigs/health-crate.rig.json): on E or someone walking into it the agent plays its pickup animation, the crate disappears and the agent gets +25 health (capped by maxHealth).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

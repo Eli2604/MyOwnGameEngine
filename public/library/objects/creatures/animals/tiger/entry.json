@@ -2903,5 +2903,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.369Z",
- "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (creatures/animals/cat/figure.glb, its tiger variant: render/animals.js)."
+ "notes": "The tiger at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal. The big cats’ shape: the leopard is this shape at its own size in its own coat (a look, not a copy). The world draws it from the cats’ figure (creatures/animals/cat/figure.glb, its tiger variant: render/animals.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

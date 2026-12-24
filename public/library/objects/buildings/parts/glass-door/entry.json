@@ -453,5 +453,7 @@
    "tags": []
   }
  ],
- "notes": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its hinges; pieces Frame, Leaf, Handle, Keylock."
+ "notes": "A modern glass door in a frame: glass leaf on hinges, a handle and a keylock. Its rig (rig/doors.js glassDoor): locked, it needs brass-key; unlock, then the handle turns and the leaf swings on its hinges; pieces Frame, Leaf, Handle, Keylock.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

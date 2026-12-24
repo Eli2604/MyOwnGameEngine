@@ -888,5 +888,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:54.074Z",
- "notes": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents."
+ "notes": "A loose steel drum as the world draws it (models/looseProps.js drum, render/loose.js): it rolls and dents.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

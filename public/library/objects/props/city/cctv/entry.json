@@ -427,5 +427,7 @@
    "tags": []
   }
  ],
- "notes": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js)."
+ "notes": "A fixed security camera on its wall bracket (models/surveillance.js cctv) as the world draws it (render/surveil.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 8
 }

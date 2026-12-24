@@ -860,5 +860,7 @@
    "tags": []
   }
  ],
- "notes": "A crossbow as an object of pieces: Stock, Prod (across the stock’s front, on its deck), Trigger, its String from the prod’s tips spanned back to the latch, and a Bolt laid (Bolt, Bolt head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y, the deck +z; operator/crossbowRig.js draws its string, bends its prod and lays its bolt)."
+ "notes": "A crossbow as an object of pieces: Stock, Prod (across the stock’s front, on its deck), Trigger, its String from the prod’s tips spanned back to the latch, and a Bolt laid (Bolt, Bolt head); what a figure holds (operator/kitGear.js draws it from this file, in its grip’s frame: the fist round the origin, the head up +y, the deck +z; operator/crossbowRig.js draws its string, bends its prod and lays its bolt).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 8
 }

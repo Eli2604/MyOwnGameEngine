@@ -219,15 +219,41 @@ async function startBrowser(exe) {
     await sleep(500);
   }
   const stop = async () => {
-    // (only the browser started here, and its own processes)
+    // (only the browser started here: asked to close over its own debugging connection, then whatever of its
+    // processes is left, found by its own profile folder in their command line: Edge's helpers outlive taskkill /T)
     try {
-      if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-      else child.kill('SIGKILL');
+      const v = await (await fetch(`${base}/json/version`)).json();
+      await new Promise((ok) => {
+        const ws = new WebSocket(v.webSocketDebuggerUrl);
+        ws.onopen = () => ws.send(JSON.stringify({ id: 1, method: 'Browser.close' }));
+        ws.onclose = ws.onerror = () => ok();
+        setTimeout(ok, 3000);
+      });
     } catch {
       /* (gone) */
     }
+    await sleep(1500);
+    try {
+      if (process.platform === 'win32') {
+        execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      } else child.kill('SIGKILL');
+    } catch {
+      /* (gone) */
+    }
+    if (process.platform === 'win32') {
+      const ps = `Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' OR Name='chrome.exe'\" | Where-Object { $_.CommandLine -like '*${path.basename(profile)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      try {
+        execFileSync('powershell', ['-NoProfile', '-Command', ps], { stdio: 'ignore' });
+      } catch {
+        /* (none left) */
+      }
+    }
     await sleep(1000);
-    fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    } catch (e) {
+      console.warn(`the browser's profile not deleted (${e.code}): ${profile}`);
+    }
   };
   return { base, stop, profile };
 }

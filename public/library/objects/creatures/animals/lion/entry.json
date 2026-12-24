@@ -2901,5 +2901,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.382Z",
- "notes": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (creatures/animals/cat/figure.glb, its lion variant: render/animals.js)."
+ "notes": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (creatures/animals/cat/figure.glb, its lion variant: render/animals.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

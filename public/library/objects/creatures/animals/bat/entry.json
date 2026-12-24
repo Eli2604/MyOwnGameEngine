@@ -1193,5 +1193,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.420Z",
- "notes": "The noctule bat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf)."
+ "notes": "The noctule bat the world draws (render/animals.js), its file its source (FEAT-200): at rest, its parts as pieces, hit zones. Its figure.glb its body of parts (render/partFigures.js): each part once at size 1, drawn × its size, a variant a coat and sex; its plumage by its sex and the season its look (render/feathers.js plumageOf).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

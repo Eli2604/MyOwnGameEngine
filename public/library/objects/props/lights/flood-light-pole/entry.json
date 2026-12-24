@@ -563,5 +563,7 @@
    "tags": []
   }
  ],
- "notes": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head."
+ "notes": "A flood light on its pole (models/floodLight.js) as the world draws it (render/lamps.js): pole, base and its lamp head.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

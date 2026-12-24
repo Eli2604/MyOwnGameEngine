@@ -1166,5 +1166,7 @@
   }
  ],
  "savedAt": "2026-12-17T07:09:53.286Z",
- "notes": "The golden eagle, its file its source (FEAT-200): a simple stand-in of the golden eagle at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the golden eagle from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js)."
+ "notes": "The golden eagle, its file its source (FEAT-200): a simple stand-in of the golden eagle at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the golden eagle from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 2
 }

@@ -11,7 +11,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/adder",
@@ -23,7 +24,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/ships/carrier-deck",
@@ -34,7 +36,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/airliner",
@@ -45,7 +48,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/alarm-bell",
@@ -56,7 +60,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/alarm-siren",
@@ -67,7 +72,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/dustyAltar/fcbcd29d-h10",
@@ -76,7 +82,8 @@
    "savedAt": "2026-12-23T10:37:24.988Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/dustyAltar/4f742d94-h10",
@@ -85,7 +92,8 @@
    "savedAt": "2026-12-23T10:37:26.645Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/ancient-oak",
@@ -97,7 +105,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-12_98x14-3x2_8-12mwm5",
@@ -106,7 +115,8 @@
    "savedAt": "2026-12-18T21:35:12.939Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-13_38x14-7x3_2-mixed-13ip86",
@@ -115,7 +125,8 @@
    "savedAt": "2026-12-18T21:35:09.381Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-14x10-3x2_8-49n0hu",
@@ -124,7 +135,8 @@
    "savedAt": "2026-12-18T21:35:08.207Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-15_38x13-4x2_8-ynjnmt",
@@ -133,7 +145,8 @@
    "savedAt": "2026-12-18T21:35:10.385Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-18_77x15-3x2_8-zaydwg",
@@ -142,7 +155,8 @@
    "savedAt": "2026-12-18T21:35:08.915Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-19x14-3x2_8-1jw3zv",
@@ -151,7 +165,8 @@
    "savedAt": "2026-12-18T21:35:11.321Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-19x15-4x2_8-qfy765",
@@ -160,7 +175,8 @@
    "savedAt": "2026-12-18T21:35:10.262Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-20x13-5x2_8-1sriym",
@@ -169,7 +185,8 @@
    "savedAt": "2026-12-18T21:35:13.255Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-20x14-3x2_8-1dc6fw",
@@ -178,7 +195,8 @@
    "savedAt": "2026-12-18T21:35:08.335Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-20_86x14-5x2_8-b15qog",
@@ -187,7 +205,8 @@
    "savedAt": "2026-12-18T21:35:10.702Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-20_91x15-3x2_8-1xgnf8",
@@ -196,7 +215,8 @@
    "savedAt": "2026-12-18T21:35:13.660Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-21_98x14-5x2_8-1nuttl",
@@ -205,7 +225,8 @@
    "savedAt": "2026-12-18T21:35:12.662Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-23_91x14-3x2_8-1wphw0",
@@ -214,7 +235,8 @@
    "savedAt": "2026-12-18T21:35:13.065Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-26x13-5x2_8-12wivm",
@@ -223,7 +245,8 @@
    "savedAt": "2026-12-18T21:35:13.548Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-26_91x14-4x2_8-yzzgyo",
@@ -232,7 +255,8 @@
    "savedAt": "2026-12-18T21:35:13.402Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-27x14-3x2_8-176wea",
@@ -241,7 +265,8 @@
    "savedAt": "2026-12-18T21:35:13.082Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-27x14-4x2_8-ytrrbj",
@@ -250,7 +275,8 @@
    "savedAt": "2026-12-18T21:35:12.687Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-27x14-5x2_8-1820my",
@@ -259,7 +285,8 @@
    "savedAt": "2026-12-18T21:35:10.026Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-27_48x13-3x2_8-14tyio",
@@ -268,7 +295,8 @@
    "savedAt": "2026-12-18T21:35:12.812Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-28x13-4x2_8-1nyizd",
@@ -277,7 +305,8 @@
    "savedAt": "2026-12-18T21:35:10.576Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-28_48x13-7x3_2-mixed-5dbj18",
@@ -286,7 +315,8 @@
    "savedAt": "2026-12-18T21:35:11.884Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-29x14-4x2_8-y41wcx",
@@ -295,7 +325,8 @@
    "savedAt": "2026-12-18T21:35:11.630Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-30_48x14-6x2_8-li9aul",
@@ -304,7 +335,8 @@
    "savedAt": "2026-12-18T21:35:12.320Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-31x13-5x2_8-139s8c",
@@ -313,7 +345,8 @@
    "savedAt": "2026-12-18T21:35:08.779Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-31x14-7x3_2-mixed-d1jsh2",
@@ -322,7 +355,8 @@
    "savedAt": "2026-12-18T21:35:09.771Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-31_99x14-4x2_8-10n1dw",
@@ -331,7 +365,8 @@
    "savedAt": "2026-12-18T21:35:11.081Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-32_38x13-5x3_2-mixed-12ipng",
@@ -340,7 +375,8 @@
    "savedAt": "2026-12-18T21:35:09.136Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-34_38x14-4x3_2-mixed-grn9iw",
@@ -349,7 +385,8 @@
    "savedAt": "2026-12-18T21:35:09.557Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-39_48x14-3x2_8-104frf",
@@ -358,7 +395,8 @@
    "savedAt": "2026-12-18T21:35:12.496Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/apartments-40x14-4x2_8-glkk26",
@@ -367,7 +405,8 @@
    "savedAt": "2026-12-18T21:35:11.463Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/apple",
@@ -379,7 +418,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/armchair",
@@ -390,7 +430,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/aspis",
@@ -401,7 +442,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/backpack",
@@ -413,7 +455,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/axle",
@@ -424,7 +467,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/balaclava",
@@ -433,7 +477,8 @@
    "savedAt": "2026-12-23T18:03:02.328Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/bamboo",
@@ -445,7 +490,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/banana",
@@ -457,7 +503,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/barracks/ab52a335-h50",
@@ -466,7 +513,8 @@
    "savedAt": "2026-12-23T10:35:44.510Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/barrel",
@@ -477,7 +525,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/bat",
@@ -489,7 +538,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/battle-axe",
@@ -500,7 +550,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/bed",
@@ -511,7 +562,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/beech",
@@ -523,7 +575,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/hive",
@@ -534,7 +587,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/belt",
@@ -544,7 +598,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/two-wheel/bicycle",
@@ -555,7 +610,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/billboard",
@@ -564,7 +620,8 @@
    "savedAt": "2026-12-23T08:16:34.640Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/birch",
@@ -576,7 +633,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/blowpipe",
@@ -585,7 +643,8 @@
    "savedAt": "2026-12-23T16:40:00.000Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/blowdart",
@@ -594,7 +653,8 @@
    "savedAt": "2026-12-23T16:40:00.000Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/village/board",
@@ -605,7 +665,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/bollard",
@@ -614,7 +675,8 @@
    "savedAt": "2026-12-23T08:16:33.986Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/bookshelf",
@@ -625,7 +687,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/boots",
@@ -636,7 +699,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/rocks/boulder",
@@ -648,7 +712,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/bow",
@@ -659,7 +724,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/bower-anchor",
@@ -670,7 +736,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/bracelet",
@@ -679,7 +746,8 @@
    "savedAt": "2026-12-23T18:03:02.462Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/brass-candelabrum",
@@ -688,7 +756,8 @@
    "savedAt": "2026-12-16T15:13:22.801Z",
    "files": [
     "brass_candleholder_03.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/brass-candleholder-three",
@@ -697,7 +766,8 @@
    "savedAt": "2026-12-16T15:13:22.817Z",
    "files": [
     "brass_candleholder_02.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/brass-candlestick",
@@ -706,7 +776,8 @@
    "savedAt": "2026-12-16T15:13:22.832Z",
    "files": [
     "brass_candleholder_01.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/brass-vase",
@@ -715,7 +786,8 @@
    "savedAt": "2026-12-16T15:13:22.712Z",
    "files": [
     "brass_vase_02.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/brazier",
@@ -726,7 +798,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/parts/brazier-bowl",
@@ -735,7 +808,8 @@
    "savedAt": "2026-12-22T22:17:34.961Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/parts/brazier-legs",
@@ -744,7 +818,8 @@
    "savedAt": "2026-12-22T22:17:34.853Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/breastplate",
@@ -754,7 +829,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/brick-house",
@@ -765,7 +841,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/houses/range-house",
@@ -776,7 +853,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/houses/garden-house",
@@ -787,7 +865,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/bronze-brazier",
@@ -798,7 +877,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/brow",
@@ -809,7 +889,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/brow-bar",
@@ -818,7 +899,8 @@
    "savedAt": "2026-12-23T18:03:02.471Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/buckler",
@@ -829,7 +911,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hallway/dffa5000-h10",
@@ -838,7 +921,8 @@
    "savedAt": "2026-12-23T10:34:22.437Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hallway/c4c46ff9-h10",
@@ -847,7 +931,8 @@
    "savedAt": "2026-12-23T10:34:33.276Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hallway/a025515e-h10",
@@ -856,7 +941,8 @@
    "savedAt": "2026-12-23T10:34:27.264Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hallway/7b9bb7e3-h10",
@@ -865,7 +951,8 @@
    "savedAt": "2026-12-23T10:34:30.525Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/hallway/26ccb19b-h10",
@@ -874,7 +961,8 @@
    "savedAt": "2026-12-23T10:34:37.478Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/bus-shelter",
@@ -883,7 +971,8 @@
    "savedAt": "2026-12-23T08:16:34.367Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/bus-stop",
@@ -892,7 +981,8 @@
    "savedAt": "2026-12-23T08:54:38.478Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/buzzard",
@@ -904,7 +994,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "imported/camel",
@@ -925,7 +1016,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/canoe",
@@ -936,7 +1028,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/canoe-paddle",
@@ -947,7 +1040,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/cap",
@@ -957,7 +1051,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/capstan",
@@ -968,7 +1063,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/monkey-capuchin",
@@ -980,7 +1076,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/car",
@@ -991,7 +1088,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/plain-car",
@@ -1002,7 +1100,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/carnival-mask",
@@ -1011,7 +1110,8 @@
    "savedAt": "2026-12-23T18:03:02.350Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/carrierBelow/1d3ae097-h20",
@@ -1020,7 +1120,8 @@
    "savedAt": "2026-12-23T10:34:01.261Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/carrierBelow/ba8e6a6e-h20",
@@ -1029,7 +1130,8 @@
    "savedAt": "2026-12-23T10:34:04.322Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/castle/6366e2f1-h35",
@@ -1038,7 +1140,8 @@
    "savedAt": "2026-12-23T10:37:07.332Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/castle/5c91e01e-h30",
@@ -1047,7 +1150,8 @@
    "savedAt": "2026-12-23T10:37:09.844Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/castle/cd4c5d92-h35",
@@ -1056,7 +1160,8 @@
    "savedAt": "2026-12-23T10:37:11.526Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/castleCourt/2b92b75f-h30",
@@ -1065,7 +1170,8 @@
    "savedAt": "2026-12-23T10:43:36.981Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/castleCourt/ba90a1f7-h30",
@@ -1074,7 +1180,8 @@
    "savedAt": "2026-12-23T10:43:37.306Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/drawbridge",
@@ -1085,7 +1192,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/castle-gate",
@@ -1096,7 +1204,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/portcullis",
@@ -1107,7 +1216,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/cat",
@@ -1119,7 +1229,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/catacombs/ec54bede-h20",
@@ -1128,7 +1239,8 @@
    "savedAt": "2026-12-23T10:33:51.127Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/siege/catapult",
@@ -1139,7 +1251,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/catapult/5465b825-h25",
@@ -1148,7 +1261,8 @@
    "savedAt": "2026-12-23T10:42:39.913Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/siege/catapult-arm",
@@ -1159,7 +1273,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/siege/catapult-bolt",
@@ -1170,7 +1285,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/siege/catapult-frame",
@@ -1181,7 +1297,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/causeway/12e85627-h50",
@@ -1190,7 +1307,8 @@
    "savedAt": "2026-12-23T10:35:36.444Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/causeway/30003fbe-h50",
@@ -1199,7 +1317,8 @@
    "savedAt": "2026-12-23T10:35:35.595Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/rocks/cenote",
@@ -1211,7 +1330,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/chain",
@@ -1220,7 +1340,8 @@
    "savedAt": "2026-12-23T18:03:02.449Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/chair",
@@ -1231,7 +1352,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/chalk-bag",
@@ -1241,7 +1363,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/chicken",
@@ -1253,7 +1376,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/chimpanzee",
@@ -1265,7 +1389,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/church",
@@ -1276,7 +1401,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city-apartments",
@@ -1287,7 +1413,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city-shop",
@@ -1298,7 +1425,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city-house",
@@ -1309,7 +1437,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/city-bus",
@@ -1320,7 +1449,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/canopy-10d9r713ji1q",
@@ -1329,7 +1459,8 @@
    "savedAt": "2026-12-18T21:35:07.920Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/canopy-moh12scscmru",
@@ -1338,7 +1469,8 @@
    "savedAt": "2026-12-18T21:35:10.782Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/canopy-xjduekemtgya",
@@ -1347,7 +1479,8 @@
    "savedAt": "2026-12-18T21:35:08.182Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/city-sedan",
@@ -1358,7 +1491,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-104bq658a3x8",
@@ -1367,7 +1501,8 @@
    "savedAt": "2026-12-18T21:35:12.276Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-10iegq16xpea",
@@ -1376,7 +1511,8 @@
    "savedAt": "2026-12-18T21:35:12.006Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-121nn9u73kpq",
@@ -1385,7 +1521,8 @@
    "savedAt": "2026-12-18T21:35:11.431Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-123b7y13g4jz",
@@ -1394,7 +1531,8 @@
    "savedAt": "2026-12-18T21:35:09.438Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-13fm9m18ui6g",
@@ -1403,7 +1541,8 @@
    "savedAt": "2026-12-18T21:35:08.577Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-13lkf4lqv8mu",
@@ -1412,7 +1551,8 @@
    "savedAt": "2026-12-18T21:35:13.378Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-144nva19o7hw",
@@ -1421,7 +1561,8 @@
    "savedAt": "2026-12-18T21:35:13.374Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-14n4ek1o8lb9",
@@ -1430,7 +1571,8 @@
    "savedAt": "2026-12-18T21:35:10.201Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-14qgsi0pfz5p",
@@ -1439,7 +1581,8 @@
    "savedAt": "2026-12-18T21:35:10.877Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-15a5hu25e4y4",
@@ -1448,7 +1591,8 @@
    "savedAt": "2026-12-18T21:35:10.187Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-15ghxr5y2q8i",
@@ -1457,7 +1601,8 @@
    "savedAt": "2026-12-18T21:35:10.770Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-15s3qn1tn8w8",
@@ -1466,7 +1611,8 @@
    "savedAt": "2026-12-18T21:35:12.460Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-17gofi9h1raa",
@@ -1475,7 +1621,8 @@
    "savedAt": "2026-12-18T21:35:12.785Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-186z2fu0s5u3",
@@ -1484,7 +1631,8 @@
    "savedAt": "2026-12-18T21:35:11.144Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-199ae9wufl1y",
@@ -1493,7 +1641,8 @@
    "savedAt": "2026-12-18T21:35:07.897Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1asdut16tqsu",
@@ -1502,7 +1651,8 @@
    "savedAt": "2026-12-18T21:35:11.041Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1bg1bd1km04l",
@@ -1511,7 +1661,8 @@
    "savedAt": "2026-12-18T21:35:10.355Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1c161vp5hs7m",
@@ -1520,7 +1671,8 @@
    "savedAt": "2026-12-18T21:35:10.668Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1dgdaa1npnp4",
@@ -1529,7 +1681,8 @@
    "savedAt": "2026-12-18T21:35:10.660Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1f8gr51viqhy",
@@ -1538,7 +1691,8 @@
    "savedAt": "2026-12-18T21:35:09.539Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1g39lm1e67ph",
@@ -1547,7 +1701,8 @@
    "savedAt": "2026-12-18T21:35:10.550Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1g473lbf3z98",
@@ -1556,7 +1711,8 @@
    "savedAt": "2026-12-18T21:35:11.278Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1gc8iwjvdtgk",
@@ -1565,7 +1721,8 @@
    "savedAt": "2026-12-18T21:35:12.454Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1h7tly1blr31",
@@ -1574,7 +1731,8 @@
    "savedAt": "2026-12-18T21:35:10.883Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1hty4s1vhyc0",
@@ -1583,7 +1741,8 @@
    "savedAt": "2026-12-18T21:35:12.015Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1imywidjkdby",
@@ -1592,7 +1751,8 @@
    "savedAt": "2026-12-18T21:35:08.029Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1itz1l4slpu0",
@@ -1601,7 +1761,8 @@
    "savedAt": "2026-12-18T21:35:08.872Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1jfwzxekjbfw",
@@ -1610,7 +1771,8 @@
    "savedAt": "2026-12-18T21:35:11.418Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1jnt2g18b60c",
@@ -1619,7 +1781,8 @@
    "savedAt": "2026-12-18T21:35:09.359Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1kkyz114qgto",
@@ -1628,7 +1791,8 @@
    "savedAt": "2026-12-18T21:35:11.284Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1lya2lw5847s",
@@ -1637,7 +1801,8 @@
    "savedAt": "2026-12-18T21:35:08.726Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1mbhic1wnnvk",
@@ -1646,7 +1811,8 @@
    "savedAt": "2026-12-18T21:35:08.504Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1mjuwelpdl3y",
@@ -1655,7 +1821,8 @@
    "savedAt": "2026-12-18T21:35:09.997Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1mwo6x6dy0te",
@@ -1664,7 +1831,8 @@
    "savedAt": "2026-12-18T21:35:13.512Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1os9l11wo8d2",
@@ -1673,7 +1841,8 @@
    "savedAt": "2026-12-18T21:35:10.441Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1ouebh1759lz",
@@ -1682,7 +1851,8 @@
    "savedAt": "2026-12-18T21:35:12.282Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1pfj6r35l1xi",
@@ -1691,7 +1861,8 @@
    "savedAt": "2026-12-18T21:35:13.635Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1tjzdc1rvha2",
@@ -1700,7 +1871,8 @@
    "savedAt": "2026-12-18T21:35:09.535Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1ukg611x9h2u",
@@ -1709,7 +1881,8 @@
    "savedAt": "2026-12-18T21:35:08.586Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1wb7ktg1to0y",
@@ -1718,7 +1891,8 @@
    "savedAt": "2026-12-18T21:35:09.268Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1wbx561quo51",
@@ -1727,7 +1901,8 @@
    "savedAt": "2026-12-18T21:35:08.990Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1wqz0o6nhl48",
@@ -1736,7 +1911,8 @@
    "savedAt": "2026-12-18T21:35:11.832Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1wsigw12jwd8",
@@ -1745,7 +1921,8 @@
    "savedAt": "2026-12-18T21:35:09.355Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1x3ser0z9b0w",
@@ -1754,7 +1931,8 @@
    "savedAt": "2026-12-18T21:35:08.365Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-1x64b516ty0f",
@@ -1763,7 +1941,8 @@
    "savedAt": "2026-12-18T21:35:08.308Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-26vkii17vwvb",
@@ -1772,7 +1951,8 @@
    "savedAt": "2026-12-18T21:35:13.629Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-2e7o6a12p9h3",
@@ -1781,7 +1961,8 @@
    "savedAt": "2026-12-18T21:35:08.736Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-377zpo1rjchg",
@@ -1790,7 +1971,8 @@
    "savedAt": "2026-12-18T21:35:09.188Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-3cppne0erb2a",
@@ -1799,7 +1981,8 @@
    "savedAt": "2026-12-18T21:35:11.841Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-3d1zjb1ltla9",
@@ -1808,7 +1991,8 @@
    "savedAt": "2026-12-18T21:35:09.855Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-3yusqefq95i4",
@@ -1817,7 +2001,8 @@
    "savedAt": "2026-12-18T21:35:13.022Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-54h99u6ntswu",
@@ -1826,7 +2011,8 @@
    "savedAt": "2026-12-18T21:35:10.359Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-5n8nr21mjn70",
@@ -1835,7 +2021,8 @@
    "savedAt": "2026-12-18T21:35:12.907Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-66xjfe1y8jem",
@@ -1844,7 +2031,8 @@
    "savedAt": "2026-12-18T21:35:13.505Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-6dmgki2ioqyw",
@@ -1853,7 +2041,8 @@
    "savedAt": "2026-12-18T21:35:13.196Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-6p2nsuwxx14k",
@@ -1862,7 +2051,8 @@
    "savedAt": "2026-12-18T21:35:10.435Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-73kh0i1vzxq9",
@@ -1871,7 +2061,8 @@
    "savedAt": "2026-12-18T21:35:12.901Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-96of4895g8cg",
@@ -1880,7 +2071,8 @@
    "savedAt": "2026-12-18T21:35:10.762Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-a458z41a4gpi",
@@ -1889,7 +2081,8 @@
    "savedAt": "2026-12-18T21:35:08.985Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-aj69ak18htdk",
@@ -1898,7 +2091,8 @@
    "savedAt": "2026-12-18T21:35:09.847Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-arg73q7l6rpm",
@@ -1907,7 +2101,8 @@
    "savedAt": "2026-12-18T21:35:08.178Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-az8vd2kldcu4",
@@ -1916,7 +2111,8 @@
    "savedAt": "2026-12-18T21:35:12.620Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-btlye41i2sl1",
@@ -1925,7 +2121,8 @@
    "savedAt": "2026-12-18T21:35:09.430Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-d986teqdhzdm",
@@ -1934,7 +2131,8 @@
    "savedAt": "2026-12-18T21:35:09.108Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-derpno1ampvk",
@@ -1943,7 +2141,8 @@
    "savedAt": "2026-12-18T21:35:09.740Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-ewg3tk191pv5",
@@ -1952,7 +2151,8 @@
    "savedAt": "2026-12-18T21:35:09.610Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-f30wge736tr4",
@@ -1961,7 +2161,8 @@
    "savedAt": "2026-12-18T21:35:08.304Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-fd3xz242m338",
@@ -1970,7 +2171,8 @@
    "savedAt": "2026-12-18T21:35:09.990Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-g4dlzvi1k1lv",
@@ -1979,7 +2181,8 @@
    "savedAt": "2026-12-18T21:35:09.272Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-gx48yg2fgagm",
@@ -1988,7 +2191,8 @@
    "savedAt": "2026-12-18T21:35:12.122Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-h111cu1808ar",
@@ -1997,7 +2201,8 @@
    "savedAt": "2026-12-18T21:35:11.036Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-irnr66awrekw",
@@ -2006,7 +2211,8 @@
    "savedAt": "2026-12-18T21:35:08.169Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-izdgo2nganhy",
@@ -2015,7 +2221,8 @@
    "savedAt": "2026-12-18T21:35:08.443Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-kod6dk1thrx9",
@@ -2024,7 +2231,8 @@
    "savedAt": "2026-12-18T21:35:11.700Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-l8csmb1z0wmf",
@@ -2033,7 +2241,8 @@
    "savedAt": "2026-12-18T21:35:11.703Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-meqyn6ztshme",
@@ -2042,7 +2251,8 @@
    "savedAt": "2026-12-18T21:35:13.205Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-noxy5qebnn4w",
@@ -2051,7 +2261,8 @@
    "savedAt": "2026-12-18T21:35:08.014Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-orxmcc1vvk45",
@@ -2060,7 +2271,8 @@
    "savedAt": "2026-12-18T21:35:11.138Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-qulzay199uiu",
@@ -2069,7 +2281,8 @@
    "savedAt": "2026-12-18T21:35:08.500Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-t2pljy5v3492",
@@ -2078,7 +2291,8 @@
    "savedAt": "2026-12-18T21:35:12.626Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-tqg7e212ej2d",
@@ -2087,7 +2301,8 @@
    "savedAt": "2026-12-18T21:35:11.594Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-udu12a13dy4q",
@@ -2096,7 +2311,8 @@
    "savedAt": "2026-12-18T21:35:09.744Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-ue49tq11r6hk",
@@ -2105,7 +2321,8 @@
    "savedAt": "2026-12-18T21:35:13.027Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-upodwqoj0uw6",
@@ -2114,7 +2331,8 @@
    "savedAt": "2026-12-18T21:35:08.369Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-xec12qm77jak",
@@ -2123,7 +2341,8 @@
    "savedAt": "2026-12-18T21:35:10.546Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-xjmje6198kjh",
@@ -2132,7 +2351,8 @@
    "savedAt": "2026-12-18T21:35:12.779Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-xromxm7b9eq8",
@@ -2141,7 +2361,8 @@
    "savedAt": "2026-12-18T21:35:09.099Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-y368qt1d8zt4",
@@ -2150,7 +2371,8 @@
    "savedAt": "2026-12-18T21:35:08.437Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-y5p91ae83a92",
@@ -2159,7 +2381,8 @@
    "savedAt": "2026-12-18T21:35:11.600Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-z4sy03190zhp",
@@ -2168,7 +2391,8 @@
    "savedAt": "2026-12-18T21:35:09.196Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/facade-zox6fu183qxj",
@@ -2177,7 +2401,8 @@
    "savedAt": "2026-12-18T21:35:08.877Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-10qwcl1ubg3r",
@@ -2186,7 +2411,8 @@
    "savedAt": "2026-12-18T21:35:08.447Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-11w7yglft539",
@@ -2195,7 +2421,8 @@
    "savedAt": "2026-12-18T21:35:10.554Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-135e3v4l05r9",
@@ -2204,7 +2431,8 @@
    "savedAt": "2026-12-18T21:35:12.288Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-13d0hog56sn1",
@@ -2213,7 +2441,8 @@
    "savedAt": "2026-12-18T21:35:08.590Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-15uwiga7yvb1",
@@ -2222,7 +2451,8 @@
    "savedAt": "2026-12-18T21:35:13.214Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-17vw081te2i2",
@@ -2231,7 +2461,8 @@
    "savedAt": "2026-12-18T21:35:08.311Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1dasgb15n527",
@@ -2240,7 +2471,8 @@
    "savedAt": "2026-12-18T21:35:08.996Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1dk7lb0sxhsd",
@@ -2249,7 +2481,8 @@
    "savedAt": "2026-12-18T21:35:10.889Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1dscxvnkwu11",
@@ -2258,7 +2491,8 @@
    "savedAt": "2026-12-18T21:35:09.199Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1fc7fv4qpzqt",
@@ -2267,7 +2501,8 @@
    "savedAt": "2026-12-18T21:35:08.372Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1h6nkfk2lx6d",
@@ -2276,7 +2511,8 @@
    "savedAt": "2026-12-18T21:35:09.749Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1hh9wasvt5v9",
@@ -2285,7 +2521,8 @@
    "savedAt": "2026-12-18T21:35:12.912Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1iw88s1xtr0m",
@@ -2294,7 +2531,8 @@
    "savedAt": "2026-12-18T21:35:09.442Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1j3ivp1k8mff",
@@ -2303,7 +2541,8 @@
    "savedAt": "2026-12-18T21:35:12.789Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1kfjzxndnmkd",
@@ -2312,7 +2551,8 @@
    "savedAt": "2026-12-18T21:35:08.187Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1ktub1mxzxo5",
@@ -2321,7 +2561,8 @@
    "savedAt": "2026-12-18T21:35:07.924Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1l7gsi107a1h",
@@ -2330,7 +2571,8 @@
    "savedAt": "2026-12-18T21:35:11.438Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1lhwt3fry3xh",
@@ -2339,7 +2581,8 @@
    "savedAt": "2026-12-18T21:35:10.446Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1mgc2oijktnh",
@@ -2348,7 +2591,8 @@
    "savedAt": "2026-12-18T21:35:11.707Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1n3wcea7drl1",
@@ -2357,7 +2601,8 @@
    "savedAt": "2026-12-18T21:35:11.047Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1o4xy9j28vph",
@@ -2366,7 +2611,8 @@
    "savedAt": "2026-12-18T21:35:09.861Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1swe4he3mf25",
@@ -2375,7 +2621,8 @@
    "savedAt": "2026-12-18T21:35:08.744Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1upo8e1yiz46",
@@ -2384,7 +2631,8 @@
    "savedAt": "2026-12-18T21:35:08.507Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1v0361174d86",
@@ -2393,7 +2641,8 @@
    "savedAt": "2026-12-18T21:35:09.542Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-1v95z4316dk5",
@@ -2402,7 +2651,8 @@
    "savedAt": "2026-12-18T21:35:09.113Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-2zssrp16a8dg",
@@ -2411,7 +2661,8 @@
    "savedAt": "2026-12-18T21:35:11.604Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-4xr6q51wfr1g",
@@ -2420,7 +2671,8 @@
    "savedAt": "2026-12-18T21:35:13.033Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-5d0y0l15llk7",
@@ -2429,7 +2681,8 @@
    "savedAt": "2026-12-18T21:35:10.212Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-98ugkhuum4o5",
@@ -2438,7 +2691,8 @@
    "savedAt": "2026-12-18T21:35:08.884Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-br30ld1s33fd",
@@ -2447,7 +2701,8 @@
    "savedAt": "2026-12-18T21:35:08.033Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-clhagl1775m2",
@@ -2456,7 +2711,8 @@
    "savedAt": "2026-12-18T21:35:12.632Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-ctx5px1wjg3n",
@@ -2465,7 +2721,8 @@
    "savedAt": "2026-12-18T21:35:10.673Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-j0mh998ph3s5",
@@ -2474,7 +2731,8 @@
    "savedAt": "2026-12-18T21:35:10.788Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-kacaal2qhlnx",
@@ -2483,7 +2741,8 @@
    "savedAt": "2026-12-18T21:35:12.130Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-kxgdet157pn8",
@@ -2492,7 +2751,8 @@
    "savedAt": "2026-12-18T21:35:13.382Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-m5x0f51jtb9y",
@@ -2501,7 +2761,8 @@
    "savedAt": "2026-12-18T21:35:12.467Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-o0m5i91gunwy",
@@ -2510,7 +2771,8 @@
    "savedAt": "2026-12-18T21:35:11.151Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-p0l4ah1d38qb",
@@ -2519,7 +2781,8 @@
    "savedAt": "2026-12-18T21:35:13.641Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-qlluu5b7e3md",
@@ -2528,7 +2791,8 @@
    "savedAt": "2026-12-18T21:35:12.024Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-r3im9pzixd3p",
@@ -2537,7 +2801,8 @@
    "savedAt": "2026-12-18T21:35:11.848Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-11hdfccm519h",
@@ -2546,7 +2811,8 @@
    "savedAt": "2026-12-18T21:35:13.222Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-11iiv51shkan",
@@ -2555,7 +2821,8 @@
    "savedAt": "2026-12-18T21:35:07.927Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-12hfrcx85vc5",
@@ -2564,7 +2831,8 @@
    "savedAt": "2026-12-18T21:35:08.750Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-13ugt0o2zup9",
@@ -2573,7 +2841,8 @@
    "savedAt": "2026-12-18T21:35:09.202Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-14e0k1105g1x",
@@ -2582,7 +2851,8 @@
    "savedAt": "2026-12-18T21:35:11.296Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1769jn1fn5n9",
@@ -2591,7 +2861,8 @@
    "savedAt": "2026-12-18T21:35:08.315Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-18e3rc5ziv6t",
@@ -2600,7 +2871,8 @@
    "savedAt": "2026-12-18T21:35:09.620Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-19o8si1cr7en",
@@ -2609,7 +2881,8 @@
    "savedAt": "2026-12-18T21:35:08.451Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1a1cqowode6x",
@@ -2618,7 +2891,8 @@
    "savedAt": "2026-12-18T21:35:09.364Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1aso3oyoz08p",
@@ -2627,7 +2901,8 @@
    "savedAt": "2026-12-18T21:35:09.544Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1cug5x66hrr1",
@@ -2636,7 +2911,8 @@
    "savedAt": "2026-12-18T21:35:08.038Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1dck2ifcfl1l",
@@ -2645,7 +2921,8 @@
    "savedAt": "2026-12-18T21:35:11.608Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1h7yar18spyg",
@@ -2654,7 +2931,8 @@
    "savedAt": "2026-12-18T21:35:10.222Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1hqd2810q19i",
@@ -2663,7 +2941,8 @@
    "savedAt": "2026-12-18T21:35:08.510Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1i7yqx125l4s",
@@ -2672,7 +2951,8 @@
    "savedAt": "2026-12-18T21:35:09.445Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1jfj6mbdrw6p",
@@ -2681,7 +2961,8 @@
    "savedAt": "2026-12-18T21:35:08.596Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1jrgsd1nhiyi",
@@ -2690,7 +2971,8 @@
    "savedAt": "2026-12-18T21:35:12.918Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1l9a4d1ovzhg",
@@ -2699,7 +2981,8 @@
    "savedAt": "2026-12-18T21:35:08.375Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1ndts84qvvkp",
@@ -2708,7 +2991,8 @@
    "savedAt": "2026-12-18T21:35:13.038Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1p58p31pkima",
@@ -2717,7 +3001,8 @@
    "savedAt": "2026-12-18T21:35:12.472Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1r99y1pwynd1",
@@ -2726,7 +3011,8 @@
    "savedAt": "2026-12-18T21:35:13.524Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1t3t9w19956w",
@@ -2735,7 +3021,8 @@
    "savedAt": "2026-12-18T21:35:10.558Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1w5q34xvnbj5",
@@ -2744,7 +3031,8 @@
    "savedAt": "2026-12-18T21:35:08.191Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1wgjy816g27h",
@@ -2753,7 +3041,8 @@
    "savedAt": "2026-12-18T21:35:10.450Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-1x6vm3u3wk39",
@@ -2762,7 +3051,8 @@
    "savedAt": "2026-12-18T21:35:10.368Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-2g66ob1trgsi",
@@ -2771,7 +3061,8 @@
    "savedAt": "2026-12-18T21:35:12.034Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-31nf615q4yel",
@@ -2780,7 +3071,8 @@
    "savedAt": "2026-12-18T21:35:09.870Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-492v371au22v",
@@ -2789,7 +3081,8 @@
    "savedAt": "2026-12-18T21:35:08.888Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-5ssagz1xjdoi",
@@ -2798,7 +3091,8 @@
    "savedAt": "2026-12-18T21:35:13.385Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-69qfaj818d2h",
@@ -2807,7 +3101,8 @@
    "savedAt": "2026-12-18T21:35:10.895Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-80b6rx1ad2z2",
@@ -2816,7 +3111,8 @@
    "savedAt": "2026-12-18T21:35:11.157Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-8ehpnv1ncr4e",
@@ -2825,7 +3121,8 @@
    "savedAt": "2026-12-18T21:35:11.053Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-9yzy6jkoglgp",
@@ -2834,7 +3131,8 @@
    "savedAt": "2026-12-18T21:35:11.444Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-a6oi3v1v1d3h",
@@ -2843,7 +3141,8 @@
    "savedAt": "2026-12-18T21:35:10.006Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-cqhmd1twt7rp",
@@ -2852,7 +3151,8 @@
    "savedAt": "2026-12-18T21:35:11.855Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-eudkwz159q31",
@@ -2861,7 +3161,8 @@
    "savedAt": "2026-12-18T21:35:13.646Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-hns1y9n5g8c5",
@@ -2870,7 +3171,8 @@
    "savedAt": "2026-12-18T21:35:09.117Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-jwvmrd17f6e8",
@@ -2879,7 +3181,8 @@
    "savedAt": "2026-12-18T21:35:09.278Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-k5a05fe281bd",
@@ -2888,7 +3191,8 @@
    "savedAt": "2026-12-18T21:35:10.679Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-lei5md1k1bf2",
@@ -2897,7 +3201,8 @@
    "savedAt": "2026-12-18T21:35:09.001Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-lng09v15gbzo",
@@ -2906,7 +3211,8 @@
    "savedAt": "2026-12-18T21:35:12.294Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-mrw1ar1p2y5x",
@@ -2915,7 +3221,8 @@
    "savedAt": "2026-12-18T21:35:12.638Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-mxfepvyom4l5",
@@ -2924,7 +3231,8 @@
    "savedAt": "2026-12-18T21:35:09.753Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-ng9t9j6rc23l",
@@ -2933,7 +3241,8 @@
    "savedAt": "2026-12-18T21:35:11.713Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-rx02h10rdbyl",
@@ -2942,7 +3251,8 @@
    "savedAt": "2026-12-18T21:35:12.137Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-wuo6rxez3a3x",
@@ -2951,7 +3261,8 @@
    "savedAt": "2026-12-18T21:35:10.794Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-core-y2zjzt87umat",
@@ -2960,7 +3271,8 @@
    "savedAt": "2026-12-18T21:35:12.793Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-rxzwi9paxg3x",
@@ -2969,7 +3281,8 @@
    "savedAt": "2026-12-18T21:35:09.616Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-sqaxrl1shutq",
@@ -2978,7 +3291,8 @@
    "savedAt": "2026-12-18T21:35:10.002Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-t5run585ybz9",
@@ -2987,7 +3301,8 @@
    "savedAt": "2026-12-18T21:35:09.362Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-vcgxxt17nfld",
@@ -2996,7 +3311,8 @@
    "savedAt": "2026-12-18T21:35:13.518Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-vouwfd1dadr1",
@@ -3005,7 +3321,8 @@
    "savedAt": "2026-12-18T21:35:09.274Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-w3wt7l1ejmif",
@@ -3014,7 +3331,8 @@
    "savedAt": "2026-12-18T21:35:10.363Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/slab-xqdzt1e1uinx",
@@ -3023,7 +3341,8 @@
    "savedAt": "2026-12-18T21:35:11.290Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-11m5wh16m4ve",
@@ -3032,7 +3351,8 @@
    "savedAt": "2026-12-18T21:35:08.199Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-121ah3ikypig",
@@ -3041,7 +3361,8 @@
    "savedAt": "2026-12-18T21:35:10.916Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-12m6z3tuj9m4",
@@ -3050,7 +3371,8 @@
    "savedAt": "2026-12-18T21:35:09.124Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-16dapp1dgm4a",
@@ -3059,7 +3381,8 @@
    "savedAt": "2026-12-18T21:35:10.692Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-170l6qt6h6c4",
@@ -3068,7 +3391,8 @@
    "savedAt": "2026-12-18T21:35:13.653Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1dgs31sr6bec",
@@ -3077,7 +3401,8 @@
    "savedAt": "2026-12-18T21:35:09.213Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1emk6d1qnplh",
@@ -3086,7 +3411,8 @@
    "savedAt": "2026-12-18T21:35:12.934Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1gazuldya4sc",
@@ -3095,7 +3421,8 @@
    "savedAt": "2026-12-18T21:35:12.928Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1gebq2tumxr8",
@@ -3104,7 +3431,8 @@
    "savedAt": "2026-12-18T21:35:09.287Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1goiyiwa87t0",
@@ -3113,7 +3441,8 @@
    "savedAt": "2026-12-18T21:35:10.565Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1i55b3t76wa4",
@@ -3122,7 +3451,8 @@
    "savedAt": "2026-12-18T21:35:12.650Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1k43mc2525wk",
@@ -3131,7 +3461,8 @@
    "savedAt": "2026-12-18T21:35:08.607Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1kch0t1lmpmq",
@@ -3140,7 +3471,8 @@
    "savedAt": "2026-12-18T21:35:07.933Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1lhldo14rrps",
@@ -3149,7 +3481,8 @@
    "savedAt": "2026-12-18T21:35:08.323Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1lkfwimo8yn8",
@@ -3158,7 +3491,8 @@
    "savedAt": "2026-12-18T21:35:11.724Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1maf9m1crsjp",
@@ -3167,7 +3501,8 @@
    "savedAt": "2026-12-18T21:35:13.542Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1mezk21ye9zz",
@@ -3176,7 +3511,8 @@
    "savedAt": "2026-12-18T21:35:11.074Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1mip2dcar24s",
@@ -3185,7 +3521,8 @@
    "savedAt": "2026-12-18T21:35:11.869Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1n7zfk1mradu",
@@ -3194,7 +3531,8 @@
    "savedAt": "2026-12-18T21:35:13.657Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1njq41xy7jgw",
@@ -3203,7 +3541,8 @@
    "savedAt": "2026-12-18T21:35:13.061Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1o46kp1q07tn",
@@ -3212,7 +3551,8 @@
    "savedAt": "2026-12-18T21:35:09.284Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1okljjir0ic4",
@@ -3221,7 +3561,8 @@
    "savedAt": "2026-12-18T21:35:12.801Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1ow3yw18l143",
@@ -3230,7 +3571,8 @@
    "savedAt": "2026-12-18T21:35:09.454Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1phd1rtyu7ds",
@@ -3239,7 +3581,8 @@
    "savedAt": "2026-12-18T21:35:09.766Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1qb1iqjhaww4",
@@ -3248,7 +3591,8 @@
    "savedAt": "2026-12-18T21:35:08.896Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1qdgje1ldcin",
@@ -3257,7 +3601,8 @@
    "savedAt": "2026-12-18T21:35:11.625Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1qgobt1v2k5u",
@@ -3266,7 +3611,8 @@
    "savedAt": "2026-12-18T21:35:11.878Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1ru01915jq4l",
@@ -3275,7 +3621,8 @@
    "savedAt": "2026-12-18T21:35:09.375Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1spb8q193jrw",
@@ -3284,7 +3631,8 @@
    "savedAt": "2026-12-18T21:35:08.458Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1t5ecf1ppt26",
@@ -3293,7 +3641,8 @@
    "savedAt": "2026-12-18T21:35:10.380Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1thfx6xa2rnk",
@@ -3302,7 +3651,8 @@
    "savedAt": "2026-12-18T21:35:10.698Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1uoxqs1x6u9c",
@@ -3311,7 +3661,8 @@
    "savedAt": "2026-12-18T21:35:13.247Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1usliztrepjg",
@@ -3320,7 +3671,8 @@
    "savedAt": "2026-12-18T21:35:08.381Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1v2drw1efa9e",
@@ -3329,7 +3681,8 @@
    "savedAt": "2026-12-18T21:35:09.881Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1vp01i12ttfc",
@@ -3338,7 +3691,8 @@
    "savedAt": "2026-12-18T21:35:12.490Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1yc1991w63vs",
@@ -3347,7 +3701,8 @@
    "savedAt": "2026-12-18T21:35:10.239Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-1ymt8fz8lcro",
@@ -3356,7 +3711,8 @@
    "savedAt": "2026-12-18T21:35:11.451Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-2980so1ynslz",
@@ -3365,7 +3721,8 @@
    "savedAt": "2026-12-18T21:35:08.902Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-2aqg4g1ot33i",
@@ -3374,7 +3731,8 @@
    "savedAt": "2026-12-18T21:35:08.326Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-2zq9us159rf1",
@@ -3383,7 +3741,8 @@
    "savedAt": "2026-12-18T21:35:12.313Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-491z4o1aanny",
@@ -3392,7 +3751,8 @@
    "savedAt": "2026-12-18T21:35:12.805Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-4w2flk1bimn7",
@@ -3401,7 +3761,8 @@
    "savedAt": "2026-12-18T21:35:10.250Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-53uloww6cgeg",
@@ -3410,7 +3771,8 @@
    "savedAt": "2026-12-18T21:35:09.554Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-7hxgy69q8tks",
@@ -3419,7 +3781,8 @@
    "savedAt": "2026-12-18T21:35:08.516Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-8fo2ds1wwfh6",
@@ -3428,7 +3791,8 @@
    "savedAt": "2026-12-18T21:35:12.483Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-8m9vv8p7wm0o",
@@ -3437,7 +3801,8 @@
    "savedAt": "2026-12-18T21:35:09.128Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-8ysvpstdbl60",
@@ -3446,7 +3811,8 @@
    "savedAt": "2026-12-18T21:35:11.720Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-9m1wfouf5bm8",
@@ -3455,7 +3821,8 @@
    "savedAt": "2026-12-18T21:35:10.021Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-a5k1himee1nw",
@@ -3464,7 +3831,8 @@
    "savedAt": "2026-12-18T21:35:09.371Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-aajx921he23d",
@@ -3473,7 +3841,8 @@
    "savedAt": "2026-12-18T21:35:10.809Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-aomf24yqu49s",
@@ -3482,7 +3851,8 @@
    "savedAt": "2026-12-18T21:35:11.457Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-b197to1bydg4",
@@ -3491,7 +3861,8 @@
    "savedAt": "2026-12-18T21:35:08.047Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-b76ytw1s746m",
@@ -3500,7 +3871,8 @@
    "savedAt": "2026-12-18T21:35:13.238Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-ba62yg1tzbzx",
@@ -3509,7 +3881,8 @@
    "savedAt": "2026-12-18T21:35:11.314Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-bpd3281tcpuy",
@@ -3518,7 +3891,8 @@
    "savedAt": "2026-12-18T21:35:12.058Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-ek2d54n6khi4",
@@ -3527,7 +3901,8 @@
    "savedAt": "2026-12-18T21:35:09.629Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-h7r4sc1h8t8x",
@@ -3536,7 +3911,8 @@
    "savedAt": "2026-12-18T21:35:13.535Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-hdg4ck1evkpd",
@@ -3545,7 +3921,8 @@
    "savedAt": "2026-12-18T21:35:12.050Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-i4uwqy6isoz0",
@@ -3554,7 +3931,8 @@
    "savedAt": "2026-12-18T21:35:08.461Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-ifyis486t6aw",
@@ -3563,7 +3941,8 @@
    "savedAt": "2026-12-18T21:35:12.657Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-k4gaa8cbye2c",
@@ -3572,7 +3951,8 @@
    "savedAt": "2026-12-18T21:35:12.307Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-kgafp41x6b6w",
@@ -3581,7 +3961,8 @@
    "savedAt": "2026-12-18T21:35:09.210Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-koxi641l0ymn",
@@ -3590,7 +3971,8 @@
    "savedAt": "2026-12-18T21:35:11.619Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-l63p6g1phosd",
@@ -3599,7 +3981,8 @@
    "savedAt": "2026-12-18T21:35:09.450Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-mbkv7srusi2o",
@@ -3608,7 +3991,8 @@
    "savedAt": "2026-12-18T21:35:13.398Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-mdj9r0ip7k6s",
@@ -3617,7 +4001,8 @@
    "savedAt": "2026-12-18T21:35:08.763Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-pbwrucppby44",
@@ -3626,7 +4011,8 @@
    "savedAt": "2026-12-18T21:35:11.308Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-pzsa7kmpkq6g",
@@ -3635,7 +4021,8 @@
    "savedAt": "2026-12-18T21:35:08.604Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-q6unb81fqj0w",
@@ -3644,7 +4031,8 @@
    "savedAt": "2026-12-18T21:35:13.392Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-qpdd9k190ajh",
@@ -3653,7 +4041,8 @@
    "savedAt": "2026-12-18T21:35:12.152Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-rur190z8ao8k",
@@ -3662,7 +4051,8 @@
    "savedAt": "2026-12-18T21:35:11.066Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-sne2is1nzi4l",
@@ -3671,7 +4061,8 @@
    "savedAt": "2026-12-18T21:35:09.010Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-stf458r3566s",
@@ -3680,7 +4071,8 @@
    "savedAt": "2026-12-18T21:35:09.886Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-svu3gk1ntd0j",
@@ -3689,7 +4081,8 @@
    "savedAt": "2026-12-18T21:35:11.168Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-t5bhec1yjmyf",
@@ -3698,7 +4091,8 @@
    "savedAt": "2026-12-18T21:35:08.196Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-tb4rma1eny1o",
@@ -3707,7 +4101,8 @@
    "savedAt": "2026-12-18T21:35:10.462Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-tjioa8fom81c",
@@ -3716,7 +4111,8 @@
    "savedAt": "2026-12-18T21:35:08.769Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-tvnvve147g6q",
@@ -3725,7 +4121,8 @@
    "savedAt": "2026-12-18T21:35:09.762Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-txu3w01y6zio",
@@ -3734,7 +4131,8 @@
    "savedAt": "2026-12-18T21:35:09.014Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-uq2uxsva36kk",
@@ -3743,7 +4141,8 @@
    "savedAt": "2026-12-18T21:35:10.376Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-ve77i01qy3c2",
@@ -3752,7 +4151,8 @@
    "savedAt": "2026-12-18T21:35:10.909Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-vu6krk7vqbd0",
@@ -3761,7 +4161,8 @@
    "savedAt": "2026-12-18T21:35:09.550Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-xy87j4162qq6",
@@ -3770,7 +4171,8 @@
    "savedAt": "2026-12-18T21:35:13.055Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-z0exeowi33dg",
@@ -3779,7 +4181,8 @@
    "savedAt": "2026-12-18T21:35:10.017Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/inside-zoy92w1rejao",
@@ -3788,7 +4191,8 @@
    "savedAt": "2026-12-18T21:35:10.572Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-107xst13srtk",
@@ -3797,7 +4201,8 @@
    "savedAt": "2026-12-18T21:35:08.319Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-127v1fh2216x",
@@ -3806,7 +4211,8 @@
    "savedAt": "2026-12-18T21:35:10.012Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-145k8h1179tx",
@@ -3815,7 +4221,8 @@
    "savedAt": "2026-12-18T21:35:12.922Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-163yii1wynwj",
@@ -3824,7 +4231,8 @@
    "savedAt": "2026-12-18T21:35:10.802Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-18h20h4k4xe1",
@@ -3833,7 +4241,8 @@
    "savedAt": "2026-12-18T21:35:12.644Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-19oris1ml1qd",
@@ -3842,7 +4251,8 @@
    "savedAt": "2026-12-18T21:35:09.005Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-19qe6v1i48qw",
@@ -3851,7 +4261,8 @@
    "savedAt": "2026-12-18T21:35:08.454Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1a06h01uukw6",
@@ -3860,7 +4271,8 @@
    "savedAt": "2026-12-18T21:35:11.861Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1a5quovhkx49",
@@ -3869,7 +4281,8 @@
    "savedAt": "2026-12-18T21:35:12.798Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1amwonb2948a",
@@ -3878,7 +4291,8 @@
    "savedAt": "2026-12-18T21:35:09.206Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1dw0s91o5ajw",
@@ -3887,7 +4301,8 @@
    "savedAt": "2026-12-18T21:35:09.281Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1gg76a150k98",
@@ -3896,7 +4311,8 @@
    "savedAt": "2026-12-18T21:35:10.561Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1h4984buxbzi",
@@ -3905,7 +4321,8 @@
    "savedAt": "2026-12-18T21:35:08.378Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1hcxdn7v27de",
@@ -3914,7 +4331,8 @@
    "savedAt": "2026-12-18T21:35:09.624Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1hqupr1dhmjo",
@@ -3923,7 +4341,8 @@
    "savedAt": "2026-12-18T21:35:08.193Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1j64673w0zup",
@@ -3932,7 +4351,8 @@
    "savedAt": "2026-12-18T21:35:11.613Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1lmwbkri193e",
@@ -3941,7 +4361,8 @@
    "savedAt": "2026-12-18T21:35:10.454Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1paao81pr40h",
@@ -3950,7 +4371,8 @@
    "savedAt": "2026-12-18T21:35:09.758Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1pz6gp16wkd6",
@@ -3959,7 +4381,8 @@
    "savedAt": "2026-12-18T21:35:11.717Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1t6czdjn495d",
@@ -3968,7 +4391,8 @@
    "savedAt": "2026-12-18T21:35:13.389Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1tx9eqtfb716",
@@ -3977,7 +4401,8 @@
    "savedAt": "2026-12-18T21:35:11.162Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1v0hsm1lf06b",
@@ -3986,7 +4411,8 @@
    "savedAt": "2026-12-18T21:35:11.058Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1v50a11160lf",
@@ -3995,7 +4421,8 @@
    "savedAt": "2026-12-18T21:35:09.875Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-1x6qz845qz0h",
@@ -4004,7 +4431,8 @@
    "savedAt": "2026-12-18T21:35:09.547Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-3v6lc2noutwi",
@@ -4013,7 +4441,8 @@
    "savedAt": "2026-12-18T21:35:12.145Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-4clk21b6c341",
@@ -4022,7 +4451,8 @@
    "savedAt": "2026-12-18T21:35:13.530Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-5dmooe1pqtda",
@@ -4031,7 +4461,8 @@
    "savedAt": "2026-12-18T21:35:08.042Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-5g7vyhkgiqq1",
@@ -4040,7 +4471,8 @@
    "savedAt": "2026-12-18T21:35:13.231Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-6t54sh3vjvvl",
@@ -4049,7 +4481,8 @@
    "savedAt": "2026-12-18T21:35:12.300Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-7qbvgd16fnfk",
@@ -4058,7 +4491,8 @@
    "savedAt": "2026-12-18T21:35:09.121Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-auowi5prtqpl",
@@ -4067,7 +4501,8 @@
    "savedAt": "2026-12-18T21:35:10.902Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-bsrje5g78oap",
@@ -4076,7 +4511,8 @@
    "savedAt": "2026-12-18T21:35:10.372Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-d1vwcl5x4e8h",
@@ -4085,7 +4521,8 @@
    "savedAt": "2026-12-18T21:35:10.686Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-es5xrlqbb6b5",
@@ -4094,7 +4531,8 @@
    "savedAt": "2026-12-18T21:35:13.650Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-f3auma13jb6i",
@@ -4103,7 +4541,8 @@
    "savedAt": "2026-12-18T21:35:08.601Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-h79aqtreee8x",
@@ -4112,7 +4551,8 @@
    "savedAt": "2026-12-18T21:35:11.302Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-hgl4451svyt2",
@@ -4121,7 +4561,8 @@
    "savedAt": "2026-12-18T21:35:08.892Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-i13dx21wrs0y",
@@ -4130,7 +4571,8 @@
    "savedAt": "2026-12-18T21:35:07.930Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-l4tgdx2a7a29",
@@ -4139,7 +4581,8 @@
    "savedAt": "2026-12-18T21:35:11.447Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-oulyg2wx84aa",
@@ -4148,7 +4591,8 @@
    "savedAt": "2026-12-18T21:35:12.042Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-saeak51bwi3z",
@@ -4157,7 +4601,8 @@
    "savedAt": "2026-12-18T21:35:09.368Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-sq9cl516xrd6",
@@ -4166,7 +4611,8 @@
    "savedAt": "2026-12-18T21:35:10.231Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-te619x80jrnt",
@@ -4175,7 +4621,8 @@
    "savedAt": "2026-12-18T21:35:08.756Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-tq2c0iwso2ni",
@@ -4184,7 +4631,8 @@
    "savedAt": "2026-12-18T21:35:08.513Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-uifg0l1lsudd",
@@ -4193,7 +4641,8 @@
    "savedAt": "2026-12-18T21:35:13.042Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-vz38xe16c7mq",
@@ -4202,7 +4651,8 @@
    "savedAt": "2026-12-18T21:35:09.447Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/roof-y9qm3t1wd9sm",
@@ -4211,7 +4661,8 @@
    "savedAt": "2026-12-18T21:35:12.478Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-198065ej6opi",
@@ -4220,7 +4671,8 @@
    "savedAt": "2026-12-18T21:35:08.331Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-19ooo23jqave",
@@ -4229,7 +4681,8 @@
    "savedAt": "2026-12-18T21:35:09.132Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-1cgha11xb2xs",
@@ -4238,7 +4691,8 @@
    "savedAt": "2026-12-18T21:35:08.774Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-1jwtik15blsa",
@@ -4247,7 +4701,8 @@
    "savedAt": "2026-12-18T21:35:08.907Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-1kcnq01oa8nv",
@@ -4256,7 +4711,8 @@
    "savedAt": "2026-12-18T21:35:07.937Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-1uxzrv1bx58v",
@@ -4265,7 +4721,8 @@
    "savedAt": "2026-12-18T21:35:08.610Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-gghhb411l72a",
@@ -4274,7 +4731,8 @@
    "savedAt": "2026-12-18T21:35:08.464Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-hyedt0uuphyq",
@@ -4283,7 +4741,8 @@
    "savedAt": "2026-12-18T21:35:11.729Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-iblrrcymd9oq",
@@ -4292,7 +4751,8 @@
    "savedAt": "2026-12-18T21:35:08.202Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-m5thouob0bva",
@@ -4301,7 +4761,8 @@
    "savedAt": "2026-12-18T21:35:09.018Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-n7xj8eebktdy",
@@ -4310,7 +4771,8 @@
    "savedAt": "2026-12-18T21:35:09.633Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-ogirh8ngd8ma",
@@ -4319,7 +4781,8 @@
    "savedAt": "2026-12-18T21:35:08.050Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/stair-wz8i9g1ljmgp",
@@ -4328,7 +4791,8 @@
    "savedAt": "2026-12-18T21:35:09.379Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/rail-1v8dko1go2cu",
@@ -4337,7 +4801,8 @@
    "savedAt": "2026-12-18T21:35:07.940Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/rail-qewhw289m654",
@@ -4346,7 +4811,8 @@
    "savedAt": "2026-12-18T21:35:08.053Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/city-van",
@@ -4357,7 +4823,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-0ffn593m1xu9",
@@ -4366,7 +4833,8 @@
    "savedAt": "2026-12-18T21:35:07.909Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-1dbdyyhgmaf7",
@@ -4375,7 +4843,8 @@
    "savedAt": "2026-12-18T21:35:08.174Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-1eiti6pzt43f",
@@ -4384,7 +4853,8 @@
    "savedAt": "2026-12-18T21:35:09.103Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-1gfalbpynm0z",
@@ -4393,7 +4863,8 @@
    "savedAt": "2026-12-18T21:35:08.023Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-1snrpe18e8ti",
@@ -4402,7 +4873,8 @@
    "savedAt": "2026-12-18T21:35:07.912Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-4oue4dpqlkqp",
@@ -4411,7 +4883,8 @@
    "savedAt": "2026-12-18T21:35:09.192Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-m3pqad1o5spf",
@@ -4420,7 +4893,8 @@
    "savedAt": "2026-12-18T21:35:08.018Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-o0q85h1ouzkf",
@@ -4429,7 +4903,8 @@
    "savedAt": "2026-12-18T21:35:07.915Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/parts/window-zg7b6h1v0ohj",
@@ -4438,7 +4913,8 @@
    "savedAt": "2026-12-18T21:35:10.775Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/pot",
@@ -4449,7 +4925,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/village/pantile",
@@ -4460,7 +4937,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/rocks/climb-rock",
@@ -4472,7 +4950,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/climb-gym",
@@ -4483,7 +4962,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/climb-gym-exterior",
@@ -4492,7 +4972,8 @@
    "savedAt": "2026-12-20T18:28:09.485Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/climb-gym-hall",
@@ -4501,7 +4982,8 @@
    "savedAt": "2026-12-20T18:28:09.368Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/harness",
@@ -4511,7 +4993,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/climbing-shoes",
@@ -4520,7 +5003,8 @@
    "savedAt": "2026-12-23T18:03:02.388Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/cloak",
@@ -4529,7 +5013,8 @@
    "savedAt": "2026-12-23T07:41:43.153Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/cloak-over-plate",
@@ -4538,7 +5023,8 @@
    "savedAt": "2026-12-23T08:00:16.435Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/clothesline",
@@ -4549,7 +5035,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/coffee-table",
@@ -4560,7 +5047,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/tent-command",
@@ -4569,7 +5057,8 @@
    "savedAt": "2026-12-23T07:44:50.350Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/houses/cottage",
@@ -4580,7 +5069,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/couch",
@@ -4591,7 +5081,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/cattle",
@@ -4603,7 +5094,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/loose-crate",
@@ -4614,7 +5106,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/crate",
@@ -4625,7 +5118,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/tent-crew",
@@ -4634,7 +5128,8 @@
    "savedAt": "2026-12-23T07:44:50.564Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/crossbow",
@@ -4645,7 +5140,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/crow",
@@ -4657,7 +5153,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/crowbar",
@@ -4668,7 +5165,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/crutch",
@@ -4679,7 +5177,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/culvert",
@@ -4697,7 +5196,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/curtain",
@@ -4708,7 +5208,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/dagger",
@@ -4719,7 +5220,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/dead-log",
@@ -4731,7 +5233,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/departure-board",
@@ -4742,7 +5245,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/desk",
@@ -4753,7 +5257,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/dinghy-spars",
@@ -4764,7 +5269,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/dining-table",
@@ -4775,7 +5281,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/dog",
@@ -4786,7 +5293,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/sea/dolphin",
@@ -4797,7 +5305,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/door",
@@ -4808,7 +5317,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/door-leaf",
@@ -4819,7 +5329,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/fantasy/dragon",
@@ -4831,7 +5342,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/dress",
@@ -4842,7 +5354,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/drone-controller",
@@ -4853,7 +5366,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/launch-pad",
@@ -4862,7 +5376,8 @@
    "savedAt": "2026-12-23T08:04:45.651Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/ops-desk",
@@ -4871,7 +5386,8 @@
    "savedAt": "2026-12-23T08:04:45.415Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/comms/operator-desk",
@@ -4882,7 +5398,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/dung",
@@ -4893,7 +5410,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/dwarf-pine",
@@ -4905,7 +5423,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/studs",
@@ -4914,7 +5433,8 @@
    "savedAt": "2026-12-23T18:03:02.455Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/earrings",
@@ -4925,7 +5445,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/elephant",
@@ -4937,7 +5458,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/entrance-canopy",
@@ -4946,7 +5468,8 @@
    "savedAt": "2026-12-23T08:16:34.112Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/fairground/5465b825-h15",
@@ -4955,7 +5478,8 @@
    "savedAt": "2026-12-23T10:36:46.778Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/range-farmhouse",
@@ -4966,7 +5490,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/hat",
@@ -4976,7 +5501,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-post-1",
@@ -4985,7 +5511,8 @@
    "savedAt": "2026-12-19T08:11:15.257Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-post-2",
@@ -4994,7 +5521,8 @@
    "savedAt": "2026-12-19T08:11:15.317Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-post-3",
@@ -5003,7 +5531,8 @@
    "savedAt": "2026-12-19T08:11:15.381Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-rails-1",
@@ -5012,7 +5541,8 @@
    "savedAt": "2026-12-19T08:11:15.435Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-rails-2",
@@ -5021,7 +5551,8 @@
    "savedAt": "2026-12-19T08:11:15.516Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/fence-rails-3",
@@ -5030,7 +5561,8 @@
    "savedAt": "2026-12-19T08:11:15.591Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/fern",
@@ -5042,7 +5574,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/ships/ferry",
@@ -5053,7 +5586,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/fig",
@@ -5065,7 +5599,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/jet",
@@ -5076,7 +5611,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/jet-detailed",
@@ -5087,7 +5623,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/figurehead",
@@ -5098,7 +5635,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/film-camera",
@@ -5109,7 +5647,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/fir",
@@ -5121,7 +5660,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/fire-24x16-2x4-1mv7ng",
@@ -5130,7 +5670,8 @@
    "savedAt": "2026-12-18T21:35:10.817Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/flag",
@@ -5139,7 +5680,8 @@
    "savedAt": "2026-12-23T08:16:34.657Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/mace",
@@ -5150,7 +5692,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/flood-light-pole",
@@ -5161,7 +5704,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/flood-light-wall",
@@ -5172,7 +5716,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/lamp-pole",
@@ -5181,7 +5726,8 @@
    "savedAt": "2026-12-23T08:04:46.489Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/floor-lamp",
@@ -5192,7 +5738,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/flower-bed",
@@ -5205,7 +5752,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/forge",
@@ -5216,7 +5764,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/fountain",
@@ -5225,7 +5774,8 @@
    "savedAt": "2026-12-23T08:16:34.484Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/fpv-goggles",
@@ -5236,7 +5786,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/drone-fpv",
@@ -5247,7 +5798,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/ships/frigate",
@@ -5268,7 +5820,8 @@
     "flag-pirates-pennant.png",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/frigate/f3ad4c52-h25",
@@ -5277,7 +5830,8 @@
    "savedAt": "2026-12-23T10:37:38.613Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/frigate/5c69a54f-h25",
@@ -5286,7 +5840,8 @@
    "savedAt": "2026-12-23T10:37:41.007Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/frigate-cabin-light",
@@ -5304,7 +5859,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/gambeson",
@@ -5314,7 +5870,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/garage",
@@ -5325,7 +5882,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/garden-fountain",
@@ -5336,7 +5894,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/burner",
@@ -5347,7 +5906,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/gas-cylinder",
@@ -5358,7 +5918,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/gas-mask",
@@ -5368,7 +5929,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/arch",
@@ -5377,7 +5939,8 @@
    "savedAt": "2026-12-23T08:16:34.619Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/guardPost/f4065f5b-h50",
@@ -5386,7 +5949,8 @@
    "savedAt": "2026-12-23T10:35:44.930Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/dog-shepherd",
@@ -5398,7 +5962,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/fantasy/giant-spider",
@@ -5410,7 +5975,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/glasses",
@@ -5421,7 +5987,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/gloves",
@@ -5432,7 +5999,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/goedendag",
@@ -5443,7 +6011,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/eagle",
@@ -5455,7 +6024,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/gorilla-silverback",
@@ -5467,7 +6037,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/gothic-statue",
@@ -5476,7 +6047,8 @@
    "savedAt": "2026-12-16T15:13:22.783Z",
    "files": [
     "gothic_statue.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/grass-snake",
@@ -5488,7 +6060,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/grass-tufts",
@@ -5501,7 +6074,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/greenhouse",
@@ -5512,7 +6086,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/humans/guard",
@@ -5521,7 +6096,8 @@
    "savedAt": "2026-12-23T08:49:00.370Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/guardedOffice/b5818eb0-h25",
@@ -5530,7 +6106,8 @@
    "savedAt": "2026-12-23T10:36:55.794Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/guardedOffice/b5818eb0-h20",
@@ -5539,7 +6116,8 @@
    "savedAt": "2026-12-23T10:37:01.915Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/guardedOffice/d2cc88ef-h25",
@@ -5548,7 +6126,8 @@
    "savedAt": "2026-12-23T10:36:57.629Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/gull",
@@ -5560,7 +6139,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/gun-deck-lantern",
@@ -5571,7 +6151,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/range/gun-rest",
@@ -5582,7 +6163,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/halberd",
@@ -5593,7 +6175,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/hammer",
@@ -5604,7 +6187,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/hand-axe",
@@ -5615,7 +6199,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/cart",
@@ -5626,7 +6211,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/cart",
@@ -5637,7 +6223,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/harbour-office",
@@ -5648,7 +6235,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/hawser",
@@ -5659,7 +6247,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/heads/ict-face",
@@ -5721,7 +6310,8 @@
    "savedAt": "2026-12-23T10:35:44.181Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/pickups/health-crate",
@@ -5732,7 +6322,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/heater-shield",
@@ -5743,7 +6334,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/hedge",
@@ -5755,7 +6347,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/hedge-privet",
@@ -5767,7 +6360,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/helicopter",
@@ -5778,7 +6372,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/helicopter-detailed",
@@ -5789,7 +6384,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/heli-weapons",
@@ -5798,7 +6394,8 @@
    "savedAt": "2026-12-23T08:32:41.841Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/helipad/5fee8a8d-h50",
@@ -5807,7 +6404,8 @@
    "savedAt": "2026-12-23T10:35:44.693Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/hesco-bastion",
@@ -5816,7 +6414,8 @@
    "savedAt": "2026-12-23T07:44:49.622Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/hood",
@@ -5825,7 +6424,8 @@
    "savedAt": "2026-12-23T07:41:19.632Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/horse",
@@ -5837,7 +6437,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/hose-jet",
@@ -5853,7 +6454,8 @@
    "savedAt": "2026-12-18T21:35:08.614Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/house",
@@ -5864,7 +6466,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/houses/house",
@@ -5875,7 +6478,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/humans/human-face",
@@ -5886,7 +6490,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/sea/whale",
@@ -5897,7 +6502,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/insects",
@@ -5909,7 +6515,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/comms/jammer",
@@ -5920,7 +6527,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/jammer-case",
@@ -5929,7 +6537,8 @@
    "savedAt": "2026-12-23T08:04:45.864Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/sakura",
@@ -5941,7 +6550,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/humans/jet-pilot",
@@ -5950,7 +6560,8 @@
    "savedAt": "2026-12-23T08:20:52.819Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/jungle-giant",
@@ -5962,7 +6573,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/juniper",
@@ -5974,7 +6586,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/kapok",
@@ -5986,7 +6599,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/katana",
@@ -5997,7 +6611,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/kiosk",
@@ -6006,7 +6621,8 @@
    "savedAt": "2026-12-23T08:16:34.596Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/kite-shield",
@@ -6017,7 +6633,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/great-helm",
@@ -6027,7 +6644,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/fantasy/kraken",
@@ -6039,7 +6657,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/dog-labrador",
@@ -6050,7 +6669,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/lamellar",
@@ -6060,7 +6680,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/lamp-post",
@@ -6069,7 +6690,8 @@
    "savedAt": "2026-12-23T08:16:33.739Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/monkey-langur",
@@ -6081,7 +6703,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/lantern",
@@ -6092,7 +6715,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/lantern",
@@ -6103,7 +6727,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/larch",
@@ -6115,7 +6740,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/lion",
@@ -6126,7 +6752,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/lip-ring",
@@ -6135,7 +6762,8 @@
    "savedAt": "2026-12-23T18:03:02.477Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/litter-bin",
@@ -6144,7 +6772,8 @@
    "savedAt": "2026-12-23T08:16:33.915Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/lock",
@@ -6160,7 +6789,8 @@
    "savedAt": "2026-12-19T08:11:15.649Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/woodpile-log-split",
@@ -6169,7 +6799,8 @@
    "savedAt": "2026-12-19T08:11:15.718Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/poplar",
@@ -6181,7 +6812,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/long-truck",
@@ -6192,7 +6824,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/longsword",
@@ -6203,7 +6836,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/deck",
@@ -6214,7 +6848,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/monkey-macaque",
@@ -6226,7 +6861,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/mail",
@@ -6236,7 +6872,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/military/tank",
@@ -6247,7 +6884,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/mantle",
@@ -6256,7 +6894,8 @@
    "savedAt": "2026-12-23T07:41:43.368Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/mantle-over-plate",
@@ -6265,7 +6904,8 @@
    "savedAt": "2026-12-23T07:54:58.063Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/maple",
@@ -6277,7 +6917,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/stall",
@@ -6288,7 +6929,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/metal-bar",
@@ -6299,7 +6941,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/jerrycan",
@@ -6308,7 +6951,8 @@
    "savedAt": "2026-12-16T15:13:22.753Z",
    "files": [
     "metal_jerrycan.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/military-helmet",
@@ -6320,7 +6964,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/glass-door",
@@ -6331,7 +6976,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/motorboat",
@@ -6342,7 +6988,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/motor-launch",
@@ -6351,7 +6998,8 @@
    "savedAt": "2026-12-23T07:33:44.402Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/two-wheel/motorcycle",
@@ -6362,7 +7010,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/mouse",
@@ -6374,7 +7023,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/mushrooms",
@@ -6387,7 +7037,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/nasal-helm",
@@ -6397,7 +7048,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/necklace",
@@ -6408,7 +7060,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/nose-ring",
@@ -6417,7 +7070,8 @@
    "savedAt": "2026-12-23T18:03:02.466Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/oak",
@@ -6429,7 +7083,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/oar",
@@ -6440,7 +7095,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/office-block",
@@ -6451,7 +7107,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-19_38x16-6x3_6-le2ity",
@@ -6460,7 +7117,8 @@
    "savedAt": "2026-12-18T21:35:09.892Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-24x19-6x3_6-mixed-demm77",
@@ -6469,7 +7127,8 @@
    "savedAt": "2026-12-18T21:35:11.735Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-25x16-6x3_6-mixed-rh8ymv",
@@ -6478,7 +7137,8 @@
    "savedAt": "2026-12-18T21:35:09.217Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-27x16-6x3_6-12g8t0",
@@ -6487,7 +7147,8 @@
    "savedAt": "2026-12-18T21:35:09.290Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-27x19-7x3_6-10mktm",
@@ -6496,7 +7157,8 @@
    "savedAt": "2026-12-18T21:35:12.066Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-32x18-5x3_6-mixed-1d9q19",
@@ -6505,7 +7167,8 @@
    "savedAt": "2026-12-18T21:35:09.456Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/offices-34x17-6x3_6-mixed-1oph5v",
@@ -6514,7 +7177,8 @@
    "savedAt": "2026-12-18T21:35:09.026Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/ossuary-bones",
@@ -6523,7 +7187,8 @@
    "savedAt": "2026-12-23T08:28:03.185Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/outboard-motor",
@@ -6534,7 +7199,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/outfits/seaman",
@@ -6553,7 +7219,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/painted-bench",
@@ -6562,7 +7229,8 @@
    "savedAt": "2026-12-16T15:13:22.728Z",
    "files": [
     "painted_wooden_bench.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/palm",
@@ -6574,7 +7242,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "imported/palm-tree",
@@ -6596,7 +7265,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/pickaxe",
@@ -6607,7 +7277,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/pigeon",
@@ -6619,7 +7290,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/pike",
@@ -6630,7 +7302,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/pine",
@@ -6642,7 +7315,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/humans/pirate",
@@ -6653,7 +7327,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/pistol",
@@ -6664,7 +7339,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/plane",
@@ -6676,7 +7352,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/planter",
@@ -6685,7 +7362,8 @@
    "savedAt": "2026-12-23T08:16:34.569Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/plate-arms",
@@ -6695,7 +7373,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/armour/plate-legs",
@@ -6705,7 +7384,8 @@
    "files": [
     "object.glb",
     "lod1.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/police-24x14-3x3_2-jd96ut",
@@ -6714,7 +7394,8 @@
    "savedAt": "2026-12-18T21:35:10.922Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/port-lid",
@@ -6725,7 +7406,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/pouch",
@@ -6736,7 +7418,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/pickups/power-cell",
@@ -6747,7 +7430,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/power-panel",
@@ -6756,7 +7440,8 @@
    "savedAt": "2026-12-23T08:04:46.140Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/drone",
@@ -6767,7 +7452,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/quay",
@@ -6778,7 +7464,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/rabbit",
@@ -6790,7 +7477,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/radio",
@@ -6801,7 +7489,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/comms/radio-mast",
@@ -6812,7 +7501,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/mast-foot",
@@ -6821,7 +7511,8 @@
    "savedAt": "2026-12-23T08:04:46.306Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/rail/sleeper",
@@ -6830,7 +7521,8 @@
    "savedAt": "2026-12-23T09:52:51.137Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/range/range-target-wood",
@@ -6841,7 +7533,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/range/range-target",
@@ -6852,7 +7545,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/rapier",
@@ -6863,7 +7557,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/reading-glasses",
@@ -6874,7 +7569,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/deer",
@@ -6886,7 +7582,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/fox",
@@ -6898,7 +7595,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/sea/fish",
@@ -6910,7 +7608,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/airport/regional-airport",
@@ -6921,7 +7620,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/reservoir",
@@ -6939,7 +7639,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/riding-boots",
@@ -6948,7 +7649,8 @@
    "savedAt": "2026-12-23T18:03:02.382Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/rifle",
@@ -6959,7 +7661,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/ring",
@@ -6970,7 +7673,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/riot-shield",
@@ -6981,7 +7685,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/ritual-mask",
@@ -6990,7 +7695,8 @@
    "savedAt": "2026-12-23T18:03:02.366Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/riverCamp/548ff161-h50",
@@ -6999,7 +7705,8 @@
    "savedAt": "2026-12-23T10:32:44.503Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/riverCamp/f5934b75-h50-y400",
@@ -7008,7 +7715,8 @@
    "savedAt": "2026-12-23T10:32:44.082Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/military/rocket-truck",
@@ -7019,7 +7727,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/ac-unit",
@@ -7028,7 +7737,8 @@
    "savedAt": "2026-12-23T08:16:34.019Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/skylight",
@@ -7037,7 +7747,8 @@
    "savedAt": "2026-12-23T08:16:34.073Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/rope",
@@ -7048,7 +7759,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/round-shield",
@@ -7059,7 +7771,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/roundabout-island",
@@ -7068,7 +7781,8 @@
    "savedAt": "2026-12-23T08:16:34.679Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/rowboat",
@@ -7079,7 +7793,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/rowlock",
@@ -7090,7 +7805,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/ball",
@@ -7101,7 +7817,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/rubble",
@@ -7112,7 +7829,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/rudder",
@@ -7123,7 +7841,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/sabre",
@@ -7134,7 +7853,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/sacks",
@@ -7145,7 +7865,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/sailing-dinghy",
@@ -7156,7 +7877,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/sandals",
@@ -7165,7 +7887,8 @@
    "savedAt": "2026-12-23T18:03:02.394Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/military/sandbag-wall",
@@ -7174,7 +7897,8 @@
    "savedAt": "2026-12-23T08:04:46.629Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/scabbard",
@@ -7185,7 +7909,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/scarf",
@@ -7196,7 +7921,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/school-38x16-3x3_6-196t29",
@@ -7205,7 +7931,8 @@
    "savedAt": "2026-12-18T21:35:08.466Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/scutum",
@@ -7216,7 +7943,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/sea/sea-bed",
@@ -7229,7 +7957,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/seaColossus/5c298c83-h50",
@@ -7238,7 +7967,8 @@
    "savedAt": "2026-12-23T10:35:34.606Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/seaColossus/9d9cbf23-h50",
@@ -7247,7 +7977,8 @@
    "savedAt": "2026-12-23T10:35:33.456Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/sea/sea-creatures",
@@ -7259,7 +7990,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/cctv",
@@ -7270,7 +8002,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/cctv-dome",
@@ -7281,7 +8014,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/sedan",
@@ -7292,7 +8026,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/sheep",
@@ -7304,7 +8039,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/sheers",
@@ -7315,7 +8051,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/forge-shingle",
@@ -7324,7 +8061,8 @@
    "savedAt": "2026-12-19T08:11:15.934Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/shipSection/a3a534a2-h20",
@@ -7333,7 +8071,8 @@
    "savedAt": "2026-12-23T10:36:29.532Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/shipSection/31adc88b-h20",
@@ -7342,7 +8081,8 @@
    "savedAt": "2026-12-23T10:36:37.114Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/shipSection/f7574cc5-h20",
@@ -7351,7 +8091,8 @@
    "savedAt": "2026-12-23T10:36:32.688Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/harbour/sts-crane",
@@ -7362,7 +8103,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/launch",
@@ -7373,7 +8115,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/ship-tools",
@@ -7382,7 +8125,8 @@
    "savedAt": "2026-12-23T08:28:03.030Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/ship-wheel",
@@ -7393,7 +8137,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/container-20",
@@ -7404,7 +8149,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/container-40",
@@ -7415,7 +8161,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/shipyard",
@@ -7426,7 +8173,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/boats/dock-launch",
@@ -7437,7 +8185,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/shirt",
@@ -7448,7 +8197,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/shop-10x8-1x2_8-1y451r",
@@ -7457,7 +8207,8 @@
    "savedAt": "2026-12-18T21:35:07.944Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/shop-15x14-1x4-18m2qc",
@@ -7466,7 +8217,8 @@
    "savedAt": "2026-12-18T21:35:09.636Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/shop-24x15-1x4-1pqqdi",
@@ -7475,7 +8227,8 @@
    "savedAt": "2026-12-18T21:35:12.158Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/shop-31_99x17-2x4-10dbus",
@@ -7484,7 +8237,8 @@
    "savedAt": "2026-12-18T21:35:11.175Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/short-sword",
@@ -7495,7 +8249,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/shovel",
@@ -7506,7 +8261,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/plants/shrub",
@@ -7518,7 +8274,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/shuriken",
@@ -7529,7 +8286,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/side-table",
@@ -7540,7 +8298,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/sign-post",
@@ -7549,7 +8308,8 @@
    "savedAt": "2026-12-23T08:16:34.443Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/crate-slat",
@@ -7558,7 +8318,8 @@
    "savedAt": "2026-12-19T08:11:15.166Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/sliding-door",
@@ -7569,7 +8330,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/sluice-gate",
@@ -7587,7 +8349,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/sofa",
@@ -7598,7 +8361,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/energy/solar-panel",
@@ -7609,7 +8373,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/energy/solar-strut",
@@ -7620,7 +8385,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/songbird",
@@ -7632,7 +8398,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/air/spaceship",
@@ -7643,7 +8410,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/spaceship/a6d44ce5-h20",
@@ -7652,7 +8420,8 @@
    "savedAt": "2026-12-23T10:35:14.333Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/spaceship/9765ac5c-h20",
@@ -7661,7 +8430,8 @@
    "savedAt": "2026-12-23T10:35:22.383Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/spar",
@@ -7672,7 +8442,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/spear",
@@ -7683,7 +8454,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/banner",
@@ -7694,7 +8466,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/spider-web-orb",
@@ -7707,7 +8480,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/spider-web-tangle",
@@ -7719,7 +8493,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/spike-strip",
@@ -7730,7 +8505,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/spout",
@@ -7749,7 +8525,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/squirrel",
@@ -7761,7 +8538,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/staff",
@@ -7772,7 +8550,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/docks/stage",
@@ -7783,7 +8562,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/starling",
@@ -7795,7 +8575,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/statue",
@@ -7804,7 +8585,8 @@
    "savedAt": "2026-12-23T08:16:34.524Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/barrel-stave27x91",
@@ -7813,7 +8595,8 @@
    "savedAt": "2026-12-19T08:11:15.074Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/barrel-stave29x91",
@@ -7822,7 +8605,8 @@
    "savedAt": "2026-12-19T08:11:14.937Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/barrel-stave30x79",
@@ -7831,7 +8615,8 @@
    "savedAt": "2026-12-19T08:11:15.007Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/barrel-stave31x78",
@@ -7840,7 +8625,8 @@
    "savedAt": "2026-12-19T08:11:14.845Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/barrel",
@@ -7849,7 +8635,8 @@
    "savedAt": "2026-12-16T15:13:22.738Z",
    "files": [
     "Barrel_01.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/barrel",
@@ -7860,7 +8647,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/loose-drum",
@@ -7871,7 +8659,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/parts/stern-lantern",
@@ -7882,7 +8671,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/harbour/straddle-carrier",
@@ -7893,7 +8683,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/bench",
@@ -7902,7 +8693,8 @@
    "savedAt": "2026-12-23T08:16:33.957Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/lights/street-lamp",
@@ -7913,7 +8705,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "ships/ships/submarine",
@@ -7924,7 +8717,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/headgear/sunglasses",
@@ -7935,7 +8729,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/surcoat",
@@ -7944,7 +8739,8 @@
    "savedAt": "2026-12-23T07:41:19.275Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/surcoat-over-plate",
@@ -7953,7 +8749,8 @@
    "savedAt": "2026-12-23T07:54:58.857Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/luxury-suv",
@@ -7964,7 +8761,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/suv",
@@ -7975,7 +8773,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/birds/swallow",
@@ -7987,7 +8786,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/swarms",
@@ -7997,7 +8797,8 @@
    "files": [
     "object.glb",
     "figure.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/sword-grip",
@@ -8008,7 +8809,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/tabard",
@@ -8017,7 +8819,8 @@
    "savedAt": "2026-12-23T07:41:19.544Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/tabard-over-plate",
@@ -8026,7 +8829,8 @@
    "savedAt": "2026-12-23T07:54:59.485Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/table-lamp",
@@ -8037,7 +8841,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/tea-cup",
@@ -8048,7 +8853,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/teeth/ape",
@@ -8108,7 +8914,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/temple-hall",
@@ -8119,7 +8926,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/terminal",
@@ -8130,7 +8938,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-7_5x10-2x2_8-1mz65r",
@@ -8139,7 +8948,8 @@
    "savedAt": "2026-12-18T21:35:12.514Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-7_5x10-3x2_8-8wxpih",
@@ -8148,7 +8958,8 @@
    "savedAt": "2026-12-18T21:35:10.467Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-8x10-2x2_8-uedi37",
@@ -8157,7 +8968,8 @@
    "savedAt": "2026-12-18T21:35:08.384Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-8x10-3x2_8-sbycdd",
@@ -8166,7 +8978,8 @@
    "savedAt": "2026-12-18T21:35:08.390Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-8x8-2x2_8-1kc17m",
@@ -8175,7 +8988,8 @@
    "savedAt": "2026-12-18T21:35:08.056Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-8_5x10-2x2_8-1tipv8",
@@ -8184,7 +8998,8 @@
    "savedAt": "2026-12-18T21:35:08.520Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/house-8_5x10-3x2_8-1fgget",
@@ -8193,7 +9008,8 @@
    "savedAt": "2026-12-18T21:35:10.396Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/tiger",
@@ -8204,7 +9020,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/tiled-shed",
@@ -8215,7 +9032,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/timber",
@@ -8226,7 +9044,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/houses/timber-house",
@@ -8237,7 +9056,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/tipping-trough",
@@ -8304,7 +9124,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/siege/catapult-torch",
@@ -8315,7 +9136,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/military/torpedo",
@@ -8326,7 +9148,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/shields/tower-shield",
@@ -8337,7 +9160,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/cone",
@@ -8348,7 +9172,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/traffic-light",
@@ -8359,7 +9184,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/signs/traffic-signal",
@@ -8370,7 +9196,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/train-cab",
@@ -8381,7 +9208,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/train-car",
@@ -8392,7 +9220,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/train-car-body",
@@ -8403,7 +9232,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/train-door",
@@ -8414,7 +9244,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/train-pantograph",
@@ -8425,7 +9256,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/station",
@@ -8436,7 +9268,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/train-station",
@@ -8445,7 +9278,8 @@
    "savedAt": "2026-12-23T08:16:34.422Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/range/training-dummy",
@@ -8456,7 +9290,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/rail/tram",
@@ -8467,7 +9302,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/tree-fern",
@@ -8479,7 +9315,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/dead-stump",
@@ -8491,7 +9328,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/trousers",
@@ -8502,7 +9340,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/truck",
@@ -8513,7 +9352,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/garments/tunic",
@@ -8524,7 +9364,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/two-handed-sword",
@@ -8535,7 +9376,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/cryptChapel/adc2612a-h20",
@@ -8544,7 +9386,8 @@
    "savedAt": "2026-12-23T10:36:15.025Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/cryptChapel/10865d57-h20",
@@ -8553,7 +9396,8 @@
    "savedAt": "2026-12-23T10:36:17.644Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "vehicles/road/van",
@@ -8564,7 +9408,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/city/vent-stack",
@@ -8573,7 +9418,8 @@
    "savedAt": "2026-12-23T08:16:34.048Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/veranda",
@@ -8584,7 +9430,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/cottage",
@@ -8595,7 +9442,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/fence",
@@ -8606,7 +9454,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/stone-house",
@@ -8617,7 +9466,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/spell-hall-house",
@@ -8628,7 +9478,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/square-shingles",
@@ -8639,7 +9490,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/square-tiles",
@@ -8650,7 +9502,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/square-thatch",
@@ -8661,7 +9514,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/village/square-timber",
@@ -8672,7 +9526,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/wakizashi",
@@ -8683,7 +9538,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/wall-segment",
@@ -8694,7 +9550,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/wall-razor",
@@ -8705,7 +9562,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/wand",
@@ -8716,7 +9574,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/war-axe",
@@ -8727,7 +9586,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/weapons/war-hammer",
@@ -8738,7 +9598,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "furniture/wardrobe",
@@ -8749,7 +9610,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/tools/flask",
@@ -8760,7 +9622,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/mill",
@@ -8771,7 +9634,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/water-wheel",
@@ -8787,7 +9651,8 @@
    "savedAt": "2026-12-23T10:35:36.633Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "generated/waystone/55fa8da4-h25",
@@ -8796,7 +9661,8 @@
    "savedAt": "2026-12-23T10:35:36.763Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/willow",
@@ -8808,7 +9674,8 @@
     "lod1.glb",
     "lod2.glb",
     "lod3.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/water/weir",
@@ -8826,7 +9693,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/well-well-shingle",
@@ -8835,7 +9703,8 @@
    "savedAt": "2026-12-19T08:11:15.876Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/well-well-stone",
@@ -8844,7 +9713,8 @@
    "savedAt": "2026-12-19T08:11:15.804Z",
    "files": [
     "object.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "creatures/animals/boar",
@@ -8856,7 +9726,8 @@
     "figure.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "machines/energy/wind-turbine",
@@ -8867,7 +9738,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/window",
@@ -8878,7 +9750,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/frame-aluminium",
@@ -8889,7 +9762,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/frame-upvc",
@@ -8900,7 +9774,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/frame-wood",
@@ -8911,7 +9786,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/pane",
@@ -8922,7 +9798,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/wood-pile",
@@ -8933,7 +9810,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/wooden-chair",
@@ -8942,7 +9820,8 @@
    "savedAt": "2026-12-16T15:13:22.667Z",
    "files": [
     "WoodenChair_01.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/containers/crate",
@@ -8953,7 +9832,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/fence",
@@ -8964,7 +9844,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "scans/wooden-table",
@@ -8973,7 +9854,8 @@
    "savedAt": "2026-12-16T15:13:22.760Z",
    "files": [
     "WoodenTable_01.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/woodpile",
@@ -8984,7 +9866,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   },
   {
    "id": "kit/jewellery/watch",
@@ -8995,7 +9878,8 @@
     "object.glb",
     "lod1.glb",
     "lod2.glb"
-   ]
+   ],
+   "thumb": "thumb.webp"
   }
  ]
 }

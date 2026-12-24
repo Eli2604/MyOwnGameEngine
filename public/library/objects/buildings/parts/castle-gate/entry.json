@@ -411,5 +411,7 @@
    "tags": []
   }
  ],
- "notes": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off; pieces Leaf L, Leaf R, Handle, Wooden Beam."
+ "notes": "A large castle gate of two wooden leaves and a handle, plus a wooden beam. Its rig (rig/doors.js castleGate): 2 agents push it; they can put the beam across (holding it shut) and take it off; pieces Leaf L, Leaf R, Handle, Wooden Beam.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }

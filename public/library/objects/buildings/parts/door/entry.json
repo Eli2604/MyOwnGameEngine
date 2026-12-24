@@ -301,5 +301,7 @@
    ]
   }
  ],
- "notes": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it and the handle turns and the leaf swings."
+ "notes": "A door: its leaf and handle (two pieces, shown in the hierarchy and exploded). Its rig events (public/examples/rigs/door.rig.json): on an E press or someone entering the doorway, the agent opens it and the handle turns and the leaf swings.",
+ "thumbFile": "thumb.webp",
+ "thumbRev": 4
 }
