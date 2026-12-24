@@ -138,3 +138,11 @@ not been measured again. What is left:
   and one closed; the dolphins' pod leaps only along its heading (seeds 1–12: 5.8–12.7 m at most); the whale's
   surfacings and the fox's "each kind spawns…" are seeded (PLAN3 [DI](../../plans/history/plan3-da-dn.md#phase-di--open-points-and-logic-bugs-after-dh)).
   Other tests that draw from Math.random unseeded may still flake.
+
+## Texture units per program
+
+A GPU binds a fixed number of textures to one draw (16 on the Radeon 780M). A material's own maps, the environment, the
+DFG table and every shadowed light's shadow map count; the reef's sea asked for 17 (FEAT-280). The light rig's shadowed
+point and spot lights are cut to what still fits (render/textureUnits.js `fitLightCounts`, the numbers in
+src/files/rules/textureUnits.json), and a material still over is named once in the console. test/textureUnits.test.js
+counts the engine's shader variants against 16.

@@ -39,7 +39,7 @@ export function startRun(o) {
   const c = typeof o.clip === 'object' && o.clip ? o.clip : o.clip && o.clip !== 'in' && o.clip !== 'out' ? partClip(o.clip) : boardingClip(o.kind, o.clip ?? 'in');
   if (!c?.person || !RIGS[c.kind]) return null;
   const A = anchors(c.kind, o.at, { dims: o.dims, W: o.W, drop: o.drop, sx: o.sx });
-  const R = { c, A, t: 0, hand: null, ts: seatTime(c), seated: c.end === 'out', o, p: null, yaw: 0, anim: null, animPhase: null, open: {}, done: false, from: o.from ? o.from.slice() : null, ease: o.ease ?? 0.3 };
+  const R = { c, A, t: 0, hand: null, ts: seatTime(c), seated: c.end === 'out', o, p: null, yaw: 0, anim: null, animPhase: null, open: {}, done: false, from: o.from ? o.from.slice() : null, ease: o.ease ?? 0.3, fromYaw: o.from ? o.fromYaw ?? o.by?.yaw ?? null : null, turnEase: 0 };
   stepRun(R, 0);
   return R;
 }
@@ -60,6 +60,14 @@ export function stepRun(R, dt) {
   let p = o.toWorld(P.p);
   const q = o.toWorld([P.p[0] + Math.cos(P.h), P.p[1], P.p[2] + Math.sin(P.h)]);
   R.yaw = Math.atan2(q[0] - p[0], q[2] - p[2]);
+  // (and his heading: from the way he walked up, turned to the clip's at the clip's approachTurn (rad/s),
+  // not snapped round in one frame: FEAT-299, he came round the car and spun 135° on the spot)
+  if (R.fromYaw != null && Number.isFinite(R.fromYaw)) {
+    let d = R.yaw - R.fromYaw;
+    d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    if (!R.turnEase) R.turnEase = Math.max(R.ease, c.approachTurn ? Math.abs(d) / c.approachTurn : R.ease);
+    if (R.t < R.turnEase) R.yaw = R.fromYaw + d * smooth(R.t / R.turnEase);
+  }
   // (the first moment: from where he was, so the walk up to it does not end in a jump)
   if (R.from && R.t < R.ease) {
     const k = smooth(R.t / R.ease);

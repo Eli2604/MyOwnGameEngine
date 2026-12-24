@@ -507,10 +507,13 @@ function stepSluices(sim, dt) {
   for (const S of w.sluices) {
     const b = S.width, H = S.height;
     // the depths each side of the leaf, over its sill
-    const up = depthOver(w, S.p[0] - S.n[0] * 0.5, S.p[2] - S.n[2] * 0.5, S.y0);
-    const dn = depthOver(w, S.p[0] + S.n[0] * 0.6, S.p[2] + S.n[2] * 0.6, S.y0);
-    S.up = up;
-    S.down = dn;
+    const up0 = depthOver(w, S.p[0] - S.n[0] * 0.5, S.p[2] - S.n[2] * 0.5, S.y0);
+    const dn0 = depthOver(w, S.p[0] + S.n[0] * 0.6, S.p[2] + S.n[2] * 0.6, S.y0);
+    // (the levels as the leaf feels them: the sheet's sloshing smoothed over its lag, FEAT-298: unsmoothed, every
+    // wave of the surge flung it open and shut)
+    const k = S.lag > 0 && S.up != null ? Math.min(1, dt / S.lag) : 1;
+    const up = (S.up = S.up == null ? up0 : S.up + (up0 - S.up) * k);
+    const dn = (S.down = S.down == null ? dn0 : S.down + (dn0 - S.down) * k);
     S.force = hydrostatic(up, dn, b);
     if (!S.open) {
       S.moment = hingeMoment(up, H, b) - hingeMoment(dn, H, b);
@@ -540,13 +543,20 @@ function stepSluices(sim, dt) {
     const c = Math.cos(S.angle);
     const Hp = H * Math.max(0.05, c);
     const U = waterStirAt(w, S.p[0] + S.n[0] * 0.3, S.p[2] + S.n[2] * 0.3, [0, 0]);
-    const un = Math.max(0, U[0] * S.n[0] + U[1] * S.n[2]);
+    const un0 = Math.max(0, U[0] * S.n[0] + U[1] * S.n[2]);
+    const un = (S.un = S.un == null ? un0 : S.un + (un0 - S.un) * k);
     const gap = H * (1 - c); // (how far its foot has swung up off the sill)
     const wet = Math.max(0, Math.min(Hp, up - gap));
     const Mw = (hingeMoment(up - gap, Hp, b) - hingeMoment(dn - gap, Hp, b)) * c + RHO * un * un * b * wet * (H - wet / 2) * c;
-    const I = (S.mass * H * H) / 3;
+    // (the water round its wetted part: carried with it (added mass, ρ·π·b²/4 a metre of leaf, at r from the
+    // hinge: ∫r² dr) and dragging on it as it swings (½·ρ·Cd·b·∫(ω·r)²·r dr): a flap in water swings slow and
+    // settles where the flow under it holds it up, FEAT-298)
+    const wetAll = Math.max(0, Math.min(H, Math.max(up, dn) - gap) / Math.max(0.05, c));
+    const r1 = Math.max(0, H - wetAll);
+    const I = (S.mass * H * H) / 3 + (S.added ?? 0) * RHO * Math.PI * (b * b / 4) * (H ** 3 - r1 ** 3) / 3;
+    const Md = 0.5 * RHO * (S.drag ?? 0) * b * S.omega * Math.abs(S.omega) * (H ** 4 - r1 ** 4) / 4;
     const Mg = S.mass * G * (H / 2) * Math.sin(S.angle);
-    S.omega += ((Mw - Mg - S.damping * S.omega) / I) * dt;
+    S.omega += ((Mw - Mg - Md - S.damping * S.omega) / I) * dt;
     S.angle = Math.max(0, Math.min(S.stop, S.angle + S.omega * dt));
     if (S.angle >= S.stop && S.omega > 0) S.omega = 0;
     if (S.angle <= 0 && S.omega < 0) S.omega = 0;

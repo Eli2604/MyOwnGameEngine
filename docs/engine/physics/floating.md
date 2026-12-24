@@ -309,3 +309,14 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
 [PLAN3 BF](../../plans/history/plan3-ba-bz.md#phase-bf--open-boats-afloat-stability-the-water-aboard-buoyancy-tanks) ·
 [PLAN3 CX](../../plans/history/plan3-ca-cz.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides) ·
 [PLAN3 GN](../../plans/history/plan3-ga-gq.md#phase-gn--the-ship-on-the-engine-shipengine)
+
+## Moored fore and aft
+
+A rowing boat with `mooredAft` is tied at its stern as well as its bow (physics/boatCore.js), so it lies along the stage
+instead of swinging round (the fantasy's boats, FEAT-277). An island's sea has its own fetch (the scene's weather
+`fetch`, km): the fantasy's 10 km, its boats no longer heaving on the open sea's waves.
+
+## The camera through the sea's surface
+
+The orbit camera goes through the surface the way it is moved: zoomed or orbited down it goes under the water, up it comes
+out; standing still it is kept on the side it is on, off the moving wave (render/seaEye.js, FEAT-282).

@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
+import { fitLightCounts, overBudget } from './textureUnits.js';
+import { seaEyeStep } from './seaEye.js';
 import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
 import { FlameRenderer, sceneWhite, flameAdapt, SMOKE_LIT } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
@@ -349,7 +351,8 @@ export class View {
     // (the material library's tier before the renderers make theirs: its maps are chosen when a material is made, render/materials.js)
     setMaterialQuality(presetOf(this.quality.level));
     // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
-    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: presetOf(this.quality.level).lights });
+    // (its shadow slots fitted to the GPU's texture units: every lit program has every shadow map, render/textureUnits.js, FEAT-280)
+    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: fitLightCounts(presetOf(this.quality.level).lights, this.renderer.capabilities?.maxTextures) });
     this.torchShadows = true;
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
@@ -1247,8 +1250,10 @@ export class View {
   /**
    * The orbit camera kept clear of the sea's surface: with its eye in the surface a crest passing
    * through it split the view down a hard line into the water's underside and the sky (seaSpray in
-   * a gale). Within a band about the surface (wider in a higher sea) it is lifted over the wave
-   * there, its target with it; well under the water it stays under (a deliberate look below).
+   * a gale). Within a band about the surface (wider in a higher sea) it is put over the wave there or
+   * under it, its target with it: through it the way it was moved (zoomed or orbited down into it: under
+   * the water; up: over it), back to its side when a wave comes to it (render/seaEye.js; FEAT-282: it was
+   * always lifted back over it, and the camera never got into the sea).
    */
   keepEyeOutOfSea() {
     const sea = this.world?.sea;
@@ -1256,11 +1261,12 @@ export class View {
     const [x, y, z] = this.cameraLocal();
     const Hs = this.ocean.uniforms?.uHs?.value ?? 0;
     const surf = (sea.level ?? 0) + this.world.waveAt(x, z);
-    const up = 0.25 + 0.5 * Hs, down = 0.35 + 0.5 * Hs;
-    if (y >= surf + up || y < surf - down) return;
-    const dy = surf + up - y;
-    this.camera.position.y += dy;
-    this.controls.target.y += dy;
+    const S = seaEyeStep(y, this._seaEyeY ?? null, surf, Hs, this._seaEyeSide ?? null);
+    this._seaEyeSide = S.side;
+    this._seaEyeY = y + S.dy;
+    if (!S.dy) return;
+    this.camera.position.y += S.dy;
+    this.controls.target.y += S.dy;
   }
 
   cameraLocal() {
@@ -2045,6 +2051,12 @@ export class View {
     if (this.sweepLater && --this.sweepLater.frames <= 0) this.sweepNow();
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
+    // (a program over the GPU's texture units named once in the console, when the programs change: render/textureUnits.js)
+    const np = this.renderer.info?.programs?.length ?? 0;
+    if (np !== this._unitsChecked) {
+      this._unitsChecked = np;
+      overBudget(this.renderer);
+    }
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.renderer);
     this.governQuality();

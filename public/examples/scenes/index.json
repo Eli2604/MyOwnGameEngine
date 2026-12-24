@@ -593,7 +593,7 @@
    },
    "summary": "A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads,…",
    "showcase": "reef",
-   "bytes": 7947
+   "bytes": 8219
   },
   {
    "id": "apeGlade",
@@ -660,7 +660,7 @@
    "places": 11,
    "summary": "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old…",
    "showcase": "fantasy",
-   "bytes": 241938
+   "bytes": 241966
   },
   {
    "id": "portCity",
@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 2346923
+   "bytes": 2346925
   },
   {
    "id": "gravityLab",

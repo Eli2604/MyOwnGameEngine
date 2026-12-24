@@ -14,6 +14,9 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
   `ready` (headless, `surface` stayed false)? Fantasy also `files: true` with its insects and monkeys.
 - `?scenario=reef`: draw calls and GPU ms with the fish, above and below; the swarms scattering.
 - Fantasy's opening view: the shore by the jetty as voxel steps and the middle house coarse (smooth on Dec 17): what changed.
+  Still open ([FEAT-279](PLAN.md#feat-279)): in the console `fire.places.around()`, `fire.view.scenery.stats` and, for the
+  place the house is in, its `level` (`[...fire.view.scenery.items.values()].map((i) => [i.name, i.level])`: 0 full,
+  1 coarse, 2 stand-in) and the quality tier (Settings): note them with where the camera stands.
 
 ## Faces close up (faces.html)
 
@@ -541,3 +544,27 @@ ninja, projects, heldGrips, heldClear, figureOnePiece, srcLayout, rigTuningMoved
   (and his coat and scarf) at every distance, no helmet far off. Far off he is the crowd's figure: its hair is now drawn
   close on the skull (the dome wider than the head, its rim at the ears, read as a helmet); a soldier's helmet, a cap,
   the police's and a knight's helm keep the dome. If a helmet still shows far off, note the distance.
+
+## The scenes from the user's checks (WP-SCENEFIX, FEAT-277 … FEAT-299)
+
+- `?scenario=reef` (FEAT-280): no "Trying to use 17 texture units" in the console; if a material still would, one
+  warning "over the GPU's texture units" names it (the light rig's shadowed point and spot lights are now cut to what
+  fits: render/textureUnits.js, src/files/rules/textureUnits.json).
+- `?scenario=reef` (FEAT-281): the open water's three schools of fish over the reef, roaming it (not in a corner);
+  swim at them (C to dive): they scatter.
+- `?scenario=reef` (FEAT-282): zoom or orbit the camera down: it goes under the surface; up: it comes out; standing
+  still at the surface it stays on its side (no lifting back over the wave). Feel: too easy, too hard?
+- `?scenario=portCity&place=park` (FEAT-292): the camera starts over the park; benches under the sitters; people walk,
+  cars drive (the clock runs); zoom in and out: do the sitters pop between their far and near figures?
+- `?scenario=fantasy` (FEAT-277): the boats at the landing stage moored fore and aft, lying along it, riding the small
+  waves (no listing, not lifted out of the water).
+- `?scenario=fantasy` (FEAT-278): the cavalry and the mounts with their riders drawn as far as the riders are (no rider
+  floating on a hidden horse); their hoof prints in pairs across their way, each foot its own print.
+- `?scenario=pasture`, the Edit world tab (FEAT-297): the riders seated on their horses (and in the elephant's howdah),
+  not standing inside them, before the world is stepped.
+- `?scenario=waterWorks` (FEAT-298): the wheels' piers, flume and trestles drawn as smooth boards and beams (no voxel
+  cubes); open the sluice: the gate swings open and settles (no flapping open and shut); the water over the ground moves
+  smoothly (no metre jumps), and the frame rate while it runs (the FPS counter: note it).
+- `?scenario=winterMorning` (FEAT-299): the driver walks to the car and gets in without spinning round at the door; he
+  turns towards the door as he walks; getting out he turns back to the door and closes it.
+

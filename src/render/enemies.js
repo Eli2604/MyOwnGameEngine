@@ -710,7 +710,11 @@ export class EnemyRenderer {
     // and so are the people of a city or a crowd beyond FIGURE_FAR (their figures given back)
     const cam = lod.cam;
     const dist = cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null;
-    const { full, far } = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
+    // (a rider whose mount is not drawn (its body's file still coming, hidden): not drawn either, not riding the air;
+    // render/animals.js a.drawn, FEAT-278)
+    const split = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
+    const unmounted = (e) => !(e.mount && !e.dead && e.mount.drawn === false);
+    const full = split.full.filter(unmounted), far = split.far.filter(unmounted);
     // (the bare body's assets not loaded yet: those who wear it wait, drawn as the far crowd is)
     const bareA = full.some((e) => e.body === 'bare') ? bareAssets() : null;
     const notYet = bareA ? [] : full.filter((e) => e.body === 'bare');

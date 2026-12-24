@@ -379,3 +379,8 @@ swell ridden, a boat pulled for real, the ink).
 History: [PLAN3 phase BJ](../../plans/history/plan3-ba-bz.md#phase-bj--the-kraken),
 [PLAN3 phase GW](../../plans/history/plan3-gr-hb.md#phase-gw--the-ships-and-the-sea-from-their-files-filesships),
 [PLAN3 phase BN](../../plans/history/plan3-ba-bz.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds)
+
+## Schools over their area
+
+The open water's schools start inside their area and roam `schoolRoam` m round their home (models/seaLife.js; 12 m when
+not given). The reef's sea life covers the reef with three schools roaming 30 m (FEAT-281).

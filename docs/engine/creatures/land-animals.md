@@ -453,3 +453,8 @@ school and its bait ball: `hunt=1`).
 `render/creatureSculpt.worker.js`, `scripts/creatureFigures/`.
 History: [PLAN3 phase BY](../../plans/history/plan3-ba-bz.md#phase-by--water-shy-animals-apes-schools-of-fish),
 [PLAN3 phase GY](../../plans/history/plan3-gr-hb.md#phase-gy--the-creatures-from-their-files-filescreatures)
+
+## Riders seated as the world is made
+
+Riders are linked to their mounts and placed in their saddles and howdahs when the simulation is made (sim/mounts.js
+`seatRiders`), so the Edit world (not stepped) shows them riding (FEAT-297). A ridden mount is drawn as far as its rider.

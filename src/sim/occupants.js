@@ -11,7 +11,7 @@ import { fling } from './flung.js';
 import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
 import { crashGlass, windscreenThrough } from './crashGlass.js';
 import { startRun, stepRun, rigKindOf } from './boarding.js';
-import { phaseAt } from '../rig/rigParts.js';
+import { phaseAt, boardingClip } from '../rig/rigParts.js';
 import { footfall } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
 import { carDoors, seatDoor, standX, doorPoint, doorOpenness } from './carDoors.js';
@@ -199,6 +199,20 @@ function clearingJobs(c) {
   return jobs;
 }
 
+/**
+ * His heading as he walks round the car: turned towards the way he goes at the car's getting-in clip's
+ * approachTurn (rad/s, parts.rig.json), not snapped round its corners in one frame (FEAT-299).
+ */
+function walkTurn(c, yaw, to, dt) {
+  if (!Number.isFinite(yaw)) return to;
+  const rate = boardingClip(rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', 'in')?.approachTurn;
+  let d = to - yaw;
+  d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+  if (!rate) return to;
+  const k = rate * dt;
+  return Math.abs(d) <= k ? to : yaw + Math.sign(d) * k;
+}
+
 /** One step of clearing (B.jobs): to each job's place round the car, then the job. */
 function stepClearing(c, m, B, dt, w) {
   const J = B.jobs[0];
@@ -219,7 +233,7 @@ function stepClearing(c, m, B, dt, w) {
       const step = Math.min(d, 1.35 * dt);
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
-      m.yaw = Math.atan2(wx, wz);
+      m.yaw = walkTurn(c, m.yaw, Math.atan2(wx, wz), dt);
       feetOnGround(w, m, at[1]);
       walkFeet(w, m, m.yaw, step, dt);
       m.anim = 'walk';
@@ -231,7 +245,7 @@ function stepClearing(c, m, B, dt, w) {
   const G = winterPanels(c);
   const face = (l) => {
     const q = carToWorld(c, l);
-    m.yaw = Math.atan2(q[0] - m.p[0], q[2] - m.p[2]);
+    m.yaw = walkTurn(c, m.yaw, Math.atan2(q[0] - m.p[0], q[2] - m.p[2]), dt);
   };
   if (J.kind === 'brush') {
     face([G.bonnet.o[0] + 0.3, 1, 0]);
@@ -370,7 +384,7 @@ function stepBoarding(sim, m, dt) {
       const step = Math.min(d, 1.35 * dt);
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
-      m.yaw = Math.atan2(wx, wz);
+      m.yaw = walkTurn(c, m.yaw, Math.atan2(wx, wz), dt);
       feetOnGround(sim.world, m, at[1]);
       walkFeet(sim.world, m, m.yaw, step, dt);
       m.anim = 'walk';

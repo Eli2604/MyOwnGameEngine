@@ -86,6 +86,10 @@ export class WaterworksRenderer {
     for (const wh of this.wheels) {
       this.group.remove(wh.root);
       wh.root.traverse((o) => o.geometry?.dispose());
+      if (wh.frame) {
+        this.group.remove(wh.frame);
+        wh.frame.traverse((o) => o.geometry?.dispose());
+      }
       if (wh.spray) {
         this.group.remove(wh.spray.points);
         wh.spray.points.geometry.dispose();
@@ -330,9 +334,31 @@ export class WaterworksRenderer {
     root.position.set(...m.p);
     root.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...m.axis).normalize());
     this.group.add(root);
+    // its piers, flume and trestles (models/waterWorks.js m.frame: boxes from its axle in its own frame, their
+    // voxels hidden): their exact sizes, not the world's cells (FEAT-298)
+    const frame = m.frame?.length ? this.buildFrame(m) : null;
     const spray = makeSpray(90, this.sprayMat);
     this.group.add(spray.points);
-    return { m, root, spin, full, simple, state: {}, angle: m.angle ?? 0, spray, fills };
+    return { m, root, spin, full, simple, state: {}, angle: m.angle ?? 0, spray, fills, frame };
+  }
+
+  /** A wheel's still frame (its piers, its flume on its trestles) as boxes of their materials, turned to its axle (local z). */
+  buildFrame(m) {
+    const g = new THREE.Group();
+    g.position.set(...m.p);
+    g.rotation.y = Math.atan2(m.axis[0], m.axis[2]);
+    this.frameMats ??= new Map();
+    for (const b of m.frame) {
+      const key = `${b.material}|${b.color ?? ''}`;
+      if (!this.frameMats.has(key)) this.frameMats.set(key, mat(b.material ?? 'wood', b.color ? { color: b.color } : {}));
+      const s = [0, 1, 2].map((k) => Math.max(0.01, b.max[k] - b.min[k]));
+      const o = new THREE.Mesh(new THREE.BoxGeometry(...s), this.frameMats.get(key));
+      o.position.set(...[0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2));
+      o.castShadow = o.receiveShadow = true;
+      g.add(o);
+    }
+    this.group.add(g);
+    return g;
   }
 
   /** Once a frame: dt (s), time (s: the water's clock). */
