@@ -38,6 +38,7 @@ import { lookOf } from './filmLook.js';
 import { stepBeat, isSpot, spotPoint } from './filmScript.js';
 import { carryFrigate, getUnderWay } from '../vehicles/ship/frigateWorld.js';
 import { carToWorld } from '../sim/carPhysics.js';
+import { leaveCar } from '../sim/cars.js';
 import { shoot } from '../sim/wounds.js';
 import { startMelee, resolveMelee, applyMelee, MELEE } from '../ai/melee.js';
 import { stepOnBoard } from '../sim/boards.js';
@@ -325,6 +326,20 @@ export class FilmDirector {
       return c;
     }
     const e = c.e;
+    // (put: he is there now; getting into or out of a car he was in the middle of is over, out of it: a jump)
+    if (e.alighting || e.boarding) {
+      const car = (e.alighting ?? e.boarding).car;
+      if (car?.seats?.some((s) => s.who === e)) leaveCar(car, e);
+      for (const s of car?.seats ?? []) if (s.coming === e) s.coming = null;
+      e.alighting = e.boarding = null;
+      e.inCar = null;
+      e.aboard = null;
+    }
+    // (and put out of a car's seat he was in)
+    if (e.inCar && !e.inCar.bk) {
+      if (e.inCar.seats?.some((s) => s.who === e)) leaveCar(e.inCar, e);
+      e.inCar = null;
+    }
     c.path = [];
     c.delay = 0;
     c.anim = anim;
@@ -367,7 +382,7 @@ export class FilmDirector {
   }
   /** Is a world system moving him now (a rope, an act, a throw, a seat, dead)? Then the film leaves him be. */
   busy(e) {
-    return !!(e.dead || e.rope || e.act || e.thrown || e.aboard != null || e.inCar || (e.animUntil ?? 0) > (this.w.time ?? 0) && e.meleeAt != null);
+    return !!(e.dead || e.rope || e.act || e.thrown || e.aboard != null || e.inCar || e.alighting || e.boarding || (e.animUntil ?? 0) > (this.w.time ?? 0) && e.meleeAt != null);
   }
   /** Is he in a car's seat (sim/cars.js placeAboard has him)? */
   seated(e) {
@@ -377,7 +392,7 @@ export class FilmDirector {
     if (c.made) return this.placeMade(c, dt);
     const e = c.e;
     if (e.dead) return;
-    if (e.rope || e.act || e.thrown || e.aboard != null || e.inCar || this.seated(e)) return;
+    if (e.rope || e.act || e.thrown || e.aboard != null || e.inCar || e.alighting || e.boarding || this.seated(e)) return; // (getting out of a car: sim/occupants.js has him)
     if (this.magic) {
       // (a zone of magic has him: afloat, pinned; held by telekinesis)
       if (e.tkHeld || e.zoneFloat || e.pinned) return;
