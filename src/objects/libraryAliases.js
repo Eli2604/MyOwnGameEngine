@@ -359,6 +359,7 @@ export const LIBRARY_FOLDERS = {
  "buildings/docks": "Docks and shipyard",
  "buildings/city": "City buildings",
  "buildings/city/parts": "Pieces",
+ "buildings/airport": "Airport",
  "furniture": "Furniture",
  "anatomy": "Anatomy",
  "anatomy/heads": "Heads",

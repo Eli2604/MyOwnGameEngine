@@ -84,7 +84,7 @@ test('a flight A → B through all its phases: legs one after another, the take-
   const A = airportLayout(r.stops[0], r), B = airportLayout(r.stops[1], r);
   const AC = aircraftOf('plane');
   // (its numbers are its rig file's)
-  const T = tuningOf('jet#jet', {}, { group: 'flight' });
+  const T = tuningOf('airliner#airliner', {}, { group: 'flight' });
   assert.equal(AC.rotate, T.rotate);
   assert.equal(AC.takeoffAccel, T.takeoffAccel);
   assert.equal(AC.cruise, T.cruise);

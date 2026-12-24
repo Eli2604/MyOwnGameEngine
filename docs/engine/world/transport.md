@@ -252,8 +252,10 @@ layout: { length, width,          // the runway (m)
           gateSpacing, exits,     // the gates along the apron (their number: the stop's platforms), the runway's exits
           heading,                // the runway's direction (rad, atan2(dz, dx) as the routes'; null: its route's there)
           elev,                   // the field's height (m)
-          custom }                // or a layout of its own in the airport's frame (u along its heading, v to its left):
-                                  // { runways, taxi: { nodes, edges }, gates: [{ id, at, node }], ends, exits }
+          custom,                 // or a layout of its own in the airport's frame (u along its heading, v to its left):
+                                  // { runways, taxi: { nodes, edges }, gates: [{ id, at, node }], ends, exits,
+                                  //   apron?, terminal? (their footprints, [[u, v], …]) }
+          object }                // a placed 📦 airport's library id (its buildings are that object: no terminal box)
 ```
 
 Without one it is laid out by the rules file's defaults. `airportLayout(stop, route)` gives it in the route's frame: its
@@ -261,8 +263,11 @@ runways (each with its two ends' holding points and its exits along it), its tax
 nose in, and where its pushback ends), its apron and its terminal.
 
 **The aircraft** (`air/aircraft.js aircraftOf(kind)`): a flight line's vehicle kind is a library aircraft whose numbers
-are its rig file's tuning (the rules file names them): `plane` → `jet.rig.json`'s `flight.*` (pushback, taxi, rotate,
-takeoffAccel, climbRate, climbSpeed, cruise, descentRate, approach, landingDecel), `helicopter` → `heli.rig.json`'s
+are its rig file's tuning (the rules file names them): `plane` → the library's **airliner** (`vehicles/air/airliner`,
+WP-AIR2: a regional twinjet, 31.7 m long, 26 m across, ~76 seats; own geometry, made by
+`tools/authoring/makeAirportFiles.mjs`), its numbers `airliner.rig.json`'s `flight.*` (pushback, taxi, rotate,
+takeoffAccel, climbRate, climbSpeed, cruise, descentRate, approach, landingDecel: both its rolls, ~870 m and ~900 m,
+fit the airfield's 1000 m runway) and its size and seats (length, span, height, capacity), `helicopter` → `heli.rig.json`'s
 `heli.*` (cruise, climb, sink, vAccel, decel, hoverAlt), flown `vtol`: straight up from its gate to its hover height,
 straight down onto the other, no runway, no taxiing.
 
@@ -277,6 +282,17 @@ go-around: climb-out over the runway, a circuit to the right back to the fix, an
 The climb, cruise and descent are one horizontal way with a profile laid over it (`air/profile.js`): a route too short
 for its height flies a lower top. A plan is a list of legs, contiguous in time and place; `poseAt(plan, t)` gives the
 place, heading, pitch, speed, phase and whether it is on the ground.
+
+**The runway's end by the wind** (WP-AIR2, `air/windRunway.js`, `air/flights.js runwayEndOf`): an airport takes off
+and lands on one end of its runway (of its runways) at a time, the one with the most headwind from the world's weather
+(`windSpeed`, `windDir`: the way it blows; `stepTransit` gives the service `svc.wind` each step, `makeService({ wind })`
+in a test). It keeps that end till the wind is behind it by more than the rules' `runway.tailwind` (2.5 m/s, ~5 kt;
+another runway is taken when its headwind is more than the one in use's by twice that), so a wind across the runway or
+one veering a little does not make it flap; under `runway.calm` (1 m/s) the end in use is kept, and before any wind
+each flight takes the end toward its way (as before). A change is logged (`runwayEnd`: the station, the runway, its
+way, the headwind). A take-off into the wind away from its way climbs out 2 km and turns out to the side its way is on;
+a flight coming in from ahead of the end in use flies a **downwind leg** 4 km beside the runway to the approach fix; one
+whose end changed while it flew rounds the field to the new end's fix (the phase `circuit`).
 
 **One aircraft on a runway at a time** (`air/runwayScheduler.js`): each take-off and landing books the runway for its
 line-up and roll (a landing: from short final to its exit), kept `separation` s from the others. A take-off is booked
@@ -294,8 +310,25 @@ the taxiway); in at its gate it is the service's again (`arrive`: its passengers
 phase), `ground` and `gate`; `svc.log` has `takeoff`, `holdShort`, `holding`, `goAround` and `landed`; `svc.air` its
 airports, the runways' bookings and the gates.
 
+**A placed airport** (WP-AIR2): the 📦 library's **Regional airport** (`buildings/airport/regional-airport`, Buildings ›
+Airport; own geometry, `tools/authoring/makeAirportFiles.mjs`) is an airport to drop into any scene: its mesh is its
+terminal (a glass front to the apron), a jet bridge at each of its five stands and its control tower; its entry's
+`airport` is its layout in its own frame (`custom` as above: a 2200 × 45 m runway 320 m to the right of the stands, its
+parallel taxiway with three exits and a holding point at each end, the apron's taxilane, five stands, the apron's and
+the terminal's footprints). Placed (Edit world › + Add › From 📦 Objects, or the assistant's `placeObject`), its params
+carry that layout (`models/imported.js importedParams`) and its station's id (`airport.station`, made unique in the
+scene: `models/transitRoutes.js stampAirportStation`); `worldTransitRoutes` gives each placed airport an air route of
+its own (`placed: true`, two points along its runway's way) with one stop of kind airport, its layout turned and moved
+with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant's `makeLine`, the service and the
+drawing see it as any airport: a flight line names it and another airport (a flight between stations on two routes goes
+straight, at the higher of their routes' heights, 900 m when neither has one).
+
 **Drawn** (`render/airports.js`): each airport on the ground (its runway with threshold bars and centre line, its
-taxiways, apron, stands and terminal), each air route a dashed line at its height, each flight its library aircraft
+taxiways, apron, stands and terminal: in layers, apron, stands, taxiway edges, taxiways, runway, marks, each a mesh of its
+own drawn over the one below by its polygon offset, the taxiways rounded where they join and carried across to the
+runway's centre line at its exits and holding points; WP-AIR2 fixed the blotches where taxiway lines met: millimetres of
+height between the edges and the surfaces the depth buffer could not tell apart from afar; a placed airport's terminal is
+its object, not a box), each air route a dashed line at its height, each flight its library aircraft
 (the rules file's object for its kind, its coarsest level) turned and pitched; farther than 3 km an arrow icon of a
 constant size pointing its way (the far LOD of the routes' traffic). `render/transit.js` leaves the flights to it.
 
@@ -325,7 +358,12 @@ voyage-run line; the boards' places and text; the tram, the ferry and the board 
 `test/airports.test.js` (the local model's helpers, an airport's layout, a flight A → B through all its phases, a
 helicopter, the runway's bookings, a timetabled flight on time to a free gate with its passengers, two flights on one
 runway kept apart, a late landing going around or holding, an airport and an air line saved and loaded, the airfield
-example run).
+example run); `test/airportsWind.test.js` (WP-AIR2: the end into the wind, kept with a wind across it or veering, changed
+past the margin, no flapping in a gusty crosswind; a flight off into the wind turning out and in on a downwind leg; the
+wind backing while it flies and its circuit to the new end; the world's weather on the service);
+`test/airportObjects.test.js` (the airliner, its numbers its rig file's, its rolls on a 1000 m runway; the regional
+airport placed, turned, two of them, its station's id stamped; a flight from it to an airport on a drawn route; the
+ground in layers, no notch at any join).
 
 ## Limits
 
@@ -339,11 +377,13 @@ example run).
   scheduled times (not a late boat's expected one). A one-way ferry line sails back to its first station through its
   stops. A tram's sections are drawn on the leg's line; standing, straight back. The boards are drawn near and far (no
   distance cut) and only while a service runs. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).
-- Airports (WP-RT5): one runway in a layout laid out by parameters (a layout of its own may have more); both ends of
-  it used, the end chosen by the flight's way (no wind). The aircraft on the taxiways do not see each other (only the
-  runway and the gates are taken one at a time). A runway shorter than an aircraft's take-off roll is not refused: it
-  lifts off past its end. The plane kind flies the fighter jet's numbers and object (the library has no airliner). A
-  layout as a 📦 library object (placed, its runways and stands its pieces) is not done: a layout is the stop's
-  parameters or its `custom` graph. The airports are drawn flat at their place's ground height; the terminal is a
-  box. The aircraft are not seen by the simulation (no collisions, no wake, no sound); a flight held by `holdVehicle`
+- Airports (WP-RT5, WP-AIR2): one runway in a layout laid out by parameters (a layout of its own may have more); its end
+  chosen by the world's mean wind (not its gusts), the same for take-offs and landings at an airport. The aircraft on the
+  taxiways do not see each other (only the runway and the gates are taken one at a time). A runway shorter than an
+  aircraft's take-off roll is not refused: it lifts off past its end. One airliner (a regional jet: on a long route it
+  flies as it would on a short one); a flight line has no choice of type beyond plane or helicopter. The placed
+  airport's runway, taxiways and apron are drawn ground marks from its entry, not pieces of its mesh (its mesh is its
+  buildings: a 2.2 km object would be voxelized whole); its layout is the one in its file (not edited per placement),
+  and its stands are sized for the airliner. The airports are drawn flat at their place's ground height; a parametric
+  airport's terminal is a box. The aircraft are not seen by the simulation (no collisions, no wake, no sound); a flight held by `holdVehicle`
   in the air stops there.

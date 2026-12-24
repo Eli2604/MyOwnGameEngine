@@ -89,7 +89,7 @@ const PICK_ITEM = Object.fromEntries(Object.entries(ITEM_PICK).map(([i, p]) => [
 const GROUP_NAME = { 'Vehicles (stand-in)': 'Vehicles', 'Creatures (to key)': 'Creatures' };
 /** The group of what a rig is, by its file (and, for a file of several kinds, by the rig). */
 const FILE_GROUP = {
-  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', bus: 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
+  heli: 'Vehicles', vehicles: 'Vehicles', 'rocket-truck': 'Vehicles', jet: 'Vehicles', airliner: 'Vehicles', car: 'Vehicles', 'shaped-cars': 'Vehicles', bus: 'Vehicles', train: 'Vehicles', motorcycle: 'Vehicles', tank: 'Vehicles', suv: 'Vehicles',
   parts: 'Vehicle parts & boarding', vehicle: 'Vehicle parts & boarding',
   boats: 'Ships & boats', frigate: 'Ships & boats', submarine: 'Ships & boats',
   doors: 'Doors & gates', door: 'Doors & gates',

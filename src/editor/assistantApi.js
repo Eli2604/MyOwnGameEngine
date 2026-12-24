@@ -42,6 +42,7 @@ import { lipSyncMethods } from './assistantLipsync.js';
 import { libraryEntries, getEntry } from '../models/modelLibrary.js';
 import { worldRouteNet, waypointProps as waypointPropsFn } from '../models/routeNet.js';
 import { importedParams, rigAnimalParams } from '../models/imported.js';
+import { stampAirportStation } from '../models/transitRoutes.js';
 import { objectLooks, lookedId, splitLook } from '../objects/objectLooks.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
@@ -1233,6 +1234,8 @@ AssistantApi.prototype.placeLibraryObject = function (a, T) {
   if (typeof a.y === 'number') o.y = r2(a.y);
   const S = T.scene;
   uniquifyPlaces(o, placeKeys(S));
+  // (a 📦 airport: its station's id unique in the scene, for flights to name)
+  stampAirportStation(o, S.objects);
   S.objects.push(o);
   const at = this.entries(S).findIndex((e) => e.node === o);
   const [sx, sy, sz] = (E.shape.size ?? [1.2, 1.2, 1.2]).map((v) => v * sc);

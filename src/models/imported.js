@@ -33,6 +33,8 @@ export function importedParams(E, scale = 1) {
   const p = { id: E.id, name: E.name, scale };
   const def = embedDef(E);
   if (def) p.def = def;
+  // (an airport's layout carried with it: placed, it is an airport station wherever the library is not, WP-AIR2)
+  if (E.airport?.custom) p.airport = JSON.parse(JSON.stringify(E.airport));
   return p;
 }
 /**

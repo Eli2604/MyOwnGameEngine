@@ -64,7 +64,7 @@ export const VEHICLE_KINDS = {
   ferry: { mode: 'sea', label: 'Ferry', speed: 5, capacity: 200, length: 40 },
   boat: { mode: 'sea', label: 'Boat', speed: 2, capacity: 10, length: 6 },
   ship: { mode: 'sea', label: 'Ship', speed: 6, capacity: 400, length: 60 },
-  plane: { mode: 'air', label: 'Plane', speed: 70, capacity: 180, length: 38 },
+  plane: { mode: 'air', label: 'Plane', speed: 70, capacity: 76, length: 31.7 },
   helicopter: { mode: 'air', label: 'Helicopter', speed: 50, capacity: 12, length: 17 },
 };
 /** The kinds a mode takes. */

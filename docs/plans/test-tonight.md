@@ -112,6 +112,28 @@ The user's check before FEAT-241 closes. `http://localhost:5173/?scenario=intro`
   cars change lane, eased across (no sideways jump). The 🚆 Routing pane in Play shows queues named `avenue <n>` /
   `street <n>` from the city's streets.
 
+## Airports: the airliner, the runway's end by the wind, a placed airport (WP-AIR2, FEAT-238)
+
+- Tests: `airportsWind`, `airportObjects`, `airports`, `transportRouting`, `transportServices`, `libraryLayout`,
+  `rigWorkbenchItems`.
+- `?scenario=airfield`, Play from 07:55 (the scene's wind: 4 m/s blowing towards 20°, nearly along +x, the way to Eastholm):
+  the planes are the library's airliner (white, a blue fin and cheat line, engines under the wings, gear down on the
+  ground), nose first, wheels on the runway (not floating, not sunk); at the stands the nose stops short of the terminal.
+  At Westfield each pushes back, taxis to the runway's end towards Eastholm, rolls **away** from Eastholm (into the
+  wind), climbs out and turns back after ~2 km; at Eastholm they come in past the field on a downwind leg and land
+  heading back the way they came. Far off they are arrows.
+- The wind: set the weather's wind towards 200° (blowing back from Eastholm) at 6 m/s and wait a few minutes: the next take-off rolls
+  towards Eastholm; nothing flaps while you swing the wind ±20° around 110° (across the runway). A flight already in the air when the
+  wind turns comes round the field to the other end (a wide circuit) and lands into the wind.
+- The taxiways at a distance (300 m–1 km, looking down at a slant): yellow edges and grey surfaces clean where taxiways
+  meet and at the corners (rounded, no notches, no shimmering blotches); the short taxiways out to the runway at its exits
+  and ends; the stands and apron not flickering through each other.
+- A placed airport: in a large terrain scene, Edit world › + Add › From 📦 Objects › Buildings › Airport › **Regional
+  airport**, place it, turn it 30°: its terminal, five jet bridges and tower stand there; in Play (or the 🚆 Routing
+  pane's view) the runway, taxiways, apron and stands are drawn on the ground beside it, turned with it. In 🚆 Routing it
+  is a station ("Regional airport"); make a line (Plane, every 30 min) from it to an airport on a drawn air route: the
+  airliner pushes back from a stand by a jet bridge, taxis, takes off into the wind and flies to the other airport.
+
 ## The services: hourly buses, the calendar, ferries by the voyages, trams, ferries and boards (WP-TR2, FEAT-236, FEAT-238)
 
 - Tests: `transportServices`, `transportService`, `transportRouting`, `transportRoutes`, `airports`, `voyages`,
