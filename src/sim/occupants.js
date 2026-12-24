@@ -15,6 +15,8 @@ import { phaseAt, boardingClip } from '../rig/rigParts.js';
 import { footfall } from './groundMarks.js';
 import { footSpecOf } from '../ai/agentKit.js';
 import { carDoors, seatDoor, standX, doorPoint, doorOpenness } from './carDoors.js';
+import { carShapeOf } from './carShape.js';
+import { entryPlanFor, phasedClip } from './carEntry.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -49,7 +51,17 @@ export function doorOf(c, s) {
   const side = Math.sign(s.at[2]) || -1;
   const door = seatDoor(c, s);
   const id = door?.id ?? `door${s.at[0] > -0.2 ? 'F' : 'R'}${side < 0 ? 'L' : 'R'}`;
-  return { id, side, door, stand: [standX(door, s.at[0]), 0, side * ((c.spec?.W ?? 1.9) / 2 + 0.55)] };
+  // (getting in step by step, FEAT-328: he walks up to where he opens the door from, beyond its sweep)
+  const P = entryPlanOf(c, s, door);
+  return { id, side, door, stand: P ? [P.A[0], 0, P.A[2]] : [standX(door, s.at[0]), 0, side * ((c.spec?.W ?? 1.9) / 2 + 0.55)] };
+}
+/** The rig kind whose getting-in clips a car uses (rig/rigParts.js: a tank's crew by the car's). */
+const runKind = (c) => (rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car');
+/** The step-by-step plan for seat s of car c by its door (sim/carEntry.js), or null (no door of its body, or no phased clip). */
+function entryPlanOf(c, s, door = seatDoor(c, s)) {
+  const kind = runKind(c);
+  if (!door || !phasedClip(boardingClip(kind, 'in'))) return null;
+  return entryPlanFor({ D: door, S: carShapeOf(c), at: s.at, kind, drive: !!s.drive });
 }
 /**
  * A getting-in or -out run's options for seat s of car c (sim/boarding.js startRun): the clip's door is
@@ -58,7 +70,8 @@ export function doorOf(c, s) {
  */
 export function carRunOpts(c, s) {
   const door = seatDoor(c, s);
-  return door ? { door: door.id, sx: standX(door, s.at[0]) } : {};
+  // (doorRig, shape: his hand, feet and hips on the door's and the seat's points, step by step: FEAT-328)
+  return door ? { door: door.id, sx: standX(door, s.at[0]), doorRig: door, shape: carShapeOf(c), drive: !!s.drive } : {};
 }
 
 /**
@@ -69,6 +82,9 @@ export function carRunOpts(c, s) {
  * swung out past his reach, leaning out to it, he lets go of it (the rig file's doors.reach and lean).
  */
 export function doorHand(c, m, R, D) {
+  // (step by step, FEAT-328: his whole body on the car's points, the hand on the handle among them)
+  if (m) m.carIK = R?.ik ?? null;
+  if (m?.carIK) return (m.doorHand = null);
   const H = R?.hand;
   if (!D || !H || !m) return (m && (m.doorHand = null));
   const inside = H.inside > H.outside;
@@ -314,7 +330,7 @@ function startJob(c, m, B, J, dt) {
       m.animPhase = R.animPhase;
       doorHand(c, m, R, D);
       if (going) return true;
-      m.doorHand = null;
+      m.doorHand = m.carIK = null;
       if (J.step === 'out') {
         for (const id of Object.keys(R.open)) setDoor(c, id, 0);
         B.jobs.shift();
@@ -348,7 +364,7 @@ function stepBoarding(sim, m, dt) {
   if (!s || c.dead || m.dead) {
     if (s?.coming === m) s.coming = null;
     m.boarding = null;
-    m.doorHand = null;
+    m.doorHand = m.carIK = null;
     return false;
   }
   const D = doorOf(c, s);
@@ -425,7 +441,7 @@ function stepBoarding(sim, m, dt) {
   m.animPhase = R.animPhase;
   doorHand(c, m, R, D.door);
   if (going) return true;
-  m.doorHand = null;
+  m.doorHand = m.carIK = null;
   // in, the door shut
   for (const id of Object.keys(R.open)) {
     setDoor(c, id, 0);
@@ -460,7 +476,7 @@ function stepAlighting(sim, m, dt) {
   const A = m.alighting, c = A.car, s = c.seats[A.seat];
   if (!s || m.dead) {
     m.alighting = null;
-    m.doorHand = null;
+    m.doorHand = m.carIK = null;
     return false;
   }
   if (!A.run) {
@@ -497,7 +513,7 @@ function stepAlighting(sim, m, dt) {
   m.animPhase = R.animPhase;
   doorHand(c, m, R, seatDoor(c, s));
   if (going) return true;
-  m.doorHand = null;
+  m.doorHand = m.carIK = null;
   for (const id of Object.keys(R.open)) {
     setDoor(c, id, 0);
     if (c.kind !== 'suv' && c.parts?.[id]) c.parts[id].latched = true;

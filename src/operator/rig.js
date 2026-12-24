@@ -844,8 +844,16 @@ export function castPose(kind, t) {
   p.head = [-0.05 * thrust, 0, 0];
   return freeHands(p, lerp3([0.25, 0.85, 0.05], [0.18, 1.4, 0.55], thrust), lerp3([-0.25, 0.85, 0.1], [-0.2, 1.5, 0.5], thrust), [1, -0.6, -0.3], [-1, -0.6, -0.3]);
 }
+/**
+ * Getting into or out of a shaped car step by step (FEAT-328, sim/carEntry.js): a plain stance, the hands
+ * down, the weapon slung; his hands, feet and hips are put on the car's handles, sill, footwell and seat by
+ * the IK over it (render/enemies.js carEntryIK), his back bent by its lean.
+ */
+export function carStepPose() {
+  return freeHands(pose0(), [0.25, 0.85, 0.05], [-0.25, 0.85, 0.1], [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+}
 /** The car clips (they hold no weapon: slung). */
-export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, tankHatch: 1 };
+export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, carStep: 1, tankHatch: 1 };
 
 /* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
 /**
@@ -3781,6 +3789,8 @@ const CLIPS = {
   carEnter: [2.15, (t, u) => carEnterPose(u)],
   carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
   carExit: [2.4, (t, u) => carExitPose(u)],
+  // step by step (FEAT-328): a plain stance under the IK that puts him on the car's points
+  carStep: [1.0, () => carStepPose()],
   // a tank commander up in his hatch, looking round (ai/tankCrew.js)
   tankHatch: [8.0, (t, u) => tankHatchPose(u)],
   // a spell cast (ai/magic.js): the staff thrust out; the arms up to the sky (the weather, the day)
@@ -4355,7 +4365,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', tankHatch: 'Tank commander in his hatch', castSpell: 'Cast a spell (the staff thrust out)', castSky: 'Cast to the sky (weather, the day)' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', carStep: 'Into or out of a car step by step (under the IK)', tankHatch: 'Tank commander in his hatch', castSpell: 'Cast a spell (the staff thrust out)', castSky: 'Cast to the sky (weather, the day)' });
 // on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
 // the vault onto a moving bike, falling off; one-handed fire from the saddle
 Object.assign(NO_UNARMED, BIKE_WORK);

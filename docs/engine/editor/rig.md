@@ -622,3 +622,32 @@ the world lays over them (aim, IK to a ledge).
 
 A getting-in clip's `approachTurn` (rad/s, parts.rig.json) is how fast the walker turns to the door: his heading eased into
 the clip, the walk's turns rate-limited (sim/boarding.js, sim/occupants.js), no spinning round in a frame (FEAT-299).
+
+### Into a car step by step (FEAT-328)
+
+The car's, SUV's and van's `getIn` and `getOut` clips (parts.rig.json) are in named phases, and at a shaped car's door
+(sim/carDoors.js) his hand, feet and hips go on the car's own points by them (sim/carEntry.js `entryPlan`,
+`sampleEntry`; the figure's IK over a plain stance, `carStep`: render/enemies.js `carEntryIK`):
+
+| Phase (in) | What he does | On the car's points |
+| --- | --- | --- |
+| `reach` | the near hand out to the outside handle | both feet planted outside, beyond the door's sweep |
+| `open` | the hand on the handle swings the door open | the door's angle from where the hand is (`doorFromHand`) |
+| `step` | steps into the opening, the inner foot first, the hand off the handle onto the door frame | each foot planted between its steps |
+| `leg1` | the leg nearest the seat over the sill into the footwell, his hips down then in | the other foot planted outside |
+| `sit` | his hips onto the seat's edge, his head ducked under the frame | both feet planted |
+| `leg2` | the other leg over the sill in, his hips across onto the seat, his other hand to the wheel or his lap | the first foot planted |
+| `close` | the outer hand to the inside handle, the door pulled shut by it | seated |
+| `settle` | the hands to the wheel (a driver) or the lap: his own seated clip takes over | |
+
+Getting out plays the same backwards, its own timings: `reach` (to the inside handle), `open` (pushed open), `leg2`
+(the outer leg out), `stand`, `leg1` (the other leg out), `step` (out of the opening), `close` (pushed shut by the
+outside handle), `release`. He takes the seat when the door is shut (`seatAt`), so the car does not drive off with it
+open. The phases' times are the clips'; the reach and body numbers are `defaults.carEntry` (a rig's `entry` over them:
+the van opens its doors less): how far the door is opened, where he stands, his stride, the sill's clearance, his hips
+on the seat's edge, the duck under the frame, the hands' places. The door is opened no further than his hand reaches
+its inside handle seated; a sliding door his hand holds while it is in reach, the rest of its run its own. A vehicle
+without a door of a shaped body (the SUV of parts, a tank's crew by the car's clip) plays the clips' plain tracks
+(`@door`, `person`, `hand`, `poses`) over the same phases. test/carEntry.test.js holds each phase's hand, feet and hips
+against the handle, sill, footwell and seat for every family, side and seat, the door following the hand, the planted
+feet, and nothing through the door, the sill, the pillars, the roof or the seat.

@@ -35,7 +35,6 @@ import { showHeld } from './closeCombat.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, CROWD_FOOT_X, figureLook, seedOf } from './crowdFigures.js';
 import { astrideOn } from '../sim/mounts.js';
 import { teamLooks } from '../ai/friendlyFire.js';
-import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 import { pointBones } from '../sim/bodyRagdoll.js';
 import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
 import { ClimbRouteView } from './climbRoute.js';
@@ -203,8 +202,9 @@ export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] &&
  * standing at the door, 1 seated: his hips on the cushion) and how far his back leans against the
  * seat back (rad: a man upright in a car seat is taller than its roof is high), or null. Getting
  * in (sim/occupants.js stepBoarding): standing while he walks up and opens the door, down into the
- * seat over the duck at the door (SIT_DUCK of the sit), then seated as he goes in and pulls it
- * shut. (Before, these figures stood in the seat: their head out through the roof.)
+ * seat as his hips go down onto it (step by step: sim/carEntry.js, e.carIK.sit; by the clip's plain
+ * tracks: over the first third of his way in), then seated as he pulls the door shut; getting out the
+ * same backwards. (Before, these figures stood in the seat: their head out through the roof.)
  */
 export const CAR_LEAN = 0.3;
 /**
@@ -221,6 +221,28 @@ export function doorIK(e, out = null) {
   // (reach: leaning out to it when his arm alone does not get there: operator/rig.js reachFor)
   return { hands: { [H.hand]: v }, w: { hands: Math.min(1, H.w), feet: 0, seat: 0 }, reach: true };
 }
+/**
+ * Getting into or out of a shaped car step by step (sim/carEntry.js, e.carIK from sim/boarding.js, FEAT-328):
+ * the figure's IK pose with his hip joints' middle (seat), his ankles (feet, the knees their way), his hands
+ * on the car's points (the handle where the door has swung it, the door frame, the wheel), his back bent by
+ * its lean (under the door frame), each by its weight over the clip's own. null: not getting in or out so.
+ */
+export function carEntryIK(e, out = null) {
+  const K = e?.carIK;
+  if (!K || e.dead || !K.hips) return null;
+  const o = out ?? { hands: { L: null, R: null }, feet: { L: null, R: null }, knee: { L: null, R: null }, seat: null, w: {}, reach: true };
+  const v = (prev, p) => (p ? (prev ?? new THREE.Vector3()).set(p[0], p[1], p[2]) : null);
+  o.seat = v(o.seat, K.hips);
+  for (const s of ['L', 'R']) {
+    o.hands[s] = v(o.hands[s], K.hands[s]);
+    o.feet[s] = v(o.feet[s], K.feet[s]);
+    o.knee[s] = K.kneeDir?.[s] ? v(o.knee[s], K.kneeDir[s]).normalize() : null;
+  }
+  o.lean = K.lean;
+  o.w = { hands: K.w.hands, feet: K.w.feet, seat: K.w.seat };
+  o.reach = !!K.reach;
+  return o;
+}
 /** A belayer's hands where they hold the rope (sim/climbGym.js belayHands: e.belayHands { L, R, w }): the figure's IK pose. */
 export function belayIK(e, out) {
   const H = e?.belayHands;
@@ -232,21 +254,20 @@ export function belayIK(e, out) {
 }
 export function carRest(e) {
   if (!e || e.dead || e.held || e.ejected || e.body) return null;
-  const B = e.boarding;
-  if (B && !e.inCar) {
-    if (B.phase !== 'sit') return null;
-    const u = (B.t - BOARD.reach - BOARD.open) / (BOARD.sit * SIT_DUCK);
-    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-    return { k, lean: CAR_LEAN * k };
+  // (step by step, FEAT-328: how far down into the seat his hips are)
+  if (e.carIK && (e.boarding || e.alighting)) {
+    // (they have no IK: down into the sit by the time his hips are half way down, before they come in under the roof)
+    const u = Math.min(1, e.carIK.sit / 0.5), k = u * u * (3 - 2 * u);
+    return k > 0 ? { k, lean: CAR_LEAN * k } : null;
   }
-  const A = e.alighting;
-  if (A) {
-    // getting out (sim/occupants.js exitSequence): seated while the door opens, then up onto his
-    // feet over the middle of the way out
-    if (A.phase === 'open') return { k: 1, lean: CAR_LEAN };
-    if (A.phase !== 'out') return null;
-    const u = 1 - ((A.t - (A.t0 ?? 0)) / ALIGHT.out - 0.3) / 0.5;
-    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+  // (by the clip's plain tracks, a car with no door of its body: down into the sit over the first third of
+  // his way in from the door (ducking at it), up out of it over the last third of his way out: sim/boarding.js R.sit)
+  const B = e.boarding, A = e.alighting;
+  const R = B && !e.inCar ? B.run : A ? A.run : null;
+  if ((B && !e.inCar) || A) {
+    const w = R?.sit;
+    if (!(w > 0)) return null;
+    const u = Math.min(1, w / 0.3), k = u * u * (3 - 2 * u);
     return { k, lean: CAR_LEAN * k };
   }
   if (e.anim === 'tankHatch') return null; // (a tank commander standing in his hatch)
@@ -1240,6 +1261,10 @@ export class EnemyRenderer {
     // at a car's door: his hand on its handle (sim/occupants.js doorHand, FEAT-260)
     // a belayer's hands on the rope (sim/climbGym.js belayHands, FEAT-306)
     if (!f.rideIK && e.belayHands && !e.onRock) f.rideIK = belayIK(e, (f.belayIKPose ??= { hands: { L: new THREE.Vector3(), R: new THREE.Vector3() }, w: { hands: 1, feet: 0, seat: 0 }, reach: false }));
+    if (!f.rideIK && e.carIK) {
+      const P = carEntryIK(e, f.carIKPose);
+      if (P) f.rideIK = f.carIKPose = P;
+    }
     if (!f.rideIK && e.doorHand) {
       const P = doorIK(e, f.doorIKPose);
       if (P) f.rideIK = f.doorIKPose = P;

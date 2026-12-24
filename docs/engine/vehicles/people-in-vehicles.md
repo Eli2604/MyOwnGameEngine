@@ -32,6 +32,11 @@ Main files: `sim/occupants.js`, `sim/carDoors.js`, `sim/boarding.js`, `rig/rigPa
   is, `m.doorHand` is the handle where the door has swung it (outside: the hand on the hinge's side; inside: the hand
   by the door), weighed off as it swings past his reach; the figure's arm is put on it by IK, leaning out to it
   (`render/enemies.js doorIK`, operator/rig.js `setIKPose` with `reach`).
+- **Step by step** (FEAT-328, `sim/carEntry.js`): at a shaped car's door the clips' phases put his hand on the
+  handle (the door going where the hand takes it), a step into the opening, one leg over the sill, his hips onto the
+  seat ducking under the frame, the other leg, the door pulled shut by the inside handle; out the same backwards. His
+  hands, feet and hips are the figure's IK targets (`m.carIK`, `render/enemies.js carEntryIK`); see
+  [the Rig's phases](../editor/rig.md#into-a-car-step-by-step-feat-328).
 - **One get-in and get-out for all** (`carRunOpts(c, seat)`: the seat's door and where to stand, into `sim/boarding.js
   startRun`, and `samplePartClip`'s `door`): the AI's (`stepBoarding`, `stepAlighting`, `exitSequence`), the
   squads' (`ai/vehicles.js boardingRun`), yours (`vehicles/core/boardClip.js PlayerBoard.forCar`) and the films'

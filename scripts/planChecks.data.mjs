@@ -499,6 +499,25 @@ export const CHECKS = {
       answer: 'Does he get in and out smoothly?', state: 'failed', date: '2026-12-24',
       said: '"the animation of human getting in or out of the car is still wrong. He needs to grab the handle of the door, open it, put a leg in, get a seat, put other leg in, then close door."', followUp: 'FEAT-328' },
   ],
+  'FEAT-328': [
+    { wp: 'WP-GETIN2', title: 'Into the car step by step', link: '/?scenario=winterMorning',
+      steps: ['Follow the driver to his car (he gets in first to start the engine). Orbit close to the driver\'s door; slow the time down if you can.',
+              '(1) Standing clear of the door, his right hand goes to the outside handle and stays on it while he swings the door open: the door moves with his hand.',
+              '(2) He steps into the opening and puts his right leg (the one nearest the seat) over the sill into the footwell; the left foot stays planted outside.',
+              '(3) He lowers his hips down onto the seat, his head ducked under the roof\'s edge.',
+              '(4) He lifts his left leg over the sill in.',
+              '(5) His left hand takes the inside handle and pulls the door shut; then his hands go to the wheel.'],
+      answer: 'Does he get in phase by phase like that, the feet not sliding, nothing through the door, sill, roof or seat?', state: 'waiting' },
+    { wp: 'WP-GETIN2', title: 'Out of the car step by step', link: '/?scenario=winterMorning',
+      steps: ['After the engine starts he gets out again to clear the glass.',
+              'His left hand on the inside handle pushes the door open; his left (outer) leg goes out onto the ground; he stands up; the right leg comes out.',
+              'He steps out of the opening and pushes the door shut by its outside handle.'],
+      answer: 'Does he get out in that order, the door going with his hand?', state: 'waiting' },
+    { wp: 'WP-GETIN2', title: 'On foot into a parked car, from your eyes', link: '/?scenario=winterMorning&walk=1',
+      steps: ['Walk to a parked car and press E at it.', 'Your view follows your head: at the handle, the door swung open, a step in, down onto the seat ducking under the roof\'s edge, the door pulled shut.'],
+      answer: 'Does the view go in under the roof, not through it?', state: 'waiting',
+      note: 'Port City\'s residents still appear in and out of their cars without getting in (their cars are the traffic\'s, not the world\'s, until near): not part of this check.' },
+  ],
 
   // ---- Port City and the airport baked (WP-CITY), the region (WP-REGION, WP-REGION2)
   'FEAT-269': [
