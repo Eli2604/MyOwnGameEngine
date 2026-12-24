@@ -1,0 +1,65 @@
+{
+  "kind": "fireSim.rigEvents",
+  "version": 2,
+  "note": "The transport service's own objects (FEAT-238, WP-TR2; their files made by tools/authoring/makeTransitFiles.mjs, own geometry): the tram and the ferry a line's vehicles are drawn with (render/transit.js), and the departure board stood by each station (its screens show the station's next departures: world/transport/routes/routing.js stationBoards). tram: one section's object, a tram drawn as `sections` of them each on the line behind the one before; its size (one section), its speed and capacity (the line's vehicle when it gives none: world/transport/routes/routes.js VEHICLE_KINDS). ferry: its object and size (its keel `draught` under the water), and the voyage launch a ferry line's boat is on the water (launch.*: models/rowBoat.js params of a motor boat; world/transport/routes/ferryVoyages.js). departureBoard: its object, where it stands (setback m to the side of its station's route, along m along it), its screen (the face's middle in the object's frame, its width and height, m), how many rows it shows and how often it is drawn again (s).",
+  "rigs": {
+    "tram": {
+      "id": "tram",
+      "label": "Tram (a line's vehicle)",
+      "object": "vehicles/rail/tram",
+      "driver": "world/transport/routes/service.js",
+      "tuning": {
+        "sections": { "value": 3, "min": 1, "max": 6, "step": 1, "note": "Sections a tram is drawn with, each on the line behind the one before" },
+        "length": { "value": 10, "unit": "m", "min": 6, "max": 20, "note": "One section's length (its object's)" },
+        "width": { "value": 2.65, "unit": "m", "min": 2, "max": 3.2, "note": "Its width" },
+        "height": { "value": 3.4, "unit": "m", "min": 2.5, "max": 4.5, "note": "Its height over the rail, its roof's equipment included" },
+        "gap": { "value": 0.4, "unit": "m", "min": 0, "max": 2, "note": "The bellows between two sections" },
+        "cruise": { "value": 9, "unit": "m/s", "min": 2, "max": 25, "note": "Its cruising speed on its line" },
+        "capacity": { "value": 160, "min": 20, "max": 400, "step": 1, "note": "Seats and standing room" }
+      }
+    },
+    "ferry": {
+      "id": "ferry",
+      "label": "Ferry (a line's vessel)",
+      "object": "ships/ships/ferry",
+      "driver": "world/transport/routes/ferryVoyages.js",
+      "tuning": {
+        "length": { "value": 40, "unit": "m", "min": 10, "max": 120, "note": "Its length (its object's)" },
+        "width": { "value": 10, "unit": "m", "min": 3, "max": 30, "note": "Its beam" },
+        "height": { "value": 12.6, "unit": "m", "min": 3, "max": 40, "note": "Keel to the top of its mast" },
+        "draught": { "value": 1.8, "unit": "m", "min": 0.3, "max": 8, "note": "Its keel under the water (it is drawn this far down)" },
+        "cruise": { "value": 5, "unit": "m/s", "min": 1, "max": 20, "note": "Its cruising speed" },
+        "capacity": { "value": 200, "min": 10, "max": 2000, "step": 1, "note": "Passengers" },
+        "launch.kind": { "value": "motor", "note": "A ferry line's boat on the water: a motor launch (models/rowBoat.js kind)" },
+        "launch.length": { "value": 7, "unit": "m", "min": 2.4, "max": 7, "note": "The launch's length" },
+        "launch.beam": { "value": 2.4, "unit": "m", "min": 0.9, "max": 2.4, "note": "Its beam" },
+        "launch.depth": { "value": 0.95, "unit": "m", "min": 0.35, "max": 1, "note": "Its depth amidships, keel to gunwale" },
+        "launch.motorPower": { "value": 30, "unit": "kW", "min": 1.5, "max": 30, "note": "Its outboard" },
+        "launch.thwarts": { "value": 5, "min": 0, "max": 5, "step": 1, "note": "Its seats" },
+        "launch.material": { "value": "grp", "note": "Its hull (wood, aluminium, grp)" },
+        "launch.hullColor": { "value": "#1f3a5f", "note": "Its hull's colour (the ferry's)" },
+        "launch.insideColor": { "value": "#d9d6cc", "note": "Inside" },
+        "launch.stripeColor": { "value": "#f1efe8", "note": "Its stripe along the sheer" },
+        "launch.cruise": { "value": 3.2, "unit": "m/s", "min": 0.5, "max": 8, "note": "Its cruising speed off stage (the voyages' arithmetic)" },
+        "launch.crew": { "value": 2, "min": 1, "max": 4, "step": 1, "note": "Its crew (a skipper and a hand)" }
+      }
+    },
+    "departureBoard": {
+      "id": "departureBoard",
+      "label": "Departure board (a station's sign)",
+      "object": "props/signs/departure-board",
+      "driver": "render/transit.js",
+      "tuning": {
+        "setback": { "value": 4, "unit": "m", "min": 0, "max": 30, "note": "How far to the side of its station's route it stands (a sea route's: twice it, on the quay)" },
+        "along": { "value": 3, "unit": "m", "min": -30, "max": 30, "note": "How far along the route from the station's place" },
+        "screenX": { "value": 0.1, "unit": "m", "min": 0, "max": 1, "note": "Its screen's face out from its middle (each side)" },
+        "screenY": { "value": 2.26, "unit": "m", "min": 0.5, "max": 5, "note": "Its screen's middle over the ground" },
+        "screenW": { "value": 1.68, "unit": "m", "min": 0.2, "max": 5, "note": "Its screen's width" },
+        "screenH": { "value": 0.62, "unit": "m", "min": 0.1, "max": 3, "note": "Its screen's height" },
+        "rows": { "value": 4, "min": 1, "max": 10, "step": 1, "note": "Departures shown" },
+        "refresh": { "value": 5, "unit": "s", "min": 0.5, "max": 60, "note": "How often it is drawn again" },
+        "near": { "value": 120, "unit": "m", "min": 10, "max": 1000, "note": "Its screen drawn within this of the camera (beyond: blank)" }
+      }
+    }
+  }
+}

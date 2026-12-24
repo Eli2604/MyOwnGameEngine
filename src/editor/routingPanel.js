@@ -72,7 +72,7 @@ export function mountRoutingPanel(root, o) {
     // (not playing: the service at the time of day, made again when the time or the lines change)
     const S = o.scene();
     const key = `${at()}|${JSON.stringify(S?.transport ?? null)}|${JSON.stringify(o.routes().map((r) => [r.id, r.points, r.stops]))}`;
-    if (!previewSvc || previewSvc.key !== key) previewSvc = { key, svc: previewService(o.routes(), S?.transport, at()) };
+    if (!previewSvc || previewSvc.key !== key) previewSvc = { key, svc: previewService(o.routes(), S?.transport, at(), o.year?.()) };
     return previewSvc.svc;
   };
 
@@ -127,7 +127,7 @@ export function mountRoutingPanel(root, o) {
     root.append(el('div', { class: 'row' }, select('line', N.lines.map((l) => [`${l.name} (${vehicleLabel(l.vehicle)})`, l.id]), state.line, (v) => ((state.line = v), (state.dir = 0), refresh()))));
     root.append(el('p', { class: 'muted small' }, `${vehicleLabel(L.vehicle)}, ${L.capacity} places · ${L.pattern} · ${L.timetable}`));
     root.append(stopsBox(L, N));
-    const table = lineTable(routes, S?.transport, L.id, { day: Math.floor(at() / DAY) });
+    const table = lineTable(routes, S?.transport, L.id, { day: Math.floor(at() / DAY), year: o.year?.() });
     if (table?.errors?.length) root.append(el('p', { class: 'bad small' }, table.errors.join('; ')));
     if (table?.dirs?.length) {
       state.dir = Math.min(state.dir, table.dirs.length - 1);
@@ -310,10 +310,12 @@ export class RoutingPanel {
       live: () => (C().state?.running ? C().sim?.world?.transit?.svc ?? null : null),
       world: () => C().sim?.world ?? null,
       clock: () => yearSeconds(C().weather?.()) ?? 0,
+      // (the world's year: the first weekday by the calendar, WP-TR2)
+      year: () => C().weather?.()?.year ?? 2026,
       preview: (t) => {
         const w = C().sim?.world;
         if (!w?.transit) return;
-        w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t);
+        w.transit.svc = t == null ? null : previewService(w.transit.routes, w.transit.transport, t, C().weather?.()?.year ?? 2026);
       },
       // (a road's density slider, on/off, defaults: one undo step, live in Play: world/transport/routes/roadTrafficHook.js)
       editRoadTraffic: (routeId, v) => {

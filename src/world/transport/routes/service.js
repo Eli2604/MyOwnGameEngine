@@ -23,13 +23,19 @@
  *   svc.log                               [{ t, what: 'depart' | 'arrive' | 'late', line, vehicle, station, late }]
  *   svc.stats                             { trips, boarded, alighted, waitSum, maxLoad, lateMax }
  *
+ * makeService also takes `year` (the world's: the year's first weekday by the calendar unless the scene sets its own,
+ * schedule.js firstWeekdayOf) and `voyageLines` (the ids of the lines the voyages' boats run, ferryVoyages.js: their
+ * trips are laid out for the boards, the service runs no vehicle of its own on them; svc.voyageBoats, set by stepTransit,
+ * are shown by serviceVehicles with `voyage: true`).
+ *
  * A leg between two stations on one route runs along the route between their places (a loop route: on round it);
- * between stations on two routes it goes straight from one to the other (the route network's way between them is
- * WP-RT3/RT4's). Its scheduled run is its time at cruise with the time to speed up and slow down, plus SERVICE.recovery,
+ * between stations on two routes it runs along the routes of its mode that join them (network.js networkWay: where
+ * they cross or one's end meets the other), straight across only when none do (WP-TR2). Its scheduled run is its time at cruise with the time to speed up and slow down, plus SERVICE.recovery,
  * rounded up to SERVICE.round seconds.
  */
 import { stationsOf, polyline, pointAt, VEHICLE_KINDS } from './routes.js';
-import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, DAY, hhmm } from './schedule.js';
+import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, firstWeekdayOf, DAY, hhmm } from './schedule.js';
+import { routeNetwork, networkWay } from './network.js';
 import { yearSeconds } from '../../../sim/clock.js';
 import { airLeg, parkAt, startFlight, stepFlight } from '../air/flights.js';
 
@@ -84,7 +90,11 @@ function legOf(svc, a, b, speed, mode, line) {
   if (mode === 'air') return airLeg(svc, a, b, line, SERVICE);
   let points;
   if (a.route === b.route) points = subPath(a.route, a.s, b.s);
-  else points = [[a.x, a.z], [b.x, b.z]];
+  else {
+    // (stations on two routes: along the routes that join them, WP-TR2: network.js; none join them: straight across)
+    const net = (svc.nets[mode] ??= routeNetwork(svc.routes, { modes: [mode, ...(VEHICLE_KINDS[line.vehicle.kind]?.also ?? [])] }));
+    points = networkWay(net, a, b) ?? [[a.x, a.z], [b.x, b.z]];
+  }
   const path = { points };
   const len = polyline(path).length;
   const acc = SERVICE.accel[mode] ?? 1, brk = SERVICE.brake[mode] ?? 1;
@@ -117,11 +127,19 @@ function buildLine(svc, line) {
 
 /* ------------------------------------------------------------------ the service */
 
-export function makeService({ routes = [], transport = {}, t = 6 * 3600 } = {}) {
+export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 2026, voyageLines = null } = {}) {
   const T = normalizeSceneTransport(transport);
   const svc = {
     t,
-    firstWeekday: T.firstWeekday,
+    year,
+    // (the year's first weekday: the scene's if it sets one, else the calendar's for the world's year, WP-TR2)
+    firstWeekday: firstWeekdayOf(T, year),
+    routes,
+    nets: {},
+    // (lines whose boats are the voyages' (a ferry line in a world with a sea, WP-TR2: ferryVoyages.js): their trips
+    // laid out for the boards, no vehicle of the service's run on them; the voyages' boats shown in their place)
+    voyageLines: new Set(voyageLines ?? []),
+    voyageBoats: null,
     stations: stationsOf(routes),
     lines: [],
     trips: [],
@@ -250,6 +268,12 @@ function exchange(svc, v) {
 function assign(svc) {
   for (const trip of svc.trips) {
     if (trip.vehicle || trip.done) continue;
+    // (a line the voyages' boats run: its trip on the boards till its time is a minute gone)
+    if (svc.voyageLines.has(trip.L.line.id)) {
+      if (svc.t - trip.dep > 60) trip.done = true;
+      else if (trip.dep - 2 * 3600 > svc.t) break;
+      continue;
+    }
     const first = trip.L.st[trip.ord[0]];
     // (at the station its dwell before its time: the doors open for those waiting)
     if (trip.dep - first.dwell > svc.t) {
@@ -396,7 +420,20 @@ export function holdVehicle(svc, id, s) {
 
 /** What to draw: each vehicle of the service now. */
 export function serviceVehicles(svc) {
-  return svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
+  const own = svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
+  // (a line's boats that are the voyages': where each is, `voyage` set: render/voyages.js draws them, not render/transit.js)
+  for (const V of svc.voyageBoats ?? []) {
+    const L = svc.lines.find((q) => q.line.id === V.line);
+    if (!L) continue;
+    const stop = V.route?.stops?.[V.stop];
+    own.push({
+      id: V.id, line: V.line, lineName: L.line.name, kind: L.line.vehicle.kind, x: V.pos[0], z: V.pos[1],
+      // (a voyage's heading is the boat's yaw, its bow along (cos, −sin): the service's is atan2(dz, dx))
+      heading: -(V.heading ?? 0), phase: V.phase === 'underway' ? 'run' : 'dwell', station: V.phase === 'underway' ? null : stop?.station ?? null,
+      load: 0, capacity: L.line.vehicle.capacity, delay: 0, speed: V.phase === 'underway' ? V.cruise ?? 0 : 0, voyage: true,
+    });
+  }
+  return own;
 }
 
 /**
@@ -427,7 +464,9 @@ export function stepTransit(sim, dt) {
   if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + DAY)) T.svc = null;
   // (the routing panel's preview of a time of day, world/transport/routes/routing.js: Play begins its own)
   if (T.svc?.preview) T.svc = null;
-  if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600 });
+  if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines });
+  // (the lines the voyages' boats run: their boats, where they are now: sea/voyages.js, ferryVoyages.js)
+  T.svc.voyageBoats = T.voyageLines?.length ? (sim.world.voyages?.svc?.voyages ?? []).filter((V) => V.line) : null;
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)
   const by = clock != null ? Math.max(0, Math.min(600, clock - T.svc.t)) : dt;
   if (by > 0) stepService(T.svc, by);

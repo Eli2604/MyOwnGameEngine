@@ -6,7 +6,7 @@
  * and the railway's timetable (world/transport/rail/timetable.js) and the boats' voyages
  * (world/transport/sea/voyages.js) read their departures and keep to time with the same functions.
  *
- *   scene.transport = { lines: [line, …], firstWeekday }
+ *   scene.transport = { lines: [line, …], firstWeekday }   firstWeekday: absent (null) by the calendar of the world's year
  *   line = { id, name, mode,                 mode: rail | road | sea | air (a flight: 'air', between airports)
  *            vehicle: { kind, capacity, speed },  VEHICLE_KINDS' (routes.js), its own capacity and speed (m/s) if given
  *            stops: [{ station, dwell? }],  the stations in order (their ids: routes.js stop ids); dwell: this line's
@@ -21,6 +21,8 @@
  *
  *   toSeconds('hh:mm'), hhmm(s)            clock times (s after midnight; a day's service may run past 24:00)
  *   dayKindOf(t, firstWeekday)             'weekday' | 'weekend' of clock t (s since the year's first midnight)
+ *   calendarFirstWeekday(year)             the weekday of the year's 1 January (0 Monday … 6 Sunday)
+ *   firstWeekdayOf(T, year)                the scene's firstWeekday if it sets one, else the calendar's (WP-TR2)
  *   departureTimes(schedules, dayKind)     a day's departures (s after its midnight), sorted, unique
  *   normalizeSchedule, normalizeLine, normalizeSceneTransport
  *   depAt(deps, g), slotAt(deps, t)        a daily list's slot g (N a day from day 0's first) and the last slot at or before t
@@ -51,6 +53,20 @@ export function hhmm(t) {
   const s = ((Math.round(t) % DAY) + DAY) % DAY;
   return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}`;
 }
+/** The weekday of a year's 1 January by the calendar (0 Monday … 6 Sunday; the Gregorian calendar, UTC). */
+export function calendarFirstWeekday(year = 2026) {
+  const y = Number.isFinite(+year) ? Math.round(+year) : 2026;
+  return (new Date(Date.UTC(y, 0, 1)).getUTCDay() + 6) % 7;
+}
+/**
+ * The year's first weekday a scene's transport keeps (WP-TR2: the first day by the calendar): its own `firstWeekday`
+ * when it sets one (0 Monday … 6 Sunday), else the calendar's for the world's year.
+ */
+export function firstWeekdayOf(T, year = 2026) {
+  const f = T?.firstWeekday;
+  return Number.isInteger(f) && f >= 0 && f <= 6 ? f : calendarFirstWeekday(year);
+}
+
 /** 'weekday' or 'weekend' of clock t (the year's first day the weekday firstWeekday: 0 Monday … 6 Sunday). */
 export function dayKindOf(t, firstWeekday = 0) {
   const d = Math.floor(t / DAY);
@@ -142,7 +158,10 @@ export function normalizeLine(l = {}, k = 0) {
   };
 }
 
-/** The scene's transport data kept clean: { lines, firstWeekday } (an old scene with none: no lines). */
+/**
+ * The scene's transport data kept clean: { lines, firstWeekday } (an old scene with none: no lines). firstWeekday null:
+ * by the calendar (the world's year: firstWeekdayOf); a number 0..6 the scene's own.
+ */
 export function normalizeSceneTransport(t = {}) {
   const lines = (Array.isArray(t?.lines) ? t.lines : []).map((l, k) => normalizeLine(l, k));
   const seen = new Set();
@@ -152,5 +171,6 @@ export function normalizeSceneTransport(t = {}) {
     l.id = id;
     seen.add(id);
   }
-  return { lines, firstWeekday: Math.round(clampN(num(t?.firstWeekday, 0), 0, 6)) };
+  const f = num(t?.firstWeekday, null);
+  return { lines, firstWeekday: f == null ? null : Math.round(clampN(f, 0, 6)) };
 }

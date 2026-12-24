@@ -77,7 +77,7 @@ export const transportMethods = {
       const tod = a.time != null ? toSeconds(a.time) : null;
       if (a.time != null && tod == null) throw new Error('time as hh:mm.');
       t = tod != null ? Math.floor(now / DAY) * DAY + tod : now;
-      svc = previewService(sceneRoutes(S), S?.transport, t);
+      svc = previewService(sceneRoutes(S), S?.transport, t, this.ed.ctx.weather?.()?.year ?? 2026);
     }
     if (!svc.stations.size) return { departures: [], note: 'No station yet: layRoute puts them on a route.' };
     const id = a.station == null ? svc.stations.keys().next().value : stationIdOf(svc, a.station);
