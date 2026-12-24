@@ -1,22 +1,34 @@
 /**
- * Outfits as library objects (FEAT-198: what a figure wears is the library's objects; FEAT-234 SL-1b): an outfit is
- * a data-only 📦 entry, public/library/objects/kit/outfits/<name>/entry.json, its `outfit` block naming the garment
- * objects it is made of and the colours a seed chooses among. Read once at start (this module waits for them at
- * its end, so its importers do: files/publicFiles.js, as rig/rigFiles.js reads its).
+ * Outfits as library objects (FEAT-198: what a figure wears is the library's objects; FEAT-234 SL-1b; WP-KITS, FEAT-274:
+ * every outfit, the ones built in code moved here): an outfit is a data-only 📦 entry,
+ * public/library/objects/kit/outfits/<name>/entry.json, its `outfit` block saying what it is made of: cloth garments by
+ * patterns on the bare body (`wear`), the kit's objects (`gear`: ai/agentKit.js, a helm, armour, a staff), the colours
+ * it is worn in by default (`colours`) and the colours a seed chooses among (`choices`). Read once at start (this module
+ * waits for them at its end, so its importers do: files/publicFiles.js, as rig/rigFiles.js reads its); every entry of
+ * the library's index under kit/outfits/ is one: a new outfit is a new entry, no code.
  *
  *   { "outfit": { "v": 1, "id": "sailor", "mix": 1, "skin": "medium", "barefoot": false,
- *       "garments": { "cloth": "kit/garments/shirt", …, "hat": { "knit": "kit/headgear/cap", … } },
+ *       "garments": { "body": "kit/garments/shirt", … },                     the library garments, by slot
+ *       "colours": { "cloth": [r, g, b], … },                                 linear; a figure's outfit's own over them
+ *       "wear": [{ "slot", "t" (sim/clothPattern.js template), "object", "n", "mat", "col": "$cloth" | "#rrggbb",
+ *                  "col2", "print", "ease", "thick", "h", "if": "stripe" | "!coat" | "hat=knit" }, …],
+ *       "gear": { "head": "greatHelm", "armour": [...], … }, "gearIf": [{ "if", "gear" }],
+ *       "props": { "shield": "scutum", "pike": "pike" },                     the drill's (operator/rig.js drillProps)
+ *       "wants": [ids of library objects not made yet],
  *       "choices": { "cloth": { "of": [[r, g, b], …], "shift": 0, "add": 0 }, … } } }
  *
  *   a choice's pick for a seed k (|k| as an integer): of[((k >> shift) + add) % of.length]
  *
  *   OUTFIT_IDS               the outfits read (kit/outfits/…)
- *   OUTFITS                  { <id>: the entry's outfit block } (filled by loadOutfits)
+ *   OUTFITS                  { <entry id>: the entry's outfit block } (filled by loadOutfits)
+ *   OUTFIT_OF                { <outfit id: 'knight', 'sailor' …>: <entry id> }
  *   readOutfit(entry)        an entry read and checked → its outfit block (throws with the reason)
  *   dressFor(id, seed, o)    → the figure's outfit for that seed: { id, mix, <choice>: pick, skin, barefoot, …o }
  *   seamanOutfit(seed, o)    → dressFor('kit/outfits/seaman', seed, o): a seaman's clothes for the bare body
- *                              (operator/rig.js 'sailor' outfit; used by world/transport/sea/voyages.js, render/people.js,
+ *                              (the figure's 'sailor' outfit; used by world/transport/sea/voyages.js, render/people.js,
  *                              render/bareFigure.js, render/boatCrew.js)
+ *   outfitDress(o)           a figure's outfit ({ id, cloth, … } as setOutfit takes it) → what it wears:
+ *                            { id, entry, cloth: { v: 1, g: [garments] } | null, gear | null, props | null }
  *   loadOutfits()            read them again (OUTFITS filled in place)
  *
  * Pure: no three.js, no DOM.
@@ -24,11 +36,14 @@
 import { readPublicJson } from '../../files/publicFiles.js';
 
 export const OUTFITS_DIR = 'library/objects/';
-export const OUTFIT_IDS = ['kit/outfits/seaman'];
+export const OUTFITS_FOLDER = 'kit/outfits/';
+export const OUTFIT_IDS = [];
 export const SEAMAN = 'kit/outfits/seaman';
 
-/** The outfits by id (filled by loadOutfits). */
+/** The outfits by entry id (filled by loadOutfits). */
 export const OUTFITS = {};
+/** The entry of an outfit id ('knight' → 'kit/outfits/knight'; 'sailor' → the seaman's). */
+export const OUTFIT_OF = {};
 
 /** An entry read and checked: → its outfit block. */
 export function readOutfit(E) {
@@ -39,6 +54,7 @@ export function readOutfit(E) {
     if (!Array.isArray(c?.of) || !c.of.length) throw new Error(`${E.id}: choice ${k} has nothing to choose from`);
     if (!Number.isInteger(c.shift ?? 0) || !Number.isInteger(c.add ?? 0)) throw new Error(`${E.id}: choice ${k}: shift and add are integers`);
   }
+  for (const w of O.wear ?? []) if (!w || typeof w.t !== 'string') throw new Error(`${E.id}: a garment it wears has its template (t)`);
   return O;
 }
 
@@ -57,14 +73,108 @@ export function dressFor(id, seed = 0, o = {}) {
 /** A seaman's clothes for the bare body, the seed choosing among the usual ones. */
 export const seamanOutfit = (seed = 0, o = {}) => dressFor(SEAMAN, seed, o);
 
-/** The outfits read (one that will not read is left out with a warning). → [id]. */
+/** A linear colour ([r, g, b] 0..1) as '#rrggbb' (sRGB), as the figure's cloth takes it; a '#rrggbb' as it is. */
+export function colourHex(c) {
+  if (typeof c === 'string') return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+  if (!Array.isArray(c) || c.length < 3 || !c.slice(0, 3).every(Number.isFinite)) return null;
+  const s = (v) => Math.round(255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055)));
+  return '#' + c.slice(0, 3).map((v) => s(v).toString(16).padStart(2, '0')).join('');
+}
+/** Whether a garment's condition holds for the figure's outfit: 'field' (given and not false), '!field', 'field=value'. */
+export function outfitIf(cond, o = {}) {
+  if (!cond) return true;
+  const c = String(cond);
+  if (c.startsWith('!')) return !o[c.slice(1)];
+  const i = c.indexOf('=');
+  if (i > 0) return String(o[c.slice(0, i)] ?? '') === c.slice(i + 1);
+  return o[c] != null && o[c] !== false;
+}
+const COLOUR_KEYS = ['col', 'col2'];
+/** A colour of a garment: '$key' the figure's outfit's (else the outfit's default), or as it is. */
+function colourOf(v, o, D) {
+  if (typeof v !== 'string' || !v.startsWith('$')) return colourHex(v);
+  const k = v.slice(1);
+  return colourHex(o[k] ?? D[k]);
+}
+
+/** The outfit an id names (an outfit id or its entry's id), or null. */
+export const outfitEntry = (id) => OUTFITS[id] ?? OUTFITS[OUTFIT_OF[id]] ?? null;
+
+/**
+ * What a figure's outfit wears (o: { id, cloth, trim, hat, … } as the figure's setOutfit takes it): its cloth garments
+ * (the templates with their colours: the figure's outfit's own, else the entry's defaults; the ones whose condition does
+ * not hold left out), its kit's gear (the entry's and its conditions' that hold), the drill's props. An id with no entry
+ * ('soldier' unless one, a civilian's colour only): { cloth: null, gear: null }.
+ */
+export function outfitDress(o = null) {
+  const id = o?.id ?? 'soldier';
+  const O = outfitEntry(id);
+  const out = { id, entry: O ? OUTFIT_OF[O.id] ?? null : null, cloth: null, gear: null, props: null };
+  if (!O) return out;
+  const own = o ?? {};
+  const D = O.colours ?? {};
+  const g = [];
+  for (const w of O.wear ?? []) {
+    if (!outfitIf(w.if, own)) continue;
+    const G = {};
+    for (const [k, v] of Object.entries(w)) {
+      if (k === 'slot' || k === 'object' || k === 'if') continue;
+      if (COLOUR_KEYS.includes(k)) {
+        const c = colourOf(v, own, D);
+        if (c) G[k] = c;
+      } else G[k] = v;
+    }
+    g.push(G);
+  }
+  if (g.length) out.cloth = { v: 1, g };
+  let gear = O.gear && Object.keys(O.gear).length ? { ...O.gear } : null;
+  for (const X of O.gearIf ?? []) {
+    if (!outfitIf(X.if, own)) continue;
+    gear ??= {};
+    for (const [k, v] of Object.entries(X.gear ?? {})) gear[k] = Array.isArray(v) ? [...new Set([...(gear[k] ?? []), ...v])] : v;
+  }
+  out.gear = gear;
+  out.props = O.props ?? null;
+  return out;
+}
+
+/**
+ * A kit with an outfit's gear under it (operator/rig.js setLoadout, setOutfit): what the kit's own gear names wins (his
+ * headgear over the outfit's helm, his armour over the outfit's), lists (accessories) together.
+ */
+export function withOutfitGear(kit = {}, gear = null) {
+  if (!gear) return kit;
+  const own = kit?.gear ?? {};
+  const G = { ...gear };
+  for (const [k, v] of Object.entries(own)) {
+    if (v === undefined) continue;
+    G[k] = k === 'acc' && Array.isArray(v) ? [...new Set([...(gear.acc ?? []), ...v])] : v;
+  }
+  return { ...(kit ?? {}), gear: G };
+}
+
+/** The outfits read: every entry of the library's index under kit/outfits/ (one that will not read is left out with a warning). → [id]. */
 export async function loadOutfits() {
-  const read = await Promise.all(OUTFIT_IDS.map(async (id) => {
+  let ids = [SEAMAN];
+  try {
+    const I = await readPublicJson(`${OUTFITS_DIR}index.json`);
+    const listed = (I?.items ?? []).map((x) => x?.id).filter((x) => typeof x === 'string' && x.startsWith(OUTFITS_FOLDER));
+    if (listed.length) ids = listed;
+  } catch (e) {
+    console.warn(`outfits: the library's index not read: ${e.message}`);
+  }
+  const read = await Promise.all(ids.map(async (id) => {
     try { return [id, readOutfit(await readPublicJson(`${OUTFITS_DIR}${id}/entry.json`))]; }
     catch (e) { console.warn(`outfit ${id}: ${e.message}`); return null; }
   }));
   for (const k of Object.keys(OUTFITS)) delete OUTFITS[k];
-  for (const r of read) if (r) OUTFITS[r[0]] = r[1];
+  for (const k of Object.keys(OUTFIT_OF)) delete OUTFIT_OF[k];
+  OUTFIT_IDS.length = 0;
+  for (const r of read) if (r) {
+    OUTFITS[r[0]] = r[1];
+    OUTFIT_OF[r[1].id] = r[0];
+    OUTFIT_IDS.push(r[0]);
+  }
   return Object.keys(OUTFITS);
 }
 

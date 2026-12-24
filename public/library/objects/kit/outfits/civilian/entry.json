@@ -1,0 +1,56 @@
+{
+ "id": "kit/outfits/civilian",
+ "name": "Outfit: civilian (his own clothes, their colour)",
+ "tags": [
+  "outfit",
+  "kit",
+  "modern",
+  "civilian"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A civilian: his clothes are his own (ai/archetypes.js dressedAs: a shirt or a T-shirt, trousers, shoes, by his seed); the outfit only gives his far meshes and the crowd far off his top's colour (`cloth`). Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "civilian",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {},
+  "colours": {
+   "cloth": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "wear": [],
+  "gear": {}
+ }
+}

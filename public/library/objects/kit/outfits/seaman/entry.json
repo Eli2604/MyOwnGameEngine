@@ -36,7 +36,7 @@
   "from": "outfit"
  },
  "rev": 0,
- "about": "A seaman's clothes for the bare body (src/people/kit/outfits.js seamanOutfit; the figure's 'sailor' outfit, operator/rig.js): the garments it is made of and the colours a seed chooses among. Data only, no model.",
+ "about": "A seaman's clothes for the bare body (src/people/kit/outfits.js seamanOutfit; the figure's 'sailor' outfit, operator/rig.js setOutfit): the garments it is made of (`wear`: cloth by patterns, each its slot, its library garment and its colour, `$key` one of the outfit's colours), the kit it wears (`gear`, `gearIf`: his hat), the colours a seed chooses among (`choices`). Data only, no model.",
  "outfit": {
   "v": 1,
   "id": "sailor",
@@ -161,6 +161,107 @@
     "shift": 0,
     "add": 3
    }
-  }
+  },
+  "colours": {
+   "cloth": [
+    0.86,
+    0.84,
+    0.78
+   ],
+   "breeches": [
+    0.85,
+    0.82,
+    0.74
+   ],
+   "kerchief": [
+    0.7,
+    0.1,
+    0.1
+   ],
+   "cap": [
+    0.32,
+    0.04,
+    0.035
+   ]
+  },
+  "wear": [
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "$cloth",
+    "if": "!stripe"
+   },
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "$cloth",
+    "col2": "$stripe",
+    "print": "stripes",
+    "if": "stripe"
+   },
+   {
+    "slot": "legs",
+    "t": "breeches",
+    "object": "kit/garments/trousers",
+    "col": "$breeches"
+   },
+   {
+    "slot": "neck",
+    "t": "scarf",
+    "object": "kit/garments/scarf",
+    "n": "Kerchief",
+    "col": "$kerchief",
+    "if": "!coat"
+   },
+   {
+    "slot": "coat",
+    "t": "periodCoat",
+    "object": null,
+    "col": "$coat",
+    "col2": "$facings",
+    "if": "coat"
+   },
+   {
+    "slot": "apron",
+    "t": "apron",
+    "object": null,
+    "n": "Leather apron",
+    "mat": "leather",
+    "col": "$apron",
+    "if": "apron"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Shoes",
+    "col": "#1e1a16",
+    "h": 0.07,
+    "if": "!barefoot"
+   }
+  ],
+  "gear": {},
+  "gearIf": [
+   {
+    "if": "hat=knit",
+    "gear": {
+     "head": "cap"
+    }
+   },
+   {
+    "if": "hat=tarred",
+    "gear": {
+     "head": "hat"
+    }
+   },
+   {
+    "if": "hat=cocked",
+    "gear": {
+     "head": "hat"
+    }
+   }
+  ]
  }
 }

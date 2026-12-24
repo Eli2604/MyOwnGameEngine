@@ -1,0 +1,138 @@
+{
+ "id": "kit/outfits/period",
+ "name": "Outfit: villager of the 1780s (shirt, waistcoat, breeches, stockings, shoes; or a long skirt and a shawl; an apron; a cap or a felt hat)",
+ "tags": [
+  "outfit",
+  "kit",
+  "period"
+ ],
+ "source": "designed",
+ "created": 1798070400000,
+ "files": [],
+ "main": null,
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.05
+ },
+ "parts": [],
+ "kg": null,
+ "shape": null,
+ "thumb": null,
+ "category": "Kit: outfits",
+ "design": {
+  "from": "outfit"
+ },
+ "rev": 0,
+ "about": "A villager of the 1780s (the voyages' taverns, src/world/transport/sea/ashore.js; the feast's servants, ladies and minstrels, src/sim/feast.js): the shirt (`cloth`), a waistcoat, knee breeches and shoes; a woman's long skirt (`dress`) and shawl; a keeper's long apron; a linen cap or a felt hat. Moved out of operator/rig.js (WP-KITS): what it wears are cloth garments by patterns on the bare body (`wear`: each its slot, its template, its library garment, its colour, `$key` one of the outfit's colours: `colours` its defaults; `if`: worn when the figure's outfit has that field, `!field`, `field=value`) and the kit's objects (`gear`, `gearIf`: ai/agentKit.js). Data only, no model.",
+ "outfit": {
+  "v": 1,
+  "id": "period",
+  "mix": 1,
+  "skin": "medium",
+  "barefoot": false,
+  "garments": {
+   "body": "kit/garments/shirt",
+   "legs": "kit/garments/trousers",
+   "shawl": "kit/garments/scarf",
+   "feet": "kit/garments/boots"
+  },
+  "colours": {
+   "cloth": [
+    0.86,
+    0.84,
+    0.78
+   ],
+   "breeches": [
+    0.4,
+    0.33,
+    0.25
+   ],
+   "capColor": [
+    0.9,
+    0.88,
+    0.82
+   ]
+  },
+  "wear": [
+   {
+    "slot": "body",
+    "t": "shirt",
+    "object": "kit/garments/shirt",
+    "col": "$cloth"
+   },
+   {
+    "slot": "waistcoat",
+    "t": "waistcoat",
+    "object": null,
+    "col": "$waistcoat",
+    "if": "waistcoat"
+   },
+   {
+    "slot": "legs",
+    "t": "breeches",
+    "object": "kit/garments/trousers",
+    "col": "$breeches",
+    "if": "!dress"
+   },
+   {
+    "slot": "legs",
+    "t": "skirt",
+    "object": "kit/garments/dress",
+    "n": "Long skirt",
+    "col": "$dress",
+    "if": "dress"
+   },
+   {
+    "slot": "shawl",
+    "t": "scarf",
+    "object": "kit/garments/scarf",
+    "n": "Shawl",
+    "col": "$shawl",
+    "if": "shawl"
+   },
+   {
+    "slot": "apron",
+    "t": "apron",
+    "object": null,
+    "col": "$apron",
+    "mat": "cotton",
+    "thick": 0.8,
+    "if": "apron"
+   },
+   {
+    "slot": "feet",
+    "t": "boots",
+    "object": "kit/garments/boots",
+    "n": "Shoes",
+    "col": "#1e1a16",
+    "h": 0.07
+   }
+  ],
+  "gear": {},
+  "gearIf": [
+   {
+    "if": "hat=cap",
+    "gear": {
+     "head": "cap"
+    }
+   },
+   {
+    "if": "hat=felt",
+    "gear": {
+     "head": "hat"
+    }
+   }
+  ]
+ }
+}

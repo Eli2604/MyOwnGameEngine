@@ -54,8 +54,9 @@ import { tuned } from '../rig/rigTuning.js';
  *   attachCloth(fig, looks, loadAnat) → fig.cloth (a ClothRig) or null
  *   prefetchAnat(loadAnat), anatReady()  the bare body sculpted ahead (the scene's figures loading)
  *   clothMaterial(g)          a garment's material (its colour, print, weave; wet and snow)
- *   drapedPiece(fig, g, opts) a single garment draped and skinned on a figure (a period outfit's apron,
- *                             a knight's tabard: operator/rig.js buildOutfit), cached by its design
+ *   drapedPiece(fig, g, opts) a single garment draped and skinned on a figure (the kit's
+ *                             garments over his armour), cached by its design (an outfit's garments are his clothes since
+ *                             WP-KITS: people/kit/outfits.js outfitDress)
  *   CLOTH_STATS               what was built (for the cost scripts)
  */
 
@@ -904,9 +905,6 @@ export class ClothRig {
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }
       this.carrier();
-      // (what he is deployed as: its cloth-like pieces, a robe's cone, a sash, give way to the garments near; far, they are his silhouette)
-      const P = fig.outfitParts?.[fig.outfitKey];
-      if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
     }
     // (his skin cut away under what covers it all round: FEAT-257)
     this.coverSet();

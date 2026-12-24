@@ -248,38 +248,26 @@ test('kit sits over cloth: his plate carrier pushed out over a shirt and a jacke
   assert.ok(!carrier.geometry.userData.clothKit, 'without clothes his carrier as it was');
 });
 
-test('the period garments and the knight’s tabard rebuilt as patterns; the tavern’s hats sat on the head', () => {
+test('the period garments and the knight’s tabard are his clothes by patterns, from their outfit files (WP-KITS); the tavern’s hats the kit’s', () => {
   const f = new OperatorFigure(A);
   f.setOutfit({ id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] });
-  const tab = f.outfitParts.knight.find((m) => m.userData.cloth === 'tabard');
-  assert.ok(tab?.isSkinnedMesh, 'the tabard a draped garment');
-  assert.ok(!f.outfitParts.knight.some((m) => m.geometry?.type === 'BoxGeometry' && m.geometry.parameters.height > 0.5), 'no board for a tabard');
-  const P = tab.geometry.attributes.position.array;
-  let lo = 9, inBox = 0;
-  for (let i = 0; i < P.length; i += 3) {
-    lo = Math.min(lo, P[i + 1]);
-    const q = [Math.abs(P[i]) - 0.185, Math.abs(P[i + 1] - 1.3) - 0.18, Math.abs(P[i + 2] - 0.005) - 0.135];
-    if (q[0] < -0.01 && q[1] < -0.01 && q[2] < -0.01) inBox++;
-  }
-  assert.ok(lo < 0.65 && lo > 0.3, `to his knees: ${lo.toFixed(2)}`);
-  assert.equal(inBox, 0, 'over his breastplate, not through it');
-  // a tavern's keeper: his apron draped; a woman: her long skirt
+  // (his clothes by patterns: the outfit's garments on his bare body, his plate and helm the kit's objects)
+  const g = f.cloth?.cloth?.g ?? [];
+  assert.ok(g.some((x) => x.t === 'tabard' && x.print === 'cross'), 'the tabard a garment by its pattern');
+  assert.ok(g.some((x) => x.t === 'jacket' && x.n === 'Gambeson'), 'the gambeson under it');
+  assert.equal(f.kitGear?.G?.head, 'greatHelm', 'his great helm the kit’s');
+  assert.ok(!(f.outfitParts.knight ?? []).length, 'nothing built on his bones');
+  // a tavern's keeper: his apron and waistcoat; his felt hat the kit's (kit/headgear/hat); a woman: her long skirt
   const k = new OperatorFigure(A);
   k.setOutfit({ id: 'period', mix: 1, cloth: [0.86, 0.83, 0.76], waistcoat: [0.3, 0.2, 0.14], apron: [0.88, 0.86, 0.8], breeches: [0.32, 0.26, 0.2], hat: 'felt' });
-  const parts = Object.values(k.outfitParts).flat();
-  assert.ok(parts.some((m) => m.userData.cloth === 'apron'), 'the apron a draped garment');
-  // his felt hat: its brim down where his head is as wide as the crown (it floated over his crown)
-  const brim = parts.find((m) => m.geometry?.type === 'LatheGeometry');
-  assert.ok(brim && brim.position.y < 0.065, `the brim at ${brim?.position.y}`);
+  const kg = k.cloth?.cloth?.g ?? [];
+  assert.ok(kg.some((x) => x.t === 'apron') && kg.some((x) => x.t === 'waistcoat') && kg.some((x) => x.t === 'breeches'), 'the apron, waistcoat and breeches');
+  assert.equal(k.kitGear?.G?.head, 'hat', 'his felt hat');
   const w = new OperatorFigure(A);
   w.setOutfit({ id: 'period', mix: 1, cloth: [0.8, 0.78, 0.7], dress: [0.4, 0.2, 0.2], shawl: [0.5, 0.45, 0.4] });
-  const sk = Object.values(w.outfitParts).flat().find((m) => m.userData.cloth === 'skirt');
-  assert.ok(sk, 'her skirt a draped garment');
-  let skLo = 9;
-  const SP = sk.geometry.attributes.position.array;
-  for (let i = 1; i < SP.length; i += 3) skLo = Math.min(skLo, SP[i]);
-  assert.ok(skLo < 0.25, `to her ankles: ${skLo.toFixed(2)}`);
-  assert.ok(!Object.values(w.outfitParts).flat().some((m) => m.geometry?.type === 'CylinderGeometry' && m.geometry.parameters.height > 0.8), 'no cone for a skirt');
+  const wg = w.cloth?.cloth?.g ?? [];
+  assert.ok(wg.some((x) => x.t === 'skirt') && !wg.some((x) => x.t === 'breeches'), 'her skirt, no breeches');
+  assert.ok(wg.some((x) => x.n === 'Shawl'), 'her shawl');
 });
 
 test('the Rig’s Cloth tab: templates, a pattern’s points, curves and seams edited, saved into his looks and draped on him', async () => {

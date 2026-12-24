@@ -219,9 +219,9 @@ test('on the figure: worn as chosen, the outfit\'s own covered, the small kit by
   assert.ok(K && K.parts.length > 12, `pieces: ${K?.parts.length}`);
   assert.equal(fig.sword?.userData.kind, 'shortsword');
   assert.ok(K.shield && K.silhouette.includes(K.shield), 'the shield a silhouette');
-  // the knight's helm under the hat: hidden
-  const headParts = fig.outfitParts.knight.filter((m) => m.parent === fig.headFrame);
-  assert.ok(headParts.length && headParts.every((m) => !m.visible), 'his outfit\'s helm hidden under the chosen hat');
+  // the knight's helm under the hat: his kit's hat over his outfit's helm (WP-KITS: the outfit's kit under his own)
+  assert.equal(K.G.head, 'hat', 'his chosen hat, not his outfit\'s helm');
+  assert.deepEqual(K.G.armour, ['gambeson', 'mail', 'breastplate'], 'his own armour in place of the outfit\'s');
   // the small kit by the ladder
   fig.rung = 2;
   kitLadder(fig);
@@ -252,8 +252,7 @@ test('on the figure: worn as chosen, the outfit\'s own covered, the small kit by
   assert.equal(fig.kitGear, K);
   assert.equal(K.parts.length, parts);
   fig.setLoadout(fullKit(undefined, { primary: 'none' }));
-  assert.equal(fig.kitGear, null);
-  assert.ok(headParts.every((m) => m.visible), 'the outfit\'s helm back');
+  assert.equal(fig.kitGear.G.head, 'greatHelm', 'the outfit\'s helm back');
   assert.ok(K.parts.every((m) => !m.parent), 'every piece off him');
   // the left hand: the weapon mirrored into it
   fig.setLoadout(fullKit(undefined, { primary: 'sabre', gear: { hand: 'left' } }));

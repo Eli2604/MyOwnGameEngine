@@ -9964,6 +9964,139 @@
     "lod2.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "kit/outfits/soldier",
+   "name": "Outfit: soldier (smock, cargo trousers, boots, gloves)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/civilian",
+   "name": "Outfit: civilian (his own clothes, their colour)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/knight",
+   "name": "Outfit: knight (gambeson, tabard with a cross; great helm, breastplate, plate arms and legs)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/king",
+   "name": "Outfit: king (doublet, robe and cloak; gilt breastplate)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/magician",
+   "name": "Outfit: magician (robe, hood and cloak; a staff)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/kungfu",
+   "name": "Outfit: kung-fu fighter (loose trousers, silk jacket, slippers; a sash)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/samurai",
+   "name": "Outfit: samurai (hakama, kosode, tabi; lamellar armour)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/ninja",
+   "name": "Outfit: ninja (trousers, wrapped jacket, hood, soft boots)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/legionary",
+   "name": "Outfit: legionary (braccae, tunic, caligae; helmet and the lorica)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/phalangite",
+   "name": "Outfit: phalangite (chiton, short breeches, sandals; bronze helmet, linen cuirass)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/horse-archer",
+   "name": "Outfit: horse archer (kaftan, trousers, riding boots; a cap)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/police",
+   "name": "Outfit: police officer (trousers, shirt, hi-vis vest, boots; a peaked cap, the duty belt)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/riot-police",
+   "name": "Outfit: riot police (padded jacket and trousers, boots, gloves; helmet, gas mask, riot shield)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/rioter",
+   "name": "Outfit: rioter (hooded top, trousers, a scarf over his face)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/pirate",
+   "name": "Outfit: pirate (shirt, loose ragged trousers, a sash, a waistcoat; barefoot or sea boots; bandana, tricorne or knitted cap)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/period",
+   "name": "Outfit: villager of the 1780s (shirt, waistcoat, breeches, stockings, shoes; or a long skirt and a shawl; an apron; a cap or a felt hat)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/gentleman",
+   "name": "Outfit: gentleman of the 1780s (long coat, brocade waistcoat, shirt and stock, breeches, buckled shoes; a tricorne or a round hat)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/royal",
+   "name": "Outfit: royal (a robe to the floor, an ermine mantle, a gold chain, a belt)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "kit/outfits/jester",
+   "name": "Outfit: jester in motley (doublet and hose in two colours, a cap of three points, pointed shoes)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
   }
  ]
 }

@@ -109,7 +109,7 @@ function outfitLook(o) {
   if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
   if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
   const O = o.outfit ?? {};
-  // the archetypes (operator/rig.js buildOutfit, their sculpts' garments): a magician's robe to the ground and
+  // the archetypes (their outfit files, public/library/objects/kit/outfits/: their sculpts' garments, WP-KITS): a magician's robe to the ground and
   // its hood (render/people.js: a robe far off, not a man in a shirt), a king's robe and his crown, a knight's
   // tabard over his plate and his helm, a samurai's lacquered armour over his hakama, a kung-fu fighter's black
   if (id === 'magician' || id === 'king') {
