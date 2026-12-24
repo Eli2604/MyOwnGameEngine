@@ -48,6 +48,7 @@ import { worldCursor } from '../sim/events.js';
 import { mulberry32 } from '../sim/rng.js';
 import { groundAt } from '../sim/ground.js';
 import { passDrag } from '../sim/passThrough.js';
+import { giveWay, muzzleBlocked, AIM_LOWERED } from '../ai/giveWay.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
@@ -423,7 +424,14 @@ export class FilmDirector {
           c.anim = c.after?.anim ?? 'idle';
           c.face = c.after?.face ?? null;
         }
-      } else e.p = add(e.p, d.map((v) => (v / L) * step));
+      } else {
+        // (the people in his way: round them, not through them; ai/giveWay.js)
+        const hl = Math.hypot(d[0], d[2]);
+        const u = hl > 1e-3 ? giveWay(e, [d[0] / hl, d[2] / hl], this.w.enemies ?? [], hl, (v) => this.clearAt(e.p[0] + v[0] * 0.3, e.p[1], e.p[2] + v[1] * 0.3), c.speed) : null;
+        const k = step * (u?.slow ?? 1);
+        if (u) e.p = add(e.p, [u[0] * k * (hl / L), (d[1] / L) * k, u[1] * k * (hl / L)]);
+        else e.p = add(e.p, d.map((v) => (v / L) * step));
+      }
       moving = L > 1e-3;
       if (moving && Math.hypot(d[0], d[2]) > 0.05) e.yaw = Math.atan2(d[0], d[2]);
       // (on a wooden floor his steps may make it creak: sim/boards.js)
@@ -443,6 +451,19 @@ export class FilmDirector {
       e.anim = c.anim;
       this.facePoint(c);
     }
+    // (aiming where he stands with a wall closer than his rifle reaches: he holds it lowered, not through the wall)
+    const low = !moving && AIM_LOWERED[e.anim];
+    if (low && muzzleBlocked(this.w, e.p, e.yaw, /crouch|kneel/i.test(e.anim))) e.anim = low;
+  }
+  /** Is there room for him to step at x, z (nothing solid at his knee and his chest)? */
+  clearAt(x, y, z) {
+    const w = this.w;
+    if (!w?.mat || !w.voxelAt) return true;
+    for (const dy of [0.5, 1.3]) {
+      const i = w.voxelAt(x, y + dy, z);
+      if (i >= 0 && w.mat[i]) return false;
+    }
+    return true;
   }
   /** A made person stepped along his way (in the frame of the point he walks to: aboard, her deck carries him). */
   placeMade(c, dt) {

@@ -13,6 +13,8 @@ import { MAT } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { explode } from '../src/sim/explosions.js';
 import { SHATTER } from '../src/sim/shatter.js';
+import { giveWay, muzzleBlocked, AIM_LOWERED } from '../src/ai/giveWay.js';
+import { FilmDirector } from '../src/cinema/filmDirector.js';
 
 test("a van's and a truck's front seats are in the cab, behind the windscreen; a car's where they were", () => {
   const van = newCar({ length: 5.4, width: 2, height: 2.3 });
@@ -158,4 +160,35 @@ test('a breaching charge at coarse voxels: the door flies as bits of a few centi
   // fine voxels fly as they are
   const fine = blow(0.1);
   assert.ok(fine.thrown.some((d) => !d.bit), 'at 10 cm the voxels themselves fly');
+});
+
+test('a man walking his way steers round one standing in it, follows one walking on ahead, and does not aim his rifle into a wall', () => {
+  const me = { p: [0, 0, 0], speed: 1.4 };
+  const stander = { p: [0.6, 0, 0.05] };
+  const u = giveWay(me, [1, 0], [me, stander], 5);
+  assert.ok(Math.abs(u[1]) > 0.3 && u[1] < 0, `round him, on the side he is not (${u.map((v) => v.toFixed(2))})`);
+  assert.ok(u[0] > 0, 'still on his way');
+  // the side he would pass on blocked: the other side
+  const v = giveWay(me, [1, 0], [me, stander], 5, (q) => q[1] > 0);
+  assert.ok(v[1] > 0.3, 'round him the other way when that side is blocked');
+  // one walking on ahead the same way: no weaving, held back to a gap
+  const leader = { p: [0.55, 0, 0], moving: true, yaw: Math.PI / 2, speed: 1.4 };
+  const f = giveWay(me, [1, 0], [me, leader], 5);
+  assert.ok(Math.abs(f[1]) < 0.05 && f.slow < 0.5, `a file behind him (${f.slow})`);
+  // one standing where he is going: his place, he goes there
+  assert.deepEqual([...giveWay(me, [1, 0], [me, stander], 0.62)].slice(0, 2), [1, 0]);
+  // the rifle: a wall half a metre in front of him
+  const w = new World({ size: [4, 3, 4], h: 0.25, ambient: 20 });
+  for (let y = 1; y < 10; y++) for (let z = 0; z < w.nz; z++) w.setVoxel(w.idx(10, y, z), MAT.brick);
+  assert.ok(muzzleBlocked(w, [2.0, 0, 2], Math.PI / 2, true), 'crouched facing the wall half a metre off: the barrel would be in it');
+  assert.ok(!muzzleBlocked(w, [2.0, 0, 2], -Math.PI / 2, true), 'facing away: clear');
+  assert.ok(!muzzleBlocked(w, [1.0, 0, 2], Math.PI / 2, false), 'a metre and a half off: clear');
+  assert.equal(AIM_LOWERED.crouchAim, 'crouch');
+  // the film's man: standing aiming at the wall he holds it lowered
+  const I = Object.create(FilmDirector.prototype);
+  I.sim = () => ({ world: w });
+  I.magic = false;
+  const e = { p: [2.0, 0, 2], yaw: Math.PI / 2, anim: 'crouchAim' };
+  I.placeOne({ e, path: [], anim: 'crouchAim', delay: 0, walked: 0 }, 0.1);
+  assert.equal(e.anim, 'crouch');
 });

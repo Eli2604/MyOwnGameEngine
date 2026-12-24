@@ -408,7 +408,11 @@ With an object selected that moves by a drawn track, its folder in the propertie
   history: in full on medium and low, at half beside the velocity blur on high and ultra); the speed lines
   are the camera's motion, not a subject's; the cel look is a post pass, not a material switch.
 - **Scripts**: the agents of a script walk straight lines between their points, through what is in the
-  way; a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
+  way (a film's cast steps round the people in its way, [ai/giveWay.js](../../../src/ai/giveWay.js): round one
+  standing, behind one walking on ahead the same way, the other side when a wall or a car is on this one; at
+  a 0.2 s step two men running at each other through a one-man gap still brush; one aiming where he stands
+  with a wall nearer than his rifle reaches holds it lowered, `AIM_LOWERED`; not round walls or furniture);
+  a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
   a film's beat played from the pane starts the film there (its setup), not a scrub of the running world;
   the film pane edits a film's beats and cues but not its shots (they stay in the file).
 - **The intro**: seen headless in stills (the dock, the kraken, the wreck, the morning), not played through
