@@ -731,3 +731,19 @@ rigTuningMoved, assistantMcpLoad; scenes check. Pages: [objects-editor.md](../en
 7. **📍 Walk-in start** (beside it): the mouse pointer is a red map pin (its tip where you click), no brush circle; a
    green ring with a post shows on the floor under it. Click a gallery floor: the walk-in marker moves there. Pick
    another tool: the normal pointer is back.
+
+## The water wheels drawn as their models (WP-WHEEL, FEAT-324)
+
+Tests (node, all pass): waterWheelDrawn (new), waterWorksFix, waterStructures, waterForce, pathReaches, waterfall,
+gravityModelled, buildingFiles, bakedObjects, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[land-water.md](../engine/weather/land-water.md#the-water-wheels-drawn).
+
+- `http://localhost:5174/?scenario=waterWorks`: zoom to each wheel (the undershot in the head race, the overshot under
+  its flume). Each a timber wheel: two round felloes with an iron band inside each, eight arms a side from the hub, the
+  paddles across (the overshot's closed into buckets by side boards and a floor, water in the loaded ones), the axle
+  through the hub to the piers; no cubes anywhere on or round the wheel. Each turns with the water (the undershot slow,
+  the overshot faster as its buckets fill). Zoom out until the wheel is small: still a round wheel with its arms (fewer
+  segments), then gone far off. If cubes still show at a wheel, say which: the stone or the timber lining of the race
+  under it (the terrain's water path, not the wheel), or on the wheel itself.
+- `?scenario=intro` (the island's mill house on its river): its undershot wheel drawn the same way, turning.
+
