@@ -57,7 +57,7 @@ import { buildingRig } from '../models/buildingFile.js';
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js';
 import { stampAirportStation } from '../models/transitRoutes.js';
-import { lookedId } from '../objects/objectLooks.js';
+import { lookedId, coatPlacement } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
@@ -997,7 +997,7 @@ export class Editor {
         this.showObjectSelection(E);
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
-      place: (E, look) => this.placeObject(E, look),
+      place: (E, look, coat) => this.placeObject(E, look, coat),
       openRig: async (motion) => {
         if (!motion?.entry) return;
         if (motion.kind === 'human') await this.setMode('rig', { kind: 'human' });
@@ -1077,7 +1077,7 @@ export class Editor {
   }
   /** An object into the scene where the view looks (an imported object of its library id), selected in Edit world. */
   /** An object of the library placed where the view looks; look: one of its looks (objects/objectLooks.js: its id '<id>#<look>', PLAN3 HL). */
-  async placeObject(E, look = null) {
+  async placeObject(E, look = null, coat = null) {
     const C = this.ctx;
     const t = C.view.controls?.target;
     const q = t ? C.view.root.worldToLocal(t.clone()) : null;
@@ -1085,7 +1085,9 @@ export class Editor {
     const L = getEntry(E.id) ?? E;
     // (rigged: an animal with it as its body, objects/rigFit.js; else, or in another look, an imported object: its id '<id>#<look>')
     const rig = lookedId(L, look) === L.id ? rigAnimalParams(L) : null;
-    const node = rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    // (a creature in one of its coats: the animal of its species in it, FEAT-275; its body this object when rigged)
+    const inCoat = coat ? coatPlacement(L, coat) : null;
+    const node = inCoat ? { type: 'animal', params: { ...defaultParams('animal'), ...(rig ?? {}), ...inCoat }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : rig ? { type: 'animal', params: { ...defaultParams('animal'), ...rig }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0 } : { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(L), id: lookedId(L, look) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
     // (a 📦 airport: its station's id unique in the scene, for flights to name: models/transitRoutes.js)
     stampAirportStation(node, C.scene.objects);
     this.snapshot();
@@ -1093,7 +1095,7 @@ export class Editor {
     await this.setMode('edit');
     this.selectNode(node);
     this.rebuild();
-    this.setHint(`Placed: ${E.name}${look ? ` (${look})` : ''} (📦 Objects).`);
+    this.setHint(`Placed: ${E.name}${look || coat ? ` (${look ?? coat})` : ''} (📦 Objects).`);
   }
 
   worldMode() {
