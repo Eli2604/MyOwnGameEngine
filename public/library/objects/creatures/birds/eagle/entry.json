@@ -1249,5 +1249,49 @@
     }
    }
   }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#8e7659",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#877055",
+   "bars": 3
+  },
+  "coverts": {
+   "count": 19,
+   "len": 0.18,
+   "width": 0.055,
+   "colour": "#a68e69",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.468,
+   "width": 0.127,
+   "colour": "#806a50",
+   "bars": 6
+  },
+  "secondaries": {
+   "count": 14,
+   "len": 0.399,
+   "width": 0.076,
+   "colour": "#806a50",
+   "bars": 6
+  },
+  "tail": {
+   "count": 12,
+   "len": 0.374,
+   "width": 0.021,
+   "colour": "#877055",
+   "bars": 5
+  }
  }
 }

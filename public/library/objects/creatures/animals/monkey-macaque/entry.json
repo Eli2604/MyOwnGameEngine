@@ -6001,5 +6001,86 @@
  ],
  "savedAt": "2026-12-17T07:09:53.502Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "species": "macaque",
+ "coats": {
+  "macaque": {
+   "label": "Macaque",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.025,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#8a7a60",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.02,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#75664f",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.02,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0,
+      "dens": 0,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#6f5f4a",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.035,
+      "dens": 1,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#6f5f4a",
+      "tip": "#9a8869",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.02,
+      "dens": 0.7,
+      "clump": 0.25,
+      "curl": 0.1,
+      "lie": 0.7,
+      "root": "#a89a80",
+      "tip": "#b8ab92",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

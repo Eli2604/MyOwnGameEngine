@@ -42,7 +42,8 @@ test('the shot list: its tiers are the quality levels, its shots well formed', (
   // what A0 asks for: the teaser's shots, the Rig's face, hands and a garment, three outdoor scenes
   assert.ok(BENCH.shots.filter((s) => s.group === 'teaser').length >= 3);
   assert.deepEqual(BENCH.shots.filter((s) => s.group === 'rig').map((s) => s.framing).sort(), ['face', 'hands', 'upper']);
-  assert.equal(BENCH.shots.filter((s) => s.group === 'outdoor').length, 3);
+  // (and the roadmap's steps' own: A14's coats close up, FEAT-334)
+  assert.ok(BENCH.shots.filter((s) => s.group === 'outdoor').length >= 3);
 });
 
 test('every shot\'s scene, project or figure exists; the Rig\'s framings are the Rig\'s', () => {
@@ -155,7 +156,7 @@ test('the script: its arguments, its plan, the runs\' index', () => {
   assert.ok(plan.every((p) => p.url.startsWith('http://127.0.0.1:5200/index.html?')));
   const all = planRun(parseArgs(['--dry']));
   assert.equal(all.length, BENCH.shots.reduce((n, s) => n + shotTiers(s).length, 0));
-  assert.equal(planRun(parseArgs(['--dry', '--group', 'outdoor'])).length, 3 * BENCH.tiers.length);
+  assert.equal(planRun(parseArgs(['--dry', '--group', 'outdoor'])).length, OUTDOOR * BENCH.tiers.length);
   assert.throws(() => planRun(parseArgs(['--dry', '--only', 'nope'])), /no shot/);
   assert.throws(() => planRun(parseArgs(['--dry', '--tiers', 'epic'])), /no tier/);
   assert.equal(runDir('2026-12-24', 'before-A3'), '2026-12-24-before-A3');
@@ -180,11 +181,13 @@ test('the script\'s dry run: the links it would open, no browser', () => {
   assert.match(help, /--dry/);
 });
 
+const OUTDOOR = BENCH.shots.filter((s) => s.group === 'outdoor').length;
+
 test('compareRows: two runs side by side', () => {
   const a = { dir: 'A', pictures: [{ shot: 'pasture', tier: 'high', file: 'pasture-high.png' }] };
   const b = { dir: 'B', pictures: [{ shot: 'pasture', tier: 'high', file: 'pasture-high.png' }, { shot: 'pasture', tier: 'low', file: 'pasture-low.png' }] };
   const rows = compareRows(a, b, { group: 'outdoor' });
-  assert.equal(rows.length, 3 * BENCH.tiers.length);
+  assert.equal(rows.length, OUTDOOR * BENCH.tiers.length);
   const hi = rows.find((r) => r.shot === 'pasture' && r.tier === 'high');
   assert.deepEqual([hi.a, hi.b], ['A/pasture-high.png', 'B/pasture-high.png']);
   const lo = rows.find((r) => r.shot === 'pasture' && r.tier === 'low');

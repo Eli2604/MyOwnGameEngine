@@ -168,7 +168,7 @@ cattle (Holstein, Hereford, a brown cow), sheep (white or black-faced; a ram wit
   and a dapple grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a boar,
   curly clumps of lumpy wool on a sheep, long streaks in a mane and tail). A bare hide (an elephant's: its groom in its
   library entry all shorter than the hoofed rig's `bareBelow`, rigs/animals.rig.json) has no shells at any distance, only
-  the hide itself (FEAT-322, render/beasts.js `coatIsBare`). The plain parts are one more draw: hooves,
+  the hide itself (FEAT-322, render/beasts.js `coatIsBare`); near the camera guard-hair cards over the shells, by region from the species' coat in its library entry (FEAT-334, [the guard-hair cards](../people/hair-and-faces.md#grooming-hair-and-a-creatures-coat)), and none on a bare hide. The plain parts are one more draw: hooves,
   eyes, noses (nostrils, a cow's wet nose, a boar's disc), antlers (beam and tines), horns, a ram's spiral, tusks, a
   horse's saddle cloth, saddle, girth, stirrups, bridle, bit and reins.
 - **Look**: a physical coat with a sheen (short hair catching the light along it), a bump from the muscle's swell, the

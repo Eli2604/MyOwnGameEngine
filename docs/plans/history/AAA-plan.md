@@ -526,7 +526,7 @@ before push). The look bench (A0) is re-shot at the end of each phase.
 | A11 | **Terrain to the horizon; water** | M | A4 | Far-land ring, height-blended layers, POM on paths; one small-water shader (refraction, absorption, ripples) | the pond, the cliff edge |
 | A12 | **Shadows** | M | A2 | Cascades with DK's steadiness, PCSS near, screen-space contact shadows; hair and feather shadow pools | teaser-p05's feet |
 | A13 | **Sky with aerial perspective; buildings' trim and windows** | M | A4 | Hillaire LUT sky ported, aerial perspective on all materials; eaves, sills, frames by rule; interior-mapped windows with the probe | 02-house-play |
-| A14 | **Feathers and fur as coats** | M | A7 | FQ's next step (feather coat by tract, layer occlusion), dogs on the card system | FQ's verdict |
+| A14 | **Feathers and fur as coats** | M | A7 | FQ's next step (feather coat by tract, layer occlusion), dogs on the card system. **Done on its branch** (WP-COATS, FEAT-334, 2026-12-24): tracts in the birds' entries with occlusion by layer following the wing's fold; guard-hair cards over the shells on dogs, beasts, cats, apes and monkeys by region and rung, budget per tier in rules/coats.json | FQ's verdict |
 | A15 | **WebGPU/TSL materials** | XL | A1, all above | The materials as TSL nodes on WebGPURenderer (WebGL2 backend kept), three's SSGI/SSR/TRAA nodes, LightProbeGrid, FFT ocean in compute (web-ocean, MIT, as reference); with the grid solvers on WebGPU ([ENG-15](engine-plan.md#solvers-and-physics-cores)) | §2 |
 
 Pairs that can run together (different domains): A1 ‖ A3; A2 ‖ A5; A4 ‖ A10; A6 ‖ A8; A7 ‖ A9; A11 ‖ A12; A13 ‖ A14.

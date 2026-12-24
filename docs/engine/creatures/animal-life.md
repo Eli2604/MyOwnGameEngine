@@ -196,6 +196,23 @@ render/quality.js `feathers`: `head` true / true / true / false / false, `barbs`
 4 / 3 / 1 / 0 / 0, `shells` 2 / 2 / 1 / 0 / 0, `shadows` on ultra and high (with `cards`, `birds`, `shade`,
 `contour` above).
 
+### Tracts and occlusion
+
+The plumage is laid by **tract** (FEAT-334, WP-COATS; src/sim/featherCoat.js, numbers in `src/files/rules/coats.json`
+`feathers`): the back, the breast, the wing coverts, the primaries, the secondaries and the tail. Each tract's count,
+length, width, colour and barring are in the bird's 📦 library entry (`featherTracts`; a coat of its own under
+`byCoat`, the great tit's and chaffinch's, the rooster's), read with the coats (files/creatureCoats.js,
+sim/groomPresets.js `featherTractsOf`); a bird without them keeps the default layout. `featherLayout` scales its rows
+by the tracts' counts, tags each card with its tract (`tractOfCard`) and tints it by the tract's colour against the
+default plumage.
+
+- **Layers**: primaries and tail 0, secondaries and breast 1, coverts 2, back 3 (`layers`). A feather is lifted by its
+  layer, and its **occlusion** is how much of it the layers above cover (`samples` along it, `reach`, `k`, at most
+  `max`): the lower layers darker where covered (a folded primary under the tertials and the coverts most).
+- **The wing's bones**: the flight feathers follow the arm and the hand as they fold (`armFold`, `handFold`), so the
+  occlusion is worked out for the spread and the folded wing once a bird (`cardOcclusion`) and blended by the fold every
+  frame into the card's `aMore.z` (the shader's `c *= 1 - vMore.z`); the shells too.
+
 ### The state
 
 `featherStep` (pure; `F.feather`; numbers in `FEATHER_FX`):

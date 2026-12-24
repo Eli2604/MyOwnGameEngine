@@ -1386,5 +1386,77 @@
     }
    }
   }
+ },
+ "featherTracts": {
+  "back": {
+   "count": 68,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#996c45",
+   "bars": 0
+  },
+  "breast": {
+   "count": 60,
+   "len": 0.117,
+   "width": 0.11,
+   "colour": "#a27750",
+   "bars": 0
+  },
+  "coverts": {
+   "count": 17,
+   "len": 0.123,
+   "width": 0.04,
+   "colour": "#996c45",
+   "bars": 0
+  },
+  "primaries": {
+   "count": 10,
+   "len": 0.289,
+   "width": 0.083,
+   "colour": "#865e3c",
+   "bars": 0
+  },
+  "secondaries": {
+   "count": 12,
+   "len": 0.296,
+   "width": 0.058,
+   "colour": "#865e3c",
+   "bars": 0
+  },
+  "tail": {
+   "count": 14,
+   "len": 0.312,
+   "width": 0.013,
+   "colour": "#503f30",
+   "bars": 0
+  },
+  "byCoat": {
+   "rooster": {
+    "back": {
+     "colour": "#a25030",
+     "bars": 0
+    },
+    "breast": {
+     "colour": "#272724",
+     "bars": 0
+    },
+    "coverts": {
+     "colour": "#a25030",
+     "bars": 0
+    },
+    "primaries": {
+     "colour": "#302c27",
+     "bars": 0
+    },
+    "secondaries": {
+     "colour": "#302c27",
+     "bars": 0
+    },
+    "tail": {
+     "colour": "#1d2721",
+     "bars": 0
+    }
+   }
+  }
  }
 }

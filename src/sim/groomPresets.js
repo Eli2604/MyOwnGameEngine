@@ -15,6 +15,7 @@
  *                                                lookups, nothing made)
  *   forgetGroomPreset, keptGroomPresets          undone; listed
  *   coatEntryId(species)                         the creature's entry its coats are in (to save one there)
+ *   featherTractsOf(species)                     a bird's feather tracts in its entry (FEAT-334: sim/featherCoat.js)
  *
  * A preset not kept is not drawn on the world's animals: the coat shaders (render/animals.js, models/animal.js
  * COATS) draw markings of their own that the groom's patterns (spots, stripes, brindle, saddle, tipped) only come
@@ -43,7 +44,7 @@ export function loadSpeciesPresets(opts = {}) {
       const groom = normalizeGroom(P.groom, 'animal');
       if (groom && c.species[P.species]) presets[k] = { species: P.species, coat: P.coat, label: String(P.label).slice(0, 80), groom, id: P.id };
     }
-    CAT = { species: c.species, presets, coats: new Set(Object.values(c.species).flatMap((S) => S.coats)) };
+    CAT = { species: c.species, presets, coats: new Set(Object.values(c.species).flatMap((S) => S.coats)), tracts: c.tracts ?? {} };
     if (loading === p) loading = null;
     return presets;
   }, (e) => {
@@ -55,6 +56,8 @@ export function loadSpeciesPresets(opts = {}) {
 }
 /** The project's presets as read (none yet: empty). */
 export const builtinGroomPresets = () => CAT?.presets ?? NONE;
+/** A bird species' feather tracts as its entry has them (FEAT-334: sim/featherCoat.js normalizeTracts), or null (none read yet). */
+export const featherTractsOf = (species) => CAT?.tracts?.[species] ?? null;
 /** The species with coats (read): [key]. */
 export const presetSpecies = () => Object.keys(CAT?.species ?? NONE);
 /** A species' coats (read), its first the one it wears by default: [coat]. */
