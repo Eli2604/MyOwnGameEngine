@@ -1,0 +1,67 @@
+/**
+ * The face's wrinkles (FEAT-287, FEAT-290): the forehead's lines, the crow's feet, the nasolabial folds and the frown's
+ * upright lines between the brows, as the face's own relief (the skin's bump height and a little darkness in the crease:
+ * garment.js skinSurf). Each a mask on the head at rest (head-local, the place the skin had before the face moved: on the
+ * ICT head the fragment reads its rest positions, shader.js aRest), so a wrinkle moves with the skin it is on and never
+ * lies over an eye or a lid (off within eyeClear of each eye's middle); and a weight: a faint one at rest (by his age) and
+ * the rest by the expression that makes it (the brows raised: the forehead; a smile and the squint: the crow's feet; a smile
+ * and the upper lip raised: the folds; the brows drawn down: the frown). Its numbers: src/files/rules/face.json wrinkles.
+ *
+ *   WRINKLES                     the numbers
+ *   wrinkleMasks(h, o)           each mask at a head-local point at rest (0..1; the lines' pattern in it)
+ *   wrinkleWeights(B, G, ag, o)  each weight for a face pose's B (brows in, out, corners, upper lip) and G (squint: G[2]), age 0..1
+ *   WRINKLE_GLSL                 the same in the fragment (skinSurf: h, ax, E, de, ag, sc, sh in scope)
+ */
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+
+export const WRINKLES = FACE_RULES.wrinkles;
+const ss = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const sq = (x) => x * x;
+/** The eyes' middles as the skin's painting has them (garment.js skinSurf E). */
+export const WRINKLE_EYE = [0.031, 0.017, 0.071];
+
+/** Each mask at a head-local point at rest (the fine line pattern's anti-alias fade left out: the shader's aF). */
+export function wrinkleMasks(h, o = {}, W = WRINKLES) {
+  const [x, y, z] = h, ax = Math.abs(x), E = WRINKLE_EYE;
+  const de = Math.hypot(ax - E[0], y - E[1], z - E[2]);
+  const clear = ss(W.eyeClear * 0.8, W.eyeClear, de);
+  const F = W.fore, C = W.crow, R = W.frown;
+  o.fore = ss(F.y0, F.y0 + 0.008, y) * (1 - ss(F.y1 - 0.008, F.y1, y)) * (1 - ss(F.halfW * 0.7, F.halfW, ax)) * (z > 0.06 ? 1 : 0) * Math.pow(0.5 + 0.5 * Math.cos((y * F.freq + 0.3 * Math.sin(x * 60)) * 2 * Math.PI), F.sharp) * clear;
+  o.crow = ss(C.x0, C.x0 + 0.004, ax) * (1 - ss(C.x1 - 0.008, C.x1, ax)) * (1 - ss(0, C.halfH, Math.abs(y - E[1]))) * Math.pow(0.5 + 0.5 * Math.cos(((y - E[1]) * 260 + ax * 90) * 2 * Math.PI), 6) * clear;
+  o.naso = Math.exp(-sq((ax - 0.018 - (-0.012 - y) * 0.35) / 0.0035)) * ss(-0.05, -0.042, y) * ss(-0.012, -0.02, y) * ss(0.07, 0.08, z) * 0.45 * clear;
+  o.frown = Math.exp(-sq((ax - 0.006) / 0.0012)) * ss(R.y0, R.y0 + 0.006, y) * (1 - ss(R.y1 - 0.006, R.y1, y)) * ss(0.08, 0.09, z) * (1 - ss(R.halfX, R.halfX + 0.004, ax)) * clear;
+  return o;
+}
+/** Each wrinkle's weight for a pose (B, G: faceAnim.js FaceAnim's) and age (0..1: garment.js skinSurf ag). */
+export function wrinkleWeights(B, G, ag, o = {}, W = WRINKLES) {
+  const up = Math.max(B?.[0] ?? 0, B?.[1] ?? 0, 0), smile = Math.max(B?.[2] ?? 0, 0), lipUp = Math.max(B?.[3] ?? 0, 0), down = Math.max(-(B?.[0] ?? 0), 0), sq2 = Math.max(G?.[2] ?? 0, 0);
+  o.fore = W.fore.rest * (0.4 + 0.6 * ag) + W.fore.brows * up;
+  o.crow = W.crow.rest * ag + W.crow.smile * smile + W.crow.squint * sq2;
+  o.naso = W.naso.rest * (0.3 + 0.7 * ag) + W.naso.smile * smile + W.naso.lipUp * lipUp;
+  o.frown = W.frown.rest * ag + W.frown.down * down;
+  return o;
+}
+/** The lines' sum at a point for a pose (the fragment's `lines`: its darkness × dark, its relief × depth). */
+export function wrinkleLines(h, B, G, ag) {
+  const m = wrinkleMasks(h), w = wrinkleWeights(B, G, ag);
+  return m.fore * w.fore + 0.6 * m.crow * w.crow + 0.8 * m.naso * w.naso + m.frown * w.frown;
+}
+
+const f = (v) => {
+  const s = (+v).toFixed(6).replace(/0+$/, '');
+  return s.endsWith('.') ? s + '0' : s;
+};
+const W = WRINKLES, F = W.fore, C = W.crow, N = W.naso, R = W.frown;
+/** In skinSurf after the brows and lips (h, ax, E, de, ag, sc, sh in scope; uFB, uFG the pose). */
+export const WRINKLE_GLSL = `{float wc=smoothstep(${f(W.eyeClear * 0.8)},${f(W.eyeClear)},length(vec3(ax,h.y,h.z)-vec3(${f(WRINKLE_EYE[0])},${f(WRINKLE_EYE[1])},${f(WRINKLE_EYE[2])})));
+ float wFo=smoothstep(${f(F.y0)},${f(F.y0 + 0.008)},h.y)*(1.-smoothstep(${f(F.y1 - 0.008)},${f(F.y1)},h.y))*(1.-smoothstep(${f(F.halfW * 0.7)},${f(F.halfW)},ax))*step(.06,h.z)*pow(.5+.5*cos((h.y*${f(F.freq)}+.3*sin(h.x*60.))*6.2832),${f(F.sharp)})*wc;
+ float wCr=smoothstep(${f(C.x0)},${f(C.x0 + 0.004)},ax)*(1.-smoothstep(${f(C.x1 - 0.008)},${f(C.x1)},ax))*(1.-smoothstep(0.,${f(C.halfH)},abs(h.y-${f(WRINKLE_EYE[1])})))*pow(.5+.5*cos(((h.y-${f(WRINKLE_EYE[1])})*260.+ax*90.)*6.2832),6.)*aF(300.)*wc;
+ float wNa=exp(-sq((ax-.018-(-.012-h.y)*.35)/.0035))*smoothstep(-.05,-.042,h.y)*smoothstep(-.012,-.02,h.y)*smoothstep(.07,.08,h.z)*.45*wc;
+ float wFr=exp(-sq((ax-.006)/.0012))*smoothstep(${f(R.y0)},${f(R.y0 + 0.006)},h.y)*(1.-smoothstep(${f(R.y1 - 0.006)},${f(R.y1)},h.y))*smoothstep(.08,.09,h.z)*(1.-smoothstep(${f(R.halfX)},${f(R.halfX + 0.004)},ax))*wc;
+ float bUp=max(max(uFB.x,uFB.y),0.),bSm=max(uFB.z,0.),bLu=max(uFB.w,0.),bDn=max(-uFB.x,0.);
+ float lines=wFo*(${f(F.rest)}*(.4+.6*ag)+${f(F.brows)}*bUp)+.6*wCr*(${f(C.rest)}*ag+${f(C.smile)}*bSm+${f(C.squint)}*max(uFG.z,0.))
+  +.8*wNa*(${f(N.rest)}*(.3+.7*ag)+${f(N.smile)}*bSm+${f(N.lipUp)}*bLu)+wFr*(${f(R.rest)}*ag+${f(R.down)}*bDn);
+ sc*=1.-${f(W.dark)}*lines;sh-=${f(W.depth)}*lines;}`;

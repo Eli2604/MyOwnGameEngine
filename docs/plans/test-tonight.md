@@ -57,6 +57,26 @@ The ICT head is now every figure's default (`head=sculpted` for the old one; `he
 - `rig.html`: the top bar's **View › Overlays**: Boxes, IK handles, Bones, Ghosts, Motion paths switched off and on;
   reload the page: the choice kept.
 
+## The ICT head's faults (WP-FACE, FEAT-283 to FEAT-291)
+
+The info line now shows the FPS. All on `faces.html?quality=high` unless named.
+
+- FEAT-283 `&dist=0.6` out to `&dist=2`, then `&expr=joy`, `&expr=surprise`: the nose and the ears all but still (the
+  ears no longer pulled by a smile or the jaw, nor shaken as he moves); the lashes grow from the lid's edge (no band
+  standing off the skin), the lower ones fewer and finer (no mascara line).
+- FEAT-285 `&dist=2&turn=180` (from behind) and `&turn=90`: the neck goes into the shirt's collar, no stand behind it.
+- FEAT-286 `&jaw=0.6&tongue=0,1`, `…&tongueSet=snake`, `…&tongueSet=dragon`, and `&head=sculpted&jaw=0.6&tongue=0,1&tongueSet=snake`:
+  the tongue lies over the lower lip, never through it; inside the mouth the gums, the cheeks' inside and the floor
+  are dim pink, darker further in (it was black but the tongue and teeth).
+- FEAT-287 `&expr=surprise` (the forehead's lines), `&expr=joy` (the crow's feet beside the eyes, the folds from the
+  nose), `&expr=anger` (the frown between the brows): each comes with its expression and goes; none on the eyes or lids.
+- FEAT-288 the **hoot** and **joy** buttons: the lips' colour goes out with the lips.
+- FEAT-290 `&hair=none`: the forehead's lines faint at rest; `&hair=none&n=4&dist=2.5`: the heads not perfectly
+  symmetric and not the same (a lump here, the nose a little aside, one ear higher).
+- FEAT-291 `&n=4&dist=2.5` and `&n=8&dist=3.5`: different people: men and women (a woman's body and head), different
+  noses, ears, eyes and mouths, hair styles (short, long, ponytail, bald), lashes, beards; freckles, earrings or a
+  tattoo on some. `&person=0` for the old identical men; `&sex=woman` all women.
+
 ## Motion, by eye
 
 - **Deer and horse** (`?project=pasture`, Edit world › 📦 Red deer, 📦 Horse): walk, trot, gallop as one animal.

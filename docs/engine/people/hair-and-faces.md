@@ -424,7 +424,8 @@ since FEAT-248 (2026-12-24).
   through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face); the
   four other nose sliders and the cheekbones stay the shader's fields (the modes explain too little of them).
 - **Drawn:** a skinned mesh in the figure, with a sibling of the operator material (same program key, no new program
-  to compile; its own face uniforms so the sculpted face's shader moves are not added twice). At the close rung his
+  to compile; its vertices marked `aG.x` 3.25 so the shader leaves the sculpted face's moves off them: FEAT-286, they
+  share the body's face uniforms again, so the tongue and the mouth's light reach both). At the close rung his
   own copy, its shapes mixed on the CPU by delta (about 0.17 ms a frame when the face moves, nothing when still); at
   the near rung a **still copy shared** by every figure of the same face and body (`ictRest`: built once, the
   mouth's inside, gums and teeth left out of its index), so there is no pop between the rungs; his own freed
@@ -437,15 +438,51 @@ since FEAT-248 (2026-12-24).
   ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
   difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
   freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`).
-- **Lashes** (FEAT-254): the source's lash strips are a painted band; on them lash cards (`ictLashes`: 64 upper and
-  28 lower a lid, tapered, two-sided, curling up or down and ahead of the lid), each card vertex following its strip
-  vertex's identity modes and expression deltas, so a blink takes them with the lid. Their numbers: tuning group
+- **Lashes** (FEAT-254, FEAT-283): lash cards (`ictLashes`: 64 upper and 16 lower a lid, tapered, two-sided, curling
+  up or down and ahead of the lid), each rooted on the lid's own skin (the skin vertex nearest the eye's middle at the
+  lash's angle, `lash.lift` out from it: at most 0.3 mm off the skin, they stood up to 9 mm off it on the source's
+  strips: "floating over the skin") and following that vertex's identity modes and expression deltas, so a blink takes
+  them with the lid. The lower ones fewer, shorter and finer (`lash.lowerLen`, `lash.lowerWidth`: they read as
+  mascara). The source's strips (a painted band) are no longer drawn (`lash.strip` 0). Their numbers: tuning group
   `lash`. MakeHuman's CC0 eyes, brows and lashes are not vendored: these and the groom's brows stand for them.
+- **Still where it should be** (FEAT-283): the scans' shapes pulled the ears with the face (a smile, the jaw: up to 2.4
+  mm); on the ears their deltas are cut to `head.earMove` (0.2: now at most 0.6 mm in a shape, 0.1-0.5 mm in the
+  expressions). The cheeks' jiggle (operator/jiggleShader.js uJig[7]) lay in bind space, the head turned in it, so the
+  nose tip and one ear were in its band and shook as he moved: on the ICT head it is now in the head's frame, on the
+  cheeks only (`cheekJiggle`, tuning group `cheek`). The nose moves only by its own shapes (a sneer, the lips' funnel:
+  up to 2.6 mm).
+- **The neck on the body** (FEAT-285): the ICT neck's foot flares into the trapezius, and above the body's top it stood
+  out behind it by up to 4.2 cm ("from behind you see it's put on the body"). `fitNeckToBody` now also pulls the
+  neck in to the body's rim (its outline `head.neckRim` below its top) for `head.neckBlend` above the top, eased back
+  to the head's own shape: at most 0.8 cm past the rim, never inside it (no gap).
+- **The mouth inside** (FEAT-286): the ICT gums and tongue are one mesh with no shape that puts the tongue out; its
+  tongue (`ictTongue`: the vertices in `ictTongue`'s box of src/files/rules/face.json) is moved on the CPU by the rig's
+  tongue and its sets (`ictTongueOn`), kept `clear` over the lower lip as the mesh has it (0 mm through it; human tip
+  11.7 cm ahead of the head's middle, snake 15.5, dragon 17.4). The sculpted head's tongue is lifted over its lower lip
+  too (`tongueLift`, face.json `tongue`: it went 3.5 mm through it, a snake's 5.7, a dragon's 6.6). Inside, the ICT
+  mouth, gums and teeth are dimmed by depth (`ictMouthAO`, face.json `mouthLight.ictAO`) instead of black throughout,
+  and the sculpted mouth's normals turn towards the opening (`mouthNormal`).
+- **Painted at rest** (FEAT-287, FEAT-288): the skin's painting (the lips' colour, the brows, the wrinkles: garment.js
+  skinSurf) reads the ICT head's place at rest (its geometry's `aRest`, shader.js `vObj`), so it moves with the skin:
+  in a hoot the lips went 2 cm out and half their colour stayed behind. The **wrinkles** (operator/faceWrinkles.js,
+  face.json `wrinkles`): the forehead's lines, the crow's feet, the nasolabial folds and the frown, each a mask at rest
+  kept off the eyes and lids (`eyeClear`) and a weight from its expression (the brows up, a smile and the squint, the
+  upper lip, the brows down), faint at rest by age: the forehead at rest a quarter of what it was (FEAT-290).
+- **A person's head** (FEAT-290): the scans' head is mirror-symmetric to the vertex. A figure with a looks seed or
+  name wears one of `irregular.variants` irregular heads (`ictIrregular`: a few smooth lumps and flats on the skull,
+  less on the face, none by the eyes or the mouth; the nose a little to one side, one ear higher and further out):
+  0.37 mm out of mirror on average, 2.3 mm at most. A figure without either keeps the plain head (shared).
+- **Every figure a person** (FEAT-291): `looks.person` true (src/sim/personLooks.js, src/files/rules/personLooks.json):
+  his seed picks one of 48 people: man or woman (a woman's body preset and head), a head preset, the face sliders, 12
+  ICT identity modes, a hair style of those that exist, its colour, a beard, skin, age, freckles, piercings and a
+  tattoo by chance; what his looks set themselves wins. faces.html gives each figure one when n > 1.
 - **The face at rest** (FEAT-254): still but for its blinks, one slow breath and a small saccade now and then (the
   idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
   groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
-- **Not yet:** the teeth sets' shapes and the tongue sets on its mouth; the near copy does not blink; the hair's fit is
-  radial (a long fringe over a very different brow is moved as a whole); MakeHuman's assets themselves.
+- **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
+  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's assets themselves; moles,
+  scars and the scalp's stubble; hair styles of a woman's own (WP-HAIR); every figure a person by default (now
+  `looks.person`).
 
 ### Head presets
 
@@ -462,7 +499,9 @@ the assistant (`setAgentLooks { looks: { face: { head: 'female' } } }`; `listLoo
 **Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`, `ictStep`), `src/operator/shader.js`
 (`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/objects/headPreset.js`,
 `tools/authoring/ictHead.mjs`, `tools/authoring/headPresets.mjs`, `test/ictHead.test.js`, `test/ictHeadDefault.test.js`,
-`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`
+`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`; WP-FACE: `src/operator/faceWrinkles.js`,
+`src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
+`src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
 
 ## Face sculpt
 

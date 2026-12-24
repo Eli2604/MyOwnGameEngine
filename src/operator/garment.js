@@ -27,6 +27,11 @@ import { SC } from './sculpt.js';
 import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL, FID, FC } from './faceRig.js';
 import { FX_N } from '../sim/faceSculpt.js';
 import { TC as TEETH_TC, TEETH_VERT_DECL, TEETH_FRAG, TEETH_FRAG_SURF } from './faceTeeth.js';
+import { WRINKLE_GLSL } from './faceWrinkles.js';
+import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+
+/** The lips' colour on the ICT head (aG.x 3.25): its wider mouth (FEAT-288; face.json ictLips: the colour reached short of its corners): its x × widthK. */
+const ICT_LIP_K = (+FACE_RULES.ictLips.widthK).toFixed(4).replace(/0+$/, '');
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
 const linA = (c) => c.map(lin1);
@@ -275,7 +280,7 @@ void skinSurf(vec3 p,bool face){
  // the lips (sculpt.js: their volume): the upper's red over its roll, the lower's fuller; fine upright creases on them
  // (as sculpted, sim/faceSculpt.js: wider, each lip fuller, the cupid's bow's peaks; their own colour)
  float lyy=h.y+.0528;lyy-=step(0.,lyy)*.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(h.x/.0025)));
- vec2 lq=vec2(h.x/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
+ vec2 lq=vec2(h.x*(vG.x>3.1?${ICT_LIP_K}:1.)/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
  sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
@@ -292,13 +297,11 @@ void skinSurf(vec3 p,bool face){
  if(uBuild.w>0.){float bd=beardM(h);vec3 bc=hc*1.3*(.7+.5*vQ(vec3(h.x*900.,h.y*260.,h.z*900.),900.));sc=mix(sc,bc,bd*uBuild.w*(.55+.4*dots));sr=mix(sr,.8,bd);}
  sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));
  sh+=.00001*vA(h,2400.)*(1.-lip);
- // age: lines at the eyes' corners, across the brow, from the nose to the mouth's corners
+ // the wrinkles (FEAT-287, FEAT-290; operator/faceWrinkles.js): the forehead's lines, the crow's feet, the folds from the nose
+ // to the mouth's corners, the frown's lines: masks on the head at rest (they move with the skin, never over an eye or a lid),
+ // faint at rest by his age, deep as the expression that makes each has it (uFB the brows, corners, upper lip; uFG.z the squint)
  float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w,0.,1.);
- float crow=step(.045,ax)*(1.-smoothstep(.06,.07,ax))*(1.-smoothstep(.0,.014,abs(h.y-E.y)))*pow(.5+.5*cos(((h.y-E.y)*260.+ax*90.)*6.2832),6.)*aF(300.);
- float fore=smoothstep(.055,.065,h.y)*(1.-smoothstep(.085,.095,h.y))*pow(.5+.5*cos((h.y*130.+.3*sin(h.x*60.))*6.2832),10.)*step(.06,h.z);
- float naso=exp(-sq((ax-.018-(-.012-h.y)*.35)/.0035))*smoothstep(-.05,-.042,h.y)*smoothstep(-.012,-.02,h.y)*smoothstep(.07,.08,h.z)*.45; // (AAA-1: a soft shade, not a drawn line)
- float lines=ag*(crow*.6+fore+naso*.8);
- sc*=1.-.18*lines;sh-=.0003*lines;
+ ${WRINKLE_GLSL}
  // (PLAN3 ET) red eyes: the lids' rims and round the eyes reddened; tears: the lower lid's rim wet and a wet track
  // from the inner corner down beside the nose over the cheek (darker, glossy); a scarred blind eye: a pale, raised
  // line down through the brow and the lids; freckles over the nose and the cheeks (the skin rung's: colour from 2)

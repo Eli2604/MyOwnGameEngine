@@ -1,0 +1,52 @@
+{
+  "_": "The face's numbers (operator/faceRig.js, garment.js; FEAT-286, FEAT-287, FEAT-290): the tongue over the lower lip, the light in the mouth, the wrinkles by expression. Head-local metres (x to his left, y up, z forward; the eyes' middles at FC.E).",
+  "tongue": {
+    "_": "The tongue out (tongueOut > 0) lifted over the lower lip: by lift (m) times tongueOut where its place (head-local z, before the jaw turns it) is past z0, all of it past z1 (the lower lip's inner edge to its top). The snake's tongue went 5.7 mm into the lip without it.",
+    "lift": 0.0078,
+    "z0": 0.074,
+    "z1": 0.086
+  },
+  "ictTongue": {
+    "_": "The ICT head's tongue (FEAT-286; operator/ictHead.js ictTongue): the source has none of its own that moves (its gums and tongue one mesh): the gums' vertices within this box (head-local, at rest: |x| under x, y between y0 and y1, z between z0 and z1, each edge faded over fade) are the tongue, moved on the CPU by the rig's tongue (faceRig.js tongueShape, tongueAt, tongueLift) as if it lay shift (y, z) from the sculpted head's tongue; then kept clear of the lower lip by clear (m). u across it by x, v from its root (z0) to its tip (z1).",
+    "x": 0.021,
+    "y0": -0.066,
+    "y1": -0.047,
+    "z0": 0.035,
+    "z1": 0.091,
+    "fade": 0.003,
+    "shift": [0.002, 0.0125],
+    "clear": 0.0008
+  },
+  "mouthLight": {
+    "_": "The mouth's inside (ids 21, 22: its walls, gums, tongue, teeth) lit by the light coming in at its front: its normals turned this far towards the head's forward (0 its own, 1 all forward), so the sky's light and the key reach it dimly instead of none (it read black at jaw 0.8).",
+    "forward": 0.55,
+    "ictAO": { "_": "The ICT head's inside (its mouth, gums and tongue; its teeth by teethK) occluded by depth: back at z0 and behind, front at z1 and ahead (head-local z at rest)", "back": 0.42, "front": 0.85, "z0": 0.035, "z1": 0.1, "teethK": 1.1 }
+  },
+  "ictLips": {
+    "_": "The lips' colour on the ICT head (garment.js skinSurf): its mouth is wider than the sculpted head's (its corners at 2.52 cm, the sculpt's 2.35): the colour's width scaled by 1 / widthK there.",
+    "widthK": 0.93
+  },
+  "irregular": {
+    "_": "A person's head, not a perfect shape (FEAT-290; operator/ictHead.js ictIrregular): by his seed one of variants heads, each with lumps (bumps and flat spots of the skull: a direction from the skull's middle, an angular radius between radius[0] and radius[1] rad, a height up to skullAmp m in or out; on the face faceAmp), off the eyes (within clearEye m), the mouth (clearMouth) and the neck; the nose turned to one side by up to nose m, one ear higher and further out by up to ear m.",
+    "variants": 8,
+    "lumps": 7,
+    "skullAmp": 0.0032,
+    "faceAmp": 0.0006,
+    "radius": [0.45, 0.9],
+    "nose": 0.002,
+    "ear": 0.0018,
+    "clearEye": 0.034,
+    "clearMouth": 0.032,
+    "centre": [0, 0.03, -0.01]
+  },
+  "wrinkles": {
+    "_": "The wrinkles as the face's own relief (garment.js skinSurf): each a mask on the head at rest (so they move with the skin and never lie over the eyes or the lids: off within eyeClear of each eye's middle) and a weight: rest (always, times the age) plus how far its expression has it. fore: the forehead's lines, by the brows raised (B[0], B[1]); crow: the crow's feet, by the smile (B[2] > 0) and the squint (G[2]); naso: the nasolabial folds, by the smile and the upper lip raised (B[3]); frown: the frown's upright lines between the brows, by the brows drawn down (B[0] < 0). depth: the relief's height (m) at weight 1; dark: how much darker in the crease.",
+    "eyeClear": 0.021,
+    "fore": { "rest": 0.22, "brows": 1.0, "y0": 0.058, "y1": 0.094, "freq": 130, "sharp": 10, "halfW": 0.05 },
+    "crow": { "rest": 0.25, "smile": 0.8, "squint": 0.9, "x0": 0.051, "x1": 0.07, "halfH": 0.013 },
+    "naso": { "rest": 0.3, "smile": 0.9, "lipUp": 0.6 },
+    "frown": { "rest": 0.0, "down": 1.0, "halfX": 0.009, "y0": 0.03, "y1": 0.055 },
+    "depth": 0.0003,
+    "dark": 0.18
+  }
+}

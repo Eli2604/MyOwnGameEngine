@@ -80,6 +80,7 @@ import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { faceUniforms, faceKey, faceValue } from '../sim/faceSculpt.js';
+import { personLooks } from '../sim/personLooks.js';
 import { teethSetReady, loadTeethSet, teethSet } from '../models/teethSet.js';
 import { teethUniforms, TEETH_SHOW, TONGUE_TE, TC as TEETH_TC } from './faceTeeth.js';
 import { tongueSet, tongueSetReady, loadTongueSet, packTongue, HUMAN_TONGUE } from '../models/tongueSet.js';
@@ -6468,7 +6469,9 @@ export class OperatorFigure {
    */
   applyFace(rebuild = true, face = undefined) {
     const f = face !== undefined ? face : this.looks?.face ?? null;
-    const ctx = { woman: this.body?.preset === 'woman' };
+    // (seed: his ICT head's own irregular shape by his looks' seed or name, FEAT-290, ictHead.js irregularOf; a figure
+    // with neither keeps the plain head, shared with every such figure)
+    const ctx = { woman: this.body?.preset === 'woman', seed: this.looks?.seed ?? this.looks?.name ?? null };
     // (what the ICT head is built for: his face as shown, the Rig's live one too)
     this.faceNow = f;
     this.faceCtxNow = ctx;
@@ -6486,6 +6489,9 @@ export class OperatorFigure {
     // motions' timing for tongueMotion; not read yet: a human's, his face again once it is)
     this.tongueSetNow = f?.tongue ? tongueSet(f.tongue) : null;
     if (G?.uTE) packTongue(this.tongueSetNow, G.uTE.value, TONGUE_TE);
+    // (its colour and wetness on his ICT head's tongue too, FEAT-286: its own uTE, the shape moved on the CPU, ictHead.js)
+    const IU = this.ictMat?.userData?.U?.uTE?.value;
+    if (G?.uTE && IU) IU.set(G.uTE.value.subarray(TONGUE_TE + 4, TONGUE_TE + 8), TONGUE_TE + 4);
     if (this.face?.tm) this.face.tm.set = this.tongueSetNow ?? HUMAN_TONGUE;
     if (f?.tongue && !tongueSetReady(f.tongue)) loadTongueSet(f.tongue).then(() => (face !== undefined ? face : this.looks?.face)?.tongue === f.tongue && this.applyFace(rebuild, face), () => {});
     // (his head preset, FEAT-248, objects/headPreset.js: not read yet, his face again once it is, if it still names it)
@@ -6613,6 +6619,9 @@ export class OperatorFigure {
     if (fm) fm.visible = !on;
   }
   setLooks(L) {
+    // (looks.person: what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; his freckles on his face)
+    L = personLooks(L);
+    if (L && Number.isFinite(L.freckles)) this.face?.setLife({ freckles: L.freckles });
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
     this.beardMesh = null;
@@ -7610,7 +7619,7 @@ export class OperatorFigure {
     F.update(dt, lv);
     // (his ICT head, AAA-1 A5, FEAT-248: his own at the close rung, its shapes by the face's pose; a still shared copy at
     // the near rung; his far meshes' sculpted head beyond)
-    if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F);
+    if (this.ictStep(lv, dt) && lv === 2) this.ictHead.pose(F, this.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
     // (the close eye, FEAT-233 T4+T5: the lash cards, the tear line, the caruncle and the occlusion shell in place of the
     // wedge lashes, where his rung and the tier allow it (figureLadder.eyes 2) and his eyes are bare: faceRig.js EYE_PART)
     if (lv === 2 && F.eyes && R.allows.eyes > 1) F.G[3] = 2;
