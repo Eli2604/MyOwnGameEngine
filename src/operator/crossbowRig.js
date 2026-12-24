@@ -94,6 +94,8 @@ function bendProd(S, k) {
   }
   P.needsUpdate = true;
   S.prod.geometry.computeVertexNormals();
+  S.prod.geometry.computeBoundingBox();
+  S.prod.geometry.computeBoundingSphere();
   S.k = k;
 }
 

@@ -248,7 +248,7 @@ ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables o
 
 operator/kitGear.js; `OperatorFigure.setLoadout` calls `wearKitGear` once per design.
 - **From the kit's library objects**: the hand weapons (`weaponModel`, `WEAPON_OBJECTS`: `kit/weapons/<id>`; the crossbow's
-  string a piece of its file, a banner spear's banner its own object, kit/weapons/banner, its cloth in the gear's colour), the shields (`shieldModel`, `SHIELD_OBJECTS`:
+  string a piece of its file, drawn through the shot by operator/crossbowRig.js, a banner spear's banner its own object, kit/weapons/banner, its cloth in the gear's colour), the shields (`shieldModel`, `SHIELD_OBJECTS`:
   `kit/shields/<kind>`, the face painted by `shieldTexture` with its design or the chosen picture over its field, scuffs
   and a darker rim; the riot shield clear polycarbonate; the rim iron or rawhide), the armour, headgear, the gas mask, the
   tools and the wands (`toolModel`, `wandModel`) are each their 📦 object's file (public/library/objects/kit/…, drawn by
@@ -411,8 +411,8 @@ test/wornGearRestGolden.json).
 **Limits:**
 - The looks' necklace, earrings and rings are the kit's objects (a pendant and a ring's stone the code's had not), a
   centimetre at most from where the code put them; the ritual mask's wood shows plain where no canvas paints it (node).
-- The crossbow's string is a cord in the file (it does not draw back with the shot); a spear's banner is stiff (its
-  little wave in the file), not simulated cloth.
+- A spear's banner is stiff (its little wave in the file), not simulated cloth. (The crossbow's string is drawn through
+  the shot: [the crossbow's string](combat-and-weapons.md#the-crossbows-string), WP-XBOW.)
 - The period outfits' own pieces (operator/rig.js `buildOutfit`: the pirate's earring, a queen's circlet) are still
   drawn in code.
 - A worn object is placed rigid on one bone (a necklace does not drape).

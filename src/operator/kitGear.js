@@ -333,8 +333,9 @@ function fromFile(id, make) {
 /**
  * A hand weapon (ai/agentKit.js HAND_WEAPONS) in the grip's frame: the fist round the origin, the blade or the haft's
  * head up +y, an edge towards +x (as operator/rig.js holds the knife). Its kit object's file (FEAT-200, PLAN3 HN:
- * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material; a crossbow's
- * string and a banner spear's banner (its colour the gear's) drawn here. null: one the figure draws itself (a
+ * WEAPON_OBJECTS, made from the builder kitGear had and held to it), its meshes merged by material (a crossbow's
+ * prod, string and bolt kept their own: operator/crossbowRig.js draws them through the shot); a banner spear's banner
+ * (its colour the gear's) drawn here. null: one the figure draws itself (a
  * longsword, a katana, the gladius, the machete, the bow: OperatorFigure.setSword; the firearms: setPrimary). Its
  * file not read yet: the group now, the weapon in it when the file comes (fromFile).
  */
