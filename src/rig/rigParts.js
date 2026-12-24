@@ -191,6 +191,8 @@ export function normalizePartClip(c = {}) {
   o.poses = (Array.isArray(c.poses) ? c.poses : []).filter((p) => Array.isArray(p) && typeof p[1] === 'string').map((p) => [clamp(num(p[0], 0), 0, L), p[1].slice(0, 40)]).sort((a, b) => a[0] - b[0]);
   if (c.base) o.base = String(c.base);
   if (c.seatAt != null && Number.isFinite(+c.seatAt)) o.seatAt = clamp(+c.seatAt, 0, L);
+  // (how fast he turns from the way he walked up to the clip's first heading, rad/s: FEAT-299, sim/boarding.js)
+  if (c.approachTurn != null && Number.isFinite(+c.approachTurn)) o.approachTurn = clamp(+c.approachTurn, 0.5, 20);
   // (named stretches of it: the world's code and tests follow the phases of getting in by them)
   // (the hand on the door's handles, FEAT-260)
   if (c.hand && typeof c.hand === 'object') {
