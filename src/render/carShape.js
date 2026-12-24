@@ -6,6 +6,7 @@ import { matUnique } from './materials.js';
 import { drawsFrom, objectFile, objectModel } from './objectFiles.js';
 import { rigOf, BUILTIN_RIG_FILES } from '../rig/rigFiles.js';
 import { DASH } from '../models/car.js';
+import { shapeDoors, inDoor, doorOpenness, doorAngle } from '../sim/carDoors.js';
 
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
@@ -31,8 +32,15 @@ import { DASH } from '../models/car.js';
  *
  *   await loadObjectFiles(SHAPED_OBJECTS)       (main.js reads them before a scene opens: drawsFrom)
  *   const m = buildShapedCar(c, { detail })     // detail: render/quality.js carBody (0..2: the file's level 2..0)
- *   m: { group, body, wheels: [{ steer, spin, front, side, r, x }], glass: [mesh], paint, paintMat, lamps, shape, shaped: true, dispose }
- *   shapedGeometry(S, detail)                   the body's geometries fitted to shape S: { paint, glass, detail, heads, tails }
+ *   m: { group, body, wheels: [{ steer, spin, front, side, r, x }], glass: [mesh], paint, paintMat, lamps, shape, shaped: true, doors, dispose }
+ *   shapedGeometry(S, detail)                   the body's geometries fitted to shape S: { paint, glass, detail, heads, tails, doors, doorGlass }
+ *   poseShapedDoors(m, c)                       its doors as the sim has them open (sim/occupants.js setDoor)
+ *
+ * Its doors (FEAT-260: sim/carDoors.js, their numbers the rig file's `doors`) are rigged parts of the body: the
+ * paint's triangles over each door (its skin, clear of the arches) carry the door's number (aDoor) and swing on
+ * its hinge in the paint's shader (uDoor: each door's hinge and angle, or a slide's way back; its shadow too),
+ * so the paint stays one mesh (its char, its dents, its rime); the side glass over each door is a mesh of its own
+ * on the door's pivot (car:door:<id>).
  */
 
 const RIG_FILE = 'shaped-cars';
@@ -228,8 +236,118 @@ export function shapedGeometry(S, detail = 1) {
     return gs.length ? fitGeometry(gs[0], M) : null;
   };
   const G = { paint: piece(R.paint.pieces[0]), glass: piece(R.glass.pieces[0]), detail: piece(R.trim.pieces[0]), heads: piece(R.lamps.head.pieces[0]), tails: piece(R.lamps.tail.pieces[0]) };
+  // its doors (FEAT-260): the paint over each marked to swing, the side glass over each cut out to swing on its own
+  G.doors = shapeDoors(S);
+  if (G.doors && G.paint) G.paint = doorSplit(G.paint, G.doors, (D, x, y, z) => inDoor(D, x, y, z, S));
+  if (G.doors && G.glass) [G.glass, G.doorGlass] = doorGlass(G.glass, G.doors);
   fitCache.set(key, G);
   return G;
+}
+
+/* ---------- the doors (FEAT-260) ---------- */
+/** At most this many doors a body swings in its shader. */
+export const MAX_DOORS = 4;
+const triOf = (g) => (g.index ? g.index.array : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i));
+
+/**
+ * A geometry (the paint's; a winter sheet on the side glass) with each triangle over a door (its middle in the
+ * door: on(door, x, y, z), e.g. on its skin, sim/carDoors.js inDoor) marked with the door's number (aDoor: 1.. in
+ * the doors' order; 0 the body), its points shared with the body's triangles copied, so the door comes away along
+ * its own edges and nothing is stretched as it swings.
+ */
+export function doorSplit(g, doors, on) {
+  const ids = Object.keys(doors).slice(0, MAX_DOORS);
+  const pos = g.attributes.position, idx = triOf(g), nT = idx.length / 3;
+  const cls = new Uint8Array(nT);
+  for (let t = 0; t < nT; t++) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) (x += pos.getX(idx[t * 3 + k])), (y += pos.getY(idx[t * 3 + k])), (z += pos.getZ(idx[t * 3 + k]));
+    for (let k = 0; k < ids.length; k++) if (on(doors[ids[k]], x / 3, y / 3, z / 3)) (cls[t] = k + 1), (k = ids.length);
+  }
+  const first = new Int8Array(pos.count).fill(-1);
+  const extra = new Map(), src = [], kOf = [];
+  const out = new Uint32Array(idx.length);
+  let n = pos.count;
+  for (let t = 0; t < nT; t++)
+    for (let k = 0; k < 3; k++) {
+      const v = idx[t * 3 + k], c = cls[t];
+      if (first[v] < 0 || first[v] === c) {
+        first[v] = c;
+        out[t * 3 + k] = v;
+        continue;
+      }
+      const key = v * 8 + c;
+      let j = extra.get(key);
+      if (j === undefined) extra.set(key, (j = n++)), src.push(v), kOf.push(c);
+      out[t * 3 + k] = j;
+    }
+  const G = new THREE.BufferGeometry();
+  for (const [name, A] of Object.entries(g.attributes)) {
+    const s = A.itemSize, arr = new A.array.constructor(n * s);
+    arr.set(A.array.subarray(0, pos.count * s));
+    for (let i = 0; i < src.length; i++) for (let q = 0; q < s; q++) arr[(pos.count + i) * s + q] = A.array[src[i] * s + q];
+    G.setAttribute(name, new THREE.BufferAttribute(arr, s, A.normalized));
+  }
+  const D = new Float32Array(n);
+  for (let v = 0; v < pos.count; v++) D[v] = Math.max(0, first[v]);
+  for (let i = 0; i < kOf.length; i++) D[pos.count + i] = kOf[i];
+  G.setAttribute('aDoor', new THREE.BufferAttribute(D, 1));
+  G.setIndex(new THREE.BufferAttribute(out, 1));
+  for (const gr of g.groups) G.addGroup(gr.start, gr.count, gr.materialIndex);
+  G.computeBoundingBox();
+  G.computeBoundingSphere();
+  G.userData.doors = ids;
+  return G;
+}
+
+/**
+ * The glass cut by the doors: [the body's glass, { id: the door's side glass }] (a triangle facing out of the side,
+ * its middle over the door's span above its sill: that door's; the same points, each its own index).
+ */
+export function doorGlass(g, doors) {
+  const pos = g.attributes.position, idx = triOf(g), nT = idx.length / 3;
+  const keep = [], by = {};
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let t = 0; t < nT; t++) {
+    a.fromBufferAttribute(pos, idx[t * 3]);
+    b.fromBufferAttribute(pos, idx[t * 3 + 1]);
+    c.fromBufferAttribute(pos, idx[t * 3 + 2]);
+    const m = a.clone().add(b).add(c).multiplyScalar(1 / 3);
+    const nz = Math.abs(b.clone().sub(a).cross(c.clone().sub(a)).normalize().z);
+    let to = null;
+    if (nz > 0.5) for (const D of Object.values(doors)) if (Math.sign(m.z) === D.side && m.x > D.x0 + 0.02 && m.x < D.x1 - 0.02 && m.y > D.y0) to = D.id;
+    (to ? (by[to] ??= []) : keep).push(idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
+  }
+  const sub = (I) => {
+    const G = g.clone();
+    G.setIndex(I);
+    G.computeBoundingSphere();
+    return G;
+  };
+  return [Object.keys(by).length ? sub(keep) : g, Object.fromEntries(Object.entries(by).map(([id, I]) => [id, sub(I)]))];
+}
+
+/** The paint's doors in its shader (and in its shadow's; the winter sheets on its side glass, render/carWinter.js): uniforms uDoor[k] = (hinge x, hinge z, angle, 0) or a slide's (dx, dz, 0, 1). */
+export const DOOR_GLSL = `
+attribute float aDoor;
+uniform vec4 uDoor[${MAX_DOORS}];
+vec3 carDoorMove(vec3 p, bool dir) {
+  int k = int(aDoor + 0.5) - 1;
+  if (k < 0) return p;
+  vec4 D = uDoor[k];
+  if (D.w > 0.5) return dir ? p : p + vec3(D.x, 0.0, D.y);
+  float c = cos(D.z), s = sin(D.z);
+  if (dir) return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+  vec2 d = p.xz - D.xy;
+  return vec3(D.x + c * d.x + s * d.y, p.y, D.y - s * d.x + c * d.y);
+}`;
+function doorShader(M, U) {
+  patchShader(M, 'carDoors:1', (sh) => {
+    sh.uniforms.uDoor = U.uDoor;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>${DOOR_GLSL}`).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = carDoorMove(transformed, false);');
+    if (sh.vertexShader.includes('#include <beginnormal_vertex>')) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = carDoorMove(objectNormal, true);');
+  });
+  return M;
 }
 
 let glassMat = null;
@@ -264,6 +382,13 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   paint.userData.base = paintGeo.attributes.color.array.slice();
   paint.userData.ownGeo = true;
   paint.userData.rest = paintGeo.attributes.position.array.slice();
+  // its doors (FEAT-260): swung in its shader (and its shadow), their side glass on their pivots
+  const doorU = { uDoor: { value: Array.from({ length: MAX_DOORS }, () => new THREE.Vector4()) } };
+  const doorIds = paintGeo.userData.doors ?? G.paint.userData?.doors ?? [];
+  if (doorIds.length) {
+    doorShader(paintMat, doorU);
+    paint.customDepthMaterial = doorShader(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), doorU);
+  }
   // the glass: its own (cut where it broke), the rain on it
   glassMat ??= wearRain(matUnique('glass', { ...look(R.glass.pieces[0]).draw, side: THREE.DoubleSide }));
   const glass = new THREE.Mesh(G.glass.clone(), glassMat);
@@ -275,6 +400,23 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   det.name = 'car:detail';
   det.userData.shared = true;
   body.add(paint, glass, det);
+  const doors = doorIds.map((id, k) => {
+    const D = G.doors[id];
+    const pivot = new THREE.Group();
+    pivot.name = `car:door:${id}`;
+    pivot.position.set(D.hinge[0], 0, D.hinge[2]);
+    body.add(pivot);
+    const dg = G.doorGlass?.[id];
+    let gm = null;
+    if (dg) {
+      gm = new THREE.Mesh(dg.clone(), glassMat);
+      gm.name = 'car:glass';
+      gm.renderOrder = 1;
+      gm.position.set(-D.hinge[0], 0, -D.hinge[2]);
+      pivot.add(gm);
+    }
+    return { id, k, D, pivot, glass: gm, u: 0 };
+  });
   // (the lamps lit: render/cars.js shows head and tail separately, by their own piece schedules)
   const lamps = new THREE.Group();
   lamps.name = 'car:lamps';
@@ -352,13 +494,39 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
     wheels.push({ steer, spin, front, side, r: S.wr, x });
   }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, lamps, headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass, ...doors.map((d) => d.glass).filter(Boolean)], doors, doorU, paint, paintMat, lamps, headLamps, tailLamps, indicatorLamps, indicatorRLamps, fogFrontLamps, fogRearLamps, model, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {
         if (o.isMesh && !o.userData.noDent && !o.userData.shared) o.geometry?.dispose();
       });
       paintMat.dispose();
+      paint.customDepthMaterial?.dispose();
     },
   };
+}
+
+/**
+ * Its doors as the sim has them (sim/occupants.js setDoor: c.doorOpen; sim/carDoors.js): each door's skin turned
+ * on its hinge in the paint's shader, its side glass on its pivot; a slide out from the body and back along it.
+ * Returns how many are open.
+ */
+export function poseShapedDoors(m, c) {
+  let open = 0;
+  for (const d of m.doors ?? []) {
+    const u = doorOpenness(c, d.id);
+    d.u = u;
+    const D = d.D, V = doorUniform(D, u, m.doorU.uDoor.value[d.k]);
+    if (u > 0) open++;
+    if (D.type === 'slide') {
+      d.pivot.position.set(D.hinge[0] + V.x, 0, D.hinge[2] + V.y);
+      d.pivot.rotation.y = 0;
+    } else d.pivot.rotation.y = V.z;
+  }
+  return open;
+}
+/** Door D at openness u as the shader has it (DOOR_GLSL uDoor): a hinge's (x, z, angle, 0), a slide's (dx, dz, 0, 1). */
+export function doorUniform(D, u, V = new THREE.Vector4()) {
+  if (D.type === 'slide') return V.set(-D.open * u, D.side * Math.min(1, u * 4) * 0.07, 0, 1);
+  return V.set(D.hinge[0], D.hinge[2], doorAngle(D, u), 0);
 }

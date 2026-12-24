@@ -21,7 +21,8 @@ import { ownerCells } from '../sim/carBody.js';
 import { carRot } from '../sim/carPhysics.js';
 import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
-import { buildShapedCar, shapedObjectOf } from './carShape.js';
+import { buildShapedCar, shapedObjectOf, poseShapedDoors } from './carShape.js';
+import { doorOpenness } from '../sim/carDoors.js';
 import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
@@ -104,6 +105,8 @@ export function steeringWheelFrame(seat) {
 }
 
 /** Is c a plain car (models/car.js: its shaped body drawn over its voxels, render/carShape.js)? */
+/** How far (rad) the plain car's front doors swing at openness 1 (as the car rig's: rig/rigParts.js car doorFL). */
+const PLAIN_DOOR_OPEN = 1.15;
 export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;
 
 /** A car's world pose's inverse on a world point: its frame's. */
@@ -408,6 +411,10 @@ export class CarRenderer {
       this.wreckLook(m, c, dt);
       // (FEAT-176: a car of the file's joints turns its wheels by them: rig/vehicleMeshes.js pose)
       if (m.pose) m.pose(c);
+      // its doors as the sim has them open (FEAT-260: sim/occupants.js setDoor): a shaped body's swung on their
+      // hinges (render/carShape.js poseShapedDoors); the plain car's front doors on their file's pivots
+      if (m.shaped) poseShapedDoors(m, c);
+      else if (m.doors?.length && !c.parts) for (const n of m.doors) n.rotation.y = (n.userData.side ?? 0) * PLAIN_DOOR_OPEN * doorOpenness(c, `doorF${n.userData.side < 0 ? 'L' : 'R'}`);
       for (const wl of m.wheels) {
         // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
         const WH = c.wreck && !c.bk ? wheelHarm(c.wreck, wl) : null;

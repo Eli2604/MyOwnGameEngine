@@ -241,7 +241,7 @@ helicopter, lines, ropes, windowEntry, wounds, laserMark, rigid, ragdollGolden.
 
 - **Motorway**: a driver at the van's wheel, seen through its windscreen and side window (not hidden in the box).
 - **Arrival**: once the van stops, Bravo get out one by one by its doors and walk on (no one appearing beside it).
-  Note: the doors are not drawn opening (the van's shape has no hinged door).
+  Since WP-GETIN the van's doors are drawn: the cab doors swing, the back seats' men slide the side door back.
 - **Heli call / roof**: no gun through the helicopter's shut door; the gunner sits in until it opens. The fast ropes
   drop out of the door and reach the roof before the first man slides; the men ride down them.
 - **Roof, over the edge**: a man at the glass hangs on a straight, taut rope from the roof's edge (no slack loop);
@@ -286,3 +286,19 @@ helicopter, lines, ropes, windowEntry, wounds, laserMark, rigid, ragdollGolden.
   `{ "relation": { "a": "spain", "b": "france", "is": "allied" } }`: after it is taken they sight each other as
   friends ("a friend sighted … no action"). Two squads, red and green, with `{ "relation": { "a": "red", "b": "green",
   "is": "neutral" } }`: they stop shooting at each other, both still at you.
+
+## Into a car by its door (WP-GETIN, FEAT-260)
+
+Tests (node, all pass): carDoors (5), occupants, carSeat, carShape, filmScript, filmGolden (office), officeFaults.
+
+- `?scenario=winterMorning`: the driver walks to the blue car's driver door, reaches out with his right hand to its
+  handle and the door swings open on its front hinge (the skin and the side window with it, the frost on the window
+  too; the hole shows the seat inside); he turns, ducks and sits down in the seat, his left hand pulls the door shut
+  by its inside handle; his hands on the wheel, the engine starts; he opens the door from inside, gets out, turns
+  and pushes it shut, then clears the glass; at the end in again the same way and drives off.
+- Look closely at the door's edges as it swings: no stretched paint between the door and the body; the B-pillar
+  stays; the front wheel arch stays on the body; the door's shadow moves with it. The mirror and the handle trim stay
+  on the body (known).
+- `?scenario=officeMovie`, the arrival: the van's cab door swings open as the front men get out; the men from the
+  back slide the side door back.
+- On foot (`&walk=1`) at a parked car, E: you get in from your eyes with its door swinging open and shut.
