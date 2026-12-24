@@ -21,6 +21,7 @@ import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
 import { linkPlaces } from '../ai/placeAreas.js';
+import { expandSetups, linkCamps } from './homeSetups.js';
 import { followPaths } from './pathStructures.js';
 import { transitOf } from './transitRoutes.js';
 import { ferryVoyages } from '../world/transport/routes/ferryVoyages.js';
@@ -327,7 +328,10 @@ export function buildScene(scene) {
   const ws = scene.world;
   // (the structures on water paths placed and fitted by their paths as they are now: FEAT-235 W2, models/pathStructures.js)
   followPaths(scene.objects ?? [], ws.h);
-  const objects = expandVegetation(scene.objects, ws.h);
+  const grown = expandVegetation(scene.objects, ws.h);
+  // (the groups' homes set up round their rally points, FEAT-251: library objects fitted to the ground, models/homeSetups.js)
+  const setups = expandSetups(grown, ws.h, { size: ws.size });
+  const objects = setups.records.length ? [...grown, ...setups.records] : grown;
   // (raised for its trees, FEAT-217: a crown that reached past the world's top was cut flat there)
   const room = treeRoom(ws, objects);
   const world = new World({ size: room.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
@@ -377,6 +381,11 @@ export function buildScene(scene) {
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   // the places in the world its patrols and groups name (a terrain's areas: ai/placeAreas.js, FEAT-232)
   linkPlaces(world);
+  // the camps set up there: their fire, seats, beds and sentry posts for the group's routine (sim/homeCamp.js)
+  if (setups.reports.length) {
+    world.setupReports = setups.reports;
+    linkCamps(world, setups.spots, (x, z) => surfaceY(world, x, z));
+  }
   // the scene's lines on its drawn routes: the service that runs them (FEAT-238, models/transitRoutes.js; world/transport/routes/service.js)
   world.transit = transitOf(scene, world);
   // (its ferry lines sailed by the voyages' boats on the water, WP-TR2: world/transport/routes/ferryVoyages.js; not in a
@@ -391,6 +400,18 @@ export function buildScene(scene) {
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };
+}
+
+/** The top of what is solid (not water) in the column under (x, z), m. */
+function surfaceY(world, x, z) {
+  const h = world.h;
+  const cx = Math.min(world.nx - 1, Math.max(0, Math.floor(x / h)));
+  const cz = Math.min(world.nz - 1, Math.max(0, Math.floor(z / h)));
+  for (let y = world.ny - 1; y >= 0; y--) {
+    const m = world.mat[world.idx(cx, y, cz)];
+    if (m && m !== MAT.water) return (y + 1) * h;
+  }
+  return h;
 }
 
 /**

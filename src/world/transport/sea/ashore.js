@@ -673,8 +673,8 @@ function freeSeat(w, T, e) {
   return best;
 }
 
-/** Walk (or run) to p by the world's paths; → true there. */
-function goTo(sim, e, p, dt, run = false) {
+/** Walk (or run) to p by the world's paths; → true there. (Also a group's men at their home camp: sim/homeCamp.js.) */
+export function goTo(sim, e, p, dt, run = false) {
   const d = Math.hypot(p[0] - e.p[0], p[2] - e.p[2]);
   // (there; or near enough and held up a while: someone else stands on the spot)
   if (d < 0.45 || (d < 1.6 && (e.stuckT ?? 0) > 2.5)) {
