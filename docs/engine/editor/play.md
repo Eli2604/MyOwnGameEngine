@@ -146,7 +146,8 @@ In Play the editor's panel is not shown while walking: the game has its own menu
 a gamepad's Start, or the ☰ button. It pauses the walk (the game is held while it is open) and has these tabs:
 
 - **Play**: start / resume, walk in, save, load, the scene, leave the walk, quit to the scene list, and the editor's
-  panel for all the scene's settings.
+  panel for all the scene's settings. The scene lists put the open project's own scenes first (FEAT-9: [a project's
+  scenes in the scene lists](projects-and-files.md#a-projects-scenes-in-the-scene-lists)).
 - **Saves**: ten slots (Quick save, Autosave, Slot 1–8: `ui/saveStore.js` `SLOTS`), each with its scene, place, time
   played, size and when; save here, load, delete.
 - **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail (the LOD bias), the

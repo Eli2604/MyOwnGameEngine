@@ -2084,6 +2084,9 @@ const story = new StoryRunner({
   load: (k, place) => {
     const go = () => place && scene.zones?.[place] && activateZone(place);
     if (!k || k === state.scenario) return go();
+    // (a scene of the open project, `@<id>`: the editor's files open it, FEAT-9)
+    const own = editor.files.openSceneKey(k);
+    if (own) return void own.then(go).catch((e) => toast(`Could not open ${k}: ${e.message}`));
     // (its file read first: a scene of its own, not a page's nor a variant)
     SCENES.open(k)
       .then((o) => {
@@ -2199,11 +2202,17 @@ const gameMenu = new GameMenu({
   walk,
   getSettings: () => settings,
   apply: (s) => applySettings(s),
-  scenes: Object.entries(scenarioNames).map(([name, k]) => [k, name]),
-  scene: () => state.scenario,
+  // (the open project's own scenes first, `@<id>`, then the examples': editor/fileMenu.js sceneChoices, FEAT-9)
+  get scenes() {
+    return editor.files.sceneChoices(Object.entries(scenarioNames).map(([name, k]) => [k, name]));
+  },
+  scene: () => editor.files.sceneKey() ?? state.scenario,
   chooseScene: (k) => {
     gameMenu.close();
     walk.exit();
+    // (one of the open project's scenes: opened from its folder by the editor's files)
+    const own = editor.files.openSceneKey(k);
+    if (own) return void own.catch((e) => toast(String(e?.message ?? e)));
     if (pageMode(k)) {
       editor.setMode(pageMode(k));
       state.scenario = k;
