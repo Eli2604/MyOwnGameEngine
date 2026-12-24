@@ -55,9 +55,77 @@
           "max": 2,
           "step": 1,
           "note": "Two: a paralysed arm takes it to a one-handed grip, weaker"
+        },
+        "banner.material": {
+          "value": "linen",
+          "note": "Its cloth (sim/lines.js CLOTHS: linen, cotton, silk, wool…): its weight, stretch and stiffness as it flies"
+        },
+        "banner.spacing": {
+          "value": 0.06,
+          "unit": "m",
+          "min": 0.03,
+          "max": 0.15,
+          "step": 0.01,
+          "note": "Between the net’s points: finer folds, more to step"
+        },
+        "banner.damp": {
+          "value": 0.8,
+          "unit": "1/s",
+          "min": 0,
+          "max": 4,
+          "step": 0.1,
+          "note": "How fast its swinging dies away (the air on it)"
+        },
+        "banner.sub": {
+          "value": 4,
+          "unit": "steps",
+          "min": 1,
+          "max": 8,
+          "step": 1,
+          "note": "Small steps a frame (its stiffness held)"
+        },
+        "banner.windK": {
+          "value": 1,
+          "unit": "×",
+          "min": 0,
+          "max": 3,
+          "step": 0.1,
+          "note": "The wind where he stands on it (his own, else the view’s)"
+        },
+        "banner.gust": {
+          "value": 0.35,
+          "unit": "×",
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "note": "How much the gusts make it snap and flap"
+        },
+        "banner.maxStep": {
+          "value": 0.0333,
+          "unit": "s",
+          "min": 0.005,
+          "max": 0.1,
+          "step": 0.005,
+          "note": "The longest step taken at once (a slow frame does not throw it)"
+        },
+        "banner.reset": {
+          "value": 2,
+          "unit": "m",
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5,
+          "note": "A jump of the pole further than this (a cut, a man placed): laid flat again there"
+        },
+        "banner.wave": {
+          "value": 0.01,
+          "unit": "m",
+          "min": 0,
+          "max": 0.05,
+          "step": 0.005,
+          "note": "The little wave it is laid with (off the flat, more towards its fly): what starts it folding"
         }
       },
-      "note": "The spear’s 📦 object with a banner (operator/kitGear.js)"
+      "note": "The spear’s 📦 object with a banner (operator/kitGear.js); the banner live cloth (FEAT-243: operator/bannerCloth.js, its banner.* here)"
     },
     "pike": {
       "id": "pike",

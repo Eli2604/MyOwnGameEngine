@@ -70,6 +70,7 @@ import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { BOW, bowTimes, bowPhase, bowGrip, ANCHOR, TAKE_GRAB } from '../ai/archery.js';
 import { makeBow, bowStep } from './bowRig.js';
 import { crossbowStep } from './crossbowRig.js';
+import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
@@ -7536,6 +7537,8 @@ export class OperatorFigure {
     if (this.sword?.userData.bow) bowStep(this, dt);
     // (the crossbow: its string at the latch with a bolt laid, snapped forward at a shot (loose), spanned again: operator/crossbowRig.js)
     else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt);
+    // (a banner spear's banner live cloth, flying in the wind at him and swinging as he goes: operator/bannerCloth.js, FEAT-243)
+    else if (this.sword?.userData.kind === 'bannerSpear') bannerStep(this, dt);
     // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)
     if (!this.pipe && (this.shown === 'blowTake' || this.shown === 'blowShot' || this.carriesPipe)) {
       this.pipe = makePipe({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), dark: mat('leather', { color: '#3a2a1c', rough: 0.75 }) });
