@@ -8,7 +8,9 @@ import { workers } from '../ui/workers.js';
 export { browY, browMask, TIE, SHELL_MAX, CARD_SEG, faceRegions, bodyRegions } from './hairBuild.js';
 import { patchShader } from '../render/shaderPatch.js';
 import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
-import { fittedHair } from './ictHead.js';
+import { fittedHair, ictHeadReady, skinEndOf, jawLine } from './ictHead.js';
+import { strandStyle, strandArrays, scalpMask, skullField, ictSkull, bodyCapsules, ictBeardArrays } from './hairStrands.js';
+import { rigFile } from '../rig/rigFiles.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -124,7 +126,8 @@ float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 ${FUR_FRAG_DECL}`;
 function shellMaterial() {
   const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]), ...traceUniformValues() };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0 });
+  // (alpha to coverage, FEAT-284: a strand's edge by its cover of the pixel, sharp, neither blurred nor shimmering)
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, alphaToCoverage: true });
   m.userData.hair = U;
   patchShader(m, 'hairGroom:409', (sh) => {
     Object.assign(sh.uniforms, U);
@@ -186,7 +189,9 @@ float furOut = vOut;
   float fx = fract(sp.y * A) - 0.5;
   float thin = (1.0 - vOut / lenR * 0.75) * 0.48;
   float fine = 1.0 - smoothstep(0.6, 1.6, px);
-  if (r > vHA.y || vOut > lenR || (fine > 0.5 && abs(fx) > thin)) discard;
+  float cov = mix(1.0, clamp((thin - abs(fx)) / max(px / sc, 1e-4) + 0.5, 0.0, 1.0), fine);
+  if (r > vHA.y || vOut > lenR || cov < 0.02) discard;
+  diffuseColor.a = cov;
   vec3 c = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vOut / lenR));
   c *= mix(1.0, (0.82 + 0.32 * hh(q + 3.7)), fine) * (0.62 + 0.38 * vOut);
   // the pattern painted in: darker spots (a region's markings)
@@ -202,18 +207,21 @@ ${TRACE_HAIR_AFTER}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-shells-v5';
+  m.customProgramCacheKey = () => 'hair-shells-v6';
   return m;
 }
 function cardMaterial() {
-  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, ...furUniforms([80, 0.2, 0.25, 0.7]), ...traceUniformValues() };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
+  const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, uStrands: { value: 14 }, ...furUniforms([80, 0.2, 0.25, 0.7]), ...traceUniformValues() };
+  // (alpha to coverage, FEAT-284: each strand's edge by how much of the pixel it covers, so a strand stays sharp close up and
+  // thins (not blurs, not shimmers) further out; where the target has no samples a fragment is drawn or not at its alpha's 2 %)
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0, side: THREE.DoubleSide, alphaToCoverage: true });
   m.userData.hair = U;
   patchShader(m, 'hairGroom:485', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `${VERT_COMMON}
 uniform float uCardW;
+uniform float uStrands;
 attribute vec3 aSide;
 attribute vec4 aCard;
 varying vec2 vCard;`)
@@ -239,19 +247,25 @@ ${furVertTan('normalize(cross(normal, aSide))')}`)
 #include <project_vertex>`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `${FRAG_COMMON}
+uniform float uStrands;
 varying vec2 vCard;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float furOut = vOut;
 {
-  // its strands across the lock: 14 of them, each its own length (thinning to the tip)
-  float u = vCard.x * 14.0;
-  float px = fwidth(u);
+  // its strands across the card (uStrands: 14 on a wide lock, a few on a fine card), each its own length, thinning to the tip
+  float u = vCard.x * uStrands;
+  float px = max(fwidth(u), 1e-4);
   float k = floor(u);
-  float len = 0.7 + 0.3 * hh(vec2(k, 2.3));
+  float len = uStrands > 8.0 ? 0.7 + 0.3 * hh(vec2(k, 2.3)) : 0.82 + 0.18 * hh(vec2(k, 2.3));
   float fx = fract(u) - 0.5;
-  float fine = 1.0 - smoothstep(0.5, 1.2, px);
-  float edge = 1.0 - smoothstep(0.35, 0.5, abs(vCard.x - 0.5));
-  if (vCard.y > len || (fine > 0.5 && abs(fx) > 0.42 * (1.0 - 0.6 * vCard.y / len)) || (fine <= 0.5 && edge < 0.2)) discard;
+  float fine = 1.0 - smoothstep(0.6, 1.4, px);
+  float hw = 0.42 * (1.0 - 0.65 * vCard.y / len);
+  // (how much of this pixel the strand covers: its edge over the pixel's footprint; finer than a pixel, its share of it)
+  float cov = clamp((hw - abs(fx)) / px + 0.5, 0.0, 1.0);
+  float a = mix(2.0 * hw, cov, fine);
+  a *= 1.0 - smoothstep(0.8 * len, len, vCard.y);
+  if (vCard.y > len || a < 0.02) discard;
+  diffuseColor.a = a;
   vec3 c = mix(pow(vRoot, vec3(2.2)), pow(vTip, vec3(2.2)), smoothstep(0.0, 1.0, vCard.y));
   c *= mix(1.0, 0.82 + 0.34 * hh(vec2(k, 7.1)), fine) * (0.7 + 0.3 * vCard.y);
   c = mix(c, vTrS.rgb * 0.7 + c * 0.45, clamp(vTrS.w * 1.2, 0.0, 1.0));
@@ -264,7 +278,7 @@ ${TRACE_HAIR_AFTER}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'hair-cards-v4';
+  m.customProgramCacheKey = () => 'hair-cards-v5';
   return m;
 }
 
@@ -361,6 +375,67 @@ function cachedLater(geo, key, make, job, ready, instanced) {
   return undefined;
 }
 
+/* ---------- the strands and the ICT head's beard (FEAT-289: operator/hairStrands.js) ---------- */
+let CAPS = null;
+/** The body's capsules the hair rests on (human.rig.json's ragdoll; read once). */
+const hairCapsules = () => (CAPS ??= bodyCapsules(rigFile('human')?.rigs?.human?.ragdoll));
+/** An instanced geometry with nothing in it (his shells where only the ICT head's beard grows). */
+function emptyShells() {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(0), 1));
+  g.userData.verts = 0;
+  g.instanceCount = 1;
+  return g;
+}
+/** A geometry made of others' attributes freed without them (they stay their owners'). */
+function dropShared(g) {
+  for (const k of g.userData.shared ?? []) g.deleteAttribute(k);
+  g.setIndex(null);
+  g.dispose();
+}
+/** The strands on the sculpted head: rooted on its scalp (id 19), over its skull. */
+function strandsOnSculpt(face, G, style, seed, bones) {
+  const P = face.attributes.position.array, id = face.attributes.aId.array, n = P.length / 3;
+  const H = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) H.set(toHead(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]), i * 3);
+  const skull = skullField(H, (i) => id[i] < 19.5 || id[i] > 23.5);
+  const src = { P, N: face.attributes.normal.array, I: face.index.array, H, tri: (a, b, c) => (id[a] === 19 && id[b] === 19 && id[c] === 19 ? 1 : 0), skull, caps: hairCapsules(), bones };
+  return geometryOf(strandArrays(src, G, style, { seed }), false);
+}
+/**
+ * The strands on an ICT rest head (FEAT-289): rooted on its own skin within the hairline (hairStrands.js scalpMask), over its
+ * own skull; kept with the rest head (freed with it: ictHead.js ictRelease, R.hairOwn).
+ */
+function strandsOnIct(R, D, G, style, key, seed, bones) {
+  const M = (R.hairStrands ??= new Map());
+  if (M.has(key)) return M.get(key);
+  const se = skinEndOf(D), H = R.H;
+  R.hairSkull ??= ictSkull(H, se);
+  const sm = (i) => scalpMask([H[i * 3], H[i * 3 + 1], H[i * 3 + 2]]);
+  const src = { P: R.P0, N: R.N0, I: R.geometry.index.array, H, tri: (a, b, c) => (a < se && b < se && c < se ? Math.min(sm(a), sm(b), sm(c)) : 0), skull: R.hairSkull, caps: hairCapsules(), bones };
+  HAIR_STATS.built++;
+  const g = geometryOf(strandArrays(src, G, style, { seed }), false);
+  M.set(key, g);
+  if (g) (R.hairOwn ??= []).push(g);
+  return g;
+}
+/** The beard's fields on an ICT rest head for a groom (its attributes and index, shared by every figure wearing both). */
+function ictBeard(R, D, G) {
+  const M = (R.hairBeard ??= new Map());
+  const key = G.key;
+  if (M.has(key)) return M.get(key);
+  const r = ictBeardArrays(R.H, R.P0, R.N0, R.geometry.index.array, D.n, skinEndOf(D), G, { jawLine });
+  let B = null;
+  if (r) {
+    B = { attrs: {}, index: new THREE.BufferAttribute(r.index, 1), verts: r.userData.verts };
+    for (const [k, [a, w, nz]] of Object.entries(r.attrs)) B.attrs[k] = new THREE.BufferAttribute(a, w, nz);
+    (R.hairOwnAttrs ??= []).push(B);
+  }
+  M.set(key, B);
+  return B;
+}
+
 /* ---------- a figure's hair ---------- */
 const IDENT = new THREE.Matrix4();
 const _hp = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Vector3();
@@ -448,13 +523,26 @@ export class HairRig {
     this.lodNow = null;
     this.update(0);
   }
+  /** (the strands') the seed of his cards: his groom's and style's key. */
+  cardSeed() {
+    return [...this.cardKey].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), 2166136261) >>> 0;
+  }
+  /** (the strands') his skeleton's head, neck and chest (the cards' bones by height). */
+  boneIdx() {
+    const b = this.fig.skel.bones.map((x) => x.name);
+    return { head: Math.max(0, b.indexOf('head')), neck: Math.max(0, b.indexOf('neck')), chest: Math.max(0, b.indexOf('chest')) };
+  }
   ensureCards() {
     if (this.cards !== null || !this.cardFace) return this.cards;
-    const seed = [...this.cardKey].reduce((s, c) => Math.imul(s ^ c.charCodeAt(0), 16777619), 2166136261);
+    const seed = this.cardSeed();
     const full = this.style === 'ponytail' ? 420 : 720;
     const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
-    // (in a worker as the shells are: drawn from the frame after it is in, the level of detail looked at again)
-    const g = cachedLater(this.cardFace, 'cards|' + this.cardKey, () => cardGeometry(this.cardFace, this.G, this.style, full, seed), this.job('cards', X, { full, seed }), this.when(this.cardFace, this.cardKey, () => (this.lodNow = null)), false);
+    // (a style that hangs as strands, FEAT-289: many fine cards grown here on the head as sculpted; on the ICT head,
+    // fitIct grows them on its own skin. Else the groom's locks, in a worker as the shells are: drawn from the frame after
+    // it is in, the level of detail looked at again)
+    const g = strandStyle(this.style)
+      ? cached(this.cardFace, 'strands|' + this.cardKey, () => (HAIR_STATS.built++, strandsOnSculpt(this.cardFace, this.G, this.style, seed, this.boneIdx())))
+      : cachedLater(this.cardFace, 'cards|' + this.cardKey, () => cardGeometry(this.cardFace, this.G, this.style, full, seed), this.job('cards', X, { full, seed }), this.when(this.cardFace, this.cardKey, () => (this.lodNow = null)), false);
     if (g === undefined) return null;
     if (!g) return (this.cards = false);
     const bodyM = this.bodyMesh();
@@ -500,6 +588,8 @@ export class HairRig {
   }
   clear() {
     for (const m of this.meshes) m.parent?.remove(m);
+    if (this.beardIct) dropShared(this.beardIct.geometry);
+    this.beardIct = null;
     this.meshes = [];
     this.ictR = undefined;
     this.shells = null;
@@ -535,14 +625,74 @@ export class HairRig {
   fitIct() {
     const f = this.fig, face = this.faceGeo();
     const R = f.ictOn ? (f.ictHead && f.ictMesh?.geometry === f.ictHead.geometry ? f.ictHead.rest : f.ictNear) : null;
-    if (R === this.ictR && face === this.ictFace) return;
+    const drawn = R ? f.ictMesh?.geometry ?? null : null;
+    if (R === this.ictR && face === this.ictFace && drawn === this.ictDrawn) return;
     this.ictR = R;
     this.ictFace = face;
+    this.ictDrawn = drawn;
+    const D = R ? ictHeadReady() : null;
     for (const m of this.meshes) {
+      if (m === this.beardIct) continue;
       const src = (m.userData.src ??= m.geometry);
-      m.geometry = R && face ? fittedHair(src, face, R) : src;
+      if (!R || !face) m.geometry = src;
+      // (the strands grown on the ICT head's own scalp, FEAT-289: not moved from the sculpted head's)
+      else if (m === this.cards && strandStyle(this.style) && D) m.geometry = strandsOnIct(R, D, this.G, this.style, this.cardKey, this.cardSeed(), this.boneIdx()) ?? src;
+      // (his scalp and brows moved onto it; the beard grown on its own skin below, so not the sculpted head's)
+      else if (m === this.shells?.[0] && D && this.G.regions.beard.len > 0 && this.G.regions.beard.dens > 0) m.geometry = fittedHair(this.withoutBeard(face, src), face, R);
+      else m.geometry = fittedHair(src, face, R);
     }
+    this.fitBeard(R, D, drawn);
     this.lodNow = null;
+  }
+  /** (fitIct's) his face's shells without the beard (the ICT head grows its own): cached as the shells are; an empty one where only a beard grows. */
+  withoutBeard(face, src) {
+    const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
+    const key = 'shells|' + this.G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '') + '|nobeard';
+    return (
+      cached(face, key, () => {
+        const reg = faceRegions(face, X);
+        return shellGeometry(face, this.G, reg && ((i, h) => ((r) => (r?.[0] === 'beard' ? null : r))(reg(i, h))), this.style, X) ?? emptyShells();
+      }) ?? src
+    );
+  }
+  /**
+   * (fitIct's) his beard on the ICT head (FEAT-289): shells over the head's own vertices where the beard grows (jaw, chin,
+   * cheeks, upper lip; clear of the lips, ending before the ears), sharing the drawn head's positions and normals, so it
+   * opens with the jaw and moves with every shape. One per rest head and groom (its fields); a light geometry a figure.
+   */
+  fitBeard(R, D, drawn) {
+    if (this.beardIct) {
+      const m = this.beardIct;
+      m.parent?.remove(m);
+      this.meshes = this.meshes.filter((x) => x !== m);
+      if (this.shells) this.shells = this.shells.filter((x) => x !== m);
+      dropShared(m.geometry);
+      this.beardIct = null;
+    }
+    if (!R || !D || !drawn || !this.shells) return;
+    const B = ictBeard(R, D, this.G);
+    if (!B) return;
+    const g = new THREE.InstancedBufferGeometry();
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) if (drawn.attributes[k]) g.setAttribute(k, drawn.attributes[k]);
+    for (const [k, a] of Object.entries(B.attrs)) g.setAttribute(k, a);
+    g.setIndex(B.index);
+    g.userData.verts = B.verts;
+    // (the head's own attributes kept when this is freed; the beard's fields go with it, uploaded again by whoever draws them next)
+    g.userData.shared = ['position', 'normal', 'skinIndex', 'skinWeight'];
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.4);
+    g.instanceCount = 4;
+    const body = this.bodyMesh();
+    if (!body?.parent) return;
+    const m = new THREE.SkinnedMesh(g, (this.shellMat ??= shellMaterial()));
+    m.frustumCulled = false;
+    m.castShadow = false;
+    m.receiveShadow = true;
+    m.userData.hair = 'beard';
+    body.parent.add(m);
+    m.bind(this.fig.skel, IDENT);
+    this.meshes.push(m);
+    this.shells.push(m);
+    this.beardIct = m;
   }
   update(dt) {
     if (!this.shells) return;
@@ -561,6 +711,7 @@ export class HairRig {
         const n = Math.max(1, Math.round(c.geometry.userData.cards * L.cards));
         c.geometry.setDrawRange(0, n * c.geometry.userData.perCard);
         c.visible = L.cards > 0;
+        this.cardMat.userData.hair.uStrands.value = c.geometry.userData.strands ?? 14;
         this.cardMat.userData.hair.uCardW.value = Math.min(3, 1 / Math.sqrt(Math.max(0.05, L.cards)));
       }
     }

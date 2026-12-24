@@ -67,8 +67,10 @@ test('his hair, brows and beard on the ICT skull: grown on the sculpted head, mo
   assert.ok(f.ictOn, 'the ICT head');
   const shells = f.hair.shells[0];
   assert.ok(shells, 'his shells');
-  const src = shells.userData.src;
-  assert.equal(shells.geometry.userData.fittedFrom, src, 'fitted to it');
+  // (fitted from his shells as grown, less the beard: the ICT head grows its own, FEAT-289)
+  const src = shells.geometry.userData.fittedFrom;
+  assert.ok(src && src !== shells.userData.src && src.userData.verts < shells.userData.src.userData.verts, 'fitted to it, the beard left out');
+  assert.ok(f.hair.beardIct?.geometry.getAttribute('position') === f.ictMesh.geometry.getAttribute('position'), 'the beard on the ICT head\'s own vertices');
   const P0 = src.getAttribute('position').array, P1 = shells.geometry.getAttribute('position').array;
   let moved = 0, max = 0;
   for (let i = 0; i < P0.length; i += 3) {
@@ -102,4 +104,33 @@ test('his hair, brows and beard on the ICT skull: grown on the sculpted head, mo
   f.update(1 / 60);
   assert.equal(f.hair.shells[0].geometry, f.hair.shells[0].userData.src);
   f.dispose();
+});
+
+test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (not the sculpted head\'s moved), the strands drawn a few to a card; back on the sculpted head\'s with it', async () => {
+  const { OperatorFigure } = await import('../src/operator/rig.js');
+  const { LIVE, QUALITY_PRESETS } = await import('../src/render/quality.js');
+  const was = { hair: LIVE.hair, hairNear: LIVE.hairNear };
+  Object.assign(LIVE, { hair: QUALITY_PRESETS.ultra.hair, hairNear: QUALITY_PRESETS.ultra.hairNear });
+  try {
+    const S = await sailor();
+    faceView.on = false;
+    const f = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+    f.setLooks({ skin: 'tan', hair: 'longWoman', hairColour: '#6a4a2a' });
+    f.hair.force = 0.5;
+    for (let i = 0; i < 3; i++) f.update(1 / 60);
+    assert.ok(f.ictOn, 'the ICT head');
+    const c = f.hair.cards;
+    assert.ok(c?.visible, 'the cards drawn');
+    assert.equal(c.geometry.userData.style, 'longWoman');
+    assert.notEqual(c.geometry, c.userData.src, 'grown on the ICT head');
+    assert.ok(c.geometry === f.ictHead.rest.hairStrands.values().next().value, 'kept with its rest head');
+    assert.equal(f.hair.cardMat.userData.hair.uStrands.value, 4, 'four strands a card');
+    assert.ok(f.hair.cardMat.alphaToCoverage, 'their edges by coverage');
+    await f.setHeadModel('sculpted');
+    f.update(1 / 60);
+    assert.equal(f.hair.cards.geometry, f.hair.cards.userData.src);
+    f.dispose();
+  } finally {
+    Object.assign(LIVE, was);
+  }
 });

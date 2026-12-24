@@ -764,6 +764,9 @@ export function ictRelease(R) {
   R.geometry.dispose();
   for (const g of R.fitted?.values() ?? []) disposeFitted(g);
   R.fitted = null;
+  // (the hair grown on it, FEAT-289: operator/hairGroom.js strandsOnIct, ictBeard)
+  for (const g of R.hairOwn ?? []) g.dispose();
+  R.hairOwn = R.hairStrands = R.hairBeard = R.hairOwnAttrs = null;
 }
 
 /* ------------------------------------------------------------------ the hair on it (FEAT-254) */

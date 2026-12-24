@@ -37,7 +37,8 @@ export const LOOKS = {
   garment: { value: 'none', options: ['none', 'sailor', 'period', 'gentleman', 'pirate'], label: 'Period garment (drawn on the body; none: what he is deployed as wears)' },
   garmentColour: { value: '#d9d4c4', label: "Garment colour (the shirt, a gentleman's coat)" },
   skin: { value: 'medium', options: ['light', 'medium', 'tan', 'dark'], label: 'Skin' },
-  hair: { value: 'short', options: ['none', 'short', 'long', 'ponytail', 'beard'], label: 'Hair' },
+  // (long, longWoman, bob, curly, ponytail hang as strands: src/files/rules/hairStyles.json, FEAT-289)
+  hair: { value: 'short', options: ['none', 'short', 'long', 'longWoman', 'bob', 'curly', 'ponytail', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
   // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry)
   beard: { value: 'stubble', options: ['clean', 'stubble', 'full'], label: 'Beard' },
