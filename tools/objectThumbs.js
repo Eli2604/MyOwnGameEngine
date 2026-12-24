@@ -7,7 +7,7 @@
 import { modelStore } from '../src/editor/modelStore.js';
 import { projectSource, PROJECT_LIBRARY } from '../src/objects/projectLibrary.js';
 import { objectPath } from '../src/objects/libraryIds.js';
-import { drawObject, THUMB_RULES } from '../src/editor/objectThumb.js';
+import { drawObject, composedParts, THUMB_RULES } from '../src/editor/objectThumb.js';
 
 const BASE = `/${PROJECT_LIBRARY.base}`;
 const log = (t) => (document.getElementById('log').textContent += `${t}\n`);
@@ -26,14 +26,23 @@ async function ready() {
 
 const timeout = (p, s, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`${what}: over ${s} s`)), s * 1000))]);
 
-/** One object's picture (a data URL). */
-async function one(id) {
+/** An object's entry read from its folder and put in the store (its picture's fields dropped). */
+async function entry(id) {
   const r = await fetch(`${BASE}${objectPath(id)}/entry.json`, { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`entry.json: ${r.status}`);
+  if (!r.ok) throw new Error(`${id} entry.json: ${r.status}`);
   const E = await r.json();
   delete E.thumbFile;
   delete E.thumb;
   await store.save(E);
+  return E;
+}
+
+/** One object's picture (a data URL). */
+async function one(id) {
+  const E = await entry(id);
+  // (its pieces' entries too, for an object built from parts: a city building's facades and windows; FEAT-303)
+  const pieces = [...new Set(composedParts(E).map((P) => P.object))];
+  await Promise.all(pieces.map((pid) => entry(pid).catch(() => null)));
   return drawObject(id);
 }
 
