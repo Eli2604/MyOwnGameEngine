@@ -867,12 +867,12 @@ export class Ocean {
   /**
    * Height of the waves (m, relative to the still sea level) at world (x, z) now: the same
    * waves as the shader (their vertical part), lower in shallow water and in a hull's lee.
-   * A swimmer rides on them.
+   * A swimmer rides on them. t: the waves' clock (s), the drawn one (uTime) by default; the
+   * simulation asks at its own time (render/view.js world.waveAt), not at the frame's.
    */
-  heightAt(x, z) {
+  heightAt(x, z, t = this.uniforms.uTime.value) {
     const u = this.uniforms;
     if (!this.mesh) return 0;
-    const t = u.uTime.value;
     const o = SEA_WAVES.uSeaOrigin.value;
     const b = u.uDepthBox.value;
     let dep = DEEP;

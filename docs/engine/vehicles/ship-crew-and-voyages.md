@@ -421,7 +421,7 @@ Tests: test/shipyard.test.js.
   outfit is a few simple pieces over the body, no cloth. Soldiers of a squad in a boat and you are still the
   soldier's and the firefighter's figure.
 - The boats afloat (no running up a beach, open boats in a gale: going over ahull, no way against a gale,
-  bailing and the sea anchor not drawn, the flat floor, the page against node): see
+  bailing and the sea anchor not drawn, the flat floor, the drawn sea unsheltered): see
   [Floating: Limits](../physics/floating.md#limits). With her people at it a launch lies to a sea anchor
   head to the seas, bracing and bailing, and rides a gale out.
 - Shipyard: the men keep out of each other's way but are not the voxel walkers (no A* over the voxels, not

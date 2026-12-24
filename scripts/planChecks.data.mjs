@@ -1505,4 +1505,15 @@ export const CHECKS = {
       answer: 'Does a gale still put water over the open quay?', state: 'waiting',
       note: 'The drawn sea is still the open sea\'s (the shelter is the simulation\'s: the impacts, the surge, the spray, the boats with no view); the waves drawn in the harbour are not yet lower.' },
   ],
+  'FEAT-47': [
+    { wp: 'WP-SEABOATS', title: 'The sea battle framed from its start', link: '/?scenario=seaBattle',
+      steps: ['Open the scene and wait for it to settle.', 'The view moves in behind the Spanish frigate, ~110 m off her, the British one on the horizon ahead over her.', 'Set the speed to ×40 and watch to the fight: the view comes in to both ships as they close; zoom in on one with the wheel: it stays where you put it.'],
+      answer: 'Is the battle framed from the start (one ship near, the other ahead), and is a ship far out (3–4 km at ×40) drawn whole near the camera with the sea under her?', state: 'waiting' },
+  ],
+  'FEAT-49': [
+    { wp: 'WP-SEABOATS', title: 'Open boats in a gale, the page as node', link: '/?scenario=seaSpray',
+      steps: ['Weather: wind 20 m/s.', 'Watch the moored launch for a minute (the motor launch drifts into the surf and may go over there, as in node).'],
+      answer: 'Does the moored launch ride it out (rolling, little water aboard) rather than swamping within seconds?', state: 'waiting',
+      note: 'At a low frame rate too (10–20 fps): before, it swamped faster the lower the frame rate.' },
+  ],
 };

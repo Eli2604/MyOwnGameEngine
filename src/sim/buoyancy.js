@@ -1293,16 +1293,18 @@ export function stepFloats(sim, dt) {
     // (the sea's waves as the boat's people read them: sim/boatSeaway.js, its head to the seas)
     if (f.water.sea && w.waveSpec?.Hs > 0) env.seaSpec = w.waveSpec;
     if (f.water.sea) {
+      const W = sim.weather ?? {};
+      // (lower in a harbour, behind a breakwater: the sea's shelter where it floats, sim/seaShelter.js,
+      // FEAT-46; on the drawn waves too, which are the open sea's: in the page as in node, FEAT-49)
+      const sG = f.body ? floatShelter(w, W) : null;
+      const sf = sG ? Math.round(shelterAt(sG, f.body.X, f.body.Z) * 20) / 20 : 1;
       if (w.waveAt) {
-        env.surface = (x, z) => f.water.level + w.waveAt(x, z);
+        const lv = f.water.level;
+        env.surface = sf < 1 ? (x, z) => lv + sf * w.waveAt(x, z) : (x, z) => lv + w.waveAt(x, z);
         env.ampMax = 3;
       } else {
         // (no view drawing the sea: the weather's waves, shoaling and broken in the shallows by
         // the shore as render/ocean.js has them: sim/seaState.js shoalFactor; the floor's slope)
-        const W = sim.weather ?? {};
-        // (and lower in a harbour, behind a breakwater: the sea's shelter where it floats, sim/seaShelter.js, FEAT-46)
-        const sG = f.body ? floatShelter(w, W) : null;
-        const sf = sG ? Math.round(shelterAt(sG, f.body.X, f.body.Z) * 20) / 20 : 1;
         if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || f.wavesS !== sf || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
           f.wavesS = sf;
           f.wavesU = W.windSpeed;

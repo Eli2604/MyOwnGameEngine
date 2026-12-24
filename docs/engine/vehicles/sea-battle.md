@@ -17,6 +17,22 @@ world a British frigate cruises in from the west (`scene.shipRoutes`) to the Spa
 bay; they sight each other some twenty minutes on. A follow camera can watch the fight
 (render/followShips.js, main.js `shipCam`).
 
+### The view
+
+The follow camera (a scene's `view: { follow: 'ships' }`, render/followShips.js, its numbers in
+src/files/rules/followShips.json) keeps the orbit's target on the ships' middle and backs off till all of them
+are in the frame, as long as that is within `apart` (450 m). Farther apart (the opening, a mile off; two ships
+sailing on side by side hundreds of metres apart) it does not back off till they are specks: it holds the ship
+nearest the view about 110 m off, from behind her on the line from the others, so the others stand on the
+horizon ahead over her, and comes in to both as they close (FEAT-47). A camera you move or zoom is left where
+you put it, either way, for 8 s at a time (before, a camera put near one ship of two 350 m apart was pushed
+back to the frame of both, ~1 km off). The sea is drawn round the camera out to 5 km (render/ocean.js geoFor:
+its fine middle follows the camera), so the ships go on over it past its 2 km `extent`; the frigate's
+meshes keep their own bounds as she sails (75 meshes drawn 78 m off her at 3.9 km out as at the start,
+by three's frustum test: test/seaBoatsPage.test.js). Its waves on the world's
+clock: at ×40 the sea runs ×40 with the ships on it (render/view.js `world.waveAt`), and stands still while the
+world is held.
+
 ## Flags and ships at sea
 
 **Flags** (src/ai/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic, pirates; the
