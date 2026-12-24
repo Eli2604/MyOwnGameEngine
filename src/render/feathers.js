@@ -820,7 +820,7 @@ function cardMaterial(U) {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BEGIN}\n${VERT_AXES}`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_DECL}\n${FRAG_COLOUR_DECL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOUR}\n${FUR_FRAG_COLOUR}\n#ifdef VEL_OUT\nvelReactive = VEL_R_FEATHER; // (the TAA's reactive mask: less history on a card's thin strands, render/velocity.js)\n#endif`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOUR}\n${FUR_FRAG_COLOUR}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(0.78 - 0.4 * fract(vTip.w / 2.0) * 2.0, 0.28, vState.x);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FUR_FRAG_LIGHT}\n${FRAG_LIGHT}`);

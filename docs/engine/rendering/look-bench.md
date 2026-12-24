@@ -42,11 +42,6 @@ says, stops the world's step, waits `settle.frames` frames and `settle.ms` (a cl
 `window.lookBench = { shot, tier, ready: true, rect, camera, fov }` (`rect`: the canvas on the page, the part the script
 keeps). An unknown shot or tier sets `window.lookBench.error`.
 
-On a bench page (`?bench=`) the temporal AA ([temporal-aa.md](temporal-aa.md#the-look-bench)) starts its history again
-at any change of the view and holds it after one jitter cycle (8 or 16 frames, fewer than `settle.frames`): the
-shot is the plain average of that cycle, the same however long the page waits. The Rig's stage has its own renderer
-(no TAA).
-
 The script opens the full link (`benchUrl`), e.g.
 `/index.html?scenario=pasture&time=09%3A30&clock=fixed&shot=1&quality=high&bench=pasture&tier=high` or
 `/index.html?mode=rig&nopanel=1&t=0&quality=medium&bench=rig-hands&tier=medium` (the Rig's panel hidden, its clock held).

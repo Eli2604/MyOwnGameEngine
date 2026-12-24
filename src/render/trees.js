@@ -12,7 +12,6 @@ import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } from './barkLook.js';
 import { cullDynamic } from './culling.js';
-import { prevTime, withPrevTime } from './velocity.js';
 import { overLeaves } from './treeOver.js';
 import { ImpostorField, impostorKind, impostorKey, ageClassOf, onImpostor } from './impostors.js';
 import { CROWNS, crownOf, twigsOf, twigIndex, nearestTwig, placeOnTwig, cardTint, grassClump, grassTier, crownTier } from './crowns.js';
@@ -119,10 +118,10 @@ ${SHAKE_TREE(leaf)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
+const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
 // (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
-const BATCH_HEAD = 'uniform float uTime, uTimePrev, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 // a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
 // instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
@@ -260,7 +259,7 @@ export function barkMaterial(species, U, batched, kind = species) {
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + withPrevTime(TREE_WIND_GLSL(false)) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV + (bam ? '' : BARK_LOOK_HEAD))
       // (and the snow along the boughs' tops: TREE_SNOW_VERT)
@@ -333,7 +332,7 @@ function leafMaterial(species, U, batched) {
     Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;\n' + TREE_SNOW_HEAD)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + withPrevTime(TREE_WIND_GLSL(true)) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
     // (the sun's loop: the first RE_Direct after the directional light's own)
     const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
     const r = sh.fragmentShader.indexOf(RE_DIR, d);
@@ -826,8 +825,6 @@ function grassTuft(H, foot, blades = 12) {
 export class TreeRenderer {
   constructor(scene) {
     this.windU = { ...SHAKE_U, uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
-    // (the wind's time at the last frame: the velocity target's, every wind program's; render/velocity.js)
-    this.windU.uTimePrev = prevTime(this.windU.uTime);
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     // the leaf cards' translucency and how far their normals bend out from the crown (shared)
@@ -1152,8 +1149,8 @@ export class TreeRenderer {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U, SNOW_MAP);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uTimePrev, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
-        .replace('#include <project_vertex>', () => withPrevTime(WIND_GLSL)); // (the velocity: the wind at the last frame's time too, render/velocity.js)
+        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
+        .replace('#include <project_vertex>', () => WIND_GLSL);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost, uRain;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;\nfloat gGlint = 0.0;')
         .replace('#include <color_fragment>', () => DEW_GLSL)

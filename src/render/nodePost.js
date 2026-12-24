@@ -1,8 +1,7 @@
 import { RenderPipeline, Vector3 } from 'three/webgpu';
-import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length, mrt, output, velocity } from 'three/tsl';
+import { pass, renderOutput, uniform, uv, vec2, vec3, vec4, float, luminance, mix, clamp, smoothstep, max, min, length } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
-import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import RULES from '../files/rules/gpuPath.json' with { type: 'json' };
 import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
 
@@ -10,17 +9,13 @@ import { FIREFLY_CAP, BLOOM_CLAMP } from './post.js';
  * The frame's post-processing on the WebGPU path (FEAT-332, AAA roadmap A15 stage 1): render/post.js's chain on three's
  * node pipeline (RenderPipeline and pass nodes), in its order:
  *
- *   scene     pass(scene, camera): drawn into a half-float target (linear HDR); with TAA, the velocity as its second
- *             output (three's velocity node: the skinning's previous bones and each object's previous matrix)
- *   taa       three's TRAANode (FEAT-339): the jitter on the camera (its view offset), the history by the velocity and the
- *             depth, the neighbourhood's clip; where the tier has TAA (render/quality.js taa.on; not upscaled on this path:
- *             gpuPath.json postLeft)
+ *   scene     pass(scene, camera): drawn into a half-float target (linear HDR)
  *   guard     the firefly guard's cap (post.js FIREFLY_CAP: the luminance a pixel keeps, its hue kept)
  *   bloom     three's BloomNode over the part above the threshold (post.js softBloom's soft knee and BLOOM_CLAMP,
  *             worked out here: the node is given what is over, threshold 0); strength and radius: gpuPath.json post
  *   output    tone mapping (the renderer's: ACES filmic, its exposure) and sRGB: renderOutput
  *   grade     post.js GRADE: the night's rods, split toning, contrast, saturation, the vignette (uNight by the view)
- *   aa        FXAA's node (for 'smaa' too on this path; none under TAA)
+ *   aa        FXAA's node (for 'smaa' too on this path)
  *
  * Left (gpuPath.json postLeft): GTAO, the overlay before the bloom, the media pass, the guard's lone-pixel test, SMAA,
  * the senses. The same surface as PostFX where the view reads it (configure, setSize, render, grade's uNight,
@@ -62,8 +57,7 @@ export class NodePost {
 
   /** The chain for a tier's options (post.js configure's: bloom, aa, grade, firefly); built again only when they change. */
   configure(p) {
-    const taa = !!p.taa?.on && !p.taaOff;
-    const o = { bloom: !!p.bloom, aa: !taa && (p.aa === 'smaa' || p.aa === 'fxaa') ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0, taa };
+    const o = { bloom: !!p.bloom, aa: p.aa === 'smaa' || p.aa === 'fxaa' ? 'fxaa' : 'none', grade: p.grade !== false, firefly: (p.firefly ?? 2) > 0 };
     const key = JSON.stringify(o);
     if (key === this.key) return;
     this.key = key;
@@ -74,10 +68,7 @@ export class NodePost {
   }
 
   graph(o) {
-    // (TAA: the velocity a second output of the scene's pass, TRAA over the scene's HDR as in three's own example)
-    this.scenePass.setMRT(o.taa ? mrt({ output, velocity }) : null);
-    const S = this.scenePass;
-    let c = o.taa ? traa(S.getTextureNode('output'), S.getTextureNode('depth'), S.getTextureNode('velocity'), this.camera).rgb : S.getTextureNode('output').rgb;
+    let c = this.scenePass.getTextureNode('output').rgb;
     if (o.firefly) {
       const l = luminance(c);
       c = c.mul(min(float(1), float(FIREFLY_CAP).div(max(l, 1e-4))));

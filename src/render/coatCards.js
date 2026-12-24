@@ -186,9 +186,6 @@ float cW(vec3 p) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-#ifdef VEL_OUT
-velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's thin strands, render/velocity.js)
-#endif
 {
   // the card cut into strands: each its own length, tapering to its tip; darker at the root (the coat's shade)
   float sx = vCu.x * ${STRANDS};
