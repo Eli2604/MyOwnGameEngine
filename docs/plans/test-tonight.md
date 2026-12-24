@@ -24,6 +24,8 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
 
 ## The ICT head (WP-HEAD, AAA-1 step A5)
 
+Since WP-HEADP (below) the ICT head is the default: drop `&head=ict` from these; `&head=sculpted` shows the old head.
+
 - `faces.html?quality=high` beside `faces.html?quality=high&head=ict`: the new head's proportions, the default man's
   look (lean, bald, the brow ridge, cheekbones, deep-set eyes, jaw and chin, the neck); no seam or gap at the neck.
 - `…&head=ict&expr=surprise`, `expr=pain`; `…&head=ict&say=Good+evening`; `…&head=ict&look=0.3,0.1`: the
@@ -32,6 +34,28 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
 - The face sliders (chin, jaw, face width, ears, forehead, nose length) on `head=ict`.
 - `…&head=ict&dist=1.5` out to `dist=3`: the sculpted head comes back below the close rung (a pop?).
 - `rig.html?head=ict`: the soldier's head at the close rung (his headset hides with the old face).
+
+## The realistic head everywhere (WP-HEADP, FEAT-248, FEAT-254, FEAT-255)
+
+The ICT head is now every figure's default (`head=sculpted` for the old one; `head=ict` is no longer needed).
+
+- `faces.html?quality=high`: short hair, brows and beard sit on the ICT skull (not inside it, not floating); lashes on
+  both lids, the upper curling up; a blink takes them with the lid. `&hair=none` bald, `&hair=long`, `&hair=beard`.
+- The face at rest (`faces.html?quality=high`, a minute): only blinks, a slow breath and a small glance now and
+  then; the nose, ears and mouth still; the head nearly still. (The numbers: the Rig's Tuning, human.rig.json groups face
+  and idle.)
+- `faces.html?quality=high&dist=3`: the chin whole (it was sheared); drag to orbit round him, the wheel nearer or further,
+  a double click back; the **Turn** slider turns him; `&turn=90`, `&pitch=20`. His hands: a relaxed curl, more
+  toward the little finger, the thumb by the index.
+- `faces.html?quality=high&n=4&dist=2.5`: four figures; then the Agent tab's **Looks · Head** (or the assistant:
+  `setAgentLooks { name, looks: { face: { head: 'female' } } }`) for female, older, younger, broader, leaner: they look as
+  named, the face sliders still work on top.
+- Distance: `?quality=high` in a scene with people walking away from the camera (e.g. `?scenario=portCity`): no pop
+  between the close and near rungs (the near copy is still: no blinks), the sculpted head only on far figures.
+- The Groups editor's **fire team** example and a scene's soldiers: the ICT head (helmets, glasses and masks fitted to
+  the old head may clip it: note where).
+- `rig.html`: the top bar's **View › Overlays**: Boxes, IK handles, Bones, Ghosts, Motion paths switched off and on;
+  reload the page: the choice kept.
 
 ## Motion, by eye
 

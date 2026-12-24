@@ -90,6 +90,9 @@ the editor the older 🪖 Squad designer overlay, rig/agentPanel.js `squadDesign
   wears, and its colour;
 - *Hair*: none, short, long, a ponytail; its colour; the **beard** (clean shaven, stubble, full);
 - *Skin and face*: skin tone, **age** (grey, lined);
+- *Head* (FEAT-248): the head to start from: the default man, a woman, older, younger, broader, leaner (his face's
+  `head`, [head presets](../people/hair-and-faces.md#head-presets)); the face sliders (🗿 Sculpt… › 😀 Face, which
+  offers the same **Head** choice) lie on top of it;
 - *Extras*: chains across the chest, a rope coiled over the shoulder;
 - the kit's look part (rig/agentKitPanel.js `mountKitSection`, part `'looks'`): **🩹 Skin** — freckles, bruises by
   zone, a blind eye (`freckles`, `bruises`, `blindEye`, shown through operator/faceAnim.js `lifeOf` as in the world);
@@ -370,6 +373,13 @@ as the world ([the contact image](../rendering/ground-marks-and-dust.md#the-cont
 is lowered under a soil bed while it shows. Not offered for sky or underwater motions: in the air, on the sea or in
 space, a fish, a whale, a boat (contact.json `noGround`), and hidden while a flyer is airborne (the dragon walking
 leaves its prints). The soil and depth are kept with the item.
+
+**View › Overlays** (FEAT-255, the top bar's View menu, rig/viewToggles.js): what is drawn over the figure switched off
+so he can be seen: **Boxes** (the physics parts and hit zones above, the figures' hit areas), **IK handles** (the IK
+targets, the clip editors' hand and foot balls: not picked while hidden), **Bones** (the skeleton's lines), **Ghosts**
+(the clip as made over him, the onion skins) and **Motion paths**. An overlay off is off whatever the item's own View
+says; on, the item's choice stands. All on until the user switches one off; the choice is kept for him (localStorage
+`rig.overlays`).
 
 **Follow**: the camera keeps its offset to the item as it moves (the dragon's, phoenix's and helicopter's own Follow
 pressed with it). Whatever is on the stage, the view goes out as far as it is big and goes (stage.js `viewFit`): the

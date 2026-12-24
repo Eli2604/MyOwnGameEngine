@@ -117,7 +117,9 @@ soldier close up (`hair=beard`, `clay=1|2`, `cy=`; `quality=ultra|high|...` the 
 view sets them, none given: medium's; `eyes=2|1` the close eye forced; `jaw=0.8`, `teeth=pirate`, `tongue=up,out` the mouth
 held open with a teeth set; `tongueSet=snake&tongueMotion=flick` a tongue set and one of its motions looped;
 `faceLab.pose({ jaw, tUp, tOut, press, ... })` lets the lips' press and rolls go unless given, so a held jaw opens the
-lips; `faceLab.teeth(id)`, `faceLab.tongueSet(id)`, `faceLab.tongueMotion(name)`).
+lips; `faceLab.teeth(id)`, `faceLab.tongueSet(id)`, `faceLab.tongueMotion(name)`). The view is orbited with the mouse (drag round and up and down, the wheel nearer or further,
+a double click back to the start) and the figure turned by the **Turn** slider (`turn=`, `pitch=`; `faceLab.view`,
+`faceLab.turn(deg)`); further out it looks lower, at his chest and middle (FEAT-254).
 
 - **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for each eye; a bare head
   gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the vertex shader, shutting edge to edge at any
@@ -387,7 +389,8 @@ changes.
 
 ## The head of real proportions (ICT-FaceKit)
 
-AAA-1 step A5, first pass (WP-HEAD): a head of real proportions in place of the sculpted one, behind a switch.
+AAA-1 step A5 (WP-HEAD, WP-HEADP): a head of real proportions in place of the sculpted one, every figure's default
+since FEAT-248 (2026-12-24).
 
 - **The source:** the ICT Face Model Light (USC Institute for Creative Technologies, github.com/USC-ICT/ICT-FaceKit,
   MIT; its licence in `LICENSE.txt` beside the files). Not a scan of one person: a neutral, 53 expression shapes
@@ -400,8 +403,12 @@ AAA-1 step A5, first pass (WP-HEAD): a head of real proportions in place of the 
 - **The fit:** a sphere fitted to each sclera puts the eyeballs' middles on the rig's eyes (FC.E), the eyes' spacing
   sets the scale; below the eyes the face is stretched a little in y so the mouth's line lands on FC.MY. The neck
   is turned with the body (`neckTurn`), and its foot is pulled inside the bare trunk's profile (`fitNeckToBody`,
-  the trunk's radius per centimetre and angle), so there is no gap at the shoulders. Skinned to the head, neck and
-  chest bones by height.
+  the trunk's radius per centimetre and angle), so there is no gap at the shoulders. The head is whole above a **jaw
+  line** (`jawLine`: under the chin at the front, under the ears at the back): above it the head's turn and the head
+  bone's skin are whole, below it the neck turns to the body's frame and its skin goes to the neck and chest bones
+  (FEAT-254: the turn and the skin had begun at a flat height through the chin, so the chin was sheared and moved with
+  the neck: "the chin deformed at dist=3"). The jaw line, the twist's and the skin's lengths are human.rig.json's
+  tuning, group `head`.
 - **The controls on its shapes** (`ictWeights`): jaw → jawOpen; lids → eyeBlink / eyeWide; squint → eyeSquint and
   cheekSquint; the brows → browInnerUp, browDown, browOuterUp; the corners → mouthSmile / mouthFrown; the upper lip →
   mouthUpperUp and noseSneer; wide → mouthStretch / mouthPucker; press → mouthPress and mouthClose; funnel, rolls; the
@@ -412,17 +419,45 @@ AAA-1 step A5, first pass (WP-HEAD): a head of real proportions in place of the 
   through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face); the
   four other nose sliders and the cheekbones stay the shader's fields (the modes explain too little of them).
 - **Drawn:** a skinned mesh in the figure, with a sibling of the operator material (same program key, no new program
-  to compile; its own face uniforms so the sculpted face's shader moves are not added twice). Only at the close rung;
-  below it the sculpted head as before. The shapes are mixed on the CPU by delta: about 0.17 ms a frame when the face
-  moves, nothing when still.
-- **The switch:** `faces.html?quality=high&head=ict` (`faceLab.head('ict')`), `rig.html?head=ict`; in code
-  `figure.setHeadModel('ict')` (`null` back to the sculpted head). The sculpted head stays every figure's default
-  until the browser checks are done.
-- **Not yet:** the ICT head as the default; a near-rung copy; the teeth sets' shapes and the tongue sets on its mouth;
-  the hair's shells fitted to its skull; MakeHuman's eyes, brows and lashes.
+  to compile; its own face uniforms so the sculpted face's shader moves are not added twice). At the close rung his
+  own copy, its shapes mixed on the CPU by delta (about 0.17 ms a frame when the face moves, nothing when still); at
+  the near rung a **still copy shared** by every figure of the same face and body (`ictRest`: built once, the
+  mouth's inside, gums and teeth left out of its index), so there is no pop between the rungs; his own freed
+  `head.ownKeep` s after he leaves the close rung. His far meshes keep the sculpted head (a few pixels there).
+- **Every figure's default** (FEAT-248): human.rig.json `head.model` 'ict'. Every OperatorFigure wears it (the
+  scenes, the Groups editor, the Agent tab, the Rig): the files are fetched once by the first figure that wants them;
+  until they are in, and wherever they cannot be read (a node test, a page without the library), the sculpted head.
+  `figure.setHeadModel('sculpted')`, `faces.html?head=sculpted`, `rig.html?head=sculpted` for the old head.
+- **Hair, brows and beard on it** (FEAT-254): the groom's shells and cards grow on the sculpted head's skin; on the
+  ICT head they are moved onto its skull (`skullWarp`, `fittedHair`: per direction from the head's middle the
+  difference of the two skulls' radii, holes filled, blurred, at most `skull.max`), kept with the rest head and
+  freed with it; back as grown when the sculpted head shows (operator/hairGroom.js `fitIct`).
+- **Lashes** (FEAT-254): the source's lash strips are a painted band; on them lash cards (`ictLashes`: 64 upper and
+  28 lower a lid, tapered, two-sided, curling up or down and ahead of the lid), each card vertex following its strip
+  vertex's identity modes and expression deltas, so a blink takes them with the lid. Their numbers: tuning group
+  `lash`. MakeHuman's CC0 eyes, brows and lashes are not vendored: these and the groom's brows stand for them.
+- **The face at rest** (FEAT-254): still but for its blinks, one slow breath and a small saccade now and then (the
+  idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
+  groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
+- **Not yet:** the teeth sets' shapes and the tongue sets on its mouth; the near copy does not blink; the hair's fit is
+  radial (a long fringe over a very different brow is moved as a whole); MakeHuman's assets themselves.
 
-**Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`), `src/operator/shader.js`
-(`makeOperatorHeadMaterial`), `tools/authoring/ictHead.mjs`, `test/ictHead.test.js`
+### Head presets
+
+FEAT-248: a realistic head to start from, chosen from six: **male** (the default man's own look), **female**,
+**older**, **younger**, **broader**, **leaner**. Each a 📦 library object of data only
+(`public/library/objects/anatomy/heads/<id>/entry.json`, its `headPreset`: the 32 identity coefficients, its fit),
+written by `node tools/authoring/headPresets.mjs`: a base (the default man's look, the scans' mean, or half the look)
+and moves at named places (the woman: a flatter brow ridge, a narrower jaw with its angle higher, a smaller chin and
+nose, fuller lips, a slimmer neck; older: jowls down, hooded lids, a longer nose, looser under the chin; …), the modes
+fitted to them within the scans' variance. A face names one (`looks.face.head`, models/headPreset.js); the face sliders
+lie on top of it (`ictCoeffs`). Chosen in the Agent tab's **Looks · Head**, the sculpt mode's 😀 Face **Head**, and by
+the assistant (`setAgentLooks { looks: { face: { head: 'female' } } }`; `listLooks` names them).
+
+**Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`, `ictStep`), `src/operator/shader.js`
+(`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/models/headPreset.js`,
+`tools/authoring/ictHead.mjs`, `tools/authoring/headPresets.mjs`, `test/ictHead.test.js`, `test/ictHeadDefault.test.js`,
+`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`
 
 ## Face sculpt
 
