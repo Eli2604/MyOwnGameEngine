@@ -71,6 +71,13 @@ for a while: the headless films (src/intro/introStage.js, src/office/officeStage
 Math.random and the simulation's from one seeded generator, so the films play as before.
 `randomState()` / `setRandomState(s)` save and restore it.
 
+Until main.js seeds it, the stream starts from `Math.random` (a node test that does not call `seed`
+gets a different stream each run). A draw that decides how a scene goes and is made in its
+simulation's step takes the simulation's own `sim.rand()` (seeded, kept with the simulation), with
+`simRandom()` only when there is no simulation: the frigates' jitter (vehicles/ship/frigateWorld.js)
+and a frigate's first lookout in a fight (ai/commanders/battle.js `stepBattle`, ENG-139: drawn from
+simRandom, the boarding in test/frigateTactics.test.js failed about one run in three).
+
 Not yet on the simulation's stream: the player's own code in walk/ (a shot's spread, the jet's and
 the car's controls: it runs per frame, not per step) and the rig's stages (rig/).
 
