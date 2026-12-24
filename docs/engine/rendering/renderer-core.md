@@ -170,7 +170,8 @@ the sky's Milky Way, eclipse and clouds; the editor's stage stays on WebGL2 on b
 
 **Post** (render/nodePost.js `NodePost`, the same surface as PostFX where the view reads it): three's `RenderPipeline`
 with the scene pass, the firefly cap, a soft-knee bright pass into `BloomNode`, the tone map and output transform
-(`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA. Left
+(`renderOutput`), the grade (contrast, saturation, warm and cool, vignette, the night's `uNight`) and FXAA, or
+three's TRAANode where the tier has TAA (the scene pass's velocity as its second output: [temporal AA](temporal-aa.md)). Left
 (gpuPath.json `postLeft`): GTAO (needs MRT normals from every material), the overlay and the media pass (GLSL),
 the speckle test, SMAA (FXAA serves both), the senses, the cinema's lens and looks, the volume renderer, the water's
 mirror and the reflection probes (switched off on this path).

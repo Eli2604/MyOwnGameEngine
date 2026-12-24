@@ -16,6 +16,9 @@ piece is in its PLAN3 phase, linked from the file.
 - [look-bench.md](look-bench.md): the look bench (AAA A0): fixed shots of the teaser, the Rig's close-ups (an HDRI
   studio) and three outdoor scenes at every tier, shot before and after each roadmap step, compared side by side; the
   credits (assets/CREDITS.md).
+- [temporal-aa.md](temporal-aa.md): temporal AA (AAA A2): the velocity target every program writes (one shared patch),
+  the jitter, the motion pass, the resolve with its clip and reactive mask, RCAS, TAAU on medium and low, the WebGPU
+  path's TRAA, the bench's held history.
 - [quality-tiers.md](quality-tiers.md): the tiers and their keys, one quality table (`TIER_SECTIONS`), what medium and
   below leave out, the auto governor.
 - [renderer-core.md](renderer-core.md): the renderers' lifecycle, the light rig, chained shader patches, shader compiles

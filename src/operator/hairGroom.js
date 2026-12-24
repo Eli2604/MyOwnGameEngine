@@ -169,6 +169,9 @@ varying vec3 vSP;
 varying float vPat;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float furOut = vOut;
+#ifdef VEL_OUT
+velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's thin strands, render/velocity.js)
+#endif
 {
   // the strands: cells across the comb (~1.6 mm), long along it; never finer than a pixel or two
   float acr = 620.0;
@@ -251,6 +254,9 @@ uniform float uStrands;
 varying vec2 vCard;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 float furOut = vOut;
+#ifdef VEL_OUT
+velReactive = VEL_R_HAIR; // (the TAA's reactive mask: less history on a card's thin strands, render/velocity.js)
+#endif
 {
   // its strands across the card (uStrands: 14 on a wide lock, a few on a fine card), each its own length, thinning to the tip
   float u = vCard.x * uStrands;

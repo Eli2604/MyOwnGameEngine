@@ -9,6 +9,8 @@ import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { MediaPass } from './media.js';
+import { TemporalAA, SceneMark, MotionPass, TAAPass } from './taa.js';
+import { clearVelocity, velocityWrites } from './velocity.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -33,7 +35,21 @@ import { MediaPass } from './media.js';
  *             was over the threshold)
  *   output    tone mapping (the renderer's: ACES filmic) and sRGB
  *   grade     a gentle grade: contrast, saturation, warm lights against cool shadows, a vignette
- *   aa        SMAA or FXAA (the canvas's own multisampling does not reach into the targets)
+ *   aa        SMAA or FXAA (the canvas's own multisampling does not reach into the targets); or, where the tier has
+ *             TAA (render/taa.js, FEAT-339), neither: the motion (MotionPass, after the overlay: the camera's from the
+ *             depth and the velocity target's, render/velocity.js) and the temporal resolve with its sharpening
+ *             (TAAPass, the last: at the display's size where the tier upscales, TAAU)
+ *
+ * The scene's target has a second colour output, the velocity (RGBA16F: each surface's own motion on the screen,
+ * the reactive mask, whether it wrote one): render/velocity.js; SceneMark notes which of the two targets the scene
+ * was drawn into this frame. Only the scene's draw and the overlay's write it, and only with the TAA on
+ * (velocityWrites around them): every other pass draws into the same two targets with their velocity draw buffer
+ * off, so a pass with no output for it (three's OutputPass, a raw GLSL 1 program) is a valid draw (WP-TAA2).
+ *
+ * The TAA safe by default (WP-TAA2): off, with the tier's SMAA/FXAA, where the renderer has no velocity
+ * (renderer.velocityWhyNot: no float colour buffers, not WebGL 2), where a pass of its chain throws or its programs
+ * do not link, or where its first frames come out black while their input is not (TAAPass's check: a few texels read
+ * once); a warning once (taaFail, onTaaFail: the view's TAAU canvas back).
  *
  * Passes are switched on and off (pass.enabled) and never added or removed: no shader of the
  * scene compiles again for a change of quality.
@@ -45,11 +61,32 @@ export class PostFX {
     this.camera = camera;
     this.overlayScene = overlay;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true });
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true, count: 2 });
+    // (the velocity output: render/velocity.js; read texel by texel)
+    rt.textures[1].name = 'velocity';
+    rt.textures[1].minFilter = rt.textures[1].magFilter = THREE.NearestFilter;
     const composer = new EffectComposer(renderer, rt);
     this.composer = composer;
     this.renderPass = new RenderPass(scene, camera);
+    // (the scene's draw writes the velocity with the TAA on; nothing else does: render/velocity.js velocityWrites)
+    const sceneRender = this.renderPass.render.bind(this.renderPass);
+    this.renderPass.render = (...a) => {
+      velocityWrites(this.taaOn);
+      try {
+        sceneRender(...a);
+      } finally {
+        velocityWrites(false);
+      }
+    };
     composer.addPass(this.renderPass);
+    // (the TAA: off where the renderer cannot draw the velocity; render/velocity.js velocitySupport)
+    this.taaWhyNot = renderer.velocityOn ? '' : renderer.velocityWhyNot || 'the velocity output is not installed on this renderer';
+    this.taaBroken = '';
+    this.taaOn = false;
+    this.onTaaFail = null;
+    // (TAA: the target the scene went into this frame, its depth and velocity read by the motion pass)
+    this.temporal = new TemporalAA();
+    composer.addPass(new SceneMark(this));
     // the overlay straight after the scene (its depth buffer) when there is no AO
     this.overlayEarly = new OverlayPass(this, false);
     composer.addPass(this.overlayEarly);
@@ -74,6 +111,9 @@ export class PostFX {
     composer.addPass(ao);
     this.overlayLate = new OverlayPass(this, true);
     composer.addPass(this.overlayLate);
+    // TAA's motion: the camera's and each surface's own, the reactive mask (render/taa.js; off without TAA)
+    this.motion = new MotionPass(this, this.temporal);
+    composer.addPass(this.motion);
     // the participating media in one march: the fog banks, the dust, the air grid's smoke (render/media.js)
     this.groundFog = new MediaPass();
     // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
@@ -97,6 +137,9 @@ export class PostFX {
     composer.addPass(this.smaa);
     this.fxaa = new ShaderPass(FXAAShader);
     composer.addPass(this.fxaa);
+    // TAA's resolve and RCAS, the chain's last (render/taa.js)
+    this.taaPass = new TAAPass(this, this.temporal, this.motion);
+    composer.addPass(this.taaPass);
     this.beforeOverlay = null; // (view: the flames' depth uniforms)
     this.configure({ ao: true, bloom: true, aa: 'smaa', grade: true, aoSamples: 12 });
   }
@@ -115,13 +158,27 @@ export class PostFX {
     this.firefly.enabled = ff > 0;
     this.firefly.uniforms.uSpeckle.value = ff > 1 ? FIREFLY_SPECKLE : 0;
     this.grade.enabled = !!p.grade;
-    this.smaa.enabled = p.aa === 'smaa';
-    this.fxaa.enabled = p.aa === 'fxaa';
+    // TAA where the tier has it (p.taa: render/quality.js TIER_SECTIONS.taa) and the view allows it (p.taaOff: ?taa=0, the cinema)
+    this.lastConfig = p;
+    const want = !!p.taa?.on && !p.taaOff;
+    const why = this.taaWhyNot || this.taaBroken;
+    if (want && why && !this.taaWarned) {
+      this.taaWarned = true;
+      console.warn(`[post] TAA off, the tier's ${p.aa ?? 'smaa'} instead: ${why}`);
+    }
+    const taa = want && !why;
+    this.taaOn = taa;
+    this.temporal.configure(p.taa, taa);
+    this.motion.enabled = this.taaPass.enabled = taa;
+    this.smaa.enabled = !taa && p.aa === 'smaa';
+    this.fxaa.enabled = !taa && p.aa === 'fxaa';
   }
 
-  setSize(w, h, pixelRatio) {
+  /** displayRatio: TAAU's (the canvas's pixels per CSS pixel, above the chain's pixelRatio); none: the chain's size. */
+  setSize(w, h, pixelRatio, displayRatio = 0) {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(w, h);
+    this.taaPass.setDisplay(displayRatio > pixelRatio ? Math.round(w * displayRatio) : 0, displayRatio > pixelRatio ? Math.round(h * displayRatio) : 0);
     const W = Math.round(w * pixelRatio), H = Math.round(h * pixelRatio);
     this.firefly.uniforms.uTexel.value.set(1 / W, 1 / H);
     this.fxaa.material.uniforms.resolution.value.set(1 / W, 1 / H);
@@ -130,6 +187,21 @@ export class PostFX {
 
   render() {
     this.composer.render();
+  }
+
+  /** The TAA given up (a pass threw, a program did not link, a black frame): the tier's SMAA/FXAA from now; warned once. */
+  taaFail(reason) {
+    if (this.taaBroken) return;
+    this.taaBroken = String(reason || 'failed');
+    this.taaWarned = true;
+    console.warn(`[post] TAA off, back to SMAA/FXAA: ${this.taaBroken}`);
+    velocityWrites(false);
+    if (this.lastConfig) this.configure(this.lastConfig);
+    try {
+      this.onTaaFail?.(this.taaBroken);
+    } catch {
+      // (the view's canvas: as it is)
+    }
   }
 
   /**
@@ -302,8 +374,16 @@ class OverlayPass extends Pass {
       });
     const auto = renderer.autoClear;
     renderer.autoClear = false;
-    renderer.setRenderTarget(readBuffer);
-    renderer.render(P.overlayScene, P.camera);
+    // (the overlay's velocity, its reactive mask, with the TAA on: render/velocity.js velocityWrites)
+    velocityWrites(P.taaOn);
+    try {
+      renderer.setRenderTarget(readBuffer);
+      // (after the AO the target's velocity is an older frame's: zeroed, so it holds the overlay's reactive alone; render/taa.js MotionPass)
+      if (this.late) clearVelocity(renderer);
+      renderer.render(P.overlayScene, P.camera);
+    } finally {
+      velocityWrites(false);
+    }
     renderer.autoClear = auto;
     for (const m of mats) m.depthTest = true;
   }
