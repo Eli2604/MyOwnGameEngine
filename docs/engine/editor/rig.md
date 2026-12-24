@@ -355,7 +355,21 @@ a `zoneEffect` event). A zone the user added to a person or an animal is hit fir
 Switches, any mix, for every kind: the **object** (its meshes; off draws only the rest), its **skeleton** (its bones;
 the dragon's spine; a kind without bones its parts' tree), its **hit zones** (the kind's own drawing and the added
 zones), its **IK handles**, its **physics parts** (each part's box; a ragdoll's bodies and joints: rig/ragdollView.js),
-and, off by default, **Forces** and **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint)).
+and, off by default, **Forces**, **LOD** (see [Rig files › digits and LOD](rig-files.md#digits-muscles-and-the-lod-per-joint))
+and **Ground**.
+
+**Ground** (FEAT-246, rig/groundView.js): a bed of soil under what is on the stage, its traces drawn live as its clips
+play: **Ground** picks the soil (snow, dust, mud, sand, grass, wet ground) and its depth (the snow's height, the mud's
+…; the ranges in public/examples/ground/contact.json `soils`); **Traces of** picks what leaves them: the thing on the
+stage, or one of the scenes of things moving together (a horse pulling a cart, a man and his football, a man pushing a
+crate, a rider: public/examples/ground/traces.json, their bodies as stand-ins). Its parts at the ground come from the
+model, by no list of kinds: its rig file's `ground` contacts (a man's soles on his foot bones), else its bones' ends
+within the band, and its meshes' own vertices within the band (a wheel rolls when it turns about a level axis as fast
+as it goes; a crate slides); its weight (the stage's mass) shared over them, the same contact image and surfaces' rules
+as the world ([the contact image](../rendering/ground-marks-and-dust.md#the-contact-image-feat-246)). The stage's floor
+is lowered under a soil bed while it shows. Not offered for sky or underwater motions: in the air, on the sea or in
+space, a fish, a whale, a boat (contact.json `noGround`), and hidden while a flyer is airborne (the dragon walking
+leaves its prints). The soil and depth are kept with the item.
 
 **Follow**: the camera keeps its offset to the item as it moves (the dragon's, phoenix's and helicopter's own Follow
 pressed with it). Whatever is on the stage, the view goes out as far as it is big and goes (stage.js `viewFit`): the
