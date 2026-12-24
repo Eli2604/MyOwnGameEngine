@@ -5,6 +5,7 @@ import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import { fitLightCounts, overBudget } from './textureUnits.js';
+import { seaEyeStep } from './seaEye.js';
 import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
 import { FlameRenderer, sceneWhite, flameAdapt, SMOKE_LIT } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
@@ -1249,8 +1250,10 @@ export class View {
   /**
    * The orbit camera kept clear of the sea's surface: with its eye in the surface a crest passing
    * through it split the view down a hard line into the water's underside and the sky (seaSpray in
-   * a gale). Within a band about the surface (wider in a higher sea) it is lifted over the wave
-   * there, its target with it; well under the water it stays under (a deliberate look below).
+   * a gale). Within a band about the surface (wider in a higher sea) it is put over the wave there or
+   * under it, its target with it: through it the way it was moved (zoomed or orbited down into it: under
+   * the water; up: over it), back to its side when a wave comes to it (render/seaEye.js; FEAT-282: it was
+   * always lifted back over it, and the camera never got into the sea).
    */
   keepEyeOutOfSea() {
     const sea = this.world?.sea;
@@ -1258,11 +1261,12 @@ export class View {
     const [x, y, z] = this.cameraLocal();
     const Hs = this.ocean.uniforms?.uHs?.value ?? 0;
     const surf = (sea.level ?? 0) + this.world.waveAt(x, z);
-    const up = 0.25 + 0.5 * Hs, down = 0.35 + 0.5 * Hs;
-    if (y >= surf + up || y < surf - down) return;
-    const dy = surf + up - y;
-    this.camera.position.y += dy;
-    this.controls.target.y += dy;
+    const S = seaEyeStep(y, this._seaEyeY ?? null, surf, Hs, this._seaEyeSide ?? null);
+    this._seaEyeSide = S.side;
+    this._seaEyeY = y + S.dy;
+    if (!S.dy) return;
+    this.camera.position.y += S.dy;
+    this.controls.target.y += S.dy;
   }
 
   cameraLocal() {
