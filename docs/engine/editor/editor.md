@@ -109,7 +109,7 @@ The outliner is a tree (`ui/tree.js` `mountTree`): 🌍 World first (its propert
 object stays under it. Its headings (Places, the notes) fold too.
 
 **Right-click an object** (`ui/contextMenu.js`): ✎ Rename… (its name in the outliner, `ob.label`, kept in the scene;
-empty gives its kind's name back; one undo step), Duplicate, ⌖ Focus (the view turned to it, close: its box),
+empty gives its kind's name back; one undo step), Duplicate, ⌖ Focus (all of it in the view, the camera outside it at the distance that fits its bounding sphere into the field of view, looking at its middle: its bounds now, a frigate where she sails with her masts and yards, a kraken's body and arms deep or risen, a person or creature where it went; `editor/focusFrame.js`, numbers in `src/files/rules/focus.json`, FEAT-266), 🌿 Grow ivy over it, 🪨 Boulders against it, 🖌 Paint on it (brushes)… (the object brushes, [Terrain tools](terrain-tools.md)),
 ⇥ Into the one above / ⇤ Out (what it is in: the outliner's grouping), Delete. There is no hide / show: an object is
 voxels in the sim (FEAT-70).
 

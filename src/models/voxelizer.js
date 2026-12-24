@@ -532,7 +532,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       if (C) (world[C.list] ??= []).push(C.c);
     }
   }
-  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot });
+  for (const dr of built.dragons ?? []) world.dragons.push({ ...dr, p: toWorld(...dr.p), yaw: (dr.yaw ?? 0) + rot, owner: ownerIndex });
   // wire on walls' tops (sim/wire.js): segments in the world
   for (const wr of built.wires ?? []) (world.wires ??= []).push({ ...wr, a: toWorld(...wr.a), b: toWorld(...wr.b) });
   // working dogs (models/dog.js, sim/dogs.js)
