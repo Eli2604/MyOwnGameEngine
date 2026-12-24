@@ -14,6 +14,7 @@
  */
 import * as THREE from 'three';
 import { ICT_URL, headToFigure, ictHeadReady } from './ictHead.js';
+import { matUnique } from '../render/materials.js';
 
 export const MH_URL = ICT_URL + 'mh/';
 
@@ -61,7 +62,8 @@ export class MhOnFigure {
         g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(S.n * 4), 4));
         g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(S.n * 4), 4));
         const m = S.material ?? {};
-        const mat = new THREE.MeshStandardMaterial({ map: S.map, color: new THREE.Color(m.tint ?? '#ffffff'), roughness: m.roughness ?? 0.8, metalness: 0, alphaTest: m.alphaTest ?? 0.3, side: THREE.DoubleSide });
+        // (the material library's, one of its own: disposed with the hair; no wandering colour, dirt or settled cover on it)
+        const mat = matUnique('organic', { map: S.map, color: m.tint ?? '#ffffff', rough: m.roughness ?? 0.8, metal: 0, alphaTest: m.alphaTest ?? 0.3, side: THREE.DoubleSide, vary: 0, settle: 0 });
         const mesh = new THREE.SkinnedMesh(g, mat);
         mesh.name = 'mh-' + k;
         mesh.frustumCulled = false;

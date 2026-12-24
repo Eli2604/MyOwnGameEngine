@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic, EYE } from './culling.js';
+import { outfitDress } from '../people/kit/outfits.js';
 
 /**
  * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
@@ -73,7 +74,11 @@ export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed
  * darker, as the full figure's uniform recoloured looks from afar; his hair).
  */
 export function figureLook(o) {
-  let look = garmentLook(outfitLook(o), o.looks);
+  const base = outfitLook(o);
+  let look = garmentLook(base, o.looks);
+  // (plate over his legs, his outfit's own kit (its gear, WP-KITS: a knight's greaves): the plate far off as close up, not
+  // the trousers under it)
+  if (look.legs !== base.legs && o.outfit && outfitDress(o.outfit).gear?.armour?.includes('plateLegs')) look = { ...look, legs: base.legs };
   // (a soldier's helmet, his loadout's: its colour and its dome far off, as the full figure wears it; his hair without)
   if ((!o.outfit || o.outfit.id === 'soldier') && !o.civilian && (o.kit ? o.kit.helmet : o.helmet)) look = { ...look, head: lin([0.3, 0.32, 0.26]), flags: look.flags | FIG_FLAG.helm };
   return o.kit?.gear ? kitLook(look, o.kit.gear) : look;

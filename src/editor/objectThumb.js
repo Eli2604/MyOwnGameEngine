@@ -27,6 +27,7 @@
 import * as THREE from 'three';
 import RULES from '../files/rules/objectThumbs.json' with { type: 'json' };
 import { frameSphere } from './focusFrame.js';
+import { mat } from '../render/materials.js';
 import { layoutParts, layoutPoints, layoutContext, layoutShapes } from '../rig/rigLayout.js';
 
 export const THUMB_RULES = RULES;
@@ -170,7 +171,7 @@ export function designedModel(E, ctx = pictureCtx(E)) {
   g.name = `designed:${E.id}`;
   for (const S of shapes) {
     const col = new THREE.Color(...(Array.isArray(S.color) ? S.color : [0.6, 0.6, 0.6]));
-    const material = new THREE.MeshStandardMaterial({ color: col, roughness: 0.8 });
+    const material = mat('plasticMatte', { color: col, rough: 0.8 });
     let m;
     if (S.shape === 'cylinder') {
       const a = new THREE.Vector3(...S.a), b = new THREE.Vector3(...S.b);
