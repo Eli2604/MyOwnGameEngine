@@ -1371,6 +1371,17 @@ export const CHECKS = {
       steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
   ],
+  'FEAT-346': [
+    { wp: 'WP-SHADOWS', title: 'Feet on the ground, close up', link: '/?bench=teaser-feet&tier=high',
+      steps: ['The bench\'s new teaser-feet shot (the team\'s feet in the evening sun) at tier=high, then ultra and medium (change tier= in the link).', 'High and ultra: the shadows at the soles soft-edged and fine (no blocky steps), a dark line where each sole meets the ground (the contact shadow), the legs\' shadows sharp near the feet and softer farther out (PCSS).', 'Medium: as before (one map, PCF): coarser, no contact line.'],
+      answer: 'Do the feet sit on the ground (no floating, no blocky edges), with no dark halo or doubled shadow round them?', state: 'waiting' },
+    { wp: 'WP-SHADOWS', title: 'No shimmer as the camera moves', link: '/?bench=teaser-yard&tier=high',
+      steps: ['From the yard shot, orbit and dolly the camera slowly round the team (mouse), then walk the player through the yard.', 'Watch the shadow edges on the ground and the walls near the camera and where the near cascades end (about 6 and 24 m on high, 4, 12 and 32 m on ultra): they hold still, no crawling or flicker, no visible seam where one cascade hands over to the next.', 'With the TAA on (the default on high and ultra), stand still: the shadows stay put (no swimming).'],
+      answer: 'Are the shadows steady while the camera moves, with no seams at the cascades\' edges?', state: 'waiting' },
+    { wp: 'WP-SHADOWS', title: 'Hair and coats in the sun', link: '/?bench=rig-face&tier=high',
+      steps: ['The bench\'s rig-face (Ines, long hair) at tier=high and ultra: under her hair on the neck and shoulders a soft darker pool where the hair shades the key light.', 'The coats shot (/?bench=coats&tier=high): the wolves\' bodies a little darker under their coats in the sun; no speckled or noisy shadow from the cards.', 'Medium: the cards cast nothing (as before).'],
+      answer: 'Do the hair and the coats cast a soft believable shade, with no noise or dots?', state: 'waiting' },
+  ],
   'FEAT-24': [
     { wp: 'WP-JIGGLE', title: 'The shirt moving with his belly', link: '/?mode=rig',
       steps: ['The Rig, a person; Body: Start from the heavy man; 👕 Clothes cut for this body…: a T-shirt and trousers (the Cloth tab\'s templates).', 'The sculpt mode\'s See him move: run, then jump, close up (quality high or ultra).', 'His belly, chest, seat and thighs swing under the shirt and trousers, the cloth swinging with them (it used to stay still while the flesh barely moved); nothing of his skin through the cloth.'],

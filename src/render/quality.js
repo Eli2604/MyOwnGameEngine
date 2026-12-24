@@ -1,6 +1,7 @@
 import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
 import PROBE_GI_RULES from '../files/rules/probeGI.json' with { type: 'json' };
 import TAA_RULES from '../files/rules/taa.json' with { type: 'json' };
+import SHADOW_RULES from '../files/rules/shadows.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -9,7 +10,8 @@ import TAA_RULES from '../files/rules/taa.json' with { type: 'json' };
  *   scale      render resolution × the device's pixel ratio (× the Render scale setting)
  *   shadows    the sun's shadows drawn; shadowMap its size (texels a side), fitted round what
  *              the camera looks at; softness the PCF blur radius; shadowEvery: frames between
- *              its redraws (render/view.js shadowUpdate: at once on a big refit)
+ *              its redraws (render/view.js shadowUpdate: at once on a big refit); it is the far cascade
+ *              where the tier has near ones (TIER_SECTIONS.cascades, FEAT-346: farEvery then)
  *   ao         ambient occlusion (GTAO, screen space), aoSamples its samples
  *   bloom      the glow round fire, lamps, the sun on metal (HDR, before tone mapping)
  *   aa         anti-aliasing after the frame: 'smaa', 'fxaa' or 'none' (the canvas's own MSAA
@@ -496,6 +498,11 @@ export const TIER_SECTIONS = {
   // ambient), spacing m, maxProbes, rays a probe, reach / sunReach m, budget probes traced a frame, weighted (the eight probes
   // weighted against leaks, else three's hardware trilinear), specOcc
   probeGI: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, PROBE_GI_RULES.tiers[L]])),
+  // the sun's shadows (FEAT-346, AAA A12; render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json
+  // tiers): near cascades round the camera (0: the sun's one map as before), their splits m and tile texels, farEvery (the
+  // sun's own map, the far cascade, redrawn every so many frames while they carry the detail), pcss on the nearest, the
+  // screen-space contact shadows { on, steps, res }, the hair and coat cards' shadow
+  cascades: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, SHADOW_RULES.tiers[L]])),
   filmLooks: FILM_LOOK_TIERS,
   areas: {
     // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB
@@ -706,7 +713,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  */
 export const LIVE = Object.fromEntries(
   // (name: the tier's, from presetOf: undefined in node and before the first setQuality; operator/motionMatch.js reads it)
-  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['name', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'traceN', 'traceNear', 'traceMax', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas', 'cascades'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {
