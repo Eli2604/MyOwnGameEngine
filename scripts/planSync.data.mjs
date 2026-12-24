@@ -629,4 +629,5 @@ export const ROUND = [
   '**54 · WP-QUIET · No 404s, and the faces page\'s FPS** ([FEAT-296](#feat-296), [FEAT-293](#feat-293); P2 · S): files that may be absent asked for only when listed; faces.html shows its FPS, frame time, triangles and draw calls. **Started 2026-12-24.**',
   '**55 · WP-HUD · The player\'s weapons on the HUD** ([FEAT-225](#feat-225); P2 · M): the current weapon and its ammunition, a weapon list to switch from, reload state; the HUD layout in a file; the editor\'s page. **Started 2026-12-24.**',
   '**56 · WP-GHOME · A group\'s home as a place in the world** ([FEAT-232](#feat-232); P2 · M): one area kind for agents (a group\'s home, a patrol, the terrain\'s areas) placed in the world, not moving with the group. **Started 2026-12-24.**',
+  '**57 · WP-BENCH · The look bench and credits (AAA roadmap A0)** (P1 · S): fixed cameras for the teaser\'s shots, the Rig close-ups and three outdoor scenes, shot at every quality tier by one script, before and after each roadmap step; a Poly Haven HDRI studio for the Rig; assets/CREDITS.md as a plain list of the CC0 sources. **Started 2026-12-24.**',
 ];
