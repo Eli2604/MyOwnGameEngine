@@ -5185,7 +5185,8 @@
    "name": "Culvert (the water under a bank in a stone bore)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/curtain",
@@ -6445,7 +6446,8 @@
    "name": "Hose jet on its stand (pushes what it hits)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/city/hospital-42x18-5x3_6-1dkwzb",
@@ -6787,7 +6789,8 @@
    "name": "Lock (a chamber between two gates)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/parts/woodpile-log-round",
@@ -7635,7 +7638,8 @@
    "name": "Reservoir (stone walls, its floor, a yard before it)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/parts/village/ridge-tile",
@@ -8345,7 +8349,8 @@
    "name": "Sluice gate (its leaf, frame and latch)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "buildings/smithy",
@@ -8520,7 +8525,8 @@
    "name": "Spout (a pump or a pipe pouring water)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "nature/trees/spruce",
@@ -9071,7 +9077,8 @@
    "name": "Tipping trough’s frame (under a spout)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "anatomy/tongues/chameleon",
@@ -9689,7 +9696,8 @@
    "name": "Weir (a stone sill across the channel, its sloping face)",
    "rev": 1,
    "savedAt": "1970-01-01T00:00:00.000Z",
-   "files": []
+   "files": [],
+   "thumb": "thumb.webp"
   },
   {
    "id": "props/village/well",
