@@ -26,7 +26,10 @@
       "p0": 40000,
       "plough": 0.35,
       "reach": 0.35,
-      "note": "the snow packed to rhoMax − (rhoMax − rhoFresh) · exp(−p / p0) kg/m³ where it is less dense (its mass kept: thinner): a boot (~40 kPa) to ~390, a hoof (~150 kPa) to ~540, a ball (~1 kPa) to ~110; pressed again as hard it packs no more; a sliding part ploughs this share of what it takes aside and ahead; only the snow within reach m of the part's height"
+      "skin": 0.03,
+      "skinMax": 650,
+      "pSkin": 100000,
+      "note": "the snow packed to rhoMax − (rhoMax − rhoFresh) · exp(−p / p0) kg/m³ where it is less dense (its mass kept: thinner): a boot (~40 kPa) to ~390, a hoof (~150 kPa) to ~540, a ball (~1 kPa) to ~110; pressed again as hard it packs no more; where a sole, hoof or paw lands (a part with a print) its top skin m pressed further, from the density it has towards skinMax by 1 − exp(−p / pSkin): firm snow still takes a print (a boot on settled snow of 450 kg/m³ ~4 mm, on snow it packed itself ~6 mm more; a hoof ~4 mm on 540) and each landing on a trodden path packs it a little more; a ball, a wheel, a crate do not; a sliding part ploughs this share of what it takes aside and ahead; only the snow within reach m of the part's height (sim/contactImage.js snowPress)"
     },
     "soft": {
       "maxSink": 0.15,

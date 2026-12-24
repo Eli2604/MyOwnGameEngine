@@ -12,6 +12,8 @@ import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './inj
 import { crashGlass, windscreenThrough } from './crashGlass.js';
 import { startRun, stepRun, rigKindOf } from './boarding.js';
 import { phaseAt } from '../rig/rigParts.js';
+import { footfall } from './groundMarks.js';
+import { footSpecOf } from '../ai/agentKit.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -78,6 +80,18 @@ export function feetOnGround(w, m, yRef) {
     return (m.p[1] = (Math.floor(y / h) + 1) * h);
   }
   return (m.p[1] = yRef);
+}
+
+/**
+ * His feet on the ground as he walks to his car or round it (a print a stride in snow, sand, mud; the
+ * grass laid flat: sim/groundMarks.js footfall, as the AI's walkers have theirs in Simulation
+ * menInPlants). These walks are stepped here, before the step's men are watched moving, so they would
+ * leave no prints of their own (the winter morning's driver crossed the yard's snow without a print).
+ */
+export function walkFeet(w, m, yaw, dist, dt) {
+  if (!(dist > 0) || !(dt > 0)) return null;
+  const foot = m.foot ?? (m.foot = footSpecOf(m.kit?.gear));
+  return footfall(w, (m.feet ??= {}), m.p, yaw, dist, dt, { by: 'person', weight: 80 + (m.kitKg ?? 15), foot, sole: m.sole ?? 'boot' });
 }
 
 /**
@@ -163,6 +177,7 @@ function stepClearing(c, m, B, dt, w) {
       m.p[2] += (wz / wd) * step;
       m.yaw = Math.atan2(wx, wz);
       feetOnGround(w, m, at[1]);
+      walkFeet(w, m, m.yaw, step, dt);
       m.anim = 'walk';
       return true;
     }
@@ -253,6 +268,7 @@ function stepBoarding(sim, m, dt) {
       m.p[2] += (wz / wd) * step;
       m.yaw = Math.atan2(wx, wz);
       feetOnGround(sim.world, m, at[1]);
+      walkFeet(sim.world, m, m.yaw, step, dt);
       m.anim = 'walk';
     }
     return true;

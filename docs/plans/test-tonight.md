@@ -196,3 +196,8 @@ The user's check before FEAT-241 closes. `http://localhost:5173/?scenario=intro`
   walks). Switching items keeps each one's soil and depth.
 - In the world: `?scenario=winterMorning`: boot prints as before (slightly shallower on settled snow: the new snow law);
   a horse with a rider leaves deeper hoof prints than one without.
+- **The driver's trail** (the user, 2026-12-24: "the human doesn't leave a trail in the snow any longer"; test:
+  `snowPrintsScene`): `?scenario=winterMorning`, watch the driver walk from the house to the blue car and round it as he
+  clears its glass: his boot prints a stride apart, left and right, in the yard's snow, a few cm deep, and kept; walking
+  in the yard yourself (`&walk=1`) the same; on the car's tracks (packed snow) and on a path you trod twice a boot still
+  leaves a shallow print (a few mm); the car driven off packs the snow under its wheels only.

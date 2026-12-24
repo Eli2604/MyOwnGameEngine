@@ -2,7 +2,7 @@ import { groundTop, surfaceAt } from './groundContact.js';
 import { raiseDust } from './groundDust.js';
 import { stepOnDust } from './dustLayer.js';
 import { lcgOn } from './rng.js';
-import { GC, newContactImage, drawContacts, contactMid, contactWidth, texelXZ, effPressure, snowTarget, bekkerSink } from './contactImage.js';
+import { GC, newContactImage, drawContacts, contactMid, contactWidth, texelXZ, effPressure, snowPress, bekkerSink } from './contactImage.js';
 
 /**
  * The ground's marks and deformation, one field for every scene (PLAN3 DT): what wheels, tracks,
@@ -699,9 +699,11 @@ export function applyContactImage(w, I) {
       const c = e.c;
       if (d <= 0.002) continue;
       if (Math.abs((c.S.snow?.base ?? c.y ?? 0) - F.base[j]) > d + R.snow.reach) continue;
-      const target = snowTarget(e.pe);
-      if (F.rho[j] >= target) continue;
-      let nd = (d * F.rho[j]) / target;
+      // (packed by its pressure; the top layer pressed further where a sole, hoof or paw lands: firm snow takes a print too)
+      const P = snowPress(d, F.rho[j], e.pe, !!c.print);
+      if (!P) continue;
+      const target = P.rho;
+      let nd = P.d;
       const sl = I.slip[e.t] > planted && !c.rolling;
       if (sl) {
         // (a sliding part pushes some of it ahead of it)
