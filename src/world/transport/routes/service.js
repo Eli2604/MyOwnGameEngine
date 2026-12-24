@@ -40,6 +40,7 @@ import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, firstWe
 import { routeNetwork, networkWay } from './network.js';
 import { yearSeconds } from '../../../sim/clock.js';
 import { airLeg, parkAt, startFlight, stepFlight } from '../air/flights.js';
+import CLOCK from '../../../files/rules/clock.json' with { type: 'json' };
 
 export const SERVICE = {
   /** The longest step (s). */
@@ -464,16 +465,30 @@ export function boardAt(svc, stationId, t = svc.t, n = 6) {
   return out.sort((a, b) => a.time - b.time).slice(0, n);
 }
 
+/**
+ * A service begun at t with what is under way then where the timetable has it (FEAT-301: clock.json `service.warm`):
+ * made that long before t and run up to it, the vehicles already out on their routes, not all at their first
+ * stations. The log of the run-up kept out of the service's (its departures were before t).
+ */
+export function warmService(opts, warm = CLOCK.service.warm) {
+  const t = opts.t;
+  const svc = makeService({ ...opts, t: t - warm });
+  if (warm > 0) stepService(svc, warm);
+  svc.log.length = 0;
+  svc.start = t;
+  return svc;
+}
+
 /** A world's service (sim/simulation.js, each step): made the first time; the sky's clock it keeps to while it runs. */
 export function stepTransit(sim, dt) {
   const T = sim.world.transit;
   const W = sim.weather;
   const clock = W?.clock === 'running' ? yearSeconds(W) : null;
-  // (the clock set back, or on more than a day: the service begun again from it)
-  if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + DAY)) T.svc = null;
+  // (the clock set back, or jumped ahead (the time pane, FEAT-301): the service begun again from it)
+  if (T.svc && clock != null && (clock < T.svc.t - 60 || clock > T.svc.t + CLOCK.service.rebuildAhead)) T.svc = null;
   // (the routing panel's preview of a time of day, world/transport/routes/routing.js: Play begins its own)
   if (T.svc?.preview) T.svc = null;
-  if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines });
+  if (!T.svc) T.svc = warmService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines });
   // (the lines the voyages' boats run: their boats, where they are now: sea/voyages.js, ferryVoyages.js)
   T.svc.voyageBoats = T.voyageLines?.length ? (sim.world.voyages?.svc?.voyages ?? []).filter((V) => V.line) : null;
   // (the wind over the ground: the airports' runway ends into it, WP-AIR2: air/flights.js runwayEndOf)

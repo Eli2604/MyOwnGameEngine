@@ -12,6 +12,7 @@ import { objectFile, objectModel, wantObjectFile } from './objectFiles.js';
 import { tuningOf } from '../rig/rigTuning.js';
 import { stationBoards } from '../world/transport/routes/routing.js';
 import { boardPlaces, boardText, boardTuning } from '../world/transport/routes/boards.js';
+import { vehicleFar, boardFar } from './farView.js';
 
 /**
  * The scene's lines running (FEAT-238; world/transport/routes/service.js, stepped by sim/simulation.js stepTransit, or the
@@ -157,7 +158,7 @@ export class TransitRenderer {
   }
 
   /** Each station's board stood by its route, its screens drawn again every `refresh` s (none without a service). */
-  drawBoards(svc) {
+  drawBoards(svc, cam = null) {
     if (!svc || typeof document === 'undefined') {
       for (const b of this.boards.values()) b.group.visible = false;
       return;
@@ -173,6 +174,9 @@ export class TransitRenderer {
     const rows = new Map(stationBoards(svc, svc.t, Math.round(B.rows)).map((q) => [q.station, q]));
     const keep = new Set();
     for (const P of boardPlaces(svc, B)) {
+      // (a board far from the camera neither made nor painted: render/farView.js, FEAT-318; the region's 17 stations
+      // were each a board of the library's and two screens painted every few seconds, seen from anywhere)
+      if (cam && boardFar(Math.hypot(P.x - cam[0], cam[1], P.z - cam[2]))) continue;
       keep.add(P.station);
       let b = this.boards.get(P.station);
       if (!b) {
@@ -326,14 +330,16 @@ export class TransitRenderer {
       if (v.voyage) continue;
       if (look === 'bus' && this.buses() && buses.length < BUS_CAP) buses.push(v);
       else if ((look === 'tram' || look === 'ferry') && v.y == null && this.objMesh(look)) objs.push(v);
-      else if (look === 'train' && this.train(svc, v)) keep.add(v.id);
+      // (a train far from the camera a plain body, one instanced mesh for all: its cars' models were each several
+      // draws, a dozen trains on the region's lines seen from anywhere; render/farView.js, FEAT-318)
+      else if (look === 'train' && !(cam && vehicleFar(Math.hypot(v.x - cam[0], cam[1], v.z - cam[2]))) && this.train(svc, v)) keep.add(v.id);
       else plain.push(v);
     }
     this.dropTrains(keep);
     this.drawBuses(buses, colour);
     this.drawPlain(plain, colour);
     this.drawObjects(svc, objs);
-    this.drawBoards(svc);
+    this.drawBoards(svc, cam);
   }
 
   /** A train kind's unit placed car by car along its way (false: its files not read yet: drawn plain). */

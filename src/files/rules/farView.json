@@ -1,0 +1,33 @@
+{
+ "format": "fireSim.farView",
+ "version": 1,
+ "note": "A world of many places seen from afar (FEAT-318, the region): which places are built and drawn as they are, which as their far rung, and what far vehicles and boards cost. Read by render/farView.js (main.js updateProxies and updatePlaces, render/proxies.js, render/transit.js). Distances in metres: from the camera to a place's box (0 over it), in the frame of the place you are in.",
+ "groups": [
+  "region"
+ ],
+ "groupsNote": "the place groups (a zone's group) drawn so: their far places as their far rung (one instanced mesh: the ground, the sea, the buildings as boxes), never as the voxel columns of a built place's stand-in",
+ "buildNear": 300,
+ "dropFar": 420,
+ "buildNote": "a far place is built ahead (its world, then its scenery by its level of detail) once the camera is within buildNear m of its box, let go beyond dropFar m; farther it is its far rung only (a flat place a kilometre wide is large on the screen from anywhere near: its size on the screen does not say it needs its detail)",
+ "switchNear": 250,
+ "switchNote": "in Play, not walking, the place under the camera's target becomes the one that runs only with the camera within switchNear m of that place's box (from far above, the place you started in keeps running) and once that place is built",
+ "farRung": {
+  "plateH": 0.4,
+  "coastLand": 70,
+  "sea": "#3d6878",
+  "roof": 0.25,
+  "minFloors": 1
+ },
+ "farRungNote": "the far rung: the ground a plate plateH m thick at the place's land (its proxy colour); a coast (its proxy has sea) only its coastLand m of land, the rest of it the sea's colour at its sea level; the buildings as boxes their height, coloured by their kind's walls (cityRules.json walls, by seed), the roof share darker",
+ "vehicles": {
+  "modelFar": 450,
+  "boardFar": 220
+ },
+ "vehiclesNote": "the transit renderer (render/transit.js): a train farther from the camera than modelFar m is drawn as a plain body (one instanced mesh for all) instead of its cars' models; a station's departure board farther than boardFar m is hidden and not painted",
+ "budget": {
+  "gpu": "AMD Radeon 780M",
+  "draws": 600,
+  "triangles": 3000000
+ },
+ "budgetNote": "the frame from afar at medium (the start view of a world of places, with the shadow pass): at most these draw calls and triangles (docs/engine/rendering/costs-and-limits.md, the view from afar); test/farView.test.js counts the far rungs' share from the start view"
+}

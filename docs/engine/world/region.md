@@ -104,6 +104,41 @@ in the place's frame). On the service's clock:
   are the city's sedan, drawn by render/transit.js (moving and parked). The service's log says how many got off and on
   at an arrival (`off`, `on`).
 
+## Seen from afar: the camera, the load and the frame (FEAT-318, WP-REGION2)
+
+**The mouse camera.** In Play (not walking) the place the camera *looks at* (the orbit's target) becomes the one that
+runs (main.js updatePlaces, render/places.js placeNear), not the one it hangs over. The region's start camera stands
+90 m over the country beside the airport, Fantasy's beside the village over the great forest's edge: by the camera's
+place the neighbour took over at once (and from high up every 0.4 s, as each place's box was about as near), and the
+switch put the orbit's point along the view at the depth of the new place's middle, a metre ahead of the camera when
+that middle was behind it: the mouse then turned the view about the camera, zoomed by centimetres and panned by
+millimetres. Now a place taking over moves the camera and its orbit point together into its frame
+(render/farView.js `keptView`), and in a world seen from afar (its group listed in src/files/rules/farView.json
+`groups`: the region) the place looked at takes over only with the camera within `switchNear` m of it and the place
+built (else it is built first). This holds for every world of places (the lake house, Fantasy).
+
+**The load.** Measured in node (each place's world built, ms, one run on the laptop): Port City 1022, Eastgate 678,
+Saltmere 581, each airport ~450–550, the country 190–320, the coasts 140–175: ~5.2 s for the 13 places, each built
+ahead at the start because a place a kilometre wide is large on the screen from anywhere. Then each was drawn, till its
+scenery came in, as its stand-in's voxel columns (render/proxies.js: an airport ~440 000 instances, ~2.4 M in all,
+~28 M triangles). Now a place of a far group is built ahead only with the camera within `buildNear` m of its box (let
+go beyond `dropFar`), the nearest first; from the start view three are (the country under the camera, Port City and
+its coast), the other nine are their **far rung** only. `fire.loadTimes` in the browser has the page's phases.
+
+**The far rung** (render/farView.js `farRung`, render/proxies.js `farMesh`): one instanced mesh of boxes a place: its
+ground a plate at its land (a coast its land strip and the sea's colour beyond it), a city's buildings as boxes their
+height in their walls' colours (cityRules.json `walls`, by seed) with a darker roof band. A built place of the group
+is drawn so too while its scenery is not shown (never as columns). From the start view the nine far places are 9 draws
+and ~4 600 triangles.
+
+**Far vehicles and boards** (render/transit.js, `vehicles` in the rules): a train farther than `modelFar` m is a plain
+body (one instanced mesh for all) instead of its cars' models; a station's departure board farther than `boardFar` m
+is neither made nor painted. The flights far off were already icons (render/airports.js); the travellers only the
+nearest 40 within 140 m; a far city's people and cars are not run (its place is not built).
+
+**The budget** (farView.json `budget`, [costs and limits](../rendering/costs-and-limits.md#the-view-from-afar)): the
+frame from afar at medium at most 600 draws and 3 M triangles on the Radeon 780M (with the shadow pass); F3 shows them.
+
 ## Tests
 
 `test/region.test.js`: the scene loads from its file (the cities baked with their buildings' files and insides, the
@@ -114,6 +149,9 @@ reaching a gate and boarding, the arrivals off, cars parked on the tower's decks
 every place's stations in its service and its travellers people of the world; a city of it alive (in a simulated
 minute its residents and cars on their way, the service's buses and trains out; the clock set back two days, everyone's
 day made again from then: src/world/life/life.js `activityAt`, before which they all kept the old plan's first activity).
+`test/farView.test.js` (FEAT-318): from the region's and Fantasy's start views no other place takes over and a place
+taking over keeps the orbit; the region's start view builds three places, the rest their far rung, one draw each,
+within the budget. `test/timePane.test.js` (FEAT-301): jumping to a flight two hours on starts it.
 
 ## Limits
 
