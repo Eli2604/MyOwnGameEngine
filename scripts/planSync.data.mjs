@@ -374,8 +374,8 @@ export const ROUND = [
   '**19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant\'s ground tool.',
   '**20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth.',
   '**21 · WP-SPLASH · big bodies moving the sea** ([FEAT-265](#feat-265); P1 · L): the kraken rising and sinking, a ship dragged under, through the one water simulation.',
-  '**22 · WP-CLIMB · the climbing gym** ([FEAT-267](#feat-267); P0 · M): no one in the wall or through the floor; the climbing within the joints\' limits.',
+  '**22 · WP-CLIMB · the climbing gym** ([FEAT-267](#feat-267); P0 · M): no one in the wall or through the floor; the climbing within the joints\' limits. **Started 2026-12-24.**',
   '**23 · WP-CITY · Port City baked into its scene** ([FEAT-269](#feat-269); P0 · L): the terrain, streets, blocks and railway as scene data; no generator at load; the container ship (and the wagons, light masts) as library objects, not voxels.',
-  '**24 · WP-THUMB · Every object\'s picture in the Open dialog** ([FEAT-270](#feat-270); P0 · M): the bake script and page, the live picture for a missing one, the test; next in the queue.',
+  '**24 · WP-THUMB · Every object\'s picture in the Open dialog** ([FEAT-270](#feat-270); P0 · M): the bake script and page, the live picture for a missing one, the test; next in the queue. **Started 2026-12-24.**',
   '**25 · WP-ARMS · Held weapons clear of shields, staffs and firearms held right** ([FEAT-271](#feat-271); P0 · M): grip points in the weapons\' rig files, the IK to them, no weapon through a shield or body; after WP-FIT.',
 ];
