@@ -982,4 +982,9 @@ export const CHECKS = {
         'Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait\'s stride is longer than the leg\'s sweep: see FEAT-323).'],
       answer: 'Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?', state: 'waiting' },
   ],
+  'FEAT-245': [
+    { wp: 'WP-VTIDY', title: 'The sea battle as before (fire, falls, damage)', link: '/?scenario=seaBattle',
+      steps: ['Let the two frigates close and fight (speed the world up if they are far apart).', 'Shot holes and stove-in planking appear on the hulls; sails tear and a mast can go over the side.', 'Men struck on deck fall and lie on the deck, inside the bulwarks (not through the side).', 'A fire aboard (rare: a burning wad) shows flames and smoke and is put out by a party with buckets.', 'A ship holed below the waterline settles and lists as before.'],
+      answer: 'Does the sea battle look and behave as it did before the vehicles tidy?', state: 'waiting' },
+  ],
 };

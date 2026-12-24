@@ -89,7 +89,7 @@ export const PREY = {};
  *
  * Its prey (`snatching`, while it crushes and drags her): now and then one of its free arms reaches
  * for a man on her open deck (or in a boat in the water by her), takes him round the chest and
- * lifts him, his body swinging (src/vehicles/core/deckRagdoll.js snatchMan: a ragdoll held to the arm's tip),
+ * lifts him, his body swinging (src/vehicles/core/aboard.js snatchMan: a ragdoll held to the arm's tip),
  * and drags him under (dead: m.taken 'kraken'); KRAKEN.snatchEvery s apart, KRAKEN.snatchMax at most.
  *
  * Its voice: a 'roar' event (src/audio/sound.js roar: the dragon's, lower in a kraken's own to come)
@@ -641,7 +641,7 @@ export class Kraken {
     this.masts = [];
     this.boilT = 0;
     this.F = [0, 0, 0]; // the arms' pull back on its body this step
-    this.taken = []; // the men its arms took (src/vehicles/core/deckRagdoll.js)
+    this.taken = []; // the men its arms took (src/vehicles/core/aboard.js)
     this.snatchT = 4;
     // what a lookout sights (world.seaMonsters: src/ai/commanders/battle.js): there while it shows
     this.contact = { kind: 'monster', p: this.p, kraken: this, gone: true };
@@ -1814,7 +1814,7 @@ export class Kraken {
 
   /**
    * Its free arms after her men: now and then one reaches for a man on her open deck (or in her boats
-   * in the water), takes him and lifts him (his body held to its tip: src/vehicles/core/deckRagdoll.js), and
+   * in the water), takes him and lifts him (his body held to its tip: src/vehicles/core/aboard.js), and
    * drags him under.
    */
   snatching(sim, dt) {

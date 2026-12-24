@@ -5,7 +5,7 @@ frigates sailing routes from harbour to harbour with their crews going ashore, a
 docks that mends a damaged ship. The ship itself: [frigate.md](frigate.md); fighting:
 [sea-battle.md](sea-battle.md).
 
-Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js, src/vehicles/ship/machine.js,
+Main files: src/ai/crews/crew.js, src/ai/crews/crewClips.js, src/vehicles/ship/stations.js (on src/vehicles/core/stations.js), src/vehicles/ship/machine.js,
 src/ai/crews/crewGroups.js, render/frigateCrew.js, ui/frigateOrders.js, src/world/transport/sea/route.js, src/world/transport/sea/ (voyages.js,
 ships.js; story/crewTalk.js), render/voyages.js, models/voyage.js, render/rowBoatMesh.js, src/world/transport/sea/shipyard.js,
 src/story/yardTalk.js, render/shipyardDrawing.js.
