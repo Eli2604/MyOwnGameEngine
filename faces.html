@@ -23,6 +23,7 @@
     &jaw=0.8&teeth=pirate&tongue=0,0.6   the mouth held open (pose), a teeth set (anatomy/teeth/<id>), the tongue (up, out)
     &tongueSet=snake&tongueMotion=flick   a tongue set (anatomy/tongues/<id>: human, snake, lizard, dragon, dog, chameleon,
               frog; FEAT-233 T9) and one of its motions looped (flick, pant, lick, shot, curl)
+    &person=1|0&sex=woman|man   each figure a different person by its seed (FEAT-291: on with n > 1; sim/personLooks.js)
     &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
               default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
               hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
@@ -42,6 +43,9 @@ import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
 import { editorStage } from './src/render/stage.js';
 import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
+import { loadIctHead } from './src/operator/ictHead.js';
+import { TONGUE_TE } from './src/operator/faceTeeth.js';
+import { personOf } from './src/sim/personLooks.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -79,7 +83,14 @@ for (let i = 0; i < n; i++) {
   if (who !== 'soldier') {
     stripKit(fig, A);
     fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    // (FEAT-291: each figure a different person by its seed, sim/personLooks.js: sex, face, hair, lashes, marks; on with n > 1
+    // or &person=1, off with &person=0; &sex=woman|man forces it, &hair a style)
+    const seed = 7 + i * 13, person = qs.has('person') ? qs.get('person') === '1' : n > 1;
+    if (person) {
+      const P = personOf(seed, undefined, { sex: qs.get('sex') ?? undefined });
+      if (P.body) fig.setBody(P.body);
+      fig.setLooks({ person: true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
+    } else fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
   }
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
@@ -90,6 +101,9 @@ const fig = (lab.fig = lab.figs[0]);
 /** The head on every face: 'ict' the ICT-FaceKit head (the default), 'sculpted' the old one (AAA-1 A5, FEAT-248). */
 lab.head = (kind) => Promise.all(lab.figs.map((f) => f.setHeadModel(kind)));
 if (qs.get('head')) await lab.head(qs.get('head'));
+// (the ICT head's files read before the first frame (FEAT-286): with &still=1 the figures stop after three frames, and the
+// sculpted head stood in for the ICT one that came in after them)
+if (fig.headModelNow() === 'ict') await loadIctHead().catch(() => {});
 /**
  * The view (FEAT-254): orbited with the mouse (drag: round and up and down; the wheel: nearer, further; a double click:
  * back to the start), the figures turned by the Turn slider (or &turn=<degrees>); &yaw, &pitch, &dist the start.
@@ -152,6 +166,8 @@ const applyManual = () => {
     F.T[3] = o.press ?? 0;
     F.R[0] = o.rollU ?? 0;
     F.R[1] = o.rollL ?? 0;
+    // (the ICT head's shapes and tongue by the held pose: also once the figures are still, &still=1)
+    if (f.ictOn && f.ictHead && f.faceLevel === 2) f.ictHead.pose(F, f.mat?.userData?.garment?.uTE?.value?.subarray(TONGUE_TE, TONGUE_TE + 8) ?? null);
   }
 };
 /** A teeth set on every face (anatomy/teeth/<id>, models/teethSet.js; null: his own), his other looks kept. */
@@ -222,17 +238,22 @@ turnL.append(turn);
 bar.append(turnL);
 if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
 const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
-let frames = 0;
+let frames = 0, fpsT = performance.now(), fps = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
   clock.update();
   const dt = Math.min(0.05, clock.getDelta());
-  if (qs.get('still') !== '1' || frames < 3) for (const f of lab.figs) f.update(dt);
+  if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
   frame();
   renderer.render(scene, camera);
   if (++frames === 4) lab.ready = true;
-  if (frames % 30 === 0) info.textContent = `${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  if (frames % 30 === 0) {
+    const now = performance.now();
+    fps = Math.round((30 * 1000) / Math.max(1, now - fpsT));
+    fpsT = now;
+  }
+  if (frames % 30 === 0) info.textContent = `${fps} fps · ${who} · ${fig.ictOn ? 'ICT head' : 'sculpted head'} · ${fig.face.expr} · level ${fig.faceLevel} · eye ${fig.face.G[3]} · teeth ${(fig.mat?.userData?.garment?.uTE?.value?.[135] ?? 0).toFixed(2)} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
   requestAnimationFrame(tick);
 }
 tick();

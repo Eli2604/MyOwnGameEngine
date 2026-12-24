@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FC } from '../src/operator/faceRig.js';
+import { FC, FACE_VERT } from '../src/operator/faceRig.js';
 import { SC } from '../src/operator/sculpt.js';
 import { BI } from '../src/operator/rig.js';
 import { faceView } from '../src/operator/faceAnim.js';
@@ -234,13 +234,15 @@ test('on a figure: setHeadModel(\'ict\') at the close rung in place of the sculp
   fig.detail = false;
   fig.update(1 / 60);
   assert.ok(!fig.ictMesh.visible && faceMesh.visible, 'off the close rung: the sculpted head');
-  // its material: his program (the same key and patch), his uniforms but the pose at rest and its own sliders
+  // its material: his program (the same key and patch), his uniforms (his pose too: the vertex shader leaves the sculpt's
+  // face fields out on the ICT head, aG.x 3.25, so the fragment's wrinkles follow his face: FEAT-287) and its own sliders
   const M = fig.ictMat, U = M.userData.U, B = fig.mat.userData.U;
   assert.equal(M.customProgramCacheKey(), fig.mat.customProgramCacheKey(), 'no program to compile');
   assert.equal(U.skin, B.skin, 'his skin');
   assert.equal(U.uFG, B.uFG, 'his gaze turns its eyeballs');
-  assert.notEqual(U.uFA, B.uFA);
-  assert.deepEqual(U.uFA.value, [0, 0, 0, 0]);
+  assert.equal(U.uFA, B.uFA, 'his pose shared');
+  assert.ok(FACE_VERT.includes('fIct=aG.x>3.1') && FACE_VERT.includes('if(fid<3&&fIct)w=0.') && FACE_VERT.includes('float a=fIct?0.:'), 'the sculpt\'s fields and jaw off the ICT head');
+  assert.equal(fig.ictMesh.geometry.getAttribute('aG').array[0], 3.25);
   const X = M.userData.uFX.value, X0 = fig.mat.userData.garment.uFX.value;
   assert.equal(X[ICT_SLIDERS.chin], 0, 'the chin by the identity');
   assert.ok(X0[ICT_SLIDERS.chin] > 0);

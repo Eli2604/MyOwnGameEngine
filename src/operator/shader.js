@@ -73,7 +73,7 @@ export function makeOperatorMaterial() {
   U.skc2 = { value: new THREE.Vector4() };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v22';
+  m.customProgramCacheKey = () => 'operator-v23';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -97,21 +97,21 @@ export function makeOperatorMaterial() {
 
 /**
  * A sibling of a figure's material for his ICT head (operator/ictHead.js, AAA-1 A5): the same program (the same patch and
- * key: nothing more to compile) and his uniforms (his skin, hair, clothes, gaze, life, hit flash), but its own pose at rest
- * (uFA, uFB, uFT, uFR all 0: the ICT shapes move that face, not the sculpt's fields), its own teeth close-up off (uTE, uTP
- * 0: his ICT teeth are drawn as the painted strip's, by its slots) and its own copy of his face's sliders (uFX: the ones
- * the identity carries zeroed by ictHead.js).
+ * key: nothing more to compile) and his uniforms (his skin, hair, clothes, his face's pose, gaze, life, hit flash): the ICT
+ * shapes move that face, not the sculpt's fields (FEAT-287: the vertex shader leaves them out on the ICT head, aG.x 3.25:
+ * faceRig.js fIct; the pose is shared so the fragment's wrinkles follow it), its own teeth close-up off (uTE, uTP 0: his ICT
+ * teeth are drawn as the painted strip's, by its slots; his tongue set's colour copied in, rig.js applyFace) and its own
+ * copy of his face's sliders (uFX: the ones the identity carries zeroed by ictHead.js).
  */
 export function makeOperatorHeadMaterial(base) {
   const B = base.userData.U;
   const U = { ...B };
-  for (const k of ['uFA', 'uFB', 'uFT', 'uFR']) U[k] = { value: [0, 0, 0, 0] };
   for (const [k, n] of Object.entries(TEETH_UNIFORMS)) U[k] = { value: new Float32Array(n * 4) };
   U.uFX = { value: new Float32Array(FX_N * 4) };
   // (his own material's kind: not one more hand-made lit material, test/materials.test.js)
   const m = new base.constructor({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
-  m.customProgramCacheKey = () => 'operator-v22';
+  m.customProgramCacheKey = () => 'operator-v23';
   Object.assign(m.userData, base.userData, { U, uFX: U.uFX, head: true });
   m.userData.standIn = makeOperatorLite(U);
   return m;
@@ -202,9 +202,9 @@ const SKIN_LIGHT = THREE.ShaderChunk.lights_physical_pars_fragment.replace(
 // (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
 function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
-   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
+   .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;attribute vec3 aRest;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;varying float vSk;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT);
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=aG.x>3.1&&aG.x<3.5?aRest:position;vAO=aAO;\n#ifdef USE_SKINNING\nvSk=1.;\n#else\nvSk=0.;\n#endif\n'+GARMENT_VERT+JIGGLE_VERT);
 }
 /**
  * (his own clothes cut where a worn garment covers them: uCov, uCov2 above; vObj his bind pose, vId the part; his
