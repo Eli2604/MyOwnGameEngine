@@ -50,6 +50,15 @@
     "splat": { "amountMin": 0.1, "amountMax": 1, "from": 0.8 },
     "arrow": { "length": 1.2, "colour": "#ffd24a" }
   },
+  "benchProps": {
+    "_": "Other objects on the Rig's bench animated with the item (FEAT-316, rig/benchProps.js): at most max; a new one placed at place (m, in front of him); its grip points by default on its sides at gripHeight of its height (inset m in from each side); a hand reaches for a grip from reach s before the grab and lets go over reach s after the release; carriers: the bones an object is attached to (hands: between both hands).",
+    "max": 6,
+    "place": [0, 0, 0.55],
+    "gripHeight": 0.6,
+    "inset": 0.01,
+    "reach": 0.3,
+    "carriers": ["hands", "handR", "handL", "chest", "hips"]
+  },
   "text": {
     "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
     "headHead": "Head (face, hair, beard, skin, age: made on the head)",

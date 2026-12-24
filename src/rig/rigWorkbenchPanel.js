@@ -70,6 +70,7 @@ import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalize
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
 import { TEST_TOOLS, TEST_TOOL_IDS, TP, testAction } from './testPhysics.js';
+import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, propEvent, removePropEvent, propTrack, propPose } from './benchProps.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, LOD_RUNGS } from './rigDetail.js';
 
@@ -188,6 +189,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (changed) this.limping = false;
       // (its ragdoll as edited here, FEAT-203; else its file's)
       o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
+      // (FEAT-316: the objects on its bench, on the stage)
+      o.onProps?.(this.curRig(), this.id);
       // (an item that applies forces from its rig file, with no animations of its own, shows them once when opened: the kraken)
       if (this.autoForcesFor !== this.id) {
         const R = this.fileOf()?.rig;
@@ -374,8 +377,9 @@ export function mountRigWorkbenchPanel(o = {}) {
     },
     /** A rig's animations, events, zones, joints and tables into the item (what it plays). */
     loadRig(r) {
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips'].filter((k) => r[k]).map((k) => [k, r[k]])) });
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips', 'benchProps', 'propTracks'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
+      o.onProps?.(this.rigs[this.id], this.id);
       return this.rigs[this.id];
     },
     /**
@@ -726,6 +730,116 @@ export function mountRigWorkbenchPanel(o = {}) {
       const a = this.curRig().animations.find((x) => x.id === id || x.name === id);
       if (!a) return this.fail(`No animation “${id}”.`);
       return this.setTransport({ anim: a.id, t: 0, playing: true, speed: a.speed ?? 1, loop: !!a.loop });
+    },
+    /* ---------- FEAT-316: other objects on the bench, animated with it (rig/benchProps.js) ---------- */
+    /** The objects on its bench: [{ id, object, label, at, rot, scale, grip }]. */
+    benchProps() {
+      return (this.curRig().benchProps ?? []).slice();
+    },
+    /** A def changed: kept with the rig (its file on 💾), on the stage at once. */
+    propsChanged(D, what) {
+      this.rigs[this.id] = normalizeRigDef(D);
+      this.saveRig();
+      o.onProps?.(this.rigs[this.id], this.id);
+      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /** ＋ Add object: a 📦 library object beside it (its grip points on its sides by its shape). */
+    addProp(object, label = null) {
+      try {
+        const D = addBenchProp(this.curRig(), { object, label: label ?? o.objectName?.(object) ?? null, shape: o.objectShape?.(object) ?? null });
+        return this.propsChanged(D, `＋ ${D.benchProps.at(-1).label} on the bench`).benchProps.at(-1);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    removeProp(id) {
+      return this.propsChanged(removeBenchProp(this.curRig(), id), `✕ ${id} off the bench`);
+    },
+    /** Where it is put (no clip keyed): at [m], rot [deg]. */
+    placeProp(id, patch) {
+      try {
+        return this.propsChanged(setBenchProp(this.curRig(), id, patch), `${id} placed`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    /** The clip the objects are keyed in: the transport's animation (else the first). */
+    propAnim() {
+      const A = this.curRig().animations;
+      return A.find((a) => a.id === this.transport.anim)?.id ?? A[0]?.id ?? null;
+    },
+    /** ◆ Its transform keyed at the transport's time in the clip (as given, else as it is now on the stage). */
+    keyPropAt(id, { t = this.transport.t, at = null, rot = null } = {}) {
+      try {
+        const anim = this.propAnim();
+        const now = propPose(this.curRig(), anim, id, t, o.carrier ?? null);
+        const P = this.benchProps().find((p) => p.id === id);
+        const live = o.propNow?.(id) ?? null;
+        const D = keyProp(this.curRig(), anim, id, t, { at: at ?? live?.at ?? now?.at ?? P?.at, rot: rot ?? live?.rot ?? P?.rot });
+        return this.propsChanged(D, `◆ ${id} keyed at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    unkeyPropAt(id, t = this.transport.t) {
+      return this.propsChanged(unkeyProp(this.curRig(), this.propAnim(), id, t), `${id}: key at ${(+t).toFixed(2)} s removed`);
+    },
+    /** ✊ Grab (attached to a carrier: the hands, a hand, the chest, the hips) or ✋ Release at the transport's time. */
+    propGrab(id, bone = 'hands', t = this.transport.t) {
+      try {
+        return this.propsChanged(propEvent(this.curRig(), this.propAnim(), id, { t, type: 'grab', bone }), `✊ ${id} grabbed (${bone}) at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    propRelease(id, t = this.transport.t) {
+      try {
+        return this.propsChanged(propEvent(this.curRig(), this.propAnim(), id, { t, type: 'release' }), `✋ ${id} released at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    removePropEventAt(id, t) {
+      return this.propsChanged(removePropEvent(this.curRig(), this.propAnim(), id, t), `${id}: event at ${(+t).toFixed(2)} s removed`);
+    },
+    propsBlock() {
+      const B = el('div', { 'data-id': 'wbProps', style: 'display:grid;gap:4px' });
+      const list = this.benchProps();
+      const objs = o.libraryObjects?.() ?? [];
+      const pick = el('select', { 'data-id': 'wbPropPick', title: 'A 📦 library object to animate with it (a crate to pick up…)' },
+        el('option', { value: '' }, '(a library object)'), ...objs.map((x) => el('option', { value: x.id, selected: x.id === this.propPick }, x.name ?? x.id)));
+      pick.onchange = (e) => (this.propPick = e.target.value);
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Objects with it'), pick,
+        el('button', { 'data-id': 'wbPropAdd', title: `Put it on the bench beside it (at most ${BP.max}); key it in the clip, grab and release it`, onclick: () => (this.propPick || pick.value) && this.addProp(this.propPick || pick.value) }, '＋ Add object')));
+      if (!list.length) {
+        B.append(el('p', { class: 'wbSmall' }, 'None: ＋ Add object puts a library object beside it (a crate), keyed in its clips with it (he picks it up).'));
+        return B;
+      }
+      const anim = this.propAnim(), t = this.transport.t;
+      B.append(el('p', { class: 'wbSmall' }, anim ? `Keyed in “${this.curRig().animations.find((a) => a.id === anim)?.name}” at the transport’s time (${(+t).toFixed(2)} s).` : 'Add a clip (＋ New clip) to key them in.'));
+      for (const P of list) {
+        const T = anim ? propTrack(this.curRig(), anim, P.id) : { keys: [], events: [] };
+        const num = (v, on, title) => el('input', { type: 'number', step: 0.01, value: v, title, style: 'width:54px', onchange: (e) => on(+e.target.value) });
+        const at = P.at.slice(), rot = P.rot.slice();
+        const carrier = el('select', { title: 'What it is attached to on a grab', 'data-id': 'wbPropCarrier' }, ...BP.carriers.map((c) => el('option', { value: c, selected: c === (this.propCarrier ?? 'hands') }, c)));
+        carrier.onchange = (e) => (this.propCarrier = e.target.value);
+        B.append(el('div', { class: 'wbRow', 'data-prop': P.id },
+          el('span', { style: 'flex:1 1 100px' }, `📦 ${P.label}`),
+          ...[0, 1, 2].map((k) => num(at[k], (v) => ((at[k] = v), this.placeProp(P.id, { at })), `at ${'xyz'[k]} (m)`)),
+          num(rot[1], (v) => ((rot[1] = v), this.placeProp(P.id, { rot })), 'turned (deg about up)'),
+          el('button', { 'data-id': 'wbPropKey', title: 'Key where it is now at this time of the clip', disabled: !anim, onclick: () => this.keyPropAt(P.id) }, '◆ Key'),
+          carrier,
+          el('button', { 'data-id': 'wbPropGrab', title: 'Attached here: it follows the carrier from this time (the hands reach its grip points)', disabled: !anim, onclick: () => this.propGrab(P.id, this.propCarrier ?? 'hands') }, '✊ Grab'),
+          el('button', { 'data-id': 'wbPropRelease', title: 'Let go here: it stays where it is', disabled: !anim, onclick: () => this.propRelease(P.id) }, '✋ Release'),
+          el('button', { title: 'Off the bench', onclick: () => this.removeProp(P.id) }, '✕')));
+        if (T.keys.length || T.events.length)
+          B.append(el('div', { class: 'wbRow wbSmall', 'data-prop-track': P.id },
+            ...T.keys.map((k) => el('button', { title: `Key at ${k.t} s: at (${k.at.join(', ')}); click: to there; ⇧-click: removed`, onclick: (e) => (e?.shiftKey ? this.unkeyPropAt(P.id, k.t) : this.setTransport({ t: k.t, playing: false })) }, `◆ ${k.t.toFixed(2)}`)),
+            ...T.events.map((ev) => el('button', { title: `${ev.type} at ${ev.t} s${ev.bone ? ` (${ev.bone})` : ''}; ⇧-click: removed`, onclick: (e) => (e?.shiftKey ? this.removePropEventAt(P.id, ev.t) : this.setTransport({ t: ev.t, playing: false })) }, `${ev.type === 'grab' ? '✊' : '✋'} ${ev.t.toFixed(2)}`))));
+      }
+      return B;
     },
     stopAnimation() {
       return this.setTransport({ playing: false });
@@ -1453,6 +1567,8 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
             el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
         }
+        // (FEAT-316: other objects on the bench, animated with it: a crate he picks up)
+        B.append(this.propsBlock());
         // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
         B.append(this.footprintsRow(it));
         // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
