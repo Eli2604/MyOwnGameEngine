@@ -3,6 +3,19 @@
  "version": 1,
  "runs": [
   {
+   "dir": "2026-12-24-after-A9-A11-A14",
+   "label": "after-A9-A11-A14",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 15,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-baseline-A0",
    "label": "baseline-A0",
    "date": "2026-12-24",
@@ -12,6 +25,32 @@
     720
    ],
    "shots": 60,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-rigclean-check",
+   "label": "rigclean-check",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-rigface-ines",
+   "label": "rigface-ines",
+   "date": "2026-12-24",
+   "commit": "12070d39",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 1,
    "failed": 0
   }
  ]

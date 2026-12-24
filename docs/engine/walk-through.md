@@ -109,7 +109,11 @@ not of his own side follows it to see who made it. A team that has lost sight of
 follows his trail the way it gets fresher: his last known position moves on along it, and they do not
 give him up while it goes on. Keep to stone, gravel, water or bare ground to leave none.
 
-**Files:** `sim/trails.js`, `render/grassFur.js`.
+They read it through the tracking core (`sim/tracking.js`, FEAT-338). Who reads what is set by the skill tree's
+Tracking discipline: a man without a tree reads the grass as before. A tracker can also read footprints in mud and
+snow, blood drops and broken twigs. See [senses-and-intel.md](people/senses-and-intel.md#tracking-following-anothers-path).
+
+**Files:** `sim/trails.js`, `sim/tracking.js`, `render/grassFur.js`.
 
 History: [PLAN3 phase P](../plans/history/plan3-m-az.md#phase-p--trails-in-the-grass)
 

@@ -110,6 +110,9 @@ import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
 import { radioPeers, hasRadio, lostFromNet, VOICE_R, periodMan, periodWords } from './comms.js';
 import { knows } from './skills.js';
+import { SIGN_SOURCES, bestTracker, canRead, trailReading } from '../sim/tracking.js';
+/** What the radio calls each kind of sign (sim/tracking.js SIGN_SOURCES). */
+const SIGN_WORDS = { trail: 'tracks in the grass', tracks: 'tracks on the ground', blood: 'a blood trail', brush: 'broken twigs on his way', scent: 'his scent' };
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
 import { pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -331,19 +334,29 @@ export class SquadAI {
    * where he is now (the threat moved on there: the team spreads and advances on it, and does not
    * give him up while the trail goes on). Not alerted: a man of the team walking onto a fresh
    * trail not of their own side reads it, and two go to look where it leads.
+   *
+   * Through the tracking core (FEAT-338, sim/tracking.js; the host's findSigns / followSigns, else its findTrail /
+   * followTrail): who reads what is his skill tree's Tracking discipline (a man without a tree the trodden grass, as
+   * before); the chase follows the best tracker of them, the signs he reads (grass, prints, blood, twigs), as far
+   * as his skill reaches. None of them able to read a trail: none read.
    */
   readTrails(al) {
     const H = this.host;
-    if (!H.findTrail || !al.length || this.time < (this.trailT ?? 0)) return;
+    if ((!H.findTrail && !H.findSigns) || !al.length || this.time < (this.trailT ?? 0)) return;
     this.trailT = this.time + 1.5;
     const side = manSide(al[0]);
     const ignore = (s) => s == null || (typeof s === 'object' && (al.includes(s) || manSide(s) === side));
+    // (the host's world through the core for this man; a host without it, its grass alone, scaled by his skill)
+    const sources = H.findSigns ? SIGN_SOURCES : ['trail'];
+    const follow = (m, p, reach) => (H.followSigns ? H.followSigns(m, p, { ignore, reach }) : H.followTrail(p, { ignore, ...trailReading(m, reach) }));
+    const find = (m, p) => (H.findSigns ? H.findSigns(m, p, { r: 2, ignore }) : H.findTrail(p, trailReading(m).r, { ignore, minPress: trailReading(m).findPress }));
     if (this.threat && this.lastSeen > -Infinity && this.time - this.lastSeen > 3) {
-      const f = H.followTrail(this.threat, { ignore, reach: 20 });
+      const tracker = bestTracker(al.filter((m) => m.squad !== 'UAV'), sources);
+      const f = tracker ? follow(tracker, this.threat, 20) : null;
       if (f && f.length > 1.5 && Math.hypot(f.p[0] - this.threat[0], f.p[2] - this.threat[2]) > 1.5) {
         if (!this.tracking) {
           const cmd = this.radioMan();
-          if (cmd) this.say(cmd, `${this.unit}, tracks in the grass, spread out and follow them`, 'order');
+          if (cmd) this.say(cmd, `${this.unit}, ${SIGN_WORDS[f.source] ?? SIGN_WORDS.trail}, spread out and follow them`, 'order');
         }
         this.tracking = true;
         this.setThreat([f.p[0], this.threat[1], f.p[2]]);
@@ -355,12 +368,12 @@ export class SquadAI {
     this.tracking = false;
     if (this.threat || this.inv) return;
     for (const m of al) {
-      if (m.dead || m.squad === 'UAV') continue;
-      const t = H.findTrail(m.p, 2, { ignore });
+      if (m.dead || m.squad === 'UAV' || !sources.some((s) => canRead(m, s))) continue;
+      const t = find(m, m.p);
       if (!t) continue;
-      const f = H.followTrail(t.p, { ignore, reach: 30 });
-      H.event?.({ type: 'trailFound', pos: t.p.slice(), age: t.age, by: m.squad });
-      this.investigate(f?.p ?? t.p, 'fresh tracks in the grass');
+      const f = follow(m, t.p, 30);
+      H.event?.({ type: 'trailFound', pos: t.p.slice(), age: t.age, by: m.squad, source: t.source ?? 'trail' });
+      this.investigate(f?.p ?? t.p, `fresh ${SIGN_WORDS[t.source] ?? SIGN_WORDS.trail}`);
       return;
     }
   }

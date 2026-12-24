@@ -16,6 +16,7 @@ import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
+import { airReach } from './tracking.js';
 import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
@@ -170,7 +171,7 @@ function stepFeet(w, a, step) {
       for (const r of a.riders ?? []) if (r && !r.dead && r.mount === a) carried += r.kg ?? 80;
       // (FEAT-258: a cart hitched to it, sim/groundProps.js: its shafts' weight on it, its rolling resistance pulled through its hooves)
       const H = groundLoadOf(a, w.time ?? 0);
-      const o = { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 };
+      const o = { by: a.species, src: a, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 };
       // (FEAT-323: a hoofed one's under each hoof as it lands, where it is drawn)
       if (downs) trackHooves(w, a, step, downs, o);
       else trackFeet(w, a, step, o);
@@ -202,15 +203,13 @@ const windOf = (sim) => {
   return [v[0], v[2]];
 };
 
-/** How far an animal smells a man from: downwind of him far, upwind only close (as a dog, sim/dogs.js; × its species' nose). */
+/**
+ * How far an animal smells a man from: downwind of him far, upwind only close (the tracking core's scent in the
+ * air, sim/tracking.js airReach, as a dog's; × its species' nose).
+ */
 export function smellRange(a, man, wind = [0, 0]) {
   const S = SPECIES[a.species] ?? SPECIES.cat;
-  const dx = a.p[0] - man.p[0], dz = a.p[2] - man.p[2];
-  const L = Math.hypot(dx, dz) || 1;
-  const U = Math.hypot(wind[0], wind[1]);
-  // (the wind from him to it: cos of the angle between it and the line to the animal)
-  const down = U > 0.3 ? (wind[0] * dx + wind[1] * dz) / (U * L) : 0;
-  return S.nose * (down > 0 ? 10 + 45 * down * Math.min(1, U / 3) : 8 + 4 * down);
+  return S.nose * airReach(a, man, wind);
 }
 
 /** The nearest man it senses: { man, d, how: 'sight' | 'smell' | 'hearing' }, or null. */
