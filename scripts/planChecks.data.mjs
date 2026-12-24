@@ -1356,4 +1356,15 @@ export const CHECKS = {
       steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
   ],
+  'FEAT-345': [
+    { wp: 'WP-SKY', title: 'The far land fades to the sky', link: '/?bench=teaser-land&tier=high',
+      steps: ['The bench\'s teaser-land shot at tier=high, then ultra, medium, low and lowest (change tier= in the link).', 'High, ultra and medium: the far hills, the far land\'s ring and the trees far off paler and bluer the farther they are, warmer towards the low sun than away from it; the sky round the sun golden, the zenith a deeper blue, the horizon pale.', 'Low and lowest: as before (the grey haze, the keyed sky).'],
+      answer: 'Does the far land fade to the sky\'s colour that way (blue-grey away from the sun, warm towards it), nothing too milky or too dark?', state: 'waiting' },
+    { wp: 'WP-SKY', title: 'The sky through the day', link: '/?bench=pasture&tier=high',
+      steps: ['The pasture shot (morning), then the Weather panel\'s time of day through noon, the afternoon, the sunset and the night (or the clock at time speed 600).', 'The sky stays smooth as the sun moves (no jump when its LUT is baked again, no hitch), the sunset red round the sun, the twilight and the night as before; the clouds lit from the same sun.', 'Fog in the Weather panel: the far land fades to grey, not to blue.'],
+      answer: 'Does the sky look right through the day, with no jumps, hitches or bands; the fog grey?', state: 'waiting' },
+    { wp: 'WP-SKY', title: 'Windows, sills and eaves', link: '/?bench=house-windows&tier=high',
+      steps: ['The bench\'s house-windows shot at tier=high and ultra: each window a sill under it standing out of the wall, a pale frame round it, a lintel over it on the brick; the roof\'s edge a fascia board.', 'Behind the glass a room (walls, floor, ceiling, a darker doorway at the back) that moves with the view as a real room would; walking up to a window the fake room fades out and the real one shows within ~6 m.', 'At night (time 23:00): a lamp lit in some of the rooms. Medium and low: the sills, frames and fascia, no rooms. Lowest: neither.', 'The city-street shot: the city buildings\' windows with sills and frames (and rooms on high), nothing floating off a wall.'],
+      answer: 'Do the windows and eaves read as built (sills, frames, lintels, fascia), the rooms behind the glass convincing, nothing floating or misplaced?', state: 'waiting' },
+  ],
 };

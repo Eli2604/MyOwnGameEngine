@@ -70,6 +70,7 @@ import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
 import { GroundCoverRenderer } from './groundCover.js';
 import { WindowRenderer } from './windows.js';
+import { BuildingTrim } from './buildingTrim.js'; // (FEAT-345, AAA A13: the buildings' sills, frames, fascia, the rooms behind the glass)
 import { GlassLight } from './glassLight.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -404,6 +405,7 @@ export class View {
     this.cenoteR = new CenoteRenderer(this.root); // a cenote's roots and vines, the pours over its lip, the sun in its pool (render/cenote.js; PLAN3 EZ)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.trimR = new BuildingTrim(this.root); // the voxel buildings' trim by rule and the rooms behind their windows (render/buildingTrim.js)
     this.glassLight = new GlassLight(this.root); // the sun through the windows' glass on the floor, its shafts in dusty or misty air (PLAN3 DM)
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
     this.coverR = null; // mushrooms, grass tufts, wildflowers (sim/groundCover.js; made with the trees' wind, below)
@@ -1371,6 +1373,15 @@ export class View {
     this.sun.target.position.set(sx / 2, 0, sz / 2);
   }
 
+  /**
+   * The quality's haze (preset.fog, per m) outdoors, or none where the physical sky's aerial perspective stands in for it
+   * (its tiers, the WebGL path, a sky with a clock: render/aerialPerspective.js, FEAT-345).
+   */
+  hazeOf(P, weather = this.weatherNow) {
+    const ap = P?.skyLut?.aerial > 0 && !this.webgpu && weather && weather.sky !== false && Number.isFinite(weather.time);
+    return ap ? 0 : (P?.fog ?? 0);
+  }
+
   applyWeather(weather) {
     const D = deriveWeather(weather);
     // a storm: a gale with rain under a low, dark sky (lightning flashes in render())
@@ -1384,8 +1395,9 @@ export class View {
     // underground / indoor scenes: hardly any daylight
     this.light = (1 - 0.55 * grey) * (1 - 0.45 * storm) * (this.dark ? 0.06 : 1);
     this.fogRaw = this.scene.fog.density;
-    // (aerial perspective: outdoors at least the quality's haze, the far islands paler)
-    if (!this.dark && this.preset?.fog) this.scene.fog.density = Math.max(this.fogRaw, this.preset.fog);
+    // (aerial perspective: outdoors at least the quality's haze, the far islands paler; on the tiers with the physical
+    // sky's aerial perspective that instead: render/aerialPerspective.js, FEAT-345)
+    if (!this.dark && this.hazeOf(this.preset, weather)) this.scene.fog.density = Math.max(this.fogRaw, this.hazeOf(this.preset, weather));
     this.fogBase = this.scene.fog.density;
     this.spaceT = 0;
     this.rh = D.rh;
@@ -1434,7 +1446,7 @@ export class View {
       const elSky = S.skyEl ?? el;
       const ecl = S.sunLight ?? 1;
       const cityGlow = this.world?.cityGlow ?? (this.world?.city ? 1 : 0);
-      this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200 });
+      this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200, airHaze: weather.fog ?? 0 });
       // fog and a storm: their grey, as bright as the sky is now
       const lum = Math.min(1, (0.3 * sky.r + 0.59 * sky.g + 0.11 * sky.b) / (0.3 * SKY_CLEAR.r + 0.59 * SKY_CLEAR.g + 0.11 * SKY_CLEAR.b));
       const U = this.skyR.uniforms;
@@ -1918,6 +1930,7 @@ export class View {
     this.glassLight?.setQuality(P); // (the shafts' slices: render/glassLight.js, by the beams' tier) // (the hailstones falling and lying at most: render/hail.js)
     this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
+    this.trimR?.configure(P); // (the buildings' trim and rooms: TIER_SECTIONS.buildingTrim)
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);
     this.coverR?.setQuality(P); // (the grass's levels of detail: render/coverLod.js, PLAN3 HG)
@@ -1953,7 +1966,7 @@ export class View {
     // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
     this.clouds?.configure(P);
     this.skyR.configure(P); // (the night sky's stars, meteors, aurora: render/nightSky.js SKY_TIERS)
-    if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : P.fog);
+    if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : this.hazeOf(P, this.weatherNow));
     const scale = P.scale;
     const r = q.base * scale;
     this.renderer.setPixelRatio(r);
@@ -2315,6 +2328,7 @@ export class View {
     this.rainPuddles.update(dt, this.webgpu ? null : this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
     this.undersea.update(this.time, this.world, this.cameraLocal(), SEA_WAVES); // (the sea's plants in its current and the waves' surge)
     this.windowsR.update();
+    this.trimR.update(this.time ?? 0, this.dark ? 1 : 1 - (this.dayF ?? 1));
     // the sun through the glass (render/glassLight.js): its strength on the ground now (not the moon's)
     const sunUp = !this.dark && (this.skyState?.sun?.elevation ?? (this.skyState ? -1 : 30)) > 0;
     this.glassLight.update(dt, this._sd ? [this._sd.x, this._sd.y, this._sd.z] : [0.3, 1, 0.2], sunUp ? Math.min(1, this.sun.intensity / 2.4) : 0, this.weatherNow ?? {}, this.sun.color, this.rh ?? 0.5);
@@ -2323,6 +2337,8 @@ export class View {
     if (this.post?.grade) this.post.grade.material.uniforms.uNight.value = this.dark ? 0.6 : 1 - (this.dayF ?? 1);
     // (the stars behind the haze and the fog round the eye: render/sky.js)
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
+    // (the aerial perspective: the far land fading to the sky that way, every material's fog: render/sky.js aerial, FEAT-345)
+    this.skyR.aerial(!this.webgpu && !this.dark && !!this.skyState && !(this.spaceT > 0.02), this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
     {
       // (the lights' schedule: night, hour of the day, season and whether the sun is up)

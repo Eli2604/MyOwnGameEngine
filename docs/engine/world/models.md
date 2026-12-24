@@ -188,6 +188,43 @@ bronze brazier's way, grown to shapes).
   (`--check`) from the old builders' shapes: the waterWorks scene's voxels the same, voxel for voxel
   (test/waterStructures.test.js).
 
+## Trim and windows
+
+FEAT-345, the AAA roadmap's step A13 ([the AAA plan](../../plans/history/AAA-plan.md#4-the-roadmap), §1.10). Code:
+`src/render/buildingTrim.js`; numbers: `src/files/rules/buildingTrim.json`; test: `test/skyAerialTrim.test.js`.
+
+A building from its file is voxels (models/buildingFile.js): what is thinner than a voxel (12.5 cm in most scenes) is
+lost or rounded, so a window was a hole with glass in it, a roof ended in a stair of tiles, and from outside the glass
+showed only the sky's map. The trim is read back **from the world's voxels by rule**, so every voxel building has it
+alike (the house generator's, the furnished house, the city's, the village's), with nothing baked into the files:
+
+- **Windows** (`findPanes`): a flat run of glass voxels one or two thick across x or z, filling 60 % of its box, between
+  0.3 m and 3.5 × 4 m (larger glass, a greenhouse or a shop's front, is left as it is); its outside the side open to the
+  sky 0.8 m off the glass (the other side roofed: a room). The wall's face found along the jamb beside it; the wall's
+  material the jamb's.
+- **The trim** (`trimBoxes`): a sill under the opening, from the glass out 6 cm past the face and 5 cm past the sides
+  (6 cm thick); a frame round the opening on the face (7 cm, 2.5 cm proud); a lintel over it on masonry (brick, stone,
+  concrete: 12 cm high, 8 cm past the sides). Tinted by the wall's material (`colours`).
+- **Eaves** (`findEaves`): a roof voxel of tiles or shingles over air two deep, open out and down: a fascia board
+  (20 × 2.5 cm) on its outer face (the eaves' edge and the verges of the overhang).
+- **The rooms behind the glass** (high and up): a quad just inside each window, the library's plaster with one named
+  patch (`trim:interior`): a box room 2.5–4.5 m deep (by the window, seeded) drawn by the eye's ray through it (interior
+  mapping, van Dongen 2008): its walls the library's plaster (tinted a little warmer or cooler a room), its floor the
+  library's wood, its ceiling paler, a doorway in its back wall, darker towards the back. Lit by the **irradiance probe
+  inside the window** (render/probeGI.js through three's lights chunks, the quad's normal turned into the room: the
+  room's own light, no sun) and, by night, a lamp in about a third of them. Faded out (dithered) from 10 m to 6 m, so
+  a furnished house's real rooms show near.
+
+Drawn in three instanced draws (the library's stone: sills and lintels; its paint: frames and fascia; the rooms) with no
+new hand-made material. Built when the world is set and again when its shape changed (`geomVersion`, at most every 5 s, `rebuildS`:
+a window blown out loses its trim). Tiers (`TIER_SECTIONS.buildingTrim`): the trim on low and up, the rooms on high and
+up, nothing on the lowest. Costs (estimates): the scan a few ms when a world is built (one pass over its solids); a few
+hundred to a few thousand boxes (a house ~60, the city ~10 000), two draws; the rooms one draw, ~40 ALU a pixel of glass.
+
+Left: the windows of sim/windows.js (the panes drawn as their own objects, render/windows.js) have no room or sill yet;
+downpipes, gutters and quoins; the rooms' furniture (a card or two); a box-projected reflection in the glass (the probe's
+cube); the trim does not fall or burn with its wall till it is rebuilt.
+
 ## Adding a model
 
 Create `src/models/myModel.js` and register it in `src/models/index.js`:

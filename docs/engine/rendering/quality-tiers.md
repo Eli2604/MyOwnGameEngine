@@ -62,6 +62,14 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
   `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
   ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
+- **`preset.skyLut`** (render/sky.js, render/atmosphere.js, src/files/rules/sky.json `tiers`; FEAT-345, AAA A13): Hillaire's
+  sky-view LUT, `lut` 128 × 64 / 96 × 48 / 64 × 32 / 48 × 24 on ultra / high / medium / low (none on the lowest: the keyed
+  sky), its `steps`, `rows` baked a frame when the sun has moved; `aerial`: the aerial perspective on every fogged
+  material on medium and up (standing in for `fog`, the quality's haze; low and lowest keep the old fog). No compile on a
+  change: [the physical sky](../weather/sky-and-clouds.md#the-physical-sky).
+- **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
+  voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
+  up): [trim and windows](../world/models.md#trim-and-windows).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),

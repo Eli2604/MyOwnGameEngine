@@ -1,5 +1,7 @@
 import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
 import PROBE_GI_RULES from '../files/rules/probeGI.json' with { type: 'json' };
+import SKY_RULES from '../files/rules/sky.json' with { type: 'json' };
+import TRIM_RULES from '../files/rules/buildingTrim.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -490,6 +492,13 @@ export const TIER_SECTIONS = {
   // ambient), spacing m, maxProbes, rays a probe, reach / sunReach m, budget probes traced a frame, weighted (the eight probes
   // weighted against leaks, else three's hardware trilinear), specOcc
   probeGI: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, PROBE_GI_RULES.tiers[L]])),
+  // the physical sky and the aerial perspective (FEAT-345, AAA A13; render/atmosphere.js, render/sky.js, render/aerialPerspective.js,
+  // src/files/rules/sky.json tiers): lut the sky-view LUT [azimuth, elevation] (0: the keyed sky only), steps its ray's, rows
+  // baked a frame, aerial the aerial perspective's strength (0: the old fog and the quality's haze, fog above)
+  skyLut: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, SKY_RULES.tiers[L]])),
+  // the buildings' trim and the rooms behind their windows (FEAT-345, AAA A13; render/buildingTrim.js, src/files/rules/
+  // buildingTrim.json tiers): trim the sills, frames, lintels and fascia; interior the rooms (interior mapping)
+  buildingTrim: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, TRIM_RULES.tiers[L]])),
   filmLooks: FILM_LOOK_TIERS,
   areas: {
     // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB
