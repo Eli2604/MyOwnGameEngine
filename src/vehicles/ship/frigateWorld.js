@@ -15,7 +15,7 @@ import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from '../../phy
 import { hullStruck } from './damage.js';
 import { stepBattle, shotThroughRigs } from '../../ai/commanders/battle.js';
 import { stepFlungOn } from '../../sim/flung.js';
-import '../core/deckRagdoll.js'; // (her men's falls on her decks registered with sim/flung.js)
+import './aboard.js'; // (her men's falls on her decks registered with sim/flung.js)
 import './register.js'; // (her world step, the shipyards' and the kraken's prey registered with the engine)
 import { swellFn } from '../../sim/swells.js';
 import { wadFire, stepShipFire } from './fire.js';
@@ -140,11 +140,11 @@ export function stepFrigates(sim, dt) {
     // the sea battle: her lookout, her captain, her damage (src/ai/commanders/battle.js, src/vehicles/ship/damage.js)
     shotThroughRigs(sim, F);
     stepBattle(sim, F, dt);
-    // her fires at sea (src/vehicles/ship/fire.js), her men who went down (src/vehicles/core/deckRagdoll.js)
+    // her fires at sea (src/vehicles/ship/fire.js), her men who went down (src/vehicles/core/aboard.js)
     if (F.fires?.length) stepShipFire(sim, F, dt);
     // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/vehicles/ship/parts.js)
     if (F.mode !== 'berth') stepShipParts(sim, F, dt);
-    stepFlungOn(sim, F, dt); // (her men down on her decks: src/vehicles/core/deckRagdoll.js through sim/flung.js)
+    stepFlungOn(sim, F, dt); // (her men down on her decks: src/vehicles/core/aboard.js through sim/flung.js)
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {

@@ -277,7 +277,7 @@ its data to them (the plan's ENG-130 … ENG-134: [done](../../plans/history/don
 - **Ragdolls in a moving frame** (sim/bodyRagdoll.js `makeFrameWorld({ boxes })`, `standingRagdoll`,
   `stepFrameWorld(S, dt, R)` (gravity turned into the frame by its rotation R), `settleFrameBody`;
   `snatchMan`, `releaseMan`, `stepSnatched`: a man held to a moving point by a ball joint). A ship's deck
-  (src/vehicles/core/deckRagdoll.js) and the kraken's arm.
+  (src/vehicles/core/aboard.js) and the kraken's arm.
 - **The engine imports no ship**: world steps are registered from outside (sim/worldSteps.js
   `onWorldStep(slot, name, fn)`, `runWorldSteps`; the slots 'ships' and 'yards'), a flung body's fall on a
   frame (sim/flung.js `frameFalls`), the kraken's prey (sim/kraken.js `PREY`: her shape and what its blows

@@ -13,7 +13,7 @@ import { hullStruck, rigStruck, damageOf } from './damage.js';
 import { getUnderWay, floorAt } from './frigateWorld.js';
 import { abandonShip } from '../../ai/commanders/naval.js';
 import { limbOnSails } from './sails.js';
-import '../core/deckRagdoll.js'; // (her men's falls on her decks: registered with sim/flung.js)
+import './aboard.js'; // (her men's falls on her decks: registered with sim/flung.js)
 
 onWorldStep('ships', 'frigates', stepFrigates);
 onWorldStep('yards', 'shipyards', stepShipyards);

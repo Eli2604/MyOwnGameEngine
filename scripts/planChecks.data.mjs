@@ -958,4 +958,9 @@ export const CHECKS = {
       steps: ['Right-click the kraken › ⌖ Focus before it rises (world paused, or the first seconds): the camera goes under the sea, level with it.', 'The body and arms show through the water.', 'Pick something else or leave Edit world: the water as murky as before.'],
       answer: 'Is the whole kraken visible under water?', state: 'waiting' },
   ],
+  'FEAT-245': [
+    { wp: 'WP-VTIDY', title: 'The sea battle as before (fire, falls, damage)', link: '/?scenario=seaBattle',
+      steps: ['Let the two frigates close and fight (speed the world up if they are far apart).', 'Shot holes and stove-in planking appear on the hulls; sails tear and a mast can go over the side.', 'Men struck on deck fall and lie on the deck, inside the bulwarks (not through the side).', 'A fire aboard (rare: a burning wad) shows flames and smoke and is put out by a party with buckets.', 'A ship holed below the waterline settles and lists as before.'],
+      answer: 'Does the sea battle look and behave as it did before the vehicles tidy?', state: 'waiting' },
+  ],
 };

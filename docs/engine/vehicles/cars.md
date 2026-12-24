@@ -366,7 +366,7 @@ that each vehicle's own dynamics reads (the axle model of `sim/carPhysics.js` an
 - **What holes it**, through the engine's shared paths: a round along its ray (`sim/wounds.js shoot` →
   `tyreShot`, the nearest tyre on the ray as a cylinder about its axle; the round stops in the wheel); a
   shell or a vehicle gun's round (`sim/ordnance.js carHit`: the SUV's corners and a car's `'tyres'` zone,
-  through `sim/vehicleParts.js`: holed, a heavy one bursts it); a crash that breaks the wheel
+  through `vehicles/core/damage.js`: holed, a heavy one bursts it); a crash that breaks the wheel
   (`sim/suvParts.js crashDamage`'s flag); lying glass (`sim/windows.js shardsNear`, the one grid of lying
   shards `sim/glassHurt.js` reads for feet: a float shard or stained piece under the patch cuts it by
   chance, ~1.5 % for a shard of 8 cm, by size; tempered cubes do not; the crash's glass and the mirrors'

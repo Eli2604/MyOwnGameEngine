@@ -665,7 +665,7 @@ function die(f) {
 
 /**
  * The boarding's men where they fight (their own crew's frame) and their poses: after the crews'
- * steps. A man down lies as his body fell (src/vehicles/core/deckRagdoll.js: m.body); the prisoners of a
+ * steps. A man down lies as his body fell (src/vehicles/core/aboard.js: m.body); the prisoners of a
  * prize taken kneel or sit in rows in her waist, two or three of the prize crew standing over them.
  */
 export function placeFighters(B) {
@@ -684,7 +684,7 @@ export function placeFighters(B) {
     m.p = home === B.def ? f.p.slice() : home.ship.toShip(w);
     const yawW = (m.yaw ?? 0) + turn;
     if (!f.alive || m.dead || m.hurt?.lasting) {
-      // (fallen: as his body lies, src/vehicles/core/deckRagdoll.js; till it is made, the wounded pose)
+      // (fallen: as his body lies, src/vehicles/core/aboard.js; till it is made, the wounded pose)
       m.pose = m.body ? { kind: 'body', clip: 'idle', yaw: yawW, standIn: { down: true } } : { kind: 'down', clip: 'woundedDown', u: 1, yaw: yawW, standIn: { down: true } };
       continue;
     }

@@ -5,7 +5,7 @@ are damaged part by part, the one collision/damage/ram path every kind shares, a
 drawn from its library file. The engine itself is in [Rigid bodies](../physics/rigid-bodies.md).
 
 Main files: src/physics/vehicles.js, vehicleCore.js, carCore.js, boatCore.js, heliCore.js, peopleCore.js,
-shipCore.js; src/sim/cars.js, crush.js, vehicleParts.js, suvParts.js, vehicleForces.js, shake.js;
+shipCore.js; src/sim/cars.js, crush.js, suvParts.js, vehicleForces.js, shake.js; src/vehicles/core/damage.js;
 src/vehicles/ship/parts.js; render/objectFiles.js.
 
 ## Vehicles on the rigid-body engine
@@ -215,7 +215,7 @@ part, and her own step feels it (src/vehicles/ship/frigateSim.js: a sail's `s.ke
   column of smoke downwind, a glow); a parted line hanging from its upper end, streaming to leeward
   (`dangling`).
 
-### Vehicles (sim/vehicleParts.js)
+### Vehicles (vehicles/core/damage.js)
 
 On top of a crash's harm (sim/suvParts.js `crashDamage`) and the hit zones (sim/ordnance.js `carHit`), each
 hit on a car, SUV, truck or tank finds the part it struck (`partAt(c, zone, local)`) and hurts it
