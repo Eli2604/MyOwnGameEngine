@@ -113,16 +113,21 @@ function fileParts(id) {
     return now;
   }
   FILE.set(id, null);
+  FILE_COMING++;
   Promise.resolve(fileModel(id))
     .then((M) => {
+      FILE_COMING--;
       const parts = glbParts(M?.levels?.[0]);
       if (!parts) return;
       FILE.set(id, parts);
       for (const f of READY) f(id);
     })
-    .catch(() => {});
+    .catch(() => FILE_COMING--);
   return null;
 }
+/** (worn objects' files still coming: a figure not yet dressed waits for them as his stand-in, operator/dressing.js) */
+let FILE_COMING = 0;
+export const wornFilesComing = () => FILE_COMING;
 /** A loaded model's meshes as parts in its own frame (its root's transform the object's: placedModel). */
 function modelParts(root) {
   root.updateMatrixWorld(true);

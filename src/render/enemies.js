@@ -44,6 +44,7 @@ import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
+import { dressGate, undressed } from '../operator/dressing.js';
 import { mat, matUnique } from './materials.js';
 
 /**
@@ -413,6 +414,7 @@ export function resetFigure(f) {
   f.rideIK = f.rodeOn = f.offBike = f.rideEase = null;
   f.lodDt = 0;
   f.group.visible = true;
+  undressed(f);
   f.play?.('idle', { restart: true, fade: 0 });
   return f;
 }
@@ -720,10 +722,16 @@ export class EnemyRenderer {
     const notYet = bareA ? [] : full.filter((e) => e.body === 'bare');
     const { waiting } = this.pool.assign(notYet.length ? full.filter((e) => e.body !== 'bare') : full, dist);
     waiting.push(...notYet);
+    // (a figure shown only once dressed: his garments, his kit's objects, his hair in; till then his stand-in, FEAT-313)
+    const wall = typeof performance !== 'undefined' ? performance.now() / 1000 : time;
     list.forEach((e, k) => {
       const f = this.pool.of(e);
       if (!f) return;
       this.driveOperator(f, e, world, time, dt, k);
+      if (f.group.visible && dressGate(f, wall)) {
+        f.group.visible = false;
+        waiting.push(e);
+      }
       // the mud on him (sim/mud.js): boots, legs, body, how wet (when the weather on him is not yet
       // stepped: then his masks are its, render/bodyWeatherFx.js, the mud by the ground's surface among them)
       const u = f.mat?.userData.uMud;

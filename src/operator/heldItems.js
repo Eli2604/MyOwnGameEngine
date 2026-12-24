@@ -442,7 +442,8 @@ function aimTo(fig, bone, from, to) {
 
 /**
  * A long shaft's grips (FEAT-271: "the agents with staff or fire weapons hold them weird"), its rig file's tuning
- * group 'grip' (polearms.rig.json: the spear, the banner spear, the pike, the halberd, the goedendag, the staff):
+ * group 'grip' (polearms.rig.json: the spear, the banner spear, the pike, the halberd, the goedendag, the staff; and
+ * the tools held in the hand, tools.rig.json: the pickaxe, the torch, FEAT-313):
  *   main          where along it the main hand closes, from its origin (m, up its length)
  *   off           where the other hand closes when he fights with it, from the main hand along it (m; −: below)
  *   stand*        standing (not fighting, not on the march): the main hand (figure space), the shaft upright, its top
@@ -451,7 +452,7 @@ function aimTo(fig, bone, from, to) {
  *                 the rest of it under his forearm; the other hand his own
  * null: a weapon without grips (held as the clip has it).
  */
-const GRIP_RIGS = { spear: 'polearms#spear', bannerSpear: 'polearms#bannerSpear', pike: 'polearms#pike', halberd: 'polearms#halberd', goedendag: 'polearms#goedendag', staff: 'polearms#staff' };
+const GRIP_RIGS = { spear: 'polearms#spear', bannerSpear: 'polearms#bannerSpear', pike: 'polearms#pike', halberd: 'polearms#halberd', goedendag: 'polearms#goedendag', staff: 'polearms#staff', pickaxe: 'tools#pickaxe', torch: 'tools#torch' };
 const GRIPS = new Map();
 export function gripSpec(kind) {
   const ref = GRIP_RIGS[kind];
