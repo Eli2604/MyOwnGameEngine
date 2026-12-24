@@ -51,7 +51,17 @@
     "head.twist": {"value": 0.08, "unit": "m", "min": 0.02, "max": 0.15, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the neck turns from the head's frame to the body's"},
     "head.skinFade": {"value": 0.05, "unit": "m", "min": 0.02, "max": 0.1, "step": 0.005, "note": "Down the neck from the jaw line, the length over which the skin goes from the head bone to the neck bone"},
     "head.ownKeep": {"value": 30, "unit": "s", "min": 0, "max": 600, "step": 5, "note": "A figure's own moving face (the close rung) kept this long after he leaves the close rung, then freed (he wears the shared still copy)"},
-    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"}
+    "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"},
+    "joint.hip": {"value": [125, 60], "unit": "°", "note": "A hip's range where the ragdoll's joint (below: a round cone of 69°, a twist of 29°) is narrower than a person's: the thigh's swing off its rest line (a high step, the knee to the chest: ~120°) and its turn about itself (a frog, the knees out to the sides with the hips in to the wall, a drop knee: ~60° for a climber). The climbing IK keeps to the wider of the two (operator/jointLimits.js)"},
+    "joint.shoulder": {"value": [175, 90], "unit": "°", "note": "A shoulder's the same: the arm's swing (a hand overhead) and its turn about itself, where the ragdoll's (a cone of 86°, a twist of 57°) is narrower"},
+    "joint.footCone": {"value": 100, "unit": "°", "min": 30, "max": 180, "note": "A climber's foot on a hold within this of the line down his body from his hip (a high step: the knee up, the foot under it; never above his hip, where the hip would have to fold past its range): ai/climb.js climbJoints, the stances he takes"},
+    "joint.hookCone": {"value": 120, "unit": "°", "min": 30, "max": 180, "note": "A heel or toe hook's foot within this of the line down his body (out to the side at his hip's height, a little above it)"},
+    "joint.kneeEase": {"value": 10, "unit": "°", "min": 0, "max": 60, "note": "A stance keeps his knee this far short of the most it bends (the ragdoll's knee below): his foot no nearer his hip than that"},
+    "joint.ankle": {"value": [-20, 45], "unit": "°", "note": "The ankle's flexion from the rest pose (the foot square to the shin): toes up (dorsiflexion, −) … toes down (plantar flexion, +). The climbing IK keeps a foot within it (operator/jointLimits.js; FEAT-267); the knees, elbows, hips and shoulders are the ragdoll's joints below"},
+    "joint.ankleRoll": {"value": 15, "unit": "°", "min": 0, "max": 40, "note": "The ankle's inversion and eversion (the sole turned in or out): at most"},
+    "joint.wristSwing": {"value": 75, "unit": "°", "min": 0, "max": 90, "note": "The wrist: the hand's swing off the forearm's line (flexion, extension, the sideways bend), at most"},
+    "joint.wristTwist": {"value": 80, "unit": "°", "min": 0, "max": 120, "note": "The hand's turn about the forearm's line (pronation, supination) from the rest pose, at most"},
+    "joint.wallClear": {"value": 0.07, "unit": "m", "min": 0, "max": 0.2, "step": 0.01, "note": "A climber's knee or elbow kept this far out of the wall's face (the limb's thickness)"}
    },
    "animations": [],
    "events": [],
