@@ -70,6 +70,8 @@ import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
 import { preloadPatternAtlas } from './render/patterns.js';
 import { sceneStatus } from './render/sceneReady.js';
+import { pageQuery, parseBench } from './render/lookBench.js';
+import { runBench } from './ui/lookBench.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
@@ -2147,7 +2149,7 @@ function applySettings(s) {
   walk.reduceMotion = !!A.reduceMotion;
   const G = s.graphics;
   // (...&quality=high: a level held for this page, whatever the settings say: captures on a loaded machine)
-  const urlQuality = levelOf(new URLSearchParams(location.search).get('quality'));
+  const urlQuality = levelOf(pageQuery(location.search).get('quality')); // (a look bench shot's tier too: render/lookBench.js)
   const level = urlQuality ?? levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
   view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
   view.forceNoShadows = !G.shadows;
@@ -2398,7 +2400,8 @@ function startWalk() {
 
 // deep links: ?scenario=catacombs&zone=catacombs&walk=1&at=x,y,z,yaw,pitch opens a scene
 // (and a zone of it) straight in the walk-through, standing at a given spot
-const qs = new URLSearchParams(location.search);
+// (...&bench=<shot>&tier=<tier>: the shot's own parameters filled in, render/lookBench.js pageQuery)
+const qs = pageQuery(location.search);
 /** A dry, sunny gale blowing north (off the sea onto the camp island's south beach): the sand blows (sim/sand.js). */
 const DRY_GALE = { windSpeed: 12, windDir: 270, rain: 0, humidity: 0.45, fog: 0, sunshine: 0.9 };
 // ...&voxel=1.5: every scene's voxels 1.5x their size; ...&detailvoxel=0.7: the close-up detail's
@@ -2915,3 +2918,6 @@ if (sceneFileQuery(qs)) {
 }
 
 window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, scenes: SCENES, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild, surround: SURROUND, around: () => surroundNow()?.name ?? null }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+// ...&bench=<shot>&tier=<tier>: the look bench's fixed shot once the scene has settled, held for the shooting script (AAA A0:
+// render/lookBench.js, ui/lookBench.js, scripts/lookBench.mjs; window.lookBench.ready)
+if (qs.get('bench')) runBench(parseBench(qs.toString()), { view, state, settingsNow, syncWeather, sceneReady, busy: () => loading.busy, sceneName: () => scene?.name, editor });

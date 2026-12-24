@@ -61,6 +61,7 @@ prim files' tool is the only way to make a file for a new parameter set of those
 | script | for | run |
 |---|---|---|
 | `headless.js` | scenarios run without rendering, what happens over time | `npm run headless [scenario] [seconds]` |
+| `lookBench.mjs` | the look bench: every fixed shot at every quality tier into bench/<date>-<label>/, compared in tools/lookBench.html ([the look bench](rendering/look-bench.md)) | `node scripts/lookBench.mjs --label before-A3` (`--dry`: the links only) |
 | `bench.js` | a scenario's steps timed | `node scripts/bench.js <scenario> [warm] [steps] [dt]` |
 | `profile.js` | a scene's step split by pass | `node scripts/profile.js [scene]` |
 | `trace.js` | voxels of some materials near a point over time | `node scripts/trace.js <scene> <mats> [seconds]` |
@@ -82,7 +83,8 @@ prim files' tool is the only way to make a file for a new parameter set of those
 
 | script | writes | run |
 |---|---|---|
-| `fetch-textures.mjs` | the CC0 PBR texture sets into assets/textures/ | `node scripts/fetch-textures.mjs [layer …]` |
+| `credits.mjs` | assets/CREDITS.md: every CC0 or permissive source, from the licence files, manifests and library entries ([the credits](rendering/look-bench.md#the-credits)) | `node scripts/credits.mjs` after adding an asset with its licence (`--check`) |
+| `fetch-textures.mjs` | the CC0 PBR texture sets into assets/textures/ (refuses a source that is not CC0) | `node scripts/fetch-textures.mjs [layer …]` |
 | `vendorScans.mjs` | the CC0 Poly Haven scans into the library | `node scripts/vendorScans.mjs` |
 | `mirror-assets.mjs` | a copy of the Poly Haven assets for a page that cannot reach it | `node scripts/mirror-assets.mjs <dir>` |
 | `buildStarCatalogue.mjs` | src/sim/starCatalogue.js from the Yale Bright Star Catalogue | `node scripts/buildStarCatalogue.mjs <bsc5.json>` |

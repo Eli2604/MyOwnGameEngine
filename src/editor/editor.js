@@ -797,6 +797,27 @@ export class Editor {
     return this.setMode('rig', { kind: 'human', agent: name });
   }
 
+  /**
+   * The look bench's Rig close-up (ui/lookBench.js, AAA A0): an example agent (a { figure }: its id in
+   * public/examples/agents/; added to the library when it is not in it) on the Rig's stage, framed as the assistant's
+   * showAgent frames it ({ view, shot, turn, distance }).
+   */
+  async benchFigure(a) {
+    const { AGENT_EXAMPLE_FILES, normalizeAgent } = await import('../ai/agents.js');
+    const E = AGENT_EXAMPLE_FILES.find((e) => e.id === a.figure || e.title === a.figure);
+    if (!E) throw new Error(`no example agent "${a.figure}"`);
+    const lib = ensureLibrary();
+    if (!lib.some((q) => q.name === E.title)) {
+      const A = (E.file?.agents ?? []).find((q) => q?.name === E.title);
+      if (!A) throw new Error(`the agent file of "${a.figure}" has no ${E.title}`);
+      lib.push(normalizeAgent(A));
+      saveLibrary(lib);
+    }
+    const { AssistantApi } = await import('./assistantApi.js');
+    this.assistantApi ??= new AssistantApi(this);
+    return this.assistantApi.showAgent({ name: E.title, view: a.view, detail: a.detail ?? 'high', shot: a.shot, turn: a.turn, ...(a.distance ? { distance: a.distance } : {}) });
+  }
+
   /** The agent the Rig is on now (its definition from the library), or null. */
   rigAgentDef() {
     return this.rigKind === 'human' && this.rigAgent ? ensureLibrary().find((a) => a.name === this.rigAgent) ?? null : null;
