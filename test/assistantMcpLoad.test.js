@@ -229,7 +229,7 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // out of objects; world + paintRiver, editRiver; animation + updateClip, deleteClip and the rig's
   // events and detail (HA); movie + keyCamera; vfx, speech, lights, clothes and objectParts new)
   const ceiling = { look: 1100, scene: 1400, lights: 1300, world: 2400, terrain: 2950 /* HJ merge: paintTerrain, rivers, placeReef, placeForest out of world; + placeDunes, placeLava (the Dunes brush); + placeIvy (the Ivy brush, its climbable cliff faces) */,
-    lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1450 /* WP-CAMP: + setHomeSetup, placeGroup's setup */, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1000 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures */ };
+    lipsync: 1200, vfx: 800, speech: 2200, files: 1360, notes: 1100, agents: 2200, body: 2950 /* GT: + splat */, clothes: 1750, animation: 2400, layout: 700 /* HH: getRigLayout, editRigLayout */, groups: 1760 /* WP-CAMP: + setHomeSetup, placeGroup's setup; WP-ANS (FEAT-268): + listFactions, setFactions, a group's faction */, materials: 1270, objects: 2550, objectParts: 3150, generate: 2400, worldbuild: 1700 /* floor plan and world map tools, external tools + local helpers */, movie: 2650, scripts: 6500, logic: 1300 /* FEAT-152: the scene's rules and game scripts */, transport: 1000 /* FEAT-238 RT4: layRoute, makeLine, listTransport, getDepartures */ };
   for (const [g, max] of Object.entries(ceiling)) assert.ok(size([g]) < max, `${g} ${size([g])} (under ${max})`);
   assert.deepEqual(Object.keys(ceiling).sort(), Object.keys(TOOL_GROUPS).sort(), 'a ceiling for every group');
   assert.ok(size(['look', 'objects']) < 3600, `look,objects ${size(['look', 'objects'])}`);
@@ -246,5 +246,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // 5 under the old ceiling: a new group raises it, as worldbuild and logic did; each of its tools trimmed to what it needs)
   // (+ splat on a library object, FEAT-197: about 20)
   // (45175 after the 2026-12-24 round: + setHomeSetup and placeGroup's setup (WP-CAMP), splat at an animal (WP-FOLLOW), head presets in setAgentLooks (WP-HEADP))
-  assert.ok(mcpToolTokens(TOOLS) < 45250,`all ${mcpToolTokens(TOOLS)}`);
+  // (45478 with WP-ANS's factions, FEAT-268: listFactions, setFactions, makeGroup's and editGroup's faction)
+  assert.ok(mcpToolTokens(TOOLS) < 45560,`all ${mcpToolTokens(TOOLS)}`);
 });

@@ -24,7 +24,8 @@ import { LOOKS } from '../ai/agents.js';
  *
  * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face), looks() and
  *   setLook(key, value) (his skin and age: on the head, FEAT-273),
- *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box) }.
+ *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box),
+ *   bodyFrom(build) (a head preset's matching body: a sim/bodyLayers.js LAYER_PRESETS key, FEAT-268 (3)) }.
  */
 export function faceTab(env) {
   let face = normalizeFace(env.stored?.()) ?? null;
@@ -111,7 +112,8 @@ export function faceTab(env) {
     s.addEventListener('change', () => {
       const { head: _h, ...rest } = face ?? {};
       const next = s.value ? { ...rest, head: s.value } : rest;
-      if (s.value) loadHeadPreset(s.value).then(() => set(next, true, true), () => {});
+      // (a preset with a body of its own brings it too, FEAT-268 (3): the woman's head the woman's body; still adjustable)
+      if (s.value) loadHeadPreset(s.value).then((P) => (P?.body && env.bodyFrom?.(P.body), set(next, true, true)), () => {});
       else set(next, true, true);
     });
     return el('label', { className: 'sl ag' }, el('span', { textContent: 'Head' }), s);

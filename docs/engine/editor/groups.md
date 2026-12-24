@@ -30,7 +30,13 @@ Back to the [editor index](../editor-and-tools.md).
 
 - its **name**, **kind** (`GROUP_KINDS`: squad, patrol, crew, flock, herd, pack, school, troop, cohort (foot in close
   order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron)), **side** (friend:
-  blue, yours; enemy: red; neutral: nobody's), a call sign (Alpha … Echo), notes;
+  blue, yours; enemy: red; neutral: nobody's), its **faction** (FEAT-268: a faction of `src/files/rules/factions.json`,
+  a nation or an army's side, edited in the Story's [Factions pane](story.md#the-factions-pane), or nobody's; by default
+  its side's: friend blue, enemy red. A faction sets its side by how it stands to you: friend when it is yours or
+  allied with you, neutral when neutral, else enemy; a side chosen sets the faction back to the side's. The AI
+  takes friend and foe from it: `ai/groups.js` `groupSide`, `ai/sides.js` `hostile`. Written in the group only when
+  it is not the side's own; a placed group's `faction` param overrides it in that scene), a call sign (Alpha … Echo),
+  notes;
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
   (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,

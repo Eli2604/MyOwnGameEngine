@@ -83,7 +83,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | clothes | dress him, cut a garment, kit items | `dressAgent`, `wearGarment`, `kitItem`, `getGarment`, `editGarment` |
 | animation | clips; a rig item's animations and their events | `listClips`, `getClip`, `makeClip`, `keyClip`, `updateClip`, `deleteClip`, `getRigEvents`, `editRigEvents`, `getRigDetail`, `editRigDetail` |
 | layout | a rig's or building's layout table and typed points | `getRigLayout`, `editRigLayout` |
-| groups | the 👥 Groups library | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup` |
+| groups | the 👥 Groups library; the factions (a group's `faction` in `makeGroup` / `editGroup`; `listFactions`, `setFactions`: [story](story.md#the-factions-pane)) | `makeGroup`, `editGroup`, `placeGroup`, `setHomeSetup`, `deleteGroup`, `listFactions`, `setFactions` |
 | materials | the material library | `listMaterials`, `makeMaterial`, `assignMaterial`, `deleteMaterial` |
 | generate | models from a photo or point cloud, clips from video, a house | `buildHouse`, `modelFromPhoto`, `modelFromPointCloud`, `clipFromVideo`, `objectMotion`, `saveObjectToProject`, `listObjectTypes`, `placeObject`, `listClips` |
 | worldbuild | a house from a floor plan, terrain from a map area | `listWorldTools`, `setWorldTools`, `houseFromFloorplan`, `terrainFromMap`, `placeObject`, `listObjectTypes` |

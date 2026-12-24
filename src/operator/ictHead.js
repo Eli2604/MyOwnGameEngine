@@ -93,7 +93,11 @@ const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const TYPES = { u16: Uint16Array, i16: Int16Array, i8: Int8Array, f32: Float32Array };
 const view = (buf, b) => new TYPES[b.type](buf, b.o, b.n);
 
-/** The data from head.json (meta) and head.bin (an ArrayBuffer); lashes: the lash cards grown on it (ictLashes). */
+/**
+ * The data from head.json (meta) and head.bin (an ArrayBuffer); lashes: true the lash cards grown on it (ictLashes), false
+ * the source's lash strips as they are (the tools), 'off' neither (another set drawn instead: MakeHuman's, operator/
+ * mhBrowsLashes.js, faces.html lashes=mh, FEAT-268 (1)).
+ */
 export function parseIctHead(meta, buf, { lashes = true } = {}) {
   if (meta?.format !== 'ictHead') throw new Error('not an ictHead');
   const n = meta.n;
@@ -107,7 +111,7 @@ export function parseIctHead(meta, buf, { lashes = true } = {}) {
   const I = meta.identity;
   const D = { meta, n, pos, idx: view(buf, meta.idx.blk), parts: meta.parts.map((p) => ({ ...p })), exprs, byName, identity: { K: I.K, d: view(buf, I.d), steps: I.steps }, look: meta.look, sliders: meta.sliders, teeth: meta.teeth, landmarks: meta.landmarks, fit: meta.fit };
   ictQuietEars(D);
-  return lashes ? ictLashes(D) : D;
+  return lashes === 'off' ? ictLashes(D, { ...LASH, upper: 0, lower: 0, strip: 0 }) : lashes ? ictLashes(D) : D;
 }
 
 /**
@@ -201,7 +205,8 @@ export function ictLashes(D, T = LASH) {
     }
   }
   const m = add.length / 3;
-  if (!m) return D;
+  // (no cards: D as it is, unless the strips go too, lash.strip 0: lashes 'off')
+  if (!m && T.strip) return D;
   const n = n0 + m;
   const pos = new Float32Array(n * 3);
   pos.set(P);
@@ -247,11 +252,12 @@ export function ictLashes(D, T = LASH) {
 
 let LOADING = null, READY = null;
 /** The data, fetched once (the browser: library/objects/anatomy/heads/ict-face/). */
-export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL } = {}) {
+export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL, lashes = true } = {}) {
   return (LOADING ??= (async () => {
     const [m, b] = await Promise.all([F(base + 'head.json'), F(base + 'head.bin')]);
     if (!m.ok || !b.ok) throw new Error('the ICT head: not found');
-    READY = parseIctHead(await m.json(), await b.arrayBuffer());
+    // (lashes: parseIctHead's; the first read decides, faces.html lashes=mh reads it with 'off' before any figure does)
+    READY = parseIctHead(await m.json(), await b.arrayBuffer(), { lashes });
     return READY;
   })().catch((e) => {
     LOADING = null;

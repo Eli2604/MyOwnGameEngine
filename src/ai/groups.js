@@ -9,6 +9,7 @@ import { DRILLS, drillSlots, ORDERS } from './formations.js';
 import { normalizeMorale } from './groupMorale.js';
 import { isStationSlot } from './stations.js';
 import { normalizeOrders } from './orders.js';
+import { FACTIONS, relationOf } from './factions.js';
 import { ARCHETYPE_KEYS, SCULPT_KEYS } from './archetypes.js';
 import { CUE_SOUNDS } from '../audio/cues.js';
 import { VOCALS, normalizeVoice, VOICE_FIELDS } from '../audio/voice.js';
@@ -62,6 +63,20 @@ export const GROUP_KINDS = {
 /** The picker's headings, in its order. */
 export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops', things: 'Rigged objects' };
 export const SIDES = { friend: { label: 'Friend (on your side)', side: 'blue' }, enemy: { label: 'Enemy', side: 'red' }, neutral: { label: 'Neutral (nobody’s)', side: 'neutral' } };
+/**
+ * A group's faction (FEAT-268): an id of the factions file (src/files/rules/factions.json: a nation, an army's side),
+ * or 'neutral' (nobody's). The AI takes friend and foe from it (ai/sides.js hostile, ai/factions.js relationOf); none
+ * given: its side's (friend: blue, enemy: red, neutral). Its side then follows from it: friend when it is yours (blue)
+ * or allied with you, neutral when neutral to you, else enemy.
+ */
+export const isFaction = (f) => f === 'neutral' || (typeof f === 'string' && !!FACTIONS[f]);
+export function sideOfFaction(f) {
+  if (f === 'neutral') return 'neutral';
+  const r = relationOf(f, SIDES.friend.side);
+  return r === 'self' || r === 'allied' ? 'friend' : r === 'neutral' ? 'neutral' : 'enemy';
+}
+/** The side the world's AI gives its members (a faction's id: ai/sides.js). */
+export const groupSide = (G) => (isFaction(G?.faction) ? G.faction : SIDES[G?.side]?.side ?? 'red');
 export const UNITS = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
 
 /** The formations (spacing: the default between members, m). */
@@ -327,7 +342,9 @@ export function normalizeGroup(g = {}) {
     name: String(g?.name || K.label).slice(0, 40),
     kind,
     notes: String(g?.notes ?? '').slice(0, 500),
-    side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    side: isFaction(g?.faction) ? sideOfFaction(g.faction) : SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    // (its faction when not its side's own: friend blue, enemy red, neutral; groupSide reads either)
+    ...(isFaction(g?.faction) && g.faction !== SIDES[sideOfFaction(g.faction)].side ? { faction: g.faction } : {}),
     unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
     members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
     formation: { shape, spacing: clamp(F.spacing, 0.3, kind === 'objects' ? 200 : 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0), ...(slots.length ? { slots } : {}) },
@@ -365,7 +382,7 @@ export function describeGroup(g, lib = []) {
     by[k] = (by[k] ?? 0) + 1;
   }
   const what = Object.entries(by).map(([k, n]) => `${n} × ${k}`).join(', ') || 'no members';
-  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}`;
+  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}${G.faction ? ` (${FACTIONS[G.faction]?.name ?? G.faction})` : ''}`;
 }
 
 /** A little seeded random (the same group spreads the same way). */
@@ -494,7 +511,7 @@ export function groupParams(g, lib = [], { animSets = null } = {}) {
 /** The group's vehicles (a crew's, its vehicle members): scene objects beside it (the object's children). */
 export function groupVehicles(g, lib = []) {
   const G = normalizeGroup(g);
-  const side = SIDES[G.side].side;
+  const side = groupSide(G);
   // (a ship's crew: the vessel itself, at sea, its crew this group at her stations: src/ai/crews/crewGroups.js)
   if (G.behaviour.vessel === 'frigate') return [{ type: 'frigate', params: { hull: false, sails: 'furled', crewGroup: withAgentDefs(G, lib) }, x: 0, z: 0 }];
   if (G.behaviour.vessel === 'submarine') return [{ type: 'submarine', params: {}, x: 0, z: 0 }];

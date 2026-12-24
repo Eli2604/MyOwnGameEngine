@@ -523,7 +523,8 @@ since FEAT-248 (2026-12-24).
   idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
   groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
 - **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
-  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's assets themselves; moles,
+  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's eyes (its brows and lashes are
+  there to compare: [below](#makehumans-brows-and-lashes-to-compare)); moles,
   scars and the scalp's stubble; every figure a person by default (now `looks.person`). Long hair, a woman's styles and
   the beard grow on the ICT head's own skin since WP-HAIR ([hair that hangs as hair](#grooming-hair-and-a-creatures-coat)).
 
@@ -539,10 +540,34 @@ fitted to them within the scans' variance. A face names one (`looks.face.head`, 
 lie on top of it (`ictCoeffs`). Chosen in the Agent tab's **Looks · Head**, the sculpt mode's 😀 Face **Head**, and by
 the assistant (`setAgentLooks { looks: { face: { head: 'female' } } }`; `listLooks` names them).
 
+A preset may bring a matching body (FEAT-268 (3)): its `headPreset.body` names a build (sim/bodyLayers.js
+`LAYER_PRESETS`, its skeleton with it); the woman's head brings the woman's body. Chosen in the sculpt mode's 😀 Face
+**Head**, the body is started from that build as the 🗿 Body tab's **Start from** would (his scars and brush sculpt
+kept), and stays adjustable there; the assistant's `setAgentLooks` gives it with the head (said in its summary;
+`designBody` adjusts it after; `listLooks` lists each preset's body). Choosing the same head again leaves the body as it is.
+
+### MakeHuman's brows and lashes, to compare
+
+FEAT-268 (1): beside the head's own lashes (its lash cards) and brows (his groomed brows), MakeHuman's CC0
+`eyebrow001` and `eyelashes02` fitted to the ICT head, chosen in faces.html with `brows=own|mh` and `lashes=own|mh`
+(own the default) so the two can be compared. Their files as MakeHuman ships them (`.obj`, `.png`, `.mhmat`, `.mhclo`)
+with their licence in `public/library/objects/anatomy/heads/ict-face/mh/` (`LICENSE.txt`: CC0 1.0, from MakeHuman's
+system assets pack). `node tools/authoring/mhBrowsLashes.mjs` fits them (its numbers `mh/fit.json`: the unit, each
+set's scale, offset, the brows' lift off the skin, how far an anchor is looked for, the material's alpha test, tint and
+roughness) into `mh/fitted.json`: the MakeHuman eyes found from its lash rings and set on the ICT head's own lid strips;
+the brows moved with the eyes and laid on the skin; per vertex the ICT skin vertex it hangs on and its offset.
+`src/operator/mhBrowsLashes.js` draws each set as a mesh beside the figure's ICT head, on his skeleton, each vertex
+skinned as its anchor and placed at the anchor's place as drawn now plus its offset: they follow his head's identity,
+expressions and blinks; drawn with the texture's alpha (the asset's own material, two-sided, no shadow). With
+`lashes=mh` the head is read with `lashes: 'off'` (`parseIctHead`: neither its cards nor the source's strips); with
+`brows=mh` his groomed brows are not grown (the skin's painted brow line stays under them). Only faces.html wears them
+for now: a figure's looks do not name a set yet.
+
 **Files:** `src/operator/ictHead.js`, `src/operator/rig.js` (`setHeadModel`, `ictStep`), `src/operator/shader.js`
 (`makeOperatorHeadMaterial`), `src/operator/hairGroom.js` (`fitIct`), `src/objects/headPreset.js`,
 `tools/authoring/ictHead.mjs`, `tools/authoring/headPresets.mjs`, `test/ictHead.test.js`, `test/ictHeadDefault.test.js`,
-`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`; WP-FACE: `src/operator/faceWrinkles.js`,
+`test/ictHair.test.js`, `test/headPresets.test.js`, `test/faceRest.test.js`; FEAT-268: `src/operator/mhBrowsLashes.js`,
+`tools/authoring/mhBrowsLashes.mjs`, `test/mhBrowsLashes.test.js`; WP-FACE: `src/operator/faceWrinkles.js`,
 `src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
 `src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
 

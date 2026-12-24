@@ -227,6 +227,11 @@ export class AssistantApi {
       const { loadStories } = await import('../story/story.js');
       return { lib: loadStories(this.o.storage), live: !copy };
     }
+    // (the factions, FEAT-268: ai/factions.js, the file's with the browser's edits; a copy, put in place whole)
+    if (lib === 'factions') {
+      const { loadFactions } = await import('../ai/factions.js');
+      return { lib: loadFactions(this.o.storage), live: !copy };
+    }
     // (the material library: render/materialLibrary.js)
     if (lib === 'materials') {
       const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
@@ -330,6 +335,18 @@ export class AssistantApi {
           if (this.ed.mode === 'story') this.ed.stages?.story?.show?.();
         } catch (e) {
           console.warn('assistant: the Story page not refreshed', e);
+        }
+      };
+    }
+    if (kind === 'factions') {
+      const { saveFactions } = await import('../ai/factions.js');
+      return (v) => {
+        saveFactions(v, this.o.storage);
+        try {
+          this.ed.stages?.story?.refresh?.();
+          this.ed.stages?.groups?.reload?.();
+        } catch (e) {
+          console.warn('assistant: the factions not shown again', e);
         }
       };
     }

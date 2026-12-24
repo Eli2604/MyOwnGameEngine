@@ -15,6 +15,15 @@
  *   relationAction(w, r)    the action's host (story/runner.js doAction)
  *   resetRelations()        back to the file's
  *   setFaction(id, patch)   a faction edited (live: ai/nations.js reads the same objects)
+ *   removeFaction(id)       a faction taken out (with its pairs)
+ *   setPair(a, b, is)       the file's relation of a pair (the Story's Factions pane, the assistant's setFactions; is
+ *                           null: the pair taken out, the default again). Not a live one: the start of every game
+ *   filePairs()             the file's pairs as [{ a, b, is, note? }]
+ *   factionsData()          the factions as their file (format fireSim.factions): what the Story's pane saves and exports
+ *   applyFactionsData(d)    a file's data in place of the factions there (the same objects: their readers see it)
+ *   loadFactions(storage)   the edits kept in the browser (the Story's Factions pane) put in place; → the data
+ *   saveFactions(d, storage)   kept and put in place; resetFactions(storage): the file's again (FEAT-268)
+ *   FACTIONS_KEY            the browser's key
  *
  * Pure: no three.js, no DOM.
  */
@@ -29,9 +38,15 @@ export const FACTION_IDS = Object.keys(FACTIONS);
 export const FLAG_COLOURS = clone(FILE.colours ?? {});
 export const FLAG_PATTERNS = clone(FILE.patterns ?? {});
 
-const DEFAULT = RELATIONS.includes(FILE.relations?.default) ? FILE.relations.default : 'hostile';
+let DEFAULT = RELATIONS.includes(FILE.relations?.default) ? FILE.relations.default : 'hostile';
 const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
-const PAIRS = new Map((FILE.relations?.pairs ?? []).filter((p) => isPlain(p) && RELATIONS.includes(p.is)).map((p) => [pairKey(String(p.a), String(p.b)), p.is]));
+/** The file's pairs (the start of every game): key → { a, b, is, note? }. */
+const PAIRS = new Map();
+const readPairs = (list) => {
+  PAIRS.clear();
+  for (const p of list ?? []) if (isPlain(p) && RELATIONS.includes(p.is) && p.a != null && p.b != null && p.a !== p.b) PAIRS.set(pairKey(String(p.a), String(p.b)), { a: String(p.a), b: String(p.b), is: p.is, ...(p.note ? { note: String(p.note) } : {}) });
+};
+readPairs(FILE.relations?.pairs);
 /** Set while the game runs (a story, a rule): over the file's pairs. */
 const LIVE = new Map();
 
@@ -40,7 +55,7 @@ export function relationOf(a, b) {
   if (a === b) return 'self';
   if (FACTIONS[a]?.hostile || FACTIONS[b]?.hostile) return 'hostile';
   const k = pairKey(String(a), String(b));
-  return LIVE.get(k) ?? PAIRS.get(k) ?? DEFAULT;
+  return LIVE.get(k) ?? PAIRS.get(k)?.is ?? DEFAULT;
 }
 export const atWar = (a, b) => relationOf(a, b) === 'hostile';
 
@@ -74,3 +89,95 @@ export function setFaction(id, patch) {
   }
   return Object.assign(FACTIONS[id], clone(patch));
 }
+
+/** A faction taken out (and its pairs; a live relation of it too). → whether it was there. */
+export function removeFaction(id) {
+  if (!FACTIONS[id]) return false;
+  delete FACTIONS[id];
+  const i = FACTION_IDS.indexOf(id);
+  if (i >= 0) FACTION_IDS.splice(i, 1);
+  for (const M of [PAIRS, LIVE]) for (const k of [...M.keys()]) if (k.split('|').includes(id)) M.delete(k);
+  return true;
+}
+/** The file's relation of a pair (is null: taken out, the default again). → the relation, or null. */
+export function setPair(a, b, is, note) {
+  if (a == null || b == null || a === b) return null;
+  const k = pairKey(String(a), String(b));
+  if (is == null) return PAIRS.delete(k), null;
+  if (!RELATIONS.includes(is)) return null;
+  const was = PAIRS.get(k);
+  PAIRS.set(k, { a: String(a), b: String(b), is, ...((note ?? was?.note) ? { note: String(note ?? was.note) } : {}) });
+  return is;
+}
+/** The file's pairs: [{ a, b, is, note? }]. */
+export const filePairs = () => [...PAIRS.values()].map((p) => ({ ...p }));
+/** The relation two factions start every game with (the file's pair, else its default). */
+export const fileRelationOf = (a, b) => (a === b ? 'self' : FACTIONS[a]?.hostile || FACTIONS[b]?.hostile ? 'hostile' : PAIRS.get(pairKey(String(a), String(b)))?.is ?? DEFAULT);
+
+/** The factions as their file (format fireSim.factions). */
+export function factionsData() {
+  return {
+    format: FILE.format ?? 'fireSim.factions',
+    version: FILE.version ?? 1,
+    note: FILE.note,
+    colours: clone(FLAG_COLOURS),
+    colourNote: FILE.colourNote,
+    patterns: clone(FLAG_PATTERNS),
+    patternNote: FILE.patternNote,
+    factions: Object.fromEntries(FACTION_IDS.map((id) => [id, clone(FACTIONS[id])])),
+    relations: { default: DEFAULT, note: FILE.relations?.note, pairs: filePairs() },
+  };
+}
+/** A file's data in place of the factions there (the same objects, so their readers see it). → the data. */
+export function applyFactionsData(d) {
+  if (!isPlain(d) || !isPlain(d.factions)) return null;
+  for (const id of Object.keys(FACTIONS)) if (!d.factions[id]) delete FACTIONS[id];
+  for (const [id, F] of Object.entries(d.factions)) {
+    if (!isPlain(F)) continue;
+    const T = FACTIONS[id] ?? {};
+    for (const k of Object.keys(T)) delete T[k];
+    FACTIONS[id] = Object.assign(T, clone(F));
+  }
+  FACTION_IDS.splice(0, FACTION_IDS.length, ...Object.keys(d.factions).filter((id) => FACTIONS[id]));
+  if (isPlain(d.colours)) Object.assign(FLAG_COLOURS, clone(d.colours));
+  if (isPlain(d.patterns)) Object.assign(FLAG_PATTERNS, clone(d.patterns));
+  if (RELATIONS.includes(d.relations?.default)) DEFAULT = d.relations.default;
+  readPairs(d.relations?.pairs);
+  return d;
+}
+
+/** The browser's key for the factions edited in the Story's Factions pane. */
+export const FACTIONS_KEY = 'fireSim.factions';
+const store = (s) => s ?? globalThis.localStorage ?? null;
+/** The edits kept in the browser put in place (none: the file's). → the factions' data. */
+export function loadFactions(storage) {
+  try {
+    const t = store(storage)?.getItem(FACTIONS_KEY);
+    if (t) applyFactionsData(JSON.parse(t));
+  } catch {
+    /* (a broken copy: the file's) */
+  }
+  return factionsData();
+}
+/** The factions' data kept in the browser and put in place. */
+export function saveFactions(d, storage) {
+  applyFactionsData(d);
+  try {
+    store(storage)?.setItem(FACTIONS_KEY, JSON.stringify(factionsData()));
+  } catch {
+    /* (no storage) */
+  }
+  return factionsData();
+}
+/** The browser's edits dropped: the file's factions again. */
+export function resetFactions(storage) {
+  try {
+    store(storage)?.removeItem(FACTIONS_KEY);
+  } catch {
+    /* (no storage) */
+  }
+  for (const id of Object.keys(FACTIONS)) if (!FILE.factions?.[id]) delete FACTIONS[id];
+  return applyFactionsData(clone(FILE)) && factionsData();
+}
+// (in a page: the edits the Story's Factions pane kept put in place before anything reads the factions)
+if (typeof window !== 'undefined' && typeof document !== 'undefined') loadFactions();

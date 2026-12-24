@@ -670,6 +670,12 @@ export const authoringPlans = {
     for (const k of ['kind', 'side', 'unit', 'notes']) if (a[k] !== undefined) (next[k] = a[k]), did.push(`${k} ${a[k]}`);
     if (a.kind && !G.GROUP_KINDS[a.kind]) throw new Error(`kind: one of ${Object.keys(G.GROUP_KINDS).join(', ')}`);
     if (a.side && !G.SIDES[a.side]) throw new Error(`side: one of ${Object.keys(G.SIDES).join(', ')}`);
+    // (its faction, FEAT-268: it sets its side; a side given alone sets its faction back to the side's)
+    if (a.faction !== undefined) {
+      if (!G.isFaction(a.faction)) throw new Error(`faction: one of neutral, ${(await import('../ai/factions.js')).FACTION_IDS.join(', ')} (listFactions; setFactions adds one).`);
+      next.faction = a.faction;
+      did.push(`faction ${a.faction}`);
+    } else if (a.side !== undefined) delete next.faction;
     const agents = ensureLibrary(this.o.storage);
     const missing = (a.addMembers ?? []).filter((m) => m.agent && !agents.some((q) => q.name === m.agent)).map((m) => m.agent);
     if (missing.length) throw new Error(`No agent ${missing.join(', ')} in the library (newAgent).`);
@@ -702,7 +708,7 @@ export const authoringPlans = {
       if (a.behaviour.route) next.behaviour.route = a.behaviour.route.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1], wait: p[2] ?? 0, ...(p[2] ? { post: true } : {}) } : p));
       did.push(`behaviour ${Object.keys(a.behaviour).join(', ')}`);
     }
-    if (!did.length) throw new Error('Nothing to change: rename, kind, side, unit, notes, addMembers, removeMembers, counts, formation, behaviour.');
+    if (!did.length) throw new Error('Nothing to change: rename, kind, side, faction, unit, notes, addMembers, removeMembers, counts, formation, behaviour.');
     if (!next.members.length) throw new Error('A group keeps one member at least (deleteGroup takes it away).');
     T.lib[i] = G.normalizeGroup(next);
     return { summary: `The group “${g.name}”: ${did.join('; ')} → ${G.describeGroup(T.lib[i], agents)}`, result: { group: T.lib[i].name } };

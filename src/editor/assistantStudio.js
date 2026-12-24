@@ -24,7 +24,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 
 /** The libraries these edit (their own undo entries). */
-export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', wearGarment: 'agents', kitItem: 'agents', setAgentSkills: 'agents', makeGroup: 'groups', setFactions: 'factions' };
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
@@ -102,9 +102,28 @@ function agentIn(T, a, api, kinds = null) {
   return { A: T.lib[i], i, name };
 }
 
+/** A group's faction (FEAT-268): one of the factions file's, or neutral; else an error naming them. */
+async function checkFaction(f) {
+  const { isFaction } = await import('../ai/groups.js');
+  const { FACTION_IDS } = await import('../ai/factions.js');
+  if (!isFaction(f)) throw new Error(`faction: one of neutral, ${FACTION_IDS.join(', ')} (listFactions; setFactions adds one).`);
+}
+
 /* ------------------------------------------------------------------ read and view */
 
 export const studioMethods = {
+  /** The factions (FEAT-268): each one's id, name, kind and flag colour, how each pair starts (src/files/rules/factions.json, the browser's edits). */
+  async listFactions() {
+    const F = await import('../ai/factions.js');
+    const d = F.loadFactions(this.o.storage);
+    const ids = Object.keys(d.factions);
+    const pairs = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const is = F.fileRelationOf(ids[i], ids[j]);
+      if (is !== d.relations.default) pairs.push({ a: ids[i], b: ids[j], is });
+    }
+    return { factions: ids.map((id) => ({ id, name: d.factions[id].name, kind: d.factions[id].kind, ...(d.factions[id].colour ? { colour: d.factions[id].colour } : {}), ...(d.factions[id].hostile ? { hostile: true } : {}) })), default: d.relations.default, pairs, note: 'neutral: nobody’s. A group’s faction: makeGroup, editGroup { faction }. A story’s action { relation: { a, b, is } } changes a pair while the game runs.' };
+  },
   async listSkills({ query } = {}) {
     const { DISCIPLINES } = await import('../ai/skills.js');
     const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
@@ -125,7 +144,7 @@ export const studioMethods = {
     return {
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
-      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top' }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
@@ -619,6 +638,17 @@ export const studioPlans = {
     if (want.face) want.face = { ...(L.face ?? {}), ...want.face };
     const next = normalizeAgent({ ...A, looks: { ...L, ...want }, ...(a.dog && A.kind === 'dog' ? { dog: { ...A.dog, ...a.dog } } : {}) });
     const changed = Object.keys(want).filter((k) => JSON.stringify(next.looks[k]) !== JSON.stringify(L[k]));
+    // (a new head preset with a body of its own brings it, FEAT-268 (3): the woman's head the woman's body, his sculpt kept; designBody adjusts it)
+    const head = next.looks.face?.head;
+    if (head && head !== L.face?.head) {
+      const HP = await import('../objects/headPreset.js');
+      const P = await HP.loadHeadPreset(head);
+      if (P?.body && next.body?.preset !== P.body) {
+        const { presetBody } = await import('../sim/body.js');
+        next.body = presetBody(P.body, next.body);
+        changed.push(`body (${P.body}, with the head)`);
+      }
+    }
     const dogCh = a.dog ? Object.keys(a.dog).filter((k) => JSON.stringify(next.dog?.[k]) !== JSON.stringify(A.dog?.[k])) : [];
     const kept = Object.keys(want).filter((k) => !changed.includes(k) && JSON.stringify(L[k]) !== JSON.stringify(want[k]) && k !== 'face' && k !== 'groom');
     // (a face's slider or a groom's field it does not know: said, not silently dropped)
@@ -734,9 +764,10 @@ export const studioPlans = {
     const i = lib.indexOf(g);
     const missing = (a.members ?? []).filter((m) => m.agent && !agents.some((q) => q.name === m.agent)).map((m) => m.agent);
     if (missing.length) throw new Error(`No agent ${missing.join(', ')} in the library (newAgent).`);
+    if (a.faction) await checkFaction(a.faction);
     const beh = a.behaviour ? { ...g.behaviour, ...clone(a.behaviour) } : g.behaviour;
     if (a.behaviour?.route) beh.route = a.behaviour.route.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1], wait: p[2] ?? 0, ...(p[2] ? { post: true } : {}) } : p));
-    const next = G.normalizeGroup({ ...g, ...(a.kind ? { kind: a.kind } : {}), ...(a.side ? { side: a.side } : {}), ...(a.members ? { members: a.members } : {}), ...(a.formation ? { formation: { ...g.formation, ...a.formation } } : {}), behaviour: beh, ...(a.notes !== undefined ? { notes: a.notes } : {}), name: g.name });
+    const next = G.normalizeGroup({ ...g, ...(a.kind ? { kind: a.kind } : {}), ...(a.side ? { side: a.side, faction: undefined } : {}), ...(a.faction ? { faction: a.faction } : {}), ...(a.members ? { members: a.members } : {}), ...(a.formation ? { formation: { ...g.formation, ...a.formation } } : {}), behaviour: beh, ...(a.notes !== undefined ? { notes: a.notes } : {}), name: g.name });
     lib[i] = next;
     return { summary: `${made ? 'A new group' : 'The group'} "${next.name}": ${G.describeGroup(next, agents)}`, result: { group: next.name, id: next.id } };
   },
@@ -770,6 +801,37 @@ export const studioPlans = {
     const r = applyHomeSetup(T.scene.objects, a.place, { setup: a.setup, x: a.x, z: a.z, turn: a.turn, tweaks: a.tweaks }, T.scene.world?.h ?? 0.25);
     const name = r.setup ? HOME_SETUPS[r.setup.preset]?.name ?? r.setup.preset : 'nothing';
     return { summary: `${r.area.name ?? 'The area'} set up as ${r.setup ? `a ${name.toLowerCase()}` : 'nothing'}${r.setup && (r.setup.at[0] || r.setup.at[1]) ? ` (its rally point ${r.setup.at.join(', ')} m from its middle)` : ''}`, select: r.terrain, result: { place: r.area.id || r.area.name, setup: r.setup } };
+  },
+  /** The factions (FEAT-268): one added or changed, one taken out, how pairs start (ai/factions.js; the Story's Factions pane). */
+  async setFactions(a, T) {
+    const F = await import('../ai/factions.js');
+    const d = T.lib;
+    const did = [];
+    if (a.faction) {
+      const { id, ...patch } = a.faction;
+      if (!id || !/^[\w-]{1,40}$/.test(id) || id === 'neutral') throw new Error('faction.id: a short id (letters, digits, - or _; not neutral).');
+      if (patch.kind && !['nation', 'side'].includes(patch.kind)) throw new Error('faction.kind: nation or side.');
+      const was = d.factions[id];
+      d.factions[id] = { ...(was ?? { name: id, adjective: id, kind: 'side', colour: 'red' }), ...patch };
+      did.push(`${was ? 'changed' : 'added'} ${d.factions[id].name}`);
+    }
+    if (a.remove) {
+      if (!d.factions[a.remove]) throw new Error(`No faction "${a.remove}" (listFactions).`);
+      delete d.factions[a.remove];
+      d.relations.pairs = d.relations.pairs.filter((p) => p.a !== a.remove && p.b !== a.remove);
+      did.push(`took out ${a.remove}`);
+    }
+    for (const p of a.pairs ?? []) {
+      for (const id of [p.a, p.b]) if (!d.factions[id]) throw new Error(`No faction "${id}" (listFactions).`);
+      if (p.is != null && !F.RELATIONS.includes(p.is)) throw new Error(`is: one of ${F.RELATIONS.join(', ')} (null: the default)`);
+      if (p.a === p.b) throw new Error('A pair is two factions.');
+      const keep = d.relations.pairs.find((q) => (q.a === p.a && q.b === p.b) || (q.a === p.b && q.b === p.a));
+      d.relations.pairs = d.relations.pairs.filter((q) => q !== keep);
+      if (p.is != null) d.relations.pairs.push({ a: p.a, b: p.b, is: p.is, ...(keep?.note ? { note: keep.note } : {}) });
+      did.push(`${d.factions[p.a].name} and ${d.factions[p.b].name}: ${p.is ?? d.relations.default}`);
+    }
+    if (!did.length) throw new Error('Nothing to change: faction, remove, pairs.');
+    return { summary: `The factions: ${did.join('; ')}`, result: { factions: Object.keys(d.factions).length, pairs: d.relations.pairs.length } };
   },
 };
 

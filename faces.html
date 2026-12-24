@@ -27,6 +27,10 @@
     &head=sculpted   the old sculpted head; none (or head=ict): the ICT-FaceKit head of real proportions, every figure's
               default since FEAT-248 (operator/ictHead.js). faceLab.head('ict' | 'sculpted') switches it live; his
               hair, brows and beard moved onto the ICT skull, lash cards on its lids (FEAT-254); &hair=none for a bald head
+    &lashes=own|mh&brows=own|mh   the ICT head's lashes and brows to compare (FEAT-268 (1)): own (the default) its lash
+              cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
+              mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
+              (with brows=mh the skin's painted brow line stays under them)
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -46,6 +50,7 @@ import { LIVE, applyLive, presetOf, levelOf } from './src/render/quality.js';
 import { loadIctHead } from './src/operator/ictHead.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
+import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -74,6 +79,11 @@ lab.quality(qs.get('quality'));
 
 const who = qs.get('who') ?? 'sailor';
 const n = num('n', 1);
+// (FEAT-268 (1): MakeHuman's lashes and brows, or the head's own; the head read without its own lashes before any figure reads it)
+const mhWant = { lashes: qs.get('lashes') === 'mh', brows: qs.get('brows') === 'mh' };
+const MH = mhWant.lashes || mhWant.brows ? await loadMhBrowsLashes() : null;
+if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
+lab.mh = { want: mhWant, loaded: !!MH };
 info.textContent = 'sculpting…';
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
@@ -92,6 +102,12 @@ for (let i = 0; i < n; i++) {
       fig.setLooks({ person: true, seed, sex: P.sex, hair: qs.get('hair') ?? undefined });
     } else fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed });
   }
+  // (MakeHuman's brows instead of his groomed ones: those not grown)
+  if (mhWant.brows && MH) {
+    const L = fig.looks ?? {}, g = L.groom ?? { v: 1 };
+    fig.setLooks({ ...L, groom: { ...g, regions: { ...(g.regions ?? {}), brows: { ...(g.regions?.brows ?? {}), dens: 0 } } } });
+  }
+  if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
@@ -245,6 +261,7 @@ function tick() {
   const dt = Math.min(0.05, clock.getDelta());
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
+  for (const f of lab.figs) f.mh?.update();
   frame();
   renderer.render(scene, camera);
   if (++frames === 4) lab.ready = true;
