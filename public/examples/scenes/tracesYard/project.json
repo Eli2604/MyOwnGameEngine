@@ -4,7 +4,7 @@
  "id": "tracesYard",
  "title": "Traces yard: a cart behind its horse, a football, crates (FEAT-258)",
  "description": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two wheels leave their ruts with the mud heaped beside them, the horse's hooves sink deeper for the cart's weight on its shafts and for pulling it. A football lies by you: walk into it and it goes on ahead of you (a dribble), E at your feet kicks it, Shift E boots it up and away; its trail is a thin line. Walk into a crate to push it (its drag mark ploughs the mud, your boots dig in deeper), or E by it to take hold and drag it behind you (E: let go); the full one is too heavy to move. Weather › Snow cover: the same in snow.",
- "category": "Weather, ground and water",
+ "category": "Other examples",
  "start": {
   "scene": "tracesYard.scene.json",
   "as": "environment"
@@ -12,6 +12,5 @@
  "scenes": [
   "tracesYard.scene.json"
  ],
- "thumbnail": "thumbnail.svg",
- "showcase": "tracesYard"
+ "thumbnail": "thumbnail.svg"
 }

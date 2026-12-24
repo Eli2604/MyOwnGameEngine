@@ -649,3 +649,30 @@ creatureZones, rigLayout, srcLayout, rigTuningMoved, assistantMcpLoad.
    ✊ Grab (hands): his hands go to the crate's sides. Scrub to 2.5 s: ✋ Release. ▶ the clip (a pick-up of his own
    keyed in ✏️ Edit, or any clip that lifts his hands): between 1 and 2.5 s the crate rides with his hands, after it
    stays where he let go. 🦴 Rig ▾ › 💾 Save human.rig.json, reload the page: the crate and its keys are back.
+
+## Traces, next: tyres on the contact image, a cart, a ball and a crate in the world, the assistant's ground tool (WP-TRACE2, FEAT-258)
+
+Tests (node, all pass): groundProps (10), assistantGround (3), groundTraces, groundView, groundMarksOne, groundContact,
+groundDust, groundCover, groundRamp, contact, fantasyTraces, snowPrintsScene, surfaceTrace, surfaceTraceFx, traceMap,
+coatTrace (103 together); assistantMcpLoad, assistant, assistantScripts, srcLayout, rigTuningMoved, rigWorkbenchItems,
+scenes (49); animals, animalLife, animalsHerds, riders, simCore, walkStart, propsMerge (75: the deer's roar once
+failed under load, passed alone); `node scripts/scenes.mjs check`: no drift.
+
+1. **The yard** `http://localhost:5174/?scenario=tracesYard`: a mud yard. A horse walks a round of 16 m pulling the
+   cart (the village cart), its wheels turning; behind it two ruts with low berms either side and the hooves' prints
+   between. Walk up to the ball (in front of you): walking into it you dribble it; **E** kicks it, **Shift+E** a hard
+   lofted kick; its trail in the mud. Walk into the crate to the right: you push it, its drag band behind it; **E**
+   takes hold and you drag it (back away), **E** again lets go. The bigger crate (400 kg) beyond: "too heavy". Your
+   boots are deeper while you push or drag.
+2. **Tyres on the contact image**: `http://localhost:5174/?scenario=winterMorning`: when the driver has cleared his car and drives off through the snow:
+   two ruts packed (not a strip pasted on), the tread's pattern in them, the snow thrown to the sides; braking hard,
+   the ruts deeper and dug. `http://localhost:5174/?scenario=motocross` (or the SUV track): the ruts in the dirt and mud
+   with berms; on the wet road a dark line; on dry asphalt nothing.
+3. **Tracks**: `http://localhost:5174/?scenario=tankDuel`: the tanks' two track bands with their berms, deeper on soft
+   ground, the grass crushed.
+4. **The rig file**: `http://localhost:5174/?mode=rig`: 🦴 Rig ▾ under Machines & props: **groundCart**, **football**,
+   **groundCrate** (ground-props.rig.json): their tuning (cargo, kick, dribble, the crate's grip and strength) in the
+   workbench.
+5. **The assistant's ground tool**: on `?mode=rig` with the horse, ask the assistant "set the snow under the horse
+   40 cm deep": View › Ground turns on, the soil Snow, 40 cm; "the soil under it: mud": mud at its own depth. With a
+   boat: it answers that a thing of the water leaves no traces.

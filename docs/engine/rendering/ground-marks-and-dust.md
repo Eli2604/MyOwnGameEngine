@@ -153,8 +153,13 @@ A walk stepped outside the AI's (a driver walking to his car and round it as he 
 `walkFeet`) calls `footfall` itself: the step's men are watched moving for their feet only after the AI moves them
 (Simulation `menInPlants`), so such a walk left no print (the winter morning's driver, 2026-12-24; test/snowPrintsScene.test.js).
 `pressFoot` (every foot, hoof and paw through `footfall`), `slideMark` and `stampBody` draw their part into the
-image and apply it; the vehicles' tyres and tracks keep their terramechanics (`stampStrip`: Bekker with slip, tread,
-dig, braking bumps) under the same stamp.
+image and apply it. **Tyres and tracks** (FEAT-258, the user 2026-12-24: one system for every trace) are parts of the image too:
+`stripMark` draws a stretch of a tyre, a skidding tyre or a track as a capsule part (`stripPart`: its pressure from
+contact.json `strips`, rolling unless it slips past planted) on a 128² scratch image, and `applyContactImage` presses
+it by the strip's own terramechanics kept as they were (`stripDepth`: Bekker with slip, the tread's pattern × the
+ground's hold, dig, braking bumps; the ruts and the sinkage): the dug soil heaped in berms either side (`stripBerms`),
+snow packed under it and dug by slip, grass crushed, a wet road's mark, through shallow water. Cars' and tanks'
+dynamics (sim/groundContact.js) are not touched: the hook is the stamp. A keel's furrow and a scuff keep `stampStrip`.
 
 **The numbers** are files, not code: **public/library/ground/contact.json** (the cell and size, the band a part
 still touches within, planted and rolling, the load's tractionK, toeShift, runPeak, heelStrike, crr by surface, the
@@ -163,7 +168,21 @@ rig files' `ground` block (rigs/human.rig.json: his soles on his foot bones, `at
 rigs/horse.rig.json: four hooves; with a gait: stride, duty, the limbs' phases); a body's mass its rig file's
 (`ragdoll.mass`) or its library entry's `kg`.
 
-**Scenes of things moving together** (sim/traceRigs.js, **public/library/ground/traces.json**): `horseCart` (a horse
+**Carts, balls and crates in the world** (FEAT-258, sim/groundProps.js; the user 2026-12-24): real things, each a
+library object with its rig file (public/examples/rigs/ground-props.rig.json: `cart` on props/village/cart,
+`football` on props/ball, `crate` on props/containers/crate: their mass, parts at the ground and tuning there, the
+Rig's Machines & props). A **cart** hitched to a horse (`hitch`: the horse's key) follows its tongue as a trailer, its
+load (cargo + its own mass) on its two wheels and its tongue weight and rolling resistance on the horse's hooves
+(`shareLoads` hitch link): its ruts, the hooves deeper. A **ball** a man walking into dribbles on, **E** kicks
+(**Shift+E** hard, lofted), rolls and slows by its surface's resistance, bounces off walls: its trail. A **crate** a
+man walks into he pushes; **E** takes hold and drags it (again: lets go), too heavy past the man's `strength`: its
+drag band, his boots deeper by the friction pushed through them (`groundLoadOf`). Placed by the scene object
+`groundProp` (models/groundProp.js: `what` cart, ball or crate; a cart comes with its horse walking a round of
+`round` m); drawn by render/groundProps.js from the library object (the cart's wheels turning, the ball rolling).
+Example: **tracesYard** (a mud yard: the cart going round, a ball, a crate and a crate too heavy).
+
+**Scenes of things moving together** (sim/traceRigs.js, **public/library/ground/traces.json**; the cart, the ball and
+the crate their rig files' masses and parts): `horseCart` (a horse
 pulling a cart with 250 kg in it: the hooves' prints, the cart's two ruts, the snow between the wheels untouched),
 `football` (a man chasing and kicking a ball: its trail in fresh powder, shallower than his boots), `crate` (a man
 pushing a 120 kg crate: its drag band, his boots on his toes and deeper), `rider` (a man on a horse: deeper hoof
@@ -173,7 +192,8 @@ in the world carries its riders' weight in its hoof prints (sim/animals.js).
 
 **The Rig's View › Ground** (rig/groundView.js): a bed of snow, dust, mud, sand, grass or wet ground under the thing on
 the stage, its depth set, its traces drawn live as its clips play, by the same image and rules; or one of the scenes
-above played on it with stand-ins ([the Rig › View](../editor/rig.md#view)).
+above played on it with stand-ins ([the Rig › View](../editor/rig.md#view)). The assistant sets it with
+`setRigGround` (FEAT-258, editor/assistantGround.js).
 
 Cost (node, the laptop): a horse and cart step in snow (6 parts, the image drawn and applied) ~25–35 µs; a walker's
 `footfall` ~3–9 µs a call (a print a stride); the image 64² texels × 22 B (90 KB, one shared), a scene's 128² (360 KB).
