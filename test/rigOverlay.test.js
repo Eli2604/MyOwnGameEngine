@@ -199,8 +199,8 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.ok(!gear.querySelector('[data-kit-group="skin"]') && !gear.querySelector('[data-kit-group="limbs"]'), 'no skin or limbs in gear');
   // Looks: its groups, every look there is (the period garment and the beard too)
   const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);
-  // (and Hair & fur: ✂ Groom…, the same for every kind; then the kit's skin and limbs)
-  assert.deepEqual(heads.slice(0, LOOK_GROUPS.length + 1), [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Hair & fur']);
+  // (then Head: his head preset, FEAT-248; and Hair & fur: ✂ Groom…, the same for every kind; then the kit's skin and limbs)
+  assert.deepEqual(heads.slice(0, LOOK_GROUPS.length + 2), [...LOOK_GROUPS.map(([g]) => `Looks · ${g}`), 'Looks · Head', 'Looks · Hair & fur']);
   assert.ok(looks.querySelector('[data-id="agentKit"]') && looks.querySelector('[data-kit-group="skin"]') && looks.querySelector('[data-kit-group="limbs"]'), 'skin and limbs in Looks');
   for (const k of Object.keys(LOOKS)) assert.ok(looks.querySelector(`[data-look="${k}"]`), k);
   const g = looks.querySelector('[data-look="garment"]');
