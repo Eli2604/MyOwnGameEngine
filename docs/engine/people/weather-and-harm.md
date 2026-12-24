@@ -177,8 +177,8 @@ the same rules (`SurfaceTrace`, the hair layer's: it soaks a little, runs to the
   (`apeToRest`), so mud thrown at a hanging arm lands on that arm.
 
 **Use:** throw presets `THROWS`; `e.splats` on a man, `a.splats` on a dog, animal or bird; the wineInFace scene
-(wine thrown in the face of a man in glasses); the assistant's `splat` (the Rig's human, or `object`: a library
-object in 📦 Objects, as its Splat it).
+(wine thrown in the face of a man in glasses); the assistant's `splat` (the Rig's human; `animal`: a creature
+stand-in's coat, rig/creatureSplat.js, FEAT-243; or `object`: a library object in 📦 Objects, as its Splat it).
 
 **Cost** (browser, quality high, N 128, the wineInFace scene, one figure): 0.3–1.1 ms a frame while the wine
 runs (300–1500 texels in use), 0 once settled; the map's step 0.2–0.7 ms; 4–6 ms on the frame of the throw

@@ -87,6 +87,7 @@ import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { splatFigure, bindOfHit, stepTraces, attachTraces } from '../operator/traceFig.js';
 import { splatReadout, regionAt } from '../sim/traceMap.js';
 import { BodyDrips } from '../render/bodyDrips.js';
+import { CreatureSplat } from './creatureSplat.js';
 import { bindToWorld } from '../render/traceFx.js';
 import { LIVE } from '../render/quality.js';
 import { openNewClip, openClipEditor } from './overlays.js';
@@ -4568,9 +4569,32 @@ export function mountRig(root, opts = {}) {
    */
   const SPLAT = { speed: 1, drips: null };
   const splatMeshes = (f) => (f?.lod ?? []).map(([m]) => m).filter((m) => m?.isSkinnedMesh && m.visible !== false && m.parent);
+  // (FEAT-243: a creature stand-in's coat: a dog, an animal, an ape or a monkey: rig/creatureSplat.js)
+  const CSPLAT = new CreatureSplat();
+  const creatureFig = () => (standIn && ['dog', 'animal', 'creature'].includes(standIn.kind) && standIn.figure?.root ? standIn.figure : null);
+  /** A creature's throw by a click on it: the point hit, from the camera's side (the world). */
+  const creatureAim = (F, o) => {
+    if (o.x == null || o.y == null) {
+      const { from, at, ...rest } = o; // (the panel's are a man's bind pose: its own middle instead)
+      return rest;
+    }
+    const r = renderer.domElement.getBoundingClientRect();
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(((o.x - r.left) / r.width) * 2 - 1, -((o.y - r.top) / r.height) * 2 + 1), camera);
+    const meshes = [];
+    F.root.traverse((m) => m.isMesh && m.visible !== false && meshes.push(m));
+    const hit = rc.intersectObjects(meshes, false)[0];
+    if (!hit) return null;
+    const p = hit.point, d = rc.ray.direction;
+    return { ...o, world: true, at: p.toArray(), from: [p.x - d.x * 0.8, p.y - d.y * 0.8, p.z - d.z * 0.8] };
+  };
   globalThis.__rigSplat = {
     get fig() {
-      return people() ? selected?.fig ?? null : null;
+      return creatureFig() ?? (people() ? selected?.fig ?? null : null);
+    },
+    /** The creature on the stage (its coat takes the throw), or null. */
+    get creature() {
+      return creatureFig();
     },
     get speed() {
       return SPLAT.speed;
@@ -4580,8 +4604,15 @@ export function mountRig(root, opts = {}) {
     },
     /** o: { preset, fluid, amount, spread, colour, from/at (bind pose), x/y (the canvas, px), fresh } → { hits, readout } */
     throw(o = {}) {
+      const C = creatureFig();
+      if (C) {
+        CSPLAT.speed = SPLAT.speed;
+        const q = creatureAim(C, o);
+        if (!q) return { hits: 0, readout: 'Missed it: click on the creature.' };
+        return CSPLAT.throw(C, q, Math.max(48, Math.min(64, LIVE.traceN || 64)));
+      }
       const f = this.fig;
-      if (!f) throw new Error('No figure on the stage (the Splat tool works on the Rig’s people).');
+      if (!f) throw new Error('No figure on the stage (the Splat tool works on the Rig’s people and creatures).');
       let at = o.at, from = o.from;
       if (o.x != null && o.y != null) {
         const r = renderer.domElement.getBoundingClientRect();
@@ -4598,15 +4629,28 @@ export function mountRig(root, opts = {}) {
       return { hits: hits.length, readout: this.readout() };
     },
     reset() {
-      selected?.fig?.traces?.map.clear();
+      if (creatureFig()) CSPLAT.reset();
+      else selected?.fig?.traces?.map.clear();
       SPLAT.drips?.clear();
       return this.readout();
     },
     readout() {
+      if (creatureFig()) return (CSPLAT.bind(creatureFig()), CSPLAT.readout());
       const m = selected?.fig?.traces?.map;
       return m ? splatReadout(m) : 'Clean and dry.';
     },
     step(dt) {
+      const C = creatureFig();
+      if (C || CSPLAT.F) {
+        CSPLAT.bind(C);
+        CSPLAT.speed = SPLAT.speed;
+        if (C?.coatTrace) {
+          SPLAT.drips ??= new BodyDrips(scene);
+          CSPLAT.step(dt, SPLAT.drips, C.root.position.y);
+          SPLAT.drips.update(dt * SPLAT.speed, 800);
+        }
+        if (C) return;
+      }
       const f = selected?.fig;
       if (!f?.traces) return;
       const m = stepTraces(f, dt * SPLAT.speed);
@@ -5268,7 +5312,7 @@ export function mountRig(root, opts = {}) {
     }
     if (A) trSkeleton();
     // (FEAT-197: the figure's traces on the stage: the Splat tool's, the assistant's)
-    if (selected?.fig?.traces) globalThis.__rigSplat.step(frozen ? 0 : dt);
+    if (selected?.fig?.traces || globalThis.__rigSplat.creature) globalThis.__rigSplat.step(frozen ? 0 : dt);
     viewFit(dt);
     controls.update();
     renderer.render(scene, camera);

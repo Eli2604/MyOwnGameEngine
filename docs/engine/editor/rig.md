@@ -382,6 +382,12 @@ effects out.
   clean; a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
   (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
   assistant's `splat` tool does the same (stage.js `__rigSplat`).
+  **On a creature stand-in** (FEAT-243: a dog, an animal, a hoofed beast, a bird, an ape, a monkey): the throw goes
+  into its coat's own trace map (rig/creatureSplat.js `CreatureSplat`, render/coatTraceFx.js), as the world gives a
+  near one: Throw hits its middle from its left; a preset is the man's scaled to it (its direction, at its height's
+  share of his); a click throws at the point clicked from the camera's side. The same speed, drips, readout
+  (sim/surfaceTrace.js `surfaceReadout`) and Reset. The assistant: `splat { animal }` (its agent's name, or a breed,
+  species or creature type; `open`: the one on the stage), a side (front, back, left, right, top).
 - **Forces**: a clip played against a test object: see [Rig files › forces](rig-files.md#forces).
 
 ### Skeleton & IK
