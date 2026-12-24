@@ -23,6 +23,8 @@ const P = SC.P, F = P.R;
 const fig = (p) => [0, 1, 2].map((k) => F.o[k] + F.x[k] * p[0] + F.y[k] * p[1] + F.z[k] * p[2]);
 const lerp = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
 const R4 = (a) => a.map(r4);
+/** The right index's joints along its length (the other fingers' phalanges, 3.8 / 3.6 / 3.1 cm: 0, 0.364, 0.708 of it). */
+const INDEX_AT = [0, 0.364, 0.708];
 
 /** The hands' digits from the sculpt: HANDS[0] the right (on the pistol grip, the index on the trigger), HANDS[1] the left (on the foregrip). */
 function handDigits() {
@@ -41,7 +43,11 @@ function handDigits() {
     for (const [role, ids] of Object.entries(S.fingers)) raw[role] = { joints: ids.map((i) => fig(seg(i)[0])), tip: fig(seg(ids[2])[1]), r: ids.map((i) => seg(i)[2]) };
     if (S.index2) {
       const [a, b] = S.index2.map(seg);
-      raw.index = { joints: [fig(a[0]), fig(a[1]), lerp(fig(b[0]), fig(b[1]), 0.5)], tip: fig(b[1]), r: [a[2], b[2], b[3]] };
+      // (the trigger finger is sculpted as two segments, the first 6.5 cm: its joints placed along it at the other fingers'
+      // proportions, FEAT-284; at the sculpt's own joints it bent 6.5 cm from the knuckle, a claw with a hooked tip)
+      const line = [fig(a[0]), fig(a[1]), fig(b[1])], L1 = Math.hypot(...line[1].map((v, k) => v - line[0][k])), L2 = Math.hypot(...line[2].map((v, k) => v - line[1][k]));
+      const along = (q) => (q * (L1 + L2) <= L1 ? lerp(line[0], line[1], (q * (L1 + L2)) / L1) : lerp(line[1], line[2], (q * (L1 + L2) - L1) / L2));
+      raw.index = { joints: [line[0], along(INDEX_AT[1]), along(INDEX_AT[2])], tip: line[2], r: [a[2], (a[2] + b[2]) / 2, b[3]] };
     }
     const [t0, t1] = S.thumb.map(seg);
     const tb = fig(t0[0]);

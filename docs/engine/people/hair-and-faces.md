@@ -51,6 +51,47 @@ and redo by stroke.
   geometry is cached per face mesh and groom (16 a mesh, shared by every man of the same looks); cards are built only
   when first drawn.
 
+**Hair that hangs as hair** (FEAT-289, WP-HAIR; operator/hairStrands.js, its numbers in
+`src/files/rules/hairStyles.json`). The styles that hang, **long** (loose, centre parting), **longWoman** (to the shoulder
+blades, side parting), **bob** (to the chin), **curly** (ringlets to the shoulders) and **ponytail** (tied back), are
+many fine cards, not the groom's wide locks ("a neanderthaler with straw on his head"):
+- 1800–3000 cards a head, 2.2–2.6 mm wide at the root and 0.8–1.2 at the tip, 3 or 4 strands drawn on each (each its own
+  length, thinning to its tip); in locks (a guide and 6–8 cards drawn in to it towards the tips, `clump`), a curl about
+  the lock's line (`curl.amp`, `wave` turns a metre); each card's length ± `lenJitter`.
+- **Grown on the head he wears**: on the ICT head, its own skin within a hairline (`scalpMask`: the hairline's height by
+  the angle round the head, a gap round each ear), not the sculpted head's cards moved radially onto it; on the
+  sculpted head, its scalp (id 19). Kept with the ICT rest head (`R.hairStrands`, freed with it).
+- **Over the skull**: a field of the head's own radius by direction (`skullField`, 64 × 32 bins, holes filled, each the
+  largest of its neighbours: the skin never between two bins); each card in its layer (`layers`: the crown's on top,
+  the nape's underneath, a few mm apart), so the hair is close on the head, not a helmet round it.
+- **Off the face**: the front's cards swept to the sides (`fringe`), and in front of the cheeks below the brows kept to
+  the face's sides (`collide.face`).
+- **On the body** (FEAT-289 (2)): the ragdoll's capsules (public/examples/rigs/human.rig.json `ragdoll.parts`: the torso,
+  the upper arms, the neck: each × its `collide.parts` scale, `collide.pad` off them): every point of a card is pushed
+  out of them (and the skull and the face's guard again, three passes), so it rests on the shoulders and back. Below
+  `collide.skullBelow` the ICT head's neck is not the skull (its foot flares into the shoulders).
+- **Skinned** to the head above `skin.head`, the chest below `skin.chest`, the neck between (figure height in bind).
+- A **tied** style goes over the scalp to its tie (`tie`, head-local) and hangs from it.
+- Chosen as any hairstyle (looks `hair`; the Groom tab and the Agent's Looks list them; sim/groom.js `HAIR_STYLES` reads
+  their base from the file; sim/personLooks.js picks among them by `personLooks.json` `hair`: a woman longWoman,
+  ponytail, bob, curly, long or short).
+
+**The beard on the ICT head** (FEAT-289 (3)): shells over the ICT head's own vertices where it grows
+(`ictBeardMask`, head-local at rest: below its top line by |x| (the moustache under the nose, the cheeks, the
+sideburns), out of the lips' ellipse (`beard.lips`: its middle, half width, heights above and below the mouth's line, a
+`clear` gap), in front of the sideburn's line by the ears (`beard.ears`), down under the jaw line by `neck.under`), its
+geometry sharing the drawn head's positions and normals, so it opens with the jaw and moves with every shape. By the
+lips a hair is at most 0.7 of its way to them; none on them. The sculpted head's beard is left out of the shells moved
+onto the ICT head (`withoutBeard`), and its jaw shell (rig.js `beardMesh`) is hidden while the ICT head shows.
+
+**Sharp strands** (FEAT-284 (2)): the cards' and the shells' strands are drawn by how much of the pixel they cover
+(`alphaToCoverage` with the renderer's MSAA): sharp edges close up, thinner (not a flat slab, not shimmering) when finer
+than a pixel. A render target without samples draws a fragment where its coverage is over 2 %.
+
+**Cost** (node, 2026-12-24): a style's cards 95–160 ms to build the first time a head and a look meet (on the main
+thread), 1800 × 30 to 3000 × 34 vertices (long: 2600 cards, 78 k vertices, ~6 MB of attributes), drawn as a prefix
+by the level of detail as before (high 60 %); the beard's fields 0.8 MB a rest head and groom, its triangles 3154.
+
 **Dogs' and animals' coats** (render/furGroom.js): their merged fur (render/animals.js `mergeCreature`, one instanced draw
 of every shell) keeps each vertex's place in the creature's rest frame, its part and the part's frame;
 `applyCreatureGroom` sets per vertex the length (× the part's own: 1 where the breed's coat is kept), density, clump,
@@ -106,12 +147,14 @@ most two draws for his hair. A dog's groom applies in ~2 ms; its fur +72 kB of a
 one draw.
 
 **Files:** `src/sim/groom.js` (the groom, brushes, LOD), `src/sim/groomPresets.js` (species presets),
-`src/operator/hairGroom.js` (a man's shells and cards), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
+`src/operator/hairGroom.js` (a man's shells and cards), `src/operator/hairStrands.js` and `src/files/rules/hairStyles.json`
+(the styles that hang as strands, the ICT head's beard), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
 (strand shading), `src/rig/groomPanel.js` (the Groom tab), `src/files/creatureCoats.js` (the coats in the creatures' entries).
 **Tests:** test/groom.test.js (brush fields, symmetry, undo, save/load with the agent, LOD by tier and distance, a breed's
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog
-groomed on a stand-in).
+groomed on a stand-in), test/hairStrands.test.js (each style's cards rooted on the ICT scalp, none through the head, the
+face or the body's capsules, how each hangs; the ICT beard's regions, the lips' clearance, the ears), test/ictHair.test.js.
 History: [PLAN3 phase CM](../../plans/history/plan3-ca-cz.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig),
 [PLAN3 phase GS](../../plans/history/plan3-gr-hb.md#phase-gs--p0-objects-parts-and-species-p0objects)
 
@@ -481,8 +524,8 @@ since FEAT-248 (2026-12-24).
   groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
 - **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
   is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's assets themselves; moles,
-  scars and the scalp's stubble; hair styles of a woman's own (WP-HAIR); every figure a person by default (now
-  `looks.person`).
+  scars and the scalp's stubble; every figure a person by default (now `looks.person`). Long hair, a woman's styles and
+  the beard grow on the ICT head's own skin since WP-HAIR ([hair that hangs as hair](#grooming-hair-and-a-creatures-coat)).
 
 ### Head presets
 

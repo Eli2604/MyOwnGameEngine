@@ -6617,6 +6617,8 @@ export class OperatorFigure {
     if (this.ictMesh) this.ictMesh.visible = on;
     const fm = this.lod.find(([, k, i]) => k === 'person' && i === 2)?.[0];
     if (fm) fm.visible = !on;
+    // (the sculpted jaw's beard shell off with it: on the ICT head his groom grows the beard on its own skin, FEAT-289)
+    if (this.beardMesh) this.beardMesh.visible = this.detail && !(on && this.hair);
   }
   setLooks(L) {
     // (looks.person: what they leave out filled by his seed's person, FEAT-291: sim/personLooks.js; his freckles on his face)
@@ -6692,7 +6694,7 @@ export class OperatorFigure {
         const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
         b.frustumCulled = false;
         b.castShadow = b.receiveShadow = true;
-        b.visible = this.detail;
+        b.visible = this.detail && !(this.ictOn && groomed);
         body.parent.add(b);
         b.bind(this.skel, BIND_I);
         this.looksParts.push(b);
@@ -7373,7 +7375,7 @@ export class OperatorFigure {
     }
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
-    if (this.beardMesh) this.beardMesh.visible = hi;
+    if (this.beardMesh) this.beardMesh.visible = hi && !(this.ictOn && this.hair);
     this.cloth?.carrier();
     // (his clothes' state for the rung he is on now, not at his next posing: far off that can be frames away, FEAT-262)
     this.cloth?.update(0);

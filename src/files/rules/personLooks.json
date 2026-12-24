@@ -1,5 +1,5 @@
 {
-  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance.",
+  "_": "Every figure a different person (FEAT-291; sim/personLooks.js personOf): by his seed one of variants people, each picked by these chances and ranges. sexes: the share of women. heads: the head presets (public/library/objects/anatomy/heads/<id>) a man or a woman starts from, with their weights. sliders: each face slider (sim/faceSculpt.js FACE_FIELDS) drawn evenly in [min, max] (a woman's from womanSliders where given). identity: the ICT identity modes moved too (the first `modes`, each by up to `sd` of the scans' own spread), so nose, ears, eyes, lips, jaw and brows differ as people do. hair: the styles that exist (sim/groom.js HAIR_STYLES; those that hang as strands from src/files/rules/hairStyles.json: long, longWoman, bob, curly, ponytail) by weight for a man and a woman; beards for a man; colours by weight; age (0..1: grey from 0.55). marks: freckles, piercings (the jewellery objects of FEAT-198) and tattoos (ai/agentKit.js TATTOOS on MARK_SPOTS) by chance.",
   "variants": 48,
   "sexes": { "woman": 0.5 },
   "heads": {
@@ -20,8 +20,8 @@
     "lowerLip": [0, 0.9], "lashLen": [0.2, 1], "lashCurl": [0.2, 1], "lashDens": [0.1, 1], "eyeSize": [-0.1, 0.6], "lines": [-0.5, 0.2]
   },
   "hair": {
-    "man": { "short": 6, "none": 1.2, "ponytail": 0.6, "long": 0.5 },
-    "woman": { "long": 4, "ponytail": 3, "short": 1 }
+    "man": { "short": 6, "none": 1.2, "ponytail": 0.6, "long": 0.5, "curly": 0.4 },
+    "woman": { "longWoman": 3, "ponytail": 2.5, "bob": 1.5, "curly": 1.2, "long": 0.8, "short": 0.6 }
   },
   "beard": { "clean": 5, "stubble": 3, "full": 2 },
   "colours": { "#1c1712": 3, "#3b2a1a": 4, "#6a4a2a": 3, "#8a6a3a": 1.5, "#b08850": 1, "#7a3a1e": 0.8, "#2a2a2a": 1 },

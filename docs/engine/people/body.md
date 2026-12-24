@@ -345,6 +345,17 @@ close and the pose whole at near; 1: the whole pose only; 0: none; 2 from ultra 
 | near | the hands' pose baked into the hands' mesh once per pose (cached per mesh and pose), 22 bones, no toes, no muscles | nothing (a key compared) |
 | figure, crowd | the skeleton's own bones | nothing |
 
+- **The hands' skin with the digit bones** (`fineSkin`, FEAT-284; human.rig.json tuning group `digitSkin`): a hand
+  vertex goes to its nearest finger segment wholly within `reach` × the segment's radius + `pad`, fading to the hand's
+  out to `fade` ×; no end past a fingertip (the tip's rounded end and a bent joint's outer corner follow the finger:
+  they stayed on the hand bone and stretched back to the grip, "a crippled man" on faces.html at dist 1); a finger's
+  skin begins `before` of its first segment behind its knuckle. The triangles joining two digits (the gloved sculpt
+  blends the thumb's tip into the finger it rests on, and the fingers side by side) are folded (`apartDigits`, a vertex
+  a digit's own past `apart` of its bones), the weights smoothed `smooth` passes over the mesh. The right index's
+  joints are placed along its straight trigger finger at the other fingers' proportions (scripts/rigDigits.mjs: 3.7 /
+  3.5 / 3.0 cm; they were the sculpt's 6.5 / 1.85 / 1.85). A fist at game lod: the worst 1 % of the hand's edges ×24.5
+  → ×2.0 of their sculpted length, the worst ×73 → under ×9 (test/handFingers.test.js: the digits' proportions, the
+  joints' bends and the stretch at the close and the near rung).
 - **Working muscles**: `uMus` (3 × vec4, operator/jiggleShader.js: the biceps, forearms, quads, calves and the neck
   bulging along their bone, `uMus[2].w` the switch, one branch a vertex when off) and `uVn` (operator/skinShader.js:
   the veins of the arms, the neck and the hands up with the strain); `fig.musTense` hardens the jiggle's lumps over

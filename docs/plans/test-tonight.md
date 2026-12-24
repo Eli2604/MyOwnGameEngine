@@ -77,6 +77,27 @@ The info line now shows the FPS. All on `faces.html?quality=high` unless named.
   noses, ears, eyes and mouths, hair styles (short, long, ponytail, bald), lashes, beards; freckles, earrings or a
   tattoo on some. `&person=0` for the old identical men; `&sex=woman` all women.
 
+## Real hair and beards, whole hands (WP-HAIR, FEAT-289, FEAT-284)
+
+All on `faces.html?quality=high` (and once each on `quality=ultra`); turn him with the **Turn** slider or `&turn=180`.
+
+- FEAT-289 `&hair=long&dist=0.5`, `&dist=2`, `&turn=180`: hair, not straw: many fine strands in locks from a centre
+  parting, close on the skull (no helmet of hair round it), falling past the ears to the shoulders and down the back;
+  the front swept to the sides, the face clear; on the shoulders and back it lies on them, never through the coat. Its
+  colour his hair's, darker at the roots, the tips thinning out. Wind: none on this page.
+- `&hair=longWoman`, `&hair=bob`, `&hair=curly`, `&hair=ponytail` (with `&sex=woman&person=1` for a woman's head and
+  body): a side parting falling to the shoulder blades; a bob to the chin; curls in ringlets to the shoulders; the hair
+  drawn back to a tie behind and hanging from it. `&n=8&dist=3.5`: women with these styles among them.
+- `&hair=beard&dist=0.5`, `&turn=40`, `&turn=90`, and `&hair=beard&jaw=0.6`: the beard on the jaw, chin, cheeks and the
+  upper lip, the lips bare (no hair on or over them), the open mouth open (no beard across it), the sideburns ending
+  in front of the ears; it moves with the jaw. The old jaw shell of the sculpted head no longer shows over it.
+- FEAT-284 `&dist=1`, then `&dist=0.6&pitch=-30` (looking at his hands): whole hands; the fist's fingers curled at
+  three joints each, no spikes or webs from the fingertips back to the palm, the right index as long as the others
+  (it was a claw), the thumb apart from the fingers. The hair at `&dist=1` sharp strands (not a blur), at `&dist=3` a
+  little thinner, not a flat slab.
+- What to tell: where hair still goes through the coat or the shoulders (`&turn=` the angle), where the beard's edge
+  sits wrong (lips, ears), and whether the strands look like hair or like plastic.
+
 ## Motion, by eye
 
 - **Deer and horse** (`?project=pasture`, Edit world › 📦 Red deer, 📦 Horse): walk, trot, gallop as one animal.
