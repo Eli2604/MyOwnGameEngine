@@ -136,7 +136,8 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   vehicle boarded…); `{ flag, is }`; `{ arrived: '<who>' }`; `{ vessel, is: aground | wrecked | sunk |
   boarded }`; `{ all | any | not }`; `{ hook }` (a film's code, for a film of one's own).
 - **Actions**: `say` (a line in the dialogue box; text null clears it), `caption`, `walk` / `run` (along
-  points), `put` (stand at, an animation, facing), `board` / `leave` a vehicle (by its film name, its name
+  points), `put` (stand at, an animation, facing; put to sit, `deskSit` or `sitChair`, on the free chair within
+  `SIT_REACH` 1 m of the spot, facing its way, up off it when he is walked on), `board` / `leave` a vehicle (by its film name, its name
   or `car 1`), `fire` (real rounds at a point or a man), `play` (a clip for a while), `spawn` / `remove`
   (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell; kind `lightning` with
   `near`, `off`), `weather` (any weather field), `time` (time of day), `sound` / `music`

@@ -49,12 +49,23 @@ import { mulberry32 } from '../sim/rng.js';
 import { groundAt } from '../sim/ground.js';
 import { passDrag } from '../sim/passThrough.js';
 import { giveWay, muzzleBlocked, AIM_LOWERED } from '../ai/giveWay.js';
+import { seatNear } from '../sim/acts.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, u) => a + (b - a) * u;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const hdist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+/** Put to sit (these clips), he sits on the free chair within SIT_REACH m of where he is put (sim/acts.js seatNear). */
+export const SITTING = { deskSit: 1, sitChair: 1 };
+export const SIT_REACH = 1.0;
+/** Up off the chair he sits on (he goes on standing where he is told). */
+function unseat(e) {
+  if (!e?.seated) return;
+  e.seated.by = null;
+  e.seated.at = null;
+  e.seated = null;
+}
 
 /** The camera model's parameters with every default (models/camera.js), for a shot's own. */
 export function cameraDefaults() {
@@ -351,6 +362,18 @@ export class FilmDirector {
     e.speed = 0;
     e.anim = anim;
     e.vel = [0, 0, 0];
+    // (off the chair he sat on; put to sit, on the free chair by where he is put, facing its way: not in the
+    // desk in front of it, FEAT-242 12)
+    unseat(e);
+    const seat = SITTING[anim] ? seatNear(this.w, e.p, SIT_REACH) : null;
+    if (seat) {
+      seat.by = e;
+      seat.at = seat.p.slice();
+      e.seated = seat;
+      e.p = [seat.p[0], seat.p[1] - 0.47, seat.p[2]];
+      e.yaw = Math.atan2(seat.facing[0], seat.facing[2]);
+      c.face = null;
+    }
     this.facePoint(c);
     return c;
   }
@@ -366,6 +389,7 @@ export class FilmDirector {
       return c;
     }
     c.path = pts.map((q) => (q.f ? this.toW(q) : q.slice()));
+    if (c.path.length) unseat(c.e); // (up off his chair to go)
     c.speed = speed ?? 1.4;
     c.after = { anim, face };
     c.delay = delay;

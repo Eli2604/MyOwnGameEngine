@@ -209,3 +209,24 @@ test('a man thrown hard over the hip turns over onto his back and no further: no
     assert.ok(most <= 1.5 * Math.PI + 1e-9 && most > 1.2 * Math.PI, `power ${power}: turned ${(most / Math.PI).toFixed(2)} π in the air`);
   }
 });
+
+test("a man put to sit at a desk sits on its chair, facing the desk, not in the desk; up off it when he is sent on", () => {
+  const chair = { p: [27.125, 1.062, 20.105], facing: [0, 0, -1] };
+  const w = { seats: [chair], mat: null };
+  const I = Object.create(FilmDirector.prototype);
+  I.sim = () => ({ world: w });
+  const c = { e: { p: [0, 0, 0], yaw: 0 }, path: [], delay: 0, walked: 0 };
+  I.person = () => c;
+  I.put('monitors', [27, 0.5, 19.7], { anim: 'deskSit', face: [27, 1.9, 18] });
+  assert.equal(c.e.seated, chair, 'on the chair by where he was put');
+  assert.equal(chair.by, c.e);
+  assert.deepEqual(c.e.p.map((v) => +v.toFixed(3)), [27.125, 0.592, 20.105], 'his hips on its seat');
+  assert.ok(Math.abs(Math.abs(c.e.yaw) - Math.PI) < 1e-9, 'facing the desk, the chair\'s way');
+  I.walk('monitors', [[25.5, 0.5, 17.3]]);
+  assert.equal(c.e.seated, null, 'up off it to go');
+  assert.equal(chair.by, null, 'the chair free again');
+  // nothing to sit on near: put where he is put, as before
+  w.seats = [];
+  I.put('monitors', [27, 0.5, 19.7], { anim: 'deskSit' });
+  assert.deepEqual(c.e.p, [27, 0.5, 19.7]);
+});
