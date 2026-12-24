@@ -304,3 +304,30 @@ segments near and far, the looks: kinds of the material library), laid by models
 has no voxels of its own: the water's push on it is the mill's (sim/river.js, sim/waterForce.js); its piers, axle and
 flume are hidden voxels (simulated, collided with) drawn as their boxes (FEAT-298). Further off fewer segments and no
 bands; far off nothing (render/lod.js `WHEEL_LOD`). test/waterWheelDrawn.test.js (FEAT-324).
+
+## Where the water works' water comes from
+
+Every water in the waterWorks scene is a thing you can see and edit (FEAT-325):
+
+| Water | Where it comes from | Edited in |
+|---|---|---|
+| The head race (450 l/s) | A spring at its west end: a water path of the terrain, kind race, stone | Terrain › Polyline › 〰 River |
+| The undershot wheel | The head race's current at its axle (sim/river.js) | the wheel: Add › Water › Water wheel; its race in 〰 River |
+| The wheel leat (35 l/s) | A spring at its west end: a stone channel on its bank, its level at the overshot wheel's flume | Terrain › Polyline › 〰 River |
+| The overshot wheel's flume | The leat's water at its head, up to the wheel's own `flow` (its `flumeLength` puts its head at the leat's end) | the wheel |
+| The pond feed race (1.6 m³/s) | A spring at its west end: a timber race on the bank west of the pond (a terrain of its own) | Terrain › Polyline › 〰 River |
+| The pond | Only its flume: the feed race's water carried over its back wall, up to the flume's flow (1600 l/s); shut while the flushing gate is open | Add › Water › Flume |
+| The pump, the pipes | Their own flow (a spout: flow, speed, from, until) | Add › Water › Spout |
+| The hoses | Their own flow (a hose jet: flow, speed, from, until) | Add › Water › Hose jet |
+
+A **flume** (props/water/flume, models/waterWorks.js `flume`) is a timber trough on trestles: its head (x = 0) at the
+end of a water path, its lip `length` m on, its floor `height` m up. It takes the water of the path whose last station
+is within 1.5 m of its head and 1.2 m of its height (sim/waterForce.js `pathEndingAt`), up to its own flow
+(`spoutFlow`); at no path's end it pours its own flow. An overshot wheel's flume does the same from its head. A feed
+whose lip is over a pond with a flushing gate is shut while the gate is open (`feedGate`). The sluice's `refill` (a
+stream into its pond from nothing visible) is still read for old scenes; the waterWorks scene's is 0.
+test/waterSources.test.js: the pond gains water only from its flume, what the race brings up to the flume's flow; the
+wheels take theirs from the head race and the leat.
+
+The stone and timber linings of the paths are the terrain's voxels (ashlar, oak; 0.25 m) and still show as cubes close
+by: the smooth ground (render/worldSurface.js) smooths only earth, grass and sand.

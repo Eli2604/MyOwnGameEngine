@@ -229,7 +229,10 @@ A sluice gate, a weir, a water wheel, a lock (two gates) or a culvert goes **on*
   water behind it at its crest and spills over it. A lock's walls and gates are as high as the upper reach's banks;
   with **Its keeper works it** (`cycle` s) it empties its chamber to the lower level, opens its lower gate, shuts it,
   fills by its upper paddles to the upper level, opens its upper gate, and so on. An undershot wheel is turned by
-  the path's flow at its axle; an overshot one by its flume, its tail water the path. Details:
+  the path's flow at its axle; an overshot one by its flume, its tail water the path; its flume's head at the end of
+  another path (a leat on its bank) carries that path's flow. A **flume** (*+ Add › Water*) with its head at a path's
+  end carries the path's water to its lip, up to its own flow: the waterWorks pond is fed so (FEAT-325,
+  [where the water comes from](../weather/land-water.md#where-the-water-works-water-comes-from)). Details:
   [a path's reaches](../weather/water-force.md#a-paths-reaches-gates-weirs-and-locks-on-a-water-path).
 - The ring's turn and the size fields the path sets are taken from the path at the next build. A removed path leaves
   its structures where they stood, their link kept (it holds again if a path of that id comes back).

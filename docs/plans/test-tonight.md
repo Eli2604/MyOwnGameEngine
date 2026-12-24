@@ -848,3 +848,24 @@ gravityModelled, buildingFiles, bakedObjects, srcLayout, rigTuningMoved, assista
   under it (the terrain's water path, not the wheel), or on the wheel itself.
 - `?scenario=intro` (the island's mill house on its river): its undershot wheel drawn the same way, turning.
 
+## Where the water works' water comes from (WP-WSRC, FEAT-325)
+
+Tests (node, all pass): waterSources (new), waterWorksFix, waterStructures, waterForce, waterWheelDrawn, pathReaches,
+srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[land-water.md](../engine/weather/land-water.md#where-the-water-works-water-comes-from).
+
+- `http://localhost:5174/?scenario=waterWorks`: west of the square walled pond a grassy bank with a timber race along
+  its top, running east to the pond; a wooden flume on trestles from the race's end over the pond's back wall, water
+  pouring off its lip into the pond. No stream into the pond from anywhere else. When the gate is shoved open the
+  flume stops pouring; when it shuts again the flume pours and the pond fills (about every two minutes).
+- North of the overshot wheel: a stone channel on a raised bank (the wheel leat) running east to the wheel's flume;
+  the flume carries its water onto the wheel's top and the wheel turns as before.
+- Edit world › Terrain › Polyline › 〰 River: the paths *Head race*, *Tail race*, *Wheel leat* (the first terrain) and
+  *Pond feed race* (the bank's terrain) listed; set the leat's flow to 0 and run: the overshot wheel slows to a stop.
+  Set the feed race's flow to 0: the pond no longer fills.
+- Edit world › + Add: a **Water** group with Spout, Hose jet, Flume, Sluice gate, Water wheel, Tipping trough, Weir,
+  Lock and Culvert. Click a hose: its flow, speed, turned on at and off at; a spout: flow, speed, start and stop; the
+  flume: flow, speed, opened and shut at.
+- The scene's description (its card, File › Open) and the help's water works page say where each water comes from.
+- Answer: is each water's source clear now? Are the linings' cubes (stone and timber, 0.25 m) at the leat and the races
+  acceptable as they are (not smoothed in this round)?

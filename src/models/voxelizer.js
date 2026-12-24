@@ -805,7 +805,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const m of built.mills ?? []) (world.mills ??= []).push({ omega: 0, angle: 0, ...m, ...onPath, owner: ownerIndex, p: toWorld(...m.p), axis: dirToWorld(m.axis) });
   // water with weight and force (models/waterWorks.js; sim/waterForce.js): spouts pouring, hoses' jets, sluice gates and their
   // reservoirs' water (put on the ground's sheet when the world is whole)
-  for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]) });
+  // (a flume's head: where it takes its water, a water path's end: FEAT-325)
+  for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]), ...(s.head ? { head: toWorld(...s.head) } : {}) });
   for (const J of built.waterJets ?? []) (world.waterJets ??= []).push({ ...J, owner: ownerIndex, p: toWorld(...J.p), v: dirToWorld(J.v), basin: null, acc: 0 });
   const boxOf = (min, max) => {
     const c = [toWorld(min[0], min[1], min[2]), toWorld(max[0], max[1], max[2]), toWorld(min[0], max[1], max[2]), toWorld(max[0], min[1], min[2])];
