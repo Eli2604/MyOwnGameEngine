@@ -80,7 +80,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **27 · WP-RIGUI · The Rig: reset after hits, its sections about rigging, looks where they are made** ([FEAT-273](#feat-273); P0 · L): the reset bug first; then the Rig's navigation by kind, clothes and head as references to their editors. **Started 2026-12-24.** **Done in node on its branch** (2026-12-24): one ↺ Reset hits and splats that undoes all of Hit it; a person's Looks as references (📦 Open in Objects, 😀 Face… with skin and age, ✂ Groom… with hair colour); the sections grouped by what rigging is with a layout per kind (src/files/rules/rigLayout.json); tested; the browser checks in docs/plans/test-tonight.md.
 - **28 · WP-KITS · Kits folded into agents** ([FEAT-274](#feat-274); P0 · M): each kit an agent built from scratch; groups and scenes name agents; kits gone as a kind; every outfit a library object (the coded ones moved), creatures listing the outfits they can wear, the baked human figures as agents; after WP-ARMS (it changes the loadout code).
 - **29 · WP-GROOMS · Coats in the creatures' entries** ([FEAT-275](#feat-275); P0 · S): the species presets into each creature's entry, read through files/, saved there by the Rig; the grooms file gone. **Started 2026-12-24.**
-- **30 · WP-HULLS · The small boats' hulls in the library** ([FEAT-276](#feat-276); P0 · S): exported from the drawn hull, not the hidden voxels; every object made that way checked.
+- **30 · WP-HULLS · The small boats' hulls in the library** ([FEAT-276](#feat-276); P0 · S): exported from the drawn hull, not the hidden voxels; every object made that way checked. **Started 2026-12-24.**
 
 ## How a round runs
 
