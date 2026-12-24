@@ -864,6 +864,9 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **51 · WP-FAILS · The tests that fail on main** ([FEAT-219](#feat-219); P1 · M): each known failure in FEAT-219's Left made to pass by fixing its cause (or the test, when the behaviour changed on purpose and is documented), no golden re-recorded to hide a fault. **Started 2026-12-24.**
 - **52 · WP-FREAD · Files ready for the simulation, parameters from the file** ([FEAT-226](#feat-226), [FEAT-227](#feat-227); P1 · M): a reader that has the kinds' files in before a world builds, unblocking furniture pieces and agentKit's tables in library files; the editor's and the assistant's parameter controls read from the object file's `params`. **Started 2026-12-24.**
 - **53 · WP-CLOSE · The airfield close up in real materials and library objects** ([FEAT-302](#feat-302); P1 · M): the paved ground in the library's scanned asphalt and concrete with markings; the vehicles and props drawn from their library objects at the right rung. **Started 2026-12-24.**
+- **54 · WP-QUIET · No 404s, and the faces page's FPS** ([FEAT-296](#feat-296), [FEAT-293](#feat-293); P2 · S): files that may be absent asked for only when listed; faces.html shows its FPS, frame time, triangles and draw calls. **Started 2026-12-24.**
+- **55 · WP-HUD · The player's weapons on the HUD** ([FEAT-225](#feat-225); P2 · M): the current weapon and its ammunition, a weapon list to switch from, reload state; the HUD layout in a file; the editor's page. **Started 2026-12-24.**
+- **56 · WP-GHOME · A group's home as a place in the world** ([FEAT-232](#feat-232); P2 · M): one area kind for agents (a group's home, a patrol, the terrain's areas) placed in the world, not moving with the group. **Started 2026-12-24.**
 
 ## How a round runs
 
