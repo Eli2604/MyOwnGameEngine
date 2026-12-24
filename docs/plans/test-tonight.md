@@ -411,3 +411,19 @@ libraryThumbs, rigTuningMoved, assistantMcpLoad. Run with `npm run dev` (the obj
 - The Rig workbench › Physics › Animal species groom preset: pick leopard, **Apply coat preset**: the leopard's
   regions (it reads them from the tiger's entry).
 - No request for library/grooms/ in the network tab; the creatures' entries read once.
+
+## Weapons held clear of shields and by their grips (WP-ARMS, FEAT-271)
+
+- Tests: `heldClear`, `heldGrips`.
+- `?scenario=armoury`: walk close round each man with a shield (the crusader, the viking, the crossbowman, the riot
+  officer, the standard bearer): in his rest, guard and as he swings, no blade, axe, spear or gun shows through the
+  shield's face or out of its back; the weapon hand sits off to his right of the shield. A dagger or second axe with a
+  shield hangs on his belt. No blade through his own legs or head.
+- The wizard with his staff: standing, the staff upright at his side in both hands; walking, it pitched forward under
+  his forearm; the spear, pike, halberd and goedendag men the same (standing upright, marching pitched, fighting both
+  hands spread along the shaft). The shaft lies across the fist, not along the forearm; no wrist bent or twisted as
+  no wrist can.
+- The riflemen aiming: the stock at the shoulder, the left hand under the fore-end with its elbow out a little, the
+  wrist straight-ish (not bent back). The pistol cupped in both hands aimed, one hand on the move.
+- Expect still: the veteran holds his crutch and his pistol in the same hand; a blow that meets the shield is turned
+  aside, not stopped; the fingers do not wrap to each grip's size.

@@ -482,6 +482,8 @@ function shieldOf(M, G, kind) {
 }
 /** Where his shield is held (figure space): before his left side, its face a little out to the left; slung on his back. */
 const SHIELD_HOLD = { at: [0.2, 1.08, 0.34], rot: [0, 0.32, 0], back: [0, 1.25, -0.2], backRot: [0, Math.PI, 0] };
+/** A second weapon worn on the belt when his left hand has the shield (figure space, on the hips: right hip, blade down). */
+const OFF_BELT = { at: [-0.2, 0.98, 0.05], rot: [Math.PI, 0, -0.12] };
 
 /* ---------------------------------------------------------------- tools, wands, headgear, masks, accessories */
 
@@ -1236,7 +1238,12 @@ export function wearKitGear(fig, kit) {
   const hand = G.hand === 'left' ? 'L' : 'R';
   if (G.offhand) {
     const w = weaponModel(G.offhand, G);
-    if (w) {
+    if (w && G.shield && hand === 'R') {
+      // (his left hand holds the shield: the second weapon on his belt at the right hip, the blade down, not in the
+      // shield's fist through its boards: FEAT-271)
+      put(w, 'hips', OFF_BELT.at, { rot: OFF_BELT.rot });
+      K.offBelt = w;
+    } else if (w) {
       fig.offSword = w;
       const T = gripFrame(fig, hand === 'R' ? 'L' : 'R');
       w.position.copy(T.p);
@@ -1309,6 +1316,8 @@ export function wearKitGear(fig, kit) {
       fig.bones['hand' + s]?.add(w);
       K.parts.push(w);
       K.silhouette.push(w);
+      K.held.wand = w;
+      w.userData.wand = G.wand;
       if (s === 'L') handUsed = true;
     } else if (G.wandAt === 'back' || G.wand === 'staff') put(w, 'chest', [0.08, 0.9, -0.2], { rot: [0, 0, -0.35], silhouette: true });
     else put(w, 'hips', [0.19, 0.98, 0.02], { rot: [Math.PI, 0, 0.15] });
@@ -1597,6 +1606,8 @@ function aimBone(fig, bone, child, to, k = 1) {
   bone.updateMatrixWorld(true);
 }
 const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
+/** Clips that have his arms and body their own way (dying, crawling, swimming, climbing, riding, a pose laid over): no kit's pose over them. */
+const kitBusy = (fig) => fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
 /**
  * His kit over his clip (OperatorFigure.update, after the IK pose; kitBent restored before the next clip): the blade
  * in its scabbard when he is not fighting (sheathed by choice), his left hand on his shield's grip, a dead arm hanging,
@@ -1604,7 +1615,10 @@ const SWORD_CLIPS = /^(sword|cut|thrust|parry|stab|knife|block)/;
  */
 export function kitPose(fig) {
   const K = fig.kitGear;
-  if (!K || !fig.bones) return;
+  fig.kitClear = false;
+  if (!fig.bones) return;
+  // (no kit of his own: a weapon of the Agent tab's in his hand all the same, held by its grips and kept clear)
+  if (!K) return void (fig.kitClear = !!fig.sword && fig.detail !== false && !kitBusy(fig));
   const B = fig.bones;
   const sw = fig.sword;
   // the blade drawn or sheathed (sheathed by choice: in its scabbard unless he fights)
@@ -1631,8 +1645,7 @@ export function kitPose(fig) {
   const L = K.limbs ?? {};
   // (posed near the camera only: far off, his low meshes, the blade's place is all)
   if (fig.detail === false) return;
-  const busy = fig.shown === 'die' || /^(crawl|prone|swim|climb|rope|rappel|fastRope|bike|car|horse|sit)/.test(fig.shown ?? '') || !!fig.ikPose;
-  if (busy) return;
+  if (kitBusy(fig)) return;
   fig.group.updateMatrixWorld(true);
   // his left hand on the shield's grip (not while it is dead)
   if (K.shield && L.armL !== 'paralysed') {
@@ -1671,6 +1684,9 @@ export function kitPose(fig) {
     const pq = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
     o.quaternion.copy(pq.multiply(gq));
   }
+  // (what he holds is then kept clear of his shield and his own body once the kit on his chest has followed his back:
+  // operator/rig.js update, heldItems.js clearHeld; FEAT-271)
+  fig.kitClear = true;
 }
 /** His hand towards a world point (the arm's two bones, the elbow out and down), eased by k. */
 function reachTo(fig, s, T, k = 1) {
@@ -1695,7 +1711,11 @@ function reachTo(fig, s, T, k = 1) {
 export function kitUnpose(fig) {
   const L = fig.kitBent;
   if (!L) return;
-  for (let i = L.length - 1; i >= 0; i--) L[i][0].quaternion.copy(L[i][1]);
+  for (let i = L.length - 1; i >= 0; i--) {
+    L[i][0].quaternion.copy(L[i][1]);
+    // (a bone moved as well as turned: the weapon bone's firearm kept on the hand, operator/heldItems.js)
+    if (L[i][2]) L[i][0].position.copy(L[i][2]);
+  }
   fig.kitBent = null;
 }
 /** His hair hidden under a helmet, a hood or a balaclava (after the groom's own level of detail: hairGroom.js). */

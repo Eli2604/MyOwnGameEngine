@@ -327,7 +327,7 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
   and a pike are thrust as a spear); a thrown blade is the arrow's projectile (it does not tumble, it is gone after); the
   crossbow is held as a sword and loosed from the aim clip.
 - The shield is the chest's (it does not swing out to meet a blow; its block is a chance), and the left hand reaches for
-  its grip over whatever the clip does with it.
+  its grip over whatever the clip does with it; what the right hand holds is kept clear of it ([below](#weapons-held-clear-and-by-their-grips)).
 - Barefoot and sandals do not take off a sculpted soldier's boots (the pattern clothes' bare feet do).
 - Tattoos project flat (a large one round a thin limb stretches at its sides) and the spots are the average man's (a heavy
   build's skin stands a little off them); the scars' slots are four (shared with bruises).
@@ -335,6 +335,39 @@ parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 
 History: [PLAN3 phase EV](../../plans/history/plan3-eo-ez.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit),
 [PLAN3 phase HN](../../plans/history/plan3-hg-ho.md#phase-hn--the-kit-and-the-code-made-objects-from-their-files-kitfiles)
+
+### Weapons held: clear and by their grips
+
+Over the kit's pose, each frame near the camera (`fig.detail`), operator/heldItems.js puts what he holds where a man
+holds it ([FEAT-271](../../plans/PLAN.md#feat-271), WP-ARMS):
+
+- **Never through his shield or his body** (`clearHeld`): the shield's board is taken from its own vertices (a grid of
+  its outline and thickness, a dished or curved board as it is), his body is the human rig file's ragdoll capsules
+  (public/examples/rigs/human.rig.json `ragdoll.parts`). A point of the weapon in the board, past it on a line through
+  it, or in his legs or head, is turned out: the arm at the wrist (within its limit), else at the shoulder, about the way
+  the points in the way push it, the least turn that clears it. With a shield on his left arm the weapon hand is held off
+  to his right of the clip's two-handed place, its point leaning out (`SHIELD_SIDE`): beside the shield, not across it.
+  A second hand weapon with a shield hangs on his belt (kitGear.js `OFF_BELT`). Over every armed clip of the armoury's
+  people and the groups with shields, the worst point through: 24.5 cm before, 1.6 cm after (test/heldClear.test.js).
+- **A long shaft by its rig file's grips** (`gripShafts`; public/examples/rigs/polearms.rig.json, tuning group `grip`,
+  for the spear, banner spear, pike, halberd, goedendag and the staff): `grip.main` where the main hand closes,
+  `grip.off` where the other hand closes fighting, `grip.across` the shaft across the fist (not along the forearm as a
+  knife's grip), `grip.stand*` upright at his side standing (`standOff`: the other hand on it too, the staff),
+  `grip.march*` pitched forward under the forearm on the march, `grip.fightX` the shaft moved out to the main hand's side
+  fighting (the hands spread along it, slid until both reach). Crouched, the carry heights drop with his shoulder.
+- **The wrists within a man's limits**: `ragdoll.wrists` in human.rig.json (swing 1.2 rad, twist 1.75 rad); a twist over
+  is taken by the forearm (the hand stays on its grip), a bend over brought back. A firearm's left hand under the
+  fore-end aiming was bent 1.4–2.0 rad by its clip: `easeWrists` moves the elbow round to where the forearm runs as the
+  hand points. test/heldGrips.test.js: hands within 1.5 cm of their grip points through the clips, the wrists within
+  their limits, the stock 11.4 cm from the shoulder's joint aiming.
+
+**API:** operator/heldItems.js `clearHeld`, `easeWrists`, `gripShafts`, `gripSpec`, `gripMode`, `shaftGrip`,
+`heldPoints`, `shieldShape`, `shieldDepth`, `bodyCapsules`, `wristSwing`, `clampWrist`, `WRISTS`,
+`HELD_CLEAR`, `SHIELD_SIDE`. **Tests:** test/heldClear.test.js, test/heldGrips.test.js.
+
+**Limits:** the firearms' grip points are still operator/rig.js's (`WEAPON_STYLE`, `gunPoints`), not a rig file's;
+the fingers are the hand's closed pose, not wrapped to each grip's size; a swing that meets the shield is turned aside
+(it does not stop at it); a one-armed man (the veteran) holds his crutch and his pistol in the same hand.
 
 ## Worn objects at attach points
 

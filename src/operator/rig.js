@@ -87,6 +87,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
+import { clearHeld, easeWrists } from './heldItems.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame, pointObject, jewelParts, wearJewellery } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
@@ -7618,7 +7619,7 @@ export class OperatorFigure {
     if (this.ikPose) this.applyIKPose();
     // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
     // hand, a dead arm hanging, a stiff leg, the crutch
-    if (this.kitGear) kitPose(this);
+    if (this.kitGear || this.sword) kitPose(this);
     // (the bow: on his back or in his left hand, its string on the draw hand: operator/bowRig.js, FEAT-216)
     if (this.sword?.userData.bow) bowStep(this, dt);
     // (the crossbow: its string at the latch with a bolt laid, snapped forward at a shot (loose), spanned again: operator/crossbowRig.js)
@@ -7636,6 +7637,10 @@ export class OperatorFigure {
     if (this.pipe) pipeStep(this, dt, this.pipeBack);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
+    // (what he holds kept clear of his shield and his own body, over the kit's pose: operator/heldItems.js, FEAT-271)
+    if (this.kitClear) clearHeld(this);
+    // (a firearm in his hands: a wrist its clip bends past what a wrist does eased, the hands on their grips)
+    if (this.armed && (this.weapon === 'primary' || this.weapon === 'secondary') && this.detail !== false) easeWrists(this);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
     this.updateFace(dt);
