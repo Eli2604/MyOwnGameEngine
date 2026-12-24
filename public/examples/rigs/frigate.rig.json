@@ -308,6 +308,12 @@
           "min": 0,
           "note": "A sail's cloth load at a gust's snap over its steady hoop load (the wind's pressure × its belly's radius, p·R): how it fills with a jerk after a lull. Tuned so a sound topsail splits in a whole gale (~21 m/s at 2 m over the sea) and holds in a stiff breeze (16 m/s); a reefed sail (its shorter span) holds (sails.js sailClothLoad)"
         },
+        "sail.tornSim": {
+          "value": 700,
+          "unit": "m",
+          "min": 0,
+          "note": "A torn sail's cloth simulated out to this far (within the quality tier's sailSway; past its sailSim the whole sails only sway): its rags and the pieces torn off meet her masts, yards and hull at mid distance too (FEAT-247 (4)), not only near the camera; 0: as the other sails"
+        },
         "sail.chainShot": {
           "value": { "shape": "capsule", "size": [0.06, 1.6] },
           "note": "Chain or bar shot's contact on a sail: two balls (radius m) on a chain spread out to its length (m) as it spins: a slit across the cloth, not a hole (sails.js shotThroughSail)"
