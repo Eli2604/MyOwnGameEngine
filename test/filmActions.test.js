@@ -100,6 +100,10 @@ test('the films by kind: one path for the intro, the office raid and the spell h
   assert.ok(filmOf(office).Director, "the office's own director");
   assert.ok(filmOf(spell).script.beats.length >= 1);
   assert.equal(filmEndTitle(office), 'The lab');
+  // (the intro's end title and skip button its film's data, FEAT-241: nothing of the intro's left in code)
+  assert.equal(filmEndTitle(intro), 'Wreck Point');
+  assert.equal(filmOf(intro).skipLabel, 'Skip intro ▸▸ (Esc)');
+  assert.equal(filmEndTitle({ ...intro, film: { ...intro.film, endTitle: 'Elsewhere' } }), 'Elsewhere');
 });
 
 test("no film's code left: the intro's, the office raid's and the spell hall's films name no hook, all of them data", () => {
