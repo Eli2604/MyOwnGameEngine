@@ -677,7 +677,7 @@ export function mountRig(root, opts = {}) {
           kindOf: (id) => kindOfItem(id),
           zones: (id) => seedZones(id),
           onZones: (id, zones) => zonesInForce(id, zones),
-          onView: (v) => bench?.setView(v),
+          onView: (v) => (bench?.setView(v), viewOptionsChanged('rig')),
           // (FEAT-246: View › Ground: the soil under it, its depth; not while a flyer flies)
           onGround: (g) => bench?.setGround(g),
           airborne: () => bench?.T?.flyer?.airborne?.() ?? false,
@@ -1903,6 +1903,14 @@ export function mountRig(root, opts = {}) {
           hint: 'the hit zones drawn on the figures (the same switch as the workbench’s View › Zones)',
           on: hitAreasOn(),
           select: () => setHitAreas(!hitAreasOn()),
+        },
+        {
+          // (FEAT-314: the ground traces plain to find: the workbench's View › Ground, its footprints and marks)
+          key: 'footprints',
+          label: '👣 Footprints',
+          hint: 'the traces it leaves in a bed of soil under it as its clips play (the workbench’s View › Ground)',
+          on: !!globalThis.__rigWorkbenchPanel?.curItem?.().view?.ground,
+          select: () => globalThis.__rigWorkbenchPanel?.toggleView?.('ground'),
         },
       ],
     },

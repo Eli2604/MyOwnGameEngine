@@ -7,8 +7,9 @@
  * (fireSim.rigWorkbench); the assistant edits the same stores.
  *
  * The item's rig file (rig/rigFiles.js: public/examples/rigs/<name>.rig.json, attached to its 📦 object) is
- * opened and saved from the Animations section (Load from the rig file, Save the rig file: kept in this browser and
- * downloaded); its acts are played from there, and an animation has its transport (play, scrub, speed, loop:
+ * loaded, saved, exported and imported from the 🦴 Rig ▾ picker's File section (FEAT-314: rig/rigFileMenu.js, as the
+ * other editors' files; loadFromFile, saveToFile, importRigFile, revertRigFile); its acts are played from the
+ * Animations section, and an animation has its transport (play, scrub, speed, loop:
  * FEAT-171, one animation pane for every kind). Skeleton & IK edits the bones and IK chains (FEAT-175,
  * rig/rigSkeleton.js), saved on the rig and, with the file, as its joints (FEAT-176).
  *
@@ -27,8 +28,9 @@
  * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
  * (FEAT-273: rigWorkbench.js rigNav, src/files/rules/rigLayout.json). A kind's own controls sit in the shared sections
  * (o.ownPane); an agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) sit in those groups,
- * drawn dashed. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
- * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
+ * drawn dashed. The Animations section's Clips › ＋ New clip makes one blank, from a clip, or recorded from motion
+ * capture (FEAT-314; o.mocap: a person's skeleton; else why not), has 👣 Footprints (View › Ground) and opens the
+ * keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
  * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
  *
  * mountRigWorkbenchPanel({ host, dock, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow }) → panel API
@@ -44,7 +46,7 @@ import {
   RIG_TRIGGERS, loadRigEvents, saveRigEvents, normalizeRigDef, addRigAnimation, removeRigAnimation,
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
-import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
+import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, forgetRigFile, readRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
 import { tuningTable, tuningSections, setTuningValue, retune, tuningOf } from './rigTuning.js';
 import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIELDS } from './munitions.js';
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
@@ -234,6 +236,64 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       return this.following;
     },
+    /**
+     * FEAT-314: Clips › ＋ New clip: its form opened or closed. spec: { from: 'blank' | 'clip' | 'record', name, source,
+     * file, model, mirror } kept while it is open.
+     */
+    openNewClip(on = true, spec = {}) {
+      this.newClipOpen = !!on;
+      this.newClipSpec = { from: 'blank', name: '', source: '', model: 'full', mirror: false, file: null, ...(this.newClipSpec ?? {}), ...spec };
+      this.render();
+      return this.newClipSpec;
+    },
+    /** The new clip made as its form says: blank, a copy of one of its clips, or recorded from motion capture. */
+    async createClip(spec = this.newClipSpec ?? {}) {
+      const S = { ...(this.newClipSpec ?? {}), ...spec };
+      if (S.from === 'record') {
+        const r = await this.recordMocap({ name: S.name, model: S.model, mirror: S.mirror, file: S.file });
+        if (r && !/^Error|Choose|not/.test(r)) this.newClipOpen = false;
+        this.render();
+        return r;
+      }
+      const D = this.curRig();
+      const src = S.from === 'clip' ? D.animations.find((a) => a.id === S.source) : null;
+      if (S.from === 'clip' && !src) return this.fail('Choose the clip to start from.'), null;
+      const { id: _id, ...copy } = src ?? {};
+      this.addAnimation(src ? { ...copy, name: S.name || `${src.name} (copy)` } : S.name ? { name: S.name } : {});
+      this.newClipOpen = false;
+      this.render();
+      return this.curRig().animations.at(-1);
+    },
+    newClipBlock(D) {
+      const S = (this.newClipSpec ??= { from: 'blank', name: '', source: '', model: 'full', mirror: false, file: null });
+      const mwhy = o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.';
+      const rec = S.from === 'record' && !mwhy;
+      const B = el('div', { class: 'wbBox', 'data-id': 'wbNewClipForm', style: 'display:grid;gap:4px;border:1px solid #445;padding:4px;border-radius:4px' });
+      const from = el('select', { 'data-id': 'wbNewClipFrom', title: 'What the new clip starts from', onchange: (e) => this.openNewClip(true, { from: e.target.value }) },
+        ...[['blank', 'Blank'], ['clip', 'A copy of one of its clips'], ['record', '🎥 Recorded from motion capture']].map(([k, l]) => el('option', { value: k, selected: k === S.from, disabled: k === 'record' && !!mwhy }, l)));
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'New clip'), from,
+        el('input', { type: 'text', placeholder: 'its name', value: S.name, style: 'width:100px', 'data-id': 'wbNewClipName', onchange: (e) => (S.name = e.target.value) })));
+      if (S.from === 'clip') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'from'),
+        el('select', { 'data-id': 'wbNewClipSource', onchange: (e) => (S.source = e.target.value) }, el('option', { value: '' }, '(choose)'), ...D.animations.map((a) => el('option', { value: a.id, selected: a.id === S.source }, a.name)))));
+      // (FEAT-171, moved here by FEAT-314: a person's skeleton tracked from a video; else why not)
+      if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
+      else if (S.from === 'record') B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
+        el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (S.file = e.target.files?.[0] ?? null) }),
+        el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (S.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === S.model }, k))),
+        el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: S.mirror, onchange: (e) => (S.mirror = e.target.checked) }), ' mirror')));
+      B.append(el('div', { class: 'wbRow' },
+        el('button', { 'data-id': rec ? 'wbMocapGo' : 'wbNewClipGo', title: rec ? 'Track the video and make the clip: in its clips, opened in the clip editor' : 'Make the clip', disabled: S.from === 'record' && !rec, onclick: () => this.createClip() }, rec ? '⏺ Record' : 'Create'),
+        el('button', { onclick: () => this.openNewClip(false) }, 'Cancel')));
+      return B;
+    },
+    /** FEAT-314: 👣 Footprints: the traces it leaves (View › Ground) switched on from its clips, with why not. */
+    footprintsRow(it = this.curItem()) {
+      const no = this.groundWhyNot();
+      return el('label', { class: 'wbRow', 'data-id': 'wbFootprints', title: 'Its footprints and marks on a bed of soil under it as its clips play (View › Ground: the soil, its depth, the readout)' },
+        el('input', { type: 'checkbox', checked: !!it.view?.ground && !no, disabled: !!no, onchange: () => this.toggleView('ground') }),
+        el('span', {}, '👣 Footprints'),
+        el('span', { class: 'wbSmall' }, no ? `not here (${no})` : it.view?.ground ? 'on: the soil and its depth under View' : 'the traces it leaves in the ground as it moves'));
+    },
     /** Animations › motion capture (FEAT-171): a video of a person → a clip of its skeleton, in its animations. */
     async recordMocap(spec = {}) {
       const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
@@ -272,11 +332,43 @@ export function mountRigWorkbenchPanel(o = {}) {
     loadFromFile() {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
-      const r = F.rig;
+      this.loadRig(F.rig);
+      this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(F.rig.animations ?? []).length} animations, ${(F.rig.events ?? []).length} events${F.rig.acts ? `, ${F.rig.acts.length} acts` : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /**
+     * FEAT-314: a .rig.json imported (the ▾ picker's File › Import rig file…): read and checked, kept in this browser in
+     * place of the item's file (its rig: the one of the item's id, else the file's first), its rig loaded into the item.
+     * An item without a rig file: its rig loaded (kept with the item in this browser). → the rig, or null.
+     */
+    importRigFile(text, name = 'the file') {
+      let file;
+      try {
+        file = readRigFile(text);
+      } catch (e) {
+        return this.fail(`${name}: ${e.message}`), null;
+      }
+      const F = this.fileOf();
+      const id = F && file.rigs[F.id] ? F.id : Object.keys(file.rigs)[0];
+      const r = file.rigs[id];
+      if (F) keepRigFile(F.file, { ...file, rigs: { ...file.rigs, [F.id]: r } }, storage);
+      this.loadRig(r);
+      this.status = `Imported ${name} (${id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${F ? `, kept as ${F.file}${RIG_FILE_EXT} in this browser` : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /** FEAT-314: this browser's copy of its rig file forgotten, the built-in loaded again. */
+    revertRigFile() {
+      const F = this.fileOf();
+      if (!F) return this.fail(`“${this.id}” has no rig file.`);
+      forgetRigFile(F.file, storage);
+      return this.loadFromFile();
+    },
+    /** A rig's animations, events, zones, joints and tables into the item (what it plays). */
+    loadRig(r) {
       this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips'].filter((k) => r[k]).map((k) => [k, r[k]])) });
       this.saveRig();
-      this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
-      this.render();
       return this.rigs[this.id];
     },
     /**
@@ -1293,8 +1385,11 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (sec === 'munitions') B.append(this.munitionsBlock());
       if (sec === 'layout') B.append(this.layoutBlock());
       if (sec === 'animations') {
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
-        if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));
+        // (FEAT-314: a new clip blank, from one of its clips, or recorded from motion capture: one place)
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Clips'),
+          el('button', { 'data-id': 'wbNewClip', class: this.newClipOpen ? 'on' : '', title: 'A new clip: blank, from one of its clips, or recorded from motion capture', onclick: () => this.openNewClip(!this.newClipOpen) }, '＋ New clip')));
+        if (this.newClipOpen) B.append(this.newClipBlock(D));
+        if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No clips yet.'));
         for (const a of D.animations) {
           B.append(el('div', { class: 'wbRow', 'data-anim': a.id },
             el('button', { title: 'Play it (the transport below)', onclick: () => this.playAnimation(a.id) }, '▶'),
@@ -1314,19 +1409,8 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
             el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
         }
-        // (FEAT-171: a new one recorded from motion capture: a person's skeleton; else why not)
-        const mwhy = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
-        if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
-        else {
-          const M = (this.mocapSpec ??= { name: '', model: 'full', mirror: false, file: null });
-          B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
-            el('strong', {}, '🎥 Record from motion capture'),
-            el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (M.file = e.target.files?.[0] ?? null) }),
-            el('input', { type: 'text', placeholder: 'its name', value: M.name, style: 'width:90px', onchange: (e) => (M.name = e.target.value) }),
-            el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (M.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === M.model }, k))),
-            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: M.mirror, onchange: (e) => (M.mirror = e.target.checked) }), ' mirror'),
-            el('button', { 'data-id': 'wbMocapGo', title: 'Track the video and make the clip: in its animations, opened in the clip editor', onclick: () => this.recordMocap({ ...M }) }, '⏺ Record')));
-        }
+        // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
+        B.append(this.footprintsRow(it));
         // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
         const K = o.keys?.() ?? { why: 'No keys here.' };
         if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
@@ -1347,11 +1431,11 @@ export function mountRigWorkbenchPanel(o = {}) {
         }
         // (the rig file it is in)
         const F = this.fileOf();
+        // (FEAT-314: loaded, saved, exported and imported in the 🦴 Rig ▾ picker's File section, as the other editors' files)
         B.append(el('div', { class: 'wbRow', 'data-id': 'wbRigFile' },
           el('span', { class: 'wbSmall' }, 'Rig file'),
           el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)'),
-          F ? el('button', { title: 'Its animations, events, zones and joints from the rig file', onclick: () => this.loadFromFile() }, '📂 Load from the file') : '',
-          F ? el('button', { title: 'Save the changes into the rig file: kept in this browser (played from the next load) and downloaded', onclick: () => this.saveToFile() }, '💾 Save the rig file') : ''));
+          el('span', { class: 'wbSmall' }, 'load, save, export, import: 🦴 Rig ▾ › File')));
       } else if (sec === 'events') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Events'), el('button', { onclick: () => this.addEvent({}) }, '＋ Event')));
         if (!D.events.length) B.append(el('p', { class: 'wbSmall' }, 'No events yet.'));
@@ -1406,7 +1490,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           }
           B.append(el('label', { class: 'wbRow' },
             el('input', { type: 'checkbox', checked: !!it.view[k], onchange: () => this.toggleView(k) }),
-            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k[0].toUpperCase() + k.slice(1)),
+            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k === 'ground' ? '👣 Ground traces (footprints)' : k === 'zones' ? 'Zones (hit areas)' : k[0].toUpperCase() + k.slice(1)),
             el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now', ground: 'a bed of soil under it: the traces it leaves as it moves, live' }[k])));
         }
         // (FEAT-246: View › Ground's soil and its depth)
