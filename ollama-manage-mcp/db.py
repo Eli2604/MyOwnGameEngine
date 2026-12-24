@@ -17,7 +17,7 @@ from typing import Any, Iterator
 
 log = logging.getLogger("ollama-manage")
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _migrated: set[str] = set()
 _migrate_lock = threading.Lock()
 
@@ -167,6 +167,14 @@ V2_COLUMNS = {
 }
 
 
+# Version 3: the task's purpose (title), what a digest read (source_chars), and the timings
+# for speed (prompt reading, model loading).
+V3_COLUMNS = {
+    "tasks": [("title", "TEXT"), ("source_chars", "INTEGER")],
+    "turns": [("prompt_eval_duration_ms", "REAL"), ("load_duration_ms", "REAL")],
+}
+
+
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
 
@@ -185,6 +193,8 @@ def migrate(conn: sqlite3.Connection) -> None:
             conn.execute(stmt)
     if version < 2:
         _add_columns(conn, V2_COLUMNS)
+    if version < 3:
+        _add_columns(conn, V3_COLUMNS)
     if version < SCHEMA_VERSION:
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         log.info("database migrated from schema v%s to v%s", version, SCHEMA_VERSION)
