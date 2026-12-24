@@ -27,8 +27,10 @@ import { vehicleFar, boardFar } from './farView.js';
  *    many cars as the kind's length takes, each car on the line behind the one before (round the curves);
  *  - 'tram': the library's tram section (vehicles/rail/tram), as many sections as its rig says (transit.rig.json, rig
  *    tram), each on the line behind the one before (WP-TR2);
- *  - 'ferry': the library's ferry (ships/ships/ferry), its keel its rig's draught under the sea (WP-TR2); a ferry line the
- *    voyages' boats run is theirs (render/voyages.js: `voyage` set, left out here);
+ *  - 'ferry': the library's ferry (ships/ships/ferry), its keel its rig's draught under the sea (WP-TR2); afloat in the place
+ *    that runs (a vehicle with a `pose`: world/transport/routes/ferryAfloat.js, WP-FERRY) in its float's pose, heaving,
+ *    rolling and pitching on the waves; a boat line the voyages' launches run is theirs (render/voyages.js: `voyage`
+ *    set, left out here);
  *  - 'plain' (a boat, a ship, a plane, a helicopter: no library object yet), and any kind while its files are being
  *    read: a body of the kind's length in the line's colour, its windows a darker band.
  * Each station's departure board (WP-TR2): the library's board (props/signs/departure-board) stood beside its route
@@ -86,6 +88,7 @@ export class TransitRenderer {
     this.m4 = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
     this.up = new THREE.Vector3(0, 1, 0);
+    this.e = new THREE.Euler(0, 0, 0, 'YXZ');
     this.p = new THREE.Vector3();
     this.s = new THREE.Vector3();
     this.c = new THREE.Color();
@@ -130,6 +133,14 @@ export class TransitRenderer {
         const path = u?.phase === 'run' ? u.leg?.path : null;
         const mode = VEHICLE_KINDS[v.kind]?.mode ?? 'road';
         const secs = look === 'tram' ? Math.max(1, Math.round(L.sections)) : 1;
+        // (a ferry afloat: in its float's pose, its keel amidships where sim/buoyancy.js has it; R = Ry(yaw)·Rx(roll)·Rz(pitch))
+        if (v.pose && n < OBJ_CAP) {
+          const P = v.pose;
+          this.q.setFromEuler(this.e.set(P.roll, P.yaw, P.pitch, 'YXZ'));
+          this.m4.compose(this.p.set(P.p[0], P.p[1], P.p[2]), this.q, this.s.set(1, 1, 1));
+          M.setMatrixAt(n++, this.m4);
+          continue;
+        }
         for (let k = 0; k < secs && n < OBJ_CAP; k++) {
           // (section k's middle this far behind the vehicle's place: on its leg while it runs, else straight back)
           const back = o.len / 2 + k * (o.len + (L.gap ?? 0));

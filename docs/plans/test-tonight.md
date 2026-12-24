@@ -731,3 +731,29 @@ rigTuningMoved, assistantMcpLoad; scenes check. Pages: [objects-editor.md](../en
 7. **📍 Walk-in start** (beside it): the mouse pointer is a red map pin (its tip where you click), no brush circle; a
    green ring with a post shows on the floor under it. Click a gallery floor: the walk-in marker moves there. Pick
    another tool: the normal pointer is back.
+
+## The 40 m ferry sailable on its lines (WP-FERRY, FEAT-250)
+
+Tests (node, all pass): ferryAfloat (4), transportServices, transportService, transportRoutes, transportRouting,
+seaRoutes, timePane, farView, region, boats, boatKinds, boatCrew, boatHulls, boatFire, boatStability, fantasyBoats,
+voyages, voyageTalk, buoyancy, rig files and tuning, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[transport.md](../engine/world/transport.md#its-users-the-railway-the-voyages-the-citys-bus) (*The 40 m ferry afloat*).
+
+- `http://localhost:5174/?scenario=region`: open the time pane (K, or the ⏱ button), *Jump to* 08:25 › Go. In the coming
+  departures, click *F1 Coast Ferry 08:30 (Port City Harbour → Saltmere Harbour)*: the camera goes to the Port City
+  harbour (the coast below the city) and follows the ferry. Before 08:30 it lies alongside the quay (its side a couple
+  of metres off the quay's edge, bobbing on the waves), at 08:30 it moves sideways off the quay, then sails east along the
+  coast, heaving and rolling a little; it should never cut into the quay or go through it.
+- Stay with the pane at 1×: about 08:38 the other ferry (from Saltmere) comes in from the east, slows down well before
+  the harbour, turns in towards the quay and stops alongside where the first one lay. The departure board by the quay
+  shows *on time* for both.
+- The same at Saltmere: *Jump to* 08:25, click *F1 Coast Ferry 08:30 (Saltmere Harbour → Port City Harbour)*: that ferry
+  lies with its bow east, so it first moves out from the quay about 20 m, turns round to the south (away from the quay)
+  and then heads west along the coast. Tell me whether the turn looks believable.
+- At 10× and faster the ferries go back to sliding along their lane (no waves, no turning: the arithmetic), and back at
+  1× they are afloat again where they were.
+- Edit world › 🦴 Rig, *Ferry (a line's vessel)* (Ships & boats): the new *afloat.\** numbers (hull depth, engines,
+  helm, docking) and *fleet.\** (two ferries a there-and-back line, one a loop). Change *draught* to 2.5 and play: the
+  ferry sits deeper in the water.
+- Tell me: does it look like a 40 m ferry sailing (speed, turning, rolling), and are the docking and the departure
+  times right?

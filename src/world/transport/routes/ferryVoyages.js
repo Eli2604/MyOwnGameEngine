@@ -1,6 +1,6 @@
 /**
- * A ferry line run by the voyages' boats (FEAT-236, WP-TR2; no three.js, no DOM): a line of mode `sea` in a world (Play)
- * is sailed by boats of world/transport/sea/voyages.js on the water (a helmsman steering for its marks, Archimedes on the
+ * A boat line run by the voyages' boats (FEAT-236, WP-TR2; no three.js, no DOM): a line of mode `sea` whose vehicle is a
+ * `boat` in a world (Play) is sailed by boats of world/transport/sea/voyages.js on the water (a helmsman steering for its marks, Archimedes on the
  * waves, its crew aboard), not by the service's arithmetic. Each boat is a voyage spec:
  *  - its stops the line's stations in order (each where its stop stands on its route, the boat's heading along it; a
  *    port or a pier a pier, a landing stage a stage, a beach a beach, an anchorage an anchorage), its dwell there the
@@ -12,6 +12,8 @@
  *    calendar's;
  *  - its boat the ferry's launch (public/examples/rigs/transit.rig.json, rig ferry, `launch.*`).
  * A there-and-back line has two boats, one at each end (its `fleet` if it gives one); a loop or one-way line one.
+ * A line of ferries (its vehicle a `ferry`, a sea line's by default) is not theirs: the 40 m ferry sails it afloat, run by
+ * the service (ferryAfloat.js, FEAT-250 WP-FERRY).
  *
  * The service (service.js) still lays the line's trips out for the boards and the routing pane; it runs no vehicle of
  * its own on it, and shows the voyages' boats in their place (makeService voyageLines, svc.voyageBoats).
@@ -22,6 +24,7 @@
 import { tuningOf } from '../../../rig/rigTuning.js';
 import { normalizeSceneTransport } from './schedule.js';
 import { stationsOf, stopPlace } from './routes.js';
+import { isFerryLine } from './ferryAfloat.js';
 
 /** A station kind → the voyage's stop kind (sea/route.js). */
 export const VOYAGE_STOP = { port: 'pier', pier: 'pier', landingStage: 'stage', beach: 'beach', anchorage: 'anchor' };
@@ -46,7 +49,7 @@ export function ferryVoyages(transit) {
   const specs = [], lines = [];
   const L = ferryLaunch();
   for (const line of T.lines) {
-    if (line.mode !== 'sea' || !line.schedules.length) continue;
+    if (line.mode !== 'sea' || isFerryLine(line) || !line.schedules.length) continue;
     const S = line.stops.map((q) => st.get(q.station));
     if (S.length < 2 || S.some((x) => !x)) continue;
     const stops = S.map(({ stop, route }, k) => {

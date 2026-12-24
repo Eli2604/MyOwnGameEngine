@@ -40,6 +40,7 @@ import { normalizeSceneTransport, departureTimes, dayKindOf, keepToTime, firstWe
 import { routeNetwork, networkWay } from './network.js';
 import { yearSeconds } from '../../../sim/clock.js';
 import { airLeg, parkAt, startFlight, stepFlight } from '../air/flights.js';
+import { ferryFleet, stepFerries } from './ferryAfloat.js';
 import CLOCK from '../../../files/rules/clock.json' with { type: 'json' };
 
 export const SERVICE = {
@@ -125,7 +126,8 @@ function buildLine(svc, line) {
   const order0 = st.map((_, i) => i);
   const dirs = line.pattern === 'loop' ? [[...order0, 0]] : line.pattern === 'one-way' ? [order0] : [order0, order0.slice().reverse()];
   const legs = dirs.map((ord) => ord.slice(1).map((j, k) => legOf(svc, st[ord[k]], st[j], V.speed, line.mode, line)));
-  return { line, st, dirs, legs, acc: st.map(() => 0), kind: VEHICLE_KINDS[V.kind] };
+  // (its fleet: the line's; a ferry line's when it gives none, two there and back, one on a loop: ferryAfloat.js ferryFleet)
+  return { line, st, dirs, legs, acc: st.map(() => 0), kind: VEHICLE_KINDS[V.kind], fleet: line.fleet || ferryFleet(line) };
 }
 
 /* ------------------------------------------------------------------ the service */
@@ -292,7 +294,7 @@ function assign(svc) {
     }
     let v = null;
     for (const u of svc.vehicles) if (u.L === trip.L && u.phase === 'idle' && u.at === first.id && (!v || u.readyAt < v.readyAt)) v = u;
-    const fleet = trip.L.line.fleet;
+    const fleet = trip.L.fleet;
     if (!v && (!fleet || svc.vehicles.filter((u) => u.L === trip.L).length < fleet)) v = newVehicle(svc, trip.L, first);
     if (!v) continue;
     startTrip(svc, v, trip);
@@ -366,6 +368,12 @@ function stepVehicle(svc, v, h) {
   const leg = v.leg;
   if (v.holdUntil > t) {
     v.v = 0;
+  } else if (v.afloat) {
+    // (a ferry afloat in the place that runs (WP-FERRY, ferryAfloat.js): its way along the leg its hull's, in when it is
+    // alongside the berth; till its master has this leg, where it lies)
+    const A = v.afloat;
+    v.v = A.leg === leg ? A.v : 0;
+    v.s = A.leg !== leg ? 0 : A.docked ? leg.len : Math.max(0, Math.min(leg.len - 0.5, A.s));
   } else {
     const mode = v.L.line.mode;
     const a = SERVICE.accel[mode] ?? 1, b = SERVICE.brake[mode] ?? 1;
@@ -430,7 +438,7 @@ export function holdVehicle(svc, id, s) {
 
 /** What to draw: each vehicle of the service now. */
 export function serviceVehicles(svc) {
-  const own = svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
+  const own = svc.vehicles.map((v) => ({ id: v.id, line: v.L.line.id, lineName: v.L.line.name, kind: v.kind, x: v.x, z: v.z, heading: v.heading, phase: v.phase, station: v.at, load: v.riders.length, capacity: v.capacity, delay: v.delay, speed: v.v, ...(v.afloat?.body?.pose ? { pose: v.afloat.body.pose } : {}), ...(v.air ? { y: v.y, pitch: v.pitch, flight: v.airPhase, ground: v.ground, gate: v.gate } : {}) }));
   // (a line's boats that are the voyages': where each is, `voyage` set: render/voyages.js draws them, not render/transit.js)
   for (const V of svc.voyageBoats ?? []) {
     const L = svc.lines.find((q) => q.line.id === V.line);
@@ -496,4 +504,6 @@ export function stepTransit(sim, dt) {
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)
   const by = clock != null ? Math.max(0, Math.min(600, clock - T.svc.t)) : dt;
   if (by > 0) stepService(T.svc, by);
+  // (its ferries afloat on this place's water, WP-FERRY: ferryAfloat.js)
+  stepFerries(sim, T, by, dt);
 }

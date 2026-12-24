@@ -134,7 +134,7 @@ export function rowBoatHull({ length = 4.3, beam = 1.45, depth = 0.62, sheer = 0
  * there, ~11.3 m deep at ~100 000 t; the flight deck's overhang above is not hull under water).
  * Nearly vertical sides over a flat bottom with round bilges, a fine bow, a broad transom.
  */
-export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, transom = 0.45, fine = 0.8 } = {}) {
+export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, transom = 0.45, fine = 0.8, run = 0.32 * 11 } = {}) {
   const L = length, B = beam, D = depth;
   const tOf = (x) => (2 * x) / L;
   const width = (t, y) => {
@@ -145,7 +145,7 @@ export function shipHull({ length = 317, beam = 40.8, depth = 28, bilge = 0.14, 
   };
   const keel = (x) => {
     const t = tOf(x);
-    return t < -0.7 ? 0.32 * 11 * ((-t - 0.7) / 0.3) ** 2 : 0; // the run aft lifts towards the transom
+    return t < -0.7 ? run * ((-t - 0.7) / 0.3) ** 2 : 0; // the run aft lifts towards the transom (`run` m at it: the carrier's 3.5; the ferry's its rig's, WP-FERRY)
   };
   return {
     kind: 'ship', L, B, D, x0: -L / 2, x1: L / 2, keel, sheer: () => D,
