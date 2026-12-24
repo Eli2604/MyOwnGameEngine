@@ -31,7 +31,7 @@ import { fileShape, drawsShapesFrom } from './fileShapes.js';
  *    or the tarred hat's brim) in his colours (a striped shirt as the mix of its two at a
  *    distance; his own skin; his hair under no hat): walking, climbing, leaning back on a line or
  *    into a bar, down when struck;
- *  - a man down (src/vehicles/core/deckRagdoll.js m.body): as his body lies (the ragdoll's bones, in the
+ *  - a man down (src/vehicles/core/aboard.js m.body): as his body lies (the ragdoll's bones, in the
  *    frame of the ship he lies on, or the world's held in the kraken's arm), the full figure's bones
  *    set from them (operator/ragdoll.js applyBones), the stand-in lying along his torso;
  *  - a pirate crew (src/ai/crews/crew.js pirateLook) in the 'pirate' outfit: rough mixed clothes,
@@ -363,7 +363,7 @@ export class CrewDrawing {
   }
 
   /**
-   * A body's bones (src/vehicles/core/deckRagdoll.js m.body: in the frame of the ship it lies on, body.on; the
+   * A body's bones (src/vehicles/core/aboard.js m.body: in the frame of the ship it lies on, body.on; the
    * world's when on is null) in the world: Map bone → { position, quaternion } (operator/ragdoll.js applyBones).
    */
   bodyWorld(m) {

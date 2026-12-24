@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { XBOW, xbowPhase, xbowCycle } from '../src/ai/crossbow.js';
+import { XBOW, xbowPhase, xbowCycle, spanTimes } from '../src/ai/crossbow.js';
 import { retune } from '../src/rig/rigTuning.js';
 import { gearRigs } from '../src/ai/gearRigs.js';
 import { weaponModel } from '../src/operator/kitGear.js';
@@ -18,31 +18,34 @@ const FILE = JSON.parse(fs.readFileSync(new URL('../public/examples/rigs/bows.ri
 
 test('the crossbow\'s string is its rig file\'s: the latch, the bend and the times; the cycle through a shot', () => {
   const tu = FILE.rigs.crossbow.tuning;
-  for (const k of ['latch', 'bend', 'loose', 'quiver', 'spanAfter', 'span', 'load', 'every']) assert.equal(XBOW[k], tu[`draw.${k}`].value, k);
+  for (const k of ['latch', 'bend', 'loose', 'quiver', 'spanAfter', 'every']) assert.equal(XBOW[k], tu[`draw.${k}`].value, k);
+  // (spanned and loaded by hand: the spanning clip's steps, span.* in the file: test/crossbowSpan.test.js)
+  const T = spanTimes();
   assert.ok(xbowCycle() <= XBOW.every, 'spanned and loaded again before the next shot');
-  assert.deepEqual(xbowPhase(Infinity), { stage: 'cocked', draw: 1, bolt: true, since: -1 });
+  assert.deepEqual(xbowPhase(Infinity), { stage: 'cocked', draw: 1, bolt: true, since: -1, step: null, u: 0, t: -1, carry: -1 });
   const L = xbowPhase(XBOW.loose / 2);
   assert.equal(L.stage, 'loose');
   assert.ok(L.draw < 1 && L.draw > 0 && !L.bolt);
   assert.equal(xbowPhase(XBOW.loose + 0.01).stage, 'braced');
   assert.equal(xbowPhase(XBOW.loose + 0.01).draw, 0);
-  const sp = xbowPhase(XBOW.spanAfter + XBOW.span / 2);
+  const sp = xbowPhase(XBOW.spanAfter + T.brace + T.hook + T.draw / 2);
   assert.equal(sp.stage, 'span');
   assert.ok(Math.abs(sp.draw - 0.5) < 1e-9);
-  assert.equal(xbowPhase(XBOW.spanAfter + XBOW.span + XBOW.load / 2).stage, 'load');
+  assert.equal(xbowPhase(XBOW.spanAfter + T.span + T.load / 2).stage, 'load');
   assert.equal(xbowPhase(xbowCycle() + 0.01).bolt, true);
-  // an edit of the file's span: the cycle longer by as much (live)
+  // an edit of the file's wait: the cycle longer by as much (live)
   const ref = gearRigs('weapon').find((r) => r.id === 'crossbow');
   const table = JSON.parse(JSON.stringify(tu));
-  table['draw.span'].value = 4;
+  const c0 = xbowCycle();
+  table['draw.spanAfter'].value = tu['draw.spanAfter'].value + 1;
   retune(`${ref.file}#crossbow`, table);
   try {
-    assert.equal(XBOW.span, 4);
-    assert.equal(xbowPhase(XBOW.spanAfter + 3.9).stage, 'span');
+    assert.ok(Math.abs(xbowCycle() - c0 - 1) < 1e-9);
+    assert.equal(xbowPhase(XBOW.spanAfter - 0.05).stage, 'braced');
   } finally {
     retune(`${ref.file}#crossbow`, tu);
   }
-  assert.equal(XBOW.span, tu['draw.span'].value);
+  assert.equal(XBOW.spanAfter, tu['draw.spanAfter'].value);
 });
 
 test('the crossbow from its file: the string from the prod\'s tips to the latch, the bolt laid against it; braced at the tips\' line', () => {
@@ -123,7 +126,8 @@ test('the crossbowman: carried cocked with a bolt; at his shot the string snaps 
     fig.update(dt);
     seen.add(S.stage);
     if (S.stage === 'loose' || S.stage === 'braced') maxY = Math.max(maxY, S.nock.y);
-    if (S.stage !== 'cocked' && S.bolt.some((b) => b.visible)) sawBolt = true;
+    // (a bolt in his hand from the quiver only once the string is on the latch: crossbowSpan.test.js)
+    if (S.stage !== 'cocked' && S.stage !== 'load' && S.bolt.some((b) => b.visible)) sawBolt = true;
     if (S.stage === 'braced' && fig.clock - fig.loosedAt > XBOW.loose + 0.4) assert.ok(Math.abs(S.nock.y - brace) < 1e-3, 'at rest on the tips\' line');
   }
   assert.deepEqual([...seen], ['loose', 'braced', 'span', 'load', 'cocked'].filter((s) => seen.has(s)));

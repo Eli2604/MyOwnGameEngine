@@ -112,11 +112,11 @@ test('the airports’ ground in layers, one over the other by its polygon offset
   const R = new AirportsRenderer(new THREE.Group());
   R.build({ objectTree: [placed()] });
   const names = R.statics.map((o) => o.name);
-  assert.deepEqual(names, ['airport apron', 'airport stand', 'airport edge', 'airport taxiway', 'airport runway', 'airport mark'], 'no dashed route, no terminal box');
+  assert.deepEqual(names, ['airport apron', 'airport stand', 'airport taxiway', 'airport runway', 'airport mark'], 'no dashed route, no terminal (FEAT-302: the taxiways\' yellow edge band now their centre line, in the paint)');
   const offs = R.statics.map((o) => o.material.polygonOffsetUnits);
   assert.deepEqual(offs, offs.slice().sort((a, b) => b - a), 'each layer over the one below');
-  assert.ok(new Set(R.statics.map((o) => o.material)).size === 6, 'a material each (their offsets)');
-  assert.deepEqual(R.statics.map((o) => o.renderOrder), [0, 1, 2, 3, 4, 5]);
+  assert.ok(new Set(R.statics.map((o) => o.material)).size === 5, 'a material each (their offsets)');
+  assert.deepEqual(R.statics.map((o) => o.renderOrder), [0, 1, 2, 3, 4]);
   // a round join at every taxi node: the taxiway layer has a disc (16 triangles) at each, over its strips' ends
   const AP = airportLayout(worldTransitRoutes({ objectTree: [placed()] })[0].stops[0], worldTransitRoutes({ objectTree: [placed()] })[0]);
   const tw = R.statics.find((o) => o.name === 'airport taxiway').geometry.attributes.position;
@@ -139,12 +139,12 @@ test('the airports’ ground in layers, one over the other by its polygon offset
     return ok === 8;
   };
   assert.ok(nodes.every((p) => covered(p, 8.5)), 'no notch at any join');
-  // the airfield's kind (a drawn route's airport): its route dashed and its terminal a box
+  // the airfield's kind (a drawn route's airport): its route dashed and its terminal the library's (FEAT-302: not a box)
   let r = normalizeRoute({ kind: 'air', name: 'Airway', points: [[0, 0], [20000, 0]], altitude: 1500 });
   r = addStop(r, { id: 'w', name: 'W', kind: 'airport', s: 0, platforms: 2 });
   const D = emptyLayer({ width: 100, depth: 100 });
   D.routes = [r];
   const R2 = new AirportsRenderer(new THREE.Group());
   R2.build({ objectTree: [{ type: 'terrain', x: 0, z: 0, params: { layer: encodeLayer(D) } }] });
-  assert.ok(R2.statics.some((o) => o.type === 'Line') && R2.statics.some((o) => o.geometry?.type === 'BoxGeometry'));
+  assert.ok(R2.statics.some((o) => o.type === 'Line') && R2.statics.some((o) => o.name === 'object:buildings/airport/terminal'));
 });

@@ -27,14 +27,14 @@ right.
 | [Vehicles, ships and aircraft](#area-vehicles) | 3 | 3 | 5 | 7 | 18 |
 | [World, terrain, water and weather](#area-world) | 7 | 4 | 3 | 5 | 19 |
 | [Simulation and physics](#area-sim) | 6 | 5 | 4 | 11 | 26 |
-| [Rendering and the AAA look](#area-look) | · | 8 | 14 | 8 | 30 |
+| [Rendering and the AAA look](#area-look) | · | 9 | 14 | 8 | 31 |
 | [Performance, loading and streaming](#area-perf) | 1 | 5 | 11 | 11 | 28 |
 | [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | 9 | 12 | 12 | 17 | 50 |
 | [The assistant, local AI and outside tools](#area-tools) | 1 | 1 | 7 | 8 | 17 |
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | 3 | 1 | 5 | 9 |
 | [Tests, checks, saves and stability](#area-quality) | 1 | 2 | 5 | 1 | 9 |
-| **all** | 60 | 52 | 75 | 93 | 280 |
+| **all** | 60 | 53 | 75 | 93 | 281 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below · [FEAT-251](#feat-251) A group's rally point set up as a military camp or a campfire, from the terrain editor · [FEAT-259](#feat-259) No boot prints in the freezing morning's snow (a regression after WP-TRACE) · [FEAT-262](#feat-262) The arena's fighters: their bodies, their clothes and their detail levels · [FEAT-263](#feat-263) The walk-in point settable in every scene · [FEAT-264](#feat-264) The brushes work everywhere; ivy and boulders as brushes on objects · [FEAT-266](#feat-266) The scene editor's Focus frames the whole object · [FEAT-267](#feat-267) The climbing gym: no one stuck in the wall or through the floor; climbing within the joints' limits · [FEAT-269](#feat-269) Port City as a terrain with its streets, city blocks and railway modelled on it, saved in the scene · [FEAT-270](#feat-270) Every object in the Open dialog shows its own picture · [FEAT-271](#feat-271) Held weapons: never through a shield or a body, staffs and firearms held as people hold them · [FEAT-272](#feat-272) One region scene: a terrain with several cities, each with its airport, stations and port, linked by flights, trains, buses, roads and ships · [FEAT-273](#feat-273) The Rig: Reset to clean works after hits; its navigation about rigging and animation only, looks on the clothes and the head where they are made · [FEAT-274](#feat-274) Kits folded into agents: every person an agent built from scratch; groups and scenes refer to agents only · [FEAT-275](#feat-275) Each species' coats (grooms) in its creature's library entry, not a separate grooms file · [FEAT-276](#feat-276) The small boats in the library have their hulls (exported from the drawn hull, not the hidden voxels) · [FEAT-277](#feat-277) Fantasy: the boats float on the water (not sideways, not lifted into the air) · [FEAT-278](#feat-278) Fantasy: the elephants and horses drawn at a distance (no riders floating in the air), their ground traces right · [FEAT-280](#feat-280) No material asks for more texture units than the GPU has (16 on the Radeon 780M) · [FEAT-281](#feat-281) The reef's fish swim over the reef, not stuck in a corner of the scene · [FEAT-283](#feat-283) Faces close up: the nose and ears still, the lashes on the lids, the lower lashes fine · [FEAT-284](#feat-284) Faces page: the man's hands and fingers whole, his hair sharp · [FEAT-285](#feat-285) The head sits on the body: one neck, no head set on top seen from behind · [FEAT-286](#feat-286) The mouth's inside lit and coloured, the tongue inside the lips · [FEAT-287](#feat-287) Faces: the wrinkles modelled and moving with the face, never over the eyes · [FEAT-289](#feat-289) Hair and beard that look real: long hair as strands of hair, not straw; the beard fitted to the lips and ears · [FEAT-290](#feat-290) The bald head: a person's head, not a perfect shape; the forehead's lines faint at rest · [FEAT-291](#feat-291) Every figure a different person: sex, face shape, hair style, lashes and skin marks by its seed · [FEAT-292](#feat-292) Port City alive after its bake: people and cars move, benches under the sitters, no pop when zooming · [FEAT-297](#feat-297) Riders sit on their horses in Edit world, not inside them · [FEAT-298](#feat-298) The water works: wheels as models (no voxels), the gate's physics right, the flowing water fast · [FEAT-299](#feat-299) Getting into a car looks right in the scenes (after WP-GETIN) · [FEAT-300](#feat-300) One figure at every distance in every scene: no helmet far away and hair close up (winterMorning, climbGym) · [FEAT-301](#feat-301) A time pane in Play: the clock, its speed, jump to a time, and the next departures · [FEAT-303](#feat-303) Every object's picture shows the whole thing: objects built from parts (city buildings, the container ship's containers) and objects made by their design (anatomy, outfits, water props) · [FEAT-304](#feat-304) Every scene's cars are the library's car objects (rainyYard's first) · [FEAT-305](#feat-305) The pet yard: dogs at a dog's pace, and their coats wet and muddy where they touch · [FEAT-306](#feat-306) The climbing gym, next: the corner wall, climbers dressed as climbers, no walking through props, the belay's rope in the hand, no crowding, lowering a fallen climber, the high walls' routes shown · [FEAT-307](#feat-307) The head joined cleanly on every figure (after WP-FACE's neck fit) · [FEAT-310](#feat-310) ⌖ Focus frames a ship from outside her hull, and a creature under water where it can be seen · [FEAT-313](#feat-313) The armoury, after WP-FIT, WP-ARMS and WP-KITS: no flicker while dressing, the fire arrow and pickaxe held right, the crusaders' armour fitted · [FEAT-317](#feat-317) The Rig's View › Hit areas drawn for the soldier · [FEAT-318](#feat-318) The region scene: the mouse camera working, and fast to load and draw from afar · [FEAT-319](#feat-319) Port City park: people and cars at a normal speed, sitters facing the right way, every sitter getting up, the frame rate · [FEAT-321](#feat-321) Riders astride: legs either side of the mount, and full detail close up · [FEAT-324](#feat-324) The water wheels drawn as models, not voxels · [FEAT-326](#feat-326) Ivy and boulders as a brush over part of an object, not the whole object · [FEAT-327](#feat-327) User checks part of the plan: test-tonight.md retired · [FEAT-328](#feat-328) Getting into and out of a car step by step: the handle, the door, one leg, the seat, the other leg, the door shut.
 
@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 181 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 194 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -170,7 +170,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - **Answer:** Does the placed airport work?
 31. <a id="check-feat-198-1"></a>**The crossbow cocked and shooting** · [FEAT-198](history/done-items.md#feat-198) · WP-XBOW — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
    - The crossbowman behind his pavise: cocked, the string to the latch, a bolt against it; the prod flat across the stock.
-   - Shooting (more than 4 m off): the string snaps forward and quivers; a second later drawn back over 2.4 s, a bolt appears (else the crossbow's `draw.*` in bows.rig.json).
+   - Shooting (more than 4 m off): the string snaps forward and quivers; a second later he spans it by hand ([FEAT-249](#feat-249)'s check).
    - **Answer:** Does the string draw and shoot right?
 32. <a id="check-feat-198-2"></a>**The string at a few metres** · [FEAT-198](history/done-items.md#feat-198) · WP-XBOW — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The string a thin cord at a few metres (not a vanishing line), on the crossbow and the archer's bow.
@@ -264,373 +264,392 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
 55. <a id="check-aaa-1-6"></a>**The soldier's head in the Rig** · [AAA-1](#aaa-1) · WP-HEAD — [http://localhost:5174/rig.html](http://localhost:5174/rig.html)
    - The soldier's head at the close rung (his headset hides with the old face).
    - **Answer:** Is his head the new one, without the headset showing through?
-56. <a id="check-feat-218-2"></a>**Marks behind bikes, tracks and animals** · [FEAT-218](#feat-218) — [http://localhost:5174/?scenario=motocross](http://localhost:5174/?scenario=motocross)
+56. <a id="check-feat-245-1"></a>**The sea battle as before (fire, falls, damage)** · [FEAT-245](#feat-245) · WP-VTIDY — [http://localhost:5174/?scenario=seaBattle](http://localhost:5174/?scenario=seaBattle)
+   - Let the two frigates close and fight (speed the world up if they are far apart).
+   - Shot holes and stove-in planking appear on the hulls; sails tear and a mast can go over the side.
+   - Men struck on deck fall and lie on the deck, inside the bulwarks (not through the side).
+   - A fire aboard (rare: a burning wad) shows flames and smoke and is put out by a party with buckets.
+   - A ship holed below the waterline settles and lists as before.
+   - **Answer:** Does the sea battle look and behave as it did before the vehicles tidy?
+57. <a id="check-feat-218-2"></a>**Marks behind bikes, tracks and animals** · [FEAT-218](#feat-218) — [http://localhost:5174/?scenario=motocross](http://localhost:5174/?scenario=motocross)
    - `?scenario=motocross`: no line of lumps behind the bikes.
    - `?scenario=armourRange`: the tracks.
    - A dog's and a horse's prints.
    - **Answer:** Any lumps behind the bikes; do the tracks and prints look right?
-57. <a id="check-feat-231-1"></a>**Every scene says ready on the GPU** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+58. <a id="check-feat-231-1"></a>**Every scene says ready on the GPU** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - Open `?scenario=fantasy`, `waterWorks`, `reef`, `petYard`, `motocross` and `officeMovie` in turn.
    - In the console: `fire.sceneReady()` once the loading screen is gone (headless, `surface` stayed false).
    - Fantasy also `files: true` with its insects and monkeys.
    - **Answer:** Which scenes reach `ready`, and which part stays false?
-58. <a id="check-feat-231-2"></a>**The reef's draw calls and GPU time** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
+59. <a id="check-feat-231-2"></a>**The reef's draw calls and GPU time** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
    - F3: the draw calls and GPU ms with the fish, above and below the surface.
    - Swim at the swarms: they scatter.
    - **Answer:** The draws and GPU ms above and below; do the swarms scatter?
-59. <a id="check-feat-231-3"></a>**Lashes at every distance** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=high&dist=0.35](http://localhost:5174/faces.html?quality=high&dist=0.35)
+60. <a id="check-feat-231-3"></a>**Lashes at every distance** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=high&dist=0.35](http://localhost:5174/faces.html?quality=high&dist=0.35)
    - From `dist=0.35` out to `dist=3` (change `dist` in the address).
    - Watch the lashes as they get small.
    - **Answer:** Do the lashes shimmer anywhere? At which distance?
-60. <a id="check-feat-231-4"></a>**The ogre's tusks and the teeth strip** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=ultra&jaw=0.8](http://localhost:5174/faces.html?quality=ultra&jaw=0.8)
+61. <a id="check-feat-231-4"></a>**The ogre's tusks and the teeth strip** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=ultra&jaw=0.8](http://localhost:5174/faces.html?quality=ultra&jaw=0.8)
    - The ogre's tusks.
    - Zoom out: the switch from the modelled teeth to the teeth strip.
    - **Answer:** Do the tusks sit right, and is there a pop at the switch?
-61. <a id="check-feat-231-5"></a>**A held pose lets go** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=high&expr=surprise](http://localhost:5174/faces.html?quality=high&expr=surprise)
+62. <a id="check-feat-231-5"></a>**A held pose lets go** · [FEAT-231](#feat-231) — [http://localhost:5174/faces.html?quality=high&expr=surprise](http://localhost:5174/faces.html?quality=high&expr=surprise)
    - In the console `faceLab.pose({...})`: a held pose.
    - Then let it go: the lips let go, the lids follow.
    - **Answer:** Do the lips and lids follow when the pose is let go?
-62. <a id="check-feat-231-8"></a>**Groups and places by hand** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+63. <a id="check-feat-231-8"></a>**Groups and places by hand** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 👥 Groups: the Home picker, ◩ New place, the green outline, undo.
    - ⛰ Terrain › ◩ Areas › + Place.
    - **Answer:** Does each work, and undo?
-63. <a id="check-feat-231-9"></a>**The rule graph** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+64. <a id="check-feat-231-9"></a>**The rule graph** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - Game logic: the rule graph: drag, wire, the palette.
    - Make an endless loop: it is shown stopped.
    - **Answer:** Does the graph edit well, and is the loop shown stopped?
-64. <a id="check-feat-231-10"></a>**Laying a river** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+65. <a id="check-feat-231-10"></a>**Laying a river** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - ⛰ Terrain › 〰 River: lay a stream, its kinds and widths.
    - + Structure at a waypoint (sluice, weir, wheel, lock, culvert); Ctrl+Z.
    - **Answer:** Does the river lay and its structures stand, and does Ctrl+Z undo?
-65. <a id="check-feat-231-11"></a>**The objects' notes and a wine splat** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+66. <a id="check-feat-231-11"></a>**The objects' notes and a wine splat** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 📦 Objects: every entry with its notes.
    - The assistant: `splat { object, fluid: "wine", side: "front", wait: 5 }`.
    - **Answer:** Are the notes there, and does the splat land?
-66. <a id="check-feat-231-12"></a>**The harbour cranes and a berthing vessel** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
+67. <a id="check-feat-231-12"></a>**The harbour cranes and a berthing vessel** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=portCity&deploy=harbour](http://localhost:5174/?scenario=portCity&deploy=harbour)
    - The cranes lift; a vessel berths.
    - **Answer:** Do the cranes lift and a vessel berth?
-67. <a id="check-feat-231-13"></a>**The drone camp's tents** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=droneCamp](http://localhost:5174/?scenario=droneCamp)
+68. <a id="check-feat-231-13"></a>**The drone camp's tents** · [FEAT-231](#feat-231) — [http://localhost:5174/?scenario=droneCamp](http://localhost:5174/?scenario=droneCamp)
    - The tents 6 × 5 m and 5 × 3.6 m, walls 1.9 m.
    - The crew tents clear of the panel (also on camp.html).
    - **Answer:** Are the tents the right size and clear of the panel?
-68. <a id="check-feat-231-14"></a>**The blowpipe** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+69. <a id="check-feat-231-14"></a>**The blowpipe** · [FEAT-231](#feat-231) — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Rig workbench › Weapons › Blowpipe: blowTake and blowShot.
    - A ninja's dart on an unaware guard.
    - **Answer:** Do the clips play, and does the dart work on the guard?
-69. <a id="check-feat-231-15"></a>**The showcase cards** · [FEAT-231](#feat-231) — [http://localhost:5174/showcase.html](http://localhost:5174/showcase.html)
+70. <a id="check-feat-231-15"></a>**The showcase cards** · [FEAT-231](#feat-231) — [http://localhost:5174/showcase.html](http://localhost:5174/showcase.html)
    - Each new card opens its scene.
    - Its How to ▸ opens its topic.
    - **Answer:** Does every card open its scene and its topic?
-70. <a id="check-feat-247-1"></a>**The harbour's stacks follow their block** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
+71. <a id="check-feat-247-1"></a>**The harbour's stacks follow their block** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
    - The stacks stand on the land's blocks 5 and 6.
    - In ⛰ Terrain move block 5 of the coast and reload: its stacks go with it.
    - **Answer:** Do the stacks move with the block?
-71. <a id="check-feat-247-2"></a>**Save an agent as a preset** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+72. <a id="check-feat-247-2"></a>**Save an agent as a preset** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - 🧍 Rig › Agent: **⭐ Save as preset**, then **New agent…**.
    - "Preset: Name (yours)" offered; a new agent from it looks as the saved one.
    - **Answer:** Does the new agent look as the saved one?
-72. <a id="check-feat-247-3"></a>**Tuning numbers through the assistant** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+73. <a id="check-feat-247-3"></a>**Tuning numbers through the assistant** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The assistant: "what are the frigate's tuning numbers for the sails?", then "set sail.tornSim to 400".
    - The Rig's Tuning shows 400 at once.
    - **Answer:** Does the Tuning show the new number?
-73. <a id="check-feat-247-4"></a>**A torn sail far off** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=seaBattle](http://localhost:5174/?scenario=seaBattle)
+74. <a id="check-feat-247-4"></a>**A torn sail far off** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=seaBattle](http://localhost:5174/?scenario=seaBattle)
    - Tear a sail by shot, then pull the camera back to 300–600 m.
    - The torn sail still flaps and hangs torn (it was laid flat at mid distance).
    - **Answer:** Does it stay torn far off?
-74. <a id="check-feat-247-5"></a>**Quieter side streets, the buses' timetable** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
+75. <a id="check-feat-247-5"></a>**Quieter side streets, the buses' timetable** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
    - The side streets visibly quieter than the avenues.
    - ⛰ Terrain › 🏙 City life: "cars as flow beyond" 300 m; buses every 30 min from 07:00 to 20:00.
    - The assistant: "make the side streets busier", "cars run as flow beyond 200 m".
    - **Answer:** Do the streets and the settings behave as said?
-75. <a id="check-feat-247-6"></a>**Spell beats in the film pane** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=spellHall](http://localhost:5174/?scenario=spellHall)
+76. <a id="check-feat-247-6"></a>**Spell beats in the film pane** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=spellHall](http://localhost:5174/?scenario=spellHall)
    - 🎬 film pane: no "New spells in the skill tree" while every magic node has its beat.
    - Give a new magic node (or delete a `spell:` beat): **✨ + Add the beats of …** offered; the beat plays.
    - **Answer:** Is the offer there only when a beat is missing, and does it play?
-76. <a id="check-feat-247-7"></a>**The camp's night watch** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=campNight](http://localhost:5174/?scenario=campNight)
+77. <a id="check-feat-247-7"></a>**The camp's night watch** · [FEAT-247](#feat-247) · WP-ANS — [http://localhost:5174/?scenario=campNight](http://localhost:5174/?scenario=campNight)
    - At night one man by the fire on watch, the rest asleep.
    - Fire a shot: the camp up; two quiet minutes later back to the routine.
    - **Answer:** Does the camp wake and settle again?
-77. <a id="check-feat-256-1"></a>**The objects' New and Import dialogs** · [FEAT-256](#feat-256) · WP-ANS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+78. <a id="check-feat-256-1"></a>**The objects' New and Import dialogs** · [FEAT-256](#feat-256) · WP-ANS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - 📦 Objects: **New** is a small dialog (as high as its content).
    - **⤒ Import…** opens its own dialog and shuts when the file is in.
    - **Answer:** Are both dialogs right?
-78. <a id="check-feat-268-1"></a>**Lash and brow sets; the female head's body** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/faces.html?quality=high&lashes=mh&brows=mh](http://localhost:5174/faces.html?quality=high&lashes=mh&brows=mh)
+79. <a id="check-feat-268-1"></a>**Lash and brow sets; the female head's body** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/faces.html?quality=high&lashes=mh&brows=mh](http://localhost:5174/faces.html?quality=high&lashes=mh&brows=mh)
    - Against `lashes=own&brows=own`: choose the set (1).
    - The Rig sculpt › 😀 Face › Head "female": the woman's body comes with it (3).
    - **Answer:** Which lash and brow set do you prefer; does the body follow?
-79. <a id="check-feat-268-2"></a>**Allied factions** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+80. <a id="check-feat-268-2"></a>**Allied factions** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 📖 Story › Factions: Spain and France allied.
    - 👥 Groups › a group's Faction; two allied groups side by side do not fight (5), (6).
    - **Answer:** Do the allied groups leave each other be?
-80. <a id="check-feat-268-3"></a>**The container crane's boom** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+81. <a id="check-feat-268-3"></a>**The container crane's boom** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The container crane (its rig item): the Boom key at 1.4 raises the boom (7).
    - **Answer:** Does the boom rise?
-81. <a id="check-feat-268-4"></a>**The laser in dusk, rain and smoke** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?scenario=officeMovie](http://localhost:5174/?scenario=officeMovie)
+82. <a id="check-feat-268-4"></a>**The laser in dusk, rain and smoke** · [FEAT-268](#feat-268) · WP-ANS — [http://localhost:5174/?scenario=officeMovie](http://localhost:5174/?scenario=officeMovie)
    - In the dusk and the rain a faint soft glow at most; in the smoke a soft drifting glow, never a hard line; the dot always (8).
    - **Answer:** Does the beam look like that?
-82. <a id="check-feat-314-1"></a>**The rig file in the picker** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+83. <a id="check-feat-314-1"></a>**The rig file in the picker** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The dragon: **🦴 Rig ▾ › File · Rig file**: 📂 Load, 💾 Save, Export…, Import…; export, import it back: "Imported …"; **↺ The built-in dragon.rig.json**.
    - Animations names the file and points to 🦴 Rig ▾ › File.
    - **Answer:** Does the file menu work?
-83. <a id="check-feat-314-2"></a>**New clip** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+84. <a id="check-feat-314-2"></a>**New clip** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Animations › **＋ New clip**: Blank / A copy / 🎥 Recorded from motion capture; Blank "Lift" listed.
    - The soldier, 🎥 a short video, ⏺ Record: the clip listed; on the dragon 🎥 greyed with the reason.
    - **Answer:** Does New clip work?
-84. <a id="check-feat-314-3"></a>**Footprints** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+85. <a id="check-feat-314-3"></a>**Footprints** · [FEAT-314](#feat-314) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Animations › **👣 Footprints** (or View › Show): a bed under him; ▶ his walk: prints.
    - The dragon in flight, a boat: "not here (…)".
    - **Answer:** Do the prints show?
-85. <a id="check-feat-315-1"></a>**Test physics** · [FEAT-315](#feat-315) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+86. <a id="check-feat-315-1"></a>**Test physics** · [FEAT-315](#feat-315) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The tabs: … **Hit zones & munitions** · **Test physics** · **Environment** · View.
    - Test physics: 💥 Hit · ➡ Push · 💦 Splat · 🫠 Go limp · 🧲 Force clip; the zone under the cursor lights; a click hits; a drag aims (a yellow arrow), harder the longer.
    - **▸ Advanced**; **↺ Reset hits and splats**; **Environment** only gravity, buoyancy, wind, drag, weather, a steady force.
    - **Answer:** Does aiming on the figure feel right?
-86. <a id="check-feat-316-1"></a>**Objects with it: a crate lifted** · [FEAT-316](#feat-316) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+87. <a id="check-feat-316-1"></a>**Objects with it: a crate lifted** · [FEAT-316](#feat-316) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The soldier: ＋ New clip "Lift" (3 s); **Objects with it** › *Wooden crate*, **＋ Add object**; at 0 s ◆ Key.
    - 1 s ✊ Grab (hands); 2.5 s ✋ Release; ▶: the crate rides with his hands between 1 and 2.5 s.
    - 💾 Save human.rig.json, reload: the crate and keys back.
    - **Answer:** Does the crate follow and stay saved?
-87. <a id="check-feat-317-1"></a>**Hit areas drawn** · [FEAT-317](#feat-317) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+88. <a id="check-feat-317-1"></a>**Hit areas drawn** · [FEAT-317](#feat-317) · WP-RIG2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The soldier: **View › Show › Hit areas**: his zones over him (red head, yellow torso, blue arms, green legs); Boxes off and on: they stay; the workbench's View › Zones is the same switch.
    - A dog: its balls; the tank: its armour and track boxes. Off: all gone.
    - **Answer:** Are the hit areas drawn?
-88. <a id="check-feat-250-1"></a>**The 40 m ferry leaves Port City** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+89. <a id="check-feat-250-1"></a>**The 40 m ferry leaves Port City** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - Open the time pane (K, or the ⏱ button), Jump to 08:25 › Go.
    - Click F1 Coast Ferry 08:30 (Port City Harbour → Saltmere Harbour): the camera follows the ferry at the Port City harbour.
    - Before 08:30 it lies alongside the quay, bobbing; at 08:30 it moves sideways off the quay and sails east along the coast, heaving and rolling a little, never cutting into the quay.
    - At 1× about 08:38 the other ferry comes in from the east, slows well before the harbour, turns in and stops alongside; the board shows on time for both.
    - **Answer:** Does it look like a 40 m ferry sailing (speed, turning, rolling), and are the docking and the departure times right?
-89. <a id="check-feat-250-2"></a>**Turning round at Saltmere** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+90. <a id="check-feat-250-2"></a>**Turning round at Saltmere** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - Jump to 08:25, click F1 Coast Ferry 08:30 (Saltmere Harbour → Port City Harbour).
    - It moves out from the quay about 20 m, turns round to the south (away from the quay), then heads west.
    - At 10× and faster the ferries slide along their lane (timetable only); back at 1× they are afloat again where they were.
    - **Answer:** Does the turn look believable, and does the switch at 10× and back go smoothly?
-90. <a id="check-feat-250-3"></a>**The ferry's numbers in the Rig** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+91. <a id="check-feat-250-3"></a>**The ferry's numbers in the Rig** · [FEAT-250](#feat-250) · WP-FERRY — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - Edit world › 🦴 Rig, Ferry (a line's vessel) under Ships & boats: the afloat.* and fleet.* numbers.
    - Change draught to 2.5 and play: the ferry sits deeper.
    - **Answer:** Does the ferry sit deeper with the larger draught?
-91. <a id="check-feat-257-1"></a>**The groups' men close up** · [FEAT-257](#feat-257) · WP-FIT — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+92. <a id="check-feat-249-1"></a>**Spanned in the stirrup** · [FEAT-249](#feat-249) · WP-SPAN — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
+   - Watch the crossbowman behind his pavise shoot (more than 4 m from him) and span again.
+   - He sets the crossbow down nose first, the stirrup at its nose over the toes of his front foot, bends over it and takes the string in both hands either side of the stock.
+   - He draws the string up to the latch: the string moves with his hands (not on its own), the prod bending; then his right hand takes a bolt at his right hip and lays it in the groove against the string, and he lifts the crossbow back into his hand.
+   - His feet stay where they were all through (no sliding).
+   - **Answer:** Does the spanning look like a man spanning a crossbow, his hands drawing the string?
+93. <a id="check-feat-249-2"></a>**Spanned with a goat's-foot lever** · [FEAT-249](#feat-249) · WP-SPAN — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
+   - In the Rig, the crossbow (bows.rig.json), Tuning: set `span.by` to `lever`; back in the scene, let him shoot again.
+   - He braces the crossbow before his right hip, nose down, his left hand under the fore-end; a lever appears on the stock, its claws on the string, its handle in his right hand.
+   - He swings the handle back over the stock: the claws draw the string to the latch with it; the lever goes; a bolt from his hip laid in the groove; the crossbow back in his hand.
+   - *Note:* Set `span.by` back to `stirrup` after (or do not save the rig file).
+   - **Answer:** Does the lever draw the string, his hand on its handle?
+94. <a id="check-feat-257-1"></a>**The groups' men close up** · [FEAT-257](#feat-257) · WP-FIT — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - 👥 Groups › the fire team, the sniper team, the pike square, the cohort: round each man close up.
    - No toe or heel through his boots, no knee through his trousers, no skin in a seam; the rifleman in clothes.
    - Expect still: a forearm through a sleeve where it bends; the helmet's rim and the carrier's plates a little in.
    - **Answer:** Where does the body show through?
-92. <a id="check-feat-262-1"></a>**The arena's fighters at every rung** · [FEAT-262](#feat-262) · WP-FIT — [http://localhost:5174/?scenario=arena](http://localhost:5174/?scenario=arena)
+95. <a id="check-feat-262-1"></a>**The arena's fighters at every rung** · [FEAT-262](#feat-262) · WP-FIT — [http://localhost:5174/?scenario=arena](http://localhost:5174/?scenario=arena)
    - Walk one fighter from far to near and back: his shape and clothes do not change; a cape settles (no snap).
    - Kill one, walk away and back: his cloth lies on him and on the ground round him.
    - **Answer:** Any change at the switches?
-93. <a id="check-feat-258-1"></a>**The traces yard: cart, ball and crate** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=tracesYard](http://localhost:5174/?scenario=tracesYard)
+96. <a id="check-feat-258-1"></a>**The traces yard: cart, ball and crate** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=tracesYard](http://localhost:5174/?scenario=tracesYard)
    - A horse pulls the cart round 16 m: two ruts with low berms, the hooves' prints between.
    - Walk into the ball: you dribble it; **E** kicks, **Shift+E** a lofted kick; its trail.
    - Walk into the crate: you push it (its drag band); **E** takes hold and you drag it; the 400 kg crate "too heavy"; your boots deeper while pushing.
    - **Answer:** Do the cart, ball and crate leave their traces and move right?
-94. <a id="check-feat-258-2"></a>**Tyre ruts in snow and dirt** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=winterMorning](http://localhost:5174/?scenario=winterMorning)
+97. <a id="check-feat-258-2"></a>**Tyre ruts in snow and dirt** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=winterMorning](http://localhost:5174/?scenario=winterMorning)
    - The driver drives off through the snow: two packed ruts with the tread's pattern, the snow thrown aside; braking hard, deeper.
    - `?scenario=motocross`: ruts in dirt and mud with berms; a dark line on the wet road; nothing on dry asphalt.
    - *Note:* The user, 2026-12-24 (winterMorning): the car tracks unclear.
    - **Answer:** Do the ruts look right?
-95. <a id="check-feat-258-3"></a>**Tank tracks** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=tankDuel](http://localhost:5174/?scenario=tankDuel)
+98. <a id="check-feat-258-3"></a>**Tank tracks** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?scenario=tankDuel](http://localhost:5174/?scenario=tankDuel)
    - The tanks' two track bands with berms, deeper on soft ground, the grass crushed.
    - **Answer:** Do the track bands look right?
-96. <a id="check-feat-258-4"></a>**The ground props in the rig file** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+99. <a id="check-feat-258-4"></a>**The ground props in the rig file** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - 🦴 Rig ▾ › Machines & props: **groundCart**, **football**, **groundCrate**: their tuning in the workbench.
    - **Answer:** Are they there with their numbers?
-97. <a id="check-feat-258-5"></a>**The assistant's ground tool** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+100. <a id="check-feat-258-5"></a>**The assistant's ground tool** · [FEAT-258](#feat-258) · WP-TRACE2 — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The horse: "set the snow under the horse 40 cm deep": View › Ground on, Snow, 40 cm; "the soil under it: mud".
    - A boat: it answers that a thing of the water leaves no traces.
    - **Answer:** Does the assistant set the ground?
-98. <a id="check-feat-261-1"></a>**The crates in each bay** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
+101. <a id="check-feat-261-1"></a>**The crates in each bay** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
    - The library's loose crates (planked, not voxel blocks), two on the floor and one on top.
    - Weightless (left): they lift and drift up, turning; moon (middle): settled; sideways (right): they slide to the new wall.
    - **Answer:** Do the crates look and move right?
-99. <a id="check-feat-261-2"></a>**The fountains** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
+102. <a id="check-feat-261-2"></a>**The fountains** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
    - A smooth stone basin and a bronze nozzle; the water one round sheet.
    - Left and middle level; right: the surface leans up to the rim, easing.
    - **Answer:** Do the fountains look right?
-100. <a id="check-feat-261-3"></a>**A grenade in the weightless bay** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
+103. <a id="check-feat-261-3"></a>**A grenade in the weightless bay** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
    - Throw a grenade (3) at the crates: crates and splinters fly; lumps of their material drift, no cubes sticking.
    - **Answer:** Does the debris drift as lumps?
-101. <a id="check-feat-261-4"></a>**What is still voxels** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
+104. <a id="check-feat-261-4"></a>**What is still voxels** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=gravityLab](http://localhost:5174/?scenario=gravityLab)
    - Still voxels: the maples' trunks and branches, the braziers, the floor and the wall.
    - **Answer:** Should any of those be next?
-102. <a id="check-feat-261-5"></a>**The time lab's fountain** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=timeLab](http://localhost:5174/?scenario=timeLab)
+105. <a id="check-feat-261-5"></a>**The time lab's fountain** · [FEAT-261](#feat-261) · WP-GRAV — [http://localhost:5174/?scenario=timeLab](http://localhost:5174/?scenario=timeLab)
    - Its fountain drawn the same way (the basin from the file, the water one sheet), level.
    - **Answer:** Does it look right?
-103. <a id="check-feat-265-1"></a>**The kraken coming up** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
+106. <a id="check-feat-265-1"></a>**The kraken coming up** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
    - Before it breaks the surface the sea heaves in a dome and boils white; breaking through, rings and columns of spray.
    - Sheets of water off its sides, dripping a few seconds; spray off the arms; a wall of spray where one slaps down.
    - **Answer:** Does the sea answer the kraken?
-104. <a id="check-feat-265-2"></a>**Going down** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
+107. <a id="check-feat-265-2"></a>**Going down** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
    - When it drags her under: a hole in the sea filling from the sides, rings; air bubbling half a minute; a slow white swirl drawing floating things round.
    - **Answer:** Does the sinking look right?
-105. <a id="check-feat-265-3"></a>**The water's cost near the kraken** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
+108. <a id="check-feat-265-3"></a>**The water's cost near the kraken** · [FEAT-265](#feat-265) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
    - With the kraken near: `fire.view.waterFx.stats` and the frame time (the near field 1 m cells over 160 m).
    - **Answer:** The cost: no more than a man wading?
-106. <a id="check-feat-312-1"></a>**The wreck: the launch and the men** · [FEAT-312](#feat-312) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
+109. <a id="check-feat-312-1"></a>**The wreck: the launch and the men** · [FEAT-312](#feat-312) · WP-SPLASH — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
    - Before she goes under her launch is lifted off the booms, swung out and lowered; it rolls on the waves, its men moving with it.
    - Her men jump into the sea (a splash each); the dead float face down, never under the waves.
    - Also `?scenario=intro&beat=kraken`.
    - **Answer:** Does the wreck look right?
-107. <a id="check-feat-320-1"></a>**No sea in a dipping hull** · [FEAT-320](#feat-320) · WP-SPLASH — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+110. <a id="check-feat-320-1"></a>**No sea in a dipping hull** · [FEAT-320](#feat-320) · WP-SPLASH — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - The moored boats by the stage: as one dips, no sea surface inside its hull (above and the side; bow, amidships, transom).
    - The sea right up to its planking outside; a rowing boat in the island or harbour scene the same.
    - **Answer:** Any water inside a hull?
-108. <a id="check-feat-269-2"></a>**The harbour's objects** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
+111. <a id="check-feat-269-2"></a>**The harbour's objects** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?scenario=portCity](http://localhost:5174/?scenario=portCity)
    - The container ship one library object (hull, superstructure, funnel, guides, containers); the quay's loco and wagons; the light masts.
    - Click each: it selects as one object (the ship does not float on the water sim yet).
    - **Answer:** Are they whole objects?
-109. <a id="check-feat-269-3"></a>**Westfield's terminal** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?scenario=airfield](http://localhost:5174/?scenario=airfield)
+112. <a id="check-feat-269-3"></a>**Westfield's terminal** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?scenario=airfield](http://localhost:5174/?scenario=airfield)
    - A glazed terminal (three landside doors, six gates), a parking tower, a bus stop and a rail station; paved runways, taxiways and apron.
    - Flights as before; walk in: check-in, security, shops, the food court on the mezzanine.
    - **Answer:** Does the airport look and work right?
-110. <a id="check-feat-269-4"></a>**Bake a city, convert an airport** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+113. <a id="check-feat-269-4"></a>**Bake a city, convert an airport** · [FEAT-269](#feat-269) · WP-CITY — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - A *City streets* object on a terrain-less scene: **🏙 Bake city into the scene**.
    - A procedural airport: **✈ Convert the airport into objects**; one undo step each.
    - **Answer:** Do both work and undo?
-111. <a id="check-feat-270-1"></a>**The baked pictures** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/library/objects/props/city/alarm-bell/thumb.webp](http://localhost:5174/library/objects/props/city/alarm-bell/thumb.webp)
+114. <a id="check-feat-270-1"></a>**The baked pictures** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/library/objects/props/city/alarm-bell/thumb.webp](http://localhost:5174/library/objects/props/city/alarm-bell/thumb.webp)
    - Open some pictures (this one, a ship, a tall mast, a flat yard, a creature): the whole object from the front-right and above, studio light.
    - *Note:* After the bake: `node scripts/objectThumbs.mjs`, then `node --test test/libraryThumbs.test.js` (the integrator).
    - **Answer:** Any black, empty or cut-off pictures?
-112. <a id="check-feat-270-3"></a>**A missing picture drawn live** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+115. <a id="check-feat-270-3"></a>**A missing picture drawn live** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - An object without a picture file: its tile shows the stand-in, then its picture a moment after; close and open: at once.
    - **Answer:** Is the live picture shown?
-113. <a id="check-feat-270-4"></a>**Saving writes the picture** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+116. <a id="check-feat-270-4"></a>**Saving writes the picture** · [FEAT-270](#feat-270) · WP-THUMB — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - Change an object and Save to the project: its `thumb.webp` written again, the whole object in it.
    - **Answer:** Is the picture renewed?
-114. <a id="check-feat-271-2"></a>**Staffs, spears and guns held right** · [FEAT-271](#feat-271) · WP-ARMS — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
+117. <a id="check-feat-271-2"></a>**Staffs, spears and guns held right** · [FEAT-271](#feat-271) · WP-ARMS — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
    - The wizard's staff upright at his side, pitched forward walking; the polearms upright standing, pitched marching, both hands fighting.
    - The riflemen: the stock at the shoulder, the left hand under the fore-end; the pistol cupped in both hands.
    - Expect still: the veteran's crutch and pistol in one hand; fingers not wrapped to each grip.
    - **Answer:** Are they held as people hold them?
-115. <a id="check-feat-272-2"></a>**The region's airport and travellers** · [FEAT-272](#feat-272) · WP-REGION — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+118. <a id="check-feat-272-2"></a>**The region's airport and travellers** · [FEAT-272](#feat-272) · WP-REGION — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - Flights RA 100, RA 200 on the hour and half hour, RA 7 a helicopter: push back, taxi, take off west; a landing (speed up the clock).
    - Travellers from the stop and the tower to the desks, security, shops, the gate and out to the plane; cars up the tower's ramps.
    - **Answer:** Do flights and travellers run to the timetable and look right?
-116. <a id="check-feat-272-3"></a>**The cities and lines of the region** · [FEAT-272](#feat-272) · WP-REGION — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+119. <a id="check-feat-272-3"></a>**The cities and lines of the region** · [FEAT-272](#feat-272) · WP-REGION — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - South and east: Port City, the country, Eastgate, Saltmere, each with its airport. Trains on the Coast Line and spurs; buses; coaches; the ferry.
    - In a city, people walk and cars drive within a minute.
    - ⛰ Terrain › 🚆 Routing on an airport: the lines (RA, R1–R4, X1–X5, F1) with all their stations.
    - **Answer:** Any steps at the places' borders; do the lines run?
-117. <a id="check-feat-273-2"></a>**The looks where they are made** · [FEAT-273](#feat-273) · WP-RIGUI — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+120. <a id="check-feat-273-2"></a>**The looks where they are made** · [FEAT-273](#feat-273) · WP-RIGUI — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - Wears & looks › Looks (a soldier, the crusader): no clothing colour, garment, hair, beard, skin or age fields; each kit piece **📦 Open in Objects**; **🎒 Choose in Gear & loadout**.
    - A civilian: "Clothing colour …"; **✕ Take off**.
    - **😀 Face…**: skin dark, age 0.8, shown and kept; **✂ Groom…**: a hair colour kept.
    - **Answer:** Do the looks open where they are made?
-118. <a id="check-feat-274-2"></a>**The agents in Open** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+121. <a id="check-feat-274-2"></a>**The agents in Open** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - The editor › Agents (Open): the crusader … the jet pilot, each with its picture; no Kits in Open or New.
    - An old scene with `"kit": "viking"` opens with the Viking sitting.
    - **Answer:** Are all agents there?
-119. <a id="check-feat-274-3"></a>**Outfits as draped cloth** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?scenario=feast](http://localhost:5174/?scenario=feast)
+122. <a id="check-feat-274-3"></a>**Outfits as draped cloth** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?scenario=feast](http://localhost:5174/?scenario=feast)
    - `feast`, `arena`, `spellHall`, `martialYard`, `portCity`, `battleFormations`, `frigate`, `intro`: the garments on the body, the colours as before.
    - Missing pieces still to make: a crown, a kabuto, a galea, a headband, the jester's bells, a quiver; the frame time in a crowd.
    - **Answer:** Anything through the body or missing that should not be?
-120. <a id="check-feat-274-4"></a>**The outfits in Objects** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+123. <a id="check-feat-274-4"></a>**The outfits in Objects** · [FEAT-274](#feat-274) · WP-KITS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - Kit: outfits: the twenty outfits; Creatures › Human: its outfits list.
    - **Answer:** Are they listed?
-121. <a id="check-feat-300-1"></a>**The driver at every distance** · [FEAT-300](#feat-300) · WP-KITS — [http://localhost:5174/?scenario=winterMorning](http://localhost:5174/?scenario=winterMorning)
+124. <a id="check-feat-300-1"></a>**The driver at every distance** · [FEAT-300](#feat-300) · WP-KITS — [http://localhost:5174/?scenario=winterMorning](http://localhost:5174/?scenario=winterMorning)
    - Zoom from far to close on the driver: his own hair, coat and scarf at every distance; no helmet far off.
    - Helmets, caps and helms keep the dome.
    - **Answer:** If a helmet shows far off, at what distance?
-122. <a id="check-feat-275-1"></a>**Coats in Objects** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+125. <a id="check-feat-275-1"></a>**Coats in Objects** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - Creatures › Tiger: a **Coat** row (Tiger, Leopard); Leopard tints the tiger gold (eyes untinted); back as it was.
    - The Cat: Variant and Coat rows; the Grass snake, the Horse (four coats), the Songbird the same.
    - **Answer:** Are the coats there and shown?
-123. <a id="check-feat-275-2"></a>**A placed coat** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+126. <a id="check-feat-275-2"></a>**A placed coat** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - Place the tiger in Leopard: an Animal, species leopard, walks and stalks as one; the cat in Ginger: a ginger cat.
    - **Answer:** Do they look and act as their coat?
-124. <a id="check-feat-275-3"></a>**Save as species preset** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+127. <a id="check-feat-275-3"></a>**Save as species preset** · [FEAT-275](#feat-275) · WP-GROOMS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A cat: ✂ Groom… › **Use the preset**, brush a stripe, **Save as species preset**: "Kept … Saved into creatures/animals/cat."; the entry's `coats.ginger.groom` changed on disk; reload: kept; **Forget**.
    - Workbench › Physics › groom preset: leopard, **Apply coat preset**.
    - No request for library/grooms/ in the network tab.
    - *Note:* Run with `npm run dev` (the object save needs the dev server).
    - **Answer:** Is the preset saved into the entry?
-125. <a id="check-feat-276-1"></a>**The small boats' hulls** · [FEAT-276](#feat-276) · WP-HULLS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
+128. <a id="check-feat-276-1"></a>**The small boats' hulls** · [FEAT-276](#feat-276) · WP-HULLS — [http://localhost:5174/?mode=objects](http://localhost:5174/?mode=objects)
    - The Rowing boat, Motor boat, Sailing dinghy and Canoe: each a smooth whole hull with its stripe and strake, floorboards and thwarts, closed from below and astern.
    - Zoomed out still whole.
    - *Note:* Rebake first: `node scripts/objectThumbs.mjs --only ships/boats/rowboat,ships/boats/motorboat,ships/boats/sailing-dinghy,ships/boats/canoe`.
    - **Answer:** Are the hulls whole?
-126. <a id="check-feat-276-2"></a>**The boats on the water and their pivots** · [FEAT-276](#feat-276) · WP-HULLS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
+129. <a id="check-feat-276-2"></a>**The boats on the water and their pivots** · [FEAT-276](#feat-276) · WP-HULLS — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - The Rig › Vehicles › Row boat: whole; in the island or the harbour scene the four boats: no pale sheet at the gunwale, the inside visible from above.
    - Their pivots: the oars, the outboard, the sail, the tiller and the paddle turn about the right place.
    - **Answer:** Do they look and turn right?
-127. <a id="check-feat-283-1"></a>**Nose and ears still; lashes on the lid** · [FEAT-283](#feat-283) · WP-FACE — [http://localhost:5174/faces.html?quality=high&dist=0.6](http://localhost:5174/faces.html?quality=high&dist=0.6)
+130. <a id="check-feat-283-1"></a>**Nose and ears still; lashes on the lid** · [FEAT-283](#feat-283) · WP-FACE — [http://localhost:5174/faces.html?quality=high&dist=0.6](http://localhost:5174/faces.html?quality=high&dist=0.6)
    - From `&dist=0.6` out to `&dist=2`, then `&expr=joy`, `&expr=surprise`.
    - The nose and ears all but still (not pulled by a smile or the jaw, not shaken as he moves).
    - The lashes grow from the lid's edge (no band off the skin); the lower ones fewer and finer (no mascara line).
    - **Answer:** Do the nose and ears stay still, and do the lashes sit on the lids?
-128. <a id="check-feat-285-1"></a>**The neck into the collar** · [FEAT-285](#feat-285) · WP-FACE — [http://localhost:5174/faces.html?quality=high&dist=2&turn=180](http://localhost:5174/faces.html?quality=high&dist=2&turn=180)
+131. <a id="check-feat-285-1"></a>**The neck into the collar** · [FEAT-285](#feat-285) · WP-FACE — [http://localhost:5174/faces.html?quality=high&dist=2&turn=180](http://localhost:5174/faces.html?quality=high&dist=2&turn=180)
    - From behind (`&turn=180`) and the side (`&turn=90`): the neck goes into the shirt's collar, no stand behind it.
    - **Answer:** Does the head sit on the body from behind?
-129. <a id="check-feat-286-1"></a>**The tongue and the mouth's inside** · [FEAT-286](#feat-286) · WP-FACE — [http://localhost:5174/faces.html?quality=high&jaw=0.6&tongue=0,1](http://localhost:5174/faces.html?quality=high&jaw=0.6&tongue=0,1)
+132. <a id="check-feat-286-1"></a>**The tongue and the mouth's inside** · [FEAT-286](#feat-286) · WP-FACE — [http://localhost:5174/faces.html?quality=high&jaw=0.6&tongue=0,1](http://localhost:5174/faces.html?quality=high&jaw=0.6&tongue=0,1)
    - `&jaw=0.6&tongue=0,1`, then `&tongueSet=snake`, `&tongueSet=dragon`, and `&head=sculpted&jaw=0.6&tongue=0,1&tongueSet=snake`.
    - The tongue lies over the lower lip, never through it.
    - Inside: the gums, the cheeks' inside and the floor dim pink, darker further in.
    - **Answer:** Is the tongue over the lip and the mouth's inside coloured?
-130. <a id="check-feat-287-1"></a>**Wrinkles with the expression** · [FEAT-287](#feat-287) · WP-FACE — [http://localhost:5174/faces.html?quality=high&expr=surprise](http://localhost:5174/faces.html?quality=high&expr=surprise)
+133. <a id="check-feat-287-1"></a>**Wrinkles with the expression** · [FEAT-287](#feat-287) · WP-FACE — [http://localhost:5174/faces.html?quality=high&expr=surprise](http://localhost:5174/faces.html?quality=high&expr=surprise)
    - `&expr=surprise` (the forehead's lines), `&expr=joy` (crow's feet, the folds from the nose), `&expr=anger` (the frown).
    - Each comes with its expression and goes; none on the eyes or lids.
    - **Answer:** Do the wrinkles come and go with the face?
-131. <a id="check-feat-288-1"></a>**The lips' colour with the lips** · [FEAT-288](#feat-288) · WP-FACE — [http://localhost:5174/faces.html?quality=high](http://localhost:5174/faces.html?quality=high)
+134. <a id="check-feat-288-1"></a>**The lips' colour with the lips** · [FEAT-288](#feat-288) · WP-FACE — [http://localhost:5174/faces.html?quality=high](http://localhost:5174/faces.html?quality=high)
    - The **hoot** and **joy** buttons: the lips' colour goes out with the lips.
    - **Answer:** Does the colour follow the lips?
-132. <a id="check-feat-290-1"></a>**The bald head a person's** · [FEAT-290](#feat-290) · WP-FACE — [http://localhost:5174/faces.html?quality=high&hair=none](http://localhost:5174/faces.html?quality=high&hair=none)
+135. <a id="check-feat-290-1"></a>**The bald head a person's** · [FEAT-290](#feat-290) · WP-FACE — [http://localhost:5174/faces.html?quality=high&hair=none](http://localhost:5174/faces.html?quality=high&hair=none)
    - The forehead's lines faint at rest.
    - `&hair=none&n=4&dist=2.5`: the heads not perfectly symmetric and not the same (a lump, the nose a little aside, one ear higher).
    - **Answer:** Do the bald heads look like real people?
-133. <a id="check-feat-291-1"></a>**Every figure a different person** · [FEAT-291](#feat-291) · WP-FACE — [http://localhost:5174/faces.html?quality=high&n=4&dist=2.5](http://localhost:5174/faces.html?quality=high&n=4&dist=2.5)
+136. <a id="check-feat-291-1"></a>**Every figure a different person** · [FEAT-291](#feat-291) · WP-FACE — [http://localhost:5174/faces.html?quality=high&n=4&dist=2.5](http://localhost:5174/faces.html?quality=high&n=4&dist=2.5)
    - `&n=4&dist=2.5` and `&n=8&dist=3.5`: men and women, different noses, ears, eyes, mouths; hair styles (short, long, ponytail, bald), lashes, beards; freckles, earrings or a tattoo on some.
    - `&person=0`: the old identical men; `&sex=woman`: all women.
    - **Answer:** Do they look like different people?
-134. <a id="check-feat-284-1"></a>**Whole hands; sharp hair** · [FEAT-284](#feat-284) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&dist=1](http://localhost:5174/faces.html?quality=high&dist=1)
+137. <a id="check-feat-284-1"></a>**Whole hands; sharp hair** · [FEAT-284](#feat-284) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&dist=1](http://localhost:5174/faces.html?quality=high&dist=1)
    - Then `&dist=0.6&pitch=-30` (looking at his hands): the fist's fingers curled at three joints each, no spikes or webs, the right index as long as the others, the thumb apart.
    - The hair at `&dist=1` sharp strands (not a blur); at `&dist=3` a little thinner, not a flat slab.
    - **Answer:** Are the hands whole and the hair sharp?
-135. <a id="check-feat-289-1"></a>**Long hair as strands** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&hair=long&dist=0.5](http://localhost:5174/faces.html?quality=high&hair=long&dist=0.5)
+138. <a id="check-feat-289-1"></a>**Long hair as strands** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&hair=long&dist=0.5](http://localhost:5174/faces.html?quality=high&hair=long&dist=0.5)
    - `&dist=0.5`, `&dist=2`, `&turn=180`: many fine strands in locks from a centre parting, close on the skull, falling past the ears to the shoulders and down the back.
    - The front swept to the sides, the face clear; on the shoulders and back it lies on them, never through the coat.
    - Its colour his hair's, darker at the roots, the tips thinning out.
    - **Answer:** Does it look like hair or like plastic; where does it go through the coat (`&turn=` the angle)?
-136. <a id="check-feat-289-2"></a>**Women's hair styles** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&sex=woman&person=1&hair=longWoman](http://localhost:5174/faces.html?quality=high&sex=woman&person=1&hair=longWoman)
+139. <a id="check-feat-289-2"></a>**Women's hair styles** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&sex=woman&person=1&hair=longWoman](http://localhost:5174/faces.html?quality=high&sex=woman&person=1&hair=longWoman)
    - `&hair=longWoman` (a side parting to the shoulder blades), `&hair=bob` (to the chin), `&hair=curly` (ringlets), `&hair=ponytail` (drawn back to a tie).
    - `&n=8&dist=3.5`: women with these styles among them.
    - **Answer:** Does each style look as named?
-137. <a id="check-feat-289-3"></a>**The beard on the face** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&hair=beard&dist=0.5](http://localhost:5174/faces.html?quality=high&hair=beard&dist=0.5)
+140. <a id="check-feat-289-3"></a>**The beard on the face** · [FEAT-289](#feat-289) · WP-HAIR — [http://localhost:5174/faces.html?quality=high&hair=beard&dist=0.5](http://localhost:5174/faces.html?quality=high&hair=beard&dist=0.5)
    - `&turn=40`, `&turn=90`, and `&hair=beard&jaw=0.6`.
    - The beard on the jaw, chin, cheeks and upper lip; the lips bare; the open mouth open; the sideburns ending in front of the ears; it moves with the jaw.
    - **Answer:** Where does the beard's edge sit wrong (lips, ears)?
-138. <a id="check-feat-279-1"></a>**Fantasy: the far house's level** · [FEAT-279](#feat-279) — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+141. <a id="check-feat-279-1"></a>**Fantasy: the far house's level** · [FEAT-279](#feat-279) — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - The opening view: the shore by the jetty and the middle house (smooth on Dec 17, later voxel steps).
    - In the console: `fire.places.around()`, `fire.view.scenery.stats`.
    - For the house's place: `[...fire.view.scenery.items.values()].map((i) => [i.name, i.level])` (0 full, 1 coarse, 2 stand-in), and the quality tier (Settings).
    - **Answer:** Paste the numbers, and say where the camera stands.
-139. <a id="check-feat-280-1"></a>**Texture units on the reef** · [FEAT-280](#feat-280) · WP-SCENEFIX — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
+142. <a id="check-feat-280-1"></a>**Texture units on the reef** · [FEAT-280](#feat-280) · WP-SCENEFIX — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
    - No "Trying to use 17 texture units" in the console; at most one "over the GPU's texture units" naming a material.
    - **Answer:** Any texture-unit warning?
-140. <a id="check-feat-282-1"></a>**The camera into the sea** · [FEAT-282](#feat-282) · WP-SCENEFIX — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
+143. <a id="check-feat-282-1"></a>**The camera into the sea** · [FEAT-282](#feat-282) · WP-SCENEFIX — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
    - Zoom or orbit down: under the surface; up: out; at the surface it stays on its side.
    - **Answer:** Too easy or too hard?
-141. <a id="check-feat-297-1"></a>**Riders seated in Edit world** · [FEAT-297](#feat-297) · WP-SCENEFIX — [http://localhost:5174/?scenario=pasture](http://localhost:5174/?scenario=pasture)
+144. <a id="check-feat-297-1"></a>**Riders seated in Edit world** · [FEAT-297](#feat-297) · WP-SCENEFIX — [http://localhost:5174/?scenario=pasture](http://localhost:5174/?scenario=pasture)
    - The Edit world tab: the riders seated on their horses (and in the elephant's howdah) before the world is stepped.
    - **Answer:** Are they seated, not inside?
-142. <a id="check-feat-300-2"></a>**The far people in their colours** · [FEAT-300](#feat-300) · WP-RUNGS — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+145. <a id="check-feat-300-2"></a>**The far people in their colours** · [FEAT-300](#feat-300) · WP-RUNGS — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - `winterMorning` and `climbGym`: zoom out and in: the far ones in their garments' colours, no helmet far off on a man without one; the driver a civilian.
    - **Answer:** At what distance does any look change?
-143. <a id="check-feat-303-1"></a>**Whole buildings in the Open dialog** · [FEAT-303](#feat-303) · WP-RUNGS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
+146. <a id="check-feat-303-1"></a>**Whole buildings in the Open dialog** · [FEAT-303](#feat-303) · WP-RUNGS — [http://localhost:5174/?mode=edit](http://localhost:5174/?mode=edit)
    - File › Open, 📦 Objects: each apartment, office, shop and house of `buildings/city` its own whole building; the water props pictured.
    - The anatomy's heads, teeth and tongues still drawn live.
    - *Note:* After the bake: `node scripts/objectThumbs.mjs --only <the ids in the report>`.
    - **Answer:** Are the pictures whole?
-144. <a id="check-feat-304-1"></a>**The rainy yard's SUV** · [FEAT-304](#feat-304) · WP-RUNGS — [http://localhost:5174/?scenario=rainyYard](http://localhost:5174/?scenario=rainyYard)
+147. <a id="check-feat-304-1"></a>**The rainy yard's SUV** · [FEAT-304](#feat-304) · WP-RUNGS — [http://localhost:5174/?scenario=rainyYard](http://localhost:5174/?scenario=rainyYard)
    - The parked SUV the library's luxury SUV (smooth body, beads running on the glass); drive off and park: still it.
    - **Answer:** Any other scene with a car of boxes?
-145. <a id="check-feat-305-1"></a>**The dogs' pace and coats** · [FEAT-305](#feat-305) · WP-RUNGS — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+148. <a id="check-feat-305-1"></a>**The dogs' pace and coats** · [FEAT-305](#feat-305) · WP-RUNGS — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The dogs at a dog's pace (walking, trotting; galloping when sent).
    - Through the mud (x -4, z -9) and the puddle (x 1, z -11): mud on legs and bellies, wet, drying after.
    - **Answer:** A dog's speed if still too fast; the FPS.
-146. <a id="check-feat-313-1"></a>**The armoury's men whole at once** · [FEAT-313](#feat-313) · WP-RUNGS — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
+149. <a id="check-feat-313-1"></a>**The armoury's men whole at once** · [FEAT-313](#feat-313) · WP-RUNGS — [http://localhost:5174/?scenario=armoury](http://localhost:5174/?scenario=armoury)
    - Each man appears whole (his stand-in, then himself at once); no cloth and gear coming one by one.
    - The miner's pickaxe by its haft, head up; the shaman's torch upright; the crusaders in the back no bulkier.
    - **Answer:** Is anyone still drawn piece by piece?
-147. <a id="check-feat-306-1"></a>**The climbing gym, next** · [FEAT-306](#feat-306) · WP-GYM2 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+150. <a id="check-feat-306-1"></a>**The climbing gym, next** · [FEAT-306](#feat-306) · WP-GYM2 — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Evening (18:30): the corner slab's face in the hall, nobody half inside the back wall.
    - Climbers in climbing shoes, harness (rope walls) and chalk bag; no soldier body, boots, scarf or headset; looks differ; on the street without the gear.
    - Walkers round the benches, lockers, desk, counters, the training frame and tables.
@@ -639,118 +658,118 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - A fall on the rope: hangs, tries again, after three tries "Take!" and lowered slowly.
    - 🧗 Routes on a high-wall climber: holds, start tape, top anchor and quickdraws shown.
    - **Answer:** Which of these still look wrong?
-148. <a id="check-feat-301-2"></a>**The time pane at the airfield** · [FEAT-301](#feat-301) · WP-REGION2 — [http://localhost:5174/?project=airfield](http://localhost:5174/?project=airfield)
+151. <a id="check-feat-301-2"></a>**The time pane at the airfield** · [FEAT-301](#feat-301) · WP-REGION2 — [http://localhost:5174/?project=airfield](http://localhost:5174/?project=airfield)
    - The same pane: its flights listed, a click follows one.
    - **Answer:** Can you follow a flight?
-149. <a id="check-feat-318-1"></a>**The mouse camera in the region** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+152. <a id="check-feat-318-1"></a>**The mouse camera in the region** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - Left-drag orbits round the airport, right-drag pans, the wheel zooms, as in `?scenario=reef`.
    - Pan to Port City: it takes over once within ~250 m; from high up the start place keeps running.
    - **Answer:** Does the mouse feel right?
-150. <a id="check-feat-318-3"></a>**The region's load and its far cities** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+153. <a id="check-feat-318-3"></a>**The region's load and its far cities** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - How long until the loading screen goes (`fire.loadTimes` in the console).
    - The far cities as blocks on plates; near one, its real buildings come in.
    - **Answer:** The load time; do the far blocks look acceptable?
-151. <a id="check-feat-318-4"></a>**The region's frame from afar** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
+154. <a id="check-feat-318-4"></a>**The region's frame from afar** · [FEAT-318](#feat-318) · WP-REGION2 — [http://localhost:5174/?scenario=region](http://localhost:5174/?scenario=region)
    - F3 at the start view: the draws and triangles (budget 600 draws, 3 M triangles), the FPS.
    - Far trains plain bodies; departure boards only near the stations.
    - **Answer:** The FPS, draws and triangles.
-152. <a id="check-feat-307-1"></a>**One neck on every figure** · [FEAT-307](#feat-307) · WP-NECK — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
+155. <a id="check-feat-307-1"></a>**One neck on every figure** · [FEAT-307](#feat-307) · WP-NECK — [http://localhost:5174/?scenario=climbGym](http://localhost:5174/?scenario=climbGym)
    - Close to the climbers and the people at the bar and the desk: from behind and the side one neck, no second skin, no ring at the collar; it stays closed as the head turns.
    - `?scenario=armoury`: the heavy men the same.
    - `faces.html` with n > 1 (a woman's body, an older man's head).
    - **Answer:** Who still looks stitched, and from which side?
-153. <a id="check-feat-319-1"></a>**Real speed** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+156. <a id="check-feat-319-1"></a>**Real speed** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - The ⏱ button shows the clock with no "60×" (real time); the cars at a town's pace (≤ ~50 km/h), people walk; nobody runs off.
    - K: 60× runs everything 60 times faster; 1× back. Fewer people out at real time.
    - **Answer:** Do people and cars move at their real speed?
-154. <a id="check-feat-319-2"></a>**Facing the path from the bench** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+157. <a id="check-feat-319-2"></a>**Facing the path from the bench** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - Zoom onto a sitter: on the seat, the back behind him, facing the path. Every bench faces its path.
    - **Answer:** Do they sit the right way round?
-155. <a id="check-feat-319-3"></a>**Getting up from the bench** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+158. <a id="check-feat-319-3"></a>**Getting up from the bench** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - At 1× nobody leaves a bench for up to an hour; 600× for ~15 s: all get up and walk off; back to 1×.
    - **Answer:** Does everyone get up in time?
-156. <a id="check-feat-319-4"></a>**No 404 for the Poly Haven index** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+159. <a id="check-feat-319-4"></a>**No 404 for the Poly Haven index** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - F12 › Console on load: no 404 for `/ph/index.json` (a scene's `.bake` 404s are [FEAT-296](#feat-296)'s).
    - **Answer:** Any 404 left?
-157. <a id="check-feat-319-5"></a>**The frame over the park** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
+160. <a id="check-feat-319-5"></a>**The frame over the park** · [FEAT-319](#feat-319) · WP-PARK — [http://localhost:5174/?scenario=portCity&place=park](http://localhost:5174/?scenario=portCity&place=park)
    - F3 over the park at medium: the fps, ms, draws and triangles (within 600 draws and 3 M triangles).
    - **Answer:** Send the F3 numbers (they go into docs/engine/rendering/costs-and-limits.md).
-158. <a id="check-feat-308-1"></a>**Ivy and boulders gone from Terrain** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
+161. <a id="check-feat-308-1"></a>**Ivy and boulders gone from Terrain** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
    - Edit world › ⛰ Terrain: no "On objects" group; Ivy and Boulders not among the brushes.
    - Ivy painted earlier in a saved scene still shows.
    - **Answer:** Are they gone from Terrain?
-159. <a id="check-feat-308-2"></a>**✂ Cut away plain to find** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
+162. <a id="check-feat-308-2"></a>**✂ Cut away plain to find** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
    - At the top of the Terrain panel *✂ Cut away: on (section view)*, a line under it (hidden above N m; *(on by itself …)*), a *Hide above* slider.
    - Click: *off*, the rock over the galleries shows; again: cut.
    - **Answer:** Is it plain to find and use?
-160. <a id="check-feat-308-3"></a>**The walk-in pin** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
+163. <a id="check-feat-308-3"></a>**The walk-in pin** · [FEAT-308](#feat-308) · WP-OBRUSH — [http://localhost:5174/?scenario=catacombs](http://localhost:5174/?scenario=catacombs)
    - 📍 Walk-in start: a red map pin as the pointer, a green ring with a post on the floor under it.
    - Click a gallery floor: the marker moves there; another tool: the normal pointer.
    - **Answer:** Does the pin show and place the start?
-161. <a id="check-feat-309-2"></a>**Grow ivy from Edit world** · [FEAT-309](#feat-309) · WP-OBRUSH — [http://localhost:5174/?scenario=village](http://localhost:5174/?scenario=village)
+164. <a id="check-feat-309-2"></a>**Grow ivy from Edit world** · [FEAT-309](#feat-309) · WP-OBRUSH — [http://localhost:5174/?scenario=village](http://localhost:5174/?scenario=village)
    - Right-click a placed library object › *🌿 Grow ivy over it…*: 📦 Objects opens on it with the Ivy brush.
    - On an object built in code (a house here) a note says so and ivy grows over it in the scene as before.
    - **Answer:** Does the shortcut open the brush?
-162. <a id="check-feat-310-1"></a>**Focus on the frigate, followed** · [FEAT-310](#feat-310) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
+165. <a id="check-feat-310-1"></a>**Focus on the frigate, followed** · [FEAT-310](#feat-310) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
    - Right-click the frigate › ⌖ Focus: all of her in view (hull, masts, sails), the camera outside her, never inside the hull.
    - Let the world run: the camera stays on her as she sails; orbit and zoom with the mouse are kept.
    - Pick something else: the camera stops following.
    - **Answer:** Is she framed from outside and followed?
-163. <a id="check-feat-310-2"></a>**Focus on the kraken under water** · [FEAT-310](#feat-310) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
+166. <a id="check-feat-310-2"></a>**Focus on the kraken under water** · [FEAT-310](#feat-310) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
    - Right-click the kraken › ⌖ Focus before it rises (world paused, or the first seconds): the camera goes under the sea, level with it.
    - The body and arms show through the water.
    - Pick something else or leave Edit world: the water as murky as before.
    - **Answer:** Is the whole kraken visible under water?
-164. <a id="check-feat-311-1"></a>**The kraken plays as a film** · [FEAT-311](#feat-311) · WP-KFILM — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
+167. <a id="check-feat-311-1"></a>**The kraken plays as a film** · [FEAT-311](#feat-311) · WP-KFILM — [http://localhost:5174/?scenario=kraken](http://localhost:5174/?scenario=kraken)
    - It opens letterboxed with a skip button: the frigate cruising, the kraken coming up on her port side, the captain's "bear away", its arms on her, her masts going, "Abandon ship!", the boat pulling clear, her dragged under.
    - It ends on the open sea with the usual orbit camera (no walk).
    - ?scenario=krakenStorm is unchanged (no film, the kraken comes up by itself after 2 s).
    - **Answer:** Does each shot show what its beat is about? Which shot, if any, looks at empty sea or from inside her?
-165. <a id="check-feat-311-2"></a>**The film's beats in the Movie pane** · [FEAT-311](#feat-311) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
+168. <a id="check-feat-311-2"></a>**The film's beats in the Movie pane** · [FEAT-311](#feat-311) · WP-KFILM — [http://localhost:5174/?scenario=kraken&mode=edit](http://localhost:5174/?scenario=kraken&mode=edit)
    - 🎬 Movie › 🗂 Film: "The film · the kraken" with five beats (cruise, rises, arms, crew, under), each with its cues and shots.
    - Click a beat: the film plays from there.
    - Change a shot (📷 From view) or the rising key's time (1.8 s), save, reload: kept and played so.
    - **Answer:** Can you edit the film's shots and keys and are they kept?
-166. <a id="check-feat-321-1"></a>**Knights astride** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+169. <a id="check-feat-321-1"></a>**Knights astride** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - Walk up to a knight of the village's cavalry on his horse and round it.
    - His thighs apart over the saddle, knees out round the horse's barrel, feet down either side in the stirrups; nothing of his legs inside the horse (look from the front and from below).
    - The same with a couched lance and the sword cut when they charge.
    - Edit world tab before Play: the knights already astride.
    - **Answer:** Are the knights astride with no leg through the horse, in Play and in Edit world?
-167. <a id="check-feat-321-2"></a>**A rider close up and far off** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+170. <a id="check-feat-321-2"></a>**A rider close up and far off** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - 3–5 m from a knight (the others farther off): his own figure, clothes and face, as a villager's at that distance.
    - From 15–20 m his low figure (still his).
    - From 30–60 m, and in the first seconds after the page opens, the stand-ins also sit astride.
    - *Note:* Only the quality tier's nearest few people (4 on medium) get the full figure, riders and walkers alike.
    - **Answer:** Is a near knight fully detailed? If not: at what distance, and how many riders were near?
-168. <a id="check-feat-321-3"></a>**The seat is data** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+171. <a id="check-feat-321-3"></a>**The seat is data** · [FEAT-321](#feat-321) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - In public/examples/rigs/horse.rig.json (tuning, the seat.* rows) set seat.stirrup's first number from 0.4 to 0.5 and reload.
    - The knights' feet stand further out from the horse. Put it back.
    - **Answer:** Did the feet move out with the number?
-169. <a id="check-feat-322-1"></a>**The elephant's bare hide** · [FEAT-322](#feat-322) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+172. <a id="check-feat-322-1"></a>**The elephant's bare hide** · [FEAT-322](#feat-322) · WP-RIDE — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - Go close to a war elephant (2–5 m) and away again: its hide stays bare grey skin at every distance, no fuzz of fur appearing.
    - A horse still has its short sleek coat close up.
    - The king and his archers stand in the howdah.
    - **Answer:** Does the elephant stay bare at every distance, the horse keeping its coat?
-170. <a id="check-feat-323-1"></a>**Hoof prints under the hoof as it lands** · [FEAT-323](#feat-323) · WP-HOOF — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+173. <a id="check-feat-323-1"></a>**Hoof prints under the hoof as it lands** · [FEAT-323](#feat-323) · WP-HOOF — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
    - Walk close (within ~12 m) to the village's cavalry or an elephant as it walks on soft ground.
    - Watch one hoof: its print appears as the hoof comes down, not before, and under it (not a few cm beside it).
    - Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait's stride is longer than the leg's sweep: see [FEAT-323](#feat-323)).
    - **Answer:** Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?
-171. <a id="check-feat-324-1"></a>**The water works' wheels** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+174. <a id="check-feat-324-1"></a>**The water works' wheels** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - Zoom to each wheel: two felloes with an iron band, eight arms a side, the paddles (the overshot's buckets, water in the loaded ones), the axle to the piers; no cubes.
    - Each turns with the water (the overshot faster as its buckets fill); zoomed out a round wheel, then gone far off.
    - **Answer:** If cubes still show: the race's lining under it, or on the wheel itself?
-172. <a id="check-feat-324-2"></a>**The intro's mill wheel** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=intro](http://localhost:5174/?scenario=intro)
+175. <a id="check-feat-324-2"></a>**The intro's mill wheel** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=intro](http://localhost:5174/?scenario=intro)
    - The island's mill house on its river: its undershot wheel drawn the same way, turning.
    - **Answer:** Is it a wheel, turning?
-173. <a id="check-feat-326-1"></a>**Ivy brushed on part of a wall in Objects** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
+176. <a id="check-feat-326-1"></a>**Ivy brushed on part of a wall in Objects** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
    - Materials › Coatings › 🌿 Ivy: a ring the size of Brush size follows the cursor.
    - Drag one short stroke on the left of the face: only that stroke turns moss green (not the back, not the rest).
    - A second stroke on the right, apart, top to bottom: the line under the buttons counts the climbable patches per painted area, never one patch over the gap.
    - The brush size slider goes no larger than a quarter of the object.
    - **Answer:** Does the ivy go only where you brushed, and is the ring the size of what it paints?
-174. <a id="check-feat-326-2"></a>**Ivy and boulders brushed on a house in Edit world** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
+177. <a id="check-feat-326-2"></a>**Ivy and boulders brushed on a house in Edit world** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
    - Edit world: right-click the house (or a wall) in the outliner › 🌿 Ivy brush on it…: a bar over the view and a green ring on the house.
    - Drag over one patch of one wall: on release the ivy leaves are on that patch only, not round the whole house.
    - Drag on the ground off the house: the view turns as usual.
@@ -758,34 +777,34 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Save (Ctrl+S) and reload: the coatings are where you brushed.
    - A placed library object's menu has 🌿 Ivy brush on it… (this copy) and 📦 Coat it in Objects (every copy)….
    - **Answer:** Did any coating still cover the whole object (which step, which object)? Did the brush ever pick the object or turn the view while brushing on it?
-175. <a id="check-feat-325-1"></a>**The pond fed by a race and a flume** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+178. <a id="check-feat-325-1"></a>**The pond fed by a race and a flume** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - West of the square walled pond: a grassy bank with a timber race along its top; a wooden flume on trestles from the race's end over the pond's back wall, pouring into the pond. Nothing else pours into it.
    - Shove the gate open: the flume stops pouring; when it shuts, the flume pours and the pond fills (about every two minutes).
    - North of the overshot wheel: a stone leat on a raised bank feeding the wheel's flume; the wheel turns as before.
    - **Answer:** Is each water's source clear now? Are the cube-drawn stone and timber linings (0.25 m) acceptable for now?
-176. <a id="check-feat-325-2"></a>**The sources editable** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+179. <a id="check-feat-325-2"></a>**The sources editable** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - Edit world › Terrain › Polyline › 〰 River: Head race, Tail race, Wheel leat and Pond feed race listed.
    - Set the leat's flow to 0 and run: the overshot wheel slows to a stop. Set the feed race's flow to 0: the pond no longer fills.
    - + Add › Water: Spout, Hose jet, Flume, Sluice gate, Water wheel, Tipping trough, Weir, Lock, Culvert; a hose, a spout and the flume each show their flow, speed and on/off times.
    - **Answer:** Do the paths' flows drive the wheel and the pond, and is the Water group complete?
-177. <a id="check-feat-217-2"></a>**Lower/Raise under an auto tree, on a slope too** · [FEAT-217](#feat-217) · WP-TREES2 — [http://localhost:5174/?scenario=apeGlade](http://localhost:5174/?scenario=apeGlade)
+180. <a id="check-feat-217-2"></a>**Lower/Raise under an auto tree, on a slope too** · [FEAT-217](#feat-217) · WP-TREES2 — [http://localhost:5174/?scenario=apeGlade](http://localhost:5174/?scenario=apeGlade)
    - Edit world › Terrain: Lower with a big brush under a tree put down 'auto' (one of the glade's own): it sinks with the ground, its trunk on it.
    - Raise under another: it rises with the ground, not buried.
    - A tree on a steep bank (riverBank, `?scenario=riverBank`): walk round its trunk; the downhill side stands on the ground, no gap of a voxel or two under it.
    - **Answer:** Any tree floating or sunk after the stroke, or standing up off a slope's downhill side?
-178. <a id="check-feat-295-1"></a>**The pasture's wood to its species' heights** · [FEAT-295](#feat-295) · WP-TREES2 — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+181. <a id="check-feat-295-1"></a>**The pasture's wood to its species' heights** · [FEAT-295](#feat-295) · WP-TREES2 — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Look at the wood along the north (the far side from the start): oaks, maples, birches and planes, the planes and birches the tallest (to ~21 m).
    - Their tops are round and at different heights: none cut flat at one height (the world's top is ~16 m: the crowns above it are drawn, not simulated).
    - The hand-placed oaks and birch in the pasture as before.
    - *Note:* A crown past the world's top burns only with the top of the crown under it (those leaves are not voxels).
    - **Answer:** Do the wood's trees stand at their own heights, none capped or cut flat? Any leaves floating apart above a crown?
-179. <a id="check-feat-294-1"></a>**Animals by name in the list, and the kind filter** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+182. <a id="check-feat-294-1"></a>**Animals by name in the list, and the kind filter** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Edit world (E). The outliner has a branch 🐾 Animals: each animal by its species and icon (🦌 Red deer ×7, 🐗 Wild boar ×5, 🐎 Horse …), none called "Animal"; two of one species numbered (Horse 1, Horse 2).
    - Right-click one: the menu's title is that name; select it: the properties' title is "n. 🐎 Horse 1".
    - Rename one (✎ Rename… Bella): the list shows 🐎 Bella with Horse beside it.
    - The kind filter under the list: 🐾 Animals shows only the animals; 🧍 People only the riders (Cavalry); All kinds everything again.
    - **Answer:** Can you find each animal in the list by its name now, and does the filter show only that kind?
-180. <a id="check-feat-294-2"></a>**A horse's gaits played in Edit world** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+183. <a id="check-feat-294-2"></a>**A horse's gaits played in Edit world** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Edit world: select the horses (🐎 Horse in the list). At the top of the properties: ▶ Gaits & moves.
    - Click ▶ Walk, then ▶ Trot, ▶ Canter, ▶ Gallop: the horses play each gait in place (they do not move off, the world does not run).
    - Move Speed (× its own) to 0.3 and to 2: the gait plays slower and faster.
@@ -793,7 +812,65 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Select the red deer and play its Gallop; then select another object: the deer stop.
    - ↶ Undo stays as it was before you played them (no undo step made).
    - **Answer:** Do the gaits play plainly named, at the speed set, and does Stop put them back with nothing changed in the scene?
-181. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+184. <a id="check-feat-302-1"></a>**The runway and taxiways close up in scanned asphalt** · [FEAT-302](#feat-302) · WP-CLOSE — [http://localhost:5174/?project=airfield&quality=high](http://localhost:5174/?project=airfield&quality=high)
+   - Walk (the start is by the terminal) out past the parked aircraft to the yellow-lined taxiway and on to the runway; stand on it, then crouch.
+   - Underfoot: real asphalt (fine aggregate, small cracks and stains at its scanned size), not a flat grey; nothing stretched or blurred at your feet.
+   - The taxiway: a thin yellow centre line (no wide yellow band along its edges); a yellow lead-in line out to each stand.
+   - The runway: darker asphalt; at each end a row of eight white threshold stripes (piano keys), two wide aiming-point blocks 300 m in, a dashed white centre line and a white stripe along each side.
+   - Look along the runway into the distance: no repeating tile pattern, the asphalt's light and dark wander over tens of metres.
+   - **Answer:** Does the runway look like real asphalt underfoot and without a tiling pattern far down it?
+185. <a id="check-feat-302-2"></a>**The apron and stands in scanned concrete; the road's lines** · [FEAT-302](#feat-302) · WP-CLOSE — [http://localhost:5174/?project=airfield&quality=medium](http://localhost:5174/?project=airfield&quality=medium)
+   - Stand on the apron in front of the terminal's gates: it is concrete (pale, its scanned grain and pits), the stands a shade paler, not a flat grey.
+   - Walk to the landside road behind the terminal: asphalt with a dashed white centre line and a white edge line each side.
+   - Again on `quality=low`: the same materials, still no tile repeating across the apron from the terminal's roof (on `lowest` it may tile: see the note).
+   - *Note:* On `quality=lowest` the ground is drawn without hex tiling and without the large-scale variation (a decision of that tier), so a repeat may show far off there.
+   - **Answer:** Do the apron and the road look like concrete and asphalt close up, at medium and low too?
+186. <a id="check-feat-302-3"></a>**The helicopter and the airliner from the library, finer as you come near** · [FEAT-302](#feat-302) · WP-CLOSE — [http://localhost:5174/?project=airfield&quality=high](http://localhost:5174/?project=airfield&quality=high)
+   - Wait at the gates for WE 7 (the helicopter, every hour from 08:05; speed the clock up in the time pane) or stand by one parked at a gate.
+   - Close up (within ~100 m) it is the detailed helicopter (the world's own: its fuselage, glass, engines, four-bladed rotor, skids), not the plain blocky one; walking away it changes to its medium level, then to its coarsest far off, without popping right in front of you.
+   - The jets (WE 101, WE 201) at the gates: the library's regional airliner in full detail close up.
+   - Fly or walk towards Eastholm (24 km down the coast) or look at it through the far view: its terminal is the library's terminal building, not a grey box.
+   - *Note:* The helicopter's rotors stand still in flight here (its geometry is drawn instanced, without the world helicopter's spinning blades).
+   - **Answer:** Are the helicopter and the airliners the library's detailed objects close up, and is Eastholm's terminal a real building?
+187. <a id="check-feat-293-1"></a>**The faces page shows its FPS** · [FEAT-293](#feat-293) · WP-QUIET — [http://localhost:5174/faces.html](http://localhost:5174/faces.html)
+   - Open the faces page.
+   - Top right corner: a dark box reading `FPS … · … ms · △ … · … draws`, updated a few times a second.
+   - Try `/faces.html?n=4&quality=ultra`: the triangles and draws go up, the FPS may go down.
+   - **Answer:** Is the readout there, readable, and do its numbers change with the page's load?
+188. <a id="check-feat-296-1"></a>**No 404s opening the pasture** · [FEAT-296](#feat-296) · WP-QUIET — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+   - Open the browser's console (F12) before the page loads, Network and Console tabs.
+   - Load the pasture and wait until it runs.
+   - Look for red 404 lines: none for /ph/index.json, examples/scenes/pasture/pasture.bake or examples/pasture/pasture.bake.
+   - **Answer:** Is the console free of 404s? If not, which addresses?
+189. <a id="check-feat-296-2"></a>**No 404s opening the reef** · [FEAT-296](#feat-296) · WP-QUIET — [http://localhost:5174/?scenario=reef](http://localhost:5174/?scenario=reef)
+   - With the console open (F12), load the reef and wait until it runs.
+   - Look for red 404 lines (the Poly Haven index, a .bake, a library object).
+   - **Answer:** Is the console free of 404s? If not, which addresses?
+190. <a id="check-feat-225-1"></a>**The weapon panel and switching weapons** · [FEAT-225](#feat-225) · WP-HUD — [http://localhost:5174/?project=ambushValley](http://localhost:5174/?project=ambushValley)
+   - Walk in. Bottom right: the weapon panel, the weapon in your hands with its key, and a button per weapon you carry (1 Hose … 7 Rifle … 0 Spear, Minus Pistol: this scene gives you a pistol).
+   - Press 7: the rifle, `30/30 · 3 mags`. Fire a few rounds: the count goes down; under a quarter of a magazine it turns amber.
+   - Press Minus (the key right of 0): the pistol, `15/15 · 2 mags`; fire two, then R: the reload's bar fills. Press 7 before it is done, then Minus again: the pistol's rounds are as they were, the rifle's too.
+   - Free the mouse (Esc) and click a button on the panel: that weapon is in your hands.
+   - **Answer:** Does the panel show the weapon in hand, its rounds and the reload, and does each gun keep its own rounds when you switch?
+191. <a id="check-feat-225-2"></a>**The editor's 🎯 Your weapons page** · [FEAT-225](#feat-225) · WP-HUD — [http://localhost:5174/?project=ambushValley](http://localhost:5174/?project=ambushValley)
+   - Edit › 🚗 Vehicles: at the top of the list, On foot › 🎯 Your weapons.
+   - Click the Bow's key and press Y: the Bow shows Y; the preview's Bow button too.
+   - Align left, Size 16, Text colour #9f9: the preview follows. Walk in: the panel in the game looks the same, and Y puts the bow in your hands.
+   - Reset HUD and Reset keys: back to the file's (src/files/rules/playerHud.json).
+   - **Answer:** Do the keys and the style set on the page hold in the game?
+192. <a id="check-feat-232-1"></a>**A herd placed: its home a place that stays** · [FEAT-232](#feat-232) · WP-GHOME — [http://localhost:5174/?scenario=riverBank&mode=edit](http://localhost:5174/?scenario=riverBank&mode=edit)
+   - Edit world › + Add › 👥 a group: place the Red deer herd on the ground.
+   - Its Patrol folder: Home shows *Red deer’s home* (◩, the terrain), and a green dashed outline round the herd on the ground.
+   - Move the herd 20 m with the gizmo: the green outline stays where it was.
+   - Play: the deer walk back to it and graze inside it.
+   - **Answer:** Does the home stay put when the herd is moved, and do the deer keep to it?
+193. <a id="check-feat-232-2"></a>**A drawn patrol area becomes a place** · [FEAT-232](#feat-232) · WP-GHOME — [http://localhost:5174/?scenario=riverBank&mode=edit](http://localhost:5174/?scenario=riverBank&mode=edit)
+   - Select the guard post; Patrol folder › ✎ Draw area; click 4 corners on the ground; Enter.
+   - The drawn corners turn into the green outline of a place (Home: *‹name›’s patrol*); the Terrain mode’s ◩ Areas tool lists it and moves its corners.
+   - Move the guard post: the area stays. Play: the guard walks inside it.
+   - Pick the same place as Home for a second object (a squad): both keep to it.
+   - **Answer:** Does the drawn area become a place that stays, can it be shaped in the Areas tool, and can two posts share it?
+194. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The archer at x 34, z 29.5.
    - The full draw to the anchor under the jaw.
    - **Answer:** Does he draw fully to the anchor?
@@ -823,11 +900,11 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **WP-TEAR merged** (2026-12-23 late, into integrate-dec24): sails tear in a storm, by shot, ramming and the kraken; FEAT-201 left only its browser checks.
 - **WP-HEAD merged into integrate-dec24 (2026-12-24) · a head of real proportions** ([AAA-1](#aaa-1), step A5): the ICT-FaceKit head (MIT) at the close rung behind its switch (faces.html and the Rig `head=ict`), the face's controls on its shapes, the default man's look and seven sliders through its identity, the neck met by the body; the sculpted head still everyone's default until the browser checks ([the user checks](PLAN.md#user-checks)).
 - **11 · WP-SPELL · the spell hall film as scene data** ([FEAT-244](history/done-items.md#feat-244); P1 · M): **merged into integrate-dec24** (2026-12-23 late): the film is its scene file's `film`, 30 beats, played by generic actions; the golden from the old code holds.
-- **12 · WP-VTIDY · src/vehicles tidy** ([FEAT-245](#feat-245); P1 · M): deckRagdoll renamed for the people aboard, stations, fire and damage for any vehicle in vehicles/core; after WP-TEAR. **Started 2026-12-24.**
+- **12 · WP-VTIDY · src/vehicles tidy** ([FEAT-245](#feat-245); P1 · M): deckRagdoll renamed for the people aboard, stations, fire and damage for any vehicle in vehicles/core; after WP-TEAR. **Started 2026-12-24.** **Done on its branch.**
 - Then: the P0 browser checks on the laptop ([FEAT-215](#feat-215) … [FEAT-218](#feat-218), [FEAT-231](#feat-231)); [FEAT-200](#feat-200)'s and [FEAT-177](#feat-177)'s models still built in code; [FEAT-202](#feat-202) the other kinds' rigs.
 - **13 · WP-ANS · the 2026-12-24 answers' follow-ups** ([FEAT-247](#feat-247), [FEAT-256](#feat-256); P1 · M): the terminal's blocks, Save as preset, rig numbers by the assistant, mid-distance sail collisions, side streets' traffic, the far-model distance as a property, the density tool, a spell's film beat offered. And the objects editor's smaller New dialog and Import as a dialog (the user, 2026-12-24). And the afternoon answers ([FEAT-268](#feat-268)). **Done on its branch (2026-12-24)**, FEAT-268 with it but its (2) (the Rig's Overlays: WP-RIG2's); browser checks in [the user checks](PLAN.md#user-checks) (WP-ANS).
 - **16 · WP-FERRY · the 40 m ferry sailable** ([FEAT-250](#feat-250); P1 · L): after WP-AIR2 (both touch src/world/transport). **Started 2026-12-24.** **Done on its branch** (2026-12-24): the region's F1 sailed by the 40 m ferry afloat in the coast places, its hull, draught and handling from transit.rig.json, berthing alongside the harbours' quays on time; the time pane follows it (test/ferryAfloat.test.js). Browser check in [the user checks](PLAN.md#user-checks).
-- **17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M). **Started 2026-12-24.**
+- **17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M). **Started 2026-12-24.** **Done on its branch** (2026-12-24): a spanning clip for each way (the stirrup: set down nose first over his front foot's toes, bent over it, the string drawn up to the latch with both hands; the goat's-foot lever: braced at his hip, the handle swung back), a bolt from the quiver at his hip laid in the groove, lifted back into his hand; the string follows his hands or the lever's claws; the way, the times and the reach points in bows.rig.json (span.*); his feet planted; test/crossbowSpan.test.js; the browser checks in [the user checks](PLAN.md#user-checks).
 - **18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257), [FEAT-262](#feat-262); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default). With the arena's fighters: clothes and detail levels ([FEAT-262](#feat-262)). **Started 2026-12-24.** **Done on its branch** (2026-12-24): the feet inside the boots and the skin cut under what covers it, soldiers built from scratch, one figure at every rung, the cloth across the switch and on a dead man, no flicker while things settle ([left](#feat-257), [left](#feat-262)); awaiting merge and the browser check.
 - **19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool. **Started 2026-12-24.** **Done on its branch** (2026-12-24): tyres and tracks on the contact image, the cart, ball and crate in the world (the example tracesYard), setRigGround; the browser checks in [the user checks](PLAN.md#user-checks).
 - **20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth. **Done on its branch** (2026-12-24): loose crates from the library moved by each bay's pull, debris in a zone as rigid fragments, the fountains from their file with their water one sheet across the pull; test/gravityModelled.test.js.
@@ -863,7 +940,12 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **50 · WP-GETIN2 · Into a car step by step** ([FEAT-328](#feat-328); P0 · L): the hand on the handle opening the door, one leg in, the seat, the other leg, the door pulled shut; out in reverse; feet planted, nothing through the car; every car and scene. **Started 2026-12-24.**
 - **51 · WP-FAILS · The tests that fail on main** ([FEAT-219](#feat-219); P1 · M): each known failure in FEAT-219's Left made to pass by fixing its cause (or the test, when the behaviour changed on purpose and is documented), no golden re-recorded to hide a fault. **Started 2026-12-24.**
 - **52 · WP-FREAD · Files ready for the simulation, parameters from the file** ([FEAT-226](#feat-226), [FEAT-227](#feat-227); P1 · M): a reader that has the kinds' files in before a world builds, unblocking furniture pieces and agentKit's tables in library files; the editor's and the assistant's parameter controls read from the object file's `params`. **Started 2026-12-24.**
-- **53 · WP-CLOSE · The airfield close up in real materials and library objects** ([FEAT-302](#feat-302); P1 · M): the paved ground in the library's scanned asphalt and concrete with markings; the vehicles and props drawn from their library objects at the right rung. **Started 2026-12-24.**
+- **53 · WP-CLOSE · The airfield close up in real materials and library objects** ([FEAT-302](#feat-302); P1 · M): the paved ground in the library's scanned asphalt and concrete with markings; the vehicles and props drawn from their library objects at the right rung. **Done on its branch** (2026-12-24; [FEAT-302](#feat-302)'s left).
+- **54 · WP-QUIET · No 404s, and the faces page's FPS** ([FEAT-296](#feat-296), [FEAT-293](#feat-293); P2 · S): files that may be absent asked for only when listed; faces.html shows its FPS, frame time, triangles and draw calls. **Started 2026-12-24.** **Done on its branch** (2026-12-24): a bake asked for only when the examples' index lists it (scripts/scenes.mjs bake and export list it from the disk, check fails on a listed one missing), an old scene address read where it is now first, a library object not in library/objects/index.json not asked for (a city's building made in memory), the Poly Haven copy's index served (public/ph/index.json, WP-PARK); test/quietFetch.test.js opens pasture, the reef, a variant and an old address with fetch stubbed and finds every file asked for on the disk. faces.html: ui/perfReadout.js in the top right corner (FPS, ms, triangles, draw calls); test/perfReadout.test.js.
+- **55 · WP-HUD · The player's weapons on the HUD** ([FEAT-225](#feat-225); P2 · M): the current weapon and its ammunition, a weapon list to switch from, reload state; the HUD layout in a file; the editor's page. **Started 2026-12-24.** **Done on its branch** (2026-12-24): all of it, tested (test/playerHud.test.js); the browser checks in [the user checks](PLAN.md#user-checks).
+- **56 · WP-GHOME · A group's home as a place in the world** ([FEAT-232](#feat-232); P2 · M): one area kind for agents (a group's home, a patrol, the terrain's areas) placed in the world, not moving with the group. **Done on its branch** (2026-12-24): src/ai/placeConvert.js, old in-frame homes and patrol areas made places in the world when the editor opens or rebuilds a scene; test/placeConvert.test.js.
+- **57 · WP-BENCH · The look bench and credits (AAA roadmap A0)** (P1 · S): fixed cameras for the teaser's shots, the Rig close-ups and three outdoor scenes, shot at every quality tier by one script, before and after each roadmap step; a Poly Haven HDRI studio for the Rig; assets/CREDITS.md as a plain list of the CC0 sources. **Started 2026-12-24.**
+- **58 · WP-MODELS · The model pipeline (AAA roadmap A8)** ([FEAT-330](#feat-330); P1 · M): model optimisation in JS over the library's models (reindexing, quantising, simplified rungs), measured before and after; texture rungs by tier as WebP. **Started 2026-12-24.**
 
 ## How a round runs
 
@@ -926,7 +1008,7 @@ The files are the source: objects, rigs, figures and scenes are library files, n
 - <a id="feat-226"></a>**FEAT-226** · P1 · M — **A synchronous file reader for the simulation**: The simulation reads some kinds' data while it builds a world (the furniture pieces' rigid-body data in sim/furniture.js, world/gen/city/furnish.js, models/buildingFile.js, voxelizer.js, voyage.js; the kit's data figures use, ai/agentKit.js) and cannot wait for a file. A reader that has the files in before the build (or a build that waits) unblocks moving `models/furniturePieces.js` and agentKit's tables into their library files ([FEAT-200](#feat-200) (a), (e)). A module that waits for its files at its end (top-level await, so its importers do) is the pattern of rig/rigFiles.js and ai/kitPresets.js (WP-O), both reading through files/publicFiles.js `readPublicJson`. *(From model-extraction "Blockers", leftover-plan §2.)*
 - <a id="feat-227"></a>**FEAT-227** · P1 · M — **A file's parameter list read by the editor and the assistant**: The user's decision: geometry from parameters is computed once by the editor or a maker script and stored as an object file that keeps its parameters' values; the parameter list belongs to the file. Today the editor's parameter panel and the assistant read `MODELS[type].params` in code, so an object from a file gets no controls. Read `params` from the file (names, values, ranges, labels), a shape parameter making a new file and a pose parameter moving parts through the layout or the rig's joints; per-placement parameters and seeds kept in the scene (the crane's pose params are not yet in its file). *(From code-to-files decisions of 2026-12-19, model-extraction "Blockers".)*
 - <a id="feat-234"></a>**FEAT-234** · P1 · L — **src/ by what the engine does: the area folders moved, their content into files**: The user, 2026-12-23: src/camp, voyage, walk, rail, city, ship, sub, data (and editor/groups) are named after one place or thing, not after what the engine does; they are to be moved, their generic code to the engine's subsystems and their content to files. The target layout, the file-by-file table, the 17 duplicates to merge (floating hulls, seat controllers, crews, captains, scheduled services, route graphs …) and the risks: [src-layout](../engine/src-layout.md). SL-0 done (WP-SL, 2026-12-23): scripts/moveModule.mjs (git mv + every reference rewritten; --dry/--diff, --skip, --rewrite-only, --docs; plans in scripts/moves/) and test/srcLayout.test.js (§1's layering rules against a shrinking exceptions list, test/fixtures/srcLayout.exceptions.json; no place folder under src/). SL-1 first part done: the area folders groups, ship, sub, voyage, rail, walk, city, camp, data moved whole into editor/, vehicles/{water,rail,core}, physics/floating, ai/{commanders,crews}, weapons/, world/{gen,gen/city,routes,services,life}, player/, story/, files/; no behaviour change; the docs pass run (docs/engine/src-layout.md has a column of where each file is now). SL-1b done (WP-SL1B, 2026-12-23, after the user's review): vehicles/ is one folder a vehicle holding all that is its own: ship/ (the frigate's layout, decks, sim, world, rigging, sails, anchors, register; fire, machine, parts, stations; damage.js, was core/shipDamage; cannon.js), sub/ (layout, sim, world, torpedo.js), train/ (dynamics, train, trainData, aboard), core/ only what every vehicle shares (boardClip, deckRagdoll); src/weapons/, vehicles/water and vehicles/rail gone; world/transport/<system>/ what the vehicles run on, network + service + passengers: rail/ (line, route, plan, timetable, trains, riders), sea/ (route, voyages, ships, ashore, spots, shipyard), port/ (terminal); world/routes/ and world/services/ gone; the seaman's outfit a library object (kit/outfits/seaman: its garments and the colours a seed picks), read at start by people/kit/outfits.js (dress.js gone, the same outfit for every seed); the car's, tank's, bike's, boat's, helicopter's and jet's files planned into vehicles/<vehicle>/ (src-layout.md, SL-1c, after WP-MARKS). Left of SL-1: operator → people/figure, sim → sim/env + people/body + creatures + vehicles + weapons + world (sim/faceSculpt.js imports models/teethSet and tongueSet: listed exceptions), ai subfolders + people/skills|kit, the physics adapters → vehicles, editor UI out of rig/ and objects/, files/, app/, render/ subfolders; `npx vite build` to run on a PC where esbuild may spawn (EPERM here). Packages: SL-0 (S) scripts/moveModule.mjs (git mv and every import, dynamic import, worker URL, JSON import, HTML script and test path rewritten; docs' path mentions) and test/srcLayout.test.js (the layering rules, a list of exceptions that only shrinks); SL-1 (M) the mechanical move, no code change: first the area folders (ship, sub → vehicles/water; rail → vehicles/rail and world/services; voyage → world/services and world/routes; walk → player/; city → world/gen/city and world/life; camp; data; editor/groups → editor/groups), then operator → people/figure, sim/env, ai subfolders, files/, app/; one commit a folder, node --check of src, the full suite once, a scene in the browser. Then in parallel worktrees: SL-A floating hulls (M/L), SL-B one player seat controller and the jet out of walk (L), SL-C one service engine and the routes (L), SL-D rules files and clips.json (S), SL-F cinema content to scene files (M), SL-G the camp page as a scene and one monitor wall (M); then SL-H vessels as rigs of components, SL-I crews and commanders, SL-J dialogue to story files, SL-K city roles to files, SL-L weapons from rig munitions, SL-M the helicopter's flight model apart from its pilot; last SL-N place routines as rig routines and SL-O one land-vehicle model. About 6–8 weeks of agent work. (SL-E, the library listed from its folders, was done by WP-O.) *(From the user, 2026-12-23 (the src layout audit).)*
-- <a id="feat-245"></a>**FEAT-245** · P1 · M — **src/vehicles tidy: what any vehicle has in vehicles/core, a ship's own in vehicles/ship**: The user: vehicles/core/deckRagdoll.js is about the people aboard a vehicle and how they behave, so it is renamed for that (vehicles/core/aboard.js: men aboard a moving vehicle falling, flung, holding on), its ship-only parts (the frigate's deck heights, rails, stem and stern from ship/frigateLayout.js) moved under vehicles/ship and a train's under vehicles/train. And a train, a sub or a ship can catch fire, take damage and have crew stations, so vehicles/ship/stations.js, fire.js and damage.js become vehicles/core modules for any vehicle: the generic part there (a vehicle's stations from its rig file's layout; fire starting, spreading and put out on a vehicle's decks; a vehicle's soundness, flooding and repairs, merged with sim/vehicleParts' piece damage), the ship's own (gun crews, burning wads, round shot through hull, sails and masts) kept in vehicles/ship as the ship's use of them; the sub and the train given theirs. Behaviour unchanged (goldens: frigateBattle, frigateSeaDamage, crewsShips, frigateGunnery, sailTears); docs/engine/src-layout.md's table updated. And (the user, 2026-12-23 late) the road traffic with the routes and services in one folder, src/world/transport/routes/: world/life traffic.js, flow.js, flowSpec.js, roadTrafficHook.js and world/transport routes.js, routing.js, schedule.js, service.js, cityBus.js (done by WP-TRAFFIC2 as its last step: it edits them). After WP-TEAR (it edits ship/damage.js and the sails). Part of [FEAT-234](#feat-234). *(From the user, 2026-12-23 late (the src layout).)*
+- <a id="feat-245"></a>**FEAT-245** · P1 · M · partly done ([so far](history/done-items.md#feat-245)) — **src/vehicles tidy: what any vehicle has in vehicles/core, a ship's own in vehicles/ship**: Done on its branch (WP-VTIDY, 2026-12-24; [src layout](../engine/src-layout.md)): behaviour unchanged. vehicles/core/deckRagdoll.js renamed vehicles/core/aboard.js (the people aboard a moving vehicle falling, flung: a kind of vehicle's frame registered by `aboardFrame`), the frigate's decks, rails, stem and stern as its boxes and the laid man kept inside her bulwarks in vehicles/ship/aboard.js; vehicles/ship/damage.js and fire.js moved to vehicles/core (any vehicle's soundness, holes, flooding, pumps, repairs and marks, a kind's own parts by `damageKind`, sim/vehicleParts.js' piece damage merged in; any vehicle's fire aboard: started, spreading, fought, burning her), the ship's use of them new in vehicles/ship/damage.js (round shot through her hull, splinters, her rudder, rig, masts, sails, hold and foundering; DAMAGE) and fire.js (burning wads, her rigging, her magazine; SHIPFIRE); vehicles/core/stations.js (any vehicle's stations from her layout: `vehicleStations`, `layoutPosts`), the frigate's and the sub's through it. The road traffic and routes were already in src/world/transport/routes/ (WP-TRAFFIC2). Goldens (frigateBattle, frigateSeaDamage, crewsShips, frigateGunnery, sailTears) pass unchanged. **Left:** the browser check ([the user checks](PLAN.md#user-checks)); a train has no fire, damage or men falling aboard yet (no gameplay added), the sub no hull damage of her own (a frigate's only). *(From the user, 2026-12-23 late (the src layout).)*
 
 **P2**
 
@@ -975,7 +1057,7 @@ Bodies, kit, skills, close combat, crews and editor/groups. How they work now: [
 - <a id="feat-193"></a>**FEAT-193** · P2 · M — **Groups of groups and fleets**: a member can be a group or a vehicle with its crew; orders flow captain → officers → sub-groups; a vessel strategy set in strategy.js from battle.js and tactics.js. Test: two fleets in line, one breaks on morale, the other boards.
 - <a id="feat-194"></a>**FEAT-194** · P2 · M — **A dispatch behaviour**: a job queue, assignment, reservations and locks for machine fleets (the terminal's cranes and carriers; later the shipyard, the railway). Test: the terminal fleet from its file completes a call with today's move count.
 - <a id="feat-240"></a>**FEAT-240** · P2 · M — **The ninja's blowpipe: a silent dart with a sedative or poison tip, from its rig file**: The user, 2026-12-23: "implement a skill for the ninja: blowpipe, and add a rig for it." Done in node (WP-BLOW): a bamboo tube 1.35 m (📦 kit/weapons/blowpipe) and a needle dart with a fluff tail (kit/weapons/blowdart); the rig file blowpipe.rig.json holds its times, the hold at the lips, its range and the puff's loudness (blow.*), and the dart munition with its tip (sedative, poison, paralytic: dose, onset, duration; a new munition field `tip`). The ninja tree's blowpipe node: off his back into both hands, to the lips level on the aim, a breath, the puff (clips blowTake, blowShot by IK hand targets); the dart off the muzzle at v0 (50 m/s), slowed by its drag, nearly silent (32 dB: a guard 15 m off does not hear it); a sedative puts a man to sleep after its onset for its duration (sim/darts.js). The AI uses it against an unaware man at 6–18 m before the shuriken; the player presses K (or the signal blowDart). Code: ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js; test/blowpipe.test.js; combat-and-weapons.md › Blowpipe. Left: the pipe carried from the start (in the ninja's kit preset) and drawn from its library file (it is drawn in code now), the dart drawn in flight (w.darts is not rendered), a cheek puff on the face, the slow (tipSlow) read by walking, the player darted, the low-hold and back-carry poses tuned, a squad-level test; the browser checks. *(From the user, 2026-12-23.)*
-- <a id="feat-249"></a>**FEAT-249** · P2 · M — **Spanning the crossbow by hand: a spanning clip, with or without a goat's-foot lever**: WP-XBOW draws the crossbow's string back by itself while the man stands. The user, 2026-12-24: a real hand animation for spanning, yes: the man braces the bow (foot in the stirrup or lever on the stock), draws the string to the latch, lays a bolt from his quiver; the string's draw follows his hands; its timings from bows.rig.json. *(From the user, 2026-12-24.)*
+- <a id="feat-249"></a>**FEAT-249** · P2 · M · partly done ([so far](history/done-items.md#feat-249)) — **Spanning the crossbow by hand: a spanning clip, with or without a goat's-foot lever**: Done on its branch (WP-SPAN, 2026-12-24; [the crossbow's string](../engine/people/combat-and-weapons.md#the-crossbows-string)): the crossbow spanned by hand as a clip (operator/rig.js xbowSpanPose: xbowSpanStirrup and xbowSpanLever, the kind's way by its rig file's span.by), held by operator/crossbowRig.js at the time since his shot: braced (set down from his hand nose first, the stirrup at its nose over the toes of his front foot; or before his right hip for the goat's foot), hooked (bent over it, each hand on the string beside the stock; or the lever on its pegs, its claws on the string, its handle in his right hand), drawn (the string follows the hands' grips, the nock where the string through them meets the stock, or the lever's claws for its handle's angle, a crank and slider: operator/crossbowSpan.js), caught on the latch, a bolt from the quiver at his right hip in his hand to the groove, the crossbow lifted back into his hand; the sim's requests meanwhile come after it. The steps' times, the reach points (the stirrup, the toes, where the hands take the string and leave it at the latch, the groove, the quiver, the butt, the hip, the lever's pegs and arms) and the way in bows.rig.json span.* (draw.span and draw.load gone into them); his feet planted where he stood with it (foot IK on the guard's ankles). test/crossbowSpan.test.js (the times from the file, the hands on the string or the handle while drawing, the string following them to the latch, the foot in the stirrup, the bolt from the quiver to the groove, the feet planted); test/crossbowString.test.js updated. **Left:** the browser checks ([the user checks](PLAN.md#user-checks), WP-SPAN); the goat's foot is three bars in the crossbow's steel (no 📦 object, not carried when not in use); no stirrup piece in the crossbow's file (its nose stands for it); no quiver drawn (a point at his hip); one crossbow kind (a lever crossbow as a second kind of its own: a question). *(From the user, 2026-12-24.)*
 
 **P3**
 
@@ -1151,7 +1233,8 @@ What stands between the engine and an AAA look: people (faces, skin, hair, cloth
 - <a id="aaa-9"></a>**AAA-9** · P1 · M · step A3 · partly done ([so far](history/done-items.md#aaa-9)) — **Cloth through the body**: **Left:** posed, the deep creases (the buttock on the thigh, the armpit in a crouch or an aim) where the body meets itself; a mask of the skin under a garment would hide them.
 - <a id="feat-248"></a>**FEAT-248** · P1 · M · partly done ([so far](history/done-items.md#feat-248)) — **Head presets from the realistic head: male, female and more**: WP-HEADP (2026-12-24), merged: the ICT head every figure's default (human.rig.json `head.model`; every OperatorFigure: the scenes, the Groups editor, the Agent tab, the Rig; the sculpted head where its files cannot be read and on the far meshes), his own moving copy at the close rung and a still copy shared by every figure of his face at the near rung (no pop); six head presets as library files of data (anatomy/heads/male, female, older, younger, broader, leaner: their identity coefficients, written by tools/authoring/headPresets.mjs, fits 0.95–1), named by `looks.face.head`, the sliders on top; chosen in the Agent tab's Looks · Head, the sculpt mode's Face › Head and by the assistant (`setAgentLooks` face.head, `listLooks`). ([head presets](../engine/people/hair-and-faces.md#head-presets)) **Left:** the browser checks ([the user checks](PLAN.md#user-checks)); MakeHuman's CC0 eyes, brows and lashes not vendored (own lash cards and the groom's brows on the ICT brow ridge stand for them; the user to say if the files are still wanted); a woman's preset does not make the body a woman's; the near copy does not blink; more presets (as files). *(From the user, 2026-12-24.)*
 - <a id="feat-254"></a>**FEAT-254** · P1 · M · partly done ([so far](history/done-items.md#feat-254)) — **The realistic head seen by the user: hair, brows and lashes; a calmer idle face; the chin at distance; turning the view; the hands**: WP-HEADP (2026-12-24), merged: (1) the hair, brows and beard moved onto the ICT skull (ictHead.js `skullWarp`, `fittedHair`), lash cards on its lids that blink with them (`ictLashes`); (2) the face at rest still but for blinks, one slow breath (4.2 s), a slight head drift (0.015 rad, was a 0.16 rad turn every 2.4 s) and a small saccade every 1.4–4.4 s, no wobble, no ear twitch at rest (human.rig.json tuning groups `face`, `idle`); (3) the chin: the neck's twist and the head bone's skin had begun at a flat height through the chin; now above a jaw line the head is whole (tuning group `head`); (4) faces.html orbits with the mouse (drag, wheel, double click) and turns the figure (Turn, `turn=`, `pitch=`); (5) the hands' relaxed curl a natural cascade, the thumb by the index (human.rig.json `poses.relaxed`). **Left:** the browser checks ([the user checks](PLAN.md#user-checks)): the fingers by eye (no spread between them yet), the hair's fit on very different heads, the lashes' look close up. *(From the user, 2026-12-24 (faces.html with head=ict).)*
-- <a id="feat-302"></a>**FEAT-302** · P1 · M — **Close up, the airport and the city in real materials and their library objects**: The user, 2026-12-24, ?project=airfield: "it looks nice from far away. Getting closer I'd want it to use better materials (like actual asphalt texture,...) and objects (such as helicopter we have a medium resolution object for it)". (1) The paved ground (runways, taxiways, aprons, roads, parking) in the material library's scanned asphalt and concrete (CC0 Poly Haven / ambientCG, already in the library or added), with their markings over them, at every quality the textures' detail by distance; (2) every vehicle and prop the scene draws taken from its library object at the right rung (the helicopter's medium-resolution object, the airliner's, the cars'), not the procedural stand-ins, wherever a library object exists; list those that have none. *(From the user, 2026-12-24 (the user's check 13, ?project=airfield).)*
+- <a id="feat-302"></a>**FEAT-302** · P1 · M · partly done ([so far](history/done-items.md#feat-302)) — **Close up, the airport and the city in real materials and their library objects**: Done on its branch (WP-CLOSE, 2026-12-24): the airfield close up. (1) Its paved ground in the material library's scanned CC0 sets (Poly Haven, assets/textures/, already there with their licence): an airport's runway and taxiways in the scanned asphalt (asphalt_02), its apron and stands in the scanned concrete (concrete_floor_02), at their real size, drawn by render/airports.js with render/pbr.js's library material (it drew them in flat grey untextured paint); which layer, its tint and size in src/files/rules/pavedGround.json. The paint over them: a taxiway's thin yellow centre line (the wide yellow band under it gone) and a lead-in to each stand, a runway's eight threshold stripes at each end, its aiming points, its dashed centre line and its side stripes; a terrain road's dashed centre line and edge lines (render/routeProps.js roadMarks). The terrain's own asphalt and paving under them were already the scanned asphalt and paving (render/worldSurface.js streetLayer). Their detail by distance: the scanned asphalt and concrete marked hex 2 (render/pbr.js), so on medium and low too (the tiers that hex-tile only the ground) they do not tile from afar; ultra and high hex-tile everything as before. (2) Each flight's aircraft at its rung of its object's ladder (render/lod.js by its size on the screen: the full mesh close up, its middle level further off, its coarsest far away; it was always its coarsest): the plane the library's airliner, the helicopter the detailed helicopter (vehicles/air/helicopter-detailed, the world's own, in src/files/rules/airports.json; it was the plain one). An airport laid out by its parameters (Eastholm) stands the library's terminal (buildings/airport/terminal) on its footprint (it was a grey box). The travellers' cars (city-sedan), the buses (city-bus), the bus shelter, the train station, the sign posts, the departure boards, Westfield's terminal and parking tower were library objects already. With no library object (pavedGround.json noObject): the paved ground itself and its paint, the air route's dashed line and the far arrows, the rail link's rails (the library has a sleeper, no rail), the signs' lettering, an aircraft while its file is read. test/airfieldClose.test.js. **Left:** the browser checks ([the user checks](PLAN.md#user-checks), WP-CLOSE); on `quality=lowest` the ground has no hex tiling nor the large-scale variation (that tier's choice), so a far repeat may show there; the helicopter's rotors stand still (drawn instanced from its file, not the world helicopter's spinning blades); the city's and the region's ground (FEAT-302's title) not looked at beyond the airports' ground and the terrain roads. *(From the user, 2026-12-24 (the user's check 13, ?project=airfield).)*
+- <a id="feat-330"></a>**FEAT-330** · P1 · M — **AAA A8: the model pipeline in JS (meshopt-style reindexing and quantisation, texture rungs by tier)**: The [AAA plan](history/AAA-plan.md) A8 as the decisions left it: no KTX2/Basis; model optimisation done in JS (vertex reindexing and cache order, quantised positions, normals and UVs, meshopt-style simplification for the lower rungs) applied by a script to the library's models, with their load time and size measured before and after; textures at 1K in the repo and 2K/4K only where a tier needs them, as WebP where the browser decodes it; the CC0 Poly Haven props imported with full PBR through the same path. *(From the AAA roadmap (A8, decision of D7: no KTX2), the user's order of work of 2026-12-24 evening.)*
 
 **P2**
 
@@ -1293,7 +1376,7 @@ Now: [the editor](../engine/editor/editor.md), [📦 Objects](../engine/editor/o
 - <a id="feat-211"></a>**FEAT-211** · P2 · S · partly done ([so far](history/done-items.md#feat-211)) — **Each piece says what work it starts: piece uses in the assistant and the editor**: Done: `setObjectPieces { use }` sets a piece's rig use, `getObject` lists each piece's use and rig, `objectRig` reads the rig its pieces make. **Left:** a `head` hint in `proposePieces` (head, face, skull tagged `head` beside the creature part); assistant tools to save the prepared rig file and make its group (today only the Objects panel's buttons do that); the split proposal showing what work each piece starts (styling, animation).
 - <a id="feat-212"></a>**FEAT-212** · P2 · M — **Mesh to hair: a hair piece becomes a groom**: Requested 2026-12-21. Today a hair, beard or mane piece gets only role `hair` (flutter physics). The groom (regions, brushes, shells and cards: `sim/groom.js`, `rig/groomPanel.js`, `operator/hairGroom.js`) works on the Rig's humans, dogs and animals, not on a library object. Add an Objects tool that turns a hair piece on an imported or generated bust into a groom our brushes can edit: the hair area from the piece's faces (no repainting the model green), strands with a flow from the piece's shape and its texture streaks, regions (scalp, brows, beard), cards drawn on the Objects stage and in the world, the brushes on the object, and the baked hair piece hidden or kept. Approach: Mesh2Hair (MIT; [open-source-tools.md](../engine/open-source-tools.md#mesh2hair): skin/hair separation, geodesic macro-locks, Blender-style curve brushes). After A15 its WebGPU/TSL parts fit directly; before that, port the plain maths. Test: a TRELLIS.2 bust with a hair piece becomes a groom with editable strands, in the Objects stage and in a scene; the groom is saved with the object.
 - <a id="feat-213"></a>**FEAT-213** · P2 · M · partly done ([so far](history/done-items.md#feat-213)) — **Mesh to head: a head piece speaks and shows its face**: Done: src/objects/headFace.js (a head piece found, a simple jaw, lids and eyes rig when the mesh has no morph targets, kept on the entry) and the Head section in 📦 Objects (make the face, an expression, a speech line and a track). **Left:** lip sync driven by audio from a recorded line (a WAV or a Voicebox line → visemes; Rhubarb Lip Sync, MIT, is the noted option → `jawOpen` and the mouth shapes); the `head`, eyes and teeth tags in the split proposal (with [FEAT-211](#feat-211)); the test asked: a head piece plays a tracked video's and a recorded line's speech, with and without morph targets, saved with the object.
-- <a id="feat-232"></a>**FEAT-232** · P2 · M · partly done ([so far](history/done-items.md#feat-232)) — **A group's home as a place in the world, one area kind for agents**: **Left:** the apes' troop, a fish school and a pack's dogs still keep to a range round where they stand; birds in flight a circle of the place's middle and reach; the Groups stage does not draw a linked place; the browser check of the Home row, ◩ New place and the green outline ([FEAT-231](#feat-231)). *(From the user, 2026-12-23 (the Groups editor's home area).)*
+- <a id="feat-232"></a>**FEAT-232** · P2 · M · partly done ([so far](history/done-items.md#feat-232)) — **A group's home as a place in the world, one area kind for agents**: Done on its branch (WP-GHOME, 2026-12-24; [old in-frame areas made places](../engine/editor/groups.md#a-place-in-the-world-home-and-patrol-areas)): one area kind for agents: src/ai/placeConvert.js `toWorldAreas` makes a placed group of animals' home round it (its radius or polygon) and a drawn patrol area (`patrolArea`, in the object's frame) a Place area of the terrain it stands on, at the same world polygon, named by its id (`area-home-‹k›`, `area-patrol-‹k›`) in the object's `homeArea`; the editor runs it when a scene is opened and at each rebuild (so it is saved so; a patrol area being drawn becomes one when the drawing is done), the place then stays when the object moves; models/terrain.js `PLACE_AREA` (the + Place preset); every reader through ai/placeAreas.js; test/placeConvert.test.js; the user checks (2, riverBank). **Left:** the apes' troop, a fish school and a pack's dogs still keep to a range round where they stand (a pack of dogs only and a group with men and animals are not converted); birds in flight a circle of the place's middle and reach; the Groups stage does not draw a linked place; a scene with no terrain keeps its in-frame areas; the browser checks ([FEAT-231](#feat-231) and WP-GHOME's). *(From the user, 2026-12-23 (the Groups editor's home area).)*
 
 **P3**
 
@@ -1336,8 +1419,8 @@ The MCP assistant and its tool editor/groups, models and motion from photos and 
 - <a id="feat-7"></a>**FEAT-7** · P2 · M · (was TODO 37's left) — **The assistant fits skeletons and keys clips** ([FM](history/plan3-fa-fn.md#phase-fm--the-mcp-assistant-ollama-and-mcp-clients-in-the-editor)): rigging a model is not a tool ("rig this" sets an agent's kit, body, voice and opens him in the Rig); a clip's poses are keyed in the Rig (makeClip makes its copy or a blank clip); no camera moves by the model; no streamed replies.
 - <a id="feat-140"></a>**FEAT-140** · P2 · M — **A shot to Blender**: export a scene's shot (its film script's camera, its lens and moves, the people's animation baked, lights and the sun, the materials as Principled BSDF with their maps and layers baked, the terrain and water as meshes, smoke and fire as volumes where possible) as glTF plus a small Blender Python script that sets the scene up for Cycles (camera, frame range, world from the sky, render settings); a "Render in Blender…" item on the film pane. Round trip of single objects already works through glTF (FZ).
 - <a id="feat-163"></a>**FEAT-163** · P2 · M — **A Gaea terrain in**: Terrain mode › *Import a height map…*: a heightmap (16-bit PNG, 32-bit EXR or .r32, RAW; its width in metres and height range) into a terrain's `params.heightmap` (models/terrainHeightmap.js) at the scene's voxel size; Gaea's masks (flow, deposits, rock, snow, grass) to the surface palette, its colour map to their tint; a tiled build as areas side by side; an assistant tool beside it. Gaea itself never shipped or needed (its files only; a "rebuild in Gaea" through its paid editions' command line later).
-- <a id="feat-293"></a>**FEAT-293** · P2 · S — **The faces page shows its FPS**: The user, 2026-12-24: "Also on the faces show the fps". faces.html: an FPS and frame-ms readout in a corner (as the main page's), and the triangles and draw calls. *(From the user, 2026-12-24 (the user's checks).)*
-- <a id="feat-296"></a>**FEAT-296** · P2 · S — **No 404s in the console for files that may be absent (the Poly Haven index, a scene's .bake)**: The user's console, ?project=pasture and the reef: 404 for /ph/index.json (src/render/assets.js localCopy, asked by the patterns' photo atlas at shader compile, in every scene), examples/scenes/pasture/pasture.bake and examples/pasture/pasture.bake. Files that may be missing are asked for only when listed (an index says which exist) or asked with a HEAD the server answers 204, so a missing optional file leaves the console clean; a real 404 stays a warning that names what wanted it. *(From the user, 2026-12-24 (the user's checks).)*
+- <a id="feat-293"></a>**FEAT-293** · P2 · S · partly done ([so far](history/done-items.md#feat-293)) — **The faces page shows its FPS**: Done on its branch (WP-QUIET, 2026-12-24; [hair and faces](../engine/people/hair-and-faces.md)): faces.html shows its FPS, the frame's ms, the triangles and the draw calls of the last render in the top right corner (src/ui/perfReadout.js PerfReadout and perfText, the main page's #perf as a module; hidden with ui=0). test/perfReadout.test.js. **Left:** the browser check ([the user checks](PLAN.md#user-checks), WP-QUIET); the main page could use the same module (main.js's #perf shows FPS and triangles: WP-HUD's file). *(From the user, 2026-12-24 (the user's checks).)*
+- <a id="feat-296"></a>**FEAT-296** · P2 · S · partly done ([so far](history/done-items.md#feat-296)) — **No 404s in the console for files that may be absent (the Poly Haven index, a scene's .bake)**: Done on its branch (WP-QUIET, 2026-12-24; [Projects › bakes](../engine/editor/projects-and-files.md)): files that may be absent asked for only when listed. (1) A scene's bake: editor/fileMenu.js openExample asks for `<id>.bake` only when its entry in public/examples/scenes/index.json lists it (`bake`; a variant: its base's entry), no more examples/scenes/pasture/pasture.bake and examples/pasture/pasture.bake 404s; `node scripts/scenes.mjs bake` writes the listing (project.json and the index), `export` lists a bake only when it is on the disk (the .bake files are not in git), `check` fails when a listed one is missing. (2) An old scene address (examples/<id>/…) read where it is now first (no 404 on the way). (3) A library object the library's index (library/objects/index.json) does not list not asked for (models/buildingFile.js loadBuildingFiles: a city's building made in memory, a house not generated yet). (4) /ph/index.json (render/assets.js localCopy, the patterns' photo atlas): served since WP-PARK (public/ph/index.json, empty: none copied). test/quietFetch.test.js: pasture, the reef, a variant and an old address opened with fetch stubbed, every URL asked for a file on the disk; the atlas's index; a building not listed. **Left:** the browser check ([the user checks](PLAN.md#user-checks), WP-QUIET); the 404s of the render side in a real scene load (models, textures) are not collected in node. *(From the user, 2026-12-24 (the user's checks).)*
 
 **P3**
 
@@ -1366,7 +1449,7 @@ Next to Godot: the gaps that stop someone shipping a game. Now: [game logic](../
 - <a id="feat-153"></a>**FEAT-153** · P2 · M — **Packaging a game**: an installable web app (manifest, service worker, offline cache of the game's files), a game's own start screen and settings; then a desktop build (a wrapper around the page, chosen later).
 - <a id="feat-154"></a>**FEAT-154** · P2 · L — **Multiplayer**: players in one world over WebRTC/WebSocket (a host, or a small relay server of the user's own), the simulation's authority and what is sent (inputs and events, not voxels), players' agents drawn; co-op first.
 - <a id="feat-155"></a>**FEAT-155** · P2 · M — **A UI designer for game screens**: HUDs and menus built in the editor (panels, text, bars bound to a player's health, ammo, objectives; buttons bound to the logic of [FEAT-152](#feat-152)), themed.
-- <a id="feat-225"></a>**FEAT-225** · P2 · M — **The player's weapons on the HUD**: The player's current weapon and its ammunition on the HUD; a weapon list to switch from (keys 1…n and on-screen buttons); reload state and ammo per weapon carried; a HUD layout entry for the player like the vehicles' (align, bottom, size, colours; `fireSim.playerHud`); the editor page lists the weapons, maps keys per weapon and previews the HUD; rides and the walk read the mapped keys and the HUD style. *(From leftover-plan §9.)*
+- <a id="feat-225"></a>**FEAT-225** · P2 · M · partly done ([so far](history/done-items.md#feat-225)) — **The player's weapons on the HUD**: Done on its branch (WP-HUD, 2026-12-24; [the walk-through › the weapon panel](../engine/walk-through.md)): (1) the weapon panel (src/player/weaponHud.js, bottom right): the weapon in your hands with its key, its rounds and spare magazines (amber when low, red empty), the reload as a bar; a button per weapon you carry with its key (a click switches); hidden riding, in a civilian's place, downed; (2) the weapon list from your kit (src/player/playerHud.js weaponList: the firefighter's tools, the kit's primary and its sidearm, the extinguisher and reel when the scene gives them), keys 1…0 and − by default, mapped per weapon; the walker reads them (player/walk.js selectWeapon: the same key again still the next grenade, the launcher, the machete); (3) each gun keeps its rounds, magazines and reload across switches (player/arms.js: a gun per slot, select; a reload broken off by a switch); a crossbow's reload read as its spanning (ai/crossbow.js xbowPhase); (4) the list, its keys, the panel's style, colours and limits in src/files/rules/playerHud.json, a player's own keys and style in localStorage `fireSim.playerHud`; (5) the editor: 🚗 Vehicles › On foot › 🎯 Your weapons (src/editor/weaponPage.js): the weapons with their keys (click, press: swapped with the one that had it), the panel's align, bottom, size and colours, a preview; (6) a scene or place may give the player a kit (`playerKit`, main.js hooks.playerKit): the ambush valley gives a pistol; the sidearm's key in the game's Controls (ui/settings.js toolSidearm). test/playerHud.test.js. **Left:** the browser checks ([the user checks](PLAN.md#user-checks)); the player cannot carry a crossbow yet (a kit's crossbow is a rifle in his hands, as before); grenades are not counted (the kit's frag count is not spent). *(From leftover-plan §9.)*
 
 **P3**
 
@@ -1438,6 +1521,7 @@ Failing tests, browser checks, scene files and saves. How to run the checks: [th
 
 Short; the full record is in the history files linked.
 
+- **The order of work (the user, 2026-12-24 evening)**: "start prioritizing AAA pipeline first, then nature, then people and then making image hold up, then P2 and P3". So the [AAA roadmap](#rendering-and-the-aaa-look) goes before the P2 and P3 items, in this order: the pipeline (A0 the look bench, A8 the model pipeline, A15 WebGPU/TSL and the GPU solvers, started in stages; this overrides D12's "after A1–A9"), nature (A9 grass and crowns, A14 feathers and fur, A11 terrain to the horizon and small water), people (A5 the head, A6 skin and eyes, A7 hair cards, A3 garments, A10 motion matching and foot locking), the image holding up (A2 temporal AA and upscaling, A4 GI probes, A12 shadows, A13 the sky and buildings' trim). Fixes from the user's own checks still go first as they come.
 - **Outfits: library objects, listed by the creatures** (the user, 2026-12-24, P0, into WP-KITS): every outfit a library object of garments (the ones in code moved out), each creature listing the outfits it can wear, an agent a creature with an outfit, gear and a head; the baked human figures rebuilt as agents ([FEAT-274](#feat-274)).
 - **Grooms in the creatures' entries** (the user, 2026-12-24, P0): each species' coats in its creature's library entry; the separate grooms file goes ([FEAT-275](#feat-275), WP-GROOMS).
 - **Kits folded into agents** (the user, 2026-12-24, P0): every person an agent built from scratch, the loadout his gear section; groups and scenes name agents only; kits gone as a kind ([FEAT-274](#feat-274), WP-KITS).

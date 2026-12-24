@@ -47,6 +47,7 @@
  * creatures' library entries' coats: FEAT-275, sim/groomPresets.js).
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -77,6 +78,8 @@ const VARIANT_NOTES = {
 };
 
 const sceneName = (id) => `${id}.scene.json`;
+/** An example's bake (scripts/scenes.mjs bake: <id>/<id>.bake, not in git) when it is on the disk, else null: listed in its project.json and the index (FEAT-296). */
+const bakeOf = (id) => (existsSync(join(SCENES, id, `${id}.bake`)) ? `${id}.bake` : null);
 
 /** A film's script as its file has it (scene.film: the intro's, the office raid's), or null. */
 async function filmOf(id) {
@@ -159,6 +162,8 @@ export async function exampleProjects() {
       thumbnail: 'thumbnail.svg',
       uses: file.base ? [file.base] : [],
       showcase: sc?.card ?? null,
+      // (its bake when one was made here: listed, so the page asks for it only then, FEAT-296)
+      bake: bakeOf(id),
     });
     const files = new Map([
       ['project.json', P.projectFileText(project)],
@@ -173,6 +178,7 @@ export async function exampleProjects() {
     if (s && SF.hasMovie(s)) e.movie = true;
     if (description) e.summary = description.length > 200 ? description.slice(0, description.lastIndexOf(' ', 197)) + '…' : description;
     if (sc?.card) e.showcase = sc.card;
+    if (project.bake) e.bake = project.bake;
     e.bytes = Buffer.byteLength(text);
     projects.push({ id, files, entry: e });
   }
@@ -342,6 +348,7 @@ export async function validateExamples({ root = DIR } = {}) {
     if (r.start?.zone && !lifted.zones?.[r.start.zone]) bad(`${at}: start.zone "${r.start.zone}" is not one of its places`);
     if (!!e.movie !== SF.hasMovie(sc)) bad(`scenes/index.json ${e.id}: movie ${!!e.movie}, its file ${SF.hasMovie(sc)}`);
     if ((e.page ?? null) !== (sc.page ?? null)) bad(`scenes/index.json ${e.id}: page ${e.page}, its file ${sc.page}`);
+    if (e.bake && !existsSync(join(SCENES, e.id, e.bake))) bad(`scenes/index.json ${e.id}: lists its bake ${e.bake}, not on the disk (bake it: node scripts/scenes.mjs bake ${e.id}, or export to unlist it)`);
     if ((e.places ?? null) !== (sc.zones ? Object.keys(sc.zones).length : null)) bad(`scenes/index.json ${e.id}: ${e.places} places, its file ${sc.zones ? Object.keys(sc.zones).length : 'none'}`);
   }
   for (const d of await readdir(SCENES, { withFileTypes: true }).catch(() => [])) if (d.isDirectory() && !byId.has(d.name)) bad(`scenes/${d.name}/: not in the index (add it, or remove the folder)`);
@@ -471,6 +478,10 @@ async function bake(ids, { allPlaces, voxel }) {
     await writeFile(join(SCENES, id, `${id}.bake`), gz);
     console.log(`${id}/${id}.bake: ${(gz.length / 1e6).toFixed(1)} MB (${(raw.length / 1e6).toFixed(1)} MB unpacked), ${Math.round(performance.now() - t0)} ms`);
   }
+  // (the bakes listed: their project.json and the index say so, the page asks only for a listed one, FEAT-296)
+  const { projects, index: idx } = await exampleProjects();
+  for (const p of projects) if (p.entry.bake) await writeFile(join(SCENES, p.id, 'project.json'), p.files.get('project.json'));
+  await writeFile(join(SCENES, 'index.json'), idx);
 }
 
 async function list() {

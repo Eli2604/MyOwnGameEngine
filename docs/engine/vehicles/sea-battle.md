@@ -6,7 +6,7 @@ fallen as ragdolls on a moving deck. The ship itself: [frigate.md](frigate.md); 
 [ship-crew-and-voyages.md](ship-crew-and-voyages.md).
 
 Main files: src/ai/commanders/battle.js, src/ai/commanders/naval.js, src/vehicles/ship/damage.js, src/ai/nations.js,
-src/vehicles/ship/fire.js, src/vehicles/core/deckRagdoll.js, physics/hullContact.js, render/frigateDamage.js,
+src/vehicles/ship/fire.js (on src/vehicles/core/damage.js, fire.js: any vehicle's), src/vehicles/core/aboard.js, src/vehicles/ship/aboard.js, physics/hullContact.js, render/frigateDamage.js,
 render/frigateSail.js, render/frigateCrew.js.
 
 ## Where it happens
@@ -269,7 +269,7 @@ it under all plain sail).
 
 ## The fallen: ragdolls on her deck
 
-(src/vehicles/core/deckRagdoll.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
+(src/vehicles/core/aboard.js) A man who goes down aboard (struck by splinters or the ball, cut down or shot in
 a boarding, thrown down by a ram) falls as a ragdoll (physics/ragdoll.js, the operator rig's body:
 sim/bodyRagdoll.js `BODY_SPEC`, as a crash victim's), not into the wounded pose: in the engine's physics
 world of a moving frame (sim/bodyRagdoll.js `makeFrameWorld`, `stepFrameWorld`) of the ship he falls on, in

@@ -32,7 +32,7 @@ src/
               ship/ (the frigate: frigate*.js, rigging, sails, anchors, fire, machine, parts, stations, damage, cannon,
               register) · sub/ (layout, sim, world, torpedo) · train/ (dynamics, train, trainData, aboard) · next
               (SL-1c, table in §4): car/ · tank/ · bike/ · boat/ · heli/ · jet/
-              core/ only what every vehicle shares (boardClip, deckRagdoll; later the vehicle world, adapters,
+              core/ only what every vehicle shares (boardClip; aboard, stations, fire, damage: FEAT-245; later the vehicle world, adapters,
               occupants, controls, decks-as-walk-boxes, gear, forces, mirrors; weapons/ for a gun mounted on several
               vehicles: tank gun, mounted guns, rockets, launchers, if they are not one vehicle's)
               — each vehicle = its rig file + these components
@@ -101,7 +101,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | crew.js (2584) | M+D | generic crew on a moving deck (tasks, drills, deck nav) → ai/crews/vesselCrew.js on ai/stations + ai/machineOps; merge sub/subCrew, sim/boatCrew; CREW_ORDERS → rig `orders`; pirateLook → agent file | ✓ ai/crews/crew.js |
 | crewClips.js | C | CREW_CLIPS, GUN_DRILL_ACTS, CAPSTAN_ACTS → frigate.rig.json routines/clips (+ human clip library); actsBetween → ai/machineOps | ✓ ai/crews/crewClips.js |
 | crewGroups.js | C | SHIP_AGENTS, SHIP_CREW_GROUPS → public/examples/groups + agents; crewFromGroup → ai/groups | ✓ ai/crews/crewGroups.js |
-| deckRagdoll.js | D | bodies falling on a moving deck: merge with sim/flung + sim/walkBodies → vehicles/core/decks.js | ✓ vehicles/core/deckRagdoll.js |
+| deckRagdoll.js | D | bodies falling on a moving deck: merge with sim/flung + sim/walkBodies → vehicles/core/decks.js | ✓ vehicles/core/deckRagdoll.js; FEAT-245: vehicles/core/aboard.js (the people aboard a moving vehicle: falling, flung; a kind of vehicle's frame by `aboardFrame`), the frigate's decks, rails, stem and stern as its boxes in vehicles/ship/aboard.js |
 | frigateDecks.js | C+D | deck outlines → rig `layout.decks`; deckBoxes = sub/subLayout subDeckBoxes = rail/trainData carColliders → one vehicles/core/decks.js walkBoxesOf(layout) | ✓ vehicles/ship/frigateDecks.js |
 | frigateLayout.js (996) | C | masts, yards, sails, rigging, pins, guns, capstan, anchors, decks, hatches, crewStations → frigate.rig.json `layout` (generated once by a script, then the file is the source, as makeCraneFile did); halfBreadth/stemX/railY readers → vehicles/water/hullLines.js (D with sub/subLayout lines(), models/carrierLines, physics/rigCore hullPoints, render/frigateHull) | ✓ vehicles/ship/frigateLayout.js |
 | frigatePilot.js | E | ai/commanders/sailingMaster.js (any square-rigger); shares a route-follow contract with ai/carDriver and services | ✓ ai/commanders/sailingMaster.js |
@@ -111,11 +111,11 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | hullDynamics.js | D | merge with sub/subDynamics + the cell part of sim/buoyancy → physics/floating/hull.js (cells from hull lines, foils list from rig: rudder, planes, keel) | ✓ physics/floating/hullDynamics.js |
 | nations.js | C+D | NATIONS → library rules/factions.json (flags, colours, friends); merge ai/sides, ai/vehicleSides → one ai/sides.js reading it | ✓ ai/nations.js; FEAT-243: src/files/rules/factions.json (nations, flags, the armies' sides, relations) read by ai/factions.js, ai/nations.js and ai/sides.js (still under files/rules/, not public/library/rules/) |
 | rigging.js, sails.js | E | vehicles/ship/rigging.js, sails.js (sim/lines cloth); sim/boats' own sail model should use sails.js (D, small) | ✓ vehicles/ship/rigging.js, vehicles/ship/sails.js |
-| shipDamage.js | M+D | damage state/repair → vehicles/core/damage.js merged with sim/vehicleParts (piece damage); MARKS → rig | ✓ vehicles/ship/damage.js |
-| shipFire.js | E | vehicles/ship/fire.js (or sim fire on moving bodies) | ✓ vehicles/ship/fire.js |
+| shipDamage.js | M+D | damage state/repair → vehicles/core/damage.js merged with sim/vehicleParts (piece damage); MARKS → rig | ✓ vehicles/ship/damage.js; FEAT-245: vehicles/core/damage.js (any vehicle's soundness, holes, flooding, pumps, repairs, marks; a kind's own parts by `damageKind`; sim/vehicleParts' piece damage merged in), the ship's use in vehicles/ship/damage.js (round shot through her hull, splinters, rudder, rig, masts and sails, her hold and foundering) |
+| shipFire.js | E | vehicles/ship/fire.js (or sim fire on moving bodies) | ✓ vehicles/ship/fire.js; FEAT-245: vehicles/core/fire.js (any vehicle's fire aboard: started, spreading, fought, burning her), the ship's use in vehicles/ship/fire.js (burning wads, her rigging, her magazine) |
 | shipMachine.js | C | the frigate's control bindings → rig `machine`; code stays ai/machineOps | ✓ vehicles/ship/machine.js |
 | shipParts.js | M | PARTS, LOAD_STD → rig; mast loads, cut lines, igniteSail → vehicles/water/parts.js | ✓ vehicles/ship/parts.js |
-| shipStations.js | C | → rig `layout.stations` (ai/stations already a generic provider) | ✓ vehicles/ship/stations.js |
+| shipStations.js | C | → rig `layout.stations` (ai/stations already a generic provider) | ✓ vehicles/ship/stations.js; FEAT-245: vehicles/core/stations.js (any vehicle's stations from her layout: `vehicleStations`, `layoutPosts`), the frigate's (gun crews, lines, capstan, helm, pumps, anchors) in vehicles/ship/stations.js, the sub's through it (ai/crews/subCrew.js) |
 | shipyard.js (1454) | M | generic repair job (tasks per damage kind, gang, tools) → world/services/repairYard.js; SHIP_SPOTS, SLIP, TOOLS, SHIRTS → docks rig/scene; captain↔master lines → story conversation | ✓ world/transport/sea/shipyard.js |
 | tactics.js (1071) | M | ram, board, abandon, ground, flee → ai/commanders/naval.js; boarding melee via ai/combat (D: placeFighters); SWORD, BOATS, BOAT_STROKE → rig/agent | ✓ ai/commanders/naval.js |
 | worldSteps.js | E | stays the vessel module's registration (vehicles/ship/register.js); PREY patching → kraken reads a generic vessel interface | ✓ vehicles/ship/register.js |
@@ -287,7 +287,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
     world/gen/railPlan → world/transport/rail (railLine → line, railRoute → route, railPlan → plan; timetable, trains,
     riders), world/transport/sea (sea → route; voyages, ships, ashore, spots, shipyard), world/transport/port
     (terminal); src/weapons/, vehicles/water, vehicles/rail, world/routes, world/services gone; vehicles/core keeps
-    boardClip and deckRagdoll (the frigate, the kraken and sim/flung use it). physics/floating/hullDynamics and
+    boardClip and deckRagdoll (FEAT-245: renamed aboard.js; the frigate, the kraken and sim/flung use it). physics/floating/hullDynamics and
     subDynamics stay in physics: they are the floating model SL-A makes ONE hull-in-water model of (their reading of
     the frigate's and the sub's layouts is a listed exception). dress.js → the library object kit/outfits/seaman read
     by people/kit/outfits.js. Plans: scripts/moves/sl1b-{ship,sub,train,transport}.json.
@@ -306,7 +306,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
     | boat/ (rowing and motor boats) | sim/boats, boatSeaway, boatCrew (→ crew.js), boatPatrol; physics/boatCore; player/boatRow | render/rowBoatMesh, boatCrew; models/rowBoat; audio/boatSound, boatVoices |
     | heli/ | physics/heliCore; ai/helicopter (→ pilot.js; the flight model apart: SL-M), heliArms (→ guns.js), heliCombat; player/heliFlight | render/helis, heliMesh; rig/heli, heliStage; models/helicopter; audio/heliSound, heliVoices |
     | jet/ | sim/jetDamage, flightEnv; ai/flight (→ flight.js, the flight of jets); player/flight (the jet's flight model: SL-B) | render/flights, jetMesh; models/jetFlight |
-    | core/ (shared) | sim/vehicleForces, vehicleGear, vehicleParts (→ parts.js, with ship/damage.js: one damage model later), tyres (→ tyres.js; WP-MARKS's marks stay render/), inspectVehicles; physics/vehicleCore, vehicles (→ adapters.js); ai/vehicles, vehicleSides, squadVehicle | render/vehicles, pickVehicles, tyres; rig/vehicles, vehicleMeshes, vehicleInteractions, rocketTruckMesh; models/vehicleZones, rocketTruck; audio/vehicleVoices |
+    | core/ (shared) | sim/vehicleForces, vehicleGear, vehicleParts (FEAT-245: merged into vehicles/core/damage.js, with the ship's damage), tyres (→ tyres.js; WP-MARKS's marks stay render/), inspectVehicles; physics/vehicleCore, vehicles (→ adapters.js); ai/vehicles, vehicleSides, squadVehicle | render/vehicles, pickVehicles, tyres; rig/vehicles, vehicleMeshes, vehicleInteractions, rocketTruckMesh; models/vehicleZones, rocketTruck; audio/vehicleVoices |
 
     The tyres' sim (sim/tyres.js) and the car's lamps are WP-MARKS's and the car's; move them only when no branch edits
     them, with a plan scripts/moves/sl1c-<vehicle>.json each.
