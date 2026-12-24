@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { SCENARIOS, SCENARIO_ALIASES, cloneScene, openScenario } from './scenes.js';
 import { SCENE_FORMAT, SCENE_VERSION, toSceneFile, readSceneFile, sceneFileText, sceneOfFile, startOf, hasMovie, pickLibrary, mergeLibrary, sceneFileName, applyAt } from '../src/editor/sceneFile.js';
-import { BAKE_VERSION, bakeKey, bakePlaces, bakeScene, readBake, takeBaked, bakeFile, readBakeFile, BakeStore, hashText } from '../src/sim/bake.js';
+import { BAKE_VERSION, bakeKey, bakePlaces, bakeScene, bakeSceneFile, readBake, takeBaked, bakeFile, readBakeFile, unpackPlace, BakeStore, hashText } from '../src/sim/bake.js';
+import { gzip } from '../src/sim/snapshot.js';
 import { buildWorld, createSimulation } from '../src/sim/createSimulation.js';
 import { liftPlaces } from '../src/models/composite.js';
 import { defaultParams } from '../src/models/index.js';
@@ -194,9 +195,9 @@ test('a bake is stale once the scene changes, the voxels do, or the engine’s b
   assert.equal(takeBaked(readBake(tampered), desc), null);
   // the keys carry the version: an old bake's keys are not this engine's
   assert.ok(bakeKey(desc).startsWith(`${BAKE_VERSION}-`));
-  // as a file (gzipped) and back
+  // as a file (each place gzipped on its own) and back
   const gz = await bakeFile(bakeScene(sc));
-  assert.equal(gz[0], 0x1f);
+  assert.equal(readBake(gz).meta.pack, 'gzip');
   const back = await readBakeFile(gz);
   assert.ok(takeBaked(back, desc));
   // the store: a hit, a miss
@@ -222,6 +223,54 @@ test('a world of places bakes its start place, or every place', () => {
   Object.assign(live, { zone: z, world: live.zones[z].world, objects: live.zones[z].objects, voxelScale: 1 });
   for (const o of live.objects) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
   assert.equal(bakeKey(live), bakeKey(start[0].desc));
+});
+
+test('a file\'s bake keeps each place packed: the start unpacked as it is read, another as it is wanted (ENG-20)', async () => {
+  const sc = cloneScene(SCENARIOS.officeMovie);
+  const all = bakePlaces(sc, { places: 'all' });
+  assert.ok(all.length >= 2, 'a world of places');
+  const file = await bakeSceneFile(sc, { places: 'all' });
+  // the same places, packed, as the bake made in memory then packed
+  const viaRaw = readBake(await bakeFile(bakeScene(sc, { places: 'all' })));
+  const B = readBake(file);
+  assert.equal(B.meta.pack, 'gzip');
+  assert.deepEqual(B.meta.places.map((p) => [p.place, p.key, p.size]), viaRaw.meta.places.map((p) => [p.place, p.key, p.size]));
+  assert.equal(B.entries.size, 0, 'read: nothing unpacked');
+  // read as a file: its start place unpacked, no other
+  const start = bakePlaces(sc)[0].desc;
+  const R = await readBakeFile(file);
+  assert.equal(R.meta.start, bakeKey(start));
+  assert.deepEqual([...R.entries.keys()], [bakeKey(start)]);
+  assert.ok(takeBaked(R, start), 'the start taken');
+  // another place: packed (not taken, built as ever) until it is wanted
+  const other = all.find((p) => bakeKey(p.desc) !== bakeKey(start)).desc;
+  const S = new BakeStore();
+  S.set(R);
+  assert.ok(S.has(other), 'it holds it');
+  assert.equal(S.take(other), null, 'packed still');
+  assert.equal(await S.want(other), true);
+  const w = S.take(other);
+  assert.ok(w, 'unpacked, taken');
+  seedRandom(7);
+  assert.equal(w.world.mat.length, buildWorld(other).world.mat.length);
+  // at most rules/sceneBake.json unpacked: the least recently wanted let go, unpacked again when wanted
+  const keys = all.map((p) => bakeKey(p.desc));
+  for (const k of keys) await unpackPlace(R, k, 1);
+  assert.deepEqual([...R.entries.keys()], keys.slice(-1));
+  assert.equal(await unpackPlace(R, keys[0], 1), true);
+  assert.deepEqual([...R.entries.keys()], [keys[0]]);
+  // asked twice at once: unpacked once
+  const R2 = readBake(file);
+  const [a, b] = await Promise.all([unpackPlace(R2, keys[1]), unpackPlace(R2, keys[1])]);
+  assert.ok(a && b);
+  assert.deepEqual(R2.unpacked, [keys[1]]);
+  // a stale bake unpacks nothing; a key it does not hold: false
+  assert.equal(await unpackPlace(R2, 'nope'), false);
+  // an older file (gzipped whole) still reads, every place unpacked
+  const old = await readBakeFile(await gzip(bakeScene(sc, { places: 'all' })));
+  assert.equal(old.entries.size, all.length);
+  // a bake file packed again is itself
+  assert.equal(await bakeFile(file), file);
 });
 
 /* ------------------------------------------------------------------ the built-in scenes as files */

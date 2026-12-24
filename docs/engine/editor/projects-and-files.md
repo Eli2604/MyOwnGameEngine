@@ -200,7 +200,20 @@ beside the scene file.
 - A bake is keyed by what the build depends on: change an object, the voxel size (the quality setting changes it too),
   the air temperature it starts at, or update the engine past a new `BAKE_VERSION`, and it is stale: the place is
   built as ever (re-bake to have it quick again).
-- Not baked: the renderer's meshes, the textures (they have their own cache), the fires and the air at the start.
+- **Each place packed on its own** (ENG-20): a bake file (and the one kept in this browser) holds every place's snapshot
+  gzipped by itself (`pack: "gzip"` in its header), so a world of many places is never read whole. Reading the file
+  reads its header and unpacks the start place; another place is unpacked in the background as the page builds it
+  ahead (main.js `wantBuilt`: walking, driving, a train or a ship coming near it; `BakeStore.want`), and at most
+  `unpacked` places (src/files/rules/sceneBake.json, 4) stay unpacked at once, the least recently wanted let go
+  (unpacked again when wanted). A place not unpacked yet when you get there is built as ever. Baking packs each place
+  as it is built (`bakeSceneFile`), so baking every place does not hold them all unpacked either. An older bake file
+  (gzipped whole) still reads, unpacked whole.
+  Measured in node on the Port city's every place (132 places): baked in 83 s, 157 MB packed (1.7 GB unpacked: 4 to
+  52 MB a place, 5 MB the median); read with its start place unpacked in 31 ms, another place unpacked in 71 ms, where
+  the old file took 4.9 s to unpack whole and held the 1.7 GB.
+- Not baked: the renderer's meshes (made from the world in the page, the surface meshed in a worker pool after the
+  world is ready: the open was held by the shader programs and the figures, not by them; to bake them needs that
+  time measured in a browser first), the textures (they have their own cache), the fires and the air at the start.
 - **Engine developers**: bump `BAKE_VERSION` in `sim/bake.js` when what the voxelizer or a model builds changes (it is
   2 on 2026-12-23: generated vegetation seeded by its place).
 
@@ -340,7 +353,8 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
 
 - The folder dialog with write access is Chrome and Edge only; elsewhere a folder opens read-only and Save goes to
   Save as (a download).
-- Bakes are not kept in git; a served bake is used only while it still fits.
+- Bakes are not kept in git; a served bake is used only while it still fits. A served bake is fetched whole (the Port
+  city's every place, 157 MB) before its start place is unpacked; fetched by range it would not be.
 - Undo is whole-scene, 60 steps (Edit world and the Terrain mode).
 - A project's library.json is the library of the scene saved (each scene file keeps its own too, and they merge when
   opened); the sound files a later save no longer names stay in sounds/ (not swept).

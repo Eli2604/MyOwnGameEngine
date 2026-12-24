@@ -403,7 +403,7 @@ function followTrain() {
     attachRail(sim, P.place, scene.zones[P.place].origin);
   }
   const ahead = R.places.find((q) => q.x0 > c.x && q.x0 - c.x < 450);
-  if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) prebuild.want(ahead.place, zoneDesc(ahead.place), 5000);
+  if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) wantBuilt(ahead.place, 5000);
 }
 
 /**
@@ -437,7 +437,7 @@ function followShip() {
     if (name === scene.zone || zoneSims[name] || !z.origin || z.interior || z.indoor) continue;
     const cx = Math.max(z.origin[0], Math.min(ahead[0], z.origin[0] + z.world.size[0]));
     const cz = Math.max(z.origin[2], Math.min(ahead[1], z.origin[2] + z.world.size[2]));
-    if (Math.hypot(cx - ahead[0], cz - ahead[1]) < 150 || name === to) prebuild.want(name, zoneDesc(name), 4000);
+    if (Math.hypot(cx - ahead[0], cz - ahead[1]) < 150 || name === to) wantBuilt(name, 4000);
   }
 }
 
@@ -462,7 +462,7 @@ function wantArea(name, priority = 1e6) {
   const t = performance.now();
   if (t - (areaStats.asked.get(name) ?? -1e9) < 1000) return;
   areaStats.asked.set(name, t);
-  prebuild.want(name, zoneDesc(name), priority);
+  wantBuilt(name, priority);
 }
 /**
  * What lies past the edge of the area you are in at (x, z) (its frame): { name, world, d } (d: that
@@ -823,7 +823,17 @@ function updateProxies(now = false, light = false) {
  */
 function wantPlace(name, priority) {
   if (zoneSims[name] || prebuild.rewant(name, priority)) return;
-  prebuild.want(name, zoneDesc(name), priority);
+  wantBuilt(name, priority);
+}
+
+/**
+ * A place built ahead (sim/prebuild.js) at `priority`, its description made now; and its bake, if the scene's has it, unpacked
+ * meanwhile (sim/bake.js BakeStore.want: a file's bake keeps its places packed, ENG-20), so that walking into it takes it.
+ */
+function wantBuilt(name, priority) {
+  const desc = zoneDesc(name);
+  bakes.want(desc);
+  return prebuild.want(name, desc, priority);
 }
 
 /**
@@ -2669,7 +2679,7 @@ function playIntro(opts = {}) {
     activateZone: (name) => activateZone(name),
     weatherHere: () => settingsNow(),
     syncWeather: () => syncWeather(),
-    prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && prebuild.want(name, zoneDesc(name), 4000),
+    prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && wantBuilt(name, 4000),
     dialogueBox,
     startWalk: (h) => {
       // (a film that ends on the place as it is, no walk: the kraken's, its hand-over walk: false)

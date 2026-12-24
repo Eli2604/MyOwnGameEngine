@@ -27,7 +27,7 @@
  * pickLibrary / mergeLibrary).
  */
 import { toSceneFile, readSceneFile, sceneFileText, sceneOfFile, sceneFileName, pickLibrary, mergeLibrary, startOf, hasMovie, START_MODES, SCENE_EXT } from './sceneFile.js';
-import { bakeScene, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
+import { bakeSceneFile, bakePlaces, bakeKey, readBake, readBakeFile, bakeFile, isBake, BAKE_VERSION } from '../sim/bake.js';
 import { liftPlaces } from '../models/composite.js';
 import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
 import { ensureGroups, saveGroups } from '../ai/groups.js';
@@ -76,7 +76,7 @@ const KEEP = 6; // bakes kept (the oldest out first)
 // (in this browser's IndexedDB, ui/store.js: in memory where it has none)
 const bakes = () => openDb(DB, ['bakes']);
 const bakesDo = (fn) => bakes().then(fn).catch(() => null);
-/** A bake kept in this browser by its start place's key (sim/bake.js bakeKey): its container bytes, or null. */
+/** A bake kept in this browser by its start place's key (sim/bake.js bakeKey): its file's bytes (each place packed; an older one unpacked), or null. */
 export const keptBake = (key) => bakesDo((db) => db.get('bakes', key)).then((v) => (v?.bytes ? new Uint8Array(v.bytes) : null));
 async function keepBake(key, bytes) {
   const all = (await bakesDo((db) => db.all('bakes'))) ?? [];
@@ -496,6 +496,9 @@ export class SceneFiles {
       const key = this.startKey(scene);
       raw = key ? await keptBake(key).catch(() => null) : null;
       if (raw && !isBake(raw)) raw = null;
+      // (its places packed: the start place unpacked, the rest as the page comes near them, ENG-20)
+      bake = raw ? await readBakeFile(raw, { want: [key] }).catch(() => null) : null;
+      if (!bake) raw = null;
     }
     this.setBake(raw, bake);
     const key = example ? read.base ?? id : null;
@@ -901,7 +904,8 @@ export class SceneFiles {
     const t0 = performance.now();
     let raw;
     try {
-      raw = bakeScene(file.scene, { places, voxelScale: C.state?.voxelScale ?? 1, id: file.id ?? file.name });
+      // (each place packed as it is built: every place of a large world is never held unpacked whole, ENG-20)
+      raw = await bakeSceneFile(file.scene, { places, voxelScale: C.state?.voxelScale ?? 1, id: file.id ?? file.name });
     } catch (e) {
       this.ed.setHint?.(null);
       fail(`Could not bake: ${e.message}`);
@@ -909,11 +913,11 @@ export class SceneFiles {
     }
     const ms = Math.round(performance.now() - t0);
     this.ed.setHint?.(null);
-    const b = readBake(raw);
-    this.setBake(raw, b);
     const key = this.startKey(file.scene);
+    const b = await readBakeFile(raw, { want: [key] });
+    this.setBake(raw, b);
     if (key) await keepBake(key, raw).catch(() => {});
-    this.toast(`Baked in ${(ms / 1000).toFixed(1)} s (${(raw.length / 1e6).toFixed(0)} MB): opened again, it starts from it`);
+    this.toast(`Baked in ${(ms / 1000).toFixed(1)} s (${(raw.length / 1e6).toFixed(1)} MB): opened again, it starts from it`);
     return { ms, bytes: raw.length, places: b.meta.places.length };
   }
 
