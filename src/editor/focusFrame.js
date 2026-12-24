@@ -139,8 +139,11 @@ export function liveBounds(w, sel, end, voxels = null) {
  * The camera's place to see a box whole: { target, position, radius, distance }.
  * dir: from the target toward the camera as it is (kept, so the view turns no more than it must);
  * fovDeg: the vertical field of view; aspect: width / height.
+ * rules: { margin, minRadius, minElevationDeg, defaultDir } (focus.json's; the library's pictures give their own:
+ * src/files/rules/objectThumbs.json, editor/objectThumb.js).
  */
-export function frameSphere(box, dir, fovDeg, aspect) {
+export function frameSphere(box, dir, fovDeg, aspect, rules = FOCUS_RULES) {
+  const RULES = { ...FOCUS_RULES, ...rules };
   const c = [0, 1, 2].map((k) => (box.min[k] + box.max[k]) / 2);
   const R = Math.max(RULES.minRadius, Math.hypot(box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]) / 2);
   const v = (fovDeg * Math.PI) / 180;

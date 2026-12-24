@@ -256,7 +256,8 @@ class EditorStage {
 
   /**
    * A picture of object (a data URL), from a three-quarter view, on the panels' grey: queued, one a
-   * frame (the library's grid asks for many). opts: { size, background, type, quality }.
+   * frame (the library's grid asks for many). opts: { size, width, height, background, type, quality,
+   * frame(box, aspect) → { position, target, radius, fov, near, far } (the camera's place: editor/objectThumb.js) }.
    */
   thumb(object, opts = {}) {
     return new Promise((resolve, reject) => {
@@ -294,13 +295,25 @@ class EditorStage {
     this.tScene ??= new THREE.Scene();
     const scene = this.tScene;
     scene.background = new THREE.Color(T.background);
-    this.tv.setSize(T.size, T.size);
+    const W = Math.round(T.width ?? T.size), H = Math.round(T.height ?? T.size);
+    this.tv.setSize(W, H);
     const parent = object.parent;
     scene.add(object);
-    const sph = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
-    const rad = Math.max(sph.radius, 1e-3);
-    const cam = new THREE.PerspectiveCamera(30, 1, rad / 100, rad * 100);
-    cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    const box = new THREE.Box3().setFromObject(object);
+    const sph = box.getBoundingSphere(new THREE.Sphere());
+    let rad = Math.max(sph.radius, 1e-3);
+    let cam;
+    if (typeof T.frame === 'function' && !box.isEmpty()) {
+      // (framed by the caller: the whole object's bounds in the narrower view angle, FEAT-270: editor/objectThumb.js)
+      const f = T.frame({ min: box.min.toArray(), max: box.max.toArray() }, W / H);
+      rad = Math.max(f.radius ?? rad, 1e-3);
+      cam = new THREE.PerspectiveCamera(f.fov ?? 30, W / H, f.near ?? rad / 100, f.far ?? rad * 100);
+      cam.position.fromArray(f.position);
+      sph.center.fromArray(f.target);
+    } else {
+      cam = new THREE.PerspectiveCamera(30, W / H, rad / 100, rad * 100);
+      cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    }
     cam.lookAt(sph.center);
     this.tv.shadow = { half: rad * 1.3, near: rad * 0.05, far: rad * 6, at: sph.center.clone() };
     this.draw(this.tv, scene, cam);
