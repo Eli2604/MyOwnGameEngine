@@ -2141,7 +2141,7 @@ export class View {
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
     if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });
-    if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, scale: this.pointScale(), light: this.breath.light ?? 1 });
+    if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, apes: this.apes, monkeys: this.monkeys, scale: this.pointScale(), light: this.breath.light ?? 1 });
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     {
       // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)

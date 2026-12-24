@@ -80,13 +80,13 @@ function buildMonkey(m, tier) {
   const inv = T.rest.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208, render/apes.js keyedOver)
   const R = flatRig(MBONES.map(([n]) => n), (n) => MBONES[MBI[n]][1]);
-  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
+  return { root, bones, skeleton: new THREE.Skeleton(bones, inv), mesh: null, T, lod: -1, ape: true, P: null, S: null, m, face: new ApeFace(m.seed ?? 0.5), R, b: R.b, clipKey: `species:${monkeyBuild(m.species, m.coat)}`, phase: 0, gait: null };
 }
 
 function skinMonkey(F, l) {
   const g = F.T.geometry(l);
   if (!F.mesh) {
-    F.mesh = new THREE.SkinnedMesh(g, coatMaterial(DENSITY));
+    F.mesh = new THREE.SkinnedMesh(g, F.coatMat ?? coatMaterial(DENSITY));
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
     F.root.add(F.mesh);

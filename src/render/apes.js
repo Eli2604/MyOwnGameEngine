@@ -6,6 +6,7 @@ import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { ApeFace } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { COAT_VERT_DECL, COAT_VERTEX, COAT_FRAG_DECL, COAT_OFF, coatLook } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
@@ -137,13 +138,15 @@ export function coatMaterial(density = 440) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0, sheen: 1, sheenRoughness: COAT_SHEEN.roughness, sheenColor: 0xffffff });
   // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
   const U = { uDensity: { value: density }, uCoatWx: CREATURE_WX };
-  patchShader(m, 'apes:144', (sh) => {
-    Object.assign(sh.uniforms, U);
+  // (a near one's own copy of it while its coat has a map: its own uCt, uCtOn in its userData.coatU, render/coatTraceFx.js; FEAT-243)
+  patchShader(m, 'apes:144', function (sh) {
+    Object.assign(sh.uniforms, U, this?.userData?.coatU ?? COAT_OFF);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;')
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;\n' + COAT_VERT_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+${COAT_VERTEX}
 vShell = aShell;
 vFP = position;
 vHair = aHair;
@@ -238,10 +241,11 @@ roughnessFactor = vHair.y > 2.9 ? 0.04 : vHair.y > 2.1 ? 0.4 : vHair.y > 1.5 ? 0
 // (the hair's sheen; none on bare skin, an eye, the mouth)
 material.sheenColor = apeSheen;`,
       )
-      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
+      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL + '\n' + COAT_FRAG_DECL)
+      // (close up its own coat's map: its one value off, the map's wet, mud, stains, sand and snow: FEAT-243)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell', 'uCtOn.x') + '\n' + coatLook('vFP'));
   });
-  m.customProgramCacheKey = () => 'ape-coat-v6';
+  m.customProgramCacheKey = () => 'ape-coat-v7';
   m.userData.U = U;
   COATS.set(density, m);
   return m;
@@ -326,14 +330,14 @@ function buildApe(m, tier) {
   bones[BI.handR].add(held);
   // (keyable: its bones as a hierarchy for a clip by keys over the solve, kept under its species: FEAT-208)
   const R = flatRig(BONES.map(([n]) => n), (n) => BONES[BI[n]][1]);
-  return { root, bones, skeleton, mesh: null, T, lod: -1, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
+  return { root, bones, skeleton, mesh: null, T, lod: -1, ape: true, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed), R, b: R.b, clipKey: `species:${m.species ?? 'gorilla'}`, phase: 0, gait: null };
 }
 
 /** Its skin at level l (made now, or the worker's come). */
 function skinApe(F, l) {
   const g = F.T.geometry(l);
   if (!F.mesh) {
-    F.mesh = new THREE.SkinnedMesh(g, coatMaterial());
+    F.mesh = new THREE.SkinnedMesh(g, F.coatMat ?? coatMaterial());
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
     F.root.add(F.mesh);
@@ -348,6 +352,8 @@ function skinApe(F, l) {
  * level its skin is at (none at the far one). → its triangles. render/monkeys.js too.
  */
 export function dressFur(F, material) {
+  // (its own copy of the coat while it has a map: render/coatTraceFx.js)
+  if (F.coatMat) material = F.coatMat;
   const g = F.lod >= 0 ? F.T.furGeometry(F.lod) : null;
   if (!g) {
     if (F.fur) F.fur.visible = false;
@@ -361,6 +367,7 @@ export function dressFur(F, material) {
     F.fur.receiveShadow = true;
     F.root.add(F.fur);
   } else if (F.fur.geometry !== g) F.fur.geometry = g;
+  if (F.fur.material !== material) F.fur.material = material;
   F.fur.visible = true;
   return g.userData.triangles ?? 0;
 }

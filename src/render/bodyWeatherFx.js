@@ -50,7 +50,7 @@ export class BodyWeatherFx {
 
   /**
    * dt s; sim (its weather); o: { world, cam [x, y, z] (the root's frame), enemies (render/enemies.js:
-   * its figure pool), dogs, animals (their renderers' figures), scale (points' pixel scale), light }.
+   * its figure pool), dogs, animals, apes, monkeys (their renderers' figures), scale (points' pixel scale), light }.
    */
   update(dt, sim, o = {}) {
     const t0 = performance.now();
@@ -136,6 +136,9 @@ export class BodyWeatherFx {
     };
     creatures(w.dogs, o.dogs?.figs, (d) => 0.55 * (d.size ?? 1));
     creatures(w.animals, o.animals?.figs, (a) => 0.7 * (a.size ?? 1));
+    // (the apes and monkeys: their one value, close up their coats' own maps, FEAT-243)
+    creatures(w.apes, o.apes?.figs, (a) => 0.9 * (a.size ?? 1));
+    creatures(w.monkeys, o.monkeys?.figs, (a) => 0.35 * (a.size ?? 1));
     if (an) setCreatureWeather(aw / an, as / an);
     S.traces = this.traces.update(dt, TL, { drips: this.drips, parent: this.parent });
     S.coats = this.coats.update(dt, CL, { drips: this.drips, parent: this.parent });
