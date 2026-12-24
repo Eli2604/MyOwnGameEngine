@@ -33,7 +33,10 @@ Main files: `sim/occupants.js`, `sim/boarding.js`, `rig/rigParts.js`, `vehicles/
   dashboard is a shelf under the windscreen with the footwell open under it and the front seats 0.85 m back
   from the firewall: knees under the dash, toes short of the firewall. The cushion's top (`carSeats`) is
   0.48 m in a car (its 1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's
-  feet go `SEAT_DROP` = 0.45 m below it.
+  feet go `SEAT_DROP` = 0.45 m below it. A van's and a truck's front seats are in the cab (sim/carShape.js
+  `cabSeat`: `CAB_SEAT.behindWindscreen` 0.34 m behind the windscreen's foot less the seat's depth, the cushion
+  `CAB_SEAT.underBelt` 0.47 m under the belt line), so the driver shows through its windscreen and side window
+  (FEAT-242); a car's are where they were.
 - **Drawn seated whatever AI he is under** (`render/enemies.js carSeated`): a man in a car's seat whose
   clip is a car clip is drawn with that clip at its phase, turned with the car (yaw, pitch and roll), not
   with his AI state's clip.

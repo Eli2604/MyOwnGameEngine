@@ -336,7 +336,10 @@ both arms hit, or the rope taken too close to its top); `stepRopes(sim, dt)` mov
   and the rope clamped between his boots (`fastRope`), slides down braking with hands and feet
   (towards 4.5 m/s, slower with a heavy load, braking to land at 1.6 m/s), lands in a crouch and
   runs 3 m clear, each man a different way. Men on one rope keep 3.2 m apart, and nobody comes down
-  onto a man who has not cleared the bottom.
+  onto a man who has not cleared the bottom. A helicopter's ropes are thrown out of the door and pay out to the
+  ground (ai/ropeLines.js `throwCoil`, out and down from the door); the first man goes after `heli.ropePayOut`
+  (3 s, heli.rig.json), not before they are down (FEAT-242). While a door is shut (under `heli.gunOutDoor`
+  open) its gun and gunner are kept in (ai/helicopter.js `gunStowed`): no barrel through the door.
 - **Zipline**: from the high end he hangs from a pulley on the cable (`zipline`) and runs down it
   with the slope (g sin θ less the pulley's friction and the air's drag; a gloved hand keeps him
   under 9 m/s), brakes in to the low end, lets go and drops to the ground. Too flat (or rising):

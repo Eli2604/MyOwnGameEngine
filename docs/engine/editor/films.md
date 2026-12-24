@@ -348,6 +348,12 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   the laser mark, the flare, the blocked way. Security-camera shots are black and white with grain and a
   barrel lens.
 - Headless: `cinema/filmRuns.js` `runOffice` (`test/officeMovie.test.js`, `test/officeJump.test.js`).
+- **Its faults fixed in the engine** (WP-FILM2, FEAT-242; `test/officeFaults.test.js`): the van's driver in its
+  cab (sim/carShape.js `cabSeat`) and the squad out by its doors (sim/occupants.js `exitSequence`); the door gun
+  kept in while the door is shut; the fast ropes paid out before anyone goes down them; a loaded rappel rope taut
+  and over the window's head; a down man bleeding from his body; the laser a dot but in smoke; the breach's door
+  in bits (sim/shatter.js); the men giving way to each other, rifles lowered by a wall (ai/giveWay.js); the thrown
+  man flat on his back; the monitors guard on his chair; a ragdoll built in the floor lifted out of it.
 
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 

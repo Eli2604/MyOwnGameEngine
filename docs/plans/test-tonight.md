@@ -100,3 +100,26 @@ The user's check before FEAT-201 closes.
   lights and park (they are flow now: no jumps when you come back near them); on a two-lane avenue near you some
   cars change lane, eased across (no sideways jump). The 🚆 Routing pane in Play shows queues named `avenue <n>` /
   `street <n>` from the city's streets.
+
+## The office raid's faults (WP-FILM2, FEAT-242)
+
+`http://localhost:5173/?scenario=officeMovie`, played through (or a beat from the 🎬 film pane). Tests (node, all
+pass): officeFaults (13), officeJump, officeLook, officeMovie, filmGolden, filmScript, carSeat, occupants,
+helicopter, lines, ropes, windowEntry, wounds, laserMark, rigid, ragdollGolden.
+
+- **Motorway**: a driver at the van's wheel, seen through its windscreen and side window (not hidden in the box).
+- **Arrival**: once the van stops, Bravo get out one by one by its doors and walk on (no one appearing beside it).
+  Note: the doors are not drawn opening (the van's shape has no hinged door).
+- **Heli call / roof**: no gun through the helicopter's shut door; the gunner sits in until it opens. The fast ropes
+  drop out of the door and reach the roof before the first man slides; the men ride down them.
+- **Roof, over the edge**: a man at the glass hangs on a straight, taut rope from the roof's edge (no slack loop);
+  once he swings in, his rope runs over the window's head, not through the wall.
+- **Upstairs / lab**: a man down bleeds onto the floor under him (no drops starting in the air over him).
+- **Car park**: the gunner's laser shows as a red dot on its target only; a beam only where the breach's dust is.
+- **The breach**: the door blown in as small bits and dust, no 25 cm cubes flying or lying.
+- **The stack at the door**: the men keep out of each other (two running past each other in a tight gap may still
+  brush); a man crouched aiming with a wall just in front of him holds his rifle lowered, no barrel in the wall.
+- **Lab**: the hip-thrown man goes over onto his back over the desk (not head over heels); the monitors guard sits
+  on his chair behind his desk, not in it.
+- **The dead**: every body lies still on its floor within a few seconds (no twitching, none sinking through the
+  floor upstairs into the room below). Watch the three upstairs guards from the ground floor in the lab beat.
