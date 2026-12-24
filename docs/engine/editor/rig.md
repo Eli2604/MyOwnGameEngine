@@ -360,9 +360,9 @@ and **Ground**.
 
 **Ground** (FEAT-246, rig/groundView.js): a bed of soil under what is on the stage, its traces drawn live as its clips
 play: **Ground** picks the soil (snow, dust, mud, sand, grass, wet ground) and its depth (the snow's height, the mud's
-…; the ranges in public/examples/ground/contact.json `soils`); **Traces of** picks what leaves them: the thing on the
+…; the ranges in public/library/ground/contact.json `soils`); **Traces of** picks what leaves them: the thing on the
 stage, or one of the scenes of things moving together (a horse pulling a cart, a man and his football, a man pushing a
-crate, a rider: public/examples/ground/traces.json, their bodies as stand-ins). Its parts at the ground come from the
+crate, a rider: public/library/ground/traces.json, their bodies as stand-ins). Its parts at the ground come from the
 model, by no list of kinds: its rig file's `ground` contacts (a man's soles on his foot bones), else its bones' ends
 within the band, and its meshes' own vertices within the band (a wheel rolls when it turns about a level axis as fast
 as it goes; a crate slides); its weight (the stage's mass) shared over them, the same contact image and surfaces' rules

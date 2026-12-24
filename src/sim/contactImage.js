@@ -33,10 +33,10 @@ import { readPublicJson } from '../files/publicFiles.js';
  * pull. Each body's weight, less what it hands on, shared over its parts on the ground.
  *
  * Its numbers (the cell, the band, the surfaces' rules, the soils of the Rig's ground view) are the
- * file public/examples/ground/contact.json (GC here), not code. Pure: no world, no three.js.
+ * file public/library/ground/contact.json (GC here), not code. Pure: no world, no three.js.
  */
 
-export const GROUND_CONTACT_FILE = 'examples/ground/contact.json';
+export const GROUND_CONTACT_FILE = 'library/ground/contact.json';
 export const GROUND_CONTACT_KIND = 'fireSim.groundContact';
 export const SHAPES = ['ellipse', 'box', 'disc', 'capsule', 'points'];
 export const G = 9.81;
@@ -49,7 +49,7 @@ export function readGroundContact(d) {
   if (!(I.cell > 0) || !(I.size >= 8) || I.size % 2) throw new Error(`${GROUND_CONTACT_FILE}: image.cell > 0 and an even image.size ≥ 8`);
   return d;
 }
-/** The numbers (public/examples/ground/contact.json), read before anything uses them. */
+/** The numbers (public/library/ground/contact.json), read before anything uses them. */
 export const GC = readGroundContact(await readPublicJson(GROUND_CONTACT_FILE));
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

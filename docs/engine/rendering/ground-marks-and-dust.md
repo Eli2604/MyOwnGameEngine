@@ -153,14 +153,14 @@ Prints: a part with a sole leaves its print as it lands, deepened while it stays
 image and apply it; the vehicles' tyres and tracks keep their terramechanics (`stampStrip`: Bekker with slip, tread,
 dig, braking bumps) under the same stamp.
 
-**The numbers** are files, not code: **public/examples/ground/contact.json** (the cell and size, the band a part
+**The numbers** are files, not code: **public/library/ground/contact.json** (the cell and size, the band a part
 still touches within, planted and rolling, the load's tractionK, toeShift, runPeak, heelStrike, crr by surface, the
 surfaces' rules, the Rig's soils, its bed's size, which items get no ground). The rigs' parts at the ground are their
 rig files' `ground` block (rigs/human.rig.json: his soles on his foot bones, `at` their middle, a boot's print;
 rigs/horse.rig.json: four hooves; with a gait: stride, duty, the limbs' phases); a body's mass its rig file's
 (`ragdoll.mass`) or its library entry's `kg`.
 
-**Scenes of things moving together** (sim/traceRigs.js, **public/examples/ground/traces.json**): `horseCart` (a horse
+**Scenes of things moving together** (sim/traceRigs.js, **public/library/ground/traces.json**): `horseCart` (a horse
 pulling a cart with 250 kg in it: the hooves' prints, the cart's two ruts, the snow between the wheels untouched),
 `football` (a man chasing and kicking a ball: its trail in fresh powder, shallower than his boots), `crate` (a man
 pushing a 120 kg crate: its drag band, his boots on his toes and deeper), `rider` (a man on a horse: deeper hoof

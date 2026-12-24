@@ -13,7 +13,7 @@ import { groundTop, surfaceAt } from './groundContact.js';
  * hooves, the crate's friction pushed through the man's boots, the rider on the horse), and the image
  * applied to the surface by its rules (sim/groundMarks.js applyContactImage). No kind is coded here:
  * a body is a rig (its mass, gait and ground contacts from its rig file's `ground` block) or a library
- * object (its mass its entry's kg) with its parts on the ground, as public/examples/ground/traces.json
+ * object (its mass its entry's kg) with its parts on the ground, as public/library/ground/traces.json
  * has them.
  *
  *   const scn = await loadTraceScene('horseCart', { x: 5, y: 0.2, z: 6, yaw: Math.PI / 2 });
@@ -24,7 +24,7 @@ import { groundTop, surfaceAt } from './groundContact.js';
  * this is what the traces of things moving together look like, not how they move.
  */
 
-export const TRACES_FILE = 'examples/ground/traces.json';
+export const TRACES_FILE = 'library/ground/traces.json';
 export const TRACES_KIND = 'fireSim.groundTraces';
 export function readTraces(d) {
   if (!d || d.kind !== TRACES_KIND || !d.examples || typeof d.examples !== 'object') throw new Error(`${TRACES_FILE}: not a ground traces file`);

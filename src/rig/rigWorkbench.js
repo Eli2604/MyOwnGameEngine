@@ -127,9 +127,9 @@ export function toggleView(v, part) {
 
 /* ------------------------------------------------------------------ View › Ground (FEAT-246) */
 
-/** The soils View › Ground offers (public/examples/ground/contact.json soils: snow, dust, mud, sand, grass, wet ground). */
+/** The soils View › Ground offers (public/library/ground/contact.json soils: snow, dust, mud, sand, grass, wet ground). */
 export const GROUND_SOILS = Object.keys(GC.soils);
-/** The scenes View › Ground can play on its bed instead (public/examples/ground/traces.json: a horse pulling a cart, …). */
+/** The scenes View › Ground can play on its bed instead (public/library/ground/traces.json: a horse pulling a cart, …). */
 export const GROUND_SCENES = Object.keys(TRACES.examples);
 /** The ground under it as set: { soil, depth (m: the snow's height, the mud's …) } in the soil's range; scene: one of GROUND_SCENES played on it (else the thing on the stage). */
 export function normalizeGround(g = {}) {

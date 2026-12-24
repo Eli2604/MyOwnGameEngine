@@ -1339,7 +1339,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           const soil = el('select', { 'data-id': 'wbGroundSoil', title: 'The soil under it', onchange: (e) => this.setGround({ soil: e.target.value, depth: GC.soils[e.target.value].depth, scene: G.scene }) },
             ...GROUND_SOILS.map((k) => el('option', { value: k, selected: k === G.soil }, GC.soils[k].label)));
           const depth = el('input', { type: 'range', 'data-id': 'wbGroundDepth', min: S.min ?? 0, max: S.max ?? 1, step: S.step ?? 0.01, value: G.depth, title: S.note ?? 'Its depth (m)', onchange: (e) => this.setGround({ depth: +e.target.value, scene: G.scene }) });
-          const scene = el('select', { 'data-id': 'wbGroundScene', title: 'What leaves the traces: the thing on the stage, or one of the scenes of things moving together (public/examples/ground/traces.json)', onchange: (e) => this.setGround({ scene: e.target.value || null }) },
+          const scene = el('select', { 'data-id': 'wbGroundScene', title: 'What leaves the traces: the thing on the stage, or one of the scenes of things moving together (public/library/ground/traces.json)', onchange: (e) => this.setGround({ scene: e.target.value || null }) },
             el('option', { value: '', selected: !G.scene }, 'the thing on the stage'), ...GROUND_SCENES.map((k) => el('option', { value: k, selected: k === G.scene }, TRACES.examples[k].label ?? k)));
           B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Ground'), soil, depth, el('span', { class: 'wbSmall' }, `${(G.depth * 100).toFixed(0)} cm`)));
           B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Traces of'), scene));

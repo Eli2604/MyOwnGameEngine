@@ -578,7 +578,7 @@ const SNOWJ = new Map();
 const BERM = { w: null, list: null, n: 0 };
 /**
  * The contact image applied to the world's ground by each surface's rules (FEAT-246; the numbers:
- * public/examples/ground/contact.json `surfaces`):
+ * public/library/ground/contact.json `surfaces`):
  *   snow      each snow cell under it packed towards the density its pressure (and traction) gives,
  *             thinner (its mass kept); a sliding part ploughs a share of it ahead
  *   soft      (soil, mud, sand, grass, ash: Bekker) each texel (a field cell) pressed to the sinkage of its

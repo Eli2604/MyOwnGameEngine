@@ -8,7 +8,7 @@ import { loadTraceScene, stepTraceScene } from '../sim/traceRigs.js';
 
 /**
  * The Rig's View › Ground (FEAT-246): a bed of soil under whatever is on the stage (snow, dust, mud,
- * sand, grass, wet ground: public/examples/ground/contact.json `soils`, its depth set: the snow's
+ * sand, grass, wet ground: public/library/ground/contact.json `soils`, its depth set: the snow's
  * height, the mud's …), and the traces the thing leaves in it drawn live as its clips play, by the
  * same contact image and the same surfaces' rules as the scenes (sim/contactImage.js): its parts at
  * the ground found on the posed model each frame, its weight shared over them, the image applied to
