@@ -1570,5 +1570,174 @@
  "savedAt": "2026-12-17T07:09:53.399Z",
  "notes": "The adder the world draws (render/animals.js), its file its source (FEAT-200): lying out straight at rest, its body and eyes as pieces, hit zones. Its figure.glb (render/partFigures.js) its rings (their topology; where they lie written each frame as it moves), their spacing and its radius along it, its eyes and forked tongue, × its size; its scales' pattern its coat's look.",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "species": "adder",
+ "coats": {
+  "adder": {
+   "label": "Adder — adder",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f8066",
+      "tip": "#120f0d",
+      "patCol": "#120f0d",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f8066",
+      "tip": "#120f0d",
+      "patCol": "#120f0d",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f8066",
+      "tip": "#120f0d",
+      "patCol": "#120f0d",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f8066",
+      "tip": "#802e1a",
+      "patCol": "#802e1a",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#292624",
+      "tip": "#120f0d",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#802e1a",
+      "tip": "#802e1a",
+      "patCol": "#120f0d",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#292624",
+      "tip": "#120f0d",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "adderBrown": {
+   "label": "Adder — adderBrown",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8c6138",
+      "tip": "#331a0d",
+      "patCol": "#331a0d",
+      "pattern": "stripes"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8c6138",
+      "tip": "#331a0d",
+      "patCol": "#331a0d",
+      "pattern": "stripes"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8c6138",
+      "tip": "#331a0d",
+      "patCol": "#331a0d",
+      "pattern": "stripes"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8c6138",
+      "tip": "#802e1a",
+      "patCol": "#802e1a",
+      "pattern": "stripes"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#2e241f",
+      "tip": "#331a0d",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#802e1a",
+      "tip": "#802e1a",
+      "patCol": "#331a0d",
+      "pattern": "stripes"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#2e241f",
+      "tip": "#331a0d",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

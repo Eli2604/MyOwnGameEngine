@@ -4681,5 +4681,325 @@
  ],
  "savedAt": "2026-12-23T15:00:00.000Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 3
+ "thumbRev": 3,
+ "species": "horse",
+ "coats": {
+  "bay": {
+   "label": "Horse — bay",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c2912",
+      "tip": "#090807",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c2912",
+      "tip": "#090807",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c2912",
+      "tip": "#090807",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c2912",
+      "tip": "#080706",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.00125,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#6b361a",
+      "tip": "#090807",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#080706",
+      "tip": "#080706",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#6b361a",
+      "tip": "#090807",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "chestnut": {
+   "label": "Horse — chestnut",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f4017",
+      "tip": "#703012",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f4017",
+      "tip": "#703012",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f4017",
+      "tip": "#703012",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8f4017",
+      "tip": "#994d1f",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.00125,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#9e5221",
+      "tip": "#703012",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#994d1f",
+      "tip": "#994d1f",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#9e5221",
+      "tip": "#703012",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "dappleGrey": {
+   "label": "Horse — dappleGrey",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b8b8b3",
+      "tip": "#4d4d4f",
+      "patCol": "#4d4d4f",
+      "pattern": "spots"
+     },
+     "leg": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b8b8b3",
+      "tip": "#4d4d4f",
+      "patCol": "#4d4d4f",
+      "pattern": "spots"
+     },
+     "head": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b8b8b3",
+      "tip": "#4d4d4f",
+      "patCol": "#4d4d4f",
+      "pattern": "spots"
+     },
+     "tail": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b8b8b3",
+      "tip": "#dbdbd6",
+      "patCol": "#dbdbd6",
+      "pattern": "spots"
+     },
+     "muzzle": {
+      "len": 0.00125,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#d1d1cc",
+      "tip": "#4d4d4f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#dbdbd6",
+      "tip": "#dbdbd6",
+      "patCol": "#4d4d4f",
+      "pattern": "spots"
+     },
+     "pale": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#d1d1cc",
+      "tip": "#4d4d4f",
+      "pattern": "none"
+     }
+    }
+   }
+  },
+  "blackHorse": {
+   "label": "Horse — blackHorse",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0d0b0b",
+      "tip": "#080707",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0d0b0b",
+      "tip": "#080707",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0d0b0b",
+      "tip": "#080707",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#0d0b0b",
+      "tip": "#060606",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.00125,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#120f0f",
+      "tip": "#080707",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#060606",
+      "tip": "#060606",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#120f0f",
+      "tip": "#080707",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }
