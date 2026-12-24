@@ -1,0 +1,44 @@
+{
+  "_": "The Rig's navigation (FEAT-273, rig/rigWorkbench.js rigNav): its sections grouped by what rigging is, in this order; one layout per kind of item showing only what applies; what it wears and looks like shown as references to where they are made.",
+  "groups": [
+    { "id": "item", "label": "The item", "note": "What it is: its name and kind, what it does, its rig file's numbers and layout", "sections": ["agent", "skills", "tuning", "layout"] },
+    { "id": "skeleton", "label": "Skeleton & IK", "note": "Its bones, chains, targets and limits; a person's proportions", "sections": ["skeleton", "body"] },
+    { "id": "motion", "label": "Animations & events", "note": "Its clips and what starts them", "sections": ["animations", "events"] },
+    { "id": "damage", "label": "Hits & forces", "note": "Where it can be hit, a hit tried, what it fires, its forces", "sections": ["hitZones", "hit", "munitions"] },
+    { "id": "physics", "label": "Physics", "note": "Where it is: gravity, buoyancy, wind, a push", "sections": ["physics"] },
+    { "id": "view", "label": "View", "note": "What is drawn on the stage", "sections": ["view"] },
+    { "id": "made", "label": "Wears & looks", "note": "What it wears and carries and how it looks: shown here, made in 📦 Objects and on the head (face, groom)", "sections": ["gear", "looks"] }
+  ],
+  "default": "machine",
+  "kinds": {
+    "human": "person", "squad": "person",
+    "dog": "animal", "animal": "animal",
+    "dragon": "creature", "phoenix": "creature", "creature": "creature",
+    "car": "vehicle", "tank": "vehicle", "jet": "vehicle", "helicopter": "vehicle", "boat": "vehicle", "rowBoat": "vehicle", "ship": "vehicle", "vehicle": "vehicle",
+    "parts": "machine", "rigged": "machine", "rigItem": "machine", "door": "machine",
+    "plant": "plant"
+  },
+  "layouts": {
+    "person": { "label": "A person", "hide": ["layout", "munitions"] },
+    "animal": { "label": "An animal", "hide": ["layout", "munitions"] },
+    "creature": { "label": "A creature", "hide": ["layout"] },
+    "vehicle": { "label": "A vehicle", "hide": [] },
+    "machine": { "label": "A machine or an object", "hide": [] },
+    "plant": { "label": "A plant", "hide": ["skeleton", "hitZones", "hit", "munitions", "layout"] }
+  },
+  "looks": {
+    "_": "A person's looks (ai/agents.js LOOKS) by where they are made: on the head (the head preset, the 😀 Face, the ✂ Groom) or what he wears (garments: 📦 Objects, chosen in Gear & loadout). An agent's old values are kept and still drawn; the Rig only shows them.",
+    "head": ["hair", "hairColour", "beard", "skin", "age"],
+    "wears": ["outfit", "outfitAmount", "garment", "garmentColour", "chains", "ropes", "tattoos"]
+  },
+  "text": {
+    "wearsHead": "Wears (garments and kit: 📦 Objects; chosen and fitted in Gear & loadout)",
+    "headHead": "Head (face, hair, beard, skin, age: made on the head)",
+    "noWears": "Nothing chosen: what he is deployed as wears.",
+    "oldLooks": "from his older looks, still drawn: change it by choosing garments in Gear & loadout",
+    "openObjects": "📦 Open in Objects",
+    "openFace": "😀 Face…",
+    "openGear": "🎒 Choose in Gear & loadout",
+    "takeOff": "✕ Take off"
+  }
+}

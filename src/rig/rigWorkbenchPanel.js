@@ -24,9 +24,10 @@
  * edited here and saved with the rig file (💾 Save the rig file).
  *
  * One Rig UI (FEAT-170): in the editor the workbench is docked in the Rig's properties (o.dock) for every kind, open
- * all the time; its section tabs are the only ones. A kind's own controls sit in the shared sections (o.ownPane), an
- * agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) come after the shared ones,
- * clearly its own. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
+ * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
+ * (FEAT-273: rigWorkbench.js rigNav, src/files/rules/rigLayout.json). A kind's own controls sit in the shared sections
+ * (o.ownPane); an agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) sit in those groups,
+ * drawn dashed. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
  * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
  * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
  *
@@ -35,7 +36,7 @@
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, sectionApplies, rigNav, rigLayoutOf, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -78,7 +79,8 @@ const CSS = `
 .rigWbPanel input[type=number]{width:58px}
 .rigWbPanel.docked{position:static;left:auto;top:auto;width:auto;max-height:none;overflow:visible;z-index:auto;border:0;border-radius:0;box-shadow:none;padding:6px 6px 10px;background:transparent}
 .rigWbPanel.docked .wbRow{padding:4px}
-.rigWbPanel .wbTabs .wbOwnHead{color:#a9a6a0;font-size:11px;align-self:center;margin-left:4px}
+.rigWbPanel .wbTabs .wbGroup{display:inline-flex;flex-wrap:wrap;gap:2px;align-items:center;border-left:2px solid #3a3d44;padding-left:4px;margin-right:4px}
+.rigWbPanel .wbTabs .wbGroupHead{color:#a9a6a0;font-size:11px;align-self:center;margin-right:2px;white-space:nowrap}
 .rigWbPanel .wbTabs button.wbOwnTab{border-style:dashed}
 .rigWbPanel .wbOwn>.wbOwnBox{min-width:0}
 `;
@@ -1196,14 +1198,17 @@ export function mountRigWorkbenchPanel(o = {}) {
         el('button', { class: this.limping ? 'on' : '', 'data-id': 'wbLimpTop', title: 'It goes limp on the stage: its ragdoll (its rig file’s) falls from the pose it is in (again: it stands up)', onclick: () => this.limp() }, this.limping ? '↺ Stand up' : '🫠 Go limp'),
         this.docked ? '' : el('button', { title: 'Close', onclick: () => this.toggle() }, '✕ Close'));
       panel.append(head);
-      const all = this.sections();
-      // (an own section of another kind left open: back to Animations)
-      if (!all.some((s) => s.id === this.section)) this.section = 'animations';
-      const tabs = el('div', { class: 'wbTabs', role: 'tablist' });
-      let ownHead = false;
-      for (const s of all) {
-        if (s.own && !ownHead) (ownHead = true), tabs.append(el('span', { class: 'wbOwnHead', title: 'Its own sections: after the shared ones, only for the kinds that have them' }, 'its own:'));
-        tabs.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+      // (FEAT-273: its sections by what rigging is, grouped, only those its kind's layout shows: src/files/rules/rigLayout.json)
+      const nav = rigNav(it.kind, this.sections());
+      const all = nav.flatMap((g) => g.sections);
+      // (an own section of another kind, or one its kind does not show, left open: back to Animations, else the first)
+      if (!all.some((s) => s.id === this.section)) this.section = all.some((s) => s.id === 'animations') ? 'animations' : all[0]?.id;
+      const L = rigLayoutOf(it.kind);
+      const tabs = el('div', { class: 'wbTabs', role: 'tablist', 'data-layout': L.id, title: `${L.label}: its sections` });
+      for (const g of nav) {
+        const grp = el('span', { class: 'wbGroup', 'data-group': g.id }, el('span', { class: 'wbGroupHead', title: g.note }, g.label));
+        for (const s of g.sections) grp.append(el('button', { class: `${s.id === this.section ? 'on' : ''}${s.own ? ' wbOwnTab' : ''}`, role: 'tab', 'data-section': s.id, title: s.note, onclick: () => this.openSection(s.id) }, s.label));
+        tabs.append(grp);
       }
       panel.append(tabs);
       const cur = all.find((s) => s.id === this.section);

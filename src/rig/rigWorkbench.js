@@ -22,6 +22,7 @@ import { SPECIES, COATS } from '../models/animal.js';
 import { speciesPreset } from '../sim/groomPresets.js';
 import { GC } from '../sim/contactImage.js';
 import { TRACES } from '../sim/traceRigs.js';
+import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -41,13 +42,40 @@ export const RIG_SECTION_IDS = RIG_SECTIONS.map((s) => s.id);
 export const SECTION_CATEGORY = {
   animations: 'all', events: 'all', hitZones: 'all', view: 'all', hit: 'all', skeleton: 'all', physics: 'all', tuning: 'all', munitions: 'all', layout: 'all',
 };
-export function sectionApplies(section, kind) {
-  const k = String(kind ?? 'human');
-  if (section === 'skeleton') return k !== 'plant';
-  if (section === 'physics') return true;
-  if (section === 'hitZones' || section === 'hit') return k !== 'plant';
-  return true;
+/**
+ * FEAT-273: the Rig's navigation by what rigging is (src/files/rules/rigLayout.json): its groups in order (the item;
+ * skeleton and IK; animations and events; hits and forces; physics; the view; what it wears and looks like, shown as
+ * references), and one layout per kind of item (a person, an animal, a creature, a vehicle, a machine, a plant) hiding
+ * what does not apply to it.
+ */
+export const RIG_NAV = NAV;
+/** The layout of an item's kind (rigLayout.json layouts): { id, label, hide }. */
+export function rigLayoutOf(kind) {
+  const id = NAV.kinds[String(kind ?? 'human')] ?? NAV.default;
+  return { id, ...NAV.layouts[id] };
 }
+export function sectionApplies(section, kind) {
+  return !rigLayoutOf(kind).hide.includes(section);
+}
+/**
+ * The sections shown for an item of this kind, grouped in the navigation's order: [{ id, label, note, sections }]
+ * (each section one of `all`: the shared ones and its own; those the kind's layout hides left out; one placed in no
+ * group in a last group of its own).
+ */
+export function rigNav(kind, all = RIG_SECTIONS) {
+  const hide = new Set(rigLayoutOf(kind).hide);
+  const by = new Map(all.filter((s) => s && !hide.has(s.id)).map((s) => [s.id, s]));
+  const out = [];
+  for (const g of NAV.groups) {
+    const secs = g.sections.map((id) => by.get(id)).filter(Boolean);
+    for (const s of secs) by.delete(s.id);
+    if (secs.length) out.push({ id: g.id, label: g.label, note: g.note, sections: secs });
+  }
+  if (by.size) out.push({ id: 'other', label: 'More', note: 'Its other sections', sections: [...by.values()] });
+  return out;
+}
+/** The sections shown for its kind, in the navigation's order (rigNav flattened). */
+export const rigNavIds = (kind, all = RIG_SECTIONS) => rigNav(kind, all).flatMap((g) => g.sections.map((s) => s.id));
 
 /**
  * A kind's own sections (FEAT-170): clearly its own, after the shared ones, never in their place. An agent (a
@@ -57,7 +85,7 @@ export function sectionApplies(section, kind) {
  */
 export const OWN_SECTIONS = [
   { id: 'agent', label: 'Agent', note: 'Its name, kind and notes in the agent library; the squad designer' },
-  { id: 'looks', label: 'Looks', note: 'Clothing, hair, skin, age, coat and markings: shown on it as they are set' },
+  { id: 'looks', label: 'Looks', note: 'How it looks: its garments and its head shown here, each made where it is made (📦 Objects; the head’s face and groom); an animal’s breed, coat and markings' },
   { id: 'body', label: 'Body', note: 'His skeleton’s proportions, the x-ray of his anatomy, 🗿 Sculpt…' },
   { id: 'skills', label: 'Skills', note: 'Its skill tree and what it is deployed as' },
   { id: 'gear', label: 'Gear & loadout', note: 'What it carries and its weight, the weapon in hand, armour, the gear that comes off' },
