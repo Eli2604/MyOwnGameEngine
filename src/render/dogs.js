@@ -372,7 +372,9 @@ export class DogRenderer {
       F.root.visible = !d.dead || true;
       F.root.position.set(d.p[0], d.p[1], d.p[2]);
       F.root.rotation.set(d.dead ? Math.PI / 2 : 0, d.yaw ?? 0, 0, 'YXZ');
-      poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, time, dt);
+      // (a gait or a clip previewed in Edit world, editor/creatureGaits.js: on its own clock, at its rate)
+      const pv = d.preview, pdt = pv ? dt * (pv.rate ?? 1) : dt, pt = pv ? (pv.t = (pv.t ?? 0) + pdt) : time;
+      poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, pt, pdt);
       // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
       const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
       poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });

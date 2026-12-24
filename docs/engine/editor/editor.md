@@ -103,10 +103,28 @@ roof) and its ring to turn it (W / T or G / R switch, or the buttons); its param
 ### The outliner
 
 The outliner is a tree (`ui/tree.js` `mountTree`): 🌍 World first (its properties), then ⛰ World & ground,
-🧍 People, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
+🧍 People, 🐾 Animals, 👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
 ⌂ Places & rooms, 📦 Imported, then the objects by the palette's headings (`editor.js` `OUTLINER_CATS`,
 `outlinerCategory`). Three or more of one kind in a branch get their own branch (*Window ×12*); what is inside an
 object stays under it. Its headings (Places, the notes) fold too.
+
+A creature or a person is listed by its species and its own name, with its icon (FEAT-294, `editor/objectNames.js`
+`objectNames`): *🦌 Red deer* (×7: how many), *🐎 Horse 1*, *🐎 Horse 2* (the same name twice or more numbered in the
+list's order), *🐎 Bella* (renamed; its species beside it), a dog by its name and breed (*🐕 Rex*, Belgian Malinois),
+a soldier by the Rig's agent he is, a squad by its unit (*🪖 Squad Alpha*). The same name is the right-click menu's
+title and the selection's title in the properties. **The kind filter** under the list's tools (All kinds, 🐾 Animals,
+🧍 People, 🚗 Vehicles, 🏠 Buildings & places, 🌳 Nature & ground, 💡 Lights & cameras, ▦ Other; `objectKind`) shows
+only the objects of one kind, an object kept with what is in it; it is the editor's, not the scene's.
+
+**▶ Gaits & moves** (a selected animal or dog, at the top of its properties; `editor/creatureGaits.js`): its gaits
+(walk, trot, canter, gallop; a rabbit's hop, a mouse's scurry, an elephant's amble: the ones its body's rig in
+`public/examples/rigs/animals.rig.json` has phases or strides for, `hoofed`, `parted`, `dog`, each at the speed
+the species goes at in it, a dog's at its rig's `speed.*`), then *Idle (standing)* and its acts (graze, alert, lie
+down, rear; a dog's sit, sniff, bark), then any clip of its own made in the Rig's 🦴 Keys. Click one: its creatures
+play it in place, the world not running (`startPreview`: each one's `anim` and `speed`, and its own clock,
+`a.preview`, that `render/animals.js` and `render/dogs.js` pose it by). **Speed (× its own)** plays it faster or
+slower. **■ Stop** gives each one back what it had (its pose); selecting another object, a rebuild or another mode
+stops it too. Nothing in the scene changes: no undo step, nothing to save.
 
 **Right-click an object** (`ui/contextMenu.js`): ✎ Rename… (its name in the outliner, `ob.label`, kept in the scene;
 empty gives its kind's name back; one undo step), Duplicate, ⌖ Focus (all of it in the view, the camera outside it at the distance that fits its bounding sphere into the field of view, looking at its middle: its bounds now, a frigate where she sails with her masts and yards, a kraken's body and arms deep or risen, a person or creature where it went; `editor/focusFrame.js`, numbers in `src/files/rules/focus.json`, FEAT-266), 🌿 Ivy brush on it, 🪨 Boulders brush on it (only where brushed, kept with that copy: [Objects › Coatings](objects-editor.md#coatings), FEAT-326), 🖌 Paint on it (brushes)… (the object brushes, [Terrain tools](terrain-tools.md)),

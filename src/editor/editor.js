@@ -76,6 +76,10 @@ import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
 import { CoatBrush } from './coatBrush.js';
 import { FOCUS_RULES, frameSphere, liveBounds } from './focusFrame.js';
+// (a creature or a person by its species and name in the list, the kind filter; its gaits played here: FEAT-294)
+import { objectNames, objectKind, OBJECT_KINDS } from './objectNames.js';
+import { gaitsOf, startPreview, creaturesOf } from './creatureGaits.js';
+import { clipsFor } from '../rig/beastClips.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -138,14 +142,15 @@ export const GROUPS = [
 ];
 
 /** The outliner's branches (PLAN3 FY), in order: [name, icon]; an object's: outlinerCategory(ob). */
-export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
+export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Animals', '🐾'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
 const LIGHT_TYPES = new Set(['light', 'floodLight', 'torch', 'candle', 'candelabra', 'lightMast', 'burner']);
 const GROUND_TYPES = new Set(['terrain', 'beach', 'volcano', 'portLand', 'island', 'fantasyLand']);
 /** The outliner's branch of a scene object: its ground, people, groups, lights, cameras, places, or its kind's palette heading. */
 export function outlinerCategory(ob) {
   if (isPlace(ob) || ob.type === 'place') return 'Places & rooms';
   if (ob.type === 'agentGroup' || ob.type === 'group') return 'Groups';
-  if (CHARACTERS[ob.type] || ob.type === 'campPatrol') return 'People';
+  if (CHARACTERS[ob.type] || ob.type === 'campPatrol' || ob.type === 'cavalry' || ob.type === 'actor') return 'People';
+  if (ob.type === 'animal' || ob.type === 'dog') return 'Animals';
   if (LIGHT_TYPES.has(ob.type)) return 'Lights';
   if (ob.type === 'camera') return 'Cameras & film';
   if (GROUND_TYPES.has(ob.type)) return 'World & ground';
@@ -502,6 +507,7 @@ export class Editor {
   async setMode(m, what) {
     const C = this.ctx;
     if (m === this.mode && m !== 'rig') return;
+    this.stopGait(false);
     const prev = this.mode;
     if (STAGE_MODES.includes(prev)) this.stages[prev]?.hide();
     // (the Scene module comes back to the mode it was in: editor/topBar.js)
@@ -1253,6 +1259,8 @@ export class Editor {
     // a world of its own: a click goes there, to its objects. Each branch folds (Alt: all under it).
     const list = el('div', { class: 'list tree' });
     const index = new Map(entries.map((e, i) => [e.node, i]));
+    // (an animal, a dog, a person by its species and its own name, its icon: "🐎 Horse 2", not "Animal"; FEAT-294)
+    const names = (this.objectNamesNow = objectNames(entries.map((e) => e.node)));
     const nodeOf = (ob) => {
       if (isPlace(ob)) {
         const n = ob.objects?.length ?? 0;
@@ -1273,6 +1281,8 @@ export class Editor {
       const kids = kidsOf(ob).length;
       const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : ob.type === 'agentGroup' ? ob.params?.name ?? 'group' : kids ? `${kids} in it` : '';
       const name = ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type;
+      const cn = names[i];
+      if (cn) return { id: `o:${i}`, icon: String(i + 1), label: `${cn.icon} ${cn.label}`, tag: cn.tag, title: `${i + 1}. ${cn.label}${cn.species && cn.own ? ` (${cn.species})` : ''}`, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), onContext: (ev) => this.objectMenu(ev, i), children: (ob.children ?? []).map(nodeOf) };
       return { id: `o:${i}`, icon: String(i + 1), label: ob.label || name, tag, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), onContext: (ev) => this.objectMenu(ev, i), children: (ob.children ?? []).map(nodeOf) };
     };
     // (three or more of one kind in a branch: a branch of their own, Window ×12)
@@ -1281,8 +1291,13 @@ export class Editor {
       for (const k of kids) by.set(k.label, [...(by.get(k.label) ?? []), k]);
       return [...by].flatMap(([label, L]) => (L.length >= 3 ? [{ id: `type:${c}:${label}`, label: `${label} ×${L.length}`, count: false, folded: L.length > 8, children: L }] : L));
     };
+    // (the kind filter: only the animals, the people, the vehicles…; an object kept with what is in it, and one with a
+    // kept one in it)
+    const kind = this.kindFilter ?? 'all';
+    const kept = (ob) => isPlace(ob) || objectKind(ob, outlinerCategory(ob)) === kind || (ob.children ?? []).some(kept);
     const cats = new Map();
     for (const ob of S.objects) {
+      if (kind !== 'all' && !kept(ob)) continue;
       const c = outlinerCategory(ob);
       if (!cats.has(c)) cats.set(c, []);
       cats.get(c).push(nodeOf(ob));
@@ -1295,7 +1310,15 @@ export class Editor {
     nodes.unshift({ id: 'world', icon: '🌍', label: 'World', labelCls: this.sel < 0 ? 'on' : '', title: 'The world itself: its size, ground, weather, sky (the properties)', onClick: () => this.select(-1) });
     const tree = (this.outlinerTree = mountTree(list, nodes, { key: `outliner:${S.name ?? 'scene'}`, selected: this.sel >= 0 ? `o:${this.sel}` : 'world' }));
     o.firstChild?.append?.(treeTools(tree));
+    o.append(
+      el(
+        'select',
+        { class: 'kindFilter', title: 'Only the objects of one kind in the list (animals, people, vehicles…)', onchange: (ev) => ((this.kindFilter = ev.target.value), this.refresh()) },
+        ...OBJECT_KINDS.map(([k, label]) => el('option', { value: k, ...(k === kind ? { selected: true } : {}) }, label)),
+      ),
+    );
     if (!S.objects.length) list.append(el('p', { class: 'muted' }, 'No objects yet.'));
+    else if (kind !== 'all' && !cats.size) list.append(el('p', { class: 'muted' }, 'None of this kind here.'));
     o.append(list);
     o.append(
       el(
@@ -1360,7 +1383,8 @@ export class Editor {
     // (in another object: where it is in that one's frame)
     const pp = this.parentPose(e);
     const parentNode = e.parent >= 0 ? this.entries()[e.parent].node : null;
-    gui.title(`${this.sel + 1}. ${M?.label ?? ob.type}${parentNode ? ` (in ${e.parent + 1}. ${MODELS[parentNode.type]?.label?.replace(/ \(.*\)$/, '') ?? parentNode.type})` : ''}`);
+    const cn = this.objectNamesNow?.[this.sel] ?? objectNames([ob])[0];
+    gui.title(`${this.sel + 1}. ${cn ? `${cn.icon} ${cn.label}` : M?.label ?? ob.type}${parentNode ? ` (in ${e.parent + 1}. ${MODELS[parentNode.type]?.label?.replace(/ \(.*\)$/, '') ?? parentNode.type})` : ''}`);
     const ws = S.world;
     const lim = Math.max(...ws.size);
     if (pp) {
@@ -1395,6 +1419,8 @@ export class Editor {
     if (!CHARACTERS[ob.type] && !M?.inert) gui.add(ob, 'ignite').name('Burning at start').onFinishChange(change);
     // (a film camera: its parameters in folders, its keyframes: editor/cinemaPanel.js)
     if (M?.paramGroups && ob.type === 'camera') return void this.cinema.folder(gui, ob);
+    // (an animal's or a dog's gaits and clips, played here in place: FEAT-294, editor/creatureGaits.js)
+    if (ob.type === 'animal' || ob.type === 'dog') this.gaitsFolder(gui, ob);
     const fp = gui.addFolder('Parameters');
     ob.params ??= {};
     // (a param's `group`: a folder of its own in Parameters, the first open, the others closed)
@@ -1678,6 +1704,8 @@ export class Editor {
   }
 
   select(i, fromUser = false) {
+    // (a gait previewed on another object: stopped, FEAT-294)
+    if (this.preview && i !== this.sel) this.stopGait(false);
     this.terrain.selectObject(i, this.sel);
     this.patrol.selectObject(i, this.sel);
     this.sel = i;
@@ -1860,6 +1888,7 @@ export class Editor {
   }
   rebuild() {
     const C = this.ctx;
+    this.stopGait(false);
     // (the structures on water paths placed by their paths in the editor's own scene too, not only in the copy a
     // worker builds: their gizmo, their saved place; FEAT-235 W2)
     if (C.scene?.objects) followPaths(C.scene.objects, C.scene.world?.h ?? 0.1);
@@ -1944,6 +1973,59 @@ export class Editor {
     this.rebuild();
   }
   /**
+   * A placed animal's or dog's gaits and clips (FEAT-294): walk, trot, canter, gallop, its idle and its acts, as its
+   * body's rig lists them (editor/creatureGaits.js gaitsOf), each played on its creatures in place at the speed set;
+   * ■ Stop gives them back their pose. A preview: the world does not run, the scene is not changed (no undo step).
+   */
+  gaitsFolder(gui, ob) {
+    const C = this.ctx, i = this.sel;
+    let saved = null;
+    try {
+      saved = clipsFor(ob.type === 'dog' ? 'dog:' + (ob.params?.breed ?? 'shepherd') : ob.params?.body ? 'entry:' + ob.params.body : 'species:' + (ob.params?.species ?? 'cat'));
+    } catch {
+      saved = null;
+    }
+    const G = gaitsOf(ob, saved);
+    if (!G.items.length) return;
+    const f = remember(gui.addFolder('▶ Gaits & moves'), 'gaits:' + ob.type, true);
+    const P = this.preview?.owner === i ? this.preview.P : null;
+    const n = creaturesOf(C.sim?.world, i).length;
+    const st = { speed: this.previewRate ?? 1 };
+    f.add(st, 'speed', 0.1, 3, 0.05)
+      .name('Speed (× its own)')
+      .onChange((v) => {
+        this.previewRate = v;
+        this.preview?.P.setRate(v);
+      });
+    for (const it of G.items) f.add({ go: () => this.playGait(it) }, 'go').name(`${P?.item.id === it.id ? '▶▶ ' : '▶ '}${it.label}${it.gait ? ` · ${Math.round(it.speed * 10) / 10} m/s` : ''}`);
+    f.add({ stop: () => this.stopGait() }, 'stop').name(P ? `■ Stop ${P.item.label.toLowerCase()} (back to its pose)` : '■ Stop').disable(!P);
+    if (!n) f.add({ none: 'none in the world yet' }, 'none').name('Plays on').disable();
+  }
+  /** Its gait or clip played on the selected object's creatures, in place (no undo step, nothing saved). */
+  playGait(item) {
+    const w = this.ctx.sim?.world;
+    this.stopGait(false);
+    const P = startPreview(w, this.sel, item, this.previewRate ?? 1);
+    this.preview = { owner: this.sel, P };
+    this.setHint?.(P.count ? `${item.label}: played in place (${P.count} of them); ■ Stop gives them back their pose. Nothing in the scene is changed.` : 'None of them in the world to play it on (built yet?).');
+    this.redrawProps();
+    return P;
+  }
+  /** The preview stopped: each creature back to what it had (its pose). */
+  stopGait(redraw = true) {
+    if (!this.preview) return false;
+    this.preview.P.stop();
+    this.preview = null;
+    if (redraw) this.redrawProps();
+    return true;
+  }
+  /** The properties drawn again (the playing one marked), their folders as they were. */
+  redrawProps() {
+    if (this.mode !== 'edit' || !this.props) return;
+    this.buildProps();
+    rememberFolders(this.propsGui, 'props:' + (this.cur()?.node?.type ?? 'world'));
+  }
+  /**
    * An object's menu in the outliner (right-click its row; PLAN3 GA, ui/contextMenu.js): rename, duplicate,
    * focus the view on it, into the one above or out (its group in the tree), delete.
    */
@@ -1956,7 +2038,7 @@ export class Editor {
     return openContextMenu({
       x: ev.clientX,
       y: ev.clientY,
-      title: ob.label || MODELS[ob.type]?.label?.replace(/ \(.*\)$/, '') || ob.type,
+      title: (this.objectNamesNow?.[i] ?? objectNames([ob])[0])?.label ?? (ob.label || MODELS[ob.type]?.label?.replace(/ \(.*\)$/, '') || ob.type),
       items: [
         { label: '✎ Rename…', title: 'Its name in the outliner (empty: its kind again)', action: () => this.renameObject(i) },
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
