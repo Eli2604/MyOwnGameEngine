@@ -358,3 +358,24 @@ riggedObjects, rigWorkbenchItems, agentPresetsMoved, srcLayout, rigTuningMoved, 
 - **😀 Face…** opens the sculpt mode on the Face tab: Skin and age at the top; change his skin to dark and his age to
   0.8: shown on him at once, and kept when the Rig is opened again. **✂ Groom…**: Hair colour beside the hairstyle and
   beard; a new colour shown on his hair and kept.
+
+## The species' coats in the creatures' entries (WP-GROOMS, FEAT-275)
+
+Tests (node, all pass): groomPresets (every one of the old file's 41 presets found by species and coat, the same
+groom; Save as species preset into the entry), editorLooks (the coats as looks, placed in one), rigWorkbench, srcLayout,
+libraryThumbs, rigTuningMoved, assistantMcpLoad. Run with `npm run dev` (the object save needs the dev server).
+
+- 📦 Objects › Creatures › Tiger: a **Coat** row under the name with Tiger and Leopard. Pick Leopard: the stage's tiger
+  tinted the leopard's gold (eyes untinted); back to Tiger: as it was. Open the Cat: its Variant row (cat, tiger,
+  leopard, lion) and its Coat row (tabby, black, ginger, white) both there. The Grass snake, the Horse (four coats), a
+  bird (Songbird: robin, great tit, chaffinch) the same.
+- Place the tiger in Leopard: in Edit world an Animal, species leopard, coat leopard, its body the tiger's object; it
+  walks and stalks as a leopard. Place the cat in Ginger: a ginger cat.
+- `?mode=rig`, an animal agent (a cat): ✂ Groom… › **Use the preset** (the ginger coat's colours in the regions),
+  brush a stripe, **Save as species preset**: "Kept … Saved into creatures/animals/cat." and
+  public/library/objects/creatures/animals/cat/entry.json's `coats.ginger.groom` changed on disk (git diff); its
+  index item keeps its files and its picture. Reload: the preset is the saved one. **Forget**: the coat of code again
+  in the world (the entry keeps the saved coat).
+- The Rig workbench › Physics › Animal species groom preset: pick leopard, **Apply coat preset**: the leopard's
+  regions (it reads them from the tiger's entry).
+- No request for library/grooms/ in the network tab; the creatures' entries read once.
