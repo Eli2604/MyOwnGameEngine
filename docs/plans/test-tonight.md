@@ -649,3 +649,24 @@ creatureZones, rigLayout, srcLayout, rigTuningMoved, assistantMcpLoad.
    ✊ Grab (hands): his hands go to the crate's sides. Scrub to 2.5 s: ✋ Release. ▶ the clip (a pick-up of his own
    keyed in ✏️ Edit, or any clip that lifts his hands): between 1 and 2.5 s the crate rides with his hands, after it
    stays where he let go. 🦴 Rig ▾ › 💾 Save human.rig.json, reload the page: the crate and its keys are back.
+
+## The gravity lab without voxels where things move (WP-GRAV, FEAT-261)
+
+Tests (node, all pass): gravityModelled (3, new), gravityZones, creatureZones, itemZones, timeZones, zoneMagic,
+waterStructures, shores, water, oneWater, waterLook, windows, rigid, impact, glassDrops, pathReaches, srcLayout,
+rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[gravity-and-time-zones.md](../engine/physics/gravity-and-time-zones.md#gravity-gravityatw-p).
+
+- `http://localhost:5174/?scenario=gravityLab`: the crates in each bay are the library's loose crate (planked boxes, not
+  voxel blocks), two on the floor and one on top. Weightless bay (left): within a second they lift off and drift up
+  slowly, turning. Moon bay (middle): they stay, settled. Sideways bay (right): they slide right and land against the
+  new concrete wall at the bay's right side (one may splinter if it hits hard).
+- The three fountains: a smooth round stone basin and a bronze nozzle (no stair-stepped ring of voxels); the water in
+  each one round sheet with a smooth edge. Left and middle: level. Right: after a second the water's surface leans,
+  high on its right side up to the rim, low on its left, easing into it rather than jumping.
+- Throw a grenade (3) at the crates in the weightless bay: they fly off as crates and splinters, and what the blast
+  throws out flies as lumps of their material that keep drifting, not as cubes that stick to what they touch.
+- Still voxels there, as before: the maples' trunks and branches, the braziers, the floor and the wall. Say if any of
+  those should be next.
+- `http://localhost:5174/?scenario=timeLab`: its fountain is drawn the same way (stone basin from the file, its water
+  one sheet), level.

@@ -117,6 +117,7 @@ import { TreeDetailRenderer } from './treeDetail.js';
 import { setBarkTier, setBarkWeather } from './barkLook.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
+import { FountainJetRenderer } from './fountainJets.js';
 import { FurnitureRenderer } from './furniture.js';
 import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
@@ -548,6 +549,7 @@ export class View {
     this.subs = new SubmarineFx(this.root); // submarines, their torpedoes, bubbles and blasts; the sea from inside one and under it (render/submarine.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
+    this.fountainJets = new FountainJetRenderer(this.root); // the garden fountains' basins and nozzles from their file (render/fountainJets.js, FEAT-261)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'smooth'; // or 'voxels' (Graphics › World surface)
@@ -2198,6 +2200,7 @@ export class View {
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);
+    this.fountainJets.update(this.world);
     this.furnitureR.update(this.world, this.camera);
     this.phoenixes.update(this.world, this.time, dt, sim);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);

@@ -10,6 +10,7 @@ import { stepActs, stepActors, puffDart } from './acts.js';
 import { stepDarts, stepAllTips } from './darts.js';
 import { stepCenotes } from './cenote.js';
 import { gravityAt } from './gravity.js';
+import { stepZoneModelled } from './zoneModelled.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
 import { stepZoneWater } from './zoneWater.js';
@@ -563,6 +564,9 @@ export class Simulation {
     lap('structure (collapse)');
     this.structure(dt);
     lap('debris, rigid bodies, furniture');
+    // (what moves in a gravity zone moves as a modelled thing, before the voxels' debris fly: loose things as bodies, debris as
+    // fragments, a basin's water across the pull: sim/zoneModelled.js, FEAT-261)
+    if (w.gravityZones) stepZoneModelled(this, dt);
     stepDebris(this, dt);
     if (w.blastFrags?.length) stepFragments(this, dt); // a blast's tracked fragments (sim/fragments.js)
     if (w.collapse || w.buried?.length) stepCollapse(this, dt); // walls failing under their load, men buried (sim/collapse.js)
