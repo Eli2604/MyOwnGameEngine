@@ -16,6 +16,8 @@ import { SHATTER } from '../src/sim/shatter.js';
 import { giveWay, muzzleBlocked, AIM_LOWERED } from '../src/ai/giveWay.js';
 import { FilmDirector } from '../src/cinema/filmDirector.js';
 import { startThrown, stepThrown, flatAfter } from '../src/ai/thrown.js';
+import { PhysicsWorld, VoxelGridCollider } from '../src/physics/index.js';
+import { createRagdoll, rigRagdoll, unstick } from '../src/physics/ragdoll.js';
 
 test("a van's and a truck's front seats are in the cab, behind the windscreen; a car's where they were", () => {
   const van = newCar({ length: 5.4, width: 2, height: 2.3 });
@@ -229,4 +231,22 @@ test("a man put to sit at a desk sits on its chair, facing the desk, not in the 
   w.seats = [];
   I.put('monitors', [27, 0.5, 19.7], { anim: 'deskSit' });
   assert.deepEqual(c.e.p, [27, 0.5, 19.7]);
+});
+
+test("a dead man's ragdoll posed partly in the floor is lifted out of it: it comes to rest on it, not twitching for ever nor through it", () => {
+  // an upper floor half a metre thick (3.5 to 4 m), air under it
+  const C = new VoxelGridCollider({ h: 0.25, nx: 40, ny: 30, nz: 40, solid: (x, y) => y === 14 || y === 15, material: () => 0 });
+  const spec = rigRagdoll('human');
+  const s = Math.SQRT1_2;
+  for (const sunk of [0.3, 0.45]) {
+    const w = new PhysicsWorld({ collider: C });
+    // lying along x, his middle a hand under the floor's top
+    const rd = createRagdoll(w, spec, { pose: (b) => { const r = spec.rest[b]; return { position: [5 + r[1] - 0.9, 4.15 - sunk + r[2], 5 + r[0]], quaternion: [0, 0, s, s] }; } });
+    for (let i = 0; i < 600; i++) w.step(1 / 60);
+    const hips = rd.bones().get('hips').position[1];
+    assert.ok(hips > 4 && hips < 4.4, `sunk ${sunk} m: on the floor (hips at ${hips.toFixed(2)})`);
+    assert.ok(rd.atRest(), `sunk ${sunk} m: at rest (fastest part ${rd.maxSpeed().toFixed(2)} m/s)`);
+  }
+  // one only touching it: left where it is
+  assert.deepEqual(unstick(C, [{ shape: { type: 'sphere', r: 0.1 }, pos: [5, 4.05, 5] }]), [0, 0, 0]);
 });
