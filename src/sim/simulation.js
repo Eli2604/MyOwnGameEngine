@@ -91,6 +91,7 @@ import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
 import { stepFeasts } from './feast.js';
+import { stepHomeCamps } from './homeCamp.js';
 import { stepClimbGyms } from './climbGym.js';
 import { stepBodies } from './bodies.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
@@ -635,6 +636,7 @@ export class Simulation {
     lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
+    if (w.homeCamps?.length) stepHomeCamps(this, dt); // a group at home in its camp: asleep in the tents, eating round the fire, sentries at the posts (sim/homeCamp.js, FEAT-251)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.climbGyms) stepClimbGyms(this, dt); // a climbing gym's people, their routines and its bar (sim/climbGym.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/world/transport/rail/trains.js)
