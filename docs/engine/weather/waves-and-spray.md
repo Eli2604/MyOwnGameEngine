@@ -114,7 +114,9 @@ by the same render/waveSpray.js).
   (physics/simPhysics.js chunks: a crate, a barrel, a plank), near the eye: the same.
 - *The weather*: the waves are the weather's (`seaWaves`, worked out again whenever the wind or the chop changes:
   set the wind in the Weather panel and the sea, the static faces' spray and the boats' all follow it), the
-  spray goes downwind with the air, the whitecaps by the wind.
+  spray goes downwind with the air, the whitecaps by the wind. In a harbour, behind a breakwater, in a basin
+  closed to the wind they are lower and shorter, and so their impacts, the surge and the spray:
+  [sheltered water](sea-and-shore.md#sheltered-water) (FEAT-46).
 
 ### What it does, measured
 

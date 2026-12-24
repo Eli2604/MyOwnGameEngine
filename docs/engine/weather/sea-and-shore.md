@@ -98,6 +98,43 @@ and low water, a 3.2 m spring range), `?scenario=dunes`.
   the clock moves (the sun and the moon by Meeus), nothing without a range; the shader: three more texture
   reads a vertex near the shore, the shore's wave a sine.
 
+## Sheltered water
+
+sim/seaShelter.js (FEAT-46), numbers in `src/files/rules/seaShelter.json`. Try it: `?scene=tavernInside` and walk out
+of the tavern onto the quay: the harbour's water is a chop, not the open sea's swell.
+
+The weather's waves are the open sea's. Where the water is not open to them (a harbour, the lee of a breakwater
+or a quay, a basin closed to the wind) they are lower and shorter:
+
+- **The water**: the sea at the still level (`seaLayer`: the empty cells of that layer joined to one open to the
+  sky, as the spray's waterline has it; under a pier or a quay's deck is joined to the open water, a void under
+  the land is not sea) on a coarse grid (`cell`, 2 m; larger in a big world, at most `maxCells` a side): water
+  where most of a cell's columns are sea (a pier's piles let it through).
+- **The fetch**: from each water cell rays go upwind over the water at `rays` (-60° to 60°) round the waves'
+  way, weighted by cos^`spread` (their directional spread). A ray that reaches land after F m has the
+  fetch-limited sea of F (`fetchLimited` above: Hs as √F, Tp as ∛F); one that leaves the world over water, or
+  runs `maxFetch` m, the open sea's (the sea goes on past the world's edge). The cell's height factor is the
+  root of the rays' weighted (Hs/Hs open)²; its period factor the rays' energy-weighted Tp ratio.
+- **Diffraction**: round a breakwater's head and in through a basin's mouth the waves spread into the lee,
+  falling off by e per `diffract` × the peak wavelength (at least `diffractMin` m) of water between (a
+  chamfer sweep over the grid, through water only). No point below `floor` (a basin keeps its ripple).
+- **Who reads it**: the spectrum (sim/waveSpray.js `seaWaves`) carries the grid (`spec.shelterGrid`, worked
+  out when first asked for, again when the voxels change, at most every `rebuild` s, when the tide moves the
+  level a voxel layer, or when the wind turns `turn`° or changes `windStep` m/s). `waveField` scales the
+  waves' height and period there, so the impacts on what stands in the sea, the overtopping surge over a quay
+  (`surgeAt`, "A wave breaks over you!" in the walk) and the spray are a harbour's; a harbour's whitecaps are
+  fewer by the same factor. `waveHeight` (sim/buoyancy.js) reads it, so what rides the spectrum (the frigate,
+  the submarine, the kraken's swell over the sea, the wreck's boats and drowned) does; the floats' own waves
+  (no view, `stepFloats`) and a boat's slamming and spray (sim/hullSpray.js) by the shelter where it lies.
+- **Numbers**: an open coast 1; 10 m behind a 160 m breakwater in a 12 m/s breeze ~0.08, by its head ~0.7; in a
+  basin walled on three sides, its mouth away from the wind, 0.1–0.2. The harbour village (Fantasy, its zone
+  open to the south, the wind from the west): ~0.35 at the walk start's quay, no surge over the quay in the
+  default 6 m/s (a gale from the west: a few centimetres, a sixth as often as before); a 20 m/s gale from the
+  south, onto the quay across open water, still puts up to 0.8 m over it, as over the rocky coast's causeway.
+  test/seaShelter.test.js.
+- **Costs**: the village's grid (16 × 15 cells, 7 rays) ~3 ms; a 128 × 128 grid with long rays some tens of ms,
+  only when the voxels change (at most every 4 s) or the wind turns; a lookup a bilinear read.
+
 ## The beach
 
 models/beach.js. From the sea up, a wet strand at the waterline (dark, washed by the sea), the dry sand above
@@ -201,6 +238,11 @@ a 12 m/s gale).
 ## Limits
 
 - The tide's range is the scene's (no amphidromes, no resonance; the diurnal part a fixed tenth).
+- Sheltered water (FEAT-46) is the simulation's: the drawn sea (render/ocean.js, its shader and `heightAt`, what
+  a swimmer and the boats ride with a view) is still the open sea's everywhere (a shelter texture in the
+  shader: after the WebGPU work); the shelter is one factor for all the spectrum's components (no refraction of
+  the diffracted waves' way, no reflection off the quay walls, no transmission over or through a low
+  breakwater); past the world's edge the sea is taken for open.
 - The shore's wave is one wave of the sea's peak period (no groups, no set waves), its phase from the
   travel-time field 8 m beyond the voxels fading into the open sea's; no rip currents, no longshore drift, no
   wave set-up; the boats feel the shore's wave as a plane wave over the hull.

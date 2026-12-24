@@ -1452,4 +1452,13 @@ export const CHECKS = {
       steps: ['The Assistant pane: ask something with a long answer ("describe the scene in detail").', 'The words appear as the model writes them, in one bubble.', 'Ask again and press ■ Stop half-way: the words so far stay, "Stopped." under them, the model stops at once.'],
       answer: 'Does the reply stream in, and does Stop stop it at once keeping what came?', state: 'waiting' },
   ],
+  'FEAT-46': [
+    { wp: 'WP-HARBOUR', title: 'The harbour\'s water calm on the quay', link: '/?scene=tavernInside',
+      steps: ['Walk through (the walk-in start is on the quay by the landing stage, 1 m from its edge).', 'Stand a minute at the start and along the quay: the waves in the harbour a small chop; no "A wave breaks over you!", no water over the street.'],
+      answer: 'Is the quay dry and the harbour\'s water small in the default weather?', state: 'waiting' },
+    { wp: 'WP-HARBOUR', title: 'A gale over the open quay', link: '/?scene=tavernInside',
+      steps: ['Weather: wind 20 m/s from the south (wind direction 270).', 'Walk along the quay\'s open end and watch the spray on the quay\'s face.', 'Some crests throw water over it (the surge round your legs, "A wave breaks over you!").'],
+      answer: 'Does a gale still put water over the open quay?', state: 'waiting',
+      note: 'The drawn sea is still the open sea\'s (the shelter is the simulation\'s: the impacts, the surge, the spray, the boats with no view); the waves drawn in the harbour are not yet lower.' },
+  ],
 };

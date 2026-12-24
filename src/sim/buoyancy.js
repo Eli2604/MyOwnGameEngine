@@ -10,6 +10,7 @@ import { isCore, vehicleWorld, stepVehicles } from '../physics/vehicleCore.js';
 import { shipsOf } from '../physics/shipCore.js';
 import { fetchLimited, shoalFactor, shoreWave } from './seaState.js';
 import { swellFn, swellMax } from './swells.js';
+import { shelterAt, seaShelter } from './seaShelter.js';
 import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
 
 /**
@@ -457,7 +458,8 @@ export function waveSpectrum(weather = {}, origin = null) {
 export function waveHeight(spec, x, z, t) {
   let y = 0;
   for (const w of spec.waves) y += w.amp * Math.sin(w.k * (w.dx * x + w.dz * z) - w.omega * t + w.phase);
-  return y;
+  // (in a harbour, behind a breakwater: lower by the sea's shelter there, sim/seaShelter.js, FEAT-46)
+  return spec.shelterGrid ? y * shelterAt(spec.shelterGrid, x, z) : y;
 }
 
 /** The water surface an env gives: its level, plus its waves (a function, or a spectrum). */
@@ -1298,14 +1300,18 @@ export function stepFloats(sim, dt) {
         // (no view drawing the sea: the weather's waves, shoaling and broken in the shallows by
         // the shore as render/ocean.js has them: sim/seaState.js shoalFactor; the floor's slope)
         const W = sim.weather ?? {};
-        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
+        // (and lower in a harbour, behind a breakwater: the sea's shelter where it floats, sim/seaShelter.js, FEAT-46)
+        const sG = f.body ? floatShelter(w, W) : null;
+        const sf = sG ? Math.round(shelterAt(sG, f.body.X, f.body.Z) * 20) / 20 : 1;
+        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || f.wavesS !== sf || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
+          f.wavesS = sf;
           f.wavesU = W.windSpeed;
           f.wavesD = W.windDir;
           f.wavesO = w.seaOrigin;
           f.wavesF = W.fetch;
           f.wavesL = f.water.level; // (the tide: sim/seaState.js)
           const sp = waveSpectrum(W, w.seaOrigin ?? null);
-          const shoal = shoalFactor(f.water.level - f.bottom, sp.Hs, sp.Tp, slopeUnder(w, f));
+          const shoal = sf * shoalFactor(f.water.level - f.bottom, sp.Hs * sf, sp.Tp, slopeUnder(w, f));
           f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })), open: { Hs: sp.Hs, Tp: sp.Tp } };
         }
         env.waves = f.waves;
@@ -1347,6 +1353,11 @@ export function stepFloats(sim, dt) {
       afterFloats(sim, afloat, dt);
     });
   } else afterFloats(sim, afloat, dt);
+}
+
+/** The sea's shelter grid for a float (sim/seaShelter.js): the waves' own (sim/waveSpray.js seaWaves) when worked out, else the weather's. */
+function floatShelter(w, W) {
+  return seaShelter(w, w.waveSpec?.Hs > 0 ? w.waveSpec : waveSpectrum(W, w.seaOrigin ?? null));
 }
 
 /** The sea floor's slope under a float (sim/seaState.js seaFloor), or a gentle beach's. */
