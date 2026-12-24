@@ -64,7 +64,8 @@
             31.2,
             2
           ],
-          "axis": "x",
+          "axis": [-1, 0, 0],
+          "noteAxis": "About -x: the boom reaches out to +z (the waterside), so a growing key raises its tip (test/craneBoomKey.test.js)",
           "min": 0,
           "max": 1.4
         }
