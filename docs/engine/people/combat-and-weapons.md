@@ -151,6 +151,10 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
   from the belt, the pistol's magazine), and the firing clips from its recoil (`ai/recoil.js`: the
   shotgun's heavy single kick, then the pump stroke; the pistol's muzzle rise). The figure swaps
   them as the weapon in his hands changes; the shotgun's pump slides with the hand.
+- **The wrists within a man's limits**: a clip that bends a hand past the human rig file's wrist limits (the
+  left hand under the fore-end aiming, bent 1.4–2.0 rad) is eased each frame near the camera by moving the elbow round
+  (the hands stay on their grips; operator/heldItems.js `easeWrists`). The long shafts (spear, pike, halberd, the
+  staff) and shields: [Clothes and kit › weapons held](clothes-and-kit.md#weapons-held-clear-and-by-their-grips).
 - **The AI respects them**: `ai/evade.js` picks a crouched **side step** (`sidestepLeft` /
   `sidestepRight`) or a **dive into cover** where the weapon rules a roll out; `ai/parkour.js`
   `ability()` leaves out the moves it rules out (the route planner goes round) and slows the rest;
