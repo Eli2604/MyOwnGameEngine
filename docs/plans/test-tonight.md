@@ -731,3 +731,24 @@ rigTuningMoved, assistantMcpLoad; scenes check. Pages: [objects-editor.md](../en
 7. **📍 Walk-in start** (beside it): the mouse pointer is a red map pin (its tip where you click), no brush circle; a
    green ring with a post shows on the floor under it. Click a gallery floor: the walk-in marker moves there. Pick
    another tool: the normal pointer is back.
+
+## Port City's park at real time (WP-PARK, FEAT-319)
+
+Tests (node, all pass): portCityLife (7), cityLife, timePane, farView, portCity, portCityPlaceFrames, thermocadence,
+crowdDraw, sceneLook, srcLayout, rigTuningMoved, assistantMcpLoad; `node scripts/scenes.mjs check`.
+
+1. **Real speed**: http://localhost:5174/?scenario=portCity&place=park. The ⏱ button at the foot shows the clock with no
+   "60×" after it (real time). The cars on the streets round the park drive at a town's pace (no faster than ~50 km/h),
+   the people walk. Watch a minute: nobody suddenly runs off at speed. Open the time pane (K): 60× runs everything 60
+   times faster (cars and walkers too), 1× back to normal. Fewer people are out than before at 60×: at real time a
+   300-resident city has a handful on its streets at once (the density is WP-ANS's).
+2. **Facing the bench**: zoom down onto a bench with someone on it: he sits on the seat with the bench's back behind
+   him, facing the path, not staring into the backrest. Every bench in the park faces its path.
+3. **Getting up**: at 1× nobody moves off a bench for up to an hour (their hour in the park). Press 600× for ~15 s
+   (two to three hours): all the sitters get up and walk off; nobody stays sitting on a bench into the afternoon. Back
+   to 1×.
+4. **The console**: F12 › Console on load: no 404 for `/ph/index.json` (the repo serves an empty index there now).
+   Other 404s (a scene's `.bake`) are FEAT-296's.
+5. **The frame (F3)**: over the park at medium: note the fps, ms, draws and triangles. Expected within 600 draws and
+   3 M triangles; the simulation's share lower than before (the city's heat now steps at 10 Hz: quiet). Please send
+   the F3 numbers (they go into docs/engine/rendering/costs-and-limits.md).
