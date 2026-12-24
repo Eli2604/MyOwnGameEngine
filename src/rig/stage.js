@@ -1525,7 +1525,10 @@ export function mountRig(root, opts = {}) {
   }
 
   /* ================= UI ================= */
-  let selected = null, allMode = false, fireMode = false, pullOn = false;
+  // (benchShot: the look bench's shot, the figure alone (ui/lookBench.js cleanRigShot through setBenchShot): no selection
+  // ring, no IK handles or bone gizmos, no motion paths or ghosts, no objects on the bench beside him; the user's Rig
+  // keeps them all, its View › Overlays untouched)
+  let selected = null, allMode = false, fireMode = false, pullOn = false, benchShot = false;
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), new THREE.MeshBasicMaterial({ color: '#f1ead8', transparent: true, opacity: 0.8, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.02;
@@ -2908,24 +2911,24 @@ export function mountRig(root, opts = {}) {
       const K = animEdOv?.ui?.keyPhases?.() ?? [];
       const prev = [...K].reverse().find((k) => k < u - 1e-3), next = K.find((k) => k > u + 1e-3);
       [prev, next].forEach((k, i) => {
-        A.onion[i].visible = k != null && rigOverlays.ghosts;
+        A.onion[i].visible = k != null && rigOverlays.ghosts && !benchShot;
         if (k != null) A.onion[i].poseAt(e.fig.current.getClip(), cus, k);
       });
     } else for (const g of A.onion ?? []) g.visible = false;
     // the ghost: the clip as made, over him
     if (A.ghostOn && !A.ghost) A.ghost = new AnimGhost(e.fig, scene);
     if (A.ghost) {
-      A.ghost.visible = A.ghostOn && rigOverlays.ghosts;
+      A.ghost.visible = A.ghostOn && rigOverlays.ghosts && !benchShot;
       if (A.ghostOn) A.ghost.sync();
     }
     A.gizmos ??= new IKGizmos(scene);
     const on = {};
     for (const t in IK_TARGETS) on[t] = cus ? !!cus.ik[t]?.keys.length : !!a.ik?.[t];
-    A.gizmos.visible = A.gizmosOn && rigOverlays.ik;
+    A.gizmos.visible = A.gizmosOn && rigOverlays.ik && !benchShot;
     if (e.fig.adjLayer) A.gizmos.place(e.fig.adjLayer, on, camera);
     if (!A.gizmos.visible && ikDrag.object) ikDrag.detach();
     const mk = A.gizmos.mark;
-    mk.visible = !!A.bone;
+    mk.visible = !!A.bone && !benchShot;
     if (A.bone) e.fig.bones[A.bone].getWorldPosition(mk.position);
     animEdOv?.ui?.tick();
   }
@@ -3324,22 +3327,22 @@ export function mountRig(root, opts = {}) {
       const D = TR.drafts[TR.id];
       const pins = {};
       for (const t in IK_TARGETS) pins[t] = !!D?.clip.ik?.[t]?.keys.length;
-      TR.gizmos.visible = TR.gizmosOn && rigOverlays.ik;
+      TR.gizmos.visible = TR.gizmosOn && rigOverlays.ik && !benchShot;
       TR.gizmos.place(e.fig.adjLayer, pins, camera);
       const mk = TR.gizmos.mark;
-      mk.visible = !!TR.bone;
+      mk.visible = !!TR.bone && !benchShot;
       if (TR.bone) e.fig.bones[TR.bone].getWorldPosition(mk.position);
     } else if (TR.gizmos) {
       TR.gizmos.visible = false;
       TR.gizmos.mark.visible = false;
     }
     // the picked bone's rotate gizmo, with the bone
-    if (on && TR.bone && !TR.boneDragging) {
+    if (on && TR.bone && !TR.boneDragging && !benchShot) {
       const b = e.fig.bones[TR.bone];
       b.getWorldPosition(boneProxy.position);
       b.getWorldQuaternion(boneProxy.quaternion);
       if (boneDrag.object !== boneProxy && !ikDrag.dragging) boneDrag.attach(boneProxy);
-    } else if ((!on || !TR.bone) && boneDrag.object) boneDrag.detach();
+    } else if ((!on || !TR.bone || benchShot) && boneDrag.object) boneDrag.detach();
     trPaths(e);
   }
   /**
@@ -3365,7 +3368,7 @@ export function mountRig(root, opts = {}) {
       TR.flow.root.add(TR.lines);
     }
     const c = e && trClip(e);
-    TR.lines.visible = !!c && TR.pathsOn && rigOverlays.paths;
+    TR.lines.visible = !!c && TR.pathsOn && rigOverlays.paths && !benchShot;
     for (const l of TR.lines.children) if (l.userData.base) l.visible = TR.flowF.base !== false;
     if (c && (TR.pathsOn || flowOn()) && TR.pathsDirty && performance.now() - TR.pathsAt > 150) trSampleNow(e, c);
     trFlow(e, c);
@@ -5414,7 +5417,7 @@ export function mountRig(root, opts = {}) {
     if (A) trAfter();
     if (selected) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
-      ring.visible = !selected.d.dead && people();
+      ring.visible = !selected.d.dead && people() && !benchShot;
     }
     if (soldiers.length && Math.random() < 0.08) onChange();
     dragonRig?.update(dt);
@@ -5451,6 +5454,8 @@ export function mountRig(root, opts = {}) {
         const P = globalThis.__rigWorkbenchPanel;
         const r = bench?.root?.();
         propsStage.step({ def: P.curRig(), anim: P.propAnim(), t: P.transport.t, fig: selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected.fig : r ? { group: r, bones: null } : null });
+        // (the look bench's shot: the figure alone, not the objects beside him)
+        if (benchShot) for (const h of propsStage.holders.values()) h.group.visible = false;
       }
       // (the workbench's animation transport on with the stage: FEAT-171)
       if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
@@ -5597,6 +5602,25 @@ export function mountRig(root, opts = {}) {
     /** The figure selected ({ name, fig, body, looks, … }), or null. */
     get selected() {
       return selected;
+    },
+    /**
+     * The look bench's shot (ui/lookBench.js cleanRigShot): the figure alone, without the Rig's helpers (the selection
+     * ring, the IK handles' balls and the bone gizmos, the motion paths and ghosts, the objects on the bench beside him).
+     * For the page's bench only: the user's View › Overlays are not changed.
+     */
+    setBenchShot(on = true) {
+      benchShot = !!on;
+      if (!benchShot) return;
+      ring.visible = false;
+      if (ikDrag.object) ikDrag.detach();
+      if (boneDrag.object) boneDrag.detach();
+      // (the clip editor's balls: hidden at its next frame, stepAnimEdit)
+      if (TR.gizmos) (TR.gizmos.visible = false), (TR.gizmos.mark.visible = false);
+      if (TR.lines) TR.lines.visible = false;
+      for (const h of propsStage?.holders?.values() ?? []) h.group.visible = false;
+    },
+    get benchShot() {
+      return benchShot;
     },
     /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
     openSculpt: () => agentOpts?.openSculpt?.() ?? null,

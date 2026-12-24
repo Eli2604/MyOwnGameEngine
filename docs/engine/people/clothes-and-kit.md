@@ -117,6 +117,10 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   (`fabricScan`, render/pbrScans.js `loadScans`), shared by every garment of the fabric; the procedural weave meanwhile,
   in node, with `?scans=0`. Medium and up (the library's detail); low and lowest neither. Cost: two texture reads a
   fragment, fewer instructions than the procedural weave it replaces; GPU memory ~5.6 MB a set (albedo and nh, mips).
+  `fabricScansLoading()` counts the sets still coming; `dressedNow(fig)` says whether a figure is dressed as he will be
+  drawn (no garments, or all in: drapes made, his bare body under them, drawn, not his painted clothes, the scans in):
+  the look bench waits for it before a Rig close-up (WP-BENCHFIX2: the rig-garment shot had been taken while Ines's
+  drapes were still in the worker, her painted outfit and no garment).
 - *Wrinkles from the strain* (`garments.json` `wrinkle`): each drape vertex's squeeze (sim/clothDrape.js
   `clothStrain`: the pattern's metres to the drape's, the least stretch and its way, or a pull the other way) in the
   attribute `aStr`; the shader lays ridges across that way, their spacing by the cloth's stiffness (1.2 cm for silk to

@@ -64,7 +64,23 @@ result in the agents' library as "<title> (look bench)" (written again each time
 untouched), has the Rig's agent panel read the library again, picks the agent and frames him (the assistant's
 `showAgent`); it fails rather than shoot another figure. (Before WP-BENCHFIX the panel's own copy of the library, read
 when it was mounted, had no such agent: its select did nothing and the close-ups showed the first preset, a soldier in
-his helmet, sunglasses and headset.)
+his helmet, sunglasses and headset.) The agent is put in once the Rig is up and the panel read again at once, then
+looked for again after the pick (put in again if gone); a library the browser will not keep (its storage full) fails
+the shot. WP-BENCHFIX2: rig-hands failed with `No agent "Jonas (look bench)" (listAgents)`: the page opens on the
+agent picked last, and the panel's autosave of him, a moment later, wrote its old copy of the library over the agent
+just put in. The panel's autosave (rig/agentPanel.js `save`) now keeps an agent put in the library elsewhere since its
+copy was read (the assistant's, the bench's) rather than writing over it.
+
+Before the shot the page waits until the figure is dressed (operator/clothFigure.js `dressedNow`: his garments' drapes
+made in their worker, his bare body under them, drawn, not his old painted clothes, the fabric scans loaded), up to
+`settle.timeoutSec`; else the shot fails with his garments' state. (The rig-garment close-up after A3 showed Ines in her
+painted outfit and belt, no garment: shot while her drapes were still being made.) `window.lookBench.figure` says what
+was drawn: `{ cloth: { mode, garments, live, verts, bare }, scanned }`.
+
+The close-ups show the figure alone: ui/lookBench.js `cleanRigShot` sets the workbench's View to the object, the
+transport's paths off, and the stage's bench shot on (rig/stage.js `setBenchShot`: the selection ring, the clip
+editors' hand and foot balls and the bone gizmo, the motion paths and ghosts, and the objects on the bench beside him
+(the workbench's *Objects with it*) hidden). For the page's shot only: the user's View › Overlays are not changed.
 
 The close framings' distances are by the camera's field of view (editor/assistantStudio.js `frameShot`): the face,
 forehead to chin (0.21 m), and a hand (0.19 m) two thirds of the picture's height; the orbit's least distance (the
@@ -112,7 +128,10 @@ framings the Rig's, the HDRI and its licence, a link into the camera, the time, 
 parameters filled in, every `benchUrl` read back, the script's arguments, plan, index and dry run, the comparison's
 rows; `benchAgent`; the face, hands and garment close-ups on bare figures (no helmet, glasses, headset or gloves on
 the hands) and the kitted one, the shot's kit and looks passed to `benchFigure` and the panel read again before the
-pick; the face and hand framings two thirds of the picture past the orbit's least distance; the coats' camera 4–6 m
+pick; every close-up's agent put in, kept over the agent panel's pending autosave, picked and in listAgents' library,
+benchFigure's order (put in after the Rig is up, looked for again); the bench shot hiding the stage's helpers without
+the user's overlays, the shot waiting until dressed; the face and hand framings two thirds of the picture past the
+orbit's least distance; the coats' camera 4–6 m
 from a wolf of wolfValley, the owl within its range, three wolves in sight through the voxelizer's trunks and shrubs;
 the shore's target where seaSpray's sand meets the causeway's rubble, the camera over the sea, the horizon in frame. test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
 permissive.

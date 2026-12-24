@@ -411,12 +411,18 @@ export const fabricOf = (g) => FABRICS[fabricKeyOf(g)];
  * Loaded once a set; every garment of the fabric shares its textures.
  */
 const SCANS = new Map();
+let scansLoading = 0;
 export function fabricScan(key) {
   const set = GARMENTS.scans.set[key];
   if (!set) return Promise.resolve(null);
-  if (!SCANS.has(set)) SCANS.set(set, loadScans([set]).then((m) => m.get(set) ?? null).catch(() => null));
+  if (!SCANS.has(set)) {
+    scansLoading++;
+    SCANS.set(set, loadScans([set]).then((m) => m.get(set) ?? null).catch(() => null).finally(() => scansLoading--));
+  }
   return SCANS.get(set);
 }
+/** How many fabric scan sets are still loading (the look bench waits for them: dressedNow). */
+export const fabricScansLoading = () => scansLoading;
 /** What the scans did: sets asked, garments given one. */
 export const FABRIC_SCAN_STATS = { garments: 0 };
 
@@ -1158,6 +1164,20 @@ export function liveStrain(it, pos, dt) {
   A.array.set(clothStrain({ n: it.D.n, uv: it.D.uv, idx, pos }, GARMENTS.wrinkle));
   A.needsUpdate = true;
   return true;
+}
+
+/**
+ * Whether a figure is dressed as he will be drawn (the look bench waits for it before its shot, ui/lookBench.js): no
+ * garments by pattern (or put away: the sculpt mode's Body tab), or all of them in (their drapes made, his bare body
+ * under them, fitted) and drawn, not his old painted clothes meanwhile, their fabrics' scans loaded. A Rig close-up
+ * taken while the drapes were still in the worker showed his painted outfit, no garment (the rig-garment shot).
+ */
+export function dressedNow(fig) {
+  const C = fig?.cloth;
+  if (!C || !C.on || !C.cloth) return true;
+  if (C.dressing || !C.items.length || !C.bare || !C.mode || C.mode === 'painted') return false;
+  if (scansLoading > 0) return false;
+  return C.items.some((it) => it.mesh.visible || it.liveMesh?.visible);
 }
 
 /** A carrier's geometry pushed out from his torso's axis by k (m), cached per base. */

@@ -339,3 +339,57 @@ test('the shore: the beach of seaSpray where its sand meets the causeway\'s rubb
   const pitch = Math.atan2(ty - cy, Math.hypot(tx - cx, tz - cz)) * (180 / Math.PI);
   assert.ok(pitch < 0 && pitch > -B.fov / 2 + 2, `pitch ${pitch.toFixed(1)}°: the horizon in the picture`);
 });
+
+test('every Rig shot’s agent as benchFigure puts it in: kept in the library over the agent panel’s autosave, picked, shown (rig-hands’ “No agent”)', async () => {
+  const { installFakeDom } = await import('./fakeDom.js');
+  const doc = installFakeDom();
+  const { AGENT_EXAMPLE_FILES, normalizeAgent, putAgent, ensureLibrary, saveLibrary } = await import('../src/ai/agents.js');
+  const { mountAgentPanel } = await import('../src/rig/agentPanel.js');
+  const m = new Map();
+  const S = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  const e = { name: 'Soldier 1', archetype: 'soldier', skills: null, kit: {}, play() {}, fig: { allows: () => true }, d: {} };
+  const applyAgent = (x, A) => Object.assign(x, { name: A.name, archetype: A.archetype, skill: A.skill, skills: A.skills ? A.skills.slice() : null, kit: { ...(A.kit ?? {}) }, looks: { ...A.looks }, body: A.body ? { ...A.body } : null, anim: A.anim, ownNodeClips: A.nodeClips ?? null });
+  for (const B of BENCH.shots.filter((s) => s.kind === 'rig')) {
+    // (the page opens on the agent picked last, changed on his figure: its autosave pending a moment)
+    const ui = mountAgentPanel(doc.createElement('div'), { storage: S, delay: 20, selected: () => e, applyAgent });
+    ui.select('Foot soldier');
+    e.skills = [...(e.skills ?? []), 'rope'];
+    ui.touch();
+    assert.equal(ui.status(), 'saving');
+    // editor.js benchFigure: the example's agent with the shot's kit and looks, put in, the panel read again, picked
+    const E = AGENT_EXAMPLE_FILES.find((x) => x.id === B.figure || x.title === B.figure);
+    const A0 = E.file.agents.find((q) => q?.name === E.title);
+    assert.ok(A0, `${B.id}: ${E.title} in his file`);
+    const A = normalizeAgent(benchAgent(A0, { kit: B.kit, looks: B.looks, name: `${E.title} (look bench)` }));
+    const lib = ensureLibrary(S);
+    putAgent(lib, A);
+    assert.ok(saveLibrary(lib, S), `${B.id}: saved`);
+    // (the autosave lands between the save and the pick: it keeps what was put in the library meanwhile)
+    await new Promise((r) => setTimeout(r, 40));
+    assert.ok(ensureLibrary(S).some((q) => q.name === A.name), `${B.id}: ${A.name} still in the library after the autosave`);
+    assert.ok(ensureLibrary(S).find((q) => q.name === 'Foot soldier').skills.includes('rope'), 'the autosave itself kept');
+    ui.reload();
+    assert.equal(ui.select(A.name)?.name, A.name, `${B.id}: picked`);
+    assert.equal(e.name, A.name, `${B.id}: on the figure`);
+    // (the assistant's showAgent finds him by name: listAgents' library)
+    assert.ok(ensureLibrary(S).some((q) => q.name === A.name && q.kind === 'human'), `${B.id}: listAgents has him`);
+  }
+  // benchFigure puts him in once the Rig is up, reads the panel again at once, and puts him again if he is gone
+  const bf = /async benchFigure\(a\) \{([\s\S]*?)\n  \}\r?\n/.exec(read('src/editor/editor.js'))[1];
+  assert.ok(bf.indexOf('await st.ready') < bf.indexOf('putAgent(lib, A)'), 'put in after the Rig is up');
+  assert.match(bf, /if \(!saveLibrary\(lib\)\) throw/);
+  assert.match(bf, /if \(!ensureLibrary\(\)\.some\(\(q\) => q\.name === A\.name\)\)/);
+});
+
+test('the Rig shot alone: the stage’s bench shot hides the selection ring, the IK balls, the paths and the bench’s objects; the user’s Rig keeps them', () => {
+  const ui = read('src/ui/lookBench.js');
+  assert.match(ui, /cleanRigShot\(canvas, st\)/);
+  assert.match(ui, /stage\?\.setBenchShot\?\.\(true\)/);
+  assert.match(ui, /dressedNow\(fig\(\)\)/, 'the shot waits until he is dressed');
+  const st = read('src/rig/stage.js');
+  for (const re of [/ring\.visible = !selected\.d\.dead && people\(\) && !benchShot/, /TR\.gizmos\.visible = TR\.gizmosOn && rigOverlays\.ik && !benchShot/, /A\.gizmos\.visible = A\.gizmosOn && rigOverlays\.ik && !benchShot/, /TR\.lines\.visible = [^;]*&& !benchShot/, /if \(benchShot\) for \(const h of propsStage\.holders\.values\(\)\) h\.group\.visible = false/])
+    assert.match(st, re);
+  const set = /setBenchShot\(on = true\) \{([\s\S]*?)\n    \},/.exec(st)[1];
+  assert.ok(!/saveOverlays|setOverlay|toggleView/.test(set), 'the user’s overlays and views not changed');
+  assert.match(set, /ring\.visible = false/);
+});

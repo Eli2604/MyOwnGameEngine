@@ -3,6 +3,19 @@
  "version": 1,
  "runs": [
   {
+   "dir": "2026-12-24-after-A2-A3-A10",
+   "label": "after-A2-A3-A10",
+   "date": "2026-12-24",
+   "commit": "2c6bffc6",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 10,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-after-A9-A11-A14",
    "label": "after-A9-A11-A14",
    "date": "2026-12-24",
@@ -51,6 +64,19 @@
    ],
    "renderer": "webgl",
    "shots": 1,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-revert-taa-check",
+   "label": "revert-taa-check",
+   "date": "2026-12-24",
+   "commit": "05eca8d4",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
    "failed": 0
   },
   {
