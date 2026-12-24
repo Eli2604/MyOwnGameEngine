@@ -26,7 +26,8 @@
  * makeService also takes `year` (the world's: the year's first weekday by the calendar unless the scene sets its own,
  * schedule.js firstWeekdayOf) and `voyageLines` (the ids of the lines the voyages' boats run, ferryVoyages.js: their
  * trips are laid out for the boards, the service runs no vehicle of its own on them; svc.voyageBoats, set by stepTransit,
- * are shown by serviceVehicles with `voyage: true`).
+ * are shown by serviceVehicles with `voyage: true`), and `wind` ({ speed m/s, dir rad towards }: the airports take
+ * off and land into it, air/flights.js runwayEndOf; stepTransit sets it from the world's weather each step).
  *
  * A leg between two stations on one route runs along the route between their places (a loop route: on round it);
  * between stations on two routes it runs along the routes of its mode that join them (network.js networkWay: where
@@ -127,11 +128,13 @@ function buildLine(svc, line) {
 
 /* ------------------------------------------------------------------ the service */
 
-export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 2026, voyageLines = null } = {}) {
+export function makeService({ routes = [], transport = {}, t = 6 * 3600, year = 2026, voyageLines = null, wind = null } = {}) {
   const T = normalizeSceneTransport(transport);
   const svc = {
     t,
     year,
+    // (the wind: { speed m/s, dir rad (towards) }, the airports' runway ends into it; stepTransit sets the world's)
+    wind,
     // (the year's first weekday: the scene's if it sets one, else the calendar's for the world's year, WP-TR2)
     firstWeekday: firstWeekdayOf(T, year),
     routes,
@@ -467,6 +470,8 @@ export function stepTransit(sim, dt) {
   if (!T.svc) T.svc = makeService({ routes: T.routes, transport: T.transport, t: clock ?? yearSeconds(W) ?? 8 * 3600, year: W?.year ?? 2026, voyageLines: T.voyageLines });
   // (the lines the voyages' boats run: their boats, where they are now: sea/voyages.js, ferryVoyages.js)
   T.svc.voyageBoats = T.voyageLines?.length ? (sim.world.voyages?.svc?.voyages ?? []).filter((V) => V.line) : null;
+  // (the wind over the ground: the airports' runway ends into it, WP-AIR2: air/flights.js runwayEndOf)
+  T.svc.wind = W ? { speed: Math.max(0, +W.windSpeed || 0), dir: ((+W.windDir || 0) * Math.PI) / 180 } : null;
   // (the clock running faster than the simulation: the service caught up with it, at most ten minutes a step)
   const by = clock != null ? Math.max(0, Math.min(600, clock - T.svc.t)) : dt;
   if (by > 0) stepService(T.svc, by);
