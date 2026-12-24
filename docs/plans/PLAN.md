@@ -22,11 +22,11 @@ right.
 | focus area | P0 | P1 | P2 | P3 | open |
 |---|---|---|---|---|---|
 | [What is still made in code (code to files)](#area-files) | 4 | 4 | 2 | · | 10 |
-| [People and crews](#area-people) | 3 | · | 6 | 11 | 20 |
+| [People and crews](#area-people) | 3 | 1 | 6 | 11 | 21 |
 | [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
 | [Vehicles, ships and aircraft](#area-vehicles) | · | 1 | 5 | 7 | 13 |
 | [World, terrain, water and weather](#area-world) | 2 | 1 | 3 | 5 | 11 |
-| [Simulation and physics](#area-sim) | 2 | 1 | 4 | 11 | 18 |
+| [Simulation and physics](#area-sim) | 2 | 2 | 4 | 11 | 19 |
 | [Rendering and the AAA look](#area-look) | · | 7 | 14 | 8 | 29 |
 | [Performance, loading and streaming](#area-perf) | · | 5 | 11 | 11 | 27 |
 | [The editor: 📦 Objects, the Rig, terrain, editor/groups, films](#area-editor) | 1 | 4 | 12 | 17 | 34 |
@@ -34,7 +34,7 @@ right.
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | 2 | 1 | 5 | 8 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 13 | 29 | 73 | 93 | 208 |
+| **all** | 13 | 31 | 73 | 93 | 210 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below · [FEAT-251](#feat-251) A group's rally point set up as a military camp or a campfire, from the terrain editor.
 
@@ -65,6 +65,8 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **13 · WP-ANS · the 2026-12-24 answers' follow-ups** ([FEAT-247](#feat-247), [FEAT-256](#feat-256); P1 · M): the terminal's blocks, Save as preset, rig numbers by the assistant, mid-distance sail collisions, side streets' traffic, the far-model distance as a property, the density tool, a spell's film beat offered. And the objects editor's smaller New dialog and Import as a dialog (the user, 2026-12-24).
 - **16 · WP-FERRY · the 40 m ferry sailable** ([FEAT-250](#feat-250); P1 · L): after WP-AIR2 (both touch src/world/transport).
 - **17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M).
+- **18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default).
+- **19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool.
 
 ## How a round runs
 
@@ -141,6 +143,10 @@ Bodies, kit, skills, close combat, crews and editor/groups. How they work now: [
 - <a id="feat-197"></a>**FEAT-197** · P0 · L · partly done ([so far](history/done-items.md#feat-197)) — **Skin and cloth that get wet, muddy, stained and sandy, and keep the traces**: The trace maps on skin, clothes, hair, glasses, objects' cloth and the animals' coats (see the done part). **Left:** the apes' and monkeys' coats (render/apes.js: one material a kind, their one value; a near one's own copy as the hoofed beasts' hide has); a bird's feathers take only their wet from its map (their snow, mud and stains still the bird's one value); something thrown at an animal from the Rig's Splat or the assistant (the world's `a.splats` takes it; no tool sets it); a browser check of the third pass and of the fourth (a wet, muddy dog and horse close up in the rain and wading, snow lying on a man's shoulders and on a horse's back, the assistant's splat on a library object).
 - <a id="feat-202"></a>**FEAT-202** · P0 · L · partly done ([so far](history/done-items.md#feat-202)) — **The human's rig by the LOD: fingers, toes, face and muscle up close**: Done for the human (HA: digits, toes and working muscles by the LOD, the grip solved on the held mesh and warmed at load; [body](../engine/people/body.md#digits-working-muscles-and-the-lod-per-joint)). **Left:** the other kinds' rigs (creatures, a three-fingered alien, a robot's gripper): their digits, muscles and per-bone `lod` in their own rig files, each in its domain.
 - <a id="feat-216"></a>**FEAT-216** · P0 · M · partly done ([so far](history/done-items.md#feat-216)) — **Shooting a bow: the bow is not taken and the string not drawn**: Done in node (WP-BOW, 2026-12-23). Seen in the pet yard here at a fifth of the speed: the bow on his back, taken over the shoulder into the left hand, the arrow nocked toward the target, the string forming a V to the draw hand. **Left:** the full draw was not seen reaching the anchor under the jaw (the string pulled only part way in the shots): tune `bowDrawPose` by eye (the anchor, the side-on turn: hips −1.1, neck 0.55, head 0.65 rad), whether the handle sits in the left fist, the bow on the back (`BOW_BACK` in operator/rig.js); a stow clip (it glides back now); a quiver drawn; the left fist closing on the grip ([FEAT-202](#feat-202)); the soldier's `shootBow` in ai/soldier.js not on the clip. *(From docs/TODO.md, 2026-12-22.)*
+
+**P1**
+
+- <a id="feat-257"></a>**FEAT-257** · P1 · M — **A figure in one piece: no feet through shoes, no seams between its parts (the Groups' fire team)**: The user, 2026-12-24: "the groups fire team as an example still has the old ugly face and seems to be knitted together with different components (feet through shoes, …)". So: the figures as the Groups editor and the scenes show them get the realistic head (WP-HEADP makes it the default everywhere, the Groups' stage included), and a figure's parts fit: the feet hidden or shrunk inside the shoes and boots (the garment's fit masks what it covers), no gaps or overlaps at the neck, wrists and waist, the kit (vest, pouches, helmet, pack) on the body not through it; checked on every example group (the fire team, the squads, the crews) by a test of the parts' overlaps. *(From the user, 2026-12-24 (the Groups editor's fire team).)*
 
 **P2**
 
@@ -253,6 +259,7 @@ One engine: the same thing done one way everywhere ([the audit](../engine/engine
 **P1**
 
 - <a id="eng-134"></a>**ENG-134** · P1 · M · partly done ([so far](history/done-items.md#eng-134)) — **Collisions, links and ragdolls aboard by the engine**: Done (GN): the ram's and the bed's laws, the frame ragdolls, no sim/ → ship/ imports ([the ship on the engine](../engine/physics/floating.md#the-ship-on-the-engine)). **Left:** the hulls as PhysicsWorld bodies and the links as DistanceJoints (with [ENG-135](#eng-135)).
+- <a id="feat-258"></a>**FEAT-258** · P1 · L — **Traces, next: tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool**: The user, 2026-12-24, on WP-TRACE ([FEAT-246](#feat-246)): shallower boot prints on settled snow: yes; (1) vehicles' tyres and tracks move onto the contact image (one system for every trace; their own strip stamps retired, the ruts and sinkage kept); (2) carts, balls and crates as real things in the world: a cart hitched to a horse (and pulled by it, its load on its wheels), a ball a man can kick and dribble, a crate he can push and drag, each a library object with its rig file and leaving its traces; (3) the AI assistant gets a tool to set the Rig's View › Ground soil and depth. *(From the user's answers to WP-TRACE, 2026-12-24.)*
 
 **P2**
 
@@ -545,6 +552,7 @@ Failing tests, browser checks, scene files and saves. How to run the checks: [th
 
 Short; the full record is in the history files linked.
 
+- **WP-TRACE's questions** (the user, 2026-12-24): boot prints a little shallower on settled snow: yes; tyres and tracks onto the contact image, carts, balls and crates as real things, and the assistant's ground tool: yes ([FEAT-258](#feat-258)). And the Groups' fire team still shows the old face and its parts do not fit (feet through shoes): [FEAT-257](#feat-257).
 - **WP-CAMP's questions** (the user, 2026-12-24): the rally point stays the home area's middle (movable per area); a night watch at the campfire: yes; the camp back to its routine after a quiet spell: yes; the alarm's numbers into the set-up files: yes ([FEAT-247](#feat-247) (10)).
 - **WP-AIR2's questions** (the user, 2026-12-24): a larger airliner and longer runways: yes, as P3 ([FEAT-252](#feat-252)); the airport's runway drawn from its data: acceptable, its paved surfaces in the object later as P3 ([FEAT-253](#feat-253)); the airfield's wind is kept, and wind is dynamic in the scenes, so the runway end follows the wind as it changes (kept from flapping by its 2.5 m/s tailwind margin).
 - **The 2026-12-24 morning answers, second part** (the user): the realistic head becomes every figure's default; the crossbow's prod lying flat across the stock is right; a spanning animation: yes ([FEAT-249](#feat-249)); buses hourly 06:00–23:00, adjustable as properties in the editor and by the assistant ([FEAT-247](#feat-247)); the 40 m ferry a sailable boat ([FEAT-250](#feat-250)); two boats per there-and-back ferry line, one per loop line; bracing takes men off the guns at once and they go back after (WP-FILM1, kept as built).

@@ -40,11 +40,11 @@ export const AREAS = [
 /** Which area an item belongs to. */
 export const AREA_OF = {
   files: 'FEAT-177 FEAT-200 FEAT-205 FEAT-206 FEAT-220 FEAT-226 FEAT-227 ENG-128 FEAT-234 FEAT-243 FEAT-245',
-  people: 'FEAT-197 FEAT-198 FEAT-202 FEAT-24 FEAT-25 FEAT-27 FEAT-28 FEAT-29 FEAT-34 FEAT-36 FEAT-41 FEAT-50 FEAT-51 FEAT-53 FEAT-193 FEAT-194 FEAT-195 FEAT-196 FEAT-216 FEAT-204 FEAT-190 FEAT-191 FEAT-192 FEAT-240 FEAT-249',
+  people: 'FEAT-197 FEAT-198 FEAT-202 FEAT-24 FEAT-25 FEAT-27 FEAT-28 FEAT-29 FEAT-34 FEAT-36 FEAT-41 FEAT-50 FEAT-51 FEAT-53 FEAT-193 FEAT-194 FEAT-195 FEAT-196 FEAT-216 FEAT-204 FEAT-190 FEAT-191 FEAT-192 FEAT-240 FEAT-249 FEAT-257',
   creatures: 'FEAT-38 FEAT-39 FEAT-215 FEAT-222 FEAT-230 FEAT-180 FEAT-208',
   vehicles: 'FEAT-2 FEAT-21 FEAT-22 FEAT-32 FEAT-40 FEAT-46 FEAT-47 FEAT-49 FEAT-100 FEAT-101 FEAT-102 FEAT-250 FEAT-252',
   world: 'FEAT-26 FEAT-37 FEAT-42 FEAT-48 FEAT-209 FEAT-214 FEAT-217 FEAT-218 FEAT-207 FEAT-235 FEAT-236 FEAT-253',
-  sim: 'FEAT-201 FEAT-30 FEAT-31 FEAT-33 FEAT-35 FEAT-157 ENG-1 ENG-2 ENG-3 ENG-4 ENG-16 ENG-17 ENG-18 ENG-134 ENG-135 ENG-136 ENG-137 FEAT-203 FEAT-23 ENG-130 ENG-131 ENG-132 ENG-133 FEAT-246',
+  sim: 'FEAT-201 FEAT-30 FEAT-31 FEAT-33 FEAT-35 FEAT-157 ENG-1 ENG-2 ENG-3 ENG-4 ENG-16 ENG-17 ENG-18 ENG-134 ENG-135 ENG-136 ENG-137 FEAT-203 FEAT-23 ENG-130 ENG-131 ENG-132 ENG-133 FEAT-246 FEAT-258',
   look: 'FEAT-156 ENG-19 AAA-1 AAA-2 AAA-3 AAA-4 AAA-5 AAA-6 AAA-7 AAA-8 AAA-9 AAA-10 AAA-11 AAA-12 AAA-13 AAA-14 AAA-15 AAA-16 AAA-17 AAA-18 AAA-19 AAA-20 AAA-21 AAA-22 AAA-23 AAA-24 FEAT-233 FEAT-248 FEAT-254',
   perf: 'FEAT-210 ENG-5 ENG-7 ENG-8 ENG-9 ENG-10 ENG-11 ENG-12 ENG-14 ENG-15 ENG-80 ENG-81 ENG-82 ENG-90 ENG-91 ENG-92 ENG-93 ENG-94 ENG-95 ENG-96 ENG-120 ENG-121 ENG-122 ENG-123 ENG-124 ENG-125 ENG-126 ENG-6 ENG-13 ENG-127 FEAT-45',
   editor: 'FEAT-8 FEAT-9 FEAT-13 FEAT-14 FEAT-15 FEAT-16 FEAT-17 FEAT-70 FEAT-71 FEAT-110 FEAT-111 FEAT-112 FEAT-113 FEAT-145 FEAT-146 FEAT-147 FEAT-148 FEAT-149 FEAT-150 FEAT-151 FEAT-167 FEAT-168 FEAT-211 FEAT-212 FEAT-213 FEAT-221 FEAT-228 FEAT-229 FEAT-170 FEAT-171 FEAT-172 FEAT-173 FEAT-174 FEAT-175 FEAT-176 FEAT-178 FEAT-179 FEAT-181 FEAT-199 FEAT-5 FEAT-55 FEAT-56 FEAT-57 FEAT-58 FEAT-59 FEAT-143 FEAT-144 FEAT-165 FEAT-169 FEAT-232 FEAT-238 FEAT-247 FEAT-251 FEAT-255 FEAT-256',
@@ -246,6 +246,10 @@ export const EXTRA = [
     text: 'The user, 2026-12-24: "in the rig editor I want to make the boxes and IKs also something that can be switched off via view, because I can hardly see the human." The Rig\'s View menu gets toggles for the hit/collision boxes and the IK handles (and the other overlays: bones, attach points, ghosts), remembered per user.' },
   { id: 'FEAT-256', pri: 'P1', size: 'S', title: 'The objects editor: a smaller New dialog, and Import as a dialog', from: 'the user, 2026-12-24',
     text: 'The user, 2026-12-24: "objects editor: the new dialog can be smaller, and the import should be dialog too and not a properties view." The objects editor\'s New dialog made compact (only what it needs, sized to its content); importing an object (a model file, a picture, TRELLIS) opens a dialog of the same kind instead of filling the properties view.' },
+  { id: 'FEAT-257', pri: 'P1', size: 'M', title: 'A figure in one piece: no feet through shoes, no seams between its parts (the Groups\' fire team)', from: 'the user, 2026-12-24 (the Groups editor\'s fire team)',
+    text: 'The user, 2026-12-24: "the groups fire team as an example still has the old ugly face and seems to be knitted together with different components (feet through shoes, …)". So: the figures as the Groups editor and the scenes show them get the realistic head (WP-HEADP makes it the default everywhere, the Groups\' stage included), and a figure\'s parts fit: the feet hidden or shrunk inside the shoes and boots (the garment\'s fit masks what it covers), no gaps or overlaps at the neck, wrists and waist, the kit (vest, pouches, helmet, pack) on the body not through it; checked on every example group (the fire team, the squads, the crews) by a test of the parts\' overlaps.' },
+  { id: 'FEAT-258', pri: 'P1', size: 'L', title: 'Traces, next: tyres and tracks on the contact image; carts, balls and crates as real things; the assistant\'s ground tool', from: 'the user\'s answers to WP-TRACE, 2026-12-24',
+    text: 'The user, 2026-12-24, on WP-TRACE ([FEAT-246](#feat-246)): shallower boot prints on settled snow: yes; (1) vehicles\' tyres and tracks move onto the contact image (one system for every trace; their own strip stamps retired, the ruts and sinkage kept); (2) carts, balls and crates as real things in the world: a cart hitched to a horse (and pulled by it, its load on its wheels), a ball a man can kick and dribble, a crate he can push and drag, each a library object with its rig file and leaving its traces; (3) the AI assistant gets a tool to set the Rig\'s View › Ground soil and depth.' },
 ];
 
 /** The roadmap of the look (from the AAA plan, section 4): the steps still open, in its order. */
@@ -276,6 +280,7 @@ export const PARKED_TEXT = [
 
 /** Decisions taken (short); the full record is in the history files linked. */
 export const DECISIONS = [
+  '**WP-TRACE\'s questions** (the user, 2026-12-24): boot prints a little shallower on settled snow: yes; tyres and tracks onto the contact image, carts, balls and crates as real things, and the assistant\'s ground tool: yes ([FEAT-258](#feat-258)). And the Groups\' fire team still shows the old face and its parts do not fit (feet through shoes): [FEAT-257](#feat-257).',
   '**WP-CAMP\'s questions** (the user, 2026-12-24): the rally point stays the home area\'s middle (movable per area); a night watch at the campfire: yes; the camp back to its routine after a quiet spell: yes; the alarm\'s numbers into the set-up files: yes ([FEAT-247](#feat-247) (10)).',
   '**WP-AIR2\'s questions** (the user, 2026-12-24): a larger airliner and longer runways: yes, as P3 ([FEAT-252](#feat-252)); the airport\'s runway drawn from its data: acceptable, its paved surfaces in the object later as P3 ([FEAT-253](#feat-253)); the airfield\'s wind is kept, and wind is dynamic in the scenes, so the runway end follows the wind as it changes (kept from flapping by its 2.5 m/s tailwind margin).',
   '**The 2026-12-24 morning answers, second part** (the user): the realistic head becomes every figure\'s default; the crossbow\'s prod lying flat across the stock is right; a spanning animation: yes ([FEAT-249](#feat-249)); buses hourly 06:00–23:00, adjustable as properties in the editor and by the assistant ([FEAT-247](#feat-247)); the 40 m ferry a sailable boat ([FEAT-250](#feat-250)); two boats per there-and-back ferry line, one per loop line; bracing takes men off the guns at once and they go back after (WP-FILM1, kept as built).',
@@ -319,4 +324,6 @@ export const ROUND = [
   '**13 · WP-ANS · the 2026-12-24 answers\' follow-ups** ([FEAT-247](#feat-247), [FEAT-256](#feat-256); P1 · M): the terminal\'s blocks, Save as preset, rig numbers by the assistant, mid-distance sail collisions, side streets\' traffic, the far-model distance as a property, the density tool, a spell\'s film beat offered. And the objects editor\'s smaller New dialog and Import as a dialog (the user, 2026-12-24).',
   '**16 · WP-FERRY · the 40 m ferry sailable** ([FEAT-250](#feat-250); P1 · L): after WP-AIR2 (both touch src/world/transport).',
   '**17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M).',
+  '**18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default).',
+  '**19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant\'s ground tool.',
 ];
