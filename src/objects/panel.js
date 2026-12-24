@@ -57,7 +57,7 @@ import { headPiecesOf, hasHeadPiece, objectHeadContext, normalizeObjectHead, obj
 import { attachHeadPlayback, disposeObjectHead } from '../operator/objectHead.js';
 import { groomTab } from '../rig/groomPanel.js';
 import { GARMENT_KINDS, GARMENT_KIND_KEYS, normalizeGarment, garmentTagFor } from './garmentTag.js';
-import { objectLooks } from './objectLooks.js';
+import { objectLooks, objectCoats } from './objectLooks.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { openContextMenu } from '../ui/contextMenu.js';
@@ -476,6 +476,14 @@ export function mountObjectsPanel(root, o = {}) {
       const row = mk('div', 'row');
       row.title = LK.kind === 'look' ? 'Its looks (its entry’s looks): shown here, and placed in it' : 'Its variants (drawn from its figure): shown here, and placed as it';
       row.append(mk('span', null, LK.kind === 'look' ? 'Look' : 'Variant'), select(LK.list.map((l) => [l.key, l.label]), D.look ?? LK.default, (v) => setLook(v), 'objLook'));
+      list.append(row);
+    }
+    // (a creature's coats, its species' groom presets, as its looks: shown here tinted, placed as the animal in it; FEAT-275)
+    const CT = objectCoats(E);
+    if (CT) {
+      const row = mk('div', 'row');
+      row.title = 'Its coats (its entry’s coats: each a groom preset of its species, edited in the Rig: Groom, Save as species preset): shown here, and placed as the animal in it';
+      row.append(mk('span', null, 'Coat'), select(CT.list.map((l) => [l.key, l.label]), D.coat ?? CT.default, (v) => setCoat(v), 'objCoat'));
       list.append(row);
     }
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
@@ -2922,10 +2930,19 @@ export function mountObjectsPanel(root, o = {}) {
     if (active === 'place') draw();
     return D.look;
   }
+  /** One of a creature's coats shown (objects/objectLooks.js objectCoats; null or its first: as it is), and placed in it (FEAT-275). */
+  function setCoat(key) {
+    const CT = objectCoats(D.entry);
+    D.coat = CT && key && key !== CT.default && CT.list.some((l) => l.key === key) ? key : null;
+    o.onCoat?.(D.entry, D.coat);
+    drawList();
+    if (active === 'place') draw();
+    return D.coat;
+  }
   function drawPlace(to) {
     if (!D.entry) return void need(to);
-    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : null;
-    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
+    const lk = D.look ? objectLooks(D.entry)?.list.find((l) => l.key === D.look)?.label : D.coat ? objectCoats(D.entry)?.list.find((l) => l.key === D.coat)?.label : null;
+    to.append(btn(`+ Place: ${D.entry.name}${lk ? ` (${lk})` : ''}`, async () => (D.dirty && (await save()), o.place?.(D.entry, D.look, D.coat ?? null)), 'In Edit world, where the view looks (an imported object of its library id; in a look: <id>#<look>)', 'big', 'objPlace'));
     to.append(mk('p', 'hint', 'Placed, it is an `imported` object of its library id (models/imported.js): voxels of its regions’ materials under its mesh; it burns, breaks and conducts as they do. A saved scene keeps its id and, when small, a copy of its shape: where the library does not have it, the copy stands in (else a magenta cube named after it).'));
     to.append(mk('div', 'lab', 'Used elsewhere'));
     to.append(mk('p', 'hint', 'Edit world: + Add › From 📦 Objects. The Rig: Gear & loadout › Props from 📦 Objects. The Story: a choice’s condition “An object (📦 Objects): there, burning, destroyed”.'));
@@ -3010,6 +3027,8 @@ export function mountObjectsPanel(root, o = {}) {
     doc: () => D,
     look: () => D.look ?? null,
     setLook,
+    coat: () => D.coat ?? null,
+    setCoat,
     crease: () => creaseOf(D.entry),
     setCrease,
     updateHitZone,

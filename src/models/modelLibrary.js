@@ -227,7 +227,22 @@ export function normalizeEntry(e = {}) {
     ...(normalizeObjectHead(e.headFace) ? { headFace: normalizeObjectHead(e.headFace) } : {}),
     // (its looks, '<id>#<look>': a part's map each, files of its own; the frigate's flags, objects/shipObject.js)
     ...(normalizeLooks(e.looks) ? { looks: normalizeLooks(e.looks) } : {}),
+    // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)
+    ...(typeof e.species === 'string' && SPECIES_KEY.test(e.species) ? { species: e.species } : {}),
+    ...(normalizeCoats(e.coats) ? { coats: normalizeCoats(e.coats) } : {}),
   };
+}
+
+const SPECIES_KEY = /^[A-Za-z][A-Za-z0-9]{0,40}$/;
+/** A creature's coats: { coat: { species?, label, groom } } (a coat of another species names it), as they are; null without one. */
+export function normalizeCoats(C) {
+  if (!C || typeof C !== 'object' || Array.isArray(C)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(C)) {
+    if (!SPECIES_KEY.test(k) || !v || typeof v !== 'object' || !v.groom || typeof v.groom !== 'object') continue;
+    out[k] = { ...(typeof v.species === 'string' && SPECIES_KEY.test(v.species) ? { species: v.species } : {}), label: String(v.label ?? k).slice(0, 80), groom: JSON.parse(JSON.stringify(v.groom)) };
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 /** An object's looks: { default, note?, variants: { id: { name, maps: { part: file }, colors?: { part: '#rrggbb' }, … } } }; null without one. */

@@ -1,0 +1,75 @@
+/**
+ * The creatures' coats (FEAT-275): each species' coats, a groom preset each (sim/groom.js regions with the coat's
+ * colours at the root and tip and its markings), kept in its creature's 📦 library entry, not in a file of their own:
+ *
+ *   public/library/objects/creatures/<group>/<name>/entry.json
+ *     species   the species key the coats are of (models/animal.js SPECIES: 'grassSnake' in grass-snake/)
+ *     coats     { <coat>: { species?, label, groom } }, in the species' order (its first the one it wears by
+ *               default); a coat of another species names it (the leopard, a coat of the tiger's entry)
+ *
+ *   loadCreatureCoats({ read, fresh })   → the catalog (read once, cached): every creatures/ entry of
+ *                                          library/objects/index.json read, those with coats kept:
+ *                                          { species: { sp: { id, name, coats: [coat] } },
+ *                                            presets: { 'sp/coat': { species, coat, label, groom, id } } }
+ *   catalogOfEntries(entries)            the same from entries in hand (tests, the dev server)
+ *   coatsOfEntry(E)                      → [{ species, coat, label, groom }] an entry's coats
+ *   entryWithCoat(E, species, coat, groom)  → a copy of the entry with that coat's groom (to save it: an object save)
+ *
+ * Pure but for the read (files/publicFiles.js): no three.js, no DOM.
+ */
+import { readPublicJson } from './publicFiles.js';
+
+const BASE = 'library/objects/';
+const isCreature = (id) => String(id ?? '').startsWith('creatures/');
+
+/** An entry's coats: [{ species, coat, label, groom }] (none: []). */
+export function coatsOfEntry(E) {
+  const C = E?.coats;
+  if (!C || typeof C !== 'object' || typeof E.species !== 'string') return [];
+  const out = [];
+  for (const [coat, v] of Object.entries(C)) {
+    if (!v || typeof v !== 'object' || !v.groom || typeof v.groom !== 'object') continue;
+    out.push({ species: typeof v.species === 'string' ? v.species : E.species, coat, label: String(v.label ?? coat), groom: v.groom });
+  }
+  return out;
+}
+
+/** The catalog from entries (see the top); the first entry naming a species and coat has it. */
+export function catalogOfEntries(entries) {
+  const species = {};
+  const presets = {};
+  for (const E of entries ?? []) {
+    for (const c of coatsOfEntry(E)) {
+      const key = `${c.species}/${c.coat}`;
+      if (presets[key]) continue;
+      const S = (species[c.species] ??= { id: E.id, name: c.species === E.species ? String(E.name ?? c.species) : c.label, coats: [] });
+      S.coats.push(c.coat);
+      presets[key] = { ...c, id: E.id };
+    }
+  }
+  return { species, presets };
+}
+
+let cached = null;
+/** The catalog: the creatures' entries read through the library's index (cached; fresh: read again). */
+export function loadCreatureCoats({ read = readPublicJson, fresh = false } = {}) {
+  if (cached && !fresh) return cached;
+  const p = (async () => {
+    const I = await read(`${BASE}index.json`);
+    const ids = (I?.items ?? []).map((it) => it?.id).filter(isCreature);
+    const entries = await Promise.all(ids.map((id) => read(`${BASE}${id}/entry.json`).catch(() => null)));
+    return catalogOfEntries(entries.filter(Boolean));
+  })();
+  cached = p;
+  p.catch(() => cached === p && (cached = null));
+  return p;
+}
+
+/** A copy of a creature's entry with a coat's groom (the coat added if it had not it; another species' named on it). */
+export function entryWithCoat(E, species, coat, groom, label = null) {
+  if (!E || typeof E !== 'object') throw new Error('No entry');
+  const was = E.coats?.[coat];
+  const sp = E.species ?? species;
+  const c = { ...(species !== sp ? { species } : {}), label: String(label ?? was?.label ?? coat), groom: JSON.parse(JSON.stringify(groom)) };
+  return { ...E, species: sp, coats: { ...(E.coats ?? {}), [coat]: c } };
+}

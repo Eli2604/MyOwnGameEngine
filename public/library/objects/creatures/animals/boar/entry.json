@@ -6128,5 +6128,86 @@
  ],
  "savedAt": "2026-12-23T15:00:00.000Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 3
+ "thumbRev": 3,
+ "species": "boar",
+ "coats": {
+  "boar": {
+   "label": "Wild boar — boar",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#573d26",
+      "tip": "#1f160f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.015,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#573d26",
+      "tip": "#1f160f",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#573d26",
+      "tip": "#1f160f",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#573d26",
+      "tip": "#241a12",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0075,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#6b543b",
+      "tip": "#1f160f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.03,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#241a12",
+      "tip": "#241a12",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.018,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#6b543b",
+      "tip": "#1f160f",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

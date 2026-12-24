@@ -19,10 +19,12 @@
  * Pure: no three.js, no DOM. Tests drive it as it is.
  */
 import { SPECIES, COATS } from '../models/animal.js';
-import { speciesPreset } from '../sim/groomPresets.js';
+import { speciesPreset, presetSpecies } from '../sim/groomPresets.js';
 import { GC } from '../sim/contactImage.js';
 import { TRACES } from '../sim/traceRigs.js';
 import NAV from '../files/rules/rigLayout.json' with { type: 'json' };
+
+const speciesPresetsRead = () => presetSpecies().length > 0;
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -302,13 +304,14 @@ export const SPECIES_KEYS = Object.keys(SPECIES_GROOM_PRESETS);
 
 /**
  * A species as a groom preset (FEAT-180): its coat's colours and markings as the groom's region fields (root, tip,
- * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else
- * public/library/grooms/species.groom.json), so it opens in Groom and can be brushed further.
+ * pattern, patCol), read from data (sim/groomPresets.js: this browser's kept preset, else the coat in the
+ * creature's 📦 library entry, FEAT-275), so it opens in Groom and can be brushed further. The entries are read
+ * first: await loadSpeciesPresets() (sim/groomPresets.js; the panel's applySpecies does).
  */
 export function speciesGroomPreset(species, coat = null) {
   if (!SPECIES[species]) throw new Error(`No species “${species}” (${SPECIES_KEYS.join(', ')}).`);
   const P = speciesPreset(species, coat);
-  if (!P) throw new Error(`No groom preset for ${species}`);
+  if (!P) throw new Error(`No groom preset for ${species}${speciesPresetsRead() ? '' : ' (the creatures’ coats not read yet: loadSpeciesPresets)'}`);
   return { species: P.species, coat: P.coat, label: P.label, groom: P.groom, kept: P.kept };
 }
 

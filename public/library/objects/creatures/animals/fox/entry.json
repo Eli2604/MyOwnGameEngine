@@ -3619,5 +3619,86 @@
  ],
  "savedAt": "2026-12-23T15:00:00.000Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 3
+ "thumbRev": 3,
+ "species": "fox",
+ "coats": {
+  "fox": {
+   "label": "Red fox — fox",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bd571a",
+      "tip": "#120e0b",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.011,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bd571a",
+      "tip": "#120e0b",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0132,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bd571a",
+      "tip": "#120e0b",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#bd571a",
+      "tip": "#f5f2eb",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.0055,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#f0e8db",
+      "tip": "#120e0b",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.022,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f5f2eb",
+      "tip": "#f5f2eb",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0132,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#f0e8db",
+      "tip": "#120e0b",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

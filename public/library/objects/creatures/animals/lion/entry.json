@@ -2903,5 +2903,86 @@
  "savedAt": "2026-12-17T07:09:53.382Z",
  "notes": "The lion at rest, its file its source (FEAT-200): its parts as pieces, hit zones, rigged as a four-legged animal; the big cats’ shape and his mane. The world draws him from the cats’ figure (creatures/animals/cat/figure.glb, its lion variant: render/animals.js).",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "species": "lion",
+ "coats": {
+  "lion": {
+   "label": "Lion — lion",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.012,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c29452",
+      "tip": "#66421f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c29452",
+      "tip": "#66421f",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0072,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c29452",
+      "tip": "#66421f",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.012,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#c29452",
+      "tip": "#5c381a",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.003,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#dbbf8f",
+      "tip": "#66421f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.072,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#5c381a",
+      "tip": "#5c381a",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0072,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#dbbf8f",
+      "tip": "#66421f",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

@@ -2768,5 +2768,86 @@
  ],
  "savedAt": "2026-12-23T15:00:00.000Z",
  "thumbFile": "thumb.webp",
- "thumbRev": 3
+ "thumbRev": 3,
+ "species": "deer",
+ "coats": {
+  "redDeer": {
+   "label": "Red deer — redDeer",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.007,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#703d1f",
+      "tip": "#422e1f",
+      "pattern": "none"
+     },
+     "leg": {
+      "len": 0.0035,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#703d1f",
+      "tip": "#422e1f",
+      "pattern": "none"
+     },
+     "head": {
+      "len": 0.0042,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#703d1f",
+      "tip": "#422e1f",
+      "pattern": "none"
+     },
+     "tail": {
+      "len": 0.007,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#703d1f",
+      "tip": "#ccad80",
+      "pattern": "none"
+     },
+     "muzzle": {
+      "len": 0.00175,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#b89970",
+      "tip": "#422e1f",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.007,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#ccad80",
+      "tip": "#ccad80",
+      "pattern": "none"
+     },
+     "pale": {
+      "len": 0.0042,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#b89970",
+      "tip": "#422e1f",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

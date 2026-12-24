@@ -1204,5 +1204,91 @@
  "savedAt": "2026-12-17T07:09:53.281Z",
  "notes": "The pigeon, its file its source (FEAT-200): a simple stand-in of the pigeon at rest (body, head, wings, tail and legs, with head, wing and tail pivots that flap and turn, part physics and hit zones). The world draws the pigeon from its figure.glb (render/animals.js, render/partFigures.js): its body of parts, each once at size 1, drawn × its size, a variant a coat and sex; its plumage its look (render/feathers.js).",
  "thumbFile": "thumb.webp",
- "thumbRev": 2
+ "thumbRev": 2,
+ "species": "pigeon",
+ "coats": {
+  "pigeon": {
+   "label": "Pigeon — pigeon",
+   "groom": {
+    "v": 1,
+    "regions": {
+     "trunk": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#808799",
+      "tip": "#121217",
+      "patCol": "#121217",
+      "pattern": "spots"
+     },
+     "leg": {
+      "len": 0.005,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#808799",
+      "tip": "#121217",
+      "patCol": "#121217",
+      "pattern": "spots"
+     },
+     "head": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#808799",
+      "tip": "#121217",
+      "patCol": "#121217",
+      "pattern": "spots"
+     },
+     "tail": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.3,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#808799",
+      "tip": "#408059",
+      "patCol": "#408059",
+      "pattern": "spots"
+     },
+     "muzzle": {
+      "len": 0.0025,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.8,
+      "root": "#8c91a3",
+      "tip": "#121217",
+      "pattern": "none"
+     },
+     "mane": {
+      "len": 0.01,
+      "dens": 1,
+      "clump": 0.45,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#408059",
+      "tip": "#408059",
+      "patCol": "#121217",
+      "pattern": "spots"
+     },
+     "pale": {
+      "len": 0.006,
+      "dens": 1,
+      "clump": 0.15,
+      "curl": 0,
+      "lie": 0.6,
+      "root": "#8c91a3",
+      "tip": "#121217",
+      "pattern": "none"
+     }
+    }
+   }
+  }
+ }
 }

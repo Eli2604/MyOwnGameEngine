@@ -43,8 +43,8 @@
  *
  * public/examples/ holds only scenes/ and the kinds' folders (agents/, groups/, kits/ and rigs/ — hand-written: ai/kitPresets.js,
  * rig/rigEvents.js —, stories/)
- * and its README.md: `check` says of anything else that it is not an example (the animals' groom presets are the library's:
- * public/library/grooms/, sim/groomPresets.js).
+ * and its README.md: `check` says of anything else that it is not an example (the animals' groom presets are their
+ * creatures' library entries' coats: FEAT-275, sim/groomPresets.js).
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';

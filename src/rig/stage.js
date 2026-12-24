@@ -40,7 +40,7 @@ import { mountVfxPanel } from './vfxPanel.js';
 import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
-import { openCreatureGroom } from './groomPanel.js';
+import { openCreatureGroom, saveCoatToEntry } from './groomPanel.js';
 import { standsIn, standInKey, buildStandIn, skillRows, companionAgent, heelStep, heelSpot } from './standIn.js';
 import { libraryEntries, onRegistered, getEntry, registerEntries } from '../models/modelLibrary.js';
 import * as THREE from 'three';
@@ -1940,6 +1940,8 @@ export function mountRig(root, opts = {}) {
       renderer, camera, controls, scene, host: root, A,
       reframe: () => resize(),
       setGroom: (g, base) => agentUI?.setGroom?.(g, base),
+      // (Save as species preset: the coat written into the creature's 📦 entry too, this browser's library saved to the project: FEAT-275)
+      saveCoat: async (sp, coat, g) => saveCoatToEntry(sp, coat, g, { store: (await import('../editor/modelStore.js')).modelStore() }),
       // (the men on the stage out of the way meanwhile)
       hideOthers: (on) => ((standInGroom = on), soldiers.forEach((s) => (s.fig.group.visible = !on))),
       // (its stand-in built again with its coat as groomed)

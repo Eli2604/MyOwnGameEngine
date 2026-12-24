@@ -59,16 +59,21 @@ DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (an e
 hoofed beasts and the fox (render/beasts.js, skinned, shared per species) and the apes and monkeys (render/apes.js) keep
 their own coats (weather only).
 
-**Species presets** (sim/groomPresets.js): each species and coat a groom as data in
-public/library/grooms/species.groom.json (`fireSim.groomPresets`: 41 presets, the coat's colours at each region's root
-and tip, markings as pattern and `patCol`).
+**Species presets** (sim/groomPresets.js): each species and coat a groom as data in its creature's 📦 library entry
+(FEAT-275: public/library/objects/creatures/<group>/<name>/entry.json, `species` and `coats: { <coat>: { species?, label,
+groom } }`; 41 coats in 26 entries, the coat's colours at each region's root and tip, markings as pattern and `patCol`).
+The leopard has no object of its own: its coat is the tiger's entry's second (`species: "leopard"` on the coat; the
+tiger's model is tagged leopard). `files/creatureCoats.js` reads every creatures/ entry of the library's index once
+(async, cached: `loadSpeciesPresets()`); the presets' calls answer from what is read.
 - The Groom tab on an animal: **Use the preset** (its regions into the groom, to brush over), **Save as species preset**
-  (`keepGroomPreset`, kept in this browser) and **Forget**.
+  (`keepGroomPreset`, kept in this browser, and written into the creature's entry: `saveCoatToEntry`, this browser's
+  library then the dev server's object save, as 📦 Objects' Save to project) and **Forget**.
+- 📦 Objects shows a creature's coats as its looks (the **Coat** row, objects/objectLooks.js `objectCoats`): picked,
+  the stage tints its parts with the coat's colours; **Place** puts the animal of the coat's species in it.
 - AnimalRenderer draws a kept preset on every animal of that species and coat without a groom of its own
   (`groomPresetOf`: two map lookups an animal a frame, ~30 ns); with none kept the coat shaders draw the coat (the
   groom's six patterns only approximate their markings).
-- `groomPresetsFile` writes the project's presets with the kept ones over them; the Rig workbench's **Apply coat preset**
-  (`speciesGroomPreset`) reads the same data.
+- The Rig workbench's **Apply coat preset** (`speciesGroomPreset`) reads the same data.
 
 **Shading** (render/furShade.js, shared): an anisotropic highlight along the strand in two lobes (Kajiya-Kay, the second
 shifted to the root and tinted, as in Marschner) per directional light, and backlight scatter at the tips.
@@ -102,7 +107,7 @@ one draw.
 
 **Files:** `src/sim/groom.js` (the groom, brushes, LOD), `src/sim/groomPresets.js` (species presets),
 `src/operator/hairGroom.js` (a man's shells and cards), `src/render/furGroom.js` (creature coats), `src/render/furShade.js`
-(strand shading), `src/rig/groomPanel.js` (the Groom tab), `public/library/grooms/species.groom.json`.
+(strand shading), `src/rig/groomPanel.js` (the Groom tab), `src/files/creatureCoats.js` (the coats in the creatures' entries).
 **Tests:** test/groom.test.js (brush fields, symmetry, undo, save/load with the agent, LOD by tier and distance, a breed's
 default coat, wet), test/groomFigure.test.js (hairstyles on the figure, LOD and draws at medium, a combed and cut groom,
 the wind spring and head mask, dog and animal coats from their groom, the sculpt mode's waiting state and Groom tab, a dog

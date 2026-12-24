@@ -38,7 +38,7 @@ import { hasLayers } from './materialLayers.js';
 import { pickedLayer } from './layerPanel.js';
 import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 import { createAnimatedTexture, tickAnimatedTextures, rectangle } from '../render/animTextures.js';
-import { objectLooks, lookedId } from './objectLooks.js';
+import { objectLooks, lookedId, coatColors } from './objectLooks.js';
 import { objectSplat } from './splatTool.js';
 
 const CSS = `
@@ -243,7 +243,15 @@ export function mountObjects(root, opts = {}) {
    * from the look's files over the regions of those parts; a figure's variant (a breed, an ape's build) drawn from its
    * figure in the object's place (render/importedModels.js, as the world draws '<id>#<variant>'), the mesh hidden.
    */
-  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0 };
+  const look = { key: null, maps: new Map(), colors: {}, variant: null, seq: 0, coat: null, coatId: null, coatColors: {} };
+  /** One of a creature's coats shown (FEAT-275): its parts tinted with the coat's colours (objects/objectLooks.js coatColors). */
+  async function setCoat(E, key) {
+    Object.assign(look, { coat: key ?? null, coatId: key ? E?.id ?? null : null, coatColors: key ? coatColors(E, key) : {} });
+    const D = panel?.doc?.();
+    if (D?.mesh) await redraw(D, 'regions');
+    return look.coat;
+  }
+  const coatColor = (r) => (look.coatId && panel?.doc?.()?.entry?.id === look.coatId ? look.coatColors[partOf(r)] : undefined);
   const partOf = (r) => String(r?.name ?? '').replace(/^object \/ /, '');
   async function setLook(E, key) {
     const seq = ++look.seq;
@@ -318,7 +326,7 @@ export function mountObjects(root, opts = {}) {
         const lm = look.maps.get(partOf(r));
         const own = (lm ?? r.map)?.data && m.uv ? slotTex(r, lm ?? r.map, true, 'map') : null;
         const map = own ?? texture;
-        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
+        return lookMaterial(regionLook(r), { color: look.colors[partOf(r)] ?? coatColor(r) ?? r.color, tint: own ? (lm ? '#ffffff' : r.tex?.tint) : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
@@ -878,6 +886,8 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
     // (one of its looks picked in the panel: shown here, PLAN3 HL)
     onLook: (E, key) => void (look.pending = setLook(E, key)),
+    // (one of a creature's coats picked: its parts tinted so here, FEAT-275)
+    onCoat: (E, key) => void (look.pending = setCoat(E, key)),
     onHitZoneSelect: (id) => {
       hitZoneSelected = id;
       syncHitZones(panel.doc().entry);
