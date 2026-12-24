@@ -57,8 +57,7 @@
         "screenW": { "value": 1.68, "unit": "m", "min": 0.2, "max": 5, "note": "Its screen's width" },
         "screenH": { "value": 0.62, "unit": "m", "min": 0.1, "max": 3, "note": "Its screen's height" },
         "rows": { "value": 4, "min": 1, "max": 10, "step": 1, "note": "Departures shown" },
-        "refresh": { "value": 5, "unit": "s", "min": 0.5, "max": 60, "note": "How often it is drawn again" },
-        "near": { "value": 120, "unit": "m", "min": 10, "max": 1000, "note": "Its screen drawn within this of the camera (beyond: blank)" }
+        "refresh": { "value": 5, "unit": "s", "min": 0.5, "max": 60, "note": "How often it is drawn again" }
       }
     }
   }
