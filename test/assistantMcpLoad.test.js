@@ -245,5 +245,6 @@ test('the groups’ sizes (tools/list JSON, chars/4): every group trimmed (GG, G
   // stations, make a line with its timetable, list the network, a station's departures) where the total stood at 43795,
   // 5 under the old ceiling: a new group raises it, as worldbuild and logic did; each of its tools trimmed to what it needs)
   // (+ splat on a library object, FEAT-197: about 20)
-  assert.ok(mcpToolTokens(TOOLS) < 44830,`all ${mcpToolTokens(TOOLS)}`);
+  // (45175 after the 2026-12-24 round: + setHomeSetup and placeGroup's setup (WP-CAMP), splat at an animal (WP-FOLLOW), head presets in setAgentLooks (WP-HEADP))
+  assert.ok(mcpToolTokens(TOOLS) < 45250,`all ${mcpToolTokens(TOOLS)}`);
 });
