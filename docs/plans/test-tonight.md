@@ -302,3 +302,20 @@ Tests (node, all pass): carDoors (5), occupants, carSeat, carShape, filmScript, 
 - `?scenario=officeMovie`, the arrival: the van's cab door swings open as the front men get out; the men from the
   back slide the side door back.
 - On foot (`&walk=1`) at a parked car, E: you get in from your eyes with its door swinging open and shut.
+
+## Every object's picture in the Open dialog (WP-THUMB, FEAT-270)
+
+Tests (node, all pass): objectThumbs (9), projectLibrary, focusFrame, editorStages; libraryThumbs skipped until the bake.
+
+- **The bake first** (one headless browser at a time): `node scripts/objectThumbs.mjs` (about 916 objects; `--list`
+  shows which). Then `node --test test/libraryThumbs.test.js` (now strict: every object has its picture) and commit
+  the `thumb.webp` files, the entries and `public/library/objects/index.json`. The objects it lists as failed: open
+  each in 📦 Objects to see why.
+- Open some of the pictures (`public/library/objects/props/city/alarm-bell/thumb.webp`, a ship, a tall mast, a flat
+  yard, a creature): the whole object in the picture, from the front-right and above, the studio's light; none black,
+  none empty.
+- `?mode=edit`, 📦 Objects › File › Open…: every card shows its object's own picture; scroll quickly through a long
+  folder: the dialog never stalls.
+- Before the bake (or for an object without a picture file): its tile shows the drawn stand-in, then its picture a
+  moment after it comes into view; close and open again: shown at once.
+- 📦 Objects: change an object and Save to the project: its `thumb.webp` is written again, the whole object in it.

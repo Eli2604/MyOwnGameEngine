@@ -193,6 +193,9 @@ The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's 
 - **Open…** (Ctrl+O in the module): the same Open dialog as the scene's, filtered to the kind: *Examples* (their
   thumbnails, a chip per category, a search), *Yours* (the library in this browser, each with ⤓ Export), *On this
   computer* (a file imported). An example opened goes into the library (with what it needs) and is selected.
+  The 📦 Objects' examples are the project's library itself (`public/library/objects/index.json`), each card its
+  object's own picture: the `thumb.webp` beside its entry (the index's `thumb`, the entry's `thumbFile`; see
+  [the objects' pictures](#the-library-objects-pictures)).
 - **Export “X”…** (Ctrl+S in the module): the one selected as `<name>.agent.json` | `.group.json` | `.object.json` |
   `.story.json` (the save dialog, else a download); **Export all …**: the kind's whole library as one file.
 - **Import…**: a file (or several) into the library; an older file is read too.
@@ -287,3 +290,26 @@ library files) are handed over by `ui/saveFile.js`: on a page published on claud
   the objects' example copies dropped.
 - [Phase HE — scenes from their files](../../plans/history/plan3-hc-hi.md#phase-he--scenes-from-their-files-scenessource): the scene
   table in code deleted (FEAT-205); FEAT-177 moved the example projects under `scenes/`.
+
+## The library objects' pictures
+
+Every object of the project's library has its picture beside its entry (FEAT-270): `thumb.webp`, 256 × 192, the
+object drawn by the editor's stage (`render/stage.js` `thumb`: its studio light, the world's exposure and grade)
+with the camera framing the whole object (its bounds' sphere in the narrower view angle, from a three-quarter view:
+`editor/objectThumb.js` on `editor/focusFrame.js` `frameSphere`). The entry names it (`thumbFile`) and the rev it
+shows (`thumbRev`); the index lists it (`thumb`). The numbers: `src/files/rules/objectThumbs.json`.
+
+- **The bake**: `node scripts/objectThumbs.mjs` starts a dev server (or uses `--url`), opens
+  `tools/objectThumbs.html` in a headless Edge (its own profile under %TEMP%, closed and removed at the end) and
+  pictures every object lacking one, or whose picture shows an older rev (or, with no rev noted, is older than its
+  files by more than the rules' slack): a batch per page load; an object that does not load is skipped and listed.
+  `--all` every object again, `--only a/b,c/d` those, `--list` says which without baking, `--browser`, `--batch`.
+  One headless browser on the machine at a time: the integration runs it, not an agent.
+- **Live, in the Open dialog**: a tile whose object has no picture file draws it when it comes into view (its model
+  loaded as the world draws it, pictured by the stage, framed the same way), two at a time, never waited for; the
+  picture is kept in this browser (the model store's thumbs, by id and rev), so the next Open shows it at once.
+- **Saved from the editor** (📦 Objects › Save to the project, the assistant's `saveObjectToProject`): the object's
+  picture (`renderThumb`, the same framing) is written beside it with its rev; saved again without a new picture,
+  its picture file is kept (and redone by the next bake when the rev moved on).
+- `test/libraryThumbs.test.js` checks every index item has its picture file: skipped (saying so) until 90% have one,
+  strict after the bake.
