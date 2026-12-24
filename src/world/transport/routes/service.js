@@ -21,6 +21,7 @@
  *   stepTransit(sim, dt)                  a world's service (world.transit = { transport, routes }: models/transitRoutes.js)
  *                                         made the first time and stepped by the sky's clock while it runs, else by dt
  *   svc.log                               [{ t, what: 'depart' | 'arrive' | 'late', line, vehicle, station, late }]
+ *                                         (an arrival also off, on: the passengers who got off and on there)
  *   svc.stats                             { trips, boarded, alighted, waitSum, maxLoad, lateMax }
  *
  * makeService also takes `year` (the world's: the year's first weekday by the calendar unless the scene sets its own,
@@ -396,10 +397,15 @@ function arrive(svc, v) {
   const late = t - trip.times[v.k].arr;
   v.delay = Math.max(0, late);
   svc.stats.lateMax = Math.max(svc.stats.lateMax, late);
-  svc.log.push({ t, what: 'arrive', line: trip.L.line.id, vehicle: v.id, station: here.id, late: r2(late), trip: trip.id });
-  exchange(svc, v);
+  // (how many got off and on: the airport's travellers walk off a flight by it, world/life/travellers.js)
+  const entry = { t, what: 'arrive', line: trip.L.line.id, vehicle: v.id, station: here.id, late: r2(late), trip: trip.id };
+  svc.log.push(entry);
+  const ex = exchange(svc, v);
+  entry.off = ex.off;
+  entry.on = ex.on;
   if (v.k >= trip.ord.length - 1) {
     // its trip done: it stands at the terminus for its next one (all off)
+    entry.off += v.riders.length;
     svc.stats.alighted += v.riders.length;
     v.riders = [];
     trip.done = true;

@@ -113,7 +113,8 @@ export class AirportsRenderer {
 
   /** The airports and air routes of the world's terrains (built again when they change). */
   build(world) {
-    const routes = worldTransitRoutes(world).filter((r) => r.mode === 'air' && r.points?.length >= 2);
+    // (a world of places with lines, the region's: its service's routes, every place's airports in this one's frame, FEAT-272)
+    const routes = (world.transit?.routes ?? worldTransitRoutes(world)).filter((r) => r.mode === 'air' && r.points?.length >= 2);
     const key = JSON.stringify(routes.map((r) => [r.id, r.points, r.altitude, r.stops]));
     if (key === this.key) return;
     this.key = key;

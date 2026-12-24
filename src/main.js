@@ -1,5 +1,6 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer, watchGpuContext } from './ui/pageLife.js';
+import { placesTransitRoutes } from './models/transitRoutes.js';
 import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
@@ -224,8 +225,11 @@ function zoneDesc(name) {
   // full one, so the world built ahead was refused at the door (prebuild.take: another signature) and the HQ
   // corridor voxelised again on the main thread as you went in)
   const weather = settingsOf(zd);
-  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects };
-  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, within: zd.within, zone: name, zones: { [name]: zone } };
+  const zone = { city: zd.city, within: zd.within, indoor: zd.indoor, interior: zd.interior, weather: zd.weather, exposure: zd.exposure, view: zd.view, objects: zd.objects, travellers: zd.travellers };
+  // (a world of places with lines, the region's (FEAT-272): its lines and every place's routes in this one's frame, so
+  // a train, a bus or a flight runs from a station in one place to one in another: models/transitRoutes.js)
+  const transit = scene.transport?.lines?.length && zd.origin ? { transport: scene.transport, transitRoutes: placesTransitRoutes(scene, name) } : {};
+  return { name: zd.name, world: zd.world, objects: zd.objects, weather, exposure: exposureOf(zd), indoor: zd.indoor, view: zd.view, walkStart: zd.walkStart, surfacePaint: zd.surfacePaint, within: zd.within, zone: name, zones: { [name]: zone }, ...transit };
 }
 
 /** Where you are: the current zone, or the scene. */

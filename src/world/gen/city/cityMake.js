@@ -33,7 +33,8 @@ export function cityOfZone(zd, key) {
   if (!streets) throw new Error('cityOfZone: no city streets in the place');
   const p = streets.params;
   const first = zd.objects.find((o) => o.type === 'cityBuilding' && o.params?.doorTo);
-  const keyPrefix = first ? first.params.doorTo.replace(/b\d+$/, '') : 'city-';
+  // (a place's own prefix, `city.insides`: several cities in one scene, the region's, FEAT-272)
+  const keyPrefix = zd.city?.insides ?? (first ? first.params.doorTo.replace(/b\d+$/, '') : 'city-');
   const built = cityPlace({
     seed: p.seed,
     size: [p.width, p.depth],

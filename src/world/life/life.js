@@ -637,6 +637,11 @@ function finish(out) {
 /** The activity of the plan at (or next after) clock second t, the plan made as far as it needs. */
 function activityAt(city, r, t) {
   const d = Math.floor(t / DAY);
+  // (the clock set back days, before the plan's first: made again from then, else everyone keeps the first of it)
+  if (r.plan.length && r.plan[0].from > t) {
+    r.plan = [];
+    r.planDay = d - 2;
+  }
   if (r.planDay < d + 1) {
     // (from yesterday on: a night shift's work runs over midnight)
     const from = Math.max(r.planDay + 1, d - 1);
