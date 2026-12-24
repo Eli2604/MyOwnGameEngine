@@ -79,9 +79,8 @@ sim/clothDrape.js, pure JS (node, a worker, the page):
 operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`; `fig.cloth`):
 - *His bare body under them*: the anatomical body (operator/rig.js `loadAnatAssets`, made once in workers when the first
   clothed man is seen; until then his painted clothes) in place of his person's meshes near the camera (`fig.A` swapped,
-  `clothBase` the original), his flesh baked on it; the soldier's legs' mesh (trousers and boots) not drawn. His far
-  ('low') meshes keep the painted clothes; only the loose garments are drawn there
-  ([one way of drawing people](hair-and-faces.md#one-way-of-drawing-people), `LOOSE`).
+  `clothBase` the original), his flesh baked on it; the soldier's legs' mesh (trousers and boots) not drawn. Far off his bare
+  body's low sculpt and every garment, baked ([in one piece](#in-one-piece-and-across-the-rungs)).
 - *Baked* most of the time: each garment a skinned mesh bound with his body's inverses (the bone maps carry it), nothing
   per frame.
 - *Live close up* (sim/clothDrape.js `clothLod`, quality.js `cloth`, `clothNear`): the panels marked live are simulated on
@@ -108,6 +107,26 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   ripstop, silk satin, leather grain): the weave's relief as a bump in the pattern's metres, the yarn's streaks, a soft
   crumple, and a fold and welt along every panel edge with a row of stitches (`seamNearness`), each band-limited to
   the pixel and off on low/lowest. Every garment is still opaque: no sheer cloth (voile, organza, chiffon).
+
+### In one piece and across the rungs
+
+WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
+- *His skin under what covers it*: the drapes say what they cover (sim/clothDrape.js `coverOfDrapes`: the longest run
+  of each leg, the trunk and each arm covered all round, by 2 cm bands and 12 bearings, gaps to 8 bands bridged, less a
+  3 cm margin; the feet under boots); the operator shader drops the bare skin there (`uSkinCover`, `uSkinCover2`, as the
+  library garments' `coverCut`), so no foot comes through a boot (clothFigure.js `skinCover`, `coverNow`; numbers in
+  human.rig.json `cover.*`). The kit-wearer's cap (`kit`) pulls only the torso's and neck's panels in, not the sleeves.
+- *Built from scratch*: a soldier with no clothes of his own wears his sculpt's (ai/archetypes.js SCULPTS, by his role),
+  not the painted soldier's boots, headset and gloves (render/people.js `dressOf`, render/enemies.js `driveOperator`).
+- *The same at every rung*: his far figure is his bare low body and all his garments (
+  [one ladder](hair-and-faces.md#one-ladder-for-a-human)).
+- *The switch*: live cloth handed to the baked eases from where the simulation left it over `cloth.out` (0.4 s); baked to
+  live starts from the drape. A man on a ragdoll has his cloth stepped after his bones are posed (operator/ragdoll.js
+  `applyBones` → `cloth.late()`), against the floor (`cloth.floor`) and held at his skin where he lies on it
+  (`cloth.press`): a dead man's cloak lies on him when the camera comes close.
+- *No flicker while things settle*: the rungs' cut-offs are planned from this frame's own asks (render/people.js `plan`)
+  before a figure picks his rung, and the cloth is told at once when his meshes switch (`setDetail` → `cloth.update(0)`).
+- Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js.
 
 ### Period garments
 
