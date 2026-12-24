@@ -23,7 +23,7 @@ import { readPublicJson } from '../files/publicFiles.js';
  *
  * **A part** (a contact): { shape: 'ellipse' | 'box' (x, z, yaw, L along, W across) | 'disc' (x, z, r) |
  * 'capsule' (ax, az, bx, bz, r) | 'points' (pts [x, z, …], np: a model's own vertices at the ground),
- * load (N), traction (N), bias (−1 heel … +1 toe: the load along it), slip, vx, vz, rolling, print (a
+ * load (N), pressure (Pa: its own, instead of load / area: a tyre's patch swept over its run), traction (N), bias (−1 heel … +1 toe: the load along it), slip, vx, vz, rolling, print (a
  * sole's print kept: { shape, L, W, tread, groove, side, heel, toe, scuff }), S (the surface under it),
  * by (who) }.
  *
@@ -44,7 +44,7 @@ export const G = 9.81;
 /** The file read and checked (throws with the reason). */
 export function readGroundContact(d) {
   if (!d || d.kind !== GROUND_CONTACT_KIND) throw new Error(`Not a ground contact file (kind ${JSON.stringify(d?.kind ?? null)})`);
-  for (const k of ['image', 'load', 'surfaces', 'soils']) if (!d[k] || typeof d[k] !== 'object') throw new Error(`${GROUND_CONTACT_FILE}: no ${k}`);
+  for (const k of ['image', 'load', 'surfaces', 'soils', 'strips']) if (!d[k] || typeof d[k] !== 'object') throw new Error(`${GROUND_CONTACT_FILE}: no ${k}`);
   const I = d.image;
   if (!(I.cell > 0) || !(I.size >= 8) || I.size % 2) throw new Error(`${GROUND_CONTACT_FILE}: image.cell > 0 and an even image.size ≥ 8`);
   return d;
@@ -223,7 +223,8 @@ export function drawContact(I, c) {
   for (let k = 0; k < SCR.n; k++) sw += SCR.w[k];
   const A = contactArea(c, cell);
   const mean = sw / SCR.n;
-  const p0 = (c.load ?? 0) / A, t0 = (c.traction ?? 0) / A;
+  // (a part that knows its own pressure: a tyre's patch swept over its run, FEAT-258)
+  const p0 = c.pressure > 0 ? c.pressure : (c.load ?? 0) / A, t0 = (c.traction ?? 0) / A;
   const slip = c.slip ?? 0, vx = c.vx ?? 0, vz = c.vz ?? 0;
   for (let k = 0; k < SCR.n; k++) {
     const t = SCR.t[k], f = SCR.w[k] / mean;

@@ -62,7 +62,8 @@
     "bows",
     "firearms",
     "shields",
-    "tools"
+    "tools",
+    "ground-props"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -194,6 +195,9 @@
     "scutumShield": "shields#scutum",
     "aspisShield": "shields#aspis",
     "shieldMaterials": "shields#materials",
-    "tools": "tools#tools"
+    "tools": "tools#tools",
+    "groundCart": "ground-props#cart",
+    "football": "ground-props#football",
+    "groundCrate": "ground-props#crate"
   }
 }

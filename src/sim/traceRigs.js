@@ -3,6 +3,7 @@ import { rigOf } from '../rig/rigFiles.js';
 import { GC, newContactImage, shareLoads } from './contactImage.js';
 import { stampContacts, SOLES, treadId } from './groundMarks.js';
 import { groundTop, surfaceAt } from './groundContact.js';
+import { propGround } from './groundProps.js';
 
 /**
  * Scenes of things moving together over the ground (FEAT-246): a horse pulling a cart, a man playing
@@ -12,9 +13,10 @@ import { groundTop, surfaceAt } from './groundContact.js';
  * them (shareLoads: the cart's tongue on the horse and its rolling resistance pulled through the
  * hooves, the crate's friction pushed through the man's boots, the rider on the horse), and the image
  * applied to the surface by its rules (sim/groundMarks.js applyContactImage). No kind is coded here:
- * a body is a rig (its mass, gait and ground contacts from its rig file's `ground` block) or a library
- * object (its mass its entry's kg) with its parts on the ground, as public/library/ground/traces.json
- * has them.
+ * a body is a rig (its mass, gait and ground contacts from its rig file's `ground` block), a thing of the
+ * world (prop: 'ground-props#cart': its mass, cargo and parts on the ground from its rig file, as
+ * sim/groundProps.js has them in the world, FEAT-258) or a library object (its mass its entry's kg) with
+ * its parts on the ground, as public/library/ground/traces.json has them.
  *
  *   const scn = await loadTraceScene('horseCart', { x: 5, y: 0.2, z: 6, yaw: Math.PI / 2 });
  *   stepTraceScene(w, scn, dt)          each step: moved, its parts placed, loads shared, the image applied
@@ -73,6 +75,11 @@ export function traceScene(def, at = {}, masses = {}) {
       B.mass = b.mass ?? R.mass;
       B.gait = R.gait;
       B.parts = Object.entries(R.contacts ?? {}).map(([id, k]) => rigPart(id, k));
+    } else if (b.prop) {
+      // (a cart, a ball, a crate: its rig file's, as the world's are: sim/groundProps.js)
+      const P = propGround(b.prop);
+      B.mass = (b.mass ?? P.mass) + (b.cargo ?? (b.ball ? 0 : P.cargo));
+      B.parts = P.parts.map(({ roller, ...q }) => ({ ...q, ...(roller ? { rolling: true } : {}), touch: true }));
     } else {
       B.mass = (b.mass ?? masses[b.id] ?? 50) + (b.cargo ?? 0);
       B.parts = (b.parts ?? []).map((q) => ({ ...q, across: q.across ?? 0, along: q.along ?? 0, touch: true }));

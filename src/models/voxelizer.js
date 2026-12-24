@@ -1,4 +1,5 @@
 import { spotsOf } from './furniturePieces.js';
+import { groundPropsToWorld } from '../sim/groundProps.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
@@ -540,6 +541,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const dg of built.dogs ?? []) (world.dogs ??= []).push({ ...dg, p: toWorld(...dg.p), home: toWorld(...dg.p), yaw: (dg.yaw ?? 0) + rot, owner: ownerIndex });
   // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
+  // carts, balls and crates that move over the ground and leave their traces (models/groundProp.js, sim/groundProps.js;
+  // FEAT-258): a cart's horse into the animals with its round
+  if (built.groundProps?.length) groundPropsToWorld(world, built.groundProps, toWorld, rot, ownerIndex);
   // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
   // (a terrain laid again where a brush changed it: its earlier areas replaced, not doubled; FEAT-207)
   if (clip && ownerIndex >= 0 && world.seaSpawns?.length) world.seaSpawns = world.seaSpawns.filter((s) => s.owner !== ownerIndex);
