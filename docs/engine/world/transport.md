@@ -385,14 +385,27 @@ with the object (`placedAirportRoutes`), so the 🚆 Routing pane, the assistant
 drawing see it as any airport: a flight line names it and another airport (a flight between stations on two routes goes
 straight, at the higher of their routes' heights, 900 m when neither has one).
 
-**Drawn** (`render/airports.js`): each airport on the ground (its runway with threshold bars and centre line, its
-taxiways, apron, stands and terminal: in layers, apron, stands, taxiway edges, taxiways, runway, marks, each a mesh of its
+**Drawn** (`render/airports.js`): each airport on the ground (its runway with its markings, its
+taxiways, apron, stands and terminal: in layers, apron, stands, taxiways, runway, paint, each a mesh of its
 own drawn over the one below by its polygon offset, the taxiways rounded where they join and carried across to the
 runway's centre line at its exits and holding points; WP-AIR2 fixed the blotches where taxiway lines met: millimetres of
 height between the edges and the surfaces the depth buffer could not tell apart from afar; a placed airport's terminal is
 its object, not a box), each air route a dashed line at its height, each flight its library aircraft
-(the rules file's object for its kind, its coarsest level) turned and pitched; farther than 3 km an arrow icon of a
+(the rules file's object for its kind, at its rung of its ladder) turned and pitched; farther than 3 km an arrow icon of a
 constant size pointing its way (the far LOD of the routes' traffic). `render/transit.js` leaves the flights to it.
+
+**Close up** (FEAT-302, WP-CLOSE): the paved layers are the material library's scanned CC0 sets at their real size (`render/pbr.js`
+material; Poly Haven, `assets/textures/`): the runway and taxiways asphalt, the apron and stands concrete; which layer, its
+tint and size in `src/files/rules/pavedGround.json` (`airport.surfaces`). The paint over them, one mesh of the library's
+paint: a taxiway's yellow centre line and a lead-in to each stand, a runway's threshold stripes (eight at each end), its
+aiming points, its dashed centre line and side stripes (`runwayPaint`; the numbers `airport.runway`). Asphalt and concrete
+are hex-tiled on the tiers that hex-tile the ground (pbr.js hex 2: medium and low too), so an apron or a runway does not
+repeat from afar. Each flight is drawn at its rung of its object's ladder (`render/lod.js` by its size on the screen: the
+full mesh close up, the middle level further off, the coarsest far away): the airliner, and the detailed helicopter
+(`vehicles/air/helicopter-detailed`, the world's own). An airport laid out by its parameters stands the library's
+terminal (`airport.terminal`) on its footprint. A terrain road gets its markings (`render/routeProps.js` roadMarks: a
+dashed centre line, edge lines; `road`). What the airfield draws with no library object is listed in the file's
+`noObject` (test/airfieldClose.test.js).
 
 **In the editor**: 🚏 Station with the kind Airport has an **Airport layout** folder (runway length, gate spacing,
 runway heading, field height) for the next one, and a placed airport's **Its layout** folder; a flight is made in

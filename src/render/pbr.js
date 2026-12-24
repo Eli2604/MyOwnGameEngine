@@ -140,7 +140,8 @@ export const PBR_LAYERS = [
   L('glass', 1, [0.42, 0.48, 0.52], { relief: 0.0005, dirt: 0.3, sharp: 1, tw: 1, hex: 1 }),
   L('cloth', 0.25, [0.6, 0.55, 0.48], { relief: 0.002, dirt: 0.3, sharp: 0.5, tw: 1 }),
   L('rock', 4, [0.48, 0.46, 0.42], { relief: 0.15, moss: 0.6, dirt: 0.5, sharp: 0.2, tw: 0.35, hex: 1 }),
-  L('concrete', 2, [0.6, 0.59, 0.56], { relief: 0.005, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.6, hex: 1, flat: 1, calm: 0.6 }),
+  // (concrete and asphalt hex 2: an apron's, a runway's, a car park's acres seen from afar on every tier that hex-tiles the ground, FEAT-302)
+  L('concrete', 2, [0.6, 0.59, 0.56], { relief: 0.005, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.6, hex: 2, flat: 1, calm: 0.6 }),
   L('waterEdge', 2, [0.33, 0.28, 0.22], { relief: 0.025, tw: 0.3, hex: 1 }),
   L('char', 1, [0.07, 0.065, 0.06], { relief: 0.02, sharp: 0.5, tw: 0, hex: 1 }),
   L('ash', 1, [0.5, 0.49, 0.47], { relief: 0.006, tw: 0.5, hex: 1 }),
@@ -158,7 +159,7 @@ export const PBR_LAYERS = [
   L('barkPine', 1, [0.47, 0.35, 0.26], { relief: 0.04, moss: 0.4, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   // the city's streets (phase AV): its carriageways and its pavements, drawn over its concrete
   // voxels by their colour and lie (render/worldSurface.js cityLayer)
-  L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 1 }),
+  L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 2 }),
   L('paving', 2, [0.6, 0.58, 0.55], { relief: 0.008, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.3 }),
   // the other scenes (phase AV): the carrier's flight deck (its deckSteel: a non-skid coat, not bare
   // polished metal), painted steel (a ship's hull and island, the camp's doors and plant: a prim's
