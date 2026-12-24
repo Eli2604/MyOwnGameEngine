@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { normalizeCloth, layered, clothKey, CLOTH_MATERIALS, PRINTS, garmentKey } from '../sim/clothPattern.js';
-import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes } from '../sim/clothDrape.js';
+import { drapeCloth, drapeGarment, LiveCloth, clothLod, bodyCapsules, kitCap, BONE_NAMES, bodyIndex, fitDrapes, coverOfDrapes } from '../sim/clothDrape.js';
 import { layersKey } from '../sim/bodyLayers.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -66,6 +66,30 @@ import { tuned } from '../rig/rigTuning.js';
  * pressed to the ground by his weight and held where his skin carries it (m).
  */
 export const CLOTH_EASE = tuned('human#human', { out: 0.4, floor: 0.03, press: 0.08 }, { group: 'cloth' });
+/**
+ * What his garments cover of his bare skin (FEAT-257; human.rig.json tuning, group cover): margin, how far inside a
+ * garment's covered span his skin is cut away from (m); bearings, the bearings round a limb or his trunk the cloth must
+ * lie at (all but one); band, the bands' height (m); armBand, along an arm (its place, an upper arm or forearm 1); gap,
+ * the most bands between two covered ones still half covered that count (the inside of a bent elbow).
+ */
+export const COVER = tuned('human#human', { margin: 0.03, bearings: 12, band: 0.02, armBand: 0.05, gap: 8 }, { group: 'cover' });
+/**
+ * What his garments cover of his bare skin now (sim/clothDrape.js coverOfDrapes: { legs, arms, trunk, feet }), cut away
+ * by the shader's coverCut: null where none is (no garments by patterns, his old painted clothes, the Rig's sculpt
+ * with them put away, every garment pulled live).
+ */
+export function skinCover(fig) {
+  const R = fig?.cloth;
+  if (!R?.cover || !R.bare || !R.on || R.pull || !R.mode || R.mode === 'painted') return null;
+  return R.cover;
+}
+/** Whether his bare skin at this place is cut away under his clothes (the shader's coverCut in JS: rg, t his aG, y his bind pose's). */
+export function skinCovered(C, rg, t, y) {
+  if (!C || rg > 2.5) return false;
+  if (rg > 1.5) return y < C.feet || (y > C.legs[0] && y < C.legs[1]);
+  if (rg > 0.5) return t > C.arms[0] && t < C.arms[1];
+  return y > C.trunk[0] && y < C.trunk[1];
+}
 /** (the drapes shared by every figure of the same clothes and build: a few designs kept) */
 const DRAPES = new Map();
 const DRAPES_MAX = 12;
@@ -679,6 +703,7 @@ export class ClothRig {
     });
     this.V = V;
     this.fitOn = null;
+    this.coverNow();
     this.bareOn();
     this.mode = null;
     this.update(0);
@@ -753,6 +778,7 @@ export class ClothRig {
     this.fitStamp = stamp;
     if (fig.body !== this.fitBody) (this.fitBody = fig.body), (this.maps = bodyMaps(fig.body));
     const F = fittedFor(this.V, geo, fig.skel, this.maps, stamp);
+    let refit = false;
     for (const it of this.items) {
       const D = F.D[it.i];
       if (!D || D === it.D || it.cutter) continue;
@@ -760,6 +786,7 @@ export class ClothRig {
       if (!g) F.geo.set(it.i, (g = drapeGeometry(D, fig.skel)));
       it.D = D;
       it.mesh.geometry = g;
+      refit = true;
       // (its live cloth made again from the fitted drape, its plain mesh's attributes the fitted geometry's)
       if (it.sim) it.sim = null;
       it.ease = null;
@@ -769,6 +796,24 @@ export class ClothRig {
         it.liveMesh = null;
       }
     }
+    if (refit) this.coverNow();
+  }
+  /** What his garments cover of his bare skin (skinCover), from their drapes as they are now: not one a blade has cut. */
+  coverNow() {
+    this.cover = this.items.length ? coverOfDrapes(this.items.filter((it) => !it.cutter).map((it) => ({ g: it.g, D: it.D })), COVER) : null;
+    this.coverKey = null;
+  }
+  /** His skin's cover on his material (the shader's uSkC), when it changed. */
+  coverSet() {
+    const U = this.fig.mat?.userData;
+    if (!U?.uSkinCover) return;
+    const C = skinCover(this.fig);
+    const key = C ? C : null;
+    if (key === this.coverKey && U.uSkinCover2.value.w === (C ? 1 : 0)) return;
+    this.coverKey = key;
+    if (!C) return U.uSkinCover2.value.set(0, 0, 0, 0);
+    U.uSkinCover.value.set(C.legs[0], C.legs[1], C.arms[0], C.arms[1]);
+    U.uSkinCover2.value.set(C.trunk[0], C.trunk[1], C.feet, 1);
   }
   /** Whether he is drawn bare under his garments now. */
   get bare() {
@@ -800,6 +845,8 @@ export class ClothRig {
     }
     this.items = [];
     this.cloth = null;
+    this.cover = null;
+    this.coverSet();
   }
   dispose() {
     this.clear();
@@ -861,6 +908,8 @@ export class ClothRig {
       const P = fig.outfitParts?.[fig.outfitKey];
       if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
     }
+    // (his skin cut away under what covers it all round: FEAT-257)
+    this.coverSet();
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
       // the weather over the regions it covers (the most of each: its weight and cling), and his masks
@@ -1164,5 +1213,7 @@ export function applyClothCuts(fig, e) {
     });
   }
   fig.clothCutGarments = (fig.clothCutGarments ?? 0) + cut;
+  // (his skin no longer cut away under a garment a blade went through: the gash shows him)
+  if (cut) fig.cloth?.coverNow();
   return cut;
 }

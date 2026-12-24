@@ -54,7 +54,12 @@
     "head.nearCopy": {"value": 1, "min": 0, "max": 1, "step": 1, "note": "1: at the near rung a figure wears the ICT head too, a still copy shared by every figure of the same face, without the mouth's inside, gums and teeth (no pop between the rungs); 0: the sculpted head below the close rung"},
     "cloth.out": {"value": 0.4, "unit": "s", "min": 0, "max": 2, "step": 0.05, "note": "His live cloth eased back onto the baked drape over this long when he leaves the live distance (no snap at the switch; 0: at once)"},
     "cloth.floor": {"value": 0.03, "unit": "m", "min": 0, "max": 0.2, "step": 0.01, "note": "While a ragdoll has him, his live cloth lies on a floor this far under his figure's ground (a dead man's cloak spread on the ground, not through it)"},
-    "cloth.press": {"value": 0.08, "unit": "m", "min": 0, "max": 0.3, "step": 0.01, "note": "While a ragdoll has him, his live cloth this high over that floor is under him, pressed to the ground by his weight: held where his skin carries it (not squeezed out between his body and the ground)"}
+    "cloth.press": {"value": 0.08, "unit": "m", "min": 0, "max": 0.3, "step": 0.01, "note": "While a ragdoll has him, his live cloth this high over that floor is under him, pressed to the ground by his weight: held where his skin carries it (not squeezed out between his body and the ground)"},
+    "cover.margin": {"value": 0.03, "unit": "m", "min": 0, "max": 0.15, "step": 0.005, "note": "His bare skin under his clothes by patterns is cut away this far inside what covers it all round (his feet in his boots, his legs in his trousers: none comes through the cloth)"},
+    "cover.bearings": {"value": 12, "min": 4, "max": 36, "step": 1, "note": "The bearings round a limb or his trunk the cloth must lie at (all but one) for the skin under it to count as covered all round"},
+    "cover.band": {"value": 0.02, "unit": "m", "min": 0.005, "max": 0.1, "step": 0.005, "note": "The height of the bands his legs and trunk are checked in for cover"},
+    "cover.armBand": {"value": 0.05, "min": 0.01, "max": 0.25, "step": 0.01, "note": "The bands along an arm checked for cover (an upper arm or a forearm is 1)"},
+    "cover.gap": {"value": 8, "min": 0, "max": 20, "step": 1, "note": "The most bands between two covered ones, still half covered round, that count as covered (the inside of his elbow, bent in the bind pose)"}
    },
    "animations": [],
    "events": [],
