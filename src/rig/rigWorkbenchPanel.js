@@ -45,6 +45,7 @@ import {
 } from './rigEvents.js';
 import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
 import { tuningTable, tuningSections, setTuningValue, retune, tuningOf } from './rigTuning.js';
+import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIELDS } from './munitions.js';
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
 import { addPart, updatePart, removePart, setRepeat, setItem, moveItem, POINT_TYPES, LAYOUT_KINDS } from './rigLayoutEdit.js';
 import { FLUIDS, FLUID_KEYS, THROWS } from '../sim/traceMap.js';
@@ -383,6 +384,65 @@ export function mountRigWorkbenchPanel(o = {}) {
         }, `${open ? '▾' : '▸'} ${S.label} · ${S.rows.length}`);
         B.append(head);
         if (open) B.append(el('div', { style: 'display:grid;gap:4px;margin-left:10px', 'data-tuning-rows': S.group }, ...S.rows.map(row)));
+      }
+      return B;
+    },
+    /* ---------- munitions (FEAT-243): its rig file's rounds, shells, rockets and missiles, edited live like its tuning ---------- */
+    /** Its munitions section: as edited here (saved with the rig), else its rig file's ({} when it has none). */
+    munitionsTable() {
+      const D = this.curRig();
+      return JSON.parse(JSON.stringify(D.munitions ?? this.fileOf()?.rig?.munitions ?? {}));
+    },
+    /** Its readers' live munitions set again (rig/munitions.js remunition): a shot fired after it flies by it. */
+    remunitionLive(T) {
+      const F = this.fileOf();
+      const n = F ? remunition(`${F.file}#${F.id}`, T) : 0;
+      o.onMunitions?.(T, this.id);
+      return n;
+    },
+    /** One munition's value (path 'v0', 'motor.burn', 'game.he'; '' takes it out): live at once, saved with the rig. */
+    setMunition(id, path, value) {
+      try {
+        const T = setMunitionValue(this.munitionsTable(), id, path, value);
+        const bad = checkMunition(T[id]);
+        this.rigs[this.id] = { ...this.curRig(), munitions: T };
+        this.saveRig();
+        const n = this.remunitionLive(T);
+        this.status = `${id}.${path} = ${JSON.stringify(path.split('.').reduce((a, k) => a?.[k], T[id]) ?? null)}${n ? ' (live)' : ''}${bad.length ? ` (check: ${bad.join('; ')})` : ''}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+        this.render();
+        return T;
+      } catch (e) {
+        return this.fail(e.message);
+      }
+    },
+    /** Its munitions' edits dropped: the rig file's again. */
+    resetMunitions() {
+      const D = { ...this.curRig() };
+      delete D.munitions;
+      this.rigs[this.id] = D;
+      this.saveRig();
+      const T = this.munitionsTable();
+      this.remunitionLive(T);
+      this.status = 'Munitions: the rig file’s values.';
+      this.render();
+      return T;
+    },
+    munitionsBlock() {
+      const T = this.munitionsTable();
+      const all = munitionsOf({ munitions: T });
+      const B = el('div', { style: 'display:grid;gap:4px', 'data-id': 'wbMunitions' });
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Munitions'), el('span', { class: 'wbSmall' }, this.fileOf() ? `what it fires (${this.fileOf().file}${RIG_FILE_EXT}: rig/munitions.js)` : 'no rig file'),
+        el('button', { title: 'The rig file’s munitions again', 'data-id': 'wbMunitionsReset', onclick: () => this.resetMunitions() }, '↺ File’s values')));
+      if (!Object.keys(all).length) B.append(el('p', { class: 'wbSmall' }, 'No munitions in its rig file: a munitions section ({ id: { label, kind, calibre, mass, v0, drag, warhead, motor, game } }) puts its rounds here.'));
+      const at = (m, path) => path.split('.').reduce((a, k) => a?.[k], m);
+      for (const [id, m] of Object.entries(all)) {
+        const fields = [...MUNITION_FIELDS.filter((f) => at(m, f.path) !== undefined), ...Object.entries(m.game ?? {}).filter(([, v]) => typeof v === 'number').map(([k]) => ({ path: `game.${k}`, unit: '', note: 'The game’s number for it' }))];
+        B.append(el('div', { style: 'font-weight:600', 'data-munition': id }, `${m.label ?? id} · ${m.kind} (${id})`));
+        B.append(el('div', { style: 'display:grid;gap:4px;margin-left:10px' }, ...fields.map((f) => el('div', { class: 'wbRow', 'data-munition-field': `${id}.${f.path}` },
+          el('span', { style: 'width:110px', title: f.path }, f.path),
+          el('input', { type: 'number', value: at(m, f.path), step: 'any', title: f.note, style: 'width:90px', onchange: (e) => this.setMunition(id, f.path, e.target.value) }),
+          el('span', { class: 'wbSmall' }, f.unit),
+          el('span', { class: 'wbSmall' }, f.note)))));
       }
       return B;
     },
@@ -1214,6 +1274,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       // (FEAT-170: the kind's own controls of this section, kept, under the shared ones)
       const own = o.ownPane?.(sec, it);
       if (sec === 'tuning') B.append(this.tuningBlock());
+      if (sec === 'munitions') B.append(this.munitionsBlock());
       if (sec === 'layout') B.append(this.layoutBlock());
       if (sec === 'animations') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));

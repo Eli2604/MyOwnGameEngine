@@ -31,7 +31,7 @@ test('groups: a key of a group read by its group only; the groups listed', () =>
   assert.deepEqual(tuningOf(rig), { a: 1 });
   assert.deepEqual(tuningOf(rig, {}, { group: 'g' }), { a: 2, b: 5 }, 'within its range');
   assert.deepEqual(tuningGroups(rig.tuning), ['', 'g', 'h']);
-  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard', 'flag', 'nation']);
+  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard']); // (flag.*, nation.*: src/files/rules/factions.json, FEAT-243)
   assert.deepEqual(tuningGroups(tuningTable('submarine#submarine')), ['sim', 'dyn', 'captain', 'torpedo']);
 });
 
@@ -114,7 +114,7 @@ test('the places (WP-5): the drawbridge\'s numbers on its rig (doors#drawbridge)
 
 test('the land (WP-3): the tank\'s, the bikes\', the helicopter\'s, the launchers\' and the catapult\'s tables in their rig files, kept live', async () => {
   assert.deepEqual(tuningGroups(tuningTable('tank#tank')), ['drive', 'crush', 'armour', 'crew', 'targets', 'watch', 'range']);
-  assert.deepEqual(tuningGroups(tuningTable('heli#heli')), ['heli', 'combat', 'targets', 'flare']); // (flare.*: WP-MUN)
+  assert.deepEqual(tuningGroups(tuningTable('heli#heli')), ['heli', 'combat', 'targets', 'flare', 'armsKg']); // (flare.*: WP-MUN; armsKg.*: FEAT-243)
   // (and each one's road manners, FEAT-238 RT3: world/transport/routes/flowSpec.js)
   assert.deepEqual(tuningGroups(tuningTable('motorcycle#motorcycle')), ['motorcycle', 'motorcycleTraffic', 'bicycle', 'bicycleTraffic', 'ride']);
   assert.deepEqual(tuningGroups(tuningTable('rocket-truck#rocketTruck')), ['pod']);

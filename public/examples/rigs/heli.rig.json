@@ -683,6 +683,62 @@
           "max": 3,
           "step": 0.05,
           "note": "How hard a flare pulls a heat seeker off (× the missile's game.decoy)"
+        },
+        "armsKg.gun": {
+          "value": 120,
+          "unit": "kg",
+          "min": 0,
+          "note": "The chin turret gun and its feed (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.perRound": {
+          "value": 0.35,
+          "unit": "kg",
+          "min": 0,
+          "note": "A gun round (and its link) (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.perRocket": {
+          "value": 11,
+          "unit": "kg",
+          "min": 0,
+          "note": "A 70 mm rocket (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.pod": {
+          "value": 40,
+          "unit": "kg",
+          "min": 0,
+          "note": "The rocket pods (when it carries rockets) (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.atgm": {
+          "value": 48,
+          "unit": "kg",
+          "min": 0,
+          "note": "An anti-tank missile (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.aam": {
+          "value": 15,
+          "unit": "kg",
+          "min": 0,
+          "note": "A heat-seeking air-to-air missile (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.flare": {
+          "value": 0.4,
+          "unit": "kg",
+          "min": 0,
+          "note": "A decoy flare (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        },
+        "armsKg.pylons": {
+          "value": 90,
+          "unit": "kg",
+          "min": 0,
+          "note": "The stub wings and their pylons (when it carries rockets or missiles) (ai/heliArms.js armsMass: ai/helicopter.js heliMass)"
+        }
+      },
+      "layout": {
+        "note": "Its armament presets (ai/heliArms.js ARMAMENTS; o.armament: a name here, 'none', or an object of the same fields): gun (one of its munitions, a round), gunAmmo, rockets, atgm, aam, flares (counts). Their weights its tuning armsKg.*.",
+        "armaments": {
+          "gunship": {"note": "A gunship: the chin cannon and two big rocket pods", "gun": "m230", "gunAmmo": 1200, "rockets": 38, "atgm": 0, "aam": 0, "flares": 60},
+          "attack": {"note": "An attack helicopter: cannon, a pod, anti-tank missiles and two heat seekers for helicopters", "gun": "m230", "gunAmmo": 1200, "rockets": 19, "atgm": 8, "aam": 2, "flares": 60},
+          "escort": {"note": "An armed utility helicopter on escort: a 20 mm, small pods, two heat seekers", "gun": "m197", "gunAmmo": 750, "rockets": 14, "atgm": 0, "aam": 2, "flares": 30}
         }
       },
       "animations": [],

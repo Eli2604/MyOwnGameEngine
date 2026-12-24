@@ -59,6 +59,39 @@ async function splatObject(api, a) {
   const { surfaceReadout } = await import('../sim/surfaceTrace.js');
   return { object: D.entry.name, hits: hits.length, readout: surfaceReadout(T.map()), speed: S.speed, note: 'a stand-in shows it in 📦 Objects (the object unchanged); splat { object, reset: true } cleans it.' };
 }
+/**
+ * FEAT-243: splat { animal } — a throw at a creature on the Rig's stage (a dog, an animal, an ape or a monkey: its coat's
+ * own trace map, rig/creatureSplat.js): animal the agent's name (listAgents; its stand-in put on the stage) or 'open'
+ * (the one there now); a preset (the man's, scaled to it) or a fluid from a side at its middle; wait s.
+ */
+async function splatAnimal(api, a) {
+  const ed = api.ed;
+  if (a.animal !== 'open') {
+    const { ensureLibrary } = await import('../ai/agents.js');
+    const lib = ensureLibrary(api.o.storage);
+    const want = String(a.animal);
+    // (its name; else the first of that kind: a breed, a species, a creature's type)
+    const A = lib.find((q) => q.name === want) ?? lib.find((q) => [q.dog?.breed, q.animal?.species, q.creature?.type].includes(want));
+    if (!A) throw new Error(`No creature agent "${want}" (listAgents: a dog, an animal or a creature).`);
+    if (!['dog', 'animal', 'creature'].includes(A.kind)) throw new Error(`${A.name} is a ${A.kind}: splat { animal } is for a dog, an animal or a creature (an ape, a monkey).`);
+    if (ed.mode !== 'rig' || ed.rigAgent !== A.name) await ed.selectAgent(A.name);
+  }
+  await api.rigStage(true);
+  for (let k = 0; k < 600 && !globalThis.__rigSplat?.creature; k++) await nextFrame();
+  const S = globalThis.__rigSplat;
+  if (!S?.creature) throw new Error('No creature on the Rig’s stage (splat { animal: <its agent> } puts one there).');
+  if (a.reset) S.reset();
+  if (a.speed != null) S.speed = a.speed;
+  let r = { hits: 0 };
+  if (a.preset || a.fluid) {
+    const o = { amount: a.amount ?? 0.4, spread: a.spread ?? 0.15, side: a.side ?? 'left' };
+    if (a.colour && /^#?[0-9a-f]{6}$/i.test(a.colour)) o.colour = [0, 2, 4].map((i) => parseInt(a.colour.replace('#', '').slice(i, i + 2), 16) / 255);
+    r = S.throw(a.preset ? { preset: a.preset, ...(a.amount != null ? { amount: a.amount } : {}), ...(a.spread != null ? { spread: a.spread } : {}) } : { fluid: a.fluid === 'rain' ? 'water' : a.fluid, ...o });
+  }
+  const t = Math.max(0, Math.min(60, a.wait ?? 0));
+  if (t > 0) await new Promise((res) => setTimeout(res, t * 1000));
+  return { animal: a.animal, hits: r.hits ?? 0, readout: S.readout(), speed: S.speed, note: 'its coat keeps it (wet, mud, stains, sand); screenshot to see it; splat { animal, reset: true } cleans it.' };
+}
 let recorder = null;
 
 function agentIn(T, a, api, kinds = null) {
@@ -136,6 +169,7 @@ export const studioMethods = {
   /** FEAT-197: a throw at the human on the Rig's stage (rig/stage.js __rigSplat; his trace map sim/traceMap.js). */
   async splat(a = {}) {
     if (a.object != null && a.object !== '') return splatObject(this, a);
+    if (a.animal != null && a.animal !== '') return splatAnimal(this, a);
     await this.rigStage(true);
     for (let k = 0; k < 120 && !globalThis.__rigSplat?.fig; k++) await nextFrame();
     const S = globalThis.__rigSplat;

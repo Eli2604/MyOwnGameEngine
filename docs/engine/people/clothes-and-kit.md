@@ -411,8 +411,15 @@ test/wornGearRestGolden.json).
 **Limits:**
 - The looks' necklace, earrings and rings are the kit's objects (a pendant and a ring's stone the code's had not), a
   centimetre at most from where the code put them; the ritual mask's wood shows plain where no canvas paints it (node).
-- A spear's banner is stiff (its little wave in the file), not simulated cloth. (The crossbow's string is drawn through
-  the shot: [the crossbow's string](combat-and-weapons.md#the-crossbows-string), WP-XBOW.)
+- A spear's banner is **live cloth** (FEAT-243, operator/bannerCloth.js): a net of the one line simulation
+  (sim/lines.js `makeCloth`, `stepNet`) laid over the banner's sheet as its file has it, its hoist (the edge by the
+  pole) pinned down the pole as the man carries it; it hangs limp in still air, flies out in the wind where he stands
+  (his `windLocal`, else the view's) and swings as he runs and turns; laid again after a jump (a cut). The file's own
+  mesh (its swallowtail) is kept, each vertex moved bilinear in the net's points (its own copy of the geometry).
+  Stepped by the figure each frame he holds it (operator/rig.js `bannerStep`). Its numbers in polearms.rig.json
+  (`banner.*`: the cloth, the net's spacing, damping, steps, the wind's and the gusts' share, the little wave it is
+  laid with, the jump that lays it again). Not torn or burnt yet (the world's hanging cloth is). (The crossbow's string
+  is drawn through the shot: [the crossbow's string](combat-and-weapons.md#the-crossbows-string), WP-XBOW.)
 - The period outfits' own pieces (operator/rig.js `buildOutfit`: the pirate's earring, a queen's circlet) are still
   drawn in code.
 - A worn object is placed rigid on one bone (a necklace does not drape).

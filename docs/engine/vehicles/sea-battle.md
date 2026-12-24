@@ -21,9 +21,11 @@ bay; they sight each other some twenty minutes on. A follow camera can watch the
 
 **Flags** (src/ai/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic, pirates; the
 frigate model's `nation`): each its ensign at the gaff's peak and its colours (a long pennant) at the main
-topgallant's truck, as colour functions over the cloth (the flags are data: frigate.rig.json's tuning `nation.<id>`,
-`flag.colours`, `flag.patterns`, painted by src/ai/flagPaint.js; [rig files](../editor/rig-files.md#tuning-a-kinds-numbers)) (render/frigate.js `buildFlags`, streaming downwind
-and flapping). Ships of the same flag are friends (`friends`).
+topgallant's truck, as colour functions over the cloth (the flags are data: the shared factions file
+src/files/rules/factions.json, its factions of kind `nation`, its `colours` and `patterns`, painted by
+src/ai/flagPaint.js; [rig files](../editor/rig-files.md#tuning-a-kinds-numbers)) (render/frigate.js `buildFlags`, streaming downwind
+and flapping). Ships not at war are friends (`friends`: the same flag, or two the file's `relations.pairs` or a story's
+`relation` action make allied or neutral, ai/factions.js `relationOf`; by default every two flags fight).
 
 **Pirates** (`pirates`, `piratical`): black colours with a white skull over crossed bones, a black
 pennant; hostile to every flag (friends only of pirates). A pirate captain closes to board (within 900 m,

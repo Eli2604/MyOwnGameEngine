@@ -35,6 +35,11 @@
  *   penetrationAt(m, range)   mm of armour at a range (its table, else its one figure)
  *   flightSpec(m)             the flat spec the flights read (sim/tankGun.js, sim/ordnance.js, ai/heliArms.js): one
  *                             reader for every munition flown by a lumped drag
+ *   liveMunitions(ref)        munitionsOf, kept: the same objects set again when the rig's munitions are edited
+ *   liveFlight('file#rig/id') flightSpec of one, kept the same way (FEAT-243: the Rig workbench's Munitions)
+ *   remunition(ref, table)    a rig's munitions edited: every live table of it set again → how many
+ *   setMunitionValue(table, id, path, value)   a new table with munitions[id][path] (path 'v0', 'motor.burn', 'game.he')
+ *   MUNITION_FIELDS           the fields the workbench edits (path, unit, note)
  *
  * Pure: no three.js, no DOM.
  */
@@ -116,6 +121,76 @@ export function munition(ref, id = null) {
   const all = munitionsOf(rig);
   if (!all[key]) throw new Error(`No munition “${key}” in ${typeof rig === 'string' ? rig : 'the rig'} (${Object.keys(all).join(', ') || 'none'})`);
   return all[key];
+}
+/* ---------------------------------------------------------------- live (edited in the Rig workbench, FEAT-243) */
+const LIVE_M = new Map();
+const liveKey = (ref) => {
+  if (typeof ref === 'string') {
+    const R = rigRef(ref);
+    return R ? `${R.file}#${R.id}` : ref;
+  }
+  return ref?.file ? `${ref.file}#${ref.id ?? ref.rig}` : null;
+};
+const liveOf = (ref) => {
+  const k = liveKey(ref);
+  if (!LIVE_M.has(k)) LIVE_M.set(k, { all: null, flights: [] });
+  return LIVE_M.get(k);
+};
+const setIn = (out, next) => {
+  for (const k of Object.keys(out)) if (!(k in next)) delete out[k];
+  return Object.assign(out, next);
+};
+/** A rig's munitions as munitionsOf, the same objects kept (set again in place when they are edited). */
+export function liveMunitions(ref) {
+  const L = liveOf(ref);
+  return (L.all ??= munitionsOf(ref));
+}
+/** One munition's flightSpec ('file#rig/id'), the same object kept (set again in place when it is edited). */
+export function liveFlight(ref) {
+  const k = ref.lastIndexOf('/');
+  const out = flightSpec(munition(ref));
+  liveOf(ref.slice(0, k)).flights.push({ id: ref.slice(k + 1), out });
+  return out;
+}
+/** A rig's munitions edited (table: its munitions section): its live tables set again. → how many. */
+export function remunition(ref, table) {
+  const L = LIVE_M.get(liveKey(ref));
+  if (!L) return 0;
+  const all = munitionsOf({ munitions: table });
+  let n = 0;
+  if (L.all) {
+    for (const [id, m] of Object.entries(all)) L.all[id] ? setIn(L.all[id], m) : (L.all[id] = m);
+    n++;
+  }
+  for (const F of L.flights) if (all[F.id]) setIn(F.out, flightSpec(all[F.id])), n++;
+  return n;
+}
+/** The fields the Rig workbench's Munitions edits (path in the munition, unit, note); its game.* numbers besides. */
+export const MUNITION_FIELDS = [
+  { path: 'calibre', unit: 'm', note: 'Its calibre' },
+  { path: 'mass', unit: 'kg', note: 'Its mass' },
+  { path: 'v0', unit: 'm/s', note: 'At the muzzle (or launch)' },
+  { path: 'charge', unit: 'kg', note: 'Its propellant: the recoil (sim/reaction.js)' },
+  { path: 'drag.cd', unit: '', note: 'Its drag coefficient' },
+  { path: 'drag.k', unit: '1/m', note: 'A lumped drag (dv/dt = −k|v|v)' },
+  { path: 'drag.kv', unit: '1/s', note: 'A lumped drag (dv/dt = −kv·v)' },
+  { path: 'motor.accel', unit: 'm/s²', note: 'Its motor' },
+  { path: 'motor.burn', unit: 's', note: 'Its motor burns this long' },
+  { path: 'warhead.radius', unit: 'm', note: 'Its warhead’s lethal reach' },
+  { path: 'penetration.mm', unit: 'mm', note: 'Armour it goes through' },
+];
+/** A new munitions table with munitions[id] at path set (a number; '' takes it out). Throws for an unknown munition. */
+export function setMunitionValue(table, id, path, value) {
+  const T = JSON.parse(JSON.stringify(table ?? {}));
+  if (!isPlain(T[id])) throw new Error(`No munition “${id}”`);
+  const keys = String(path).split('.');
+  let o = T[id];
+  for (const k of keys.slice(0, -1)) o = isPlain(o[k]) ? o[k] : (o[k] = {});
+  const last = keys[keys.length - 1];
+  const v = n(value);
+  if (v === undefined) delete o[last];
+  else o[last] = v;
+  return T;
 }
 /** Every rig file's munitions: { 'file#rig/id': munition }. */
 export function allMunitions() {

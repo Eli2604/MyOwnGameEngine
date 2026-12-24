@@ -299,7 +299,7 @@ properties (the right dock, `mountRigWorkbenchPanel({ dock })`), open all the ti
 name and health). Its tab row is the Rig's only one. The same sections in the same order for every kind
 (rig/rigWorkbench.js `RIG_SECTIONS`):
 
-**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Layout**
+**Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment · Tuning · Munitions · Layout**
 
 A section that does not apply says so; it never looks different. The workbench follows what is on the stage
 (rig/stage.js `benchItem`: `human`, `dog`, `animal`, `dragon`, `phoenix`, `helicopter`, `car`, `jet`, `boat`,
@@ -318,6 +318,11 @@ cenote, the catapult, the doors, the cranes …) sits in the group of what it is
 doors & gates, machines & props, creatures). Every pick opens one way (`rigPickTarget`): its own kind, a stand-in of
 its kind, its 📦 object rigged, or else a stand-in of its own (its object drawn from its file, or a marker). The
 Tuning section shows the rig file's numbers under one foldable header per group (rig/rigTuning.js `tuningSections`).
+A rig whose joints carry its object's pieces (`joints.<id>.pieces`; FEAT-243: the container crane's gantry, boom,
+trolley and hoist in cranes.rig.json) stands as its object drawn with those joints (render/objectFiles.js
+`objectModel(id, { joints })`), even when its 📦 entry has pivots of its own; its animations with `keys` (`{ joint:
+[[s, value]] }`: a slide's offset from where the object has the piece, m; a turn's angle, rad) are its clips in the
+Animations list and play on its pieces (rig/jointPieces.js `jointPoser`); 'At rest' holds it as its file has it.
 
 ### Animations
 
@@ -406,6 +411,12 @@ effects out.
   clean; a readout each second of what is on him where (wet, mud, sand, stains by region and layer). His trace map
   (sim/traceMap.js) is drawn on his skin, clothes, hair and glasses as it soaks, runs, spreads and dries. The
   assistant's `splat` tool does the same (stage.js `__rigSplat`).
+  **On a creature stand-in** (FEAT-243: a dog, an animal, a hoofed beast, a bird, an ape, a monkey): the throw goes
+  into its coat's own trace map (rig/creatureSplat.js `CreatureSplat`, render/coatTraceFx.js), as the world gives a
+  near one: Throw hits its middle from its left; a preset is the man's scaled to it (its direction, at its height's
+  share of his); a click throws at the point clicked from the camera's side. The same speed, drips, readout
+  (sim/surfaceTrace.js `surfaceReadout`) and Reset. The assistant: `splat { animal }` (its agent's name, or a breed,
+  species or creature type; `open`: the one on the stage), a side (front, back, left, right, top).
 - **Forces**: a clip played against a test object: see [Rig files › forces](rig-files.md#forces).
 
 ### Skeleton & IK
@@ -440,10 +451,12 @@ Aloft a flyer ignores the environment's buoyancy: its lift is its flight model's
 the helicopter's with its load), used for hits, weight and wind; the stage's per-kind mass table no longer lists the
 flyers.
 
-### Tuning and Layout
+### Tuning, Munitions and Layout
 
-The rig file's numbers and its layout, edited by hand: see [Rig files › tuning](rig-files.md#tuning-a-kinds-numbers)
-and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
+The rig file's numbers, what it fires and its layout, edited by hand: see
+[Rig files › tuning](rig-files.md#tuning-a-kinds-numbers), [Rig files › munitions](rig-files.md#munitions-what-it-fires-as-data)
+(each munition's calibre, mass, v0, drag, motor and game numbers as inputs, live like the tuning: the frigate's round
+shot, the launchers' rocket and missile, the artillery's shells) and [Rig files › layout](rig-files.md#layout-where-things-are-on-it).
 
 ## Exporting a figure: ⤓ .glb
 

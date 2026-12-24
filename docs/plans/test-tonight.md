@@ -249,3 +249,28 @@ helicopter, lines, ropes, windowEntry, wounds, laserMark, rigid, ragdollGolden.
   clears its glass: his boot prints a stride apart, left and right, in the yard's snow, a few cm deep, and kept; walking
   in the yard yourself (`&walk=1`) the same; on the car's tracks (packed snow) and on a path you trod twice a boot still
   leaves a shallow print (a few mm); the car driven off packs the snow under its wheels only.
+
+## The small follow-ups: ape coats, splats at animals, the banner, cranes, munitions, factions (WP-FOLLOW, FEAT-243)
+
+- Tests: `coatTrace`, `creatureSplat`, `bannerCloth`, `craneRig`, `munitionsMoved`, `factions`, `rigTuningMoved`.
+- Ape coats: a gorilla and a macaque close up in the rain and wading through mud: their coats darken and muddy where
+  they touched (legs, hands), not all over in one tint; walk away and back: the fur still draws (no grey or black
+  coat, no seams at the LOD switch).
+- Splat at an animal: Rig › pick a dog (or another animal stand-in) › Splat: click on its back, then its flank: the
+  splat lands where clicked and drips; ↺ clears it. The assistant: `splat { animal: "dog" }` does the same.
+- The banner: Rig › a man with the banner spear (polearms): in wind the cloth droops and streams downwind and
+  flutters, pinned along the staff; walking, it follows the staff (no stretching off it); Tuning › banner › windK at 0
+  hangs it still.
+- Cranes and containers: 📦 Objects › the STS crane: Animations lists *At rest*, *anim-gantry*, *trolley-out*,
+  *hoist-down*, *lock*, *unlock*; each plays (the portal runs on its rails, the trolley out along the boom, the spreader
+  down). The containers (20 ft, 40 ft): Looks lists the 12 lines and the reefer, each its colour. Port City: the
+  moving boxes are the container's shape (ribbed, not plain bricks) in their lines' colours; the spreaders under the
+  cranes.
+- Munitions: Rig › frigate › **Munitions**: ball18 and ball8 with their numbers; set ball18's v0 to 300 and fire a
+  broadside: the shot falls short; ↺ File's values. The rocket truck (rocket), the naval launcher (missile) and the new
+  *artillery* item (mortar, howitzer) show theirs; a change of the rocket's motor.burn is used by the next ripple.
+  Rig › heli › Tuning: an *Arms kg* group (gun, perRound … pylons).
+- Factions: two frigates of Spain and France meet and fight as before. A story edge with the action
+  `{ "relation": { "a": "spain", "b": "france", "is": "allied" } }`: after it is taken they sight each other as
+  friends ("a friend sighted … no action"). Two squads, red and green, with `{ "relation": { "a": "red", "b": "green",
+  "is": "neutral" } }`: they stop shooting at each other, both still at you.

@@ -25,6 +25,7 @@
 import { launch, battleCtx } from '../sim/ordnance.js';
 import { munitionsOf, flightSpec } from '../rig/munitions.js';
 import { tuned } from '../rig/rigTuning.js';
+import { rigRef } from '../rig/rigFiles.js';
 import { heliToWorld, heliToLocal, heliAxes } from './helicopter.js';
 import { hostile } from './sides.js';
 import { vehicleKind, vehiclePose } from './vehicleSides.js';
@@ -58,20 +59,18 @@ export const MISSILES = ofKind('missile');
 /** A flare: burns `burn` s (hotter than the engines' exhaust: a heat seeker's best look). heli.rig.json flare.*, live. */
 export const FLARE = tuned('heli#heli', {}, { group: 'flare' });
 
-/** The armament presets. */
+/** The armament presets: heli.rig.json's layout.armaments (FEAT-243), and 'none'. */
 export const ARMAMENTS = {
   none: null,
-  // a gunship: the chin cannon and two big rocket pods
-  gunship: { gun: 'm230', gunAmmo: 1200, rockets: 38, atgm: 0, aam: 0, flares: 60 },
-  // an attack helicopter: cannon, a pod, anti-tank missiles and two heat seekers for helicopters
-  attack: { gun: 'm230', gunAmmo: 1200, rockets: 19, atgm: 8, aam: 2, flares: 60 },
-  // an armed utility helicopter on escort: a 20 mm, small pods, two heat seekers
-  escort: { gun: 'm197', gunAmmo: 750, rockets: 14, atgm: 0, aam: 2, flares: 30 },
+  ...Object.fromEntries(Object.entries(rigRef('heli#heli')?.rig?.layout?.armaments ?? {}).map(([k, { note, ...a }]) => [k, a])),
 };
+/** What its arms weigh (kg each): heli.rig.json's tuning armsKg.*, live. */
+export const ARMS_KG = tuned('heli#heli', {}, { group: 'armsKg' });
 /** What the armament weighs (kg): the gun and its rounds, a rocket, a missile (ai/helicopter.js heliMass). */
 export function armsMass(a) {
   if (!a) return 0;
-  return (a.gun ? 120 + (a.gunAmmo ?? 0) * 0.35 : 0) + (a.rockets ?? 0) * 11 + (a.rockets ? 40 : 0) + (a.atgm ?? 0) * 48 + (a.aam ?? 0) * 15 + (a.flares ?? 0) * 0.4 + (a.rockets || a.atgm || a.aam ? 90 : 0);
+  const K = ARMS_KG;
+  return (a.gun ? K.gun + (a.gunAmmo ?? 0) * K.perRound : 0) + (a.rockets ?? 0) * K.perRocket + (a.rockets ? K.pod : 0) + (a.atgm ?? 0) * K.atgm + (a.aam ?? 0) * K.aam + (a.flares ?? 0) * K.flare + (a.rockets || a.atgm || a.aam ? K.pylons : 0);
 }
 
 /** Where the weapons are on it (its frame: front +x, up +y, right +z). */

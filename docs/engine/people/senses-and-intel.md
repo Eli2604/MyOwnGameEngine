@@ -215,7 +215,7 @@ Scene: `ambushValley` (squad tree, headset cameras, command intel).
   when none is free. Over each: his unit, team and name, LIVE or a red CONTACT frame; a man gone from the board (camera
   shot, jammed) leaves SIGNAL LOST for 8 s; an empty screen NO FEED. A strip under the screens shows the guns: READY,
   the rounds left, a mission's splash countdown, FIRING n/m.
-- **The command's own artillery** (ai/artillery.js `ARTILLERY`): the post's `artillery` (mortars, call sign Thunder:
+- **The command's own artillery** (ai/artillery.js `ARTILLERY`: public/examples/rigs/artillery.rig.json, its tuning `mortars.*`, `howitzers.*` and its shells as munitions, FEAT-243): the post's `artillery` (mortars, call sign Thunder:
   4 rounds, 22 s, danger close 50 m; howitzers, Anvil: 6 rounds, 40 s, 90 m), `ammo` rounds with them. A fire mission
   from the post (`callArtillery(sim, side, p)`: "Thunder, Command: fire mission, grid …") or by one of its teams through
   the command (fire support's `artillery`, picked when no sniper, tank or helicopter of its side is at hand and the guns
