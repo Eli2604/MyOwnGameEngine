@@ -109,8 +109,8 @@ test('his hair, brows and beard on the ICT skull: grown on the sculpted head, mo
 test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (not the sculpted head\'s moved), the strands drawn a few to a card; back on the sculpted head\'s with it', async () => {
   const { OperatorFigure } = await import('../src/operator/rig.js');
   const { LIVE, QUALITY_PRESETS } = await import('../src/render/quality.js');
-  const was = { hair: LIVE.hair, hairNear: LIVE.hairNear };
-  Object.assign(LIVE, { hair: QUALITY_PRESETS.ultra.hair, hairNear: QUALITY_PRESETS.ultra.hairNear });
+  const was = { hair: LIVE.hair, hairNear: LIVE.hairNear, figureLadder: LIVE.figureLadder };
+  Object.assign(LIVE, { hair: QUALITY_PRESETS.ultra.hair, hairNear: QUALITY_PRESETS.ultra.hairNear, figureLadder: QUALITY_PRESETS.ultra.figureLadder });
   try {
     const S = await sailor();
     faceView.on = false;
@@ -126,9 +126,20 @@ test('long hair on the ICT head (FEAT-289): fine cards grown on its own scalp (n
     assert.ok(c.geometry === f.ictHead.rest.hairStrands.values().next().value, 'kept with its rest head');
     assert.equal(f.hair.cardMat.userData.hair.uStrands.value, 4, 'four strands a card');
     assert.ok(f.hair.cardMat.alphaToCoverage, 'their edges by coverage');
+    // (FEAT-342, AAA A7: on ultra those fine cards are a share over the cards from the guides, grown on the ICT scalp too)
+    const k = f.hair.clump, St = f.hair.stats();
+    assert.ok(k?.visible && St.level === 3, 'the cards from the guides drawn, level 3');
+    const onIct = k.geometry;
+    assert.ok(onIct === f.ictHead.rest.hairClump.values().next().value, 'grown on the ICT head, kept with its rest head');
+    assert.equal(k.geometry.drawRange.count, k.geometry.userData.byLevel[3], 'every card a guide');
+    assert.ok(St.cap && St.clump === k.geometry.userData.cards, 'the scalp\'s cap under them');
+    assert.ok(c.geometry.drawRange.count < c.geometry.index.count * 0.5, 'a share of the fine strands');
+    assert.ok(f.hair.browCards?.mesh.visible && St.brows === 220, `the brow cards (${St.brows})`);
     await f.setHeadModel('sculpted');
     f.update(1 / 60);
     assert.equal(f.hair.cards.geometry, f.hair.cards.userData.src);
+    assert.ok(f.hair.clump.geometry !== onIct && f.hair.clump.geometry.userData.guides > 0, 'the cards back on the sculpted head');
+    assert.ok(!f.hair.browCards?.mesh.visible, 'no brow cards off the ICT head');
     f.dispose();
   } finally {
     Object.assign(LIVE, was);

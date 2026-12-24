@@ -1302,6 +1302,17 @@ export const CHECKS = {
       steps: ['The Rig, a person, the workbench\'s Animations › + New clip › 🦴 From a BVH file (or + New animation › A BVH file), a .bvh you have (Mixamo, CMU, Blender exports).', 'Import: the clip opens in the clip editor and plays on him; with "keep its travel" he moves over the ground as in the file.', 'A file with joints it does not know says which.'],
       answer: 'Does the motion come across as in the file (arms, legs, head, facing)?', state: 'waiting' },
   ],
+  'FEAT-342': [
+    { wp: 'WP-HAIR', title: 'Hair at every tier', link: '/?bench=rig-face&tier=ultra',
+      steps: ['The bench\'s rig-face shot (Ines, long hair, bare-headed) at tier=ultra, high, medium, low and lowest (change tier= in the link).', 'Ultra and high: the hair full and opaque, in layers, no scalp skin showing through on top; a white sheen sliding along the strands and a warmer one under it; darker inside the hair than on its outside.', 'Medium: one layer of wider cards over the scalp\'s cap; low and lowest as before.', 'Close up: the cards\' edges fine, not jagged, not a hard ribbon; no shimmer as the head turns.'],
+      answer: 'Does her hair read as hair (not a haze, not a helmet, not bald with fuzz) at each tier; any card edges or ribbons showing?', state: 'waiting' },
+    { wp: 'WP-HAIR', title: 'Long hair over the shoulders', link: '/?bench=rig-garment&tier=high',
+      steps: ['The bench\'s rig-garment shot (Ines, chest up) at tier=high and ultra.', 'The long hair lies on the shoulders and back of the jacket as hair, nothing through the jacket or the neck.'],
+      answer: 'Does the hair rest on her shoulders as hair, nothing through the body?', state: 'waiting' },
+    { wp: 'WP-HAIR', title: 'Brows as hairs', link: '/?bench=rig-face&tier=ultra',
+      steps: ['The rig-face shot at ultra and high: the brows short hairs over the painted band, rising at the inner end, lying outwards, down at the tail.', 'In the Rig, an expression that lifts the brows (surprise): the brow hairs go up with them.'],
+      answer: 'Do the brows read as hair, not as painted bands, and move with the face?', state: 'waiting' },
+  ],
   'FEAT-341': [
     { wp: 'WP-SKIN', title: 'Skin at every tier', link: '/?bench=rig-face&tier=ultra',
       steps: ['The bench\'s rig-face shot (Ines in the Rig, the game\'s own view and its post-processing) at tier=ultra, high, medium, low and lowest (change tier= in the link).', 'Ultra and high: the shadow\'s edge on the cheek and under the nose soft and a little red, the ears and the jaw\'s edge warm; medium the same without the softness; low and lowest close to before.', 'Close up in faces.html (/faces.html?quality=high&dist=0.3; no post-processing there, so no SSS): pores on the forehead, nose and cheeks, larger on the nose; no grain swimming as the head turns.'],
