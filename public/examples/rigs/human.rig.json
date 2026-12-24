@@ -2203,6 +2203,40 @@
     "footL": {
      "lod": "crowd"
     }
+   },
+   "ground": {
+    "note": "FEAT-246: the parts that touch the ground (sim/contactImage.js): each a part of the contact image when it is within the band of the surface, its share of his weight over its area; posed on its bone (at: the sole's middle in the foot's frame), or placed by the gait (across, along: m from his middle, his left +) where no bone is posed (the simulation, sim/traceRigs.js). print: the sole its print is drawn with (sim/groundMarks.js SOLES).",
+    "band": 0.05,
+    "gait": {
+     "stride": 1.4,
+     "duty": 0.62,
+     "phases": {
+      "L": 0,
+      "R": 0.5
+     }
+    },
+    "contacts": {
+     "soleL": {
+      "bone": "footL",
+      "limb": "L",
+      "at": [0,-0.07,0.04],
+      "across": 0.1,
+      "along": 0,
+      "shape": "patch",
+      "size": [0.11,0.28],
+      "print": "boot"
+     },
+     "soleR": {
+      "bone": "footR",
+      "limb": "R",
+      "at": [0,-0.07,0.04],
+      "across": -0.1,
+      "along": 0,
+      "shape": "patch",
+      "size": [0.11,0.28],
+      "print": "boot"
+     }
+    }
    }
   }
  }

@@ -676,6 +676,10 @@ export function mountRig(root, opts = {}) {
           zones: (id) => seedZones(id),
           onZones: (id, zones) => zonesInForce(id, zones),
           onView: (v) => bench?.setView(v),
+          // (FEAT-246: View › Ground: the soil under it, its depth; not while a flyer flies)
+          onGround: (g) => bench?.setGround(g),
+          airborne: () => bench?.T?.flyer?.airborne?.() ?? false,
+          groundReadout: () => bench?.groundText?.() ?? null,
           onHit: (r, it, force) => bench?.hit(r, force) ?? null,
           // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
           onForces: (f) => bench?.drawForces(f),

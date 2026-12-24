@@ -14,6 +14,7 @@
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
  *   bench.goLimp(on) → its ragdoll's bodies, or null              (FEAT-203: the 🫠 Go limp, from its rig file's ragdoll)
  *   bench.setRagdoll(section)                                    (the ragdoll as the workbench edits it)
+ *   bench.setGround({ soil, depth })                            (FEAT-246: View › Ground's soil and depth: rig/groundView.js)
  *   bench.update(dt)                                            (each frame, after the rigs)
  *
  * The view: the object (its meshes hidden or shown), its skeleton (its bones: three's
@@ -36,7 +37,8 @@ import { boxHull, makeBody, placeAt, stepBody, framePose, waveSpectrum } from '.
 import { gustAt } from '../sim/wind.js';
 import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../sim/flightEnv.js';
 import { FORCES } from '../models/hitZones.js';
-import { normalizeEnvironment } from './rigWorkbench.js';
+import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
+import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollLines } from './ragdollView.js';
@@ -147,6 +149,8 @@ export class RigBench {
     this.restoreBroken();
     this.drawForces(null);
     if (this.lodOn) this.endLod();
+    // (another thing on the stage: a fresh bed under it)
+    if (this.gv) this.gv.set(this.groundSet ?? {});
     this.fires = [];
     this.fx.clear();
     this.T = T;
@@ -950,6 +954,28 @@ export class RigBench {
     B.material.emissive.set(O.state === 'torn' ? '#3a0000' : O.state === 'slid' || O.state === 'lifted' ? '#2a1a00' : '#000000');
   }
 
+  /* ---------------- View › Ground (FEAT-246) ---------------- */
+  /** The soil under it and its depth (rig/rigWorkbench.js normalizeGround): the bed made fresh. */
+  setGround(g) {
+    this.groundSet = normalizeGround(g ?? {});
+    this.gv?.set(this.groundSet);
+  }
+  /** Why no ground shows under it now (a fish, a boat, in the air, a flyer flying), or null. */
+  groundWhyNot() {
+    return groundWhyNot({ item: this.T?.item, environment: this.env, airborne: this.T?.flyer?.airborne?.() ?? false });
+  }
+  /** Each frame while View › Ground is on: its parts at the ground found on the posed model, the bed pressed by them. */
+  stepGround(dt) {
+    const r = this.root();
+    if (!this.view.ground || !r || this.groundWhyNot()) return this.gv?.hide();
+    if (!this.gv) (this.gv = new GroundView(this.scene)), this.gv.set(this.groundSet ?? {});
+    this.gv.step(r, { mass: this.T?.mass ?? 80, ground: rigFileOfItem(this.T?.item)?.rig?.ground ?? null, scale: this.T?.groundScale ?? 1 }, dt);
+  }
+  /** View › Ground's readout: its soil, depth, parts at the ground and cost. */
+  groundText() {
+    return this.view.ground && this.gv ? this.gv.text() : null;
+  }
+
   /* ---------------- each frame ---------------- */
   update(dt) {
     if (!this.T) return;
@@ -966,6 +992,7 @@ export class RigBench {
     if (slow) this.slow = 0.25;
     if (!this.view.object && slow) this.showObject(false);
     this.drawView(slow);
+    this.stepGround(dt);
     for (const F of this.fires) {
       F.left -= dt;
       F.acc = (F.acc ?? 0) + dt * (F.kind === 'fire' ? 30 : 14) * F.k;
@@ -991,6 +1018,8 @@ export class RigBench {
     this.fx.update(dt);
   }
   dispose() {
+    this.gv?.dispose();
+    this.gv = null;
     this.goLimp(false);
     this.drawForces(null);
     this.unwrap();

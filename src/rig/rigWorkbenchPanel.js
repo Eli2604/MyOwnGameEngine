@@ -35,7 +35,7 @@
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS,
+  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -53,6 +53,8 @@ import {
   removeContact as removeForceContact, addForceClip, removeForceClip, addForceTrack, updateForceTrack, removeForceTrack,
 } from './rigForcesBench.js';
 import { FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
+import { GC } from '../sim/contactImage.js';
+import { TRACES } from '../sim/traceRigs.js';
 import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
@@ -168,6 +170,7 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (kind && it.kind !== kind) it.kind = kind;
       if (changed) this.glow = null;
       o.onView?.(it.view, it);
+      o.onGround?.(it.ground, it);
       o.onEnvironment?.(it.environment, it);
       if (changed) this.limping = false;
       // (its ragdoll as edited here, FEAT-203; else its file's)
@@ -1023,6 +1026,22 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.status = `View: ${VIEW_PARTS.filter((k) => it.view[k]).join(', ')}.`;
       this.render();
     },
+    /** View › Ground (FEAT-246): the soil under it and its depth (m), its traces previewed live as it moves. */
+    setGround(patch = {}) {
+      const it = this.curItem();
+      it.ground = normalizeGround({ ...it.ground, ...patch });
+      if ('scene' in patch && !patch.scene) delete it.ground.scene;
+      this.saveItem();
+      o.onGround?.(it.ground, it);
+      const S = GC.soils[it.ground.soil];
+      this.status = `Ground: ${S.label}, ${(it.ground.depth * 100).toFixed(0)} cm${it.ground.scene ? `, ${TRACES.examples[it.ground.scene].label.toLowerCase()}` : ''}.`;
+      this.render();
+    },
+    /** Why View › Ground is not offered for the item now (a fish, a boat, in the air, a flyer flying), or null. */
+    groundWhyNot() {
+      const it = this.curItem();
+      return groundWhyNot({ item: this.id, environment: it.environment, airborne: o.airborne?.() ?? false });
+    },
     /** View › LOD's preview: a rung forced (0 close … 3 crowd) or null (by the camera's distance). */
     lodForce(r) {
       this.lodForced = r == null ? null : +r;
@@ -1301,11 +1320,31 @@ export function mountRigWorkbenchPanel(o = {}) {
         }
       } else if (sec === 'view') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'View')));
+        const noGround = this.groundWhyNot();
         for (const k of VIEW_PARTS) {
+          // (FEAT-246: not for sky or underwater motions)
+          if (k === 'ground' && noGround) {
+            B.append(el('p', { class: 'wbSmall', 'data-id': 'wbGroundNot' }, `Ground: not here (${noGround}).`));
+            continue;
+          }
           B.append(el('label', { class: 'wbRow' },
             el('input', { type: 'checkbox', checked: !!it.view[k], onchange: () => this.toggleView(k) }),
             el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k[0].toUpperCase() + k.slice(1)),
-            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now' }[k])));
+            el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now', ground: 'a bed of soil under it: the traces it leaves as it moves, live' }[k])));
+        }
+        // (FEAT-246: View › Ground's soil and its depth)
+        if (it.view.ground && !noGround) {
+          const G = it.ground ?? normalizeGround({});
+          const S = GC.soils[G.soil];
+          const soil = el('select', { 'data-id': 'wbGroundSoil', title: 'The soil under it', onchange: (e) => this.setGround({ soil: e.target.value, depth: GC.soils[e.target.value].depth, scene: G.scene }) },
+            ...GROUND_SOILS.map((k) => el('option', { value: k, selected: k === G.soil }, GC.soils[k].label)));
+          const depth = el('input', { type: 'range', 'data-id': 'wbGroundDepth', min: S.min ?? 0, max: S.max ?? 1, step: S.step ?? 0.01, value: G.depth, title: S.note ?? 'Its depth (m)', onchange: (e) => this.setGround({ depth: +e.target.value, scene: G.scene }) });
+          const scene = el('select', { 'data-id': 'wbGroundScene', title: 'What leaves the traces: the thing on the stage, or one of the scenes of things moving together (public/examples/ground/traces.json)', onchange: (e) => this.setGround({ scene: e.target.value || null }) },
+            el('option', { value: '', selected: !G.scene }, 'the thing on the stage'), ...GROUND_SCENES.map((k) => el('option', { value: k, selected: k === G.scene }, TRACES.examples[k].label ?? k)));
+          B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Ground'), soil, depth, el('span', { class: 'wbSmall' }, `${(G.depth * 100).toFixed(0)} cm`)));
+          B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Traces of'), scene));
+          const rd = o.groundReadout?.();
+          if (rd) B.append(el('p', { class: 'wbSmall', 'data-id': 'wbGroundReadout' }, rd));
         }
         // (FEAT-202: the ladder forced to preview a rung: every figure's, while View › LOD is on)
         const lf = el('select', { 'data-id': 'wbLodForce', title: 'Preview a rung of the level of detail (by distance: as the camera has it)', onchange: (e) => this.lodForce(e.target.value === '' ? null : +e.target.value) },

@@ -180,3 +180,19 @@ The user's check before FEAT-241 closes. `http://localhost:5173/?scenario=intro`
 - The way between routes: two roads that cross, a bus stop on each, one line through both: the bus turns at the
   crossing and follows the second road (it does not cut across the field); its timetable in the routing pane is longer
   by that way.
+
+## Ground traces from every rigged motion: the Rig's View › Ground (WP-TRACE, FEAT-246)
+
+- Tests: `groundTraces`, `groundView`, `groundMarksOne`, `rigWorkbench`, `snowLie`, `mud`.
+- Rig, a man (human), a walk clip: View › Ground on, Snow, depth 30 cm: his boot prints a stride apart, left and right,
+  deeper at the toe when he runs; the depth slider makes the snow higher (the bed thicker, the prints on it). Mud, then
+  Sand, Grass, Wet ground, Dust: ruts with a berm in mud, grass laid flat, dark marks on the wet ground, dust off the
+  dry. The readout shows the soil, its depth, his parts at the ground and the ms a frame. The stage's floor does not show through a soil bed.
+- *Traces of*: Horse pulling a cart (hoof prints between two wheel ruts, the cart's two ruts a wheel base apart),
+  Man and his football (the ball's thin trail in the snow, kicked ahead), Man pushing a crate (the crate's wide drag
+  band, the man's prints behind it on his toes), Rider (the horse's prints deeper than alone); the stand-ins move the
+  right way round, the bed follows them.
+- Not offered: a fish, a whale or a boat (the View shows *Ground: not here*); a jet; the dragon flying (offered when it
+  walks). Switching items keeps each one's soil and depth.
+- In the world: `?scenario=winterMorning`: boot prints as before (slightly shallower on settled snow: the new snow law);
+  a horse with a rider leaves deeper hoof prints than one without.

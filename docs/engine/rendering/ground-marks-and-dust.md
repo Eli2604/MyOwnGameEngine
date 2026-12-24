@@ -16,6 +16,7 @@ render/groundDust.js through the media pass). PLAN3
 | A bike's track | one line, the tyre's width, its knobs |
 | A boat's keel furrow | `stampStrip` |
 | Everything that moves | **`stampMark(w, o)`**, the one stamp ([below](#one-stamp-for-everything-that-moves)): feet, hooves, paws, tyres, tracks, a keel, a body, a slide, a clod's scuff; the surface decides the mark |
+| What a rigged thing presses into the ground | **the contact image** ([below](#the-contact-image-feat-246)): its parts at the ground (feet, hooves, a cart's wheels, a ball, a crate's base, a body) drawn into one image seen from below (pressure, traction, slip, motion), applied by the surface's rules; feet, bodies and slides go through it |
 | Footprints | `footfall` prints on any soft ground and in snow, one list (`w.groundMarks.prints`; sim/mud.js keeps only the squelch) |
 | Trodden grass | prints (grass laid flat in the sole's shape) and the field's crush; sim/trails.js the blades' own lean, kept for the guards who follow a trail |
 | Grass torn to soil by wheels | sim/groundContact.js `wearGrass` (a voxel to soil); the field's crush and the berm's soil colour over it |
@@ -96,8 +97,9 @@ not the ground's marks; in motocross the roosts lay as trails). Every mover mark
 
 | Mover | Calls |
 |---|---|
-| people (sim/simulation.js `menInPlants`), you (player/walk.js) | `footfall` → `stampMark` foot; sliding: `stampMark` slide |
-| animals (sim/animals.js), dogs, apes | `trackFeet` → `footfall` → `stampMark` hoof / paw |
+| people (sim/simulation.js `menInPlants`), you (player/walk.js) | `footfall` → `stampMark` foot → the contact image; sliding: `stampMark` slide → the image |
+| animals (sim/animals.js), dogs, apes | `trackFeet` → `footfall` → `stampMark` hoof / paw → the image (a mount with its riders' weight) |
+| a cart, a ball, a crate, a rider (sim/traceRigs.js scenes) | their parts and links → `shareLoads` → the image |
 | the dragon (ai/dragon.js) | `stampMark` paw, all four feet at a heavy step |
 | cars, SUVs, trucks, bikes, motos (sim/groundContact.js `deform`) | `stampMark` tyre (skid sliding) per wheel's patch, on snow too |
 | tanks | `stampMark` track, each side's whole run, a pivot's two halves |
@@ -113,6 +115,67 @@ Cost (node, the laptop): a foot's stamp ~10–60 µs (soil, with its print and t
 tyre's patch ~25–70 µs (the spread: the machine's load between runs); a print ~390 B, a field tile 48 KB (64² cells × 12 B). The prints are capped at 4000 in the
 sim and drawn by the quality ladder (350 at lowest to 4000 at ultra, the table above); the snow's packing is the snow
 field's own cells (no extra memory). test/groundMarksOne.test.js.
+
+## The contact image (FEAT-246)
+
+The user, 2026-12-24: all rigged animations leave traces, not only feet and boots: a horse pulling a cart (the cart's
+wheels leave ruts), a man playing with a football (the ball leaves a trail), a man pushing a crate (the crate's drag
+mark, and his boots deeper for the weight); one image that keeps the weight and the rest, the soil level seen from
+below, applied to snow, dust, mud … by the engine.
+
+**sim/contactImage.js**: an image of `size` texels a side of `cell` m (64 × 5 cm: the field's cell, so a texel is a
+field cell), framed on the world's grid round what it draws. Per texel: **p** the pressure (Pa: the part's share of the
+weight over its area), **tr** the traction (Pa: the horizontal stress it puts into the ground), **slip** (m/s: planted
+~0, a rolling wheel ~0, a sliding crate its speed), **vx, vz** its motion, **part** which part pressed hardest. A part
+(a contact) is a shape (`ellipse` or `box`: a sole, a crate's base, a wheel's patch; `disc`: a hoof, a ball's patch;
+`capsule`: a slide; `points`: a model's own vertices at the ground) with its load, traction, bias (to the heel or the
+toe), slip and motion, and a print (a sole's, a hoof's, a paw's) kept with the others.
+
+**The loads** (`shareLoads(bodies, links)`): each body's weight (and what it carries) over its parts on the ground;
+links hand weight and force on: **carry** (a rider's weight onto his horse), **hitch** (a cart's tongue weight onto
+the horse, its rolling resistance pulled through the hooves), **push** (a crate's sliding friction pushed through the
+man's planted boots, his load to his toes), **pull**. A sliding part's friction is the shear it puts into the ground
+under it too. The traction adds to the pressure that compacts the ground (`tractionK`: slip sinkage), so a man pushing
+a crate presses deeper.
+
+**Applied** (sim/groundMarks.js `applyContactImage`, the numbers `surfaces` in the file):
+
+| Surface | Per texel |
+|---|---|
+| snow | each snow cell under it packed to rhoMax − (rhoMax − rhoFresh)·exp(−p/p0) where it is less dense (a ball ~110 kg/m³, a boot ~390, a hoof or a tyre ~540; pressed again as hard, no deeper); a sliding part ploughs a share ahead |
+| soil, mud, sand, grass, ash | pressed to Bekker's sinkage of its pressure over the part's width (deeper only where pressed harder); what is pressed, × the ground's looseness, heaped round the footprint, more ahead of a sliding part |
+| grass | laid flat by the pressure |
+| a wet road | a moving part's dark mark |
+| dry loose ground | dust off a part that slides or kicks off |
+
+Prints: a part with a sole leaves its print as it lands, deepened while it stays on it (`part.printRec`).
+`pressFoot` (every foot, hoof and paw through `footfall`), `slideMark` and `stampBody` draw their part into the
+image and apply it; the vehicles' tyres and tracks keep their terramechanics (`stampStrip`: Bekker with slip, tread,
+dig, braking bumps) under the same stamp.
+
+**The numbers** are files, not code: **public/examples/ground/contact.json** (the cell and size, the band a part
+still touches within, planted and rolling, the load's tractionK, toeShift, runPeak, heelStrike, crr by surface, the
+surfaces' rules, the Rig's soils, its bed's size, which items get no ground). The rigs' parts at the ground are their
+rig files' `ground` block (rigs/human.rig.json: his soles on his foot bones, `at` their middle, a boot's print;
+rigs/horse.rig.json: four hooves; with a gait: stride, duty, the limbs' phases); a body's mass its rig file's
+(`ragdoll.mass`) or its library entry's `kg`.
+
+**Scenes of things moving together** (sim/traceRigs.js, **public/examples/ground/traces.json**): `horseCart` (a horse
+pulling a cart with 250 kg in it: the hooves' prints, the cart's two ruts, the snow between the wheels untouched),
+`football` (a man chasing and kicking a ball: its trail in fresh powder, shallower than his boots), `crate` (a man
+pushing a 120 kg crate: its drag band, his boots on his toes and deeper), `rider` (a man on a horse: deeper hoof
+prints). `loadTraceScene(name, at)`, `stepTraceScene(w, scn, dt)`: kinematic (the leader walks on, the cart
+follows its hitch, the crate is ahead of the man, the ball rolls and slows by its surface's resistance). A ridden mount
+in the world carries its riders' weight in its hoof prints (sim/animals.js).
+
+**The Rig's View › Ground** (rig/groundView.js): a bed of snow, dust, mud, sand, grass or wet ground under the thing on
+the stage, its depth set, its traces drawn live as its clips play, by the same image and rules; or one of the scenes
+above played on it with stand-ins ([the Rig › View](../editor/rig.md#view)).
+
+Cost (node, the laptop): a horse and cart step in snow (6 parts, the image drawn and applied) ~25–35 µs; a walker's
+`footfall` ~3–9 µs a call (a print a stride); the image 64² texels × 22 B (90 KB, one shared), a scene's 128² (360 KB).
+The Rig's ground view ~25 µs a frame for a man (his soles read, the bed pressed), its grid of 128² (or 224²) vertices
+drawn again at most 20 times a second. test/groundTraces.test.js, test/groundView.test.js.
 
 ## The dust off the ground: sim/groundDust.js
 
@@ -173,3 +236,7 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
   height. Fresh snow falling over it hides it under the new surface; it is not taken out of the list until it weathers.
 - sim/trails.js (the grass blades' lean, read by the guards) is still written by the people and you only, per frame,
   not through the stamp; the beasts' and the wheels' passing does not lean the blades.
+- The contact image (FEAT-246): a cart, a ball and a crate leave traces in the scenes of ground/traces.json and in
+  the Rig; the world's own carts, balls and crates (props) do not move over the ground yet, so they press nothing there.
+  The vehicles' tyres and tracks keep their own strip press. The scenes' motion is kinematic (no physics pulls the
+  cart). Snow on settled snow (180 kg/m³) takes nothing from a part under ~8 kPa (a ball, a crate): only fresh powder.
