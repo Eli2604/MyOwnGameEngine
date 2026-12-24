@@ -1345,4 +1345,15 @@ export const CHECKS = {
       steps: ['The rig-face shot at ultra and high: the brows short hairs over the painted band, rising at the inner end, lying outwards, down at the tail.', 'In the Rig, an expression that lifts the brows (surprise): the brow hairs go up with them.'],
       answer: 'Do the brows read as hair, not as painted bands, and move with the face?', state: 'waiting' },
   ],
+  'FEAT-2': [
+    { wp: 'WP-CHUTE', title: 'Your canopy opens as cloth', link: '/?scenario=carrier',
+      steps: ['Take off in the jet, climb to a few hundred metres and press X (eject).', 'The canopy goes out on its lines above you and fills: a cloth dome with its panels and its lines to your shoulders, breathing a little, not a set dome popping open.', 'A/D pulls a toggle: the back of the canopy on that side comes down and you turn; S or Space pulls both: you slow for a moment.'],
+      answer: 'Does the canopy open, fill and fly as cloth on its lines (no flicker, no lines through it, nothing flying apart)?', state: 'waiting' },
+    { wp: 'WP-CHUTE', title: 'Coming down: the rate and the landing', link: '/?scenario=carrier',
+      steps: ['Eject again and watch the HUD under the canopy: sink about 5 m/s (a little more high up), ground speed its drive plus the wind.', 'Land on the island and in the sea (once each): a roll on landing; in the sea the flight ends with the boat picking you up.'],
+      answer: 'Does the descent look and read believable (about 5 m/s down), and does each landing end right?', state: 'waiting' },
+    { wp: 'WP-CHUTE', title: 'The pilot in the Rig', link: '/?mode=rig',
+      steps: ['Rig the pilot (seat, ejection, parachute, landing): play eject, steer left, steer right, flare, PLF, splashdown.', 'The canopy near the camera is the cloth net; it opens, turns and comes down with him.'],
+      answer: 'Does each act still play, the canopy with him throughout?', state: 'waiting' },
+  ],
 };
