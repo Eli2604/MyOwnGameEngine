@@ -54,7 +54,8 @@
   },
   "bed": {
     "size": 128,
-    "note": "the Rig's ground view: a bed of size² texels of the image's cell (6.4 m) under the figure, its soil and depth set there"
+    "sceneSize": 224,
+    "note": "the Rig's ground view: a bed of size² texels of the image's cell (6.4 m) under the figure, its soil and depth set there; sceneSize² (11.2 m) while one of ground/traces.json's scenes plays on it"
   },
   "noGround": {
     "water": ["fish", "octopus", "shark", "jellyfish", "ray", "kraken", "dolphin", "whale", "submarine", "frigate", "boat", "rowBoat", "motorBoat", "rowBoatMesh", "ferry"],

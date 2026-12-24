@@ -21,6 +21,7 @@
 import { SPECIES, COATS } from '../models/animal.js';
 import { speciesPreset } from '../sim/groomPresets.js';
 import { GC } from '../sim/contactImage.js';
+import { TRACES } from '../sim/traceRigs.js';
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -128,12 +129,16 @@ export function toggleView(v, part) {
 
 /** The soils View › Ground offers (public/examples/ground/contact.json soils: snow, dust, mud, sand, grass, wet ground). */
 export const GROUND_SOILS = Object.keys(GC.soils);
-/** The ground under it as set: { soil, depth (m: the snow's height, the mud's …) } in the soil's range. */
+/** The scenes View › Ground can play on its bed instead (public/examples/ground/traces.json: a horse pulling a cart, …). */
+export const GROUND_SCENES = Object.keys(TRACES.examples);
+/** The ground under it as set: { soil, depth (m: the snow's height, the mud's …) } in the soil's range; scene: one of GROUND_SCENES played on it (else the thing on the stage). */
 export function normalizeGround(g = {}) {
   const soil = GROUND_SOILS.includes(g?.soil) ? g.soil : GROUND_SOILS[0];
   const S = GC.soils[soil];
   const d = Number.isFinite(+g?.depth) && g?.depth !== null && g?.depth !== '' ? +g.depth : S.depth;
-  return { soil, depth: Math.max(S.min ?? 0, Math.min(S.max ?? 1, d)) };
+  const out = { soil, depth: Math.max(S.min ?? 0, Math.min(S.max ?? 1, d)) };
+  if (GROUND_SCENES.includes(g?.scene)) out.scene = g.scene;
+  return out;
 }
 /**
  * Why View › Ground is not offered for it, or null: not for sky or underwater motions (the user, 2026-12-24): in the

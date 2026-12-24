@@ -35,7 +35,7 @@
 import { el } from '../ui/dom.js';
 import { registerPane } from '../ui/panes.js';
 import {
-  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, normalizeGround, groundWhyNot,
+  RIG_SECTIONS, sectionApplies, FORCE_KEYS, FORCES, VIEW_PARTS, ENVIRONMENTS, ENVIRONMENT_KEYS, ENV_FIELDS, GROUND_SOILS, GROUND_SCENES, normalizeGround, groundWhyNot,
   SPECIES_KEYS, SPECIES_GROOM_PRESETS, speciesGroomPreset, listZones, addZone, updateZone, removeZone, applyHit, resetZones as resetZonesTo, normalizeView, toggleView,
   pivotSkeleton, pivotClips, normalizeEnvironment, stepEnvironment, loadWorkbench, saveWorkbench, normalizeWorkbenchItem,
 } from './rigWorkbench.js';
@@ -54,6 +54,7 @@ import {
 } from './rigForcesBench.js';
 import { FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
 import { GC } from '../sim/contactImage.js';
+import { TRACES } from '../sim/traceRigs.js';
 import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
@@ -1029,10 +1030,11 @@ export function mountRigWorkbenchPanel(o = {}) {
     setGround(patch = {}) {
       const it = this.curItem();
       it.ground = normalizeGround({ ...it.ground, ...patch });
+      if ('scene' in patch && !patch.scene) delete it.ground.scene;
       this.saveItem();
       o.onGround?.(it.ground, it);
       const S = GC.soils[it.ground.soil];
-      this.status = `Ground: ${S.label}, ${(it.ground.depth * 100).toFixed(0)} cm.`;
+      this.status = `Ground: ${S.label}, ${(it.ground.depth * 100).toFixed(0)} cm${it.ground.scene ? `, ${TRACES.examples[it.ground.scene].label.toLowerCase()}` : ''}.`;
       this.render();
     },
     /** Why View › Ground is not offered for the item now (a fish, a boat, in the air, a flyer flying), or null. */
@@ -1334,10 +1336,13 @@ export function mountRigWorkbenchPanel(o = {}) {
         if (it.view.ground && !noGround) {
           const G = it.ground ?? normalizeGround({});
           const S = GC.soils[G.soil];
-          const soil = el('select', { 'data-id': 'wbGroundSoil', title: 'The soil under it', onchange: (e) => this.setGround({ soil: e.target.value, depth: GC.soils[e.target.value].depth }) },
+          const soil = el('select', { 'data-id': 'wbGroundSoil', title: 'The soil under it', onchange: (e) => this.setGround({ soil: e.target.value, depth: GC.soils[e.target.value].depth, scene: G.scene }) },
             ...GROUND_SOILS.map((k) => el('option', { value: k, selected: k === G.soil }, GC.soils[k].label)));
-          const depth = el('input', { type: 'range', 'data-id': 'wbGroundDepth', min: S.min ?? 0, max: S.max ?? 1, step: S.step ?? 0.01, value: G.depth, title: S.note ?? 'Its depth (m)', onchange: (e) => this.setGround({ depth: +e.target.value }) });
+          const depth = el('input', { type: 'range', 'data-id': 'wbGroundDepth', min: S.min ?? 0, max: S.max ?? 1, step: S.step ?? 0.01, value: G.depth, title: S.note ?? 'Its depth (m)', onchange: (e) => this.setGround({ depth: +e.target.value, scene: G.scene }) });
+          const scene = el('select', { 'data-id': 'wbGroundScene', title: 'What leaves the traces: the thing on the stage, or one of the scenes of things moving together (public/examples/ground/traces.json)', onchange: (e) => this.setGround({ scene: e.target.value || null }) },
+            el('option', { value: '', selected: !G.scene }, 'the thing on the stage'), ...GROUND_SCENES.map((k) => el('option', { value: k, selected: k === G.scene }, TRACES.examples[k].label ?? k)));
           B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Ground'), soil, depth, el('span', { class: 'wbSmall' }, `${(G.depth * 100).toFixed(0)} cm`)));
+          B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Traces of'), scene));
           const rd = o.groundReadout?.();
           if (rd) B.append(el('p', { class: 'wbSmall', 'data-id': 'wbGroundReadout' }, rd));
         }

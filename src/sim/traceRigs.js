@@ -165,9 +165,10 @@ function objectParts(B) {
  * behind its hitch, a crate ahead of the man pushing it, a rider on his horse, the ball rolling and
  * slowing by its surface's resistance, kicked on when the man reaches it); each one's parts placed;
  * their surfaces found; the loads shared over them (links); all of them drawn into the scene's one
- * contact image and applied to the ground. → applyContactImage's result.
+ * contact image and applied to the ground. o: { surface(part) → the surface under it, apply(parts) → its result }
+ * (the Rig's ground view: its bed, rig/groundView.js; else the world's ground). → applyContactImage's result.
  */
-export function stepTraceScene(w, scn, dt) {
+export function stepTraceScene(w, scn, dt, o = {}) {
   scn.t += dt;
   const { bodies, by } = scn;
   for (const B of bodies) {
@@ -211,7 +212,7 @@ export function stepTraceScene(w, scn, dt) {
       const sp = Math.hypot(B.v[0], B.v[1]);
       if (sp > 0) {
         const c = B.parts[0];
-        const crr = (GC.load.crr[c?.S?.kind] ?? GC.load.crr.default) * (c?.S?.snow ? 1 + GC.load.snowDepthK * Math.min(1, c.S.snow.depth) : 1);
+        const crr = (GC.load.crr[c?.S?.kind] ?? GC.load.crr.default) * (c?.S?.snow ? 1 + GC.load.snowDepthK * Math.min(1, c.S.snow.depth ?? 0) : 1);
         const ns = Math.max(0, sp - crr * G * dt);
         const k = ns < (d.ball.rest ?? 0.05) ? 0 : ns / sp;
         B.v = [B.v[0] * k, B.v[1] * k];
@@ -240,8 +241,11 @@ export function stepTraceScene(w, scn, dt) {
       c.S = null;
       c.by = B.id;
       if (!c.touch) continue;
-      const g = groundTop(w, c.x, c.z, (c.y ?? 0) + 0.6);
-      c.S = g ? surfaceAt(w, g, c.x, c.z) : null;
+      if (o.surface) c.S = o.surface(c);
+      else {
+        const g = groundTop(w, c.x, c.z, (c.y ?? 0) + 0.6);
+        c.S = g ? surfaceAt(w, g, c.x, c.z) : null;
+      }
       if (!c.S || c.S.ice || c.S.water > 0.03) c.touch = false;
       all.push(c);
     }
@@ -251,11 +255,11 @@ export function stepTraceScene(w, scn, dt) {
   let mx = 0, mz = 0;
   for (const B of bodies) (mx += B.p[0]), (mz += B.p[2]);
   const live = all.filter((c) => c.touch && c.load > 0);
-  const r = stampContacts(w, live, { image: scn.image, at: [mx / bodies.length, mz / bodies.length] });
+  const r = o.apply ? o.apply(live) : stampContacts(w, live, { image: scn.image, at: [mx / bodies.length, mz / bodies.length] });
   // (a foot's print, made as it landed, deepened while it stays on it)
   for (const c of live) if (c._print) c.printRec = c._print;
   scn.stats.steps++;
-  scn.stats.applied += r.cells + r.snow;
+  scn.stats.applied += (r.cells ?? r.changed ?? 0) + (r.snow ?? 0);
   return r;
 }
 

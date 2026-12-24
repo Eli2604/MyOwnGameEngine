@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { GroundBed, PosedContacts, bedSurface } from '../src/rig/groundView.js';
+import { GroundBed, PosedContacts, bedSurface, GroundView } from '../src/rig/groundView.js';
 import { normalizeGround, groundWhyNot, GROUND_SOILS, normalizeWorkbenchItem } from '../src/rig/rigWorkbench.js';
 import { shareLoads, GC } from '../src/sim/contactImage.js';
 import { rigOf } from '../src/rig/rigFiles.js';
@@ -167,4 +167,26 @@ test('the workbench\'s View › Ground: offered on land, its soil and depth set 
   assert.equal(P.id, 'fish');
   P.openSection('view');
   assert.match(P.panel.textContent, /Ground: not here \(it moves in the water/, 'a fish: not offered');
+});
+
+test('a scene of ground/traces.json plays on the bed: a horse pulling a cart leaves its hooves\' and its wheels\' traces in the snow', async () => {
+  const scene = new THREE.Scene();
+  const gv = new GroundView(scene);
+  gv.set({ soil: 'snow', depth: 0.3, scene: 'horseCart' });
+  assert.equal(gv.bed.n, GC.bed.sceneSize, 'a larger bed for a scene');
+  gv.step(null, {}, 1 / 30);
+  await gv.loading;
+  for (let k = 0; k < 100; k++) gv.step(null, {}, 1 / 30);
+  assert.ok(gv.props && gv.props.children.length === 2, 'the horse and the cart drawn as stand-ins');
+  const B = gv.bed;
+  let packed = 0;
+  for (let t = 0; t < B.depth.length; t++) if (B.depth[t] < 0.2) packed++;
+  const cart = gv.scn.by.cart;
+  const t = (x, z) => Math.floor(x / B.cell) - B.ox + B.n * (Math.floor(z / B.cell) - B.oz);
+  const x = cart.p[0] - 1.2;
+  assert.ok(B.depth[t(x, cart.p[2] + 0.62)] < 0.15 && B.depth[t(x, cart.p[2] + 0.31)] > 0.29, 'a wheel\'s rut, the snow between the wheels untouched');
+  assert.ok(packed > 60, `${packed} texels packed`);
+  assert.match(gv.text(), /A horse pulling a cart/);
+  gv.dispose();
+  assert.equal(scene.children.length, 0, 'all gone');
 });

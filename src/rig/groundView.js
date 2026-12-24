@@ -4,6 +4,7 @@ import { surfaceProps, SURFACE } from '../sim/groundContact.js';
 import { MARK_GROUND } from '../sim/groundMarks.js';
 import { mat } from '../render/materials.js';
 import { normalizeGround } from './rigWorkbench.js';
+import { loadTraceScene, stepTraceScene } from '../sim/traceRigs.js';
 
 /**
  * The Rig's View › Ground (FEAT-246): a bed of soil under whatever is on the stage (snow, dust, mud,
@@ -24,6 +25,10 @@ import { normalizeGround } from './rigWorkbench.js';
  *
  *   const gv = new GroundView(scene);  gv.set({ soil: 'snow', depth: 0.3 });
  *   gv.step(root, { mass, rig, scale }, dt)    each frame while the view is on
+ *   gv.set({ soil, depth, scene: 'horseCart' })   one of ground/traces.json's scenes played on the bed instead (a horse
+ *                                              pulling a cart, a man and his football, a man pushing a crate, a rider),
+ *                                              its bodies drawn as stand-ins (their look in the file), started again
+ *                                              when it leaves the bed
  *   gv.hide(); gv.dispose(); gv.stats → { parts, texels, ms }
  */
 
@@ -36,7 +41,7 @@ export function bedSurface(G) {
   const P = kind === 'snow' ? surfaceProps('snow', { rho: S0.fresh ?? 100 }) : surfaceProps(kind, { wet: S0.wet ?? 0, soak: S0.soak ?? 0 });
   // (surfaceProps blends by its wetness: the kind as the marks know it)
   const k = kind === 'soil' && (S0.wet ?? 0) > 0.5 ? 'soilWet' : kind;
-  return { ...P, kind: k, snow: kind === 'snow' ? { fresh: S0.fresh ?? 100 } : null, wet: S0.wet ?? 0, spray: (SURFACE[k] ?? SURFACE[kind])?.spray ?? [0.5, 0.45, 0.4] };
+  return { ...P, kind: k, snow: kind === 'snow' ? { fresh: S0.fresh ?? 100, depth: G.depth ?? S0.depth } : null, wet: S0.wet ?? 0, spray: (SURFACE[k] ?? SURFACE[kind])?.spray ?? [0.5, 0.45, 0.4] };
 }
 
 /**
@@ -343,28 +348,126 @@ export class GroundView {
     this.floor = null;
   }
   set(g) {
-    this.bed.set(g);
+    const G = normalizeGround(g);
+    const n = G.scene ? GC.bed.sceneSize ?? GC.bed.size : GC.bed.size;
+    if (n !== this.bed.n) {
+      // (a scene's bed is larger: the grid made again)
+      this.bed = new GroundBed(G, n);
+      if (this.mesh) {
+        this.scene.remove(this.mesh);
+        this.mesh.geometry.dispose();
+        this.mesh = null;
+      }
+    } else this.bed.set(G);
+    if (G.scene !== this.sceneName) this.endScene();
+    this.sceneName = G.scene ?? null;
     this.placed = false;
     this.drawn = -1;
+  }
+  /** The scene stopped, its stand-ins gone. */
+  endScene() {
+    this.scn = null;
+    this.loading = null;
+    if (this.props) {
+      this.scene.remove(this.props);
+      this.props.traverse((o) => o.geometry?.dispose());
+      this.props = null;
+    }
+  }
+  /** A scene of ground/traces.json played on the bed: moved, its parts pressing the bed by the same rules; its stand-ins. */
+  stepScene(dt) {
+    const bed = this.bed;
+    if (!this.scn) {
+      if (this.loading) return;
+      const name = this.sceneName;
+      // (it starts at the bed's west edge, going east along its middle)
+      const half = (bed.n * bed.cell) / 2;
+      this.loading = loadTraceScene(name, { x: bed.cx - half + 4.2, y: 0, z: bed.cz, yaw: Math.PI / 2 }).then((scn) => {
+        if (this.sceneName !== name) return;
+        this.scn = scn;
+        this.loading = null;
+        this.makeProps(scn);
+      }, (e) => console.warn('ground view: the scene not read', e));
+      return;
+    }
+    const r = stepTraceScene(null, this.scn, Math.min(dt, 1 / 20), { surface: () => bed.S, apply: (live) => bed.apply(live) });
+    this.stats.texels = r.texels ?? 0;
+    this.stats.parts = this.scn.bodies.reduce((a, B) => a + B.parts.filter((c) => c.touch).length, 0);
+    this.moveProps(this.scn);
+    // (off the bed: the bed fresh and the scene from its start again)
+    if (this.scn.bodies.some((B) => !bed.holds(B.p[0], B.p[2])) || this.scn.t > 60) {
+      bed.reset();
+      this.endScene();
+    }
+  }
+  /** Its bodies' stand-ins (their look in ground/traces.json: a box, a sphere, a cart's wheels). */
+  makeProps(scn) {
+    this.props = new THREE.Group();
+    this.props.name = 'rigBench.groundScene';
+    for (const B of scn.bodies) {
+      const L = B.def.look ?? { box: [0.4, 0.4, 0.4] };
+      const g = new THREE.Group();
+      const m = mat(B.def.rig ? 'plasticMatte' : B.def.ball ? 'rubber' : 'wood', B.def.rig ? { color: [0.55, 0.5, 0.45] } : {});
+      if (L.sphere) g.add(new THREE.Mesh(new THREE.SphereGeometry(L.sphere, 20, 14), mat('plasticMatte', { color: [0.9, 0.9, 0.88] })));
+      else {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(...L.box), m);
+        box.position.y = (L.lift ?? 0) + L.box[1] / 2;
+        g.add(box);
+      }
+      if (L.wheels) for (const c of B.parts) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(L.wheels, L.wheels, 0.07, 20), mat('wood'));
+        w.rotation.z = Math.PI / 2;
+        w.position.set(c.across ?? 0, L.wheels, c.along ?? 0);
+        w.userData.wheel = L.wheels;
+        g.add(w);
+      }
+      g.userData.body = B.id;
+      g.userData.look = L;
+      g.traverse((o) => o.isMesh && (o.castShadow = true));
+      this.props.add(g);
+    }
+    this.scene.add(this.props);
+  }
+  moveProps(scn) {
+    if (!this.props) return;
+    const top = this.bed.top;
+    for (const g of this.props.children) {
+      const B = scn.by[g.userData.body];
+      const L = g.userData.look;
+      g.position.set(B.p[0], top + (L.sphere ?? 0), B.p[2]);
+      g.rotation.y = B.yaw;
+      // (the wheels and the ball turning as they roll)
+      for (const w of g.children) if (w.userData.wheel) w.rotation.x = B.walked / w.userData.wheel;
+      if (L.sphere) g.children[0].rotation.x = B.walked / L.sphere;
+    }
   }
   /** Each frame: its parts at the ground found, the image applied, the mesh drawn again when it changed. T: { root, mass, ground (rig file's ground block), scale }. */
   step(root, T = {}, dt = 1 / 60) {
     const t0 = performance.now();
     this.show(true);
     const bed = this.bed;
-    if (root) {
-      root.getWorldPosition(V);
-      // (it walked off the bed: the bed made fresh round it)
-      if (!bed.holds(V.x, V.z) || !this.placed) (this.placed = true), bed.reset(V.x, V.z);
+    if (this.sceneName) {
+      if (root && !this.placed) {
+        root.getWorldPosition(V);
+        this.placed = true;
+        bed.reset(V.x, V.z);
+      }
+      this.stepScene(dt);
+    } else {
+      if (root) {
+        root.getWorldPosition(V);
+        // (it walked off the bed: the bed made fresh round it)
+        if (!bed.holds(V.x, V.z) || !this.placed) (this.placed = true), bed.reset(V.x, V.z);
+      }
+      const parts = this.parts.read(root, { top: bed.top, scale: T.scale ?? 1, ground: T.ground, dt });
+      if (parts.length) {
+        shareLoads([{ id: 'it', mass: T.mass ?? 80, contacts: parts }]);
+        const r = bed.apply(parts.filter((c) => c.load > 0));
+        this.stats.texels = r.texels;
+      } else this.stats.texels = 0;
+      this.stats.parts = parts.length;
+      this.stats.verts = this.parts.verts;
     }
-    const parts = this.parts.read(root, { top: bed.top, scale: T.scale ?? 1, ground: T.ground, dt });
-    if (parts.length) {
-      shareLoads([{ id: 'it', mass: T.mass ?? 80, contacts: parts }]);
-      const r = bed.apply(parts.filter((c) => c.load > 0));
-      this.stats.texels = r.texels;
-    } else this.stats.texels = 0;
-    this.stats.parts = parts.length;
-    this.stats.verts = this.parts.verts;
     // (drawn again when it changed, at most 20 times a second: the grid's normals are the cost)
     this.since = (this.since ?? 1) + dt;
     if (bed.version !== this.drawn && (this.since >= 0.05 || this.drawn < 0)) (this.since = 0), this.draw();
@@ -417,6 +520,7 @@ export class GroundView {
   }
   show(on) {
     if (this.mesh) this.mesh.visible = on;
+    if (this.props) this.props.visible = on;
     this.floor ??= this.scene.children.find((o) => o.userData?.stageGround) ?? null;
     if (this.floor) {
       if (this.floor.userData.groundY0 === undefined) this.floor.userData.groundY0 = this.floor.position.y;
@@ -429,10 +533,11 @@ export class GroundView {
   /** What the readout says: its soil, depth, parts and cost. */
   text() {
     const G = this.bed.g, S = GC.soils[G.soil];
-    return `${S?.label ?? G.soil} ${(G.depth * 100).toFixed(0)} cm · ${this.stats.parts} parts at the ground · ${this.stats.texels} texels · ${this.stats.ms.toFixed(2)} ms`;
+    return `${S?.label ?? G.soil} ${(G.depth * 100).toFixed(0)} cm${this.scn ? ` · ${this.scn.def.label}` : ''} · ${this.stats.parts} parts at the ground · ${this.stats.texels} texels · ${this.stats.ms.toFixed(2)} ms`;
   }
   dispose() {
     this.hide();
+    this.endScene();
     if (this.mesh) {
       this.scene.remove(this.mesh);
       this.mesh.geometry.dispose();
