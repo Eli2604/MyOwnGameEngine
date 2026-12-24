@@ -5673,6 +5673,48 @@
    ]
   },
   {
+   "id": "anatomy/heads/male",
+   "name": "Head: a man (the default man's look)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/heads/female",
+   "name": "Head: a woman",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/heads/older",
+   "name": "Head: an older man",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/heads/younger",
+   "name": "Head: a younger man",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/heads/broader",
+   "name": "Head: a broader man",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
+   "id": "anatomy/heads/leaner",
+   "name": "Head: a leaner man",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "generated/hqBuilding/3bd316e5-h50",
    "name": "Headquarters building (its corridor a place inside) (width 1",
    "rev": 6,

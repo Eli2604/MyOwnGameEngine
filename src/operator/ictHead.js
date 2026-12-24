@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { faceValue } from '../sim/faceSculpt.js';
 import { tuned } from '../rig/rigTuning.js';
+import { headPreset, headPresetReady } from '../models/headPreset.js';
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -224,9 +225,13 @@ export function setIctHead(D) {
   return D;
 }
 
-/** The identity's coefficients for a face (looks.face; ctx { woman }): the default man's look plus each slider's combination by its value. */
+/**
+ * The identity's coefficients for a face (looks.face; ctx { woman }): its head preset's (face.head, models/headPreset.js,
+ * FEAT-248; none, or not read yet: the default man's look) plus each slider's combination by its value.
+ */
 export function ictCoeffs(D, face = null, ctx = {}, out = new Float32Array(D.identity.K)) {
-  out.set(D.look.c);
+  const P = face?.head ? headPreset(face.head) : null;
+  out.set(P?.c?.length === D.identity.K ? P.c : D.look.c);
   for (const [k, S] of Object.entries(D.sliders)) {
     if (!S.c) continue;
     const v = faceValue(face, k, ctx);
@@ -457,6 +462,9 @@ function figureDeltas(D) {
   };
   return (D.fig = D.exprs.map((e) => ({ idx: e.idx, d: rot(e.d, 0, new Float32Array(e.d.length)), nIdx: e.nIdx, nd: rot(e.nd, 0, new Float32Array(e.nd.length)) })));
 }
+
+/** What the head is built from for a face: its sliders, the woman's, its head preset and whether that is read yet. */
+export const ictFaceKey = (face, ctx = {}) => JSON.stringify([face ?? null, !!ctx.woman, face?.head ? headPresetReady(face.head) : 0]);
 
 /** The parts the near rung's still copy leaves out (the mouth shut at rest: its inside, gums and teeth unseen). */
 export const ICT_NEAR_OUT = ['mouth', 'gums', 'teeth'];
@@ -699,12 +707,12 @@ export class IctHead {
     g.boundingSphere = R.geometry.boundingSphere;
     this.weights.fill(0);
     this.mixes = 0;
-    this.faceKey = JSON.stringify([face ?? null, !!ctx.woman]);
+    this.faceKey = ictFaceKey(face, ctx);
     return this;
   }
-  /** His face's sliders again (rebuilt only when they changed). */
+  /** His face's sliders again (rebuilt only when they changed, or his head preset has been read since). */
   setFace(face, ctx = {}) {
-    if (JSON.stringify([face ?? null, !!ctx.woman]) !== this.faceKey) this.build(face, ctx);
+    if (ictFaceKey(face, ctx) !== this.faceKey) this.build(face, ctx);
     return this;
   }
   /** His own copy freed (only its own position and normal: the shared attributes stay the rest head's), the rest head let go. */

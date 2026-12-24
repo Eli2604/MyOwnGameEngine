@@ -11,6 +11,8 @@ import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 import { mountKitSection } from './agentKitPanel.js';
 import { fail } from '../ui/dialogs.js';
+import { HEAD_PRESET_IDS, loadHeadPreset } from '../models/headPreset.js';
+import { normalizeFace } from '../sim/faceSculpt.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -346,6 +348,19 @@ export function mountAgentPanel(el, o) {
           to.append(field(F.label, input));
         }
       }
+      // (his head preset, FEAT-248: the realistic head to start from, models/headPreset.js; the face sliders on top, the sculpt mode's Face tab)
+      head(to, 'Looks · Head');
+      const hp = sel([['', 'The default man'], ...HEAD_PRESET_IDS.filter((id) => !id.endsWith('/male')).map((id) => [id, id.split('/').pop()])], A.looks.face?.head ?? '', (v) => {
+        const f = { ...(A.looks.face ?? {}) };
+        if (v) f.head = v;
+        else delete f.head;
+        const nf = normalizeFace(f);
+        if (nf) A.looks.face = nf;
+        else delete A.looks.face;
+        (v ? loadHeadPreset(v) : Promise.resolve()).then(() => (show(), ch()), () => {});
+      });
+      hp.dataset.look = 'head';
+      to.append(field('Head', hp));
       // (his hair, beard, brows and body hair: the same ✂ Groom… as a dog's or an animal's coat; the sculpt mode's Groom tab)
       head(to, 'Looks · Hair & fur');
       groomButton(to);

@@ -30,6 +30,7 @@
  */
 import { teethSet, teethSetId, stripOfSet } from '../models/teethSet.js';
 import { tongueSetId } from '../models/tongueSet.js';
+import { headPresetId } from '../models/headPreset.js';
 
 export const FX_N = 14;
 
@@ -160,6 +161,9 @@ export function normalizeFace(f) {
   // (his tongue set, FEAT-233 T9: models/tongueSet.js)
   const tg = tongueSetId(f.tongue);
   if (tg) o.tongue = tg;
+  // (his head preset, FEAT-248: models/headPreset.js, the ICT head's identity under the sliders)
+  const hp = headPresetId(f.head);
+  if (hp) o.head = hp;
   if (Array.isArray(f.missing)) {
     const m = [...new Set(f.missing.filter((i) => Number.isInteger(i) && i >= 0 && i < TEETH))].sort((a, b) => a - b);
     // (with a set: [] kept, every tooth there in place of the set's missing ones)
