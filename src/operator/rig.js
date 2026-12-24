@@ -4503,6 +4503,26 @@ export function showZones(v, pick = -1) {
     z.wire.opacity = i === pick ? 1 : 0.55;
   });
 }
+/**
+ * A person's hit zones as meshes on his bones (FEAT-317): one see-through capsule per zone of ZONES (its wire inside
+ * it), each on its bone (bones: name → Object3D), drawn over his body while showZones(true). OperatorFigure's own.
+ */
+export function figureZoneMeshes(bones, figure = null) {
+  return ZONES.filter((z) => bones?.[z.bone]).map((z) => {
+    const m = new THREE.Mesh(ZGEO, z.fill);
+    m.name = 'zone.' + z.k;
+    m.userData = { figure, zone: z };
+    m.renderOrder = 5;
+    m.frustumCulled = false;
+    const l = new THREE.LineSegments(ZWIRE, z.wire);
+    l.renderOrder = 6;
+    l.frustumCulled = false;
+    m.add(l);
+    placeZone(m, z);
+    bones[z.bone].add(m);
+    return m;
+  });
+}
 export function placeZone(m, z) {
   const a = V3(z.a), b = V3(z.b), mid = a.clone().add(b).multiplyScalar(0.5);
   m.position.copy(mid).sub(REST[z.bone]);
@@ -5991,19 +6011,7 @@ export class OperatorFigure {
     fl.visible = false;
     bones.weapon.add(fl);
     // hit zones
-    this.zones = zones
-      ? ZONES.map((z) => {
-          const m = new THREE.Mesh(ZGEO, z.fill);
-          m.userData = { figure: this, zone: z };
-          m.renderOrder = 5;
-          const l = new THREE.LineSegments(ZWIRE, z.wire);
-          l.renderOrder = 6;
-          m.add(l);
-          placeZone(m, z);
-          bones[z.bone].add(m);
-          return m;
-        })
-      : [];
+    this.zones = zones ? figureZoneMeshes(bones, this) : [];
     this.mixer = new THREE.AnimationMixer(g);
     this.actions = {};
     for (const k in A.clips) {

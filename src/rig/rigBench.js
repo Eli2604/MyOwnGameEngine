@@ -39,6 +39,7 @@ import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bring
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
 import { maskView } from './viewToggles.js';
+import { zoneOverlay } from './zoneOverlay.js';
 import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
@@ -184,6 +185,7 @@ export class RigBench {
     this.clearLayer();
   }
   clearLayer() {
+    this.extra?.dispose();
     for (const c of [...this.layer.children]) {
       this.layer.remove(c);
       c.geometry?.dispose?.();
@@ -295,31 +297,22 @@ export class RigBench {
     } else if (this.phys) this.phys.visible = false;
     for (const o of [this.skel, this.ikPts, this.phys]) if (o) o.visible = o === this.skel ? !!this.view.skeleton : o === this.ikPts ? !!this.view.ik : !!this.view.physics;
     this.drawRagdoll(full);
-    // the zones the user added (no table row: the kind's own drawing does not know them), in its frame
+    // the zones the kind's own drawing does not know (a tank's, a rigged object's, one the user added), in its frame:
+    // one see-through mesh per zone over the body (FEAT-317, rig/zoneOverlay.js)
     const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
     if (extras.length) {
       if (!this.extra) {
-        this.extra = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.zone);
-        this.extra.name = 'rigBench.zones';
-        this.extra.renderOrder = 32;
-        this.extra.frustumCulled = false;
-        this.layer.add(this.extra);
+        this.extra = zoneOverlay();
+        this.extraOf = null;
+        this.layer.add(this.extra.group);
       }
-      const frame = this.T?.frame?.() ?? r;
-      frame.updateMatrixWorld(true);
-      const pos = new Float32Array(extras.length * 72);
-      extras.forEach((z, i) => {
-        const e = boxEdges(new THREE.Vector3(...z.center.map((v, j) => v - z.size[j] / 2)), new THREE.Vector3(...z.center.map((v, j) => v + z.size[j] / 2)));
-        const v = new THREE.Vector3();
-        for (let k = 0; k < 24; k++) {
-          v.set(e[k * 3], e[k * 3 + 1], e[k * 3 + 2]).multiplyScalar(this.T?.frameScale ?? 1).applyMatrix4(frame.matrixWorld);
-          pos.set([v.x, v.y, v.z], i * 72 + k * 3);
-        }
-      });
-      this.extra.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.extra.visible = true;
-      this.extra.userData.n = extras.length;
-    } else if (this.extra) this.extra.visible = false;
+      const key = extras.map((z) => `${z.id}:${z.shape}:${z.center}:${z.size}:${z.effect}`).join('|');
+      if (this.extraOf !== key) (this.extra.set(extras), (this.extraOf = key));
+      this.extra.place(this.T?.frame?.() ?? r, this.T?.frameScale ?? 1);
+      this.extra.light(this.zoneLit ?? null);
+      this.extra.group.visible = true;
+      this.extra.group.userData.n = extras.length;
+    } else if (this.extra) this.extra.group.visible = false;
     // (FEAT-202: the forces on it with their magnitudes and pressures; its bones, digits and muscles by their lod)
     if (this.view.forces) this.drawViewForces(full);
     else this.vForces?.hide();
@@ -399,7 +392,7 @@ export class RigBench {
       skeleton: this.skel?.visible ? this.skel.userData.n : 0,
       ik: this.ikPts?.visible ? this.ikPts.userData.n : 0,
       physics: this.phys?.visible ? this.phys.userData.n : 0,
-      zones: this.extra?.visible ? this.extra.userData.n : 0,
+      zones: this.extra?.group.visible ? this.extra.group.userData.n : 0,
       ragdoll: this.ragBodies?.visible ? this.ragBodies.userData.n : 0,
       cones: this.ragJoints?.visible ? this.ragJoints.userData.n : 0,
       limp: !!this.limp,

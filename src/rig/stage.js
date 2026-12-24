@@ -1900,12 +1900,9 @@ export function mountRig(root, opts = {}) {
         {
           key: 'hitAreas',
           label: 'Hit areas',
-          hint: 'the hit zones drawn on the figures',
-          on: zonesByHand,
-          select: () => {
-            zonesByHand = !zonesByHand;
-            showHitZones();
-          },
+          hint: 'the hit zones drawn on the figures (the same switch as the workbench’s View › Zones)',
+          on: hitAreasOn(),
+          select: () => setHitAreas(!hitAreasOn()),
         },
       ],
     },
@@ -2426,9 +2423,24 @@ export function mountRig(root, opts = {}) {
       wbDriving = false;
     }
   }
-  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on (and View › Overlays › Boxes is). */
+  /**
+   * FEAT-317: View › Show › Hit areas and the workbench's View › Zones are one switch, the item's (its view.zones):
+   * before, the menu set a flag of its own that the workbench's view put back off whenever it was applied again (an
+   * overlay switched, the item synced), and Overlays › Boxes off hid them too, so on the soldier they never showed.
+   */
+  function hitAreasOn() {
+    const P = globalThis.__rigWorkbenchPanel;
+    return P?.curItem ? !!P.curItem().view?.zones : zonesByHand;
+  }
+  function setHitAreas(on) {
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.curItem && !!P.curItem().view?.zones !== on) return P.toggleView('zones');
+    zonesByHand = on;
+    showHitZones();
+  }
+  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Hit areas is on. */
   function showHitZones() {
-    const on = (zonesBySection || zonesByHand) && rigOverlays.boxes;
+    const on = zonesBySection || zonesByHand;
     // (over the body, the one picked lit: operator/rig.js showZones)
     showZones(on, +($('zoneSel')?.value ?? -1));
     // (a stand-in's own hit areas: the View option's, or the Hit zones section's)

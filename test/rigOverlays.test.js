@@ -25,7 +25,7 @@ test('the overlays: all on at first; a choice kept in the user\'s storage and re
 
 test('over the workbench\'s view: an overlay off takes its parts out, on leaves the item\'s choice', () => {
   const v = { object: true, skeleton: true, zones: true, ik: true, physics: true, forces: false };
-  assert.deepEqual(maskView(v, { boxes: false }), { ...v, zones: false, physics: false });
+  assert.deepEqual(maskView(v, { boxes: false }), { ...v, physics: false }, 'the hit areas their own switch (FEAT-317)');
   assert.deepEqual(maskView(v, { ik: false, bones: false }), { ...v, ik: false, skeleton: false });
   assert.deepEqual(maskView({ ...v, ik: false }, { ik: true }), { ...v, ik: false }, 'on: the item\'s own choice');
   assert.deepEqual(maskView(v, {}), v);
@@ -45,5 +45,6 @@ test('the bench keeps the item\'s view and draws it less the overlays off; the s
   assert.ok(B.view.ik && B.view.physics, 'back as the item had them');
   const stage = readFileSync(new URL('../src/rig/stage.js', import.meta.url), 'utf8');
   assert.match(stage, /title: 'Overlays'/);
-  for (const k of ['rigOverlays.ik', 'rigOverlays.ghosts', 'rigOverlays.paths', 'rigOverlays.boxes', 'bench.setOverlays(rigOverlays)']) assert.ok(stage.includes(k), k);
+  // (Boxes reaches the bench's physics parts through setOverlays; the hit areas are their own switch, FEAT-317)
+  for (const k of ['rigOverlays.ik', 'rigOverlays.ghosts', 'rigOverlays.paths', 'bench.setOverlays(rigOverlays)', 'setHitAreas(']) assert.ok(stage.includes(k), k);
 });
