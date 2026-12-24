@@ -634,6 +634,13 @@ export const CHECKS = {
       answer: 'Is the string visible?', state: 'waiting' },
   ],
 
+  // ---- the dispatch for machine fleets (WP-DISPATCH)
+  'FEAT-194': [
+    { wp: 'WP-DISPATCH', title: 'The terminal\'s carriers and cranes on the dispatch', link: '/?scenario=portCity&deploy=harbour',
+      steps: ['Watch the container terminal work a ship for ten minutes (speed the time up if you like): the cranes over the ship, the straddle carriers between the quay and the yard.', 'No two carriers ever meet in a gap between the blocks or at a merge; none stands over a box a crane is lowering or lifting; a carrier bringing an export box waits short of the crane when a box still lies under it.', 'The carriers keep moving: no carrier stands still for minutes, the cranes rarely wait with an empty spreader over the apron.'],
+      answer: 'Does the terminal work smoothly, with no carriers meeting head-on or stuck?', state: 'waiting' },
+  ],
+
   // ---- spanning the crossbow by hand (WP-SPAN)
   'FEAT-249': [
     { wp: 'WP-SPAN', title: 'Spanned in the stirrup', link: '/?scenario=armoury',

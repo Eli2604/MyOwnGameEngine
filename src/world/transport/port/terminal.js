@@ -4,6 +4,8 @@ import { rigOf, builtinRigFile } from '../../../rig/rigFiles.js';
 import { tuningOf } from '../../../rig/rigTuning.js';
 import { compileRigForces, rigTrack, answerMotor, G } from '../../../sim/rigForces.js';
 import { alongPath } from '../../gen/city/streets.js';
+import { createDispatch } from '../../../ai/dispatch.js';
+import DISPATCH_RULES from '../../../files/rules/dispatch.json' with { type: 'json' };
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, the Port city's file;
@@ -24,10 +26,13 @@ import { alongPath } from '../../gen/city/streets.js';
  * crane works the bays in its reach, its share of the call's discharge first (the highest stack of
  * its bays first), then its share of the load (the lowest stack first); the call done, she sails
  * and, after a pause (def.call.pause; def.call.perBay moves each way a bay), the next vessel is alongside (the hull stays: the place's voxels; only the
- * boxes on her deck are the terminal's, drawn by render/terminal.js). A dispatcher hands the jobs
- * to the carriers: a box set down under a crane to the nearest free carrier, with a stack in the
- * yard reserved for it; a crane waiting for an export box, a carrier sent to a stack to fetch one.
- * The idle carriers queue in two lanes at the east end of the apron, the first in the first out.
+ * boxes on her deck are the terminal's, drawn by render/terminal.js). The dispatch (FEAT-194: ai/dispatch.js, its
+ * numbers src/files/rules/dispatch.json `terminal`) holds the jobs and the places: a crane's discharge move, then the
+ * carrier's import job that waits for it (the box set down under the crane: to the free carrier nearest in time, a stack
+ * in the yard reserved for it); a crane's load move waits for the carrier's export job (a box fetched from a stack to the
+ * quay slot under it); the ship's and the yard's stacks and the quay slots reserved, one owner each; the gaps and merges
+ * locked (one way, or one at a time; the one stopped in line first). A broken carrier is towed off (breakCarrier) and its
+ * job not begun handed on. The idle carriers queue in two lanes at the east end of the apron, the first in the first out.
  *
  * Their motion, as the machines move (no teleporting, no instant speeds):
  *  - a crane: its gantry along its rails (0.75 m/s), the trolley along the boom (3 m/s), the hoist
@@ -42,7 +47,7 @@ import { alongPath } from '../../gen/city/streets.js';
  *    0.45 m/s while it drives (a box carried over the stacks of the rows, 3 high, it lifts before
  *    it goes into a row). One-way lanes: east along the apron under the cranes (z 82), west along
  *    the yard's front (z 66.5), the rows westwards; the gaps between the blocks two-way, taken by
- *    one direction at a time (a lock on each).
+ *    one carrier at a time (a lock on each: the dispatch's; one direction at a time with the rules' shareGaps).
  */
 /**
  * The machines are their rig files' (public/examples/rigs/cranes.rig.json: the 📦 objects machines/harbour/sts-crane and
@@ -143,9 +148,10 @@ export function terminalLayout(def, lands = null) {
   const gx = [...new Set(blocks.flatMap((b) => [b.gapE, b.gapW]))];
   const zTop = Math.min(...blocks.map((b) => b.z0)) - GP.top;
   // (each gap with its mouth on the yard's front lane: up it, down it, or along the lane past it)
-  const zones = gx.map((x) => ({ id: `gap${x}`, x0: x - GP.half, x1: x + GP.half, z0: zTop, z1: LN.B + K.halfW + 0.5, dir: 0, in: new Set(), waitT: new Map() }));
+  // (their locks: the dispatch's lanes by their ids)
+  const zones = gx.map((x) => ({ id: `gap${x}`, x0: x - GP.half, x1: x + GP.half, z0: zTop, z1: LN.B + K.halfW + 0.5 }));
   // the merges: the apron's lane's way down onto the yard's lane; the queues' ways out onto it (one at a time)
-  for (const M of def.merges) zones.push({ id: M.id, x0: M.x0, x1: M.x1, z0: M.z0, z1: M.z1, excl: true, dir: 0, in: new Set(), waitT: new Map() });
+  for (const M of def.merges) zones.push({ id: M.id, x0: M.x0, x1: M.x1, z0: M.z0, z1: M.z1, excl: true });
   // the cranes: their bays (each crane the bays nearest its start), their homes (a bay of theirs, clear of the others)
   const cranes = def.cranes.map((cr) => ({ x0: cr.x }));
   const nb = ship.bays.length, nc = cranes.length;
@@ -166,6 +172,8 @@ export function attachTerminal(sim, def, lands = null) {
   const T = {
     def, L, R, t: 0, boxes: [], cranes: [], carriers: [], slots: [], ship: [], yard: [], call: null, calls: 0, nextCall: 0,
     stats: { discharged: 0, loaded: 0, yardIn: 0, yardOut: 0, carrierM: 0, waits: 0 }, log: [], events: [],
+    // (the dispatch: the jobs, the places reserved, the lanes locked; its numbers the rules' terminal entry)
+    D: createDispatch(DISPATCH_RULES.terminal),
   };
   const box = () => {
     const b = { id: T.boxes.length, color: LINE_COLOURS[Math.floor(R() * LINE_COLOURS.length) % LINE_COLOURS.length], kg: boxKg(T.boxes.length), x: 0, y: 0, z: 0, yaw: 0, at: null };
@@ -177,7 +185,7 @@ export function attachTerminal(sim, def, lands = null) {
     T.ship.push([]);
     for (let r = 0; r < L.ship.rows.length; r++) {
       const h = Math.max(0, Math.min(C.maxTiers, Math.round(C.maxTiers * def.shipFill + (R() - 0.5) * 2.5)));
-      const st = { bay: i, row: r, boxes: [], res: null };
+      const st = { key: `ship:${i}:${r}`, bay: i, row: r, boxes: [] };
       for (let k = 0; k < h; k++) {
         const b = box();
         b.at = { k: 'ship', st };
@@ -193,7 +201,7 @@ export function attachTerminal(sim, def, lands = null) {
       bl.push([]);
       for (let r = 0; r < B.rowZ.length; r++) {
         const h = Math.max(0, Math.min(B.tiers, Math.round(B.tiers * B.fill + (R() - 0.5) * 2.2)));
-        const st = { block: B.k, bay: i, row: r, boxes: [], res: null };
+        const st = { key: `yard:${B.k}:${i}:${r}`, block: B.k, bay: i, row: r, boxes: [] };
         for (let k = 0; k < h; k++) {
           const b = box();
           b.at = { k: 'yard', st };
@@ -207,7 +215,7 @@ export function attachTerminal(sim, def, lands = null) {
   for (const b of T.boxes) placeBox(T, b);
   // the cranes: spreader up at travel height over the apron
   L.cranes.forEach((cr, i) => {
-    T.cranes.push({ i, x: cr.x0, tz: LN.T, ys: L.G + C.travel, v: { x: 0, tz: 0, ys: 0 }, xGoal: cr.x0, bays: cr.bays, home: cr.home, box: null, ops: [], oi: 0, opT: 0, th: 0, om: 0, aT: 0, dis: 0, load: 0, want: null, st: null, log: [] });
+    T.cranes.push({ i, x: cr.x0, tz: LN.T, ys: L.G + C.travel, v: { x: 0, tz: 0, ys: 0 }, xGoal: cr.x0, bays: cr.bays, home: cr.home, box: null, ops: [], oi: 0, opT: 0, th: 0, om: 0, aT: 0, dis: 0, load: 0, pre: [], st: null, log: [] });
   });
   // the carriers: in the queue lanes, their spreaders up
   for (let i = 0; i < (def.carriers ?? K.n); i++) {
@@ -371,6 +379,26 @@ const deckY = (T, st, h = st.boxes.length) => T.L.ship.floor + h * CH;
 function gantryOk(T, cr, x) {
   return T.cranes.every((o) => o === cr || (Math.abs(o.x - x) >= C.clear && Math.abs(o.xGoal - x) >= C.clear));
 }
+/**
+ * A crane kept from its bay by another (its bay chosen a move ahead, FEAT-194: the other has come near it since): an
+ * idle one there steps aside along its rails, clear of that bay; of two that keep each other from their bays, the
+ * higher number steps back first.
+ */
+function makeWay(T, cr, x) {
+  for (const o of T.cranes) {
+    if (o === cr || (Math.abs(o.x - x) >= C.clear && Math.abs(o.xGoal - x) >= C.clear)) continue;
+    const op = o.ops[o.oi];
+    const idle = !op;
+    const mutual = op?.k === 'x' && !gantryOk(T, o, op.to) && Math.abs(cr.x - op.to) < C.clear && cr.i > o.i;
+    if (idle) {
+      const to = x + Math.sign(o.x - x || 1) * (C.clear + 0.5);
+      if (gantryOk(T, o, to)) run(o, [{ k: 'x', to }]);
+    } else if (mutual) {
+      const to = op.to + Math.sign(cr.x - op.to || 1) * (C.clear + 0.5);
+      if (gantryOk(T, cr, to) && cr.ops[cr.oi]?.to !== to) cr.ops.splice(cr.oi, 0, { k: 'x', to });
+    }
+  }
+}
 /** No carrier under a crane's drop (within laneBand of the lane, clearUnder past its half-length along it). */
 function laneClear(T, x, but = null) {
   const LN = T.L.lanes;
@@ -412,7 +440,10 @@ function doOp(T, cr, op, dt) {
       return done;
     }
     case 'x': {
-      if (!gantryOk(T, cr, op.to) && Math.abs(cr.x - op.to) > 0.01 && cr.xGoal !== op.to) return false;
+      if (!gantryOk(T, cr, op.to) && Math.abs(cr.x - op.to) > 0.01 && cr.xGoal !== op.to) {
+        makeWay(T, cr, op.to);
+        return false;
+      }
       cr.xGoal = op.to;
       const M = CRANE_JOINTS.x.motion;
       return axis(cr, 'x', op.to, M.v, M.a, dt);
@@ -430,9 +461,15 @@ function doOp(T, cr, op, dt) {
   return true;
 }
 
-/** The crane's next move (or none): discharge, then load, then home. */
+/**
+ * A quay slot: the apron's lane opposite a bay of the ship (a crane sets a box down there, and a carrier brings one;
+ * the bays a box's length and more apart): its key among the dispatch's places, held by the box set down there.
+ */
+const quayKey = (bay) => `quay:${bay}`;
+
+/** The crane's next move (or none): discharge, then load, then home. Each move a job of the dispatch, the crane's own. */
 function plan(T, cr) {
-  const LN = T.L.lanes;
+  const LN = T.L.lanes, D = T.D, P = D.rules.prio;
   const L = T.L, G = L.G, top = G + C.travel;
   if (T.call && cr.dis > 0) {
     // the highest stack of its bays (ties: the nearest), reachable without meeting another crane
@@ -440,7 +477,7 @@ function plan(T, cr) {
     for (const i of cr.bays) {
       if (!gantryOk(T, cr, L.ship.bays[i])) continue;
       for (const st of T.ship[i]) {
-        if (!st.boxes.length || st.res) continue;
+        if (!st.boxes.length || D.holder(st.key)) continue;
         const sc = st.boxes.length * 100 - Math.abs(L.ship.bays[i] - cr.x) - (st.row % 2) * 0.1;
         if (sc > bs) {
           bs = sc;
@@ -452,10 +489,14 @@ function plan(T, cr) {
       if (!cr.bays.some((i) => T.ship[i].some((st) => st.boxes.length))) cr.dis = 0;
       return;
     }
-    best.res = cr;
+    D.reserve(best.key, cr);
     const x = L.ship.bays[best.bay], z = L.ship.rows[best.row];
     cr.st = best;
-    let slot = null;
+    // (its move, and the carrier's job that waits for it: the box from under the crane to the yard)
+    const mv = D.give(D.job({ kind: 'discharge', only: cr, data: { crane: cr } }), cr, T.t);
+    D.start(mv, T.t);
+    const slot = { x: 0, z: LN.T, bay: best.bay, box: null, kind: 'import', crane: cr, carrier: null, t: 0 };
+    const imp = D.job({ kind: 'import', prio: P.import, after: [mv], needs: { kind: 'straddleCarrier', load: 1 }, data: { crane: cr, slot } });
     run(cr, [
       { k: 'ys', to: top },
       { k: 'x', to: x },
@@ -465,62 +506,81 @@ function plan(T, cr) {
       { k: 'pause', s: C.lock },
       { k: 'do', f: () => {
         const b = best.boxes.pop();
-        best.res = null;
+        D.release(best.key, cr);
         b.at = { k: 'crane', cr };
         cr.box = b;
         T.stats.discharged++;
       } },
       { k: 'ys', to: top },
       { k: 'tz', to: LN.T },
-      // (the apron under it free: no box of its own still waiting there, no carrier under it)
-      { k: 'until', f: () => !T.slots.some((s) => Math.abs(s.x - cr.x) < FT40 + 1) && laneClear(T, cr.x) },
+      // (the quay slot under it free: no box still waiting there, and no carrier under it; then it is the box's)
+      { k: 'until', f: () => D.holder(quayKey(slot.bay)) == null && laneClear(T, cr.x) && D.reserve(quayKey(slot.bay), slot) },
       { k: 'settle' },
       { k: 'ys', to: G + CH },
       { k: 'pause', s: C.unlock },
       { k: 'do', f: () => {
         const b = cr.box;
         cr.box = null;
-        slot = { x: cr.x, z: LN.T, box: b, kind: 'import', crane: cr, carrier: null, t: T.t };
+        slot.x = cr.x;
+        slot.box = b;
+        slot.t = T.t;
+        imp.at = [slot.x, slot.z];
         b.at = { k: 'ground', slot };
         placeBox(T, b);
         T.slots.push(slot);
         cr.dis--;
         T.call.moves++;
+        D.done(mv, T.t);
       } },
       { k: 'ys', to: top },
     ]);
     return;
   }
   if (T.call && cr.load > 0) {
-    // the lowest stack of its bays with room (ties: the nearest)
-    let best = null, bs = -Infinity;
-    for (const i of cr.bays) {
-      if (!gantryOk(T, cr, L.ship.bays[i])) continue;
-      for (const st of T.ship[i]) {
-        if (st.boxes.length >= C.maxTiers || st.res) continue;
-        const sc = -st.boxes.length * 100 - Math.abs(L.ship.bays[i] - cr.x);
-        if (sc > bs) {
-          bs = sc;
-          best = st;
+    // the lowest stack of its bays with room (ties: the nearest), and the export box asked for it: a carrier's job, a box
+    // from the yard to the quay slot opposite its bay; the crane's move waits for it. The next one asked for already
+    // (rules.lookahead moves ahead: its stack chosen and reserved now, its box fetched while this one is worked)
+    const want = () => {
+      let st = null, bs = -Infinity;
+      for (const i of cr.bays) {
+        if (!gantryOk(T, cr, L.ship.bays[i])) continue;
+        for (const o of T.ship[i]) {
+          if (o.boxes.length >= C.maxTiers || D.holder(o.key)) continue;
+          const sc = -o.boxes.length * 100 - Math.abs(L.ship.bays[i] - cr.x);
+          if (sc > bs) {
+            bs = sc;
+            st = o;
+          }
         }
       }
+      if (!st) return null;
+      D.reserve(st.key, cr);
+      const x = L.ship.bays[st.bay];
+      return { st, exp: D.job({ kind: 'export', prio: P.export, needs: { kind: 'straddleCarrier', load: 1 }, data: { crane: cr, x, slot: { x, z: LN.T, bay: st.bay, box: null, kind: 'export', crane: cr, carrier: null, t: 0 } } }) };
+    };
+    const W = cr.pre.shift() ?? want();
+    if (!W) return;
+    while (cr.pre.length < Math.min(D.rules.lookahead ?? 0, cr.load - 1)) {
+      const n = want();
+      if (!n) break;
+      cr.pre.push(n);
     }
-    if (!best) return;
-    best.res = cr;
+    const best = W.st, exp = W.exp;
     const x = L.ship.bays[best.bay], z = L.ship.rows[best.row];
-    let slot = null;
-    // (an export box asked for at once: a carrier brings it to where the crane will be: dispatch)
-    cr.want = { x, t: T.t };
+    const mv = D.give(D.job({ kind: 'load', only: cr, after: [exp], data: { crane: cr } }), cr, T.t);
+    D.start(mv, T.t);
+    const slot = exp.data.slot;
     run(cr, [
       { k: 'ys', to: top },
       { k: 'x', to: x },
       { k: 'tz', to: LN.T },
-      { k: 'until', f: () => (slot = T.slots.find((s) => s.kind === 'export' && s.crane === cr && !s.carrier)) && laneClear(T, cr.x) },
+      { k: 'until', f: () => D.ready(mv) && laneClear(T, cr.x) },
       { k: 'settle' },
       { k: 'ys', to: G + CH },
       { k: 'pause', s: C.lock },
       { k: 'do', f: () => {
         T.slots.splice(T.slots.indexOf(slot), 1);
+        D.release(quayKey(slot.bay), slot);
         const b = slot.box;
         b.at = { k: 'crane', cr };
         cr.box = b;
@@ -534,12 +594,13 @@ function plan(T, cr) {
         const b = cr.box;
         cr.box = null;
         best.boxes.push(b);
-        best.res = null;
+        D.release(best.key, cr);
         b.at = { k: 'ship', st: best };
         placeBox(T, b);
         cr.load--;
         T.stats.loaded++;
         T.call.moves++;
+        D.done(mv, T.t);
       } },
       { k: 'ys', to: top },
     ]);
@@ -551,54 +612,132 @@ function plan(T, cr) {
 
 /* ------------------------------------------------------------------ the dispatcher */
 
-/** The carriers free for a job: stopped, without one; of those in the queue only the first in its lane. */
+/** The carriers free for a job: stopped, without one, not broken; of those in the queue only the first in its lane. */
 function freeCarriers(T) {
   const out = [];
   for (const c of T.carriers) {
-    if (c.job || c.oi < c.ops.length) continue;
+    if (c.broken || c.job || c.oi < c.ops.length) continue;
     if (c.queued && T.queue[c.queued][0] !== c) continue;
     out.push(c);
   }
   return out;
 }
-const nearest = (list, x, z) => list.reduce((a, c) => (!a || hyp(c.x - x, c.z - z) < hyp(a.x - x, a.z - z) ? c : a), null);
 
-function dispatch(T) {
-  let free = freeCarriers(T);
-  // the boxes set down under the cranes: to the yard
-  for (const s of T.slots) {
-    if (s.kind !== 'import' || s.carrier || !free.length) continue;
-    const dest = yardStack(T, 'in');
-    if (!dest) break;
-    const c = nearest(free, s.x, s.z);
-    free = free.filter((q) => q !== c);
-    dest.res = c;
-    s.carrier = c;
-    importJob(T, c, s, dest);
-  }
-  // the cranes waiting for an export box: one fetched from a stack
-  for (const cr of T.cranes) {
-    if (!cr.want || !free.length) continue;
-    const src = yardStack(T, 'out');
-    if (!src) continue;
-    const c = nearest(free, T.L.blocks[src.block].bayX[src.bay], T.L.blocks[src.block].rowZ[src.row]);
-    free = free.filter((q) => q !== c);
-    src.res = c;
-    const want = cr.want;
-    cr.want = null;
-    exportJob(T, c, src, cr, want.x);
-  }
-  // the rest: to the queue
-  for (const c of free) if (!c.queued) goPark(T, c);
+/**
+ * A quay slot an export may be booked after (FEAT-194): its box down already (an export's, waiting for the crane); or
+ * the carrier of the box that holds it on the apron's lane, before the slot (on its way: the one booked after it comes
+ * onto the lane behind it, the lane one way); none booked yet.
+ */
+function quayAfter(T, q) {
+  const D = T.D, h = D.holder(q);
+  if (!h || D.booked(q).length) return false;
+  if (h.kind === 'export' && T.slots.includes(h)) return true;
+  const I = h.carrier;
+  return !!I && onApron(T, I, h.x);
+}
+/** On the apron's lane, before x (the lane runs east). */
+const onApron = (T, c, x) => Math.abs(c.z - T.L.lanes.T) <= 0.5 && c.x >= T.L.lanes.xW - 1 && c.x <= x + 0.5;
+/**
+ * May this carrier take this job (where it is): an export booked after a box whose carrier is on the apron's lane goes
+ * to a carrier behind that one (not one on the lane ahead of it: it would come first and wait over the slot).
+ */
+function mayTake(T, j, c) {
+  if (j.kind !== 'export') return true;
+  const q = quayKey(j.data.slot.bay), h = T.D.holder(q);
+  if (!h || h === j.data.slot || T.slots.includes(h) || !h.carrier) return true;
+  return !(onApron(T, c, j.data.slot.x) && c.x > h.carrier.x);
 }
 
-/** A stack of the yard to put a box on ('in': the lowest with room) or take one from ('out': the highest). */
+/** How far a free carrier drives to a job's start (m): along its lanes (one way), its route's points. */
+function wayTo(T, c, j) {
+  const to = j.kind === 'import' ? { k: 'T', x: j.data.slot.x }
+    : { k: 'row', block: j.data.src.block, row: j.data.src.row, x: T.L.blocks[j.data.src.block].bayX[j.data.src.bay] };
+  const pts = waypoints(T, c, to);
+  let d = 0;
+  for (let i = 1; i < pts.length; i++) d += hyp(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  return d;
+}
+
+/** A job's places, as it is handed out (false: not now): an import's yard stack; an export's quay slot and its yard stack. */
+function claimOf(T, j) {
+  const D = T.D;
+  if (j.kind === 'import') {
+    if (j.data.dest) return true;
+    const dest = yardStack(T, 'in');
+    if (!dest) return false;
+    D.reserve(dest.key, j);
+    j.data.dest = dest;
+    return true;
+  }
+  if (j.kind === 'export') {
+    const cr = j.data.crane;
+    // (the quay slot free; or its import box's carrier ahead on the apron's lane, on its way to it: booked after it)
+    const q = quayKey(j.data.slot.bay);
+    if (D.holder(q) !== j.data.slot && !D.reserve(q, j.data.slot)) {
+      // (or an export box there before it: its carrier waits short of the slot until the crane has taken that one up)
+      if (!quayAfter(T, q)) return false;
+      D.book(q, j.data.slot);
+    }
+    let src = j.data.src;
+    if (!src) {
+      src = yardStack(T, 'out');
+      if (!src) {
+        D.release(q, j.data.slot);
+        return false;
+      }
+      D.reserve(src.key, j);
+      j.data.src = src;
+    }
+    const B = T.L.blocks[src.block];
+    return { at: [B.bayX[src.bay], B.rowZ[src.row]] };
+  }
+  return false;
+}
+
+function dispatch(T) {
+  const D = T.D;
+  watch(T);
+  // the ready jobs to the free carriers, each to the one nearest in time to its start (the rest: to the queue)
+  const free = freeCarriers(T).map((c) => ({ id: c, kind: 'straddleCarrier', cap: 1, x: c.x, z: c.z, speed: K.vEmpty }));
+  const given = D.assign(free, { now: T.t, claim: (j) => claimOf(T, j), travel: (m, at, j) => wayTo(T, m.id, j), may: (j, m) => mayTake(T, j, m.id) });
+  for (const [j, m] of given) (j.kind === 'import' ? importJob : exportJob)(T, m.id, j);
+  for (const m of free) if (!given.some(([, g]) => g === m) && !m.id.queued) goPark(T, m.id);
+}
+
+/**
+ * The jobs overdue: a broken carrier's job not begun handed on (its places kept: the job's); one not begun in time, or
+ * whose carrier has stood stuck, handed on when the carrier is between its routes (it can turn from there), else an
+ * event (once). A job begun on a broken carrier stays with it (its box is on it): an event.
+ */
+function watch(T) {
+  const D = T.D;
+  for (const { job: j, why } of D.overdue(T.t, (m) => (T.carriers.includes(m) ? { broken: m.broken, stuck: m.waitT } : {}))) {
+    const c = j.machine;
+    const between = !c.ops[c.oi] || c.ops[c.oi].k !== 'drive';
+    if (j.state === 'assigned' && (why === 'broken' || between)) {
+      if (!c.broken) {
+        c.ops = [];
+        c.oi = 0;
+      }
+      if (c.job?.job === j) c.job = null;
+      if (j.data.slot && j.kind === 'import') j.data.slot.carrier = null;
+      D.unassign(j);
+      ev(T, { type: 'jobHandedOn', job: j.kind, carrier: c.i, why });
+      log(T, `carrier ${c.i} ${why}: its ${j.kind} job handed on`);
+    } else if (j.data.late !== why) {
+      j.data.late = why;
+      ev(T, { type: 'jobOverdue', job: j.kind, carrier: c.i, why, begun: j.state === 'started' });
+    }
+  }
+}
+
+/** A stack of the yard to put a box on ('in': the lowest with room) or take one from ('out': the highest); not reserved. */
 function yardStack(T, way) {
   let best = null, bs = -Infinity;
   for (const bl of T.yard)
     for (const bay of bl)
       for (const st of bay) {
-        if (st.res) continue;
+        if (T.D.holder(st.key)) continue;
         const B = T.L.blocks[st.block];
         if (way === 'in' ? st.boxes.length >= B.tiers : !st.boxes.length) continue;
         const sc = (way === 'in' ? -st.boxes.length : st.boxes.length) * 10 + T.R();
@@ -608,6 +747,37 @@ function yardStack(T, way) {
         }
       }
   return best;
+}
+
+/**
+ * A carrier broken down (FEAT-194): stopped, towed off the lanes (beside the queue's far turn: the rules' tow), out of
+ * its lanes and its queue; the job it had not begun handed on by the dispatch (a box on it stays with it).
+ */
+export function breakCarrier(T, c) {
+  if (c.broken) return;
+  const LN = T.L.lanes, tow = T.D.rules.tow ?? [14, 8];
+  c.broken = true;
+  c.v = 0;
+  if (c.route) for (const g of c.route.gates) if (g.zone && g.held) releaseZone(T, c, g);
+  T.D.leaveAll(c);
+  if (c.queued) {
+    if (!T.queue[c.queued].includes(c)) T.pend[c.queued]--;
+    leaveQueue(T, c);
+  }
+  c.ops = [];
+  c.oi = 0;
+  c.route = null;
+  const k = T.carriers.filter((o) => o.broken).length - 1;
+  c.x = LN.xFar2 + tow[0] + k * (2 * K.halfW + 1);
+  c.z = LN.Q + tow[1];
+  c.where = { k: 'park', lane: 'Q', idx: -1 };
+  ev(T, { type: 'carrierBroken', carrier: c.i, box: c.box?.id ?? null });
+}
+/** Mended: back to work (it drives from where it was towed onto the queue's far turn, to the queue). */
+export function repairCarrier(T, c) {
+  if (!c.broken) return;
+  c.broken = false;
+  ev(T, { type: 'carrierRepaired', carrier: c.i });
 }
 
 /* ------------------------------------------------------------------ the carriers' jobs */
@@ -634,9 +804,11 @@ function compactQueues(T) {
   }
 }
 
-function importJob(T, c, s, dest) {
+function importJob(T, c, j) {
+  const D = T.D, s = j.data.slot, dest = j.data.dest;
   leaveQueue(T, c);
-  c.job = { kind: 'import', slot: s, dest };
+  s.carrier = c;
+  c.job = { kind: 'import', slot: s, dest, job: j };
   const B = T.L.blocks[dest.block];
   run(c, [
     { k: 'drive', to: { k: 'T', x: s.x } },
@@ -644,8 +816,10 @@ function importJob(T, c, s, dest) {
     { k: 'pause', s: K.lock },
     { k: 'do', f: () => {
       T.slots.splice(T.slots.indexOf(s), 1);
+      D.release(quayKey(s.bay), s);
       s.box.at = { k: 'carrier', c };
       c.box = s.box;
+      D.start(j, T.t);
     } },
     { k: 'lift', to: rowClear(T, dest, true) },
     { k: 'drive', to: { k: 'row', block: dest.block, row: dest.row, x: B.bayX[dest.bay] } },
@@ -655,22 +829,25 @@ function importJob(T, c, s, dest) {
       const b = c.box;
       c.box = null;
       dest.boxes.push(b);
-      dest.res = null;
+      D.release(dest.key, j);
       b.at = { k: 'yard', st: dest };
       placeBox(T, b);
       T.stats.yardIn++;
     } },
     { k: 'hoist', to: rowClear(T, dest, false) },
-    { k: 'do', f: () => (c.job = null) },
+    { k: 'do', f: () => {
+      c.job = null;
+      D.done(j, T.t);
+    } },
   ]);
 }
 
-function exportJob(T, c, src, cr, x) {
+function exportJob(T, c, j) {
+  const D = T.D, src = j.data.src, cr = j.data.crane, x = j.data.x, slot = j.data.slot;
   const LN = T.L.lanes;
   leaveQueue(T, c);
-  c.job = { kind: 'export', src, crane: cr };
+  c.job = { kind: 'export', src, crane: cr, job: j };
   const B = T.L.blocks[src.block];
-  let slot = null;
   run(c, [
     { k: 'lift', to: rowClear(T, src, false) },
     { k: 'drive', to: { k: 'row', block: src.block, row: src.row, x: B.bayX[src.bay] } },
@@ -678,12 +855,16 @@ function exportJob(T, c, src, cr, x) {
     { k: 'pause', s: K.lock },
     { k: 'do', f: () => {
       const b = src.boxes.pop();
-      src.res = null;
+      D.release(src.key, j);
       b.at = { k: 'carrier', c };
       c.box = b;
       T.stats.yardOut++;
+      D.start(j, T.t);
     } },
     { k: 'hoist', to: rowClear(T, src, true) },
+    // (the quay slot not yet its own (booked after a box there): it waits short of it, clear of the crane's drop)
+    { k: 'drive', to: { k: 'T', x: x - K.half - K.clearUnder - 1 }, skip: () => D.holder(quayKey(slot.bay)) === slot },
+    { k: 'until', f: () => D.holder(quayKey(slot.bay)) === slot },
     { k: 'drive', to: { k: 'T', x } },
     // (not under a crane lowering or hoisting a box: the crane waits for it to go, and it for the crane)
     { k: 'hoist', to: 0 },
@@ -691,7 +872,9 @@ function exportJob(T, c, src, cr, x) {
     { k: 'do', f: () => {
       const b = c.box;
       c.box = null;
-      slot = { x, z: LN.T, box: b, kind: 'export', crane: cr, carrier: c, t: T.t };
+      slot.box = b;
+      slot.carrier = c;
+      slot.t = T.t;
       b.at = { k: 'ground', slot };
       placeBox(T, b);
       T.slots.push(slot);
@@ -701,6 +884,7 @@ function exportJob(T, c, src, cr, x) {
     { k: 'do', f: () => {
       slot.carrier = null;
       c.job = null;
+      D.done(j, T.t);
     } },
   ]);
 }
@@ -914,7 +1098,7 @@ function aheadOf(c, o) {
 function stepCarrier(T, c, dt, sees, i) {
   // the hoist: towards its goal while it drives (and while it waits)
   axisB(T, c, dt);
-  if (c.oi >= c.ops.length) {
+  if (c.broken || c.oi >= c.ops.length) {
     c.v = 0;
     return;
   }
@@ -923,6 +1107,11 @@ function stepCarrier(T, c, dt, sees, i) {
   let done = false;
   switch (op.k) {
     case 'drive':
+      // (a leg not needed when it comes to it: skipped)
+      if (!op.R && op.skip?.()) {
+        done = true;
+        break;
+      }
       done = drive(T, c, op, dt, sees, i);
       break;
     case 'hoist': {
@@ -938,6 +1127,9 @@ function stepCarrier(T, c, dt, sees, i) {
       break;
     case 'pause':
       done = c.opT >= op.s;
+      break;
+    case 'until':
+      done = op.f();
       break;
     case 'do':
       op.f();
@@ -976,12 +1168,25 @@ function drive(T, c, op, dt, sees, i) {
     vt = Math.min(vt, Math.sqrt(k.v * k.v + 2 * K.b * Math.max(0, k.s0 - s)));
   }
   let held = false;
+  // (the nearest carrier ahead in its line: of two that see each other, at a merge, the lower number's)
+  let ahead = null, af = Infinity;
+  for (let j = 0; j < T.carriers.length; j++) {
+    const f = sees[i][j];
+    if (f && !(sees[j][i] && j > i) && f < af) {
+      af = f;
+      ahead = T.carriers[j];
+    }
+  }
   for (const g of R.gates) {
     if (g.s < s - 0.2 && !(g.zone && !g.held && s < g.enter)) continue;
     // (a gap asked for only when it is near: within its stopping distance and a little)
     if (g.zone && !g.held && g.s - s > K.askGap) continue;
     let open = true;
-    if (g.zone) open = g.held || takeZone(T, c, g);
+    // (one ahead of it short of the gap, not in it: that one first; a lock not yet used given back, FEAT-194)
+    if (g.zone && s < g.enter && ahead && af < g.enter - s && !T.D.lane(g.zone.id).in.has(ahead)) {
+      if (g.held) releaseZone(T, c, g);
+      open = false;
+    } else if (g.zone) open = g.held || takeZone(T, c, g, s);
     else if (g.lift) open = c.b >= c.bGoal - 0.01 || c.b >= rowNeed(T, c);
     if (!open) {
       vt = Math.min(vt, Math.sqrt(2 * K.b * Math.max(0, g.s - s - 0.1)));
@@ -1022,14 +1227,14 @@ function drive(T, c, op, dt, sees, i) {
   T.stats.carrierM += ds;
   poseAt(R, R.s, c);
   // the zones it has left
-  for (const g of R.gates) if (g.zone && g.held && R.s > g.exit) releaseZone(c, g);
+  for (const g of R.gates) if (g.zone && g.held && R.s > g.exit) releaseZone(T, c, g);
   if (held && c.v === 0) {
     c.waitT += dt;
     T.stats.waits += dt;
   } else c.waitT = 0;
   if (R.s >= R.len - 0.02 && c.v <= 0.12) {
     c.v = 0;
-    for (const g of R.gates) if (g.zone && g.held) releaseZone(c, g);
+    for (const g of R.gates) if (g.zone && g.held) releaseZone(T, c, g);
     // where it is now
     const to = op.to;
     c.where = to.k === 'park' ? (to.idx === 'entry' ? { k: 'T', x: c.x } : { k: 'park', lane: to.lane, idx: to.idx }) : to.k === 'row' ? { k: 'row', block: to.block, row: to.row, x: c.x } : { k: 'T', x: c.x };
@@ -1043,28 +1248,21 @@ function rowNeed(T, c) {
   const st = j?.kind === 'import' ? j.dest : j?.src;
   return st ? rowClear(T, st, !!c.box) : 0;
 }
-function takeZone(T, c, g) {
-  const Z = g.zone;
-  // (one waiting a long time the other way: the others hold back for it)
-  for (const [o, t0] of Z.waitT) if (o !== c && o.zoneDir !== g.dir && T.t - t0 > K.yieldAfter) return wait(T, c, g);
-  if (!Z.in.size || (Z.dir === g.dir && g.dir !== 0)) {
-    Z.in.add(c);
-    Z.dir = g.dir;
-    g.held = true;
-    Z.waitT.delete(c);
-    return true;
-  }
-  return wait(T, c, g);
+/**
+ * A gap or a merge asked for at its gate (the dispatch's lane lock by the zone's id): one at a time (a merge; a gap too
+ * unless the rules' shareGaps: then one way at a time, but one coming out of a row's mouth into a gap that another
+ * going the same way is already climbing meets it side on); one stopped in line nearer its entrance first; one waiting
+ * long the other way let through.
+ */
+function takeZone(T, c, g, s) {
+  const excl = !!g.zone.excl || !T.D.rules.shareGaps;
+  if (!T.D.enter(g.zone.id, c, { dir: g.dir, excl, dist: Math.max(0, g.s - s), now: T.t })) return false;
+  g.held = true;
+  return true;
 }
-function wait(T, c, g) {
-  if (!g.zone.waitT.has(c)) g.zone.waitT.set(c, T.t);
-  c.zoneDir = g.dir;
-  return false;
-}
-function releaseZone(c, g) {
+function releaseZone(T, c, g) {
   g.held = false;
-  g.zone.in.delete(c);
-  if (!g.zone.in.size) g.zone.dir = 0;
+  T.D.leave(g.zone.id, c);
 }
 
 /* ------------------------------------------------------------------ for the tests and the HUD */
