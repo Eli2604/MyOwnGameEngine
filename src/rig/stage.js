@@ -2658,6 +2658,7 @@ export function mountRig(root, opts = {}) {
       create: (spec) => {
         // (motion capture from a video: tracked and retargeted first, then made as any other clip)
         if (spec.from === 'video') return createFromVideo(spec, pre);
+        if (spec.from === 'bvh') return createFromBvh(spec, pre);
         const info = spec.source ? clipInfo(spec.source) : null;
         const c = newClip(spec, info);
         // (a name taken: a number after it)
@@ -2704,6 +2705,33 @@ export function mountRig(root, opts = {}) {
     if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
     openClipEdit(id);
     return `Made from ${r.seen} of ${r.frames} frames (${r.length.toFixed(1)} s): ${V.file?.name ?? 'the video'}.`;
+  }
+  /** A new animation from a BVH file the user brings (FEAT-340): parsed and retargeted onto the rig (rig/bvhImport.js). */
+  async function createFromBvh(spec, pre = {}) {
+    const e = selected;
+    if (!e) return 'Select a figure first';
+    const F = spec.bvh ?? {};
+    if (!F.file) return 'Pick a .bvh file';
+    const { parseBVH, retargetBVH } = await import('./bvhImport.js');
+    let r;
+    try {
+      r = retargetBVH(parseBVH(await F.file.text()), { rest: REST, restLocal: restLocalOf(A.clips._rest), travel: !!F.travel });
+    } catch (err) {
+      return err?.message ?? String(err);
+    }
+    const c = newClip({ name: spec.name, label: spec.label, group: spec.group, length: r.length, loop: false });
+    let id = c.id, n = 2;
+    while (customLibrary().clips[id] || LABELS[id]) id = c.id + n++;
+    c.id = id;
+    c.length = r.length;
+    c.bones = r.bones;
+    c.root = r.root;
+    customLibrary().clips[id] = c;
+    keepCustom();
+    pre.onMade?.(id, r.length);
+    if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
+    openClipEdit(id);
+    return `Made from ${r.frames} frames (${r.length.toFixed(1)} s) of ${F.file.name ?? 'the BVH'}${F.travel ? ', its travel kept' : ''}.`;
   }
   /** A new animation in its editor beside him: he plays it at the editor's time. */
   function openClipEdit(id) {
@@ -4564,6 +4592,7 @@ export function mountRig(root, opts = {}) {
   function recordMocap(spec = {}) {
     let made = null;
     const name = String(spec.name || (spec.file?.name ?? 'Motion capture').replace(/\.[^.]+$/, '')).trim() || 'Motion capture';
+    if (spec.bvh) return createFromBvh({ name, label: name, group: 'Moving', bvh: { file: spec.file, travel: !!spec.travel } }, { onMade: (id, length) => (made = { id, length }) }).then((msg) => ({ ...(made ?? {}), msg }));
     return createFromVideo({ name, label: name, group: 'Moving', video: { file: spec.file, model: spec.model ?? 'full', mirror: !!spec.mirror, onProgress: spec.onProgress } }, { onMade: (id, length) => (made = { id, length }) }).then((msg) => ({ ...(made ?? {}), msg }));
   }
   /**

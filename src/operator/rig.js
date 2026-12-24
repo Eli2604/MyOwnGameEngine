@@ -78,6 +78,7 @@ import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
 import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
+import { FigureMotion } from './motionMatch.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
@@ -523,11 +524,18 @@ function stance(p) {
   p.thighR = [0.12, 0, -0.05]; p.thighL = [-0.12, 0, 0.05]; p.shinR = [0.12, 0, 0]; p.shinL = [0.16, 0, 0]; p.footR = [-0.2, 0, 0]; p.hipsPos = [0, -0.02, 0];
   return p;
 }
+/**
+ * The knee's bend in the walk and run, phased after the thigh's swing (rad; FEAT-340): bent most in the swing, the
+ * leg coming forward, straight from the heel's strike through the stance, the foot going back under him. At 0 (as it
+ * was) the knee bent while the planted leg swept back and the foot went forward along the ground (2.5 m/s of slide
+ * walking, 9 running): the foot locking found no stance to hold. human.rig.json's tuning, group gait.
+ */
+export const GAIT = tuned('human#human', { walkKnee: 2.67, runKnee: 2.51 }, { group: 'gait' });
 function walkLegs(p, f, amp) {
   for (const [s, o] of [['R', 0], ['L', Math.PI]]) {
     const g = f + o;
     p['thigh' + s] = [-amp * sin(g), 0, 0];
-    p['shin' + s] = [0.12 + 0.62 * Math.pow(mx0(-cos(g)), 1.4), 0, 0];
+    p['shin' + s] = [0.12 + 0.62 * Math.pow(mx0(-cos(g - GAIT.walkKnee)), 1.4), 0, 0];
     p['foot' + s] = [-0.5 * (p['thigh' + s][0] + p['shin' + s][0]) + 0.1 * sin(g), 0, 0];
   }
   p.hipsPos = [0, -0.025 * Math.pow(sin(f), 2), 0];
@@ -3751,7 +3759,7 @@ const CLIPS = {
     for (const [k, o] of [['R', 0], ['L', Math.PI]]) {
       const g = f + o;
       p['thigh' + k] = [-0.18 - 0.72 * sin(g), 0, 0];
-      p['shin' + k] = [0.3 + 1.15 * Math.pow(mx0(-cos(g)), 1.2), 0, 0];
+      p['shin' + k] = [0.3 + 1.15 * Math.pow(mx0(-cos(g - GAIT.runKnee)), 1.2), 0, 0];
       p['foot' + k] = [-0.45 * (p['thigh' + k][0] + p['shin' + k][0]), 0, 0];
     }
     p.hipsPos = [0, -0.05 + 0.045 * Math.abs(cos(f)), 0]; p.hips = [0.05, 0.12 * s, 0]; p.spine = [0.2, -0.15 * s, 0]; p.chest = [0.08, -0.06 * s, 0]; p.head = [-0.22, 0.06 * s, 0];
@@ -7590,11 +7598,16 @@ export class OperatorFigure {
     if (this.adjLayer) this.adjLayer.restore();
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
+    // (motion matching over the mixer's pose, for a figure his owner marks near: operator/motionMatch.js, FEAT-340)
+    const motion = this.motionNear ? (this.motion ??= new FigureMotion(this, MOVING)) : this.motion;
+    motion?.pose(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
     if (this.pkFit) this.fitParkour();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
     // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
     if (this.bodyLo) this.fitPose();
+    // (his feet held where they are down: the matched frame's contacts or the clip's own)
+    motion?.feet(dt);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {

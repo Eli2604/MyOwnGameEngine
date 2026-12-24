@@ -119,7 +119,7 @@ export function mountNewClip(el, o) {
       field('Group', select([...(o.groups?.() ?? GROUP_NAMES).map((g) => [g, g]), ['+', '+ A new group…']], st.group, (v) => ((st.group = v), draw()), 'nc_group')),
     );
     if (st.group === '+') box.append(text('New group', st.newGroup, (v) => (st.newGroup = v), 'nc_newGroup'));
-    box.append(field('Start from', select([['blank', 'Blank: the rest pose'], ['duplicate', 'A duplicate of a clip'], ['record', 'A recording of a clip (its poses as keys)'], ['video', 'Motion capture from a video']], st.from, (v) => ((st.from = v), draw()), 'nc_from')));
+    box.append(field('Start from', select([['blank', 'Blank: the rest pose'], ['duplicate', 'A duplicate of a clip'], ['record', 'A recording of a clip (its poses as keys)'], ['video', 'Motion capture from a video'], ['bvh', 'A BVH file (motion capture you bring)']], st.from, (v) => ((st.from = v), draw()), 'nc_from')));
     if (st.from === 'video') {
       const file = document.createElement('input');
       file.type = 'file';
@@ -132,6 +132,18 @@ export function mountNewClip(el, o) {
         check('Mirrored (a selfie or webcam picture)', st.mirror, (v) => (st.mirror = v), 'nc_mirror'),
         mk('div', 'ae-read', 'MediaPipe (Apache-2.0) finds the person in each frame; the motion becomes keys over the rest pose, in place (no travel), the feet kept on the ground. Loaded from its CDN the first time.'),
       );
+    } else if (st.from === 'bvh') {
+      // (FEAT-340: rig/bvhImport.js, the video's retargeting shared)
+      const file = document.createElement('input');
+      file.type = 'file';
+      file.accept = '.bvh';
+      file.dataset.id = 'nc_bvh';
+      file.addEventListener('change', () => (st.bvh = file.files?.[0] ?? null));
+      box.append(
+        field('The BVH file (its joints found by name: Mixamo, CMU, Blender and the common ones)', file),
+        check('Keep its travel (the hips moved over the ground in its root keys)', !!st.travel, (v) => (st.travel = v), 'nc_travel'),
+        mk('div', 'ae-read', 'Its joints\' points become the landmarks the video\'s capture would give, so its own rest pose and axes do not matter; in place unless its travel is kept.'),
+      );
     } else if (st.from !== 'blank') box.append(field('The clip', select(o.clips ?? [], st.source, (v) => (st.source = v), 'nc_source')));
     if (st.from === 'blank')
       box.append(
@@ -143,10 +155,11 @@ export function mountNewClip(el, o) {
     row.append(btn('Create and edit', () => {
       if (!st.name.trim()) return (msg.textContent = 'Give it a name');
       if (st.from === 'video' && !st.video) return (msg.textContent = 'Pick a video');
+      if (st.from === 'bvh' && !st.bvh) return (msg.textContent = 'Pick a .bvh file');
       if (st.busy) return;
       const group = st.group === '+' ? st.newGroup.trim() || 'Other' : st.group;
       const video = st.from === 'video' ? { file: st.video, model: st.model, mirror: st.mirror, onProgress: (_, text) => (msg.textContent = text) } : undefined;
-      const r = o.create?.({ name: st.name.trim(), label: st.label.trim() || st.name.trim(), group, from: st.from, source: st.from === 'blank' || st.from === 'video' ? null : st.source, length: st.from === 'blank' ? st.length : undefined, loop: st.from === 'blank' ? st.loop : undefined, ...(video ? { video } : {}) });
+      const r = o.create?.({ name: st.name.trim(), label: st.label.trim() || st.name.trim(), group, from: st.from, source: st.from === 'blank' || st.from === 'video' || st.from === 'bvh' ? null : st.source, length: st.from === 'blank' ? st.length : undefined, loop: st.from === 'blank' ? st.loop : undefined, ...(video ? { video } : {}), ...(st.from === 'bvh' ? { bvh: { file: st.bvh, travel: !!st.travel } } : {}) });
       // (a video: tracked first, its progress shown as it goes; the editor opens when the clip is made)
       if (r && typeof r.then === 'function') {
         st.busy = true;

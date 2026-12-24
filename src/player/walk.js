@@ -1021,6 +1021,8 @@ export class Walkthrough {
     } else if (reloading) {
       if (f.shown !== 'reload') f.play('reload', { restart: true, fade: 0.12 });
     } else if (f.shown !== name) f.play(name);
+    // (yours matched to how you move, your feet held where they are down: operator/motionMatch.js, on the tiers that do)
+    f.motionNear = true;
     f.update(dt);
   }
 

@@ -69,6 +69,8 @@ export const QUALITY = ['auto', 'ultra', 'high', 'medium', 'low', 'lowest'];
 export const WORLD_SURFACES = ['smooth', 'cubes'];
 /** Water reflections (render/waterMirror.js): the sky's colour only and nothing seen through, the bed seen bent through it, and the scene mirrored too. */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
+/** Motion matching and foot locking (operator/motionMatch.js, FEAT-340): the tier's (auto), on, off. */
+export const MOTION_MATCHING = ['auto', 'on', 'off'];
 /** The renderer (render/gpuPath.js, FEAT-332): WebGL2, or three's WebGPURenderer (WebGL2 where the browser has no WebGPU); taken at the next load. */
 export const RENDERERS = ['webgl', 'webgpu'];
 
@@ -87,7 +89,7 @@ export function defaults() {
   return {
     v: 1,
     // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: 'webgl', look: '', flare: false, motionBlur: false, dof: false },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', renderer: 'webgl', look: '', flare: false, motionBlur: false, dof: false, motionMatching: 'auto' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): player/view/viewMode.js
     game: { view: 'first' },
@@ -137,6 +139,7 @@ export function load(storage = globalThis.localStorage) {
       flare: !!g.flare,
       motionBlur: !!g.motionBlur,
       dof: !!g.dof,
+      motionMatching: MOTION_MATCHING.includes(g.motionMatching) ? g.motionMatching : 'auto',
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
     game: { view: VIEWS.includes(s.game?.view) ? s.game.view : 'first' },
