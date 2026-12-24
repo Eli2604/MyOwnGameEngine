@@ -132,6 +132,31 @@ operator/clothFigure.js `ClothRig` (`OperatorFigure.setLooks` → `attachCloth`;
   under it (his skin, the garments under it), `open ^ (1 / cos)` of the light through it (opaque edge on), more when
   wet. His skin is not cut under a sheer cloth. Light through the weave (the cloth lit from behind) is not drawn.
 
+### The soft skin under them
+
+The garments fitted to his bare body (AAA-9's fit, above) follow the flesh under them (FEAT-24, WP-JIGGLE; the numbers in
+`src/files/rules/softSkin.json`; the body's side: [the flesh pressed](body.md#the-flesh-pressed)).
+- **The jiggle**: the fit keeps where each garment vertex lies over his body (sim/clothDrape.js `fitDrapes` `near`: its
+  nearest triangle and barycentrics, how far out); operator/jiggleShader.js `clothSoftAttrs` blends the body's own lump
+  weights there (`lumpWeights`: the shader's, from the body mesh's `aG`, bind position and normal) into two lumps a
+  vertex (the attribute `aJig`: their weights and indices), faded out over 5 cm past the garment's offset from the skin
+  (`follow.reach`) and where it is live; about 1 ms for 2000 vertices, once a fit. The cloth's vertex stage
+  (`CLOTH_SOFT_VERT`, skinned only) moves it by the figure's own `uJig`: along his skin by its cloth's bend (`soft` 1
+  for a cloth of no bend, `stiff` 0.55 for leather; `uFol`), out of it whole (nothing of the flesh through it). So the
+  lumps under them swing whole (`follow.underCloth`; a quarter before).
+- **The press**: a tight waistband (trousers, breeches, a skirt, an apron's tie: `band.garments`; ClothRig `band`)
+  presses his flesh in under it with the bulge above and below, by the soft tissue at his belly; a clip that sits him
+  flattens his buttocks and the backs of his thighs, the flesh out at their sides. His garments lying on him take the
+  same press (the attribute `aPr`: the band's share, the seat's in and out, from the body's `pressWeights`), so the
+  bulge over the band stays under his shirt.
+- ClothRig `follows`: 0 (not fitted, far), `'live'` (a garment simulated close up), 1; operator/rig.js `jiggleStep`
+  reads it for how far the lumps under his garments swing.
+
+**Limits:** the live cloth close up (a skirt, a cape, the pulled cloth) is simulated where it is and does not follow
+the lumps or the press; the kit's garments (`drapedPiece`: a mantle, a tabard over armour) are not fitted, and do not
+follow; one band (the tightest garment's), no belt by pattern, no strap; the seat a press by the clip, not the seat's
+plane; the WebGPU path's cloth (render/tslMaterials.js) has no vertex stage of its own (neither).
+
 ### In one piece and across the rungs
 
 WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:

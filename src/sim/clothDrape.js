@@ -1308,7 +1308,8 @@ export const FIT = { spread: 0.55, passes: 4, near: 0.015, skinIn: 0.006, skinOu
  * it; each garment fitted after the ones under it and kept over them), and the cloth near the skin skinned as the
  * skin under it is (its weights the body's at the nearest point, blended to the drape's own by distance and by how
  * live it is), so the two move alike in every pose and under any build's bone maps. → new drapes (the inputs
- * untouched; shells and gloves as they were), each with fit: { pushed, maxPush (m), skinned (vertices) }.
+ * untouched; shells and gloves as they were), each with fit: { pushed, maxPush (m), skinned (vertices) } and near: {
+ * n, has, tri, bar (each vertex's nearest point of the body: its triangle and barycentrics), sd (m out from it), off }.
  */
 export function fitDrapes(Ds, B, maps = null) {
   if (!B?.n) return Ds;
@@ -1393,7 +1394,9 @@ export function fitDrapes(Ds, B, maps = null) {
     const bind = maps ? unmapPoints(pos, si, sw, maps) : pos;
     const depth = D.depth.slice();
     for (let i = 0; i < n; i++) if (r[i] > 0) depth[i] += r[i];
-    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, fit: { pushed, maxPush, skinned } };
+    // (where each vertex lies over his body: the soft skin under it, FEAT-24: operator/jiggleShader.js clothSoftAttrs)
+    const near = { n, has, tri, bar, sd, off };
+    return { ...D, pos: bind, nrm: faceNormals(bind, D.idx, n), si, sw, depth, near, fit: { pushed, maxPush, skinned } };
   });
 }
 /**

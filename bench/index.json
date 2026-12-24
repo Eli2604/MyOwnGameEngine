@@ -93,6 +93,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-24-jiggle",
+   "label": "jiggle",
+   "date": "2026-12-24",
+   "commit": "f58048ce",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-revert-taa-check",
    "label": "revert-taa-check",
    "date": "2026-12-24",

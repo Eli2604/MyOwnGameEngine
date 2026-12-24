@@ -17,7 +17,7 @@ import { teethUniforms } from './faceTeeth.js';
 import { GARMENT_UNIFORMS, TEETH_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 import { patchShader } from '../render/shaderPatch.js';
-import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue } from './jiggleShader.js';
+import { JIG_UNIFORM, jiggleUniformValue, JIGGLE_VERT_DECL, JIGGLE_VERT, MUS_UNIFORM, musUniformValue, PRESS_UNIFORM, pressUniformValue } from './jiggleShader.js';
 import { a6Uniforms, A6_UNIFORM_NAMES, A6_VERT_DECL, A6_VERT, A6_FRAG_DECL, A6_FRAG_FN, A6_MASK, patchOperatorA6 } from './skinA6.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
@@ -64,6 +64,8 @@ export function makeOperatorMaterial() {
   U[JIG_UNIFORM] = jiggleUniformValue();
   // his muscles working (jiggleShader.js MUS_UNIFORM: operator/figureDetail.js writes each slot's swell at the close rung): all 0
   U[MUS_UNIFORM] = musUniformValue();
+  // FEAT-24 (WP-JIGGLE): a waistband and a seat pressing his flesh (jiggleShader.js PRESS_UNIFORM: operator/rig.js pressStep): all 0
+  U[PRESS_UNIFORM] = pressUniformValue();
   // what a worn garment covers of him (operator/garmentWear.js garmentFrame; FEAT-204): his own drawn clothes cut away
   // there, not left to show through it: x his feet below the boots' tops, y..z his legs under trousers (m, bind pose);
   // uCov2 x..y his uniform under a coat, its sleeves too (0: nothing covered)
@@ -89,6 +91,7 @@ export function makeOperatorMaterial() {
   for (const k of A6_UNIFORM_NAMES) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
   m.userData[MUS_UNIFORM] = U[MUS_UNIFORM];
+  m.userData[PRESS_UNIFORM] = U[PRESS_UNIFORM];
   m.userData.uCover = U.cov;
   m.userData.uCover2 = U.cov2;
   m.userData.uSkinCover = U.skc;
@@ -152,6 +155,7 @@ function operatorLiteShader(sh, U) {
   for (const k of Object.keys(TEETH_UNIFORMS)) sh.uniforms[k] = U[k];
   sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
   sh.uniforms[MUS_UNIFORM] = U[MUS_UNIFORM];
+  sh.uniforms[PRESS_UNIFORM] = U[PRESS_UNIFORM];
   sh.uniforms.uCov = U.cov;
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
@@ -239,7 +243,7 @@ function operatorShader(sh, U) {
   sh.uniforms.uCov2 = U.cov2;
   sh.uniforms.uSkC = U.skc;
   sh.uniforms.uSkC2 = U.skc2;
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of Object.keys(TEETH_UNIFORMS))sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];for(const k of A6_UNIFORM_NAMES)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];sh.uniforms[MUS_UNIFORM]=U[MUS_UNIFORM];sh.uniforms[PRESS_UNIFORM]=U[PRESS_UNIFORM];
   operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>

@@ -1356,4 +1356,12 @@ export const CHECKS = {
       steps: ['Change the time of day (the Weather panel): the bounce follows within a few seconds, no flashing.', 'Break a wall (a blast or the dragon): the room behind it lights up within a second or two.', 'Graphics › Quality from high to lowest and back: no freeze (nothing compiles).'],
       answer: 'Does the light follow the sun and the broken walls without flashing or hitches?', state: 'waiting' },
   ],
+  'FEAT-24': [
+    { wp: 'WP-JIGGLE', title: 'The shirt moving with his belly', link: '/?mode=rig',
+      steps: ['The Rig, a person; Body: Start from the heavy man; 👕 Clothes cut for this body…: a T-shirt and trousers (the Cloth tab\'s templates).', 'The sculpt mode\'s See him move: run, then jump, close up (quality high or ultra).', 'His belly, chest, seat and thighs swing under the shirt and trousers, the cloth swinging with them (it used to stay still while the flesh barely moved); nothing of his skin through the cloth.'],
+      answer: 'Does the cloth move with the flesh under it, with no skin poking through?', state: 'waiting' },
+    { wp: 'WP-JIGGLE', title: 'The waistband and the seat', link: '/?mode=rig',
+      steps: ['The heavy man in a T-shirt and trousers as above, standing: at the trousers\' top his flesh pressed in a little under the band, bulging over it under the shirt (about 1 cm; a lean man\'s barely).', 'Play the clip sitChair (Animations): over a quarter of a second his seat and the backs of his thighs flatten, the flesh out at their sides; standing up it comes back.'],
+      answer: 'Do the waistband and the seat press his flesh believably (not a dent, not a crease through the cloth)?', state: 'waiting', note: 'The live cloth close up (a skirt, a cape) does not follow the jiggle yet: test with trousers and a T-shirt.' },
+  ],
 };
