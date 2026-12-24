@@ -299,12 +299,15 @@ export const studioMethods = {
     const q = fig.group.getWorldQuaternion(new st.camera.quaternion.constructor());
     const fwd = new V(0, 0, 1).applyQuaternion(q).setY(0).normalize();
     const shot = a.shot ?? 'full';
+    // (a close-up's distance by the camera's field of view: its subject, span m tall, two thirds of the picture's height;
+    // the face forehead to chin, a hand wrist to fingertip)
+    const fit = (span) => span / (0.65 * 2 * Math.tan((((st.camera.fov ?? 36) * Math.PI) / 180) / 2));
     const S = {
       full: [at('hips').add(new V(0, -0.02, 0)), 3.4, 0, 0.1],
       threeQuarter: [at('hips'), 3.2, 35, 0.12],
       upper: [at('chest').add(new V(0, 0.08, 0)), 1.5, 15, 0.05],
-      face: [at('head').add(new V(0, 0.07, 0)), 0.62, 12, 0.0],
-      hands: [at('handR'), 0.75, 30, 0.15],
+      face: [at('head').add(new V(0, 0.07, 0)), fit(0.21), 12, 0.0],
+      hands: [at('handR'), fit(0.19), 30, 0.15],
       side: [at('hips'), 3.2, 90, 0.08],
       back: [at('hips'), 3.2, 180, 0.12],
       feet: [at('footR').add(at('footL')).multiplyScalar(0.5).add(new V(0, 0.08, 0)), 1.1, 20, 0.3],
@@ -318,6 +321,9 @@ export const studioMethods = {
     st.camera.updateProjectionMatrix?.();
     st.controls.target.copy(target);
     st.camera.position.copy(target).addScaledVector(dir, d).add(new V(0, up * d, 0));
+    // (nearer than the orbit's least distance (the Rig's 1 m): the least lowered, else its update holds the camera off
+    // at it, a face shot's face a fifth of the picture)
+    if (Number.isFinite(st.controls.minDistance) && st.controls.minDistance > d * 0.9) st.controls.minDistance = d * 0.9;
     st.controls.update();
     return { shot, target: target.toArray().map(r2), camera: st.camera.position.toArray().map(r2) };
   },

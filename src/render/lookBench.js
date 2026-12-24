@@ -13,6 +13,7 @@
  *   benchUrl('http://localhost:5173', shot, 'high') -> the full link the script opens
  *   benchUrl(base, shot, 'high', { gpu: 'webgpu' })  -> the same on the WebGPU path (render/gpuPath.js; FEAT-332)
  *   shotTiers(shot)                          -> the tiers it is shot at
+ *   benchAgent(agent, { kit, looks, name })  -> a Rig close-up's agent: the example's, the shot's kit and looks over it
  *
  * Pure: no DOM, no three.js (node's tests and the script import it).
  */
@@ -83,10 +84,31 @@ export function pageQuery(search, rules = RULES) {
 }
 
 const vec3 = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+/**
+ * A Rig close-up's agent (editor.js benchFigure): a copy of the example agent with the shot's own kit and looks over
+ * its (the kit's gear merged too: { helmet: false, gear: { face: 'none', headset: false } } bares the head of a
+ * soldier, whose kit's face otherwise wears the sunglasses and whose head the headset), renamed when name is given.
+ * The agent passed is not changed.
+ */
+export function benchAgent(agent, { kit = null, looks = null, name = null } = {}) {
+  const copy = clone(agent);
+  if (typeof name === 'string' && name) copy.name = name;
+  if (isObj(kit)) {
+    const { gear, ...rest } = kit;
+    copy.kit = { ...(copy.kit ?? {}), ...rest };
+    if (isObj(gear)) copy.kit.gear = { ...(copy.kit.gear ?? {}), ...gear };
+  }
+  if (isObj(looks)) copy.looks = { ...(copy.looks ?? {}), ...looks };
+  return copy;
+}
 
 /**
  * The bench a link asks for: null (no ?bench), { error } (an unknown shot or tier), or the shot as the page applies it:
- * { id, kind, tier, camera, target, fov, time (hours), weather, figure, view, framing, turn, distance, studio, settle }.
+ * { id, kind, tier, camera, target, fov, time (hours), weather, figure, view, framing, turn, distance, kit, looks,
+ * studio, settle } (kit, looks: a close-up's own over its agent's, benchAgent; else null).
  * The tier: ?tier=, else ?quality=, else the first of the rules' (ultra).
  */
 export function parseBench(search, rules = RULES) {
@@ -100,7 +122,16 @@ export function parseBench(search, rules = RULES) {
   const tier = asked ?? rules.tiers[0];
   const out = { id: shot.id, kind: shot.kind, tier, fov: Number.isFinite(shot.fov) ? shot.fov : null, settle: { ...rules.settle } };
   if (shot.kind === 'rig') {
-    Object.assign(out, { figure: shot.figure, view: shot.view ?? 'figure', framing: shot.framing ?? 'full', turn: shot.turn ?? 0, distance: shot.distance ?? null, studio: { ...rules.studio } });
+    Object.assign(out, {
+      figure: shot.figure,
+      view: shot.view ?? 'figure',
+      framing: shot.framing ?? 'full',
+      turn: shot.turn ?? 0,
+      distance: shot.distance ?? null,
+      kit: isObj(shot.kit) ? clone(shot.kit) : null,
+      looks: isObj(shot.looks) ? clone(shot.looks) : null,
+      studio: { ...rules.studio },
+    });
   } else {
     Object.assign(out, {
       camera: vec3(shot.camera) ? [...shot.camera] : null,
