@@ -291,12 +291,6 @@ export function crewNav(L = frigateLayout()) {
 
 // ------------------------------------------------------------------ aloft
 
-const quadAt = (R, lane, y) => {
-  const c = R.corners;
-  const b = lerp(c[0], c[1], lane);
-  const t = lerp(c[3], c[2], lane);
-  return lerp(b, t, (y - b[1]) / (t[1] - b[1]));
-};
 
 /**
  * A man's way aloft (segments, ship frame; a yard's points in its own rest frame: { yard }): from
@@ -314,7 +308,7 @@ export function aloftRoute(L, yards, mast, side, target, lane = 0.5, from = 'dec
   const segs = [];
   const P = (p) => ({ p: p.map(r3) });
   const seg = (kind, a, b, extra = {}) => segs.push({ kind, a, b, ...extra });
-  const bottom = quadAt(R, lane, R.y0);
+  const bottom = ratlineAt(L, R, lane, R.y0);
   const deckFoot = [bottom[0], DECK_Y.quarterdeck, s * (innerHalf(bottom[0], DECK_Y.quarterdeck) - 0.45)];
   const topStand = [top.centre[0] - 0.35, top.y, s * 1.25];
   const ctStand = [ct.centre[0], ct.y, s * 0.85];
@@ -326,11 +320,11 @@ export function aloftRoute(L, yards, mast, side, target, lane = 0.5, from = 'dec
   if (from === 'deck') {
     seg('mount', P(deckFoot), P(bottom), { mast, side });
     if (stage === 'lower') {
-      seg('ratline', P(bottom), P(quadAt(R, lane, yT)), { quad: R.id, lane, y0: R.y0, y1: yT });
-      last = quadAt(R, lane, yT);
+      seg('ratline', P(bottom), P(ratlineAt(L, R, lane, yT)), { quad: R.id, lane, y0: R.y0, y1: yT });
+      last = ratlineAt(L, R, lane, yT);
     } else {
       const yF = top.y - 1.6;
-      const at = quadAt(R, lane, yF);
+      const at = ratlineAt(L, R, lane, yF);
       seg('ratline', P(bottom), P(at), { quad: R.id, lane, y0: R.y0, y1: yF });
       const rim = [top.centre[0] + (lane - 0.5) * 1.2, top.y + 0.12, s * (top.width / 2 - 0.25)];
       seg('futtock', P(at), P(rim));
@@ -340,13 +334,13 @@ export function aloftRoute(L, yards, mast, side, target, lane = 0.5, from = 'dec
   } else if (from === 'top') last = topStand;
   else last = ctStand;
   if ((from === 'deck' || from === 'top') && stage !== 'lower' && !target.top) {
-    const tb = quadAt(T, lane, T.y0);
+    const tb = ratlineAt(L, T, lane, T.y0);
     seg('mount', P(last), P(tb));
     if (stage === 'topmast') {
-      seg('ratline', P(tb), P(quadAt(T, lane, yT)), { quad: T.id, lane, y0: T.y0, y1: yT });
-      last = quadAt(T, lane, yT);
+      seg('ratline', P(tb), P(ratlineAt(L, T, lane, yT)), { quad: T.id, lane, y0: T.y0, y1: yT });
+      last = ratlineAt(L, T, lane, yT);
     } else {
-      const tt = quadAt(T, lane, T.y1);
+      const tt = ratlineAt(L, T, lane, T.y1);
       seg('ratline', P(tb), P(tt), { quad: T.id, lane, y0: T.y0, y1: T.y1 });
       seg('onto', P(tt), P(ctStand));
       last = ctStand;
@@ -399,6 +393,78 @@ function rungLimb(s, sp, off) {
   const k = Math.floor(q);
   const f = q - k;
   return (k + smooth((f - 0.45) / 0.55) - off) * C;
+}
+
+/** A ratline set's shrouds (L.rigging), first to last: worked out once per layout. */
+const RAT_SHROUDS = new WeakMap();
+const shroudsOf = (L, R) => {
+  let S = RAT_SHROUDS.get(R);
+  if (!S) RAT_SHROUDS.set(R, (S = R.shrouds.map((id) => L.rigging.find((r) => r.id === id))));
+  return S;
+};
+/** A shroud's point at height y (its low end up to its high end). */
+const shroudAt = (r, y) => {
+  const a = r.to[1] < r.from[1] ? r.to : r.from;
+  const b = r.to[1] < r.from[1] ? r.from : r.to;
+  return lerp(a, b, (y - a[1]) / (b[1] - a[1]));
+};
+
+/**
+ * The point on the ratlines R at height y and `lane` across them (0 the first shroud, 1 the last) as they
+ * are drawn (render/frigate.js: a straight rung between each pair of neighbouring shrouds), not the quad
+ * through the first and last shroud only (FEAT-241: the middle shrouds stand out of its plane).
+ */
+export function ratlineAt(L, R, lane, y) {
+  const P = shroudsOf(L, R).map((r) => shroudAt(r, y));
+  const n = P.length - 1;
+  const x = P[0][0] + (P[n][0] - P[0][0]) * clamp(lane, 0, 1);
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[i + 1];
+    if ((x - a[0]) * (x - b[0]) <= 0 && a[0] !== b[0]) return lerp(a, b, (x - a[0]) / (b[0] - a[0]));
+  }
+  return (lane <= 0.5 ? P[0] : P[n]).slice();
+}
+/** The ratlines' width (m, first shroud to last) at height y. */
+const ratlineWidth = (L, R, y) => {
+  const S = shroudsOf(L, R);
+  return Math.max(0.2, dist(shroudAt(S[0], y), shroudAt(S[S.length - 1], y)));
+};
+
+/**
+ * A man on the ratlines R at p (on them, `lane` across), climbing up `up`, his back to `out`: his hands and
+ * feet on the rungs (R.y0 and every R.spacing up from it, as drawn), moved two at a time, his left hand
+ * on his left (he faces in: his left is out × up). Its numbers: CREW.climbLimbs (the frigate's rig file).
+ */
+function ratlinePose(m, L, R, lane, p, up, out) {
+  const K = CREW.climbLimbs ?? {};
+  const sp = R.spacing, y0 = R.y0, yTop = R.y0 + (R.rungs - 1) * R.spacing;
+  const yNow = p[1];
+  const left = norm(cross(out, up));
+  // (lane grows toward the last shroud: which way that is for his left)
+  const dir = Math.sign(dot(left, sub(R.corners[1], R.corners[0]))) || 1;
+  // (over the top rung, up to the shrouds' end: his hands on the shroud nearest them)
+  const yEnd = Math.min(...shroudsOf(L, R).map((r) => Math.max(r.from[1], r.to[1]))) - 0.2;
+  const rungY = (off, n) => clamp(y0 + rungLimb(yNow - y0, sp, off) + n * sp, y0, yEnd);
+  const on = (y, d, o, lift = 0) => {
+    const l = clamp(lane + (dir * d) / ratlineWidth(L, R, y), 0, 1);
+    let q = ratlineAt(L, R, l, y);
+    if (y > yTop + 1e-6) {
+      const x = q[0];
+      q = shroudsOf(L, R).map((r) => shroudAt(r, y)).reduce((a, b) => (Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a));
+    }
+    q = madd(q, out, o);
+    q[1] += lift;
+    return q;
+  };
+  const reach = K.reach ?? 4, hand = K.hand ?? 0.24, foot = K.foot ?? 0.13;
+  const hands = { L: on(rungY(0.5, reach), hand, K.handOut ?? 0.04), R: on(rungY(0, reach), -hand, K.handOut ?? 0.04) };
+  const feet = { L: on(rungY(0, 0), foot, K.footOut ?? 0.06, K.ankle ?? 0.08), R: on(rungY(0.5, 0), -foot, K.footOut ?? 0.06, K.ankle ?? 0.08) };
+  const hips = madd(madd(p, up, 0.88), out, 0.3);
+  m.p = madd(p, out, 0.3);
+  m.p[1] = p[1];
+  m.yaw = yawOf(flat(mul(out, -1)));
+  const torso = norm(madd(up, out, 0.12));
+  return { kind: 'climb', clip: CLIP.climb, u: ((yNow - y0) / (2 * sp)) % 1, yaw: m.yaw, hips, torso, hands, feet, out, standIn: { climb: true } };
 }
 
 /** The standing pose (the clip's own: nothing laid over it). */
@@ -1015,11 +1081,12 @@ function climbPose(crew, m, sg, t, s) {
   if (sg.kind === 'ratline') {
     const R = L.ratlines.find((r) => r.id === sg.quad);
     const y = sg.y0 + (sg.y1 - sg.y0) * t;
-    p = quadAt(R, sg.lane, y);
-    up = norm(sub(quadAt(R, sg.lane, y + 1), p));
+    p = ratlineAt(L, R, sg.lane, y);
+    up = norm(sub(ratlineAt(L, R, sg.lane, y + 1), p));
     across = norm(sub(R.corners[1], R.corners[0]));
     out = norm(cross(across, up));
     if (out[2] * side < 0) out = mul(out, -1);
+    return ratlinePose(m, L, R, sg.lane, p, up, out);
   } else {
     const a = sg.a.p, b = sg.b.p;
     p = lerp(a, b, t);
@@ -1043,8 +1110,10 @@ function climbPose(crew, m, sg, t, s) {
   const sp = 0.38;
   const along = (d) => madd(p, up, d - 0);
   const limb = (off, base) => rungLimb(yNow, sp, off) - yNow + base;
-  const hands = { L: madd(madd(along(limb(0.5, 1.5)), across, 0.24), out, 0.04), R: madd(madd(along(limb(0, 1.5)), across, -0.24), out, 0.04) };
-  const feet = { L: madd(madd(along(limb(0, 0)), across, 0.13), out, 0.06), R: madd(madd(along(limb(0.5, 0)), across, -0.13), out, 0.06) };
+  // (his left: he faces in, against `out`; FEAT-241: was the line's own across, his right on one side)
+  const left = norm(cross(out, up));
+  const hands = { L: madd(madd(along(limb(0.5, 1.5)), left, 0.24), out, 0.04), R: madd(madd(along(limb(0, 1.5)), left, -0.24), out, 0.04) };
+  const feet = { L: madd(madd(along(limb(0, 0)), left, 0.13), out, 0.06), R: madd(madd(along(limb(0.5, 0)), left, -0.13), out, 0.06) };
   const hips = madd(madd(p, up, 0.88), out, 0.3);
   m.p = madd(p, out, 0.3);
   m.p[1] = p[1];
