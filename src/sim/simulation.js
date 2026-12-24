@@ -30,6 +30,7 @@ import { stepSeaState } from './seaState.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
+import { findSigns, followSigns } from './tracking.js';
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
@@ -820,7 +821,7 @@ export class Simulation {
         stampMark(w, { kind: 'slide', by: 'person', x: e.p[0], y: e.p[1], z: e.p[2], yaw: Math.atan2(dx, dz), dist: d, dt, weight, foot, speed: d / dt, from: [q[0], q[2]], crush: 1 });
       } else {
         // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
-        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0, traction: groundLoadOf(e, w.time ?? 0).traction });
+        footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { by: 'person', src: e, weight, foot, sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0, traction: groundLoadOf(e, w.time ?? 0).traction });
       }
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
@@ -2405,6 +2406,9 @@ export class Simulation {
       // trails in the grass (sim/trails.js)
       findTrail: (p, r, o) => findTrail(w, p, r, o),
       followTrail: (p, o) => followTrail(w, p, o),
+      // the tracking core (FEAT-338, sim/tracking.js): the signs a man of the team reads, by his skill tree
+      findSigns: (m, p, o) => findSigns(this, m, p, o),
+      followSigns: (m, p, o) => followSigns(this, m, p, o),
       floor: (x, z, m) => {
         const from = m ? m.p[1] : refY();
         const y = this.ai.floorAt(x, z, from + 1.2);

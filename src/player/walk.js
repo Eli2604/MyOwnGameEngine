@@ -3320,7 +3320,7 @@ export class Walkthrough {
       const pf = this.feetPrev ?? [this.pos.x, this.pos.z];
       const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
       this.feetPrev = [this.pos.x, this.pos.z];
-      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot, traction: playerGroundLoad(w).traction });
+      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', src: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot, traction: playerGroundLoad(w).traction });
     }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];

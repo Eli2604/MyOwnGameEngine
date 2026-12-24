@@ -761,7 +761,7 @@ export function stepWounds(sim, dt) {
       // a wound under the water (wading, swimming, a body in it): the blood goes into the water (sim/bloodWater.js)
       const sw = waterSurfaceAt(w, from[0], from[2], from[1] + 0.5);
       if (sw != null && from[1] < sw && bleedIntoWater(w, from[0], from[2], BLOOD.drop)) continue;
-      w.drops.push({ p: from, v: [(sim.rand() - 0.5) * 0.3, 0, (sim.rand() - 0.5) * 0.3], life: 3 });
+      w.drops.push({ p: from, v: [(sim.rand() - 0.5) * 0.3, 0, (sim.rand() - 0.5) * 0.3], life: 3, who: e }); // (whose blood: a tracker reads it, sim/tracking.js)
     }
   }
   const keep = [];
@@ -775,7 +775,10 @@ export function stepWounds(sim, dt) {
       const sw = waterSurfaceAt(w, to[0], to[2], d.p[1]);
       if (sw != null && to[1] < sw && d.p[1] >= sw - 0.3 && bleedIntoWater(w, to[0], to[2], BLOOD.drop)) continue;
     }
-    if (hit) addDecal(w, hit.p, hit.n, 0.018 + simRandom() * 0.03, 'blood');
+    if (hit) {
+      addDecal(w, hit.p, hit.n, 0.018 + simRandom() * 0.03, 'blood');
+      if (d.who) w.decals[w.decals.length - 1].who = d.who;
+    }
     else if (d.life > 0 && to[1] > 0) {
       d.p = to;
       keep.push(d);

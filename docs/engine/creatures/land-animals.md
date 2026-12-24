@@ -84,6 +84,12 @@ covers everything (`SCENT_SMOKE`). Where the trail is lost the dog casts round a
 it up beyond: across a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
 (`smellRange`'s `air`; gustiness measured in `w.scentAir`).
 
+Since FEAT-338 this scent logic is the tracking core's (`sim/tracking.js`), and any agent can use it. Its numbers are in
+`src/files/rules/tracking.json` (`scent`, `cast`), with the same values as before. A dog's *tracking* skill is its
+scent skill there. Men read scent through the skill tree's Tracking discipline, weakly. See
+[senses-and-intel.md](../people/senses-and-intel.md#tracking-following-anothers-path). The beasts' scent in the air
+(`sim/animals.js` `smellRange`) is the core's `airReach` × the species' nose.
+
 Its gaits' speeds (walk 1.4, trot 3.6, gallop 9 m/s) and the speeds its legs change gait at are the dog's rig file's
 (`animals.rig.json` `dog`: `speed.*`, `walkFrom`, `trotFrom`, `gallopFrom`; `sim/dogs.js` `GAITS`, FEAT-305).
 

@@ -1,0 +1,83 @@
+{
+ "format": "fireSim.tracking",
+ "version": 1,
+ "note": "FEAT-338: the tracking core (sim/tracking.js): how any agent reads and follows the path another agent left. Each sign source has its own reach, fade and limits; a reader's skill for it (0..1: a dog's tracking, a man's Tracking discipline, a beast's nose) scales its reach (reachK: at skill 0, × at skill 1) and how faint a sign it still reads (faint: at skill 0, at skill 1). The scent numbers are the dogs' as they were (sim/dogs.js before FEAT-338): the dogs keep them.",
+ "sources": ["scent", "tracks", "trail", "blood", "brush"],
+ "scent": {
+  "_": "w.scent: a crumb every `every` m of a person's way, gone after `life` s on plain ground; `ground` fades it faster (fade ×) and hides part of it (mask); rain at its heaviest washes it `rain` × faster; smoke at the nose hides `smoke` of it. The air: downwind of a man `down` + `downReach` × (cos to the wind) × (wind / `downWind`, at most 1) m, upwind `up` + `upK` × cos; no wind under `calm` m/s; gusts swing the plume (`gust`). `nose`: how far from the reader a crumb is smelt (m).",
+  "every": 0.6,
+  "life": 1800,
+  "nose": 2.2,
+  "ground": {
+   "plain": { "fade": 1, "mask": 0 },
+   "mud": { "fade": 8, "mask": 0 },
+   "still": { "fade": 15, "mask": 0 },
+   "water": { "fade": 60, "mask": 0 },
+   "flowers": { "fade": 1.5, "mask": 0.65 },
+   "tar": { "fade": 3, "mask": 0.55 }
+  },
+  "rain": 10,
+  "smoke": 0.9,
+  "gust": { "swing": 0.9, "thin": 0.45, "period": 7 },
+  "air": { "down": 10, "downReach": 45, "downWind": 3, "up": 8, "upK": 4, "calm": 0.3 },
+  "reachK": [0.5, 1],
+  "faint": [0.25, 0],
+  "skillDefault": 0.5
+ },
+ "tracks": {
+  "_": "Footprints, paw and hoof prints (w.groundMarks.prints, sim/groundMarks.js: kept in soft ground, mud, sand and snow; none on rock, tarmac or ice). A print reads by its depth (full at `fullDepth` m) or the grass it laid flat (`crush`); older than `maxAge` s it is not read. `reach`: how far from the reader the next print is looked for (m).",
+  "reach": 1.8,
+  "maxAge": 3600,
+  "fullDepth": 0.012,
+  "crush": 0.5,
+  "reachK": [0.6, 1],
+  "faint": [0.6, 0.12]
+ },
+ "trail": {
+  "_": "Trodden grass (w.trails, sim/trails.js). find: the radius a fresh trail is looked for round a man (m); minPress / followPress: how pressed it must be to be found / followed, by a reader of skill 1 (×2 at skill 0: the faint list); reach: how far along it is followed (m, × reachK).",
+  "find": 2,
+  "minPress": 0.25,
+  "followPress": 0.2,
+  "maxAge": 1200,
+  "reachK": [0.5, 1],
+  "faint": [2, 1]
+ },
+ "blood": {
+  "_": "Blood dripped from a wound onto the floor (w.decals kind 'blood', a drop's maker kept: sim/wounds.js). `floor`: the decal's normal up at least this much (on the ground, not a wall); `life` s it is read for, fading; `reach` m.",
+  "reach": 3,
+  "life": 3600,
+  "floor": 0.6,
+  "reachK": [0.6, 1],
+  "faint": [0.6, 0.1]
+ },
+ "brush": {
+  "_": "Twigs broken where someone pushed through the undergrowth (w.twigSigns: sim/undergrowth.js, the last `keep` of them). `life` s it is read for, fading; `reach` m.",
+  "reach": 2.5,
+  "life": 1800,
+  "keep": 600,
+  "reachK": [0.6, 1],
+  "faint": [0.5, 0.1]
+ },
+ "cast": {
+  "_": "Casting for a lost trail (the dog's castAhead, now anyone's with the cast node): the angles off the way it was going, tried in turn on each ring out; the first ring r0 m out, the next `step` m wider, `rings` of them; only by a dry way (wade: the deepest water crossed, m).",
+  "arcs": [0, 0.7, -0.7, 1.4, -1.4, 2.4, -2.4, 3.141592653589793],
+  "r0": 3,
+  "step": 2.5,
+  "rings": 6,
+  "wade": 0.3
+ },
+ "skill": {
+  "_": "A man with a skill tree (ai/skills.js, the Tracking discipline): a source's node gives him `node` + `discipline` × his proficiency in it (0..1); the scent node a man's nose only (× humanNose). The cast node lets him cast round for a lost trail.",
+  "node": 0.4,
+  "discipline": 0.6,
+  "humanNose": 0.3
+ },
+ "nodes": { "scent": "scentTrace", "tracks": "trackTrace", "trail": "trailTrace", "blood": "bloodTrace", "brush": "brushTrace", "cast": "castLost" },
+ "kinds": {
+  "_": "What each kind reads without a tree (0..1 a source; cast: casts round for a lost trail). A man without a skill tree: what he read before there was a Tracking discipline (the trodden grass). A dog: its tracking skill for scent (the dog's own); a beast: its species' nose (models/animal.js nose) for scent; a creature (a dragon, an ape): its own numbers. An agent's own `tracking` ({ scent, tracks, ... }) is over these.",
+  "human": { "trail": 1, "tracks": 0, "scent": 0, "blood": 0, "brush": 0, "cast": 0 },
+  "dog": { "scent": "tracking", "tracks": 0, "trail": 0, "blood": 0, "brush": 0, "cast": 1 },
+  "animal": { "scent": "nose", "tracks": 0, "trail": 0, "blood": 0, "brush": 0, "cast": 0 },
+  "creature": { "scent": 0.4, "tracks": 0.3, "trail": 0.3, "blood": 0.5, "brush": 0, "cast": 0 }
+ }
+}

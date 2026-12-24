@@ -147,7 +147,7 @@ export function feetOnGround(w, m, yRef) {
 export function walkFeet(w, m, yaw, dist, dt) {
   if (!(dist > 0) || !(dt > 0)) return null;
   const foot = m.foot ?? (m.foot = footSpecOf(m.kit?.gear));
-  return footfall(w, (m.feet ??= {}), m.p, yaw, dist, dt, { by: 'person', weight: 80 + (m.kitKg ?? 15), foot, sole: m.sole ?? 'boot' });
+  return footfall(w, (m.feet ??= {}), m.p, yaw, dist, dt, { by: 'person', src: m, weight: 80 + (m.kitKg ?? 15), foot, sole: m.sole ?? 'boot' });
 }
 
 /**

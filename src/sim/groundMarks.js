@@ -911,7 +911,7 @@ export const MARK_BY = ['foot', 'hoof', 'paw', 'tyre', 'track', 'skid', 'slide',
  *   grass     laid flat (crushed), pressed where it gives
  *   wet road  a tyre's dark line drying in a minute; dry tarmac, rock, ice, water: nothing
  * o: { kind (MARK_BY), by (who, for the counts: 'person', 'player', 'dog', 'horse', 'car', 'moto',
- * 'tank', ...), and by kind:
+ * 'tank', ...), src (a print's maker itself: kept on it as pr.who for the trackers, sim/tracking.js), and by kind:
  *   foot, hoof, paw: x, z, y (feet), yaw, side, turn, speed, weight, foot (sole spec), legs, crawl, fight
  *   tyre, track, skid, scuff, keel: ax, az, bx, bz (the patch's run this frame), r (half its width),
  *     surface (surfaceAt's, when the caller has it), y (else), and the press (stampStrip's: press,
@@ -934,8 +934,12 @@ export function stampMark(w, o) {
   switch (kind) {
     case 'foot':
     case 'hoof':
-    case 'paw':
-      return pressFoot(w, o.x, o.z, o.y, o.yaw ?? 0, o.side ?? 1, o.turn ?? 0, o.speed ?? 0, o);
+    case 'paw': {
+      const pr = pressFoot(w, o.x, o.z, o.y, o.yaw ?? 0, o.side ?? 1, o.turn ?? 0, o.speed ?? 0, o);
+      // (whose print it is, o.src: a man, a dog, a beast, 'player'; read by a tracker, sim/tracking.js)
+      if (pr && o.src != null) pr.who = o.src;
+      return pr;
+    }
     case 'slide':
       return slideMark(w, [o.x, o.y, o.z], o.yaw ?? 0, o.dist ?? 0, o.dt ?? 0, o);
     case 'body':

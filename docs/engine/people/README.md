@@ -15,7 +15,7 @@ the engine as it is now: what a part does, how to use it, its files and its limi
 | [weather-and-harm.md](weather-and-harm.md) | Weather on body, hair, fur and clothes, traces up close, recoil, fragments and masonry, what can happen to a body |
 | [magic.md](magic.md) | Spells, focus and telekinesis, spells aimed at a place, invisibility, the pass-through spell |
 | [skills-and-gear.md](skills-and-gear.md) | The skill tree, the squad's drilled tree, expertise, ammunition, armour, gear and experience, crews by their skills, training |
-| [senses-and-intel.md](senses-and-intel.md) | Sight and hearing for every agent, peeking, flashlights, reflections and glass, security cameras, mirrors, a stone as a diversion, radios, the headset camera and the intel board |
+| [senses-and-intel.md](senses-and-intel.md) | Sight and hearing for every agent, tracking (following another's path by scent, prints, grass, blood, twigs), peeking, flashlights, reflections and glass, security cameras, mirrors, a stone as a diversion, radios, the headset camera and the intel board |
 | [squad-tactics.md](squad-tactics.md) | Fire teams and sides, takedowns, ambushes, the cordon and fire support, team tactics, river patrols, window entry, the retreat, wire, crews at stations |
 | [battle-formations.md](battle-formations.md) | Historic formations: shield wall, testudo, phalanx, pike square, cantabrian circle, volley lines |
 | [combat-and-weapons.md](combat-and-weapons.md) | Swords, how each weapon is held, weapons as things, solid bodies, hand-to-hand, throws as ragdolls, close combat, martial arts |
