@@ -86,6 +86,7 @@ export class People {
   begin(frame = this.frame + 1) {
     const T = peopleTier();
     const all = [...this.now.values()];
+    this.prevAll = all;
     const ds = all.map((a) => a.d).sort((a, b) => a - b);
     this.cutDetail = ds.length > T.full ? ds[T.full - 1] : Infinity;
     const far = all.filter((a) => a.crowd).map((a) => a.d).sort((a, b) => a - b);
@@ -111,6 +112,22 @@ export class People {
     this.now.clear();
     this.counts.clear();
     this.frame = frame;
+  }
+
+  /**
+   * This frame's people of an owner, known before any of them is asked (render/enemies.js splitFar: ds their distances):
+   * the cut-offs taken over them and last frame's others too, so one new this frame (a scene's first frame, a figure
+   * just built) gets the level he will keep, not full detail and the close rung for a frame or two and then less (the
+   * armoury's and the arena's figures flickered as they came in: FEAT-262). Only ever tightens last frame's cut-offs.
+   */
+  plan(owner, ds) {
+    this.roll(null);
+    if (this.force != null || !ds.length) return;
+    const T = peopleTier();
+    const all = (this.prevAll ?? []).filter((a) => a.owner !== owner).map((a) => a.d).concat(ds).sort((a, b) => a - b);
+    if (all.length > T.full) this.cutDetail = Math.min(this.cutDetail, all[T.full - 1]);
+    if (all.length > T.cap) this.cutFull = Math.min(this.cutFull, T.cap > 0 ? all[T.cap - 1] : -1);
+    if (all.length > T.closeN) this.cutClose = Math.min(this.cutClose, T.closeN > 0 ? all[T.closeN - 1] : -1);
   }
 
   roll(who) {

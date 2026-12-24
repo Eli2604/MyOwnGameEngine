@@ -99,6 +99,8 @@ export const peopleState = (e) => {
 export function splitFar(list, dist, fullOnes) {
   const full = [];
   const far = [];
+  // (everyone of this frame known first: the cut-offs over all of them, FEAT-262)
+  if (dist) people.plan('enemies', list.map(dist));
   for (const e of list) {
     const st = peopleState(e);
     if (!dist) {
