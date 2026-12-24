@@ -1836,6 +1836,13 @@ export function mountRig(root, opts = {}) {
       S?.setTab?.('groom');
       return S;
     },
+    // (FEAT-273: his head made on the head: the sculpt mode's Face tab, its preset, skin and age; a garment in 📦 Objects)
+    openFace: () => {
+      const S = agentOpts?.openSculpt?.();
+      S?.setTab?.('face');
+      return S;
+    },
+    openObject: opts.openObject ? (id) => opts.openObject(id) : null,
     openSculpt: () => {
       const man = selected;
       if (!man) return null;

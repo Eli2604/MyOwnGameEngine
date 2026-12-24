@@ -202,6 +202,14 @@ export function groomTab(env) {
     if (env.bases?.length) {
       box.append(head(kind === 'human' ? 'Style (his looks)' : kind === 'dog' ? 'Breed (its coat)' : 'Coat'));
       for (const [key, label, opts, value] of env.bases) {
+        // (a colour: his hair's, FEAT-273: made on the head here)
+        if (opts === 'colour') {
+          const c = el('input', { type: 'color', value: value() });
+          c.dataset.id = 'base-' + key;
+          c.addEventListener('change', () => (env.setBase?.(key, c.value), live(true), draw()));
+          box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), c));
+          continue;
+        }
         const s = el('select');
         s.dataset.id = 'base-' + key;
         for (const o of opts) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o, false, (Array.isArray(o) ? o[0] : o) === value()));
@@ -273,10 +281,11 @@ export function groomTab(env) {
   return api;
 }
 
-/** A man's style bases for the Groom tab: his hairstyle and beard (ai/agents.js LOOKS). */
+/** A man's style bases for the Groom tab: his hairstyle, beard and hair colour (ai/agents.js LOOKS; FEAT-273: on the head). */
 export const humanBases = (looks) => [
   ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? 'short'],
   ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
+  ['hairColour', 'Hair colour', 'colour', () => looks().hairColour ?? '#3a2a1c'],
 ];
 
 /**
