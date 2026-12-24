@@ -71,16 +71,39 @@ bow's is ([FEAT-198](../../plans/history/done-items.md#feat-198), WP-XBOW; `oper
 - **The shot**: the sim's crossbowman (`ai/soldier.js`) looses at most every `draw.every` s (and never sooner than the
   cycle below); `render/enemies.js` tells his figure (`OperatorFigure.loose()`, from `m.loosedAt`). The string snaps
   off the latch to the tips' line in `draw.loose` s, the bolt gone, and quivers out (`draw.quiver` m).
-- **Spanned again**: braced and empty for `draw.spanAfter` s, drawn back to the latch over `draw.span` s (the prod
-  bending with it), a bolt laid over `draw.load` s (`ai/crossbow.js` `xbowPhase`, `xbowCycle`).
-- **Parameters**: the crossbow's `draw.*` in `public/examples/rigs/bows.rig.json` (live, the Rig's edit plays). The
-  prod lies across the stock's front on its deck (the old code's stood up over the stock: laid flat by
-  `node scripts/bakeWornGear.mjs crossbow-prod`).
+- **Spanned by hand** ([FEAT-249](../../plans/PLAN.md#feat-249), WP-SPAN): braced and empty for `draw.spanAfter` s,
+  then he plays the spanning clip (`operator/rig.js` `xbowSpanPose`: `xbowSpanStirrup` or `xbowSpanLever`, by the
+  crossbow's `span.by`), held by `operator/crossbowRig.js` at the time since his shot, his feet planted where he
+  stood with it (the guard he holds it in):
+  1. **brace** (`span.brace` s): set down from his hand nose first, the stirrup (`span.stirrup`, on the crossbow) over
+     the toes of his front foot (`span.toe` from that ankle), the stock leant `span.lean`, the deck towards him; or,
+     spanned with a goat's foot, braced before his right hip (`span.hip`, nose down `span.pitch`, the deck up);
+  2. **hook** (`span.hook` s): bent over it (the hips down and back, the back stooped, the knees out), each hand on the
+     string beside the stock (`span.hook0`); or his left hand under the fore-end (`span.hold`) and the lever set on its
+     pegs, its claws on the string, its handle in his right hand;
+  3. **draw** (`span.draw` s): the hands up to beside the latch (`span.hook1`), or the handle swung back over the
+     stock (`span.swing`); **the string follows them**: the nock where the string through each hand's grip meets the
+     stock (`operator/crossbowSpan.js` `nockFromHand`), or where the lever's claws are for its handle's angle (a
+     crank and a slider: `span.pegs`, `span.crank`, `span.link`, `span.handle`; `leverAt`); the prod bends with
+     it; caught on the latch;
+  4. **fetch** (`span.fetch` s): his right hand to the quiver at his right hip (`span.quiver`), closing on a bolt at
+     `span.grab` of it, the left hand steadying the crossbow by its butt (`span.steady`);
+  5. **lay** (`span.lay` s): the bolt in his hand over the groove (`span.groove`) and down onto it, its nock against
+     the string;
+  6. **lift** (`span.lift` s): his hand back on the grip, the crossbow lifted into it, cocked; he goes on with what
+     the sim asked of him meanwhile (`OperatorFigure.play` holds the clip through it).
+  The sim's cycle (`ai/crossbow.js` `xbowPhase`, `xbowCycle`, `spanTimes`) only says which step the clip is in. A
+  figure far off (no detail) shows the string by the times alone, the crossbow in his hand.
+- **Parameters**: the crossbow's `draw.*` and `span.*` in `public/examples/rigs/bows.rig.json` (live, the Rig's
+  edit plays; the clips' lengths are read when they are built). The prod lies across the stock's front on its deck (the
+  old code's stood up over the stock: laid flat by `node scripts/bakeWornGear.mjs crossbow-prod`).
 
-**Limits:** his hands do not span it (no spanning clip or goat's foot: the string moves on its own while he stands
-in idle); the bolt appears when laid, not carried from a quiver; the formations' volleys (no figure clip) do not tell the
-figure of their shots. **Files:** `src/ai/crossbow.js`, `src/operator/crossbowRig.js`, `src/operator/kitGear.js`
-(`weaponOf`: the moving pieces kept their own meshes), `test/crossbowString.test.js`.
+**Limits:** the goat's foot is drawn as three bars in the crossbow's steel (no 📦 file of its own) and is not carried
+when not in use; the crossbow file has no stirrup piece (its nose is the stirrup); the quiver is a point at his hip
+(none drawn); a crossbowman who walks off while spanning finishes the clip first; the formations' volleys (no figure
+clip) do not tell the figure of their shots. **Files:** `src/ai/crossbow.js`, `src/operator/crossbowRig.js`,
+`src/operator/crossbowSpan.js`, `src/operator/rig.js` (`xbowSpanPose`), `src/operator/kitGear.js` (`weaponOf`:
+the moving pieces kept their own meshes), `test/crossbowString.test.js`, `test/crossbowSpan.test.js`.
 
 ## Blowpipe
 
