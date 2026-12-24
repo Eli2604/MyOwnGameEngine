@@ -243,3 +243,9 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
   the Rig; the world's own carts, balls and crates (props) do not move over the ground yet, so they press nothing there.
   The vehicles' tyres and tracks keep their own strip press. The scenes' motion is kinematic (no physics pulls the
   cart). Snow on settled snow (180 kg/m³) takes nothing from a part under ~8 kPa (a ball, a crate): only fresh powder.
+
+## Hoof prints, four feet
+
+A four-legged beast's feet fall in the order of src/files/rules/beastTracks.json (left hind, left fore, right hind, right
+fore), each its own print at the gauge and the offset along the body given there, its pace from its stride; a biped's two
+(FEAT-278). Each print faces the way the foot moved (they all faced north before).

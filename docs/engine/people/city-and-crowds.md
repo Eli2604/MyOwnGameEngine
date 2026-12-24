@@ -564,3 +564,9 @@ stand-ins), `render/frigateCrew.js` (crews' loading, props), `src/main.js` (`fig
 
 History: [PLAN3 phase AN](../../plans/history/plan3-m-az.md#phase-an--crowd-figures-and-shader-compiles),
 [PLAN3 phase EK](../../plans/history/plan3-ea-en.md#phase-ek--one-model-for-a-body-flung)
+
+## The park's benches and a link to a place
+
+The city's bake puts benches in its parks (src/files/rules/cityRules.json `bake.parkBenches`) and the sitters sit on them,
+near and far. A link's `&place=park` (or a zone's or a city place's name) starts the camera over that place
+(world/namedPlace.js, FEAT-292).

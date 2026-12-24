@@ -286,3 +286,9 @@ Limits: [PLAN3 EZ](../../plans/history/plan3-eo-ez.md#phase-ez--the-cenote-a-sin
   take its share of the section's area. Loose things in the stream do not collide with each other. A log or
   a body as a loose thing (`kind: 'log'`, `'body'`) has its hull in `hullOf`, but the library has no loose log
   yet and render/loose.js draws none.
+
+## The water works' gate and sheet
+
+The sluice gate's leaf swings in the water: the water it carries and its drag, the levels it feels smoothed (the
+`gate` block of props/water/sluice-gate). The ground's sheet of water is stepped 15 times a second while it runs and drawn
+at each step (src/files/rules/waterSheet.json), 4 when still (FEAT-298).

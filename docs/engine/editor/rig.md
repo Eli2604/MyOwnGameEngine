@@ -541,3 +541,8 @@ the world lays over them (aim, IK to a ledge).
 - [Phase HD](../../plans/history/plan3-hc-hi.md#phase-hd--a-piece-of-one-figure-worn-by-another-garmenttransfer): garments of other figures.
 - [Phase HM](../../plans/history/plan3-hg-ho.md#phase-hm--creatures-posed-through-their-rigs-not-code-creaturerigs): creature clips layered or added (FEAT-208).
 - The rig files themselves: see [Rig files › History](rig-files.md#history).
+
+## Turning into a car's door
+
+A getting-in clip's `approachTurn` (rad/s, parts.rig.json) is how fast the walker turns to the door: his heading eased into
+the clip, the walk's turns rate-limited (sim/boarding.js, sim/occupants.js), no spinning round in a frame (FEAT-299).
