@@ -848,3 +848,25 @@ gravityModelled, buildingFiles, bakedObjects, srcLayout, rigTuningMoved, assista
   under it (the terrain's water path, not the wheel), or on the wheel itself.
 - `?scenario=intro` (the island's mill house on its river): its undershot wheel drawn the same way, turning.
 
+
+## Riders astride and close up; no fur on the elephant (WP-RIDE, FEAT-321, FEAT-322)
+
+Tests (node, all pass): rideAstride (5, new), riders, pastureRiders, fantasyTraces, neckSeam, animals, animalLife,
+animalsHerds, beastFigures, beastRigFrame, groom, groomPresets, groomFigure, crowdDraw, creatureLooks, culling,
+railRiders, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[land-animals.md](../engine/creatures/land-animals.md#riders-astride).
+
+1. **Knights astride** (`http://localhost:5174/?scenario=fantasy`, the village's cavalry): walk up to a knight on his
+   horse and round it. His thighs apart over the saddle, his knees out round the horse's barrel and his feet down
+   either side in the stirrups by its girth; nothing of his legs inside the horse (look from the front and from
+   below). The same with a couched lance and the sword cut when they charge.
+2. **Close up**: 3–5 m from a knight (the others of the cavalry farther off): his own figure, his clothes and his face
+   as a villager's at that distance, not the plain low-poly stand-in. From 15–20 m his low figure (still his).
+3. **Far off and while they load**: from 30–60 m, and in the first seconds after the page opens, the stand-ins on the
+   horses also sit astride, their legs either side, not seated with their legs through the horse.
+4. **Edit world** (same page, the Edit world tab, before Play): the knights already astride as in 1.
+5. **The elephant up close** (same page): go close to a war elephant (2–5 m) and away again: its hide stays bare grey
+   skin, wrinkled, at every distance; no fuzz of fur appears as you come near. A horse still has its short sleek coat
+   close up. The king and his archers stand in the howdah, over its back.
+6. **The seat is data**: in public/examples/rigs/horse.rig.json (tuning, the *seat.* rows) set seat.stirrup's first
+   number (across) from 0.4 to 0.5 and reload 1.: the knights' feet stand further out from the horse. Put it back.

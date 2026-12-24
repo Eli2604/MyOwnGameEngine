@@ -32,7 +32,8 @@ import { RAGDOLLS_FROM_FILES } from '../physics/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { showHeld } from './closeCombat.js';
-import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
+import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, CROWD_FOOT_X, figureLook, seedOf } from './crowdFigures.js';
+import { astrideOn } from '../sim/mounts.js';
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 import { pointBones } from '../sim/bodyRagdoll.js';
@@ -280,6 +281,38 @@ export function bikeStandIn(e) {
   };
 }
 const _bv = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3();
+
+/**
+ * His figure's IK pose astride a saddle (FEAT-321): S, sim/mounts.js astrideOn (the world's frame, which is the
+ * figure's parent's): his hip joints' middle onto its seat, his feet into its stirrups, his knees bent out round its
+ * barrel; his hands left to the clip (the reins, a lance, a sword, a bow). One object kept on the figure.
+ */
+export function mountIK(f, S) {
+  const P = (f.mountIKPose ??= { seat: new THREE.Vector3(), hands: { L: null, R: null }, feet: { L: new THREE.Vector3(), R: new THREE.Vector3() }, knee: { L: new THREE.Vector3(), R: new THREE.Vector3() }, w: { seat: 1, feet: 1, hands: 0 }, reach: false });
+  const parent = f.group?.parent ?? null;
+  if (parent) parent.updateMatrixWorld();
+  const put = (v, p) => (v.set(p[0], p[1], p[2]), parent ? parent.localToWorld(v) : v);
+  put(P.seat, S.hips);
+  for (const s of ['L', 'R']) {
+    put(P.feet[s], S.feet[s]);
+    P.knee[s].set(S.knee[s][0], S.knee[s][1], S.knee[s][2]);
+    if (parent) P.knee[s].transformDirection(parent.matrixWorld);
+  }
+  return P;
+}
+/**
+ * A man astride a saddle as the figures that are not the sculpted one draw him (the far crowd's stand-in, the plain
+ * guard): his hips on it, his legs apart down either side to its stirrups, not seated with them through its body.
+ * { hip (his hip joints' middle in the world), hipY (that over his root), quat (turned with it), thigh (rad), splay
+ * (m: his feet out from where they stand) } or null (no saddle: standing in a howdah).
+ */
+export function mountStandIn(e) {
+  if (!e?.mount || e.dead) return null;
+  const S = astrideOn(e.mount);
+  if (!S) return null;
+  const y = e.mount.yaw ?? 0;
+  return { hip: S.hips, hipY: S.hips[1] - e.p[1], quat: [0, Math.sin(y / 2), 0, Math.cos(y / 2)], thigh: S.thigh, splay: Math.max(0, S.across - CROWD_FOOT_X) };
+}
 
 /**
  * The plain figure posed as a ragdoll the sim has (sim/bodyRagdoll.js m.body.bones: each part's
@@ -922,7 +955,13 @@ export class EnemyRenderer {
         continue;
       }
       // in a car's seat or getting into it: sitting, leaning back against the seat back
-      // (on a horse, in a howdah: seated, far off)
+      // astride a saddle: his hips on it, his legs apart down either side to its stirrups (FEAT-321: seated, his legs went
+      // together through the horse); in a howdah: seated in it
+      const ms = mountStandIn(e);
+      if (ms) {
+        C.add(ms.hip[0], ms.hip[1], ms.hip[2], yw, look, { astride: ms.thigh, splay: ms.splay, quat: ms.quat, pivot: CROWD_FIG.hip, seed });
+        continue;
+      }
       if (e.mount && !e.dead) {
         C.add(e.p[0], e.p[1] + 0.05, e.p[2], yw, look, { sit: 1, lean: 0.05, seed });
         continue;
@@ -1073,6 +1112,10 @@ export class EnemyRenderer {
       if (f.shown !== name) f.play(name, { fade: 0.2 });
       f.setPhase(null);
       f.setAim(null);
+      // astride a saddle (FEAT-321): his hips over it, his feet in its stirrups either side, his knees out round its
+      // barrel, by the mount's rig (sim/mounts.js astrideOn), whatever his body and clip
+      const S = astrideOn(e.mount);
+      f.rideIK = S ? mountIK(f, S) : null;
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase, and his hips, hands and feet put on its saddle, grips,
@@ -1330,6 +1373,19 @@ export class EnemyRenderer {
       // wheel or his lap, turned with the car)
       // astride a motorcycle or a bicycle (tilted with it: tiltAboard above): the hips on the saddle,
       // the knees bent forward either side of it, the feet back down to the pegs or pedals, the hands to the bars
+      // astride a saddle (FEAT-321): the hips on it, the legs apart down either side of the horse to its stirrups
+      const ms = mountStandIn(e);
+      if (ms) {
+        const out = 0.22 + Math.atan2(ms.splay, CROWD_FIG.hip); // (his legs about as long as the far figure's)
+        for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
+          leg.upper.rotation.set(-ms.thigh, 0, -out * s);
+          leg.lower.rotation.set(CROWD_ASTRIDE.knee * ms.thigh * 0.5, 0, 0);
+          leg.foot.rotation.set(0, 0, 0);
+        }
+        f.hips.position.y = ms.hipY;
+        f.torch.visible = false;
+        return;
+      }
       const bk = bikeStandIn(e);
       if (bk) {
         for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {

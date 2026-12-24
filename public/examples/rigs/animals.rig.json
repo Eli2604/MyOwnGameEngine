@@ -313,6 +313,14 @@
           "unit": "of the stride",
           "note": "Each gait's legs' phase offsets (0..1 of the stride; amble: an elephant's fast walk)"
         },
+        "bareBelow": {
+          "value": 0.002,
+          "unit": "m",
+          "min": 0,
+          "max": 0.02,
+          "step": 0.0005,
+          "note": "A coat whose groom (its creature's library entry) is all shorter than this, or of no density, is a bare hide: drawn without fur shells at any distance (an elephant's; render/beasts.js coatIsBare, FEAT-322)"
+        },
         "walkDuty": {
           "value": 0.62,
           "unit": "of the stride",

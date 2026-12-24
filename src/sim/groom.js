@@ -124,6 +124,20 @@ function cleanRegion(r, base) {
 }
 
 /**
+ * Whether a groom is a bare coat (FEAT-322: an elephant's hide): every region it has shorter than `below` m or of no
+ * density. false for none or no regions (not known to be bare), or a region without a length.
+ */
+export function groomBare(g, below) {
+  const R = g?.regions;
+  if (!R || typeof R !== 'object' || !Object.keys(R).length) return false;
+  for (const r of Object.values(R)) {
+    if (r?.dens === 0) continue;
+    if (!Number.isFinite(r?.len) || r.len >= below) return false;
+  }
+  return true;
+}
+
+/**
  * A stored groom cleaned: { v: 1, regions: { name: partial fields } (only what differs from the
  * base), cells: string (the brushes' grid, GroomDoc.encode) | absent, h: its cell }. null: none
  * (the base alone).

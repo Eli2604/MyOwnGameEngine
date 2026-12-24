@@ -1000,7 +1000,7 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
 /** Astride a horse: the thighs round its barrel, forward and apart; the lower legs down its sides, heels down in the stirrups. */
 function horseLegs(p) {
   p.hipsPos = [0, -0.5, -0.04];
-  p.thighR = [-0.75, 0, 0.42]; p.thighL = [-0.75, 0, -0.42];
+  p.thighR = [-0.75, 0, -0.6]; p.thighL = [-0.75, 0, 0.6];
   p.shinR = [0.95, 0, 0]; p.shinL = [0.95, 0, 0];
   p.footR = [-0.15, 0, 0]; p.footL = [-0.15, 0, 0];
   return p;
