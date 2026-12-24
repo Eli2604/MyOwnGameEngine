@@ -98,6 +98,7 @@ import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
 import { jiggle } from '../sim/softBodies.js';
 import { jiggleSpec } from '../sim/bodyDesign.js';
+import { SOFT_SKIN, pressValues, sitsOn, easeTo } from '../sim/softSkin.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { cachedParts, keepPart } from './sculptCache.js';
 import { loadWornGear } from './wornGear.js';
@@ -5854,7 +5855,7 @@ export const JIGGLE_COST = { figures: 0, ms: 0 };
 const JIG_GRAVITY = 0.3;
 /** The most a bone's acceleration counts for (m/s²) and the time a jolt takes to reach the flesh (s). */
 const JIG_A_MAX = 40, JIG_SOFTEN = 0.05;
-/** Under clothes by patterns a lump swings this much of its way; the garments that cover the seat and thighs, and those that do not cover the trunk. */
+/** Under clothes by patterns that do not follow it (not fitted to his bare body) a lump swings this much of its way (those that do: src/files/rules/softSkin.json follow.underCloth, FEAT-24); the garments that cover the seat and thighs, and those that do not cover the trunk. */
 const JIG_UNDER_CLOTH = 0.25, JIG_LEGWEAR = /trousers|breeches|skirt|robe|coat|dress|kilt|cloak|gown/i, JIG_NOT_TOP = /trousers|breeches|skirt|scarf|hat|belt|kilt/i;
 /** The figure's joints for a body: sim/body.js layout's { J, M, map }. */
 export const rigLayout = (B) => layout(RIG_NODES, B, RIG_GROUND);
@@ -7776,6 +7777,8 @@ export class OperatorFigure {
     this.updateFace(dt);
     // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
     this.jiggleStep(dt);
+    // (a waistband and a seat pressing his flesh, his garments on it with it: FEAT-24)
+    this.pressStep(dt);
     // (his fingers, toes and working muscles by the ladder and his rig file: operator/figureDetail.js, FEAT-202)
     detailStep(this, dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
@@ -9032,7 +9035,9 @@ export class OperatorFigure {
     const t0 = performance.now();
     // (under his clothes by patterns, operator/clothFigure.js: their own meshes do not swing with him, so what they
     // cover swings a quarter as far: nothing of his skin through a shirt or a trouser's leg)
-    const ck = this.cloth?.on ? this.cloth.key ?? '' : '';
+    // (fitted to his bare body they follow it, FEAT-24: operator/clothFigure.js follows; their live cloth close up does not)
+    const fol = this.cloth?.on ? this.cloth.follows ?? 0 : 0;
+    const ck = this.cloth?.on ? (this.cloth.key ?? '') + '|' + fol : '';
     if (J.coverKey !== ck) {
       J.coverKey = ck;
       let top = false, legs = false;
@@ -9041,7 +9046,8 @@ export class OperatorFigure {
         if (JIG_LEGWEAR.test(g.t)) legs = true;
         if (!JIG_NOT_TOP.test(g.t)) top = true;
       }
-      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? JIG_UNDER_CLOTH : 1;
+      const under = fol === 1 ? SOFT_SKIN.follow.underCloth : fol === 'live' ? SOFT_SKIN.follow.underLive : JIG_UNDER_CLOTH;
+      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? under : 1;
     }
     const tense = Math.max(this.tense ?? 0, MELEE_CLIP[this.shown] ? 0.5 : 0);
     const inv = 1 / dt, A = _jigA;
@@ -9082,6 +9088,25 @@ export class OperatorFigure {
     J.rest = false;
     JIGGLE_COST.figures++;
     JIGGLE_COST.ms += performance.now() - t0;
+  }
+  /**
+   * His flesh pressed (FEAT-24; sim/softSkin.js, the numbers src/files/rules/softSkin.json): the tight waistband among his
+   * garments by patterns (operator/clothFigure.js band, while they are fitted to his bare body) pressing his belly and
+   * hips in, the flesh bulging above and below it, by the soft tissue there; sat on a seat (a clip that sits him,
+   * sitsOn), his buttocks and the backs of his thighs flattened, the flesh out at their sides, eased in and out. His
+   * material's uPress (operator/jiggleShader.js PRESS_VERT; his garments on him take it too: CLOTH_SOFT_VERT). Every
+   * rung (a uniform's 8 numbers; nothing compiled).
+   */
+  pressStep(dt) {
+    const U = this.mat?.userData.uPress;
+    if (!U) return;
+    const to = sitsOn(this.shown) ? 1 : 0;
+    let sit = dt > 0 && dt < 0.5 ? easeTo(this.sitPress ?? to, to, dt) : to;
+    if (Math.abs(sit - to) < 1e-3) sit = to;
+    this.sitPress = sit;
+    // (not while a garment is simulated live close up: its plain mesh would not take the bulge)
+    const band = this.cloth?.on && this.cloth.follows === 1 ? this.cloth.band : null;
+    pressValues(this.jig?.lumps ?? null, band, sit, U.value);
   }
   /**
    * A blow on him (hitFlash; ai/closeCombat.js's hits through the renderer): what is soft shakes. dir: the way it drives

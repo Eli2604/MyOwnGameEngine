@@ -16,6 +16,9 @@ import { TRACE_GLSL, traceUniformValues } from './traceFig.js';
 import { tuned } from '../rig/rigTuning.js';
 import { loadScans } from '../render/pbrScans.js';
 import GARMENTS from '../files/rules/garments.json' with { type: 'json' };
+import { CLOTH_SOFT_DECL, CLOTH_SOFT_VERT, clothSoftAttrs } from './jiggleShader.js';
+import { JIG_N } from '../sim/bodyDesign.js';
+import { clothFollow, bandOf } from '../sim/softSkin.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -206,7 +209,7 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
     BODY_IX.set(geo, (B = bodyIndex(geo.attributes.position.array, geo.attributes.normal.array, geo.index.array, bsi, bsw, undefined, maps)));
     B.mk = mk;
   }
-  F = { D: fitDrapes(V.D, B, maps), geo: new Map(), mk };
+  F = { D: softOn(fitDrapes(V.D, B, maps), geo), geo: new Map(), mk };
   V.fit.delete(geo);
   V.fit.set(geo, F);
   if (V.fit.size > FITS_PER_DESIGN) {
@@ -217,6 +220,22 @@ function fittedFor(V, geo, skel, maps = null, stamp = '') {
   CLOTH_STATS.fits++;
   CLOTH_STATS.fitMs += performance.now() - t0;
   return F;
+}
+/**
+ * The soft skin under each fitted drape (FEAT-24; operator/jiggleShader.js clothSoftAttrs): the lumps and the press of
+ * the body mesh it was fitted to, by the body's own weights at its nearest point (the mesh's aG and aId: none on a
+ * mesh without them).
+ */
+function softOn(Ds, geo) {
+  const A = geo.attributes;
+  if (!A.aG || !A.normal) return Ds;
+  const body = { pos: A.position.array, nrm: A.normal.array, G: A.aG.array, id: A.aId?.array ?? null };
+  for (const D of Ds) {
+    if (!D?.near) continue;
+    D.soft = clothSoftAttrs(D.near, body, D.live);
+    delete D.near;
+  }
+  return Ds;
 }
 /**
  * His build's bone maps at rest (operator/rig.js setBody: a vertex of a bone goes to J' + M (v − J)) per bone of
@@ -271,6 +290,9 @@ export function drapeGeometry(D, skel) {
   // (how the drape squeezes its cloth, and which way: the wrinkles' normal; AAA-4. A shell's sweep is no pattern: none)
   g.setAttribute('aStr', new THREE.BufferAttribute((D.strain ??= D.shell ? new Float32Array(D.n * 3) : clothStrain(D, GARMENTS.wrinkle)), 3));
   weatherAttributes(g, D);
+  // (the soft skin under it, FEAT-24: the lumps it follows and the press it takes; none where it was not fitted to his body)
+  g.setAttribute('aJig', new THREE.BufferAttribute(D.soft?.jig ?? new Float32Array(D.n * 4), 4));
+  g.setAttribute('aPr', new THREE.BufferAttribute(D.soft?.pr ?? new Float32Array(D.n * 3), 3));
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
@@ -513,7 +535,7 @@ export function clothMaterial(g) {
   const mat = matUnique(kind, { color: hexRGB(g.col), rough: M.rough, metal: 0, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0, settle: 0, sheen: Math.min(1, (M.sheen ?? 0.3) * F.sheen * 1.6), sheenRough: F.sheenRough, ...sheer });
   const WR = GARMENTS.wrinkle;
   const thread = F.thread ? hexRGB(F.thread) : hexRGB(g.col).multiplyScalar(g.mat === 'leather' ? 1.25 : 0.72);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4(WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2), WR.depth, WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uWxS: { value: new Float32Array(72) }, ...traceUniformValues(), uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uFab: { value: new THREE.Vector4(FABRIC_WEAVES.indexOf(F.weave), F.period, F.relief, F.streak) }, uFab2: { value: new THREE.Vector4(thread.r, thread.g, thread.b, F.stitch) }, uScA: { value: null }, uScN: { value: null }, uScan: { value: new THREE.Vector4() }, uScM: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uWr: { value: new THREE.Vector4(WR.waveSoft + (WR.waveStiff - WR.waveSoft) * (M.bend ?? 0.2), WR.depth, WR.warp, 0) }, uOpen: { value: new THREE.Vector2(open, GARMENTS.sheer.grazing) }, uJig: { value: new Float32Array(JIG_N * 4) }, uPress: { value: new Float32Array(8) }, uFol: { value: new THREE.Vector3(...clothFollow(g.mat)) } };
   // its fabric's scan, when it is in (the procedural weave meanwhile, and where there is none)
   fabricScan(fabricKeyOf(g)).then((S) => {
     if (!S) return;
@@ -528,9 +550,9 @@ export function clothMaterial(g) {
   patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL)
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nattribute float aSeam;\nattribute vec3 aStr;\nvarying vec3 vStr;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nvarying float vSeam;\nuniform vec3 uWx;\nuniform float uOff;' + TRACE_GLSL + CLOTH_SOFT_DECL)
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;')
+      .replace('#include <begin_vertex>', 'float clTw = uWx.x;if(uTrOn.x>.5)clTw=max(clTw,trA(trUV(aBind,int(aWxR+.5)),1.).x);\nvec3 transformed = vec3(position) - normal * (clTw * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;vSeam = aSeam;vStr = aStr;' + CLOTH_SOFT_VERT)
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
@@ -607,7 +629,7 @@ ${FABRIC_GLSL}`)
  if(uOpen.x>0.){float cs=max(uOpen.y,abs(dot(normal,normalize(vViewPosition))));diffuseColor.a*=1.-pow(min(.95,uOpen.x*(1.+.35*clW.x)),1./cs);}`,
       );
   });
-  mat.customProgramCacheKey = () => 'cloth-v4';
+  mat.customProgramCacheKey = () => 'cloth-v5';
   // (a copy is a garment's material again, its patch and uniforms its own: the library's clone would drop them)
   mat.clone = () => clothMaterial(g);
   return mat;
@@ -763,6 +785,7 @@ export class ClothRig {
     });
     this.V = V;
     this.fitOn = null;
+    this.bandNow();
     this.coverNow();
     this.bareOn();
     this.mode = null;
@@ -856,7 +879,19 @@ export class ClothRig {
         it.liveMesh = null;
       }
     }
-    if (refit) this.coverNow();
+    if (refit) this.coverNow(), this.bandNow();
+  }
+  /** The tight band among his garments (sim/softSkin.js bandOf: FEAT-24), pressed into his flesh by operator/rig.js pressStep. */
+  bandNow() {
+    this.band = bandOf(this.items.map((it) => it.g), this.items.map((it) => it.D));
+  }
+  /**
+   * Whether his garments follow the jiggle under them now (FEAT-24): 0 not (not fitted to his bare body, hidden), 'live'
+   * where a garment is simulated close up (its plain mesh does not), else 1.
+   */
+  get follows() {
+    if (!this.on || !this.items.length || !this.bare || !this.fitOn) return 0;
+    return this.items.some((it) => it.liveMesh?.visible) ? 'live' : 1;
   }
   /** What his garments cover of his bare skin (skinCover), from their drapes as they are now: not one a blade has cut. */
   coverNow() {
@@ -916,6 +951,7 @@ export class ClothRig {
     this.items = [];
     this.cloth = null;
     this.cover = null;
+    this.band = null;
     this.coverSet();
   }
   dispose() {
@@ -977,6 +1013,13 @@ export class ClothRig {
     }
     // (his skin cut away under what covers it all round: FEAT-257)
     this.coverSet();
+    // (the jiggle and the press his skin moves by, the figure's own arrays: his garments on it follow them; FEAT-24)
+    const FU = fig.mat?.userData;
+    if (FU?.uJig) for (const it of this.items) {
+      const C = it.mat.userData.cloth;
+      C.uJig.value = FU.uJig.value;
+      if (FU.uPress) C.uPress.value = FU.uPress.value;
+    }
     const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
       // the weather over the regions it covers (the most of each: its weight and cling), and his masks
