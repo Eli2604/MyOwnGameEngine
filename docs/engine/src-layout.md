@@ -192,6 +192,8 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | files/publicFiles.js | E | files/ (the reader of public/ JSON) | ✓ files/publicFiles.js |
 | files/creatureCoats.js | E | files/ (the creatures' coats, each species' groom presets, read from their 📦 entries: FEAT-275) | ✓ files/creatureCoats.js |
 | files/exampleItems.js | E | files/ (the library examples of a kind read by their index: the group presets, the ships' crews, the example stories; FEAT-205) | ✓ files/exampleItems.js |
+| files/simFiles.js | E | files/ (the files the simulation reads while it builds a world, in before its importers run: top-level await; FEAT-226) | ✓ files/simFiles.js: public/library/tables/furniture-pieces.json, kit.json |
+| models/furniturePieces.js | C | files/ (its pieces a file: public/library/tables/furniture-pieces.json; FEAT-226, FEAT-200 (e)) | ✓ files/furniturePieces.js (sim/furniture.js no longer imports models/) |
 
 ### cinema/ (30 files)
 | file | cls | to / how |
@@ -213,7 +215,7 @@ All **E** (human figure pipeline) except: rig.js (9273) **M** — skeleton/skin/
 
 ### ai/ (95) → ai/ subfolders, people/, creatures/, vehicles/, weapons/
 - **E, regroup only**: perception, sight, glass, reflect, comms → ai/perception/; melee, closeCombat, martialArts, evade, thrown, takedown, friendlyFire, soldier, enemies → ai/combat/ (pair with sim/closeCombat, sim/thrown, sim/flung: same folder, logic+world halves); squad, tactics, strategy, retreat, retreatRadio, fireSupport, ambush, casualty, darken, blockedWay, intel, orders, groups, groupBehaviour, groupMorale, formations, patrol, zoneTactics → ai/squad/; climb, climbAI, climbPlan(+worker), climbTech, parkour, wallMoves, rope, ropeLines, ropeTeam, topRope, windowEntry, swim, dive, wireCut, peek → ai/movement/; magic, magicAI, bookMagic, weatherMagic, zoneMagic, telekinesis → ai/magic/.
-- **people/**: skills, squadSkills, training, experience, archetypes, human, agents → people/skills/; loadout, agentKit (31 tables: the kit catalogue → objects), attachments, weapons, weaponState, recoil, sway, flashlight, laserMark → people/kit/; customAnims, customReg, crowdGait → people/figure/.
+- **people/**: skills, squadSkills, training, experience, archetypes, human, agents → people/skills/; loadout, agentKit (31 tables: the kit catalogue → objects; FEAT-226: its 28 data tables are public/library/tables/kit.json, read through files/simFiles.js, the objects' entries still to come), attachments, weapons, weaponState, recoil, sway, flashlight, laserMark → people/kit/; customAnims, customReg, crowdGait → people/figure/.
 - **crews/commanders**: stations, machineOps, crewSkills, tankCrew, squadVehicle, vehicles (adapter) → ai/crews/; carDriver, flight (jet formation), heliCombat → ai/commanders/; mountedGuns, heliArms, artillery → weapons/.
 - **M**: helicopter.js (1834) — flight model → vehicles/air/helicopter.js, pilot/missions → ai/commanders/heliPilot.js (D with physics/heliCore + physics/vehicles RotorForce).
 - **creatures/**: dragon, dragonAir, dragonEvade, dragonWalls, phoenix (numbers already tuned).

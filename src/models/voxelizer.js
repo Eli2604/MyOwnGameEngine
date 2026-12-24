@@ -1,4 +1,4 @@
-import { spotsOf } from './furniturePieces.js';
+import { spotsOf } from '../files/furniturePieces.js';
 import { groundPropsToWorld } from '../sim/groundProps.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius, terrainField, terrainAt } from './terrain.js';
@@ -686,7 +686,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     } else (world.tyreHazards ??= []).push({ ...H, c: toWorld(0, 0, 0), u: [ax[0] / l, ax[2] / l], owner: ownerIndex });
   }
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
-  // the furniture as bodies (models/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
+  // the furniture as bodies (files/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
   if (built.furniture?.length) {
     const ax = dirToWorld([1, 0, 0]);
     const objYaw = Math.atan2(-ax[2], ax[0]);

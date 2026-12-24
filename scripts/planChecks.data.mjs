@@ -1078,4 +1078,22 @@ export const CHECKS = {
         'Reset HUD and Reset keys: back to the file\'s (src/files/rules/playerHud.json).'],
       answer: 'Do the keys and the style set on the page hold in the game?', state: 'waiting' },
   ],
+  'FEAT-226': [
+    { wp: 'WP-FREAD', title: 'The furniture from its file', link: '/?scenario=furnishedHouse',
+      steps: ['The house\'s furniture stands as before: sofas, chairs, beds, bookshelves full of books, lamps lit, plates in the kitchen.',
+              'Sit on a sofa or chair (E at it), knock a lamp or a vase over: it falls and breaks as before.',
+              'Open the Rig\'s Agent tab for a soldier: the armour, helmets, footwear and accessories lists are all there, their weights as before.'],
+      answer: 'Is the furniture (and the kit\'s lists) as it was, now read from public/library/tables/?', state: 'waiting' },
+  ],
+  'FEAT-227': [
+    { wp: 'WP-FREAD', title: 'The crane\'s parameters from its file', link: '/?mode=edit',
+      steps: ['+ Add › From 📦 Objects: place the Ship-to-shore gantry crane, select it.',
+              'Below Model: a folder "Its file’s parameters": rail gauge, span, height, outreach, backreach, colour … greyed (shape: its maker makes a new file), Boom raised, Trolley position and Spreader height as sliders (pose) with their ranges.',
+              'Move the trolley to 40, save the scene, open it again: 40 is kept.'],
+      answer: 'Do the crane\'s controls come from its file, the pose ones kept in the scene?', state: 'waiting',
+      note: 'Its drawing does not move the trolley yet (the imported object\'s drawing, render/statue.js, to move its pieces by objects/fileParams.js posePieces: FEAT-227\'s left).' },
+    { wp: 'WP-FREAD', title: 'The assistant reads and sets them', link: '/?mode=edit',
+      steps: ['With the crane placed, ask the assistant: "describe the crane".', 'It lists trolley, lift and boom (pose) and gauge … (shape) with their values and ranges.', 'Ask: "put the crane\'s trolley at 30". Then: "make its gauge 20".'],
+      answer: 'Does it set the trolley and say the gauge needs a new file?', state: 'waiting' },
+  ],
 };

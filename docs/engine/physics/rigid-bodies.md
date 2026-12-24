@@ -126,7 +126,7 @@ off; the tests and headless runs keep the voxel-by-voxel fall unless they ask.
 
 ## Furniture as bodies (sim/furniture.js)
 
-A model's `built.furniture` (the catalogue `models/furniturePieces.js`; one piece a scene object:
+A model's `built.furniture` (the catalogue `files/furniturePieces.js`, its pieces a file: `public/library/tables/furniture-pieces.json`, each piece's options and defaults, its parts as boxes, cylinders and legs of "=…" numbers, read before a world builds by `files/simFiles.js`, FEAT-226; one piece a scene object:
 `furniturePiece`; a whole house: `furnishedHouse`; the city's flats: `world/gen/city/furnish.js` with `bodies`) is a
 list of pieces `{ kind, def, p, yaw }`, each a few boxes of its materials in its own frame (origin on the
 floor under its middle, front at +z). `createSimulation` makes them bodies of the simulation's rigid world

@@ -61,6 +61,7 @@ import { importedParams, entryFor, rigAnimalParams } from '../models/imported.js
 import { stampAirportStation } from '../models/transitRoutes.js';
 import { lookedId, coatPlacement } from '../objects/objectLooks.js';
 import { modelStore } from './modelStore.js';
+import { fileParamsFolder } from './fileParamsPanel.js';
 import { SceneFiles } from './fileMenu.js';
 import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
 import { SceneVersions } from './versions.js';
@@ -1510,6 +1511,8 @@ export class Editor {
       const copy = !E ? entryFor(ob.params) : null;
       const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : copy ? `${copy.name}: not in this browser’s library (the scene’s copy of its shape stands in)` : `Missing: "${ob.params.name || ob.params.id}" is not in this browser’s library` };
       gui.add(info, 's').name('Model').disable();
+      // (its file's parameters: pose, place, shape, FEAT-227)
+      if (E) fileParamsFolder(gui, ob, E, change);
       if (E) gui.add({ edit: () => this.editModel(E.id) }, 'edit').name('✎ Edit the model (object editor)');
       if (E) gui.add({ open: () => this.selectObject(E.id) }, 'open').name('📦 Open in Objects (sculpt, materials, export)');
       gui.add({ lib: () => this.openLibrary() }, 'lib').name('📦 Model library');

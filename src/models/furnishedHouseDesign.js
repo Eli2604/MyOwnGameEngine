@@ -7,7 +7,7 @@
  * rail (4 cm), 6 mm panes in the middle of the walls on stone sills, the kitchen's units (their shares as the code's),
  * the rugs (1 cm); the finishes (the brick's inner faces and the ceilings plastered, the living room's oak floor, the
  * kitchen's and the hall's tiles) parts tagged `finish:<look>`.
- * Its furniture is its layout's parts ({ model: 'piece', kind, at, yaw, o, when: 'furnished' }: models/furniturePieces.js
+ * Its furniture is its layout's parts ({ model: 'piece', kind, at, yaw, o, when: 'furnished' }: files/furniturePieces.js
  * placed as bodies, models/buildingFile.js buildingFurniture), its lamps and books the ctx's ("$lamps", "$books",
  * "$seed"); its fire's start the `ignite` point (the sofa's seat); its rooms `room` spaces.
  * Its frame: the middle of the house on the ground, the front (the door) at +z, x along it.

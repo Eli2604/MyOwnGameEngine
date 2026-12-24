@@ -47,7 +47,7 @@ History: [PLAN3 FL](../../plans/history/plan3-fa-fn.md#phase-fl--water-with-weig
 
 ## Containers (a bucket, a water butt, a tipping trough)
 
-A furniture piece whose def has `holds` (models/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
+A furniture piece whose def has `holds` (files/furniturePieces.js: `R` or `hw`, `hd`, its inner `H`, its floor
 `y0`, a `hinge`): sim/waterForce.js keeps `P.container` = { V m³, kg, held, s (the slosh), pour, caught, rain,
 poured }.
 
