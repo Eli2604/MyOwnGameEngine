@@ -407,6 +407,12 @@
           "min": 0,
           "note": "Door travel per second (0 shut … 1 open)"
         },
+        "heli.gunOutDoor": {
+          "value": 0.85,
+          "min": 0,
+          "max": 1,
+          "note": "A door open this far or more: its door gun swung out and its gunner standing at it; less, the gun swung in along the cabin wall and he sits by it, his rifle slung (FEAT-242: no gun out through a shut door)"
+        },
         "heli.tailSpin": {
           "value": 1.4,
           "unit": "rad/s²",

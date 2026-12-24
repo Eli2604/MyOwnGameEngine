@@ -47,3 +47,22 @@ test('the office raid: the squad seated in the van as men in a car are, out by t
     assert.ok(R.I.saw(`out:${id}`), `out:${id}`);
   }
 });
+
+test("a helicopter's door gun and its gunner kept in while its door is shut; out at it once the door is open", async () => {
+  const { Helicopter, gunStowed, GUN_STOWED } = await import('../src/ai/helicopter.js');
+  const world = { time: 0, events: [], noises: [], enemies: [], ropes: [] };
+  const sim = { world, solid: (x, y) => y < 0 };
+  const h = new Helicopter({ p: [0, 30, 0], lz: [0, 0, 0], seed: 5, doorGuns: 'both', soldiers: 6 }, { sim, world, addCrew: (e) => world.enemies.push(e) });
+  const gunners = h.crew.filter((e) => h.seats[e.seat].role === 'gunner');
+  assert.equal(gunners.length, 2);
+  h.doors = { L: 0, R: 0 };
+  h.placeCrew();
+  assert.ok(gunStowed(h, 'L') && gunStowed(h, 'R'), 'the guns swung in');
+  for (const e of gunners) assert.equal(e.anim, 'deskSit', 'the gunner sat by his gun, rifle slung');
+  // (stowed: the barrel along the cabin wall, nothing out across the door)
+  assert.ok(Math.abs(GUN_STOWED[2]) < 1e-9 && GUN_STOWED[0] < 0);
+  h.doors = { L: 1, R: 1 };
+  h.placeCrew();
+  assert.ok(!gunStowed(h, 'L'));
+  for (const e of gunners) assert.equal(e.anim, 'aim', 'at his gun');
+});

@@ -144,6 +144,12 @@ export const DOOR = {
   anchor: (s) => [0.6, 2.3, s * 1.32],
   opening: [-0.1, 1.85],
 };
+/**
+ * A door gun swung in (its barrel along the cabin wall, aft and a little down, in the helicopter's frame) while its
+ * door is open less than HELI.gunOutDoor: not out through the shut door (FEAT-242). k: 'L' | 'R'.
+ */
+export const GUN_STOWED = [-1, -0.12, 0];
+export const gunStowed = (h, k) => (h.doors?.[k] ?? 1) < (HELI.gunOutDoor ?? 0.85);
 /** Where the tail boom breaks off (its root, behind the cabin), in the helicopter's frame; how far aft its far end (the fin) reaches. */
 export const BOOM_ROOT = [-3.0, 2.05, 0];
 export const BOOM_LENGTH = 6.6;
@@ -505,7 +511,9 @@ export class Helicopter {
       e.moving = false;
       if (e.dead) e.anim = 'die';
       else if (e.relieved) e.anim = pl.anim;
-      else if (s.role === 'gunner') e.anim = (this.guns[sideName(s.side)].flash ?? -1) > this.time - 0.15 ? 'shoot' : 'aim';
+      // (the gunner at his gun, standing, while his door is open; shut, sat by it, his rifle slung: not out
+      // through the door, FEAT-242)
+      else if (s.role === 'gunner') e.anim = (this.guns[sideName(s.side)].flash ?? -1) > this.time - 0.15 ? 'shoot' : gunStowed(this, sideName(s.side)) ? 'deskSit' : 'aim';
       // in the door: on one knee, weapon ready (operator/rig.js kneelAim / kneelShoot; render/enemies.js
       // falls back to the crouched clips on a figure without them)
       else if (e.atDoor) e.anim = (e.flashUntil ?? -1) > (w.time ?? 0) - 0.3 ? 'kneelShoot' : 'kneelAim';
