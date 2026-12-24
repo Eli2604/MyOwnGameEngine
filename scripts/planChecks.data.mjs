@@ -1302,4 +1302,15 @@ export const CHECKS = {
       steps: ['The Rig, a person, the workbench\'s Animations › + New clip › 🦴 From a BVH file (or + New animation › A BVH file), a .bvh you have (Mixamo, CMU, Blender exports).', 'Import: the clip opens in the clip editor and plays on him; with "keep its travel" he moves over the ground as in the file.', 'A file with joints it does not know says which.'],
       answer: 'Does the motion come across as in the file (arms, legs, head, facing)?', state: 'waiting' },
   ],
+  'FEAT-341': [
+    { wp: 'WP-SKIN', title: 'Skin at every tier', link: '/?bench=rig-face&tier=ultra',
+      steps: ['The bench\'s rig-face shot (Ines in the Rig, the game\'s own view and its post-processing) at tier=ultra, high, medium, low and lowest (change tier= in the link).', 'Ultra and high: the shadow\'s edge on the cheek and under the nose soft and a little red, the ears and the jaw\'s edge warm; medium the same without the softness; low and lowest close to before.', 'Close up in faces.html (/faces.html?quality=high&dist=0.3; no post-processing there, so no SSS): pores on the forehead, nose and cheeks, larger on the nose; no grain swimming as the head turns.'],
+      answer: 'Does the skin read as skin (not wax, not plastic) at each tier; anything blotchy or swimming?', state: 'waiting' },
+    { wp: 'WP-SKIN', title: 'The eyes close up', link: '/faces.html?quality=high&dist=0.35',
+      steps: ['Turn round the face: the iris shifts a little behind the cornea as you go round it (it sits deeper than the surface), its rim darker from the side.', 'A sharp highlight on the cornea; a thin wet line along the lower lid; the ball darker under the upper lid.', 'Add &mhEyes=1: MakeHuman\'s eyes the same, no pale disc over the iris.'],
+      answer: 'Do the eyes look wet and deep, and MakeHuman\'s iris show?', state: 'waiting' },
+    { wp: 'WP-SKIN', title: 'Wrinkles with expressions', link: '/faces.html?quality=high&dist=0.5',
+      steps: ['In the console: `faceLab.set(\'surprise\')`: lines across the forehead; `faceLab.set(\'joy\')`: crow\'s feet and the folds from the nose; `faceLab.set(\'anger\')`: the frown between the brows; `faceLab.set(\'disgust\')`: the folds by the nose.'],
+      answer: 'Do the creases come and go with the expressions, in the right places?', state: 'waiting' },
+  ],
 };

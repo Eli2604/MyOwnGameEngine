@@ -16,6 +16,8 @@ import * as THREE from 'three';
 import { headToFigure, ictHeadReady } from './ictHead.js';
 import { MH_URL } from './mhBrowsLashes.js';
 import { matUnique } from '../render/materials.js';
+import { patchShader } from '../render/shaderPatch.js';
+import { mhEyeShader } from './skinA6.js';
 
 let LOADING = null;
 export function loadMhEyesTeeth({ fetch: F = globalThis.fetch, base = MH_URL } = {}) {
@@ -92,6 +94,9 @@ export class MhEyesTeethOnFigure {
         const m = S.material ?? {};
         // (the material library's, one of its own; no wandering colour, dirt or settled cover on it)
         const mat = matUnique('organic', { ...(S.map ? { map: S.map } : {}), color: m.tint ?? '#ffffff', rough: m.roughness ?? 0.4, metal: 0, vary: 0, settle: 0 });
+        // (FEAT-341, AAA A6: the eye's shading on its own material: the cornea shell left out, the iris refracted, the
+        // cornea's highlight, the limbal ring by angle; operator/skinA6.js mhEyeShader, by the tier's eyeShade)
+        if (k === 'eyes' && S.map) patchShader(mat, 'mhEye:a6', mhEyeShader);
         const mesh = new THREE.SkinnedMesh(g, mat);
         mesh.name = 'mh-' + k;
         mesh.frustumCulled = false;

@@ -39,6 +39,7 @@ import { headPreset, headPresetReady } from '../objects/headPreset.js';
 import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
 import { faceShapeWeights } from './faceShapes.js';
+import { bakeCurvature, wrinkleFromShapes } from './skinA6.js';
 import { LIFE } from './faceAnim.js';
 
 /**
@@ -816,6 +817,8 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = nul
     g.setAttribute('aUV', new THREE.BufferAttribute(A.uv, 2));
     g.setAttribute('aAO', new THREE.BufferAttribute(A.ao, 1));
     g.computeVertexNormals();
+    // (FEAT-341, AAA A6: each vertex's curvature, 1/m, for the pre-integrated diffuse: operator/skinA6.js)
+    g.setAttribute('aCurv', new THREE.BufferAttribute(bakeCurvature(P, g.getAttribute('normal').array, D.idx), 1));
     const G = new Float32Array(n * 2);
     // (aG.x 3.25: a head (3) that is the ICT's (faceRig.js fIct: the sculpt's face fields left out, its shapes move it))
     for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = P[i * 3 + 1]);
@@ -996,6 +999,8 @@ export class IctHead {
     this.skinEnd = skinEndOf(D);
     this.weights = new Float32Array(D.exprs.length);
     this.next = new Float32Array(D.exprs.length);
+    // (FEAT-341, AAA A6: the wrinkles' weights from his shapes as mixed: browUp, smile, lipUp, browDown; rig.js binds it as uWrk)
+    this.wrinkle = new Float32Array(4);
     this.mixes = 0;
     this.dz = figureDeltas(D);
     this.geometry = new THREE.BufferGeometry();
@@ -1054,6 +1059,7 @@ export class IctHead {
     // (his tongue's last move taken off first: the shapes mixed under it as if it were at rest)
     if (this.tongueOn) for (let j = 0; j < t.idx.length; j++) for (let k = 0; k < 3; k++) p[t.idx[j] * 3 + k] -= tD[j * 3 + k];
     const changed = this.mix(ictWeights(F, this.D, this.next));
+    if (changed) wrinkleFromShapes(this.weights, this.D.exprNames, this.wrinkle);
     if (!on && !this.tongueOn) return changed;
     if (on) ictTongueOn(this.D, p, F.T, F.R, S, tD);
     else tD.fill(0);

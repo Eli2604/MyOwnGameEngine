@@ -104,6 +104,19 @@
    "renderer": "webgl",
    "shots": 1,
    "failed": 0
+  },
+  {
+   "dir": "2026-12-24-skin-check",
+   "label": "skin-check",
+   "date": "2026-12-24",
+   "commit": "09566216",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
   }
  ]
 }

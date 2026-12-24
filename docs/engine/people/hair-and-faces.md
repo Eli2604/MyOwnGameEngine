@@ -853,13 +853,64 @@ Light on skin (operator/shader.js, every rung and tier, a few instructions a lig
 direct diffuse is wrapped round the terminator per channel, red the furthest (the shape of pre-integrated scattering
 without its table), its red lit by the normal before the relief, and the ambient occlusion is warmer on skin. At the
 close rung the pores are small pits (larger on the nose and cheeks, rougher and darker in them) with the skin's
-criss-cross of fine lines, the highlight broader where they are too fine to see.
+criss-cross of fine lines, the highlight broader where they are too fine to see. A6 replaced the wrap with a
+pre-integrated table and added two specular lobes, pores by region and the separable SSS: [skin and eyes](#skin-and-eyes-feat-341).
 - **Bruises** (`bruisesOf`: where he was hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten
   minutes; his looks' `bruises`) use the scars' free slots (a width < 0: a soft blotch, red-purple to yellow-green by
   age). The slots are four, shared with scars.
 - **Goosebumps**: his chill (sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, wind chill and wet
   skin colder, less his warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in
   small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the sheen); close rung only.
+
+### Skin and eyes (FEAT-341)
+
+The AAA roadmap's step A6 ([the plan](../../plans/history/AAA-plan.md)), on the ICT head and the figure's skin, in the
+operator's one program (no new material: `src/operator/skinA6.js` splices its chunks into `operator/shader.js`'s and
+`operator/garment.js`'s at named anchors, and a missing anchor throws in `test/skinA6.test.js`). Its numbers:
+`src/files/rules/skin.json`; its switches by tier: render/quality.js `figureLadder` `skinShade`, `eyeShade`, `sss`,
+read at run time through one shared uniform (`uA6`: a tier change is a number, never a shader). Procedural only (the
+plan's decision D4: no Lee Perry-Smith scan; the separable SSS written from the paper, no code of its authors').
+
+**The audit (2026-12-24), before A6:**
+
+| A6 asks for | Before FEAT-341 | FEAT-341 |
+|---|---|---|
+| Pre-integrated diffuse | The GJ wrap (shader.js `SKIN_LIGHT`): the direct diffuse wrapped round the terminator per channel, red the furthest, red lit by the normal before the relief; no table, no curvature | A table made in JS from the skin's diffusion profile (Penner: by N.L and curvature, 64 × 32, 8 KB), each ICT head vertex's curvature baked from the mesh (`aCurv`, 1/m; 14/m on a mesh without it); red still the normal before the relief. The wrap kept at `skinShade` 0 |
+| Dual-lobe specular | One GGX lobe | Two on skin: the skin's roughness × 0.78 and × 1.45, mixed 82/18 |
+| Region detail normals (pores) | Procedural pits all over (1100 cells a metre) and larger ones on the nose and cheeks, the skin's criss-cross of fine lines, at the close rung | Kept, and pores by region at the close rung: forehead, cheeks, nose, chin, each its share of fine (1700/m) and coarse (950/m) pits from a 3D cell pattern and its depth; faded where finer than the pixel |
+| Wrinkle maps by expression | Done (FEAT-287, FEAT-290, `operator/faceWrinkles.js`): forehead, crow's feet, nasolabial, frown; by the pose's brows, corners, upper lip and squint, faint at rest by age | Also by the ICT head's own expression shapes as mixed (`wrinkleFromShapes`: browInnerUp/OuterUp, mouthSmile/cheekSquint/eyeSquint, noseSneer/mouthUpperUp, browDown; the larger of the two): an emotion's or a viseme's shapes the pose's channels do not carry still crease the skin |
+| Separable SSS on high and ultra | None | `render/skinSSS.js`: two passes after the scene (across, then down), in the game view's chain (inserted from render/view.js, render/post.js untouched) and in the editor stage's frame (render/stage.js: the Rig, the bench's rig shots, the labs; the scene then drawn into a linear multisampled target and tone mapped by three's output pass; faces.html draws without either, so no SSS there), the skin's pixels marked in the alpha by the program while the pass is on, its kernel from the profile (17 taps high, 25 ultra), a neighbour off the skin or deeper than 8 mm not taken |
+| The eye | The eyeball (`eyeSurf`): iris fibres, collarette, crypts, a limbal ring, the sclera's veins; the lids' shade on the ball (every tier) and the eye-occlusion shell, tear line and caruncle at the close eye (high and ultra, close rung); one roughness (0.06); no refraction | `eyeShade` 1: the cornea's sharp highlight over the iris (0.03) and the sclera's broader (0.11), the limbal ring darker as the eye turns away; 2: the iris refracted through the cornea (a parallax by the view's angle, 2.2 mm deep at its middle, none at its edge, mapped to uv by the surface's own derivatives), the lids' occlusion on the ball's reflections at every rung, a wet line along the lower lid |
+| MakeHuman's eyes | Their texture's cornea patch drawn opaque over the iris (a clear shell in MakeHuman) | Their own material patched (`mhEyeShader`): the cornea shell left out, the iris refracted and the cornea's highlight as the head's own eyes' |
+
+**By tier** (`figureLadder`):
+
+| tier | skinShade | eyeShade | sss | what it adds | its cost (estimated; measured on the GPU by the lead) |
+|---|---|---|---|---|---|
+| ultra | 3 | 2 | 25 | all of it; SSS 25 taps | two full-screen passes (a pixel off the skin one tap each; a skin pixel 25), ~0.6–1 ms at 1440p with a face filling the frame |
+| high | 3 | 2 | 17 | all of it; SSS 17 taps | the same, 17 taps: ~0.4–0.7 ms at 1080p close up |
+| medium | 3 | 2 | 0 | pre-integrated, two lobes, pores by region, the eye's refraction; no SSS | a table lookup (two taps) and one GGX more a light a skin pixel; two 8-tap cell patterns a face pixel at the close rung; a few derivatives an eye pixel |
+| low | 2 | 1 | 0 | pre-integrated, two lobes; the eye's highlight and ring | as medium without the pores and the refraction (the close rung's skin is colours only at low) |
+| lowest | 1 | 0 | 0 | pre-integrated only | a table lookup a light a skin pixel (the wrap's cost, about) |
+
+The program grows by the A6 functions and, per light, the second lobe and the table's two taps: its compile on D3D
+(ANGLE) is the thing to watch (it was ~40–50 s from a cold cache; the program key is now `operator-v24`).
+
+**The bench** (rig-face, Ines bare-headed, every tier): ultra and high softer skin at the shadow's edge and under the
+nose, the light's red bleed at the jaw and ears, pores by region on the forehead, nose and cheeks, a sharper highlight on
+the eyes with the iris seen through the cornea, a wet line on the lower lids; medium the same without the SSS's softness
+(the shadow's edge from the table only); low the table and two lobes (no pores at its close rung, the eyes' highlight
+and ring); lowest the table alone, nearly as before.
+
+**Not done here:** the SSS blurs the skin's light as drawn, its highlight too (the chain has one colour target: a
+separate specular would need a second); the body's skin takes a fallback curvature (only the ICT head's is baked); the
+ears' and nostrils' transmission; the stand-in shown while the program compiles draws none of it; the WebGPU path
+(`render/tslMaterials.js`) has none of it.
+
+**Files:** `src/operator/skinA6.js`, `src/render/skinSSS.js`, `src/files/rules/skin.json`, `test/skinA6.test.js`; touched:
+`src/operator/shader.js` (the splices, `aCurv`, the uniforms), `src/operator/ictHead.js` (the curvature bake, the
+wrinkles' weights), `src/operator/rig.js` (`ictMeshOn`: the head's `uWrk`), `src/operator/mhEyesTeeth.js`,
+`src/render/view.js` (`installSkinSSS`), `src/render/stage.js` (`draw`: `stageSkinSSS`), `src/render/quality.js` (`figureLadder`).
 
 ### Jewellery and the sitter
 
