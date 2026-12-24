@@ -1360,6 +1360,14 @@ export const CHECKS = {
       steps: ['The rig-face shot at ultra and high: the brows short hairs over the painted band, rising at the inner end, lying outwards, down at the tail.', 'In the Rig, an expression that lifts the brows (surprise): the brow hairs go up with them.'],
       answer: 'Do the brows read as hair, not as painted bands, and move with the face?', state: 'waiting' },
   ],
+  'FEAT-344': [
+    { wp: 'WP-SHOREFIX', title: 'The beach behind the causeway', link: '/?bench=shore&tier=high',
+      steps: ['The bench\'s shore shot at tier=high, then medium, low and lowest (change tier= in the link).', 'High, medium and low: the sand with its ripples, the soil and the grass behind it, as on lowest; at most a faint low veil of blowing sand streaming along the wind over the dry sand, no flat orange slab and no dithered band along its edge.', 'The water\'s bottom edge at every tier: no vertical streaks.'],
+      answer: 'Is the beach sand with ripples and the land behind it (no slab, no dithered band), and the water\'s bottom edge clean?', state: 'waiting' },
+    { wp: 'WP-SHOREFIX', title: 'Blowing sand in a stronger wind', link: '/?bench=shore&tier=high',
+      steps: ['On a sandy scene (the shore or a dune), the Weather panel\'s wind to 14 m/s, then 22 m/s (a sandstorm).', 'A veil of sand streaming low over the dry sand, thicker in the storm and up to a metre and more; seen across the beach a haze, never a solid wall at a gentle wind.'],
+      answer: 'Does the blowing sand read as a moving haze that thickens with the wind, not too faint now in a storm?', state: 'waiting' },
+  ],
   'FEAT-343': [
     { wp: 'WP-GI', title: 'The team at the house: light by where they stand', link: '/?bench=teaser-team&tier=high',
       steps: ['The bench\'s teaser-team shot (07-team-at-the-house) at tier=high, then ultra, medium, low and lowest (change tier= in the link); give the probes a few seconds to fill (the nearest first).', 'High and ultra: under the eaves and in the house\'s shade darker than the open yard, the shaded side of the wall lit a little by the ground (green over grass, warm over earth), the team in the shade no longer near-black; indoors through the door darker than outside.', 'Lowest: as before (the old flat ambient). Medium and low: the same as high but softer; no light leaking through a wall into a room.'],
