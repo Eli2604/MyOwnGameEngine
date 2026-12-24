@@ -84,8 +84,9 @@ export function normalizeAirportLayout(L = {}) {
   return out;
 }
 
-/** The layout made from its parameters in the airport's frame (u along, v left): runway, taxiway, apron, gates. */
-function laidOut(L, gates) {
+/** The layout made from its parameters in the airport's frame (u along, v left): runway, taxiway, apron, gates (exported: an
+ * airport converted into objects keeps it as its own, world/gen/airport/airportConvert.js). */
+export function laidOut(L, gates) {
   const half = L.length / 2;
   const nodes = {}, edges = [];
   const R = { id: 'R1', start: [-half, -L.offset], end: [half, -L.offset], width: L.width };

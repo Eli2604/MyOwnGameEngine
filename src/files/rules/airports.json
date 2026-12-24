@@ -28,5 +28,14 @@
   "gateSpacing": 70,
   "pushback": 45,
   "exits": 4
+ },
+ "convert": {
+  "terminal": { "object": "buildings/airport/terminal", "u": 0, "v": 36, "depth": 36, "length": 140 },
+  "parking": { "object": "buildings/airport/parking-tower", "u": 60, "v": 104 },
+  "road": { "v": 66, "half": 220, "width": 12, "lanes": 4, "surface": "asphalt", "stop": "busStop", "dwell": 30 },
+  "rail": { "v": 80, "half": 220, "width": 4, "stop": "railStation", "dwell": 60 },
+  "surfaces": { "runway": "asphalt", "taxiway": "asphalt", "apron": "paving" },
+  "taxiwayWidth": 23,
+  "note": "a procedural airport converted into objects (src/world/gen/airport/airportConvert.js): its layout kept as its own (custom), its buildings the library's terminal (its middle u, v in the airport's frame: u along the runway's heading, v to its left, the apron's side its airside) and parking tower, its runways, taxiways (taxiwayWidth m) and apron painted on the terrain as paved ground (surfaces), a landside road (v, from −half to +half along it, its width and lanes) with a bus stop at the terminal, a rail link (v) with its station there"
  }
 }

@@ -9935,6 +9935,28 @@
     "lod1.glb",
     "lod2.glb"
    ]
+  },
+  {
+   "id": "buildings/airport/terminal",
+   "name": "Airport terminal (with a shopping mall)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:16:31.242Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "buildings/airport/parking-tower",
+   "name": "Parking tower (five decks)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:16:31.298Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
   }
  ]
 }

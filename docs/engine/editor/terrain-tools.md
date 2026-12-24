@@ -32,6 +32,11 @@ place's `city` its layout (what its people and traffic read). One undo step; sav
 generated as it opens. Its buildings' insides are not made there (tools/authoring/makeCity.mjs scene makes a scene
 file's).
 
+**✈ Convert the airport into objects** (the same panel; offered while a procedural airport stands on the place's
+terrains) makes each one the scene's own: its layout its own, its ground paved, its terminal and parking tower placed
+library objects, a landside road and a rail link with their stops
+([Airports and flights](../world/transport.md#airports-and-flights-wp-rt5)). One undo step.
+
 ## Taking over a ground built in code
 
 Most built-in scenes (the intro's docks, the city, the great forest, the office…) lay their ground in

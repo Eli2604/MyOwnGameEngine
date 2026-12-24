@@ -270,9 +270,10 @@ test('the example scene (airfield): two airports on its air route, three flight 
   assert.ok(T, 'the world has its lines');
   const air = T.routes.find((r) => r.mode === 'air');
   assert.deepEqual(air.stops.map((q) => q.kind), ['airport', 'airport']);
-  // (Westfield inside the world, its runway on its ground)
+  // (Westfield inside the world, its runway on its ground; the world 400 m deep since its airport was converted, its
+  // terminal and parking tower on its landside: WP-CITY)
   const W = airportLayout(air.stops[0], air);
-  for (const p of [W.runways[0].start, W.runways[0].end, ...W.gates.map((g) => g.at)]) assert.ok(p[0] >= 0 && p[0] <= 1100 && p[1] >= 0 && p[1] <= 220, `${p} in the world`);
+  for (const p of [W.runways[0].start, W.runways[0].end, ...W.gates.map((g) => g.at)]) assert.ok(p[0] >= 0 && p[0] <= 1100 && p[1] >= 0 && p[1] <= 400, `${p} in the world`);
   // its flights through a morning: each line off on time, in at the other end, the runway shared
   const svc = makeService({ routes: T.routes, transport: scene.transport, t: 7.95 * H });
   assert.deepEqual(svc.errors, []);

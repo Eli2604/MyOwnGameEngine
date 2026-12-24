@@ -8,7 +8,15 @@
  *                                   bakePlacedCity, src/world/gen/city/cityBake.js); the place's `city` its layout (what
  *                                   its people and traffic read). One undo step; saving the scene keeps it.
  *
- *   cityBakeRows(mode)             the panel's rows (none when there is nothing to bake)
+ *   ✈ Convert the airport into objects   each procedural airport on the place's terrains (a stop of kind airport on an
+ *                                   air route, laid out by its parameters) made the scene's own (world/gen/airport/
+ *                                   airportConvert.js): its layout kept as its own, its runways, taxiways and apron
+ *                                   paved ground on the terrain, its terminal (check-in, gates, a shopping mall) and a
+ *                                   parking tower placed library objects, a landside road with its bus stop and a rail
+ *                                   link with its station. One undo step.
+ *
+ *   cityBakeRows(mode)             the panel's rows (none when there is nothing to bake or convert)
+ *   convertPlacedAirports(ed)      → the airports' names converted
  *   bakePlacedCities(ed)           → how many were baked
  *   placedCities(scene)            the city streets objects of the place being edited
  */
@@ -37,11 +45,49 @@ export async function bakePlacedCities(ed) {
   return list.length;
 }
 
+/** The procedural airports on the place's terrains: [{ node, route, stop }]. */
+export async function airportsHere(scene) {
+  const { airportsToConvert } = await import('../world/gen/airport/airportConvert.js');
+  return (scene?.objects ?? []).filter((o) => o?.type === 'terrain').flatMap((node) => airportsToConvert(node).map((q) => ({ node, ...q })));
+}
+
+export async function convertPlacedAirports(ed) {
+  const S = ed.ctx.scene;
+  const { convertAirport } = await import('../world/gen/airport/airportConvert.js');
+  const list = await airportsHere(S);
+  if (!list.length) return [];
+  ed.snapshot();
+  const done = [];
+  for (const { node, route, stop } of list) {
+    const out = convertAirport(node, route.id, stop.id);
+    if (!out) continue;
+    // (the terrain node kept, its layer the converted one: one at a time, each over the one before)
+    node.params = out.terrain.params;
+    S.objects.push(...out.objects);
+    done.push(stop.name);
+  }
+  ed.rebuild();
+  return done;
+}
+
 export function cityBakeRows(mode) {
   const ed = mode.ed;
   const n = placedCities(ed.ctx.scene).length;
-  if (!n) return [];
+  // (the airports: looked for once a refresh, shown on the next)
+  airportsHere(ed.ctx.scene).then((L) => {
+    const k = L.length;
+    if (k !== (mode.airportsHere ?? 0)) ((mode.airportsHere = k), mode.refresh());
+  });
+  const air = mode.airportsHere ?? 0;
+  const rows = [];
+  if (air)
+    rows.push(
+      el('div', { class: 'row' }, el('button', { class: 'wide', title: 'Make the procedural airport the scene’s own objects: its layout kept, its runways, taxiways and apron paved ground on the terrain, its terminal (check-in, gates, a shopping mall) and a parking tower library objects you can open and move, a landside road with a bus stop and a rail link with its station. Saving the scene keeps it.', onclick: async () => ((mode.airportsDone = `Converted ${(await convertPlacedAirports(ed)).join(', ') || 'nothing'} into objects.`), (mode.airportsHere = 0), mode.refresh()) }, `✈ Convert the airport into objects${air > 1 ? ` (${air})` : ''}`)),
+    );
+  if (mode.airportsDone) rows.push(el('p', { class: 'hint' }, mode.airportsDone));
+  if (!n) return rows;
   return [
+    ...rows,
     el(
       'div',
       { class: 'row' },
