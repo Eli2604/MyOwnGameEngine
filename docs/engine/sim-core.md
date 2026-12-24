@@ -165,7 +165,10 @@ world, on **one grid** with the walker's **profile**; it follows its way by **on
 | `routeStep(sim, a, goal, s, o)` | a walker round what is in its way: its way by its profile (every 2 s), a step along it by `steerAlong` (the dogs, the animals). |
 
 Who searches what (EE): the guards (`walkLattice`), the squad (its grid round the team with its
-parkour links and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
+parkour links (vaults, climbs, drops; rock lanes; and, for a man whose own tree has them, the wall
+moves: a wall run over a gap, a tic-tac up to a ledge, a cat leap, ai/wallLinks.js, FEAT-27: see
+[the wall moves on the squads' routes](people/climbing-parkour-ropes.md#the-wall-moves-on-the-squads-routes-walls-that-are-not-straight-hands-and-feet-on-the-wall-feat-27))
+and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
 people and the traffic (world/gen/city/streets.js `pedRoute`, `fleeField`, `carRoute` on `search`), a building's
 rooms (world/gen/city/indoor.js), the monkeys' trees (sim/monkeys.js, was an O(n²) scan), the climbing gym's
 way-points (sim/climbGym.js `nodePath`), the dogs and the animals (`routeStep`: a dog's, a mouse's,

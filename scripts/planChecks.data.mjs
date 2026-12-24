@@ -1265,6 +1265,18 @@ export const CHECKS = {
       answer: 'Does the team follow your trail and lose it where you leave none?', state: 'waiting',
       note: 'A team of men with trees but no Trail trace (kung-fu fighters) does not follow trails at all now.' },
   ],
+  'FEAT-27': [
+    { wp: 'WP-WALLAI', title: 'Hands and feet on the wall', link: '/?scenario=wallCourse',
+      steps: ['Watch each lane\'s runner close up (the free camera beside the wall).',
+        'The wall run: each foot set flat on the wall where it lands and left there while he runs past it, the near hand brushing the wall; the flip: both feet on the wall ahead; the tic-tac: a foot on the side wall, then the hands on the ledge\'s edge and the feet on its face; the cat leap: the hands on the edge, the feet on the face.'],
+      answer: 'Do the hands and feet meet the wall and the edge (not in it, not short of it), and let go without a snap?', state: 'waiting',
+      note: 'The phases and offsets: src/files/rules/wallMoves.json contacts.' },
+    { wp: 'WP-WALLAI', title: 'A squad that knows the wall run takes it', link: '/?scenario=wallCourse',
+      steps: ['In the editor, put a squad of ninjas (archetype Ninja, level Elite: the wall run, tic-tac and cat leap in their tree) before the wall run\'s gap, and its threat beyond it; then a squad of soldiers the same.',
+        'The ninjas run along the wall over the gap; the soldiers go round (or drop in and climb out where they can).'],
+      answer: 'Do the ninjas take the wall run where it is the short way, and the soldiers keep to their old way?', state: 'waiting',
+      note: 'No scene has a squad with the wall moves yet; a man whose own tree has them, in action (a threat), takes them: ai/wallLinks.js.' },
+  ],
   'AAA-4': [
     { wp: 'WP-GARMENTS', title: 'The fabrics\' scans on the garments', link: '/?mode=rig&quality=high',
       steps: ['The Rig sculpt › 👕 Cloth: dress him in a shirt, denim trousers (cloth Denim), a wool jacket and leather boots; come close (a hand\'s length) to each.', 'Each reads as its cloth: the poplin\'s fine weave, the denim\'s twill, the wool\'s herringbone, the leather\'s grain, each in the garment\'s own colour and at a cloth\'s real size; the seams and stitching still there. Against `&scans=0` (the procedural weave).', 'On quality low the cloth is plain (no weave), as before.'],

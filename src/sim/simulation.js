@@ -125,7 +125,7 @@ import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
 import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
-import { stepWallMoves } from './wallMoves.js';
+import { stepWallMoves, wallGrip, failWall } from './wallMoves.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { stepFallingThroughTrees } from './trees.js';
 import { passDrag } from './passThrough.js';
@@ -2386,6 +2386,9 @@ export class Simulation {
       squadSkills: squad[0]?.squadSkills ?? null,
       // rock faces a climber can go up (models/climbRock.js; ai/climbAI.js), and a fall off one
       climbRocks: () => w.climbRocks ?? [],
+      // a wall's grip (its material, wet: sim/wallMoves.js) and a wall move that failed (down as a body: failWall)
+      wallMu: (x, y, z) => wallGrip(this, x, y, z),
+      wallFail: (m) => failWall(this, m),
       fallen: (m, h) => {
         if (h > 2) this.ai?.damage(m, (h - 2) * 13);
         bodyLanding(this, m, { height: h });
