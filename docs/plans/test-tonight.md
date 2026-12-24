@@ -779,3 +779,29 @@ failed under load, passed alone); `node scripts/scenes.mjs check`: no drift.
 5. **The assistant's ground tool**: on `?mode=rig` with the horse, ask the assistant "set the snow under the horse
    40 cm deep": View › Ground turns on, the soil Snow, 40 cm; "the soil under it: mud": mud at its own depth. With a
    boat: it answers that a thing of the water leaves no traces.
+
+## Big bodies moving the sea, the kraken's wreck, no sea in a dipping hull (WP-SPLASH, FEAT-265, FEAT-312, FEAT-320)
+
+Tests (node, all pass): seaDisplace (5), shipWreck (3), hullMask (4), waterWake, kraken, krakenPrey, krakenForces (the
+golden runs unchanged), frigateSeaDamage, frigateTactics, the water, boat, hull and frigate tests, srcLayout,
+rigTuningMoved, assistantMcpLoad; `node scripts/scenes.mjs check`. Links on `http://localhost:5174/`.
+
+1. **The kraken coming up** (`?scenario=kraken`, FEAT-265): before it breaks the surface the sea heaves up over it in a
+   dome and boils white; as it breaks through, the sea bulges and rings run out from it, columns of spray round it; as
+   its head and mantle rise, sheets of water pour off its sides and it keeps dripping for a few seconds after (white
+   where it falls). Its arms: spray off them as they come out, a wall of spray and rings where one slaps down, the sea
+   heaving round them.
+2. **Going down** (the same, when it drags her under): a hole in the sea over it that fills from the sides and rings
+   out; over where she went, air bubbling up for half a minute, white water going round on a slow swirl; anything
+   floating there drawn round.
+3. **The wreck** (FEAT-312): before she goes under, her launch is lifted off her booms, swung out over her side and
+   lowered to the sea (no boat appearing out of nothing); in the water it rolls and pitches on the waves, its men sitting
+   in it moving with it. Her men jump from her deck into the sea (a small splash each). The dead float face down,
+   rising and falling with the waves, never under them. If she sinks before the launch is out, it floats off her deck
+   where it lay. (Also the intro's kraken: `?scenario=intro&beat=kraken`.)
+4. **Fantasy's boats** (`?scenario=fantasy`, FEAT-320): the moored boats by the stage; watch one as it dips on the
+   waves: no sea surface inside its hull, from above and from the side, at the bow, amidships and by the transom. The
+   sea outside it right up to its planking (no gap of missing water round it). Same for a rowing boat in the island or
+   harbour scene.
+5. **Cost**: with the kraken near the camera, the water's cost (`fire.view.waterFx.stats`; the frame time): the near
+   field is coarser then (1 m cells over 160 m), it should cost no more than a man wading.

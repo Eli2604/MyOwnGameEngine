@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { WATER_UNIFORMS } from './waterSurface.js';
+import { DRY_MAX, DRY_NX } from './waterOptics.js';
+import { hullMask, wetLevel, MASK } from '../sim/hullMask.js';
+import { framePose, waterAboard } from '../sim/buoyancy.js';
+import { halfBreadth, railY, stemX, sternX, KEEL_Y } from '../vehicles/ship/frigateLayout.js';
 
 /**
  * The water's own effects to the shaders (PLAN3 DD), every frame:
@@ -13,6 +17,11 @@ import { WATER_UNIFORMS } from './waterSurface.js';
  *    BLOOD_N² cells of 0.5 m round the eye (64 m), a few times a second while there is any
  *    (uWBlood, uWBloodBox): the water reddened by it (waterOptics.js wBloodTint).
  *  - Where the eye looks (world.wakeFocus): the field follows it.
+ *  - No sea inside an open hull (FEAT-320): the nearest hulls to the eye (MASK.max within MASK.range m:
+ *    the floats' boats, the boats her crew took to, the frigates), each its mask from its own shape
+ *    (sim/hullMask.js hullMask, made once a hull) and the world into its frame, the level under which
+ *    the sea shows in it (the water let in: wetLevel); the water's shaders cut the sea there
+ *    (render/waterOptics.js DRY_GLSL: WATER_UNIFORMS uWDry, uWDryBox, uWDryHalf, uWDryN).
  */
 const BLOOD_N = 128;
 const BLOOD_EVERY = 0.25;
@@ -35,11 +44,13 @@ export class WaterFxRenderer {
   update(world, focus, dt = 0) {
     const U = WATER_UNIFORMS;
     if (!world) {
+      U.uWDryN.value = 0;
       U.uWWakeBox.value.w = 0;
       U.uWBloodBox.value.w = 0;
       return;
     }
     if (focus) world.wakeFocus = [focus[0], focus[1]];
+    this.setDry(world, focus);
     // the waves
     const F = world.wake;
     if (F?.placed && F.live) {
@@ -75,6 +86,48 @@ export class WaterFxRenderer {
     U.uWBlood.value = this.bloodTex;
   }
 
+  /**
+   * The hulls the sea is cut out of (FEAT-320): every hull near the eye by its own shape, the nearest
+   * first. Each a { mask, inv (world → its frame), wetY }.
+   */
+  setDry(world, focus) {
+    const U = WATER_UNIFORMS;
+    const list = [];
+    const fx = focus?.[0] ?? 0, fz = focus?.[1] ?? 0;
+    const near = (x, z) => Math.hypot(x - fx, z - fz) < MASK.range;
+    const masks = (this.masks ??= new WeakMap());
+    const maskOf = (hull) => masks.get(hull) ?? masks.set(hull, hullMask(hull)).get(hull);
+    // a floating body's hull (sim/buoyancy.js): its frame from framePose, the water let in from wetLevel
+    const body = (b) => {
+      if (!b?.hull?.half || !Number.isFinite(b.X) || !near(b.X, b.Z)) return;
+      const P = framePose(b);
+      const wetY = wetLevel(b, P, waterAboard);
+      if (wetY === Infinity) return;
+      list.push({ d: Math.hypot(b.X - fx, b.Z - fz), mask: maskOf(b.hull), R: P.R, p: P.p, dy: 0, wetY });
+    };
+    for (const f of world.floats ?? []) body(f.body);
+    for (const F of world.frigates ?? []) {
+      for (const Bt of F.abandoned?.boats ?? []) body(Bt.body);
+      const s = F.ship;
+      if (!s?.pose || F.damage?.sunk) continue;
+      const P = s.pose();
+      if (!near(P.p[0], P.p[2])) continue;
+      list.push({ d: Math.hypot(P.p[0] - fx, P.p[2] - fz), mask: maskOf((this.frigateHull ??= frigateHull())), R: P.R, p: P.p, dy: KEEL_Y, wetY: -Infinity });
+    }
+    list.sort((a, b) => a.d - b.d);
+    const n = Math.min(DRY_MAX, list.length);
+    const H = U.uWDryHalf.value;
+    for (let k = 0; k < n; k++) {
+      const { mask: M, R, p, dy, wetY } = list[k];
+      // (world → its frame: Rᵀ (P − p), then down by its keel's height in that frame)
+      U.uWDry.value[k].set(R[0], R[3], R[6], -(R[0] * p[0] + R[3] * p[1] + R[6] * p[2]), R[1], R[4], R[7], -(R[1] * p[0] + R[4] * p[1] + R[7] * p[2]) - dy, R[2], R[5], R[8], -(R[2] * p[0] + R[5] * p[1] + R[8] * p[2]), 0, 0, 0, 1);
+      U.uWDryBox.value[k].set(M.x0, M.x1, M.D, Number.isFinite(wetY) ? wetY : -1e4);
+      H.set(M.half, k * DRY_NX * 4);
+    }
+    U.uWDryN.value = n;
+    this.stats.dry = n;
+  }
+
   /** The blood's tiles into the texture round the focus. */
   layBlood(B, focus) {
     const cs = 0.5, T = 16;
@@ -105,4 +158,15 @@ export class WaterFxRenderer {
     this.wakeTex?.dispose();
     this.bloodTex.dispose();
   }
+}
+
+/** The frigate's hull as a floating hull's shape (its frame: x along, y up from her keel's top, z across; her lines: frigateLayout). */
+function frigateHull() {
+  let x0 = Infinity, x1 = -Infinity, D = 0;
+  for (let y = KEEL_Y; y < 8; y += 0.5) {
+    x0 = Math.min(x0, sternX(y));
+    x1 = Math.max(x1, stemX(y));
+  }
+  for (let x = x0; x <= x1; x += 2) D = Math.max(D, railY(x) - KEEL_Y);
+  return { x0, x1, D, sheer: (x) => railY(x) - KEEL_Y, half: (x, y) => halfBreadth(x, y + KEEL_Y) };
 }

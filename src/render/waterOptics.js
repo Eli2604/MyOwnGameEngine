@@ -1,3 +1,4 @@
+import SEA_RULES from '../files/rules/seaDisplace.json' with { type: 'json' };
 /**
  * The optics of natural water, shared by the sea (render/ocean.js), the sea floor under it
  * (render/archipelago.js, the voxels), inland water (render/waterSurface.js) and the vortex.
@@ -133,6 +134,43 @@ float wBloodAt(vec2 p) {
 }
 // (for the varying: the slope x, z and the blood)
 vec3 wWakeVary(vec2 p) { return vec3(wWakeSlope(p), wBloodAt(p)); }
+`;
+
+/**
+ * GLSL: no sea inside an open hull (FEAT-320, sim/hullMask.js): the nearest hulls (render/waterFx.js
+ * sets them: WATER_UNIFORMS uWDry*): uWDry[k] the world into its frame (x along, y up from its keel,
+ * z across), uWDryBox[k] its x0, x1, D (its table's top) and the level under which the sea shows in
+ * it (the water aboard), uWDryHalf its half-breadths (a vec4 a station: its DRY_NY = 4 heights, y by
+ * D·(j/(ny−1))²), uWDryN how many. wDry(p): the point p (world) is in a dry inside (the fragment cut).
+ * For the fragment shaders: uniforms only, no texture (they are near their limit of texture units).
+ */
+export const DRY_MAX = SEA_RULES.hullMask.max, DRY_NX = SEA_RULES.hullMask.nx, DRY_NY = SEA_RULES.hullMask.ny;
+// (a station's heights one vec4: uniform vectors are few in the sea's fragment shader)
+if (DRY_NY !== 4) throw new Error('files/rules/seaDisplace.json hullMask.ny: 4 (one vec4 a station)');
+export const DRY_GLSL = /* glsl */ `
+uniform mat4 uWDry[${DRY_MAX}];
+uniform vec4 uWDryBox[${DRY_MAX}];
+uniform vec4 uWDryHalf[${DRY_MAX * DRY_NX}];
+uniform float uWDryN;
+bool wDry(vec3 p) {
+  for (int k = 0; k < ${DRY_MAX}; k++) {
+    if (float(k) >= uWDryN) break;
+    vec3 q = (uWDry[k] * vec4(p, 1.0)).xyz;
+    vec4 B = uWDryBox[k];
+    if (q.x <= B.x || q.x >= B.y || q.y < 0.0 || q.y >= B.z || q.y <= B.w) continue;
+    float u = (q.x - B.x) / (B.y - B.x) * ${(DRY_NX - 1).toFixed(1)};
+    int i = min(int(u), ${DRY_NX - 2});
+    float fu = u - float(i);
+    float v = sqrt(q.y / B.z) * ${(DRY_NY - 1).toFixed(1)};
+    int j = min(int(v), ${DRY_NY - 2});
+    float fv = v - float(j);
+    vec4 A = uWDryHalf[k * ${DRY_NX} + i], C = uWDryHalf[k * ${DRY_NX} + i + 1];
+    float h0 = mix(A[j], A[j + 1], fv);
+    float h1 = mix(C[j], C[j + 1], fv);
+    if (abs(q.z) < mix(h0, h1, fu)) return true;
+  }
+  return false;
+}
 `;
 
 /**
