@@ -12,8 +12,9 @@ Code (no three.js, no DOM): `src/world/transport/routes/routes.js` (the route re
 `src/world/transport/routes/schedule.js` (lines and schedules), `src/world/transport/routes/service.js` (the runtime),
 `src/world/transport/routes/routing.js` (what the routing pane and the assistant read: the network, timetables, the
 time–distance graph, the preview of a time of day, departure boards, live counts; RT4),
-`src/world/transport/routes/network.js` (the way over the route network between two routes), `ferryVoyages.js` (a ferry
-line sailed by the voyages' boats) and `boards.js` (departure boards as signs) (WP-TR2).
+`src/world/transport/routes/network.js` (the way over the route network between two routes), `ferryVoyages.js` (a boat
+line sailed by the voyages' boats) and `boards.js` (departure boards as signs) (WP-TR2), `ferryAfloat.js` (the 40 m
+ferry afloat on a ferry line, FEAT-250 WP-FERRY).
 
 ## The route record
 
@@ -148,8 +149,31 @@ next vehicle going their way while it has room and leave it at theirs.
   `timetable` (`{ schedules, firstWeekday, ends, group }`): a ferry leaves its first stop (or each of its `ends`) at its
   times by the clock and keeps to them with `keepToTime`, its crew aboard at the stops (no camp, no tavern), a stop's
   `stay` its dwell. A voyage with none goes round as before.
-- **A ferry line sailed by the voyages' boats** (WP-TR2, `ferryVoyages.js`): in a world built from a scene (not a
-  world of places, whose voyages are its file's), each line of mode `sea` with departures is given boats of the voyages
+- **The 40 m ferry afloat** (FEAT-250, WP-FERRY, `ferryAfloat.js`): a line of mode `sea` whose vehicle is a `ferry` (a
+  sea line's by default) is run by the service (its timetable, passengers, boards, the time pane), and in the place that
+  runs each of its ferries on that place's water is a float (`sim/buoyancy.js`, `sim/boats.js`), its numbers the ferry
+  rig's (`public/examples/rigs/transit.rig.json`, rig `ferry`): its hull a ship's (`shipHull`) of the ferry's `length`
+  and `width`, `afloat.depth` deep, its run aft `afloat.run`; its weight that of the sea it displaces at its `draught`
+  (it floats there), its centre of mass `afloat.kg` over the keel; its engines `afloat.motorPower` kW (their thrust at
+  the stern, turned to steer); its hull's lift against leeway `afloat.keel`. Its berth at a station is alongside the
+  station's quay: the quay's face found either side of the station's place on its route (solid at the waterline within
+  `afloat.quay` m), the berth its half beam and `afloat.fender` off it. Leaving, its thrusters take it `afloat.clear` m
+  off the berth (to turn round for a way astern, half its length and a fender, and round away from the quay); under
+  way its master steers for the point of its way ahead (`afloat.lookahead` m, or `afloat.lead` s of its way, or farther
+  when it is off its way: it closes it at `afloat.intercept`° at most), at its `cruise` (its best `afloat.speed` when it
+  would be late), slowing as it could stop at `afloat.brake` to come alongside at `afloat.slow`; within `afloat.dock` m
+  of the berth (or held up near it `afloat.held` s) its lines are made fast and bring it in (`afloat.warp`): the
+  service's arrival. The service's vehicle follows it (`v.afloat`: its way along the leg its hull's, its place and
+  heading the ferry's: the boards, the time pane's follow), and `serviceVehicles` gives its float's `pose`:
+  `render/transit.js` draws the library's ferry (ships/ships/ferry) there, heaving, rolling and pitching (`render/floats.js`
+  leaves a float with `drawnBy` to it). Out of the place's water (`afloat.edge` m inside its edge), or the clock faster than
+  the simulation (over `afloat.rate`: the time pane's 10× and on), the service's arithmetic as before; back in, afloat
+  where that has it. A line that gives no `fleet` has `fleet.thereAndBack` ferries (2) there and back, `fleet.loop` (1)
+  on a loop. The region's F1 Coast Ferry is sailed so between the Port City and Saltmere harbours
+  (`test/ferryAfloat.test.js`).
+- **A boat line sailed by the voyages' boats** (WP-TR2, `ferryVoyages.js`): in a world built from a scene (not a
+  world of places, whose voyages are its file's), each line of mode `sea` whose vehicle is a `boat` (a ferry line is the
+  40 m ferry's, above) with departures is given boats of the voyages
   (`models/voxelizer.js` puts their specs in `world.voyageSpecs`, `world.transit.voyageLines` names the lines): its stops
   the line's stations where they stand on their routes (a port or pier a pier, a landing stage a stage, a beach, an
   anchorage), its way the drawn sea route they are on (there and back, or round on a loop line), else the sea planner's;
@@ -393,8 +417,12 @@ in its slots, a late bus recovering, a train and a ferry by the same code, passe
 loaded, a voyage on a timetable, a scene's lines run by its simulation, the city's bus on a timetable);
 `test/transportServices.test.js` (WP-TR2: the first day by the calendar, the way over the network between two roads
 that cross, a road drawn up to another, two that never meet and round a loop; the city's bus hourly from the Port
-city's file; a ferry line's two boats leaving their ends on the hour off stage, no slot taken twice; the service with a
+city's file; a boat line's two boats leaving their ends on the hour off stage, no slot taken twice; the service with a
 voyage-run line; the boards' places and text; the tram, the ferry and the board from the library and the rig file);
+`test/ferryAfloat.test.js` (FEAT-250, WP-FERRY: the ferry's hull, draught and engines from its rig file, its draught
+edited there; a ferry line the 40 m ferry's, a boat line the launch's; the region's F1 at Port City leaving its berth
+on time afloat, followed by the time pane, the other docking alongside the quay on time; at Saltmere docking, the
+other turning round off its berth and away west, at Port City on time; the clock at 10×: the arithmetic);
 `test/airports.test.js` (the local model's helpers, an airport's layout, a flight A → B through all its phases, a
 helicopter, the runway's bookings, a timetabled flight on time to a free gate with its passengers, two flights on one
 runway kept apart, a late landing going around or holding, an airport and an air line saved and loaded, the airfield
@@ -413,9 +441,13 @@ terminal's and parking tower's named points).
   straight across. A junction is a point: no turning radius, no lights or give-way for the service's vehicles. Vehicles
   of the service do not see each other (no queue behind a bus at a stop, no
   block signals): the railway's own trains keep theirs.
-- A ferry line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js` boats are 7 m at most): the
-  40 m library ferry is what the service draws when it runs the line itself (the editor's preview, a world of places).
-  The voyages carry no passengers of the line (the service's demand is not boarded on them) and the boards show their
+- A ferry line is sailed by the 40 m ferry afloat only in the place that runs and while the clock runs at about the
+  simulation's speed; elsewhere it is the service's arithmetic (drawn at its draught, no waves). Its people are not
+  drawn or walked (a master in the wheelhouse); it has no voxels (it does not burn or break, and nobody walks its deck);
+  two ferries do not see each other (one coming in to a berth the other still lies at waits off it only by its
+  timetable). Its berth is found by the station's quay at the waterline: a station with no quay within `afloat.quay` m
+  is a berth off the lane. A boat line run by the voyages' boats is sailed by a 7 m motor launch (`models/rowBoat.js`
+  boats are 7 m at most). The voyages carry no passengers of the line (the service's demand is not boarded on them) and the boards show their
   scheduled times (not a late boat's expected one). A one-way ferry line sails back to its first station through its
   stops. A tram's sections are drawn on the leg's line; standing, straight back. The boards are drawn near and far (no
   distance cut) and only while a service runs. The pane shows a road's density and mix but has no editor of its own for them (WP-RT3's `write`).

@@ -105,8 +105,10 @@ function ferryScene(extra = {}) {
   return { routes: [r], transport: { lines: [line] } };
 }
 
-test('a ferry line sailed by the voyages’ boats: one at each end, each leaving the end it is at on the hour', () => {
-  const T = ferryScene();
+test('a boat line sailed by the voyages’ boats: one at each end, each leaving the end it is at on the hour', () => {
+  // (a line of ferries is the 40 m ferry's, afloat: test/ferryAfloat.test.js, WP-FERRY; a boat line the launch's)
+  assert.equal(ferryVoyages(ferryScene()).specs.length, 0, 'a ferry line not theirs');
+  const T = ferryScene({ vehicle: { kind: 'boat' } });
   const F = ferryVoyages(T);
   assert.deepEqual(F.lines, ['ferry']);
   assert.equal(F.specs.length, 2);

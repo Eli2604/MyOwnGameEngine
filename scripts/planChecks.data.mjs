@@ -922,4 +922,15 @@ export const CHECKS = {
       steps: ['Edit world: right-click the house (or a wall) in the outliner › 🌿 Ivy brush on it…: a bar over the view and a green ring on the house.', 'Drag over one patch of one wall: on release the ivy leaves are on that patch only, not round the whole house.', 'Drag on the ground off the house: the view turns as usual.', '🪨 Boulders at the foot of the wall: boulders there only. ⌫ Erase takes ivy away; Ctrl+Z undoes a stroke; Esc or ✓ Done stops.', 'Save (Ctrl+S) and reload: the coatings are where you brushed.', 'A placed library object\'s menu has 🌿 Ivy brush on it… (this copy) and 📦 Coat it in Objects (every copy)….'],
       answer: 'Did any coating still cover the whole object (which step, which object)? Did the brush ever pick the object or turn the view while brushing on it?', state: 'waiting' },
   ],
+  'FEAT-250': [
+    { wp: 'WP-FERRY', title: 'The 40 m ferry leaves Port City', link: '/?scenario=region',
+      steps: ['Open the time pane (K, or the ⏱ button), Jump to 08:25 › Go.', 'Click F1 Coast Ferry 08:30 (Port City Harbour → Saltmere Harbour): the camera follows the ferry at the Port City harbour.', 'Before 08:30 it lies alongside the quay, bobbing; at 08:30 it moves sideways off the quay and sails east along the coast, heaving and rolling a little, never cutting into the quay.', 'At 1× about 08:38 the other ferry comes in from the east, slows well before the harbour, turns in and stops alongside; the board shows on time for both.'],
+      answer: 'Does it look like a 40 m ferry sailing (speed, turning, rolling), and are the docking and the departure times right?', state: 'waiting' },
+    { wp: 'WP-FERRY', title: 'Turning round at Saltmere', link: '/?scenario=region',
+      steps: ['Jump to 08:25, click F1 Coast Ferry 08:30 (Saltmere Harbour → Port City Harbour).', 'It moves out from the quay about 20 m, turns round to the south (away from the quay), then heads west.', 'At 10× and faster the ferries slide along their lane (timetable only); back at 1× they are afloat again where they were.'],
+      answer: 'Does the turn look believable, and does the switch at 10× and back go smoothly?', state: 'waiting' },
+    { wp: 'WP-FERRY', title: 'The ferry\'s numbers in the Rig', link: '/?scenario=region',
+      steps: ['Edit world › 🦴 Rig, Ferry (a line\'s vessel) under Ships & boats: the afloat.* and fleet.* numbers.', 'Change draught to 2.5 and play: the ferry sits deeper.'],
+      answer: 'Does the ferry sit deeper with the larger draught?', state: 'waiting' },
+  ],
 };
