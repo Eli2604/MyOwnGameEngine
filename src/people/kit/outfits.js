@@ -29,6 +29,7 @@
  *                              render/bareFigure.js, render/boatCrew.js)
  *   outfitDress(o)           a figure's outfit ({ id, cloth, … } as setOutfit takes it) → what it wears:
  *                            { id, entry, cloth: { v: 1, g: [garments] } | null, gear | null, props | null }
+ *   creatureOutfits(entry)   a creature's entry → the outfit ids it can wear (its `outfits`)
  *   loadOutfits()            read them again (OUTFITS filled in place)
  *
  * Pure: no three.js, no DOM.
@@ -152,6 +153,12 @@ export function withOutfitGear(kit = {}, gear = null) {
   }
   return { ...(kit ?? {}), gear: G };
 }
+
+/**
+ * The outfits a creature can wear (its entry's `outfits`, WP-KITS: the human's every outfit; an animal's none, its
+ * `wears` the animal gear it takes) → their outfit ids ('knight', 'sailor' …), the ones read only.
+ */
+export const creatureOutfits = (E) => (Array.isArray(E?.outfits) ? E.outfits : []).map((id) => OUTFITS[id]?.id).filter(Boolean);
 
 /** The outfits read: every entry of the library's index under kit/outfits/ (one that will not read is left out with a warning). → [id]. */
 export async function loadOutfits() {

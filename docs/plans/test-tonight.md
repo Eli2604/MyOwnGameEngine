@@ -90,7 +90,7 @@ The ICT head is now every figure's default (`head=sculpted` for the old one; `he
 - Game logic: the rule graph (drag, wire, palette), an endless loop shown stopped.
 - Terrain › 〰 River: lay a stream, its kinds and widths, + Structure at a waypoint (sluice, weir, wheel, lock, culvert), Ctrl+Z.
 - 📦 Objects: every entry with its notes; the assistant's `splat { object, fluid: "wine", side: "front", wait: 5 }`.
-- `?scenario=armoury`: the 16 kit presets each worn right; `?scenario=portCity&deploy=harbour`: the cranes lift, a vessel berths.
+- `?scenario=armoury`: the sitters each dressed as his agent (WP-KITS, below); `?scenario=portCity&deploy=harbour`: the cranes lift, a vessel berths.
 - `?scenario=droneCamp` / camp.html: the tents 6 × 5 m and 5 × 3.6 m, walls 1.9 m, the crew tents clear of the panel.
 - Rig workbench › Weapons › Blowpipe: blowTake and blowShot; a ninja's dart on an unaware guard.
 - showcase.html: each new card opens its scene; its How to ▸ opens its topic.
@@ -444,3 +444,31 @@ rigTuningMoved. First rebake their pictures (`node scripts/objectThumbs.mjs --on
   strake now a band down each side), the inside of the hull visible from above.
 - Their pivots in the Objects editor's rig: the oars, the outboard, the sail (with the boom) and the tiller, the
   paddle each turns its piece about the right place.
+
+## The kits are agents; every outfit a file of garments (WP-KITS, FEAT-274)
+
+Tests (node, all pass): kitAgents (the armoury's sitters dress as their agents, an old file's kit loads as its agent,
+the groups' people as their agents, the creatures' outfits, the baked figures as agents), outfitFiles (every coded
+outfit a file, the same garments and colours as the code), agentKit, archetypes, sculptedArchetypes, clothFigure,
+ninja, projects, heldGrips, heldClear, figureOnePiece, srcLayout, rigTuningMoved, assistantMcpLoad, scenes.
+
+- `?scenario=armoury`: twelve sitters, each his agent's own clothes (draped cloth, not the soldier's olive painted
+  under them), his gear and head; no headset, scarf or sunglasses on the wizard, the shaman, the miner, the climber, the
+  reveller. The crusaders' and Vikings' squads fight as before.
+- The editor › Agents (Open): the crusader, viking, two-sword samurai, halberdier, Flemish militiaman, crossbowman,
+  riot officer, miner, wizard, veteran, carnival reveller, shaman, raider, standard-bearer, climber, ninja, and the
+  guard, pirate and jet pilot, each with its picture; no Kits anywhere in Open or New. An old scene with a portrait's
+  `"kit": "viking"` opens with the Viking sitting.
+- The outfits now draped cloth (no painted tabard, hat or breastplate drawn in code): `?scenario=feast` (the king's
+  gilt breastplate and belt, the jester's motley), `?scenario=arena` (the knight's tabard with its cross over plate
+  and his great helm; the kung fu man, the samurai's lamellar), `?scenario=spellHall` (the magician's robe and staff),
+  `?scenario=martialYard`, `?scenario=portCity` (the police and riot police), `?scenario=battleFormations` (the
+  legionaries' scutum, the phalangites' aspis and sarissa), `?scenario=frigate` (the seamen, the pirates in the
+  kraken beat), `?scenario=intro` (the gentleman). Look for: the garments on the body (not through it), the colours as
+  before, nothing missing that the old drawing had but the pieces still to make (a crown, a kabuto, a galea, a
+  headband, the jester's bells, a quiver); far off the figures in their outfit's colours; the frame time in a crowd.
+- 📦 Objects › Kit: outfits: the twenty outfits (no pictures yet); Creatures › Human: its outfits list.
+- `?scenario=winterMorning` (FEAT-300): the driver walking to his car and in it, zoomed from far to close: his own hair
+  (and his coat and scarf) at every distance, no helmet far off. Far off he is the crowd's figure: its hair is now drawn
+  close on the skull (the dome wider than the head, its rim at the ears, read as a helmet); a soldier's helmet, a cap,
+  the police's and a knight's helm keep the dome. If a helmet still shows far off, note the distance.

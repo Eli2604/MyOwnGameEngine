@@ -6482,6 +6482,13 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "creatures/humans/human",
+   "name": "Human (the bare body an agent is built on)",
+   "rev": 0,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "creatures/humans/human-face",
    "name": "Human face (feelings)",
    "rev": 2,

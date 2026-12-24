@@ -280,6 +280,36 @@
    "bytes": 4734
   },
   {
+   "id": "guard",
+   "title": "Guard",
+   "category": "Humans",
+   "preset": true,
+   "thumbnail": "agents/guard.svg",
+   "file": "agents/guard.agent.json",
+   "summary": "Guard: the baked figure of the library (creatures/humans/guard) built from scratch (WP-KITS): his own body and head, olive fatigues as cloth garments (a smock, cargo trousers, boots, gloves), a…",
+   "bytes": 4820
+  },
+  {
+   "id": "pirate",
+   "title": "Pirate",
+   "category": "Humans",
+   "preset": true,
+   "thumbnail": "agents/pirate.svg",
+   "file": "agents/pirate.agent.json",
+   "summary": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a…",
+   "bytes": 5113
+  },
+  {
+   "id": "jet-pilot",
+   "title": "Jet pilot",
+   "category": "Humans",
+   "preset": true,
+   "thumbnail": "agents/jet-pilot.svg",
+   "file": "agents/jet-pilot.agent.json",
+   "summary": "Jet pilot: the baked figure of the library (creatures/humans/jet-pilot) built from scratch (WP-KITS): his own body and head, a sage flight suit (a jacket and cargo trousers), a yellow life vest,…",
+   "bytes": 4100
+  },
+  {
    "id": "rex",
    "title": "Rex",
    "category": "Animals",

@@ -11,7 +11,7 @@ the engine as it is now: what a part does, how to use it, its files and its limi
 | [anatomy.md](anatomy.md) | The body inside (bones, muscles, vessels, organs), physiology of wounds, x-ray and echo vision, the anatomy reference |
 | [body.md](body.md) | Skeleton proportions, muscle, fat and skin, brush sculpting, body design, jiggle, digits and the LOD per joint, what a design does in the simulation |
 | [hair-and-faces.md](hair-and-faces.md) | Grooming (hair, beards, an animal's coat), faces that move (the mouth, tongue and lips, the close eye, teeth sets; the faces.html lab), the face sculpt, the one way people are drawn and its ladder (faces that live, skin, goosebumps) |
-| [clothes-and-kit.md](clothes-and-kit.md) | Clothes cut from patterns and draped, what an agent carries and wears, worn library objects at attach points, garments of other figures, the kit presets as files |
+| [clothes-and-kit.md](clothes-and-kit.md) | Clothes cut from patterns and draped, what an agent carries and wears, worn library objects at attach points, garments of other figures, the outfits as files, the kitted people as agents |
 | [weather-and-harm.md](weather-and-harm.md) | Weather on body, hair, fur and clothes, traces up close, recoil, fragments and masonry, what can happen to a body |
 | [magic.md](magic.md) | Spells, focus and telekinesis, spells aimed at a place, invisibility, the pass-through spell |
 | [skills-and-gear.md](skills-and-gear.md) | The skill tree, the squad's drilled tree, expertise, ammunition, armour, gear and experience, crews by their skills, training |

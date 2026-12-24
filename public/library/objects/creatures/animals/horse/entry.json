@@ -5001,5 +5001,16 @@
     }
    }
   }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "blanket",
+   "harness"
+  ],
+  "bags": [
+   "saddlebags",
+   "pack"
+  ]
  }
 }

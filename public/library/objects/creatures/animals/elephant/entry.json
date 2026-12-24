@@ -4067,5 +4067,15 @@
     }
    }
   }
+ },
+ "outfits": [],
+ "wears": {
+  "cloth": [
+   "blanket",
+   "harness"
+  ],
+  "bags": [
+   "pack"
+  ]
  }
 }

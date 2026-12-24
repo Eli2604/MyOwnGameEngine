@@ -232,6 +232,12 @@ export function normalizeEntry(e = {}) {
     // (a creature's species and its coats, each a groom preset: the species' looks, FEAT-275; files/creatureCoats.js)
     ...(typeof e.species === 'string' && SPECIES_KEY.test(e.species) ? { species: e.species } : {}),
     ...(normalizeCoats(e.coats) ? { coats: normalizeCoats(e.coats) } : {}),
+    // (an outfit: its garments, colours and gear, people/kit/outfits.js; a creature's outfits it can wear (their ids), what
+    // of the animal gear it wears, the agent a baked figure is (public/examples/agents/); WP-KITS, FEAT-274)
+    ...(e.outfit && typeof e.outfit === 'object' && !Array.isArray(e.outfit) ? { outfit: JSON.parse(JSON.stringify(e.outfit)) } : {}),
+    ...(Array.isArray(e.outfits) ? { outfits: [...new Set(e.outfits.filter((id) => typeof id === 'string' && id))] } : {}),
+    ...(e.wears && typeof e.wears === 'object' && !Array.isArray(e.wears) ? { wears: JSON.parse(JSON.stringify(e.wears)) } : {}),
+    ...(typeof e.agent === 'string' && e.agent ? { agent: e.agent.slice(0, 80) } : {}),
   };
 }
 

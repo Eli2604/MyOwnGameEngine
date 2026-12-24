@@ -128,12 +128,26 @@ WP-FIT (FEAT-257, FEAT-262), every figure that wears patterns:
   before a figure picks his rung, and the cloth is told at once when his meshes switch (`setDetail` → `cloth.update(0)`).
 - Tests: test/figureOnePiece.test.js, test/figureRungs.test.js, test/clothRungs.test.js, test/rungSteady.test.js.
 
-### Period garments
+### Outfits as files
 
-operator/rig.js `buildOutfit`: the tavern keeper's long apron, a village woman's long skirt and the knight's tabard (front
-and back sewn at the shoulders, draped over his breastplate to his knees, a cross on it) are draped patterns (`clothPiece`,
-operator/clothFigure.js `drapedPiece`: once per design, over the painted clothes). The felt, round and tarred hats sit on
-the head (their band where the head is as wide as the crown).
+Every outfit is a 📦 library object (WP-KITS, FEAT-274): a data-only entry
+`public/library/objects/kit/outfits/<name>/entry.json` (the soldier, civilian, knight, king, magician, kung fu, samurai,
+ninja, legionary, phalangite, horse archer, police, riot police, rioter, seaman, pirate, period, gentleman, royal,
+jester), its `outfit` block what it is made of: cloth garments by patterns on the bare body (`wear`: each its slot,
+its template, its library garment, its colour, `$key` one of the outfit's `colours`; `if` worn only when the figure's
+outfit has that field), the kit's objects (`gear`, `gearIf`: a great helm, plate, a staff, a hat), the drill's props
+(`props`: the scutum, the aspis and sarissa) and what it still lacks (`wants`: library objects not made yet). A new
+outfit is a new entry, no code. src/people/kit/outfits.js reads them at start (every kit/outfits/ entry of the
+library's index) and `outfitDress(outfit)` turns a figure's outfit into what it wears; operator/rig.js `setOutfit`
+drapes those garments (`wearOutfitCloth`: operator/clothFigure.js `attachCloth`, unless his looks have clothes of
+their own) and wears that gear under his own (`withOutfitGear`: his kit's own pieces win). The code that drew the
+outfits (`buildOutfit`, the painted tabards, hats, breastplates, skirts) is gone; far off the figure is still painted
+in its outfit's colours (`setGarment`).
+
+**What a creature can wear**: a creature's entry lists the outfits it can wear (`outfits`: their entry ids; the human,
+`creatures/humans/human`, a data-only entry of the bare body, every outfit; `creatureOutfits(entry)` → their ids), an
+animal's the animal gear it takes (`wears: { cloth, bags }`, the agent's `ANIMAL_CLOTH` and `ANIMAL_BAGS`: the dogs, the
+horse, the elephant). An agent is a creature with an outfit (or garments of his own), his gear and his head.
 
 ### Cut cloth
 
@@ -177,7 +191,7 @@ design (shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's gri
 **Files:** `src/sim/clothPattern.js` (patterns, materials, templates, encoding), `src/sim/clothDrape.js` (drape, LOD,
 capsules, `LiveCloth`), `src/sim/lines.js` (the net solver), `src/sim/clothCut.js` (cuts, cloth ahead),
 `src/operator/clothFigure.js` (`ClothRig`, `drapedPiece`, `LOOSE`, `applyClothCuts`), `src/rig/clothPanel.js` (the Cloth
-tab), `src/operator/rig.js` (`buildOutfit`, the cloth clips).
+tab), `src/people/kit/outfits.js` (the outfits' files), `src/operator/rig.js` (`setOutfit`, `wearOutfitCloth`, the cloth clips).
 **Tests:** test/clothPattern.test.js (templates cut and sewn, a closed garment, settled without passing through the body
 on three builds, a heavier build stretching the same pattern, materials' drape, live cloth LOD, tether and wind, save and
 load, the kit's cap), test/clothFigure.test.js (garments on the bare body and painted clothes far off, two builds, a cape
@@ -299,23 +313,24 @@ rung (his looks' jewellery: [worn objects](#worn-objects-at-attach-points)); the
 helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon). The kit's pose
 (shield grip, a dead arm) is done near the camera only (`fig.detail`); far off only the blade's place.
 
-**The kit presets** are files: `public/examples/kits/<id>.kit.json` (`{ kind: 'fireSim.kitPreset', id, name,
-archetype, kit, looks }`: the crusader, viking, two-sword samurai, halberdier, Flemish militiaman, crossbowman, riot
-officer, miner, wizard, veteran, reveller, shaman, raider, standard-bearer, climber, ninja), listed in order by that
-folder's `index.json`; ai/kitPresets.js reads them at start (`KIT_PRESETS`, through files/publicFiles.js
-`readPublicJson`, which reads a file under public/ in the page and in node alike, as rig/rigFiles.js reads the rig
-files) for the agents' library (ai/agents.js: the kitted examples), the portrait's *Kitted as* and so the
-armoury. A new preset is a file and a line in the index, no code.
+**No kits: the kitted people are agents** (WP-KITS, FEAT-274). The kit presets (public/examples/kits/) are gone as a
+kind: each is an agent of `public/examples/agents/` built from scratch (his own body and head, his clothes as cloth
+garments, his loadout and gear; none of the soldier's headset, scarf or sunglasses): the crusader, viking, two-sword
+samurai, halberdier, Flemish militiaman, crossbowman, riot officer, miner, wizard, veteran, carnival reveller, shaman,
+raider, standard-bearer, climber, ninja. The figures baked with their clothes (📦 creatures/humans guard, pirate, jet
+pilot) are agents built the same way (`guard`, `pirate`, `jet-pilot`); their models stay as a reference, their entries
+naming the agent (`agent`). An old file that names a kit still loads: src/files/rules/kitAgents.json maps each kit id
+to its agent, ai/kitAgents.js `exampleAgent(ref)` finds an example agent by id, name or old kit id.
 
-**The showcase** `armoury` (its scene file; models/portrait.js `kit`: a sitter kitted as one of the kit presets): twelve
-sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
+**The showcase** `armoury` (its scene file; models/portrait.js `agent`: a sitter as one of the example agents, an old
+file's `kit` read as its agent): twelve sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer against
 Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped 8, 4
 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
 
 **API:** ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
 `ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`, `MARK_SPOTS`,
 `SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`, `headPen`, `limbEffects`,
-`applyGear`, `shieldStrike`, `scarAt`; ai/gearRigs.js `HAND_WEAPONS_RIGS`, `SHIELD_RIGS`, `SHIELD_MAT_RIGS`, `GEAR_MUNITIONS`, `gearMunition`, `munitionE`; ai/kitPresets.js `KIT_PRESETS`, `loadKitPresets`, `readKitPreset`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
+`applyGear`, `shieldStrike`, `scarAt`; ai/gearRigs.js `HAND_WEAPONS_RIGS`, `SHIELD_RIGS`, `SHIELD_MAT_RIGS`, `GEAR_MUNITIONS`, `gearMunition`, `munitionE`; ai/kitAgents.js `KIT_AGENTS`, `exampleAgent`, `AGENT_EXAMPLE_IDS`; people/kit/outfits.js `outfitDress`, `withOutfitGear`, `creatureOutfits`; operator/kitGear.js `wearKitGear`, `removeKitGear`, `kitPose`,
 `kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`, `weaponModel`, `shieldModel`, `shieldTexture`,
 `toolModel`, `wandModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
 **Files:** `src/ai/agentKit.js` (choices, tables, effects), `src/ai/loadout.js` (`gear` in the kit, `applyKit`),
@@ -472,8 +487,9 @@ test/wornGearRestGolden.json).
   (`banner.*`: the cloth, the net's spacing, damping, steps, the wind's and the gusts' share, the little wave it is
   laid with, the jump that lays it again). Not torn or burnt yet (the world's hanging cloth is). (The crossbow's string
   is drawn through the shot: [the crossbow's string](combat-and-weapons.md#the-crossbows-string), WP-XBOW.)
-- The period outfits' own pieces (operator/rig.js `buildOutfit`: the pirate's earring, a queen's circlet) are still
-  drawn in code.
+- The outfits' hard pieces not made yet (each outfit's `wants`: a crown, a kabuto, a galea, a headband, a jester's cap
+  with bells, a quiver) are left off; the drill's scutum, aspis and sarissa are still made in code
+  (operator/rig.js `makeDrillProps`).
 - A worn object is placed rigid on one bone (a necklace does not drape).
 - The cap and the nasal helm draw their object's own colours (not tinted by the over-garment's colour or the armour
   metal).

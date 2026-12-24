@@ -50,9 +50,11 @@ const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6,
 /**
  * Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck);
  * bare calves and feet; a round hat with its brim; a cocked hat (tri); a coat's skirts; stockings
- * (the calves white under knee breeches). sit and climb: the pose (set by add).
+ * (the calves white under knee breeches). sit and climb: the pose (set by add). helm: the head's cover a helmet or a
+ * cap (its dome as it is); without it, a hood or a hat, the dome is his hair, drawn close on his skull (WP-KITS, FEAT-300:
+ * a man's hair far off read as a helmet).
  */
-export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512, weapon: 1024 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512, weapon: 1024, helm: 2048 };
 /**
  * Whether a person's crowd figure carries his weapon (PLAN3 ET, the ladder: the silhouette kept at every rung): armed by
  * his loadout or his kit's primary, or an archetype that fights with a blade (a knight, a samurai).
@@ -67,7 +69,9 @@ export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed
  * darker, as the full figure's uniform recoloured looks from afar; his hair).
  */
 export function figureLook(o) {
-  const look = outfitLook(o);
+  let look = outfitLook(o);
+  // (a soldier's helmet, his loadout's: its colour and its dome far off, as the full figure wears it; his hair without)
+  if ((!o.outfit || o.outfit.id === 'soldier') && !o.civilian && (o.kit ? o.kit.helmet : o.helmet)) look = { ...look, head: lin([0.3, 0.32, 0.26]), flags: look.flags | FIG_FLAG.helm };
   return o.kit?.gear ? kitLook(look, o.kit.gear) : look;
 }
 /** (the metals of the Agent tab's armour, sRGB: ai/agentKit.js ARMOUR_METALS) */
@@ -88,9 +92,9 @@ export function kitLook(look, G) {
   } else if ((G.over === 'surcoat' || G.over === 'tabard') && G.overColour) L.cloth = hex(G.overColour);
   else if (Array.isArray(G.armour) && (G.armour.includes('breastplate') || G.armour.includes('mail') || G.armour.includes('lamellar'))) L.cloth = metal;
   if (Array.isArray(G.armour) && G.armour.includes('plateLegs')) L.legs = metal;
-  if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal;
+  if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') (L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hat') (L.head = lin([0.12, 0.1, 0.09])), (L.flags |= FIG_FLAG.brim);
-  else if (G.head === 'cap') L.head = lin([0.2, 0.21, 0.23]);
+  else if (G.head === 'cap') (L.head = lin([0.2, 0.21, 0.23])), (L.flags |= FIG_FLAG.helm);
   else if (G.head === 'hood') (L.flags |= FIG_FLAG.hood), (L.head = G.overColour ? hex(G.overColour) : L.head);
   if (G.face === 'balaclava' || G.face === 'gasMask') L.head = lin([0.06, 0.06, 0.07]);
   if (G.feet === 'barefoot' || G.feet === 'sandals') L.flags |= FIG_FLAG.bare;
@@ -105,8 +109,8 @@ function outfitLook(o) {
   const hair = L?.hair === 'none' ? skin : L?.hairColour ? hex(L.hairColour) : lin([0.16, 0.11, 0.07]);
   const dark = (c, k) => lin(c.map((v) => v * k));
   let flags = (o.shield ? FIG_FLAG.shield : 0) | (armedLook(o, id) ? FIG_FLAG.weapon : 0);
-  if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags };
-  if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
+  if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags: flags | FIG_FLAG.helm };
+  if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield | FIG_FLAG.helm };
   if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
   const O = o.outfit ?? {};
   // the archetypes (their outfit files, public/library/objects/kit/outfits/: their sculpts' garments, WP-KITS): a magician's robe to the ground and
@@ -114,11 +118,11 @@ function outfitLook(o) {
   // tabard over his plate and his helm, a samurai's lacquered armour over his hakama, a kung-fu fighter's black
   if (id === 'magician' || id === 'king') {
     const robe = lin(cloth);
-    return { cloth: robe, legs: robe, skin, head: id === 'magician' ? dark(cloth, 0.8) : lin(O.metal ?? [0.82, 0.66, 0.26]), extra: lin(O.trim ?? cloth), flags: flags | FIG_FLAG.coat | (id === 'magician' ? FIG_FLAG.hood : 0) };
+    return { cloth: robe, legs: robe, skin, head: id === 'magician' ? dark(cloth, 0.8) : lin(O.metal ?? [0.82, 0.66, 0.26]), extra: lin(O.trim ?? cloth), flags: flags | FIG_FLAG.coat | (id === 'magician' ? FIG_FLAG.hood : FIG_FLAG.helm) };
   }
   if (id === 'knight') {
     const metal = lin(O.metal ?? [0.62, 0.63, 0.66]);
-    return { cloth: lin(cloth), legs: metal, skin, head: metal, extra: lin(cloth), flags };
+    return { cloth: lin(cloth), legs: metal, skin, head: metal, extra: lin(cloth), flags: flags | FIG_FLAG.helm };
   }
   if (id === 'samurai') return { cloth: lin(O.lacquer ?? cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
   if (id === 'kungfu') return { cloth: lin(cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
@@ -509,6 +513,8 @@ if (cKn != 0.0 || (crowdFlag(512.0) > 0.5 && aPart > 0.5 && aPart < 2.5)) {
 }
 if (aPart > 4.5 && aPart < 5.5 && crowdFlag(1.0) < 0.5) transformed *= 0.0;
 if (aPart > 5.5 && aPart < 6.5 && crowdFlag(2.0) > 0.5) transformed = vec3(0.0, 1.62, -0.01) + (transformed - vec3(0.0, 1.62, -0.01)) * vec3(1.3, 1.45, 1.3);
+// (his hair, no helmet, cap, hood or hat: close on his skull, not a dome wider than his head with its rim at his ears)
+else if (aPart > 5.5 && aPart < 6.5 && crowdFlag(2048.0) + crowdFlag(32.0) + crowdFlag(64.0) < 0.5) transformed = vec3(0.0, 1.675, -0.01) + (transformed - vec3(0.0, 1.675, -0.01)) * vec3(0.9, 0.95, 0.94);
 if (aPart > 6.5 && aPart < 7.5 && crowdFlag(32.0) < 0.5) transformed *= 0.0;
 if (aPart > 7.5 && aPart < 8.5 && crowdFlag(64.0) < 0.5) transformed *= 0.0;
 if (aPart > 8.5 && aPart < 9.5 && crowdFlag(128.0) < 0.5) transformed *= 0.0;
