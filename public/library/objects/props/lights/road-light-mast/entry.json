@@ -1,0 +1,412 @@
+{
+ "id": "props/lights/road-light-mast",
+ "name": "Light mast (road, two arms)",
+ "tags": [
+  "light",
+  "mast",
+  "road",
+  "highway",
+  "prop"
+ ],
+ "source": "designed",
+ "created": 1767225600000,
+ "files": [
+  {
+   "name": "object.glb",
+   "type": "model/gltf-binary",
+   "size": 7972
+  },
+  {
+   "name": "lod1.glb",
+   "type": "model/gltf-binary",
+   "size": 5168
+  },
+  {
+   "name": "lod2.glb",
+   "type": "model/gltf-binary",
+   "size": 2952
+  }
+ ],
+ "main": "object.glb",
+ "transform": {
+  "scale": 1,
+  "height": null,
+  "up": "y",
+  "rot": [
+   0,
+   0,
+   0
+  ],
+  "pivot": "base"
+ },
+ "collision": {
+  "mode": "voxels",
+  "cell": 0.25
+ },
+ "parts": [
+  {
+   "name": "object / Mast",
+   "color": "#9a9ea2",
+   "material": "steel",
+   "tags": [
+    "physics:rigid",
+    "anchored"
+   ],
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   }
+  },
+  {
+   "name": "object / Lamps",
+   "color": "#f4f0d8",
+   "material": "glass",
+   "tags": [
+    "physics:rigid",
+    "physics:glass"
+   ],
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   }
+  }
+ ],
+ "kg": 600,
+ "shape": {
+  "min": [
+   -0.30000001192092896,
+   0,
+   -6
+  ],
+  "max": [
+   0.30000001192092896,
+   12.079947471618652,
+   6
+  ],
+  "size": [
+   0.6000000238418579,
+   12.079947471618652,
+   12
+  ],
+  "cell": 0.25,
+  "origin": [
+   -0.375,
+   -0.08502626419067383,
+   -6
+  ],
+  "n": [
+   3,
+   49,
+   48
+  ],
+  "cells": "jQEABgKNAQAEAgEBAQKNAQABAgEBAgIBAQECjQEAAQIBAQICAQEBAo0BAAECAQECAgEBAQKOAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQGPAQABAQIAAQEBAHgBAQABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAQB4AQEAAQECAAEBAgABAQIAAQECAAEBAgABAQIAAQECAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY8BAAEBAgABAY4BAAECAQECAgEBAQKNAQABAgEBAgIBAQECjQEABAIBAQECjQEABgI=",
+  "count": 386,
+  "hull": [
+   [
+    -0.2575,
+    0.96628,
+    0,
+    11.67258
+   ],
+   [
+    0,
+    0.9876,
+    0.157,
+    12.79318
+   ],
+   [
+    0.2575,
+    0.96628,
+    0,
+    11.67258
+   ],
+   [
+    0,
+    0,
+    1,
+    6
+   ],
+   [
+    1,
+    0,
+    0,
+    0.3
+   ],
+   [
+    0,
+    0,
+    -1,
+    6
+   ],
+   [
+    0,
+    0.9876,
+    -0.157,
+    12.79318
+   ],
+   [
+    -1,
+    0,
+    0,
+    0.3
+   ],
+   [
+    0,
+    -0.44569,
+    0.89519,
+    0.13428
+   ],
+   [
+    -0.99992,
+    -0.01276,
+    0,
+    0.14999
+   ],
+   [
+    0.99992,
+    -0.01276,
+    0,
+    0.14999
+   ],
+   [
+    0,
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    -0.44569,
+    -0.89519,
+    0.13428
+   ],
+   [
+    -0.956,
+    -0.14301,
+    0.25616,
+    0.1434
+   ],
+   [
+    0.23264,
+    -0.43821,
+    0.86824,
+    0.13024
+   ],
+   [
+    -0.23264,
+    -0.43821,
+    -0.86824,
+    0.13024
+   ],
+   [
+    0.23264,
+    -0.43821,
+    -0.86824,
+    0.13024
+   ],
+   [
+    -0.66386,
+    -0.34436,
+    0.66386,
+    0.13603
+   ],
+   [
+    -0.23264,
+    -0.43821,
+    0.86824,
+    0.13024
+   ],
+   [
+    0.66386,
+    -0.34436,
+    0.66386,
+    0.13603
+   ],
+   [
+    0.956,
+    -0.14301,
+    0.25616,
+    0.1434
+   ],
+   [
+    -0.66386,
+    -0.34436,
+    -0.66386,
+    0.13603
+   ],
+   [
+    -0.956,
+    -0.14301,
+    -0.25616,
+    0.1434
+   ],
+   [
+    0.66386,
+    -0.34436,
+    -0.66386,
+    0.13603
+   ],
+   [
+    0.956,
+    -0.14301,
+    -0.25616,
+    0.1434
+   ]
+  ],
+  "tris": 136
+ },
+ "category": "Props",
+ "design": {
+  "from": "example"
+ },
+ "rev": 3,
+ "savedAt": "2026-12-24T10:10:00.699Z",
+ "kind": "thing",
+ "motion": {
+  "model": "rigid",
+  "parts": [
+   {
+    "name": "Mast",
+    "phys": {
+     "role": "metal part",
+     "body": "rigid",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "armour",
+     "bounce": 0.1,
+     "friction": 0.6,
+     "damping": 0
+    }
+   },
+   {
+    "name": "Lamps",
+    "phys": {
+     "role": "glass",
+     "body": "glass",
+     "wind": "none",
+     "stiffness": 1,
+     "hit": "weak",
+     "bounce": 0,
+     "friction": 0.3,
+     "damping": 0,
+     "breakForce": 120
+    }
+   }
+  ]
+ },
+ "physics": {
+  "environment": "land",
+  "gravity": 1,
+  "buoyancy": 0,
+  "wind": 1
+ },
+ "hitZones": [
+  {
+   "id": "zone-mast",
+   "name": "Mast",
+   "shape": "box",
+   "center": [
+    0,
+    6.04,
+    0
+   ],
+   "size": [
+    0.3,
+    12.08,
+    11.006
+   ],
+   "multiplier": 1,
+   "hp": 1200,
+   "effect": "break",
+   "linkedPart": "Mast"
+  }
+ ],
+ "lod": {
+  "thresholds": [
+   80,
+   20
+  ],
+  "levels": [
+   {
+    "file": "lod1.glb",
+    "triangles": 54,
+    "vertices": 35,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.4
+    },
+    "from": 0,
+    "locked": false,
+    "drop": 0,
+    "materials": 0
+   },
+   {
+    "file": "lod2.glb",
+    "triangles": 16,
+    "vertices": 16,
+    "method": "decimate",
+    "params": {
+     "ratio": 0.3
+    },
+    "from": 1,
+    "locked": false,
+    "drop": 0.03,
+    "materials": 3
+   }
+  ]
+ },
+ "pieces": [
+  {
+   "id": "piece-mast",
+   "name": "Mast",
+   "regions": [
+    0
+   ],
+   "material": "steel",
+   "phys": {
+    "role": "metal part",
+    "body": "rigid",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "armour",
+    "bounce": 0.1,
+    "friction": 0.6,
+    "damping": 0
+   },
+   "tags": []
+  },
+  {
+   "id": "piece-lamps",
+   "name": "Lamps",
+   "regions": [
+    1
+   ],
+   "material": "glass",
+   "phys": {
+    "role": "glass",
+    "body": "glass",
+    "wind": "none",
+    "stiffness": 1,
+    "hit": "weak",
+    "bounce": 0,
+    "friction": 0.3,
+    "damping": 0,
+    "breakForce": 120
+   },
+   "tags": []
+  }
+ ]
+}

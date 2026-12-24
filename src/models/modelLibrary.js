@@ -204,6 +204,8 @@ export function normalizeEntry(e = {}) {
     ...(e.plan && typeof e.plan === 'object' && Array.isArray(e.plan.levels) ? { plan: JSON.parse(JSON.stringify(e.plan)) } : {}),
     // (an airport's layout in its frame: runways, taxiways, apron and stands; placed, an airport station: models/transitRoutes.js, WP-AIR2)
     ...(e.airport && typeof e.airport === 'object' && e.airport.custom && typeof e.airport.custom === 'object' ? { airport: JSON.parse(JSON.stringify(e.airport)) } : {}),
+    // (a vessel's numbers: its length, beam, depth to its main deck, draught, bays and rows; the container ship, FEAT-269)
+    ...(e.vessel && typeof e.vessel === 'object' && Number.isFinite(e.vessel.draft) ? { vessel: JSON.parse(JSON.stringify(e.vessel)) } : {}),
     // (it sways in the wind: objects/wind.js)
     ...(normalizeWind(e.wind) ? { wind: normalizeWind(e.wind) } : {}),
     // (its one motion map: what it physically is, parts and forces; rig and wind read into it; objects/motionMap.js)

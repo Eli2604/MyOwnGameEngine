@@ -9880,6 +9880,61 @@
     "lod2.glb"
    ],
    "thumb": "thumb.webp"
+  },
+  {
+   "id": "ships/ships/container-ship",
+   "name": "Container ship",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:10:00.572Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/rail/container-wagon",
+   "name": "Container wagon (flat)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:10:00.614Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "vehicles/rail/shunting-loco",
+   "name": "Shunting locomotive (diesel)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:10:00.638Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/lights/yard-light-mast",
+   "name": "Light mast (yard)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:10:00.677Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
+  },
+  {
+   "id": "props/lights/road-light-mast",
+   "name": "Light mast (road, two arms)",
+   "rev": 3,
+   "savedAt": "2026-12-24T10:10:00.699Z",
+   "files": [
+    "object.glb",
+    "lod1.glb",
+    "lod2.glb"
+   ]
   }
  ]
 }

@@ -34,14 +34,23 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
   (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
 - **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
-  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (`containerShip`: a hollow hull,
-  the hatch covers of its eight bays, the accommodation aft, its lines to the bollards); behind the apron the yard:
+  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
+  `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
+  funnel; her numbers, `vessel`, and her bays as named points in her entry); behind the apron the yard:
   blocks of stacks (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three high, the
   straddle lanes between the rows), a block of reefers in their rack, the freight station's shed, light masts; along its
-  back a rail spur with a container train (`railWagons`); in the east the offices and the gate (`terminalGate`: four
+  back a rail spur with a container train (the 📦 `vehicles/rail/shunting-loco` and `vehicles/rail/container-wagon`, the
+  boxes on them the container objects in the lines' looks); in the east the offices and the gate (`terminalGate`: four
   lanes, their booths, the canopy, the OCR portal) where the access road leaves for the highway. The cranes, six
   straddle carriers (`straddleCarrier`), the boxes on the ship's deck and in the yard's two front blocks are not voxels
   but the terminal's, at work (below). Its deploy point and walk-in start: on the quay under the cranes.
+- **The port's things are objects** (FEAT-269, WP-CITY): the ship, the train and the light masts (the yard's
+  `props/lights/yard-light-mast`, the highway's `props/lights/road-light-mast`) are 📦 library objects modelled by
+  tools/authoring/makePortFiles.mjs (own geometry, the library's materials) and placed in the scene where the voxel models
+  of models/port.js stood (`makePortFiles.mjs scene`: `portObjects`, run again it changes nothing); the models stay in
+  Edit world's Port group for a scene of one's own. The ship is placed moored at her draught (her keel at y −6 of the
+  harbour's frame) as a still object: she does not yet ride the water simulation (the frigate's sim/buoyancy.js), nor
+  is her gangway rigged.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond
