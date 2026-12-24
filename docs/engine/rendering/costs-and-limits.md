@@ -149,6 +149,18 @@ the region's start view 9 draws, ~4 600 triangles, where their stand-ins' voxel 
 trains plain bodies, far departure boards not drawn ([the region](../world/region.md#seen-from-afar-the-camera-the-load-and-the-frame-feat-318-wp-region2)).
 The built places' own draws are not measured in node: F3 in the browser (to be filled in from the user's check).
 
+**The Port city's park** (`?scenario=portCity&place=park`, FEAT-319; node, the camera's start over the park, medium's
+one shadow map): the city's life 15 draws, ~0.34 M triangles (32 far people at ~1 000 each, 94 cars at ~3 200 each:
+their bodies the most of it); its props 15 draws, ~0.91 M (the window frames 0.72 M and sills 0.1 M of it: ~10 000 of
+each); the world's surface ~0.4 M (its solid/empty faces, estimated). Within the budget's 600 draws and 3 M. The shadow
+pass had drawn the window frames and sills again (6 cm off the wall: no shadow the map can show): it no longer does
+(render/cityProps.js `NO_SHADOW`), the props' share of it 1.25 M → 0.43 M triangles. The frame's larger share is the
+simulation's: the world's heat and air over its 300×30×300 voxels. The city never counted as quiet (its cars' exhaust
+keeps ~7 g of steam in its air, over the quiet test's 0.1 g), so its heat stepped at 20 Hz: the quiet test's amounts are
+in src/files/rules/quiet.json now (steam 50 g), the city quiet, its heat at 10 Hz: ~444 → ~326 ms of simulation a real
+second in node (~27 % less; the life itself ~0.3 ms a step). The cars' far bodies (a lighter rung) are the next step
+(WP-RUNGS). F3 in the browser to confirm.
+
 ## Texture units per program
 
 A GPU binds a fixed number of textures to one draw (16 on the Radeon 780M). A material's own maps, the environment, the

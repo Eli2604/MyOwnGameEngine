@@ -570,3 +570,16 @@ History: [PLAN3 phase AN](../../plans/history/plan3-m-az.md#phase-an--crowd-figu
 The city's bake puts benches in its parks (src/files/rules/cityRules.json `bake.parkBenches`) and the sitters sit on them,
 near and far. A link's `&place=park` (or a zone's or a city place's name) starts the camera over that place
 (world/namedPlace.js, FEAT-292).
+
+**At real time, facing the path, all getting up (FEAT-319).** The Port city's clock had run at 60× (its file's
+`timeSpeed`), and the city's life runs on the scene's clock: its cars at ~70 m/s, its people walking at 60× when they
+set off. Its clock runs at real time now (the file's `timeSpeed` 1), and a scene with life (a city, its own or a
+place's, or services) whose running clock names no speed opens at `clock.json` `life` (1×), not the sky's default 60×
+(sim/clockControl.js `lifeClock`, main.js `load`); the time pane's speeds still run everything at what they say. A city
+begun, or its clock jumped, is put where its people's plans have them `city.warm` (900) clock seconds before the clock
+and run up to it far (life.js `warmCity`, ~0.1–0.4 s once): those on their way at the clock are on their way (put all at
+their places, a city at real time had next to nobody out for its first minutes). The benches face the path as the bench
+object says: its entry's `seat` (public/library/objects/props/city/bench: its seat faces its −x, its back at +x; read
+through src/files/seats.js); they had stood with their backs to the path and their sitters faced the backs. Each sitter
+gets up when his plan's hour there ends (none was found staying in node, near or far; a person of the world sits only
+while his resident does). `test/portCityLife.test.js`.

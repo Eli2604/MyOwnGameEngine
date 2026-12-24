@@ -179,7 +179,9 @@ src/files/rules/clock.json). It shows the scene's clock (the sky's, sim/sky.js: 
   shown, the clock running from there). Every schedule reads that clock: the service (`stepTransit`, its legs in
   half-second sub-steps), a city's life (world/life/life.js stepCity: at a fast clock in sub-steps of at most 5 clock
   seconds, at most 6 a step, `city`), the travellers (by the service's clock), and, once the pane has set a speed, the
-  weather's drift too.
+  weather's drift too. A scene with life opens at real time unless its file names a speed (`life`: sim/clockControl.js
+  `lifeClock`; the sky's default 60× had its people and cars run, FEAT-319), and a city begun or jumped is run up to the
+  clock from `city.warm` s before it (life.js `warmCity`).
 - **Jump to** a time of day (hh:mm: today, or tomorrow if it has gone by), or **⏭ Next departure**.
 - **The coming departures** (world/transport/routes/departures.js `comingDepartures`: the active place's service's
   trips from the clock on, the next 8: time, line, its kind's icon, from → to). A click jumps to `lead` (60) s before it

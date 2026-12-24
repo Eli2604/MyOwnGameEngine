@@ -1,4 +1,6 @@
 import { lap, PROF } from './profile.js';
+// (what smoke and steam in a place's air still count as next to none, for Simulation.quiet: a city's traffic exhaust, FEAT-319)
+import QUIET from '../files/rules/quiet.json' with { type: 'json' };
 import { voiceOf, vocalState } from '../audio/voice.js';
 import { stepFragments } from './fragments.js';
 import { stepCollapse, watchBuilt } from './collapse.js';
@@ -545,7 +547,7 @@ export class Simulation {
     this.stats.hrr += extra;
     // quiet: nothing burning, no heat released, next to no smoke or steam in the air, most of it
     // asleep (sim/activity.js), nothing sprayed: the next heat steps at QUIET_HZ (step)
-    this.quiet = !this.noSleep && !(this.stats.hrr > 0) && !((this.stats.smoke ?? 0) > 1e-4) && !((this.stats.steam ?? 0) > 1e-4) && (w.asleep ?? 0) > 0.5 && !this.spray && !(w.furnitureStats?.burning > 0) && !w.sprinklers.some((s) => s.active);
+    this.quiet = !this.noSleep && !(this.stats.hrr > 0) && !((this.stats.smoke ?? 0) > QUIET.smoke) && !((this.stats.steam ?? 0) > QUIET.steam) && (w.asleep ?? 0) > 0.5 && !this.spray && !(w.furnitureStats?.burning > 0) && !w.sprinklers.some((s) => s.active);
   }
 
   /** What moves: falling voxels, debris, projectiles, water, the soldiers, the dragon. */

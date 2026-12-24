@@ -14,6 +14,7 @@ import { DAY } from './clock.js';
  *   setClockTo(W, elapsed, t)      the clock at t (seconds since the year's first midnight); → 0
  *   clockSeconds(W, elapsed)       the clock now in those seconds
  *   parseClock('08:00')            → hours, or null
+ *   lifeClock(W, scene)            a scene opened: a running clock with no speed of its own at real time if it has life
  */
 export const CLOCK_RULES = CLOCK;
 
@@ -53,6 +54,19 @@ export function setClockTo(W, elapsed, t) {
   W.day = Math.max(1, d + 1);
   W.time = (t - d * DAY) / 3600;
   return 0;
+}
+
+/**
+ * A scene opened (main.js load): a running clock that does not say how fast, in a scene with life (a city, its own or
+ * a place's, or services), runs at `speed` (files/rules/clock.json `life`: real time), not the sky's default (sim/sky.js
+ * timeSpeed 60, a minute a second): its people and cars would run at that (FEAT-319). A speed the scene names is kept,
+ * and the time pane's buttons say what they do. → W
+ */
+export function lifeClock(W, scene, speed = CLOCK.life) {
+  if (W && W.clock === 'running' && !Number.isFinite(W.timeSpeed) && (scene?.city || scene?.transport?.lines?.length > 0 || Object.values(scene?.zones ?? {}).some((z) => z?.city))) {
+    W.timeSpeed = speed;
+  }
+  return W;
 }
 
 /** '08:00', '8:30', '21' → hours; null if it is not a time of day. */

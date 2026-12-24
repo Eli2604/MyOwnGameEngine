@@ -24,7 +24,10 @@
  "serviceNote": "a service begun (the scene opened, or the clock jumped more than rebuildAhead ahead or back): begun warm seconds before the clock and run up to it, so the vehicles already under way stand on their routes where the timetable has them",
  "city": {
   "subStep": 5,
-  "subMax": 6
+  "subMax": 6,
+  "warm": 900
  },
- "cityNote": "a city's life stepped in sub-steps of at most subStep clock seconds (at most subMax a step; the rest in the last) at a fast clock: its cars and people no jumps through the crossings"
+ "life": 1,
+ "lifeNote": "a scene with life (a city, its own or a place's, or services) opened with its clock running and no timeSpeed of its own: the clock at this speed (real time), not the sky's default of 60 (a minute a second: its people and cars at 60 times their pace, FEAT-319); sim/clockControl.js lifeClock, main.js load. A timeSpeed the scene names is kept; the time pane sets any speed",
+ "cityNote": "a city's life stepped in sub-steps of at most subStep clock seconds (at most subMax a step; the rest in the last) at a fast clock: its cars and people no jumps through the crossings. A city begun (its first step) or its clock jumped: its people put where their plans have them warm s before the clock and its life run up to it (in sub-steps of subStep), so those on their way at the clock are on their way (FEAT-319)"
 }

@@ -47,7 +47,7 @@ import { ProxyRenderer } from './render/proxies.js';
 import { PlacesOverlay, placeNear } from './render/places.js';
 import { farGroup, farPlan, farRung, placeSwitch, boxGap, keptView } from './render/farView.js';
 import { TimePane } from './ui/timePane.js';
-import { CLOCK_RULES, clockSeconds, clockSpeed, setClockSpeed, setClockTo } from './sim/clockControl.js';
+import { CLOCK_RULES, clockSeconds, clockSpeed, setClockSpeed, setClockTo, lifeClock } from './sim/clockControl.js';
 import { comingDepartures, departureJump, tripVehicle } from './world/transport/routes/departures.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
@@ -995,6 +995,8 @@ function load(desc, fresh = true) {
     useZone(fresh ? scene.startZone ?? Object.keys(scene.zones)[0] : scene.zone);
   }
   const wanted = { ...(scene.weather ?? {}) }; // copy first: on restart this is `weather` itself
+  // (a scene with life whose clock runs at no speed of its own: at real time, not the sky's default 60×; FEAT-319)
+  lifeClock(wanted, scene);
   drift.clock = 0; // (the sky's clock from its start again)
   weather = Object.assign(weather, defaultWeather(), wanted);
   scene.weather = weather;

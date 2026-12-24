@@ -93,6 +93,15 @@
   }
  ],
  "kg": 60,
+ "seat": {
+  "front": [
+   -1,
+   0,
+   0
+  ],
+  "out": 0.04,
+  "note": "where one sits on it (world/life/life.js parkBenches, through files/seats.js): its seat faces front (the object's -x: its leaning back at +x), a sitter's feet-and-hips point out m from its middle line that way, along it at the city's seats (cityRules.json bake.parkBenches seats); facing front"
+ },
  "shape": {
   "min": [
    -0.26808881759643555,

@@ -17,6 +17,7 @@ import { railService } from '../transport/rail/trains.js';
 import { railTrip } from '../transport/rail/riders.js';
 import { cursor, eventsOf } from '../../sim/events.js';
 import CITY_RULES from '../../files/rules/cityRules.json' with { type: 'json' };
+import { SEATS, seatYaw } from '../../files/seats.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -263,21 +264,29 @@ function places(city) {
   city.benches = city.parks.flatMap((poly) => parkBenches(poly, city.S.O, city.S.y));
 }
 
+/** The park's bench: the library's (render/cityProps.js draws it). */
+const CITY_PROP_BENCH = 'props/city/bench';
+
 /**
  * The benches of a park (its polygon in the layout's frame; O the city's origin, y its level): along both sides of its two
  * paths across its middle (src/world/gen/city/cityBake.js lays them), every `spacing` m, facing the path, none where they
- * cross (src/files/rules/cityRules.json bake.parkBenches). → [{ x, z, yaw (the bench's +x, its front, as render/cityProps.js
- * turns it), facing [x, z], seats: [[x, y, z], …] (where a sitter's feet are: his hips over the seat) }]
+ * cross (src/files/rules/cityRules.json bake.parkBenches). Its front and where one sits on it are the bench object's
+ * (public/library/objects/props/city/bench entry.json `seat`, files/seats.js: its seat faces its -x; FEAT-319, it stood
+ * with its back to the path and its sitters faced that back). → [{ x, z, yaw (the object's, as render/cityProps.js turns
+ * it: its front along facing), facing [x, z] (its seat's way, to the path), seats: [[x, y, z], …] (where a sitter's feet
+ * are: his hips over the seat, facing as the bench does) }]
  */
-export function parkBenches(poly, O = [0, 0, 0], y = 0, B = CITY_RULES.bake) {
+export function parkBenches(poly, O = [0, 0, 0], y = 0, B = CITY_RULES.bake, seat = SEATS[CITY_PROP_BENCH]) {
   const P = B.parkBenches;
+  const out0 = seat?.out ?? 0;
   const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, off = B.parkPath / 2 + P.fromPath;
   const out = [];
   const bench = (x, z, fx, fz) => {
     const tx = -fz, tz = fx;
-    out.push({ x: x + O[0], z: z + O[2], yaw: Math.atan2(-fz, fx), facing: [fx, fz], seats: P.seats.map((s) => [x + O[0] + tx * s, y, z + O[2] + tz * s]) });
+    const sx = x + fx * out0, sz = z + fz * out0;
+    out.push({ x: x + O[0], z: z + O[2], yaw: seatYaw(seat, [fx, fz]), facing: [fx, fz], seats: P.seats.map((s) => [sx + O[0] + tx * s, y, sz + O[2] + tz * s]) });
   };
   // (along the path running west–east, on both sides of it; then the one running north–south)
   for (const [a0, a1, c, alongX] of [[x0, x1, mx, true], [z0, z1, mz, false]]) {
@@ -1630,10 +1639,10 @@ export function stepCity(sim, dt) {
   const wt = W?.clock === 'running' ? clockOf(sim, city) : sim.world?.rail?.svc?.t ?? null;
   let t = city.t + dtc;
   if (wt != null) {
-    // (following the world's clock: a jump of it (a new time set) puts everyone where they should be)
-    if (Math.abs(wt - t) > Math.max(600, dtc * 4)) {
-      city.t = wt;
-      for (const r of city.residents) resync(city, r, wt);
+    // (following the world's clock: a jump of it (a new time set) puts everyone where they should be; and the city's
+    // first step: those on their way at the clock on their way, not all at their places till the next ends, FEAT-319)
+    if (!city.warmed || Math.abs(wt - t) > Math.max(600, dtc * 4)) {
+      warmCity(city, sim, wt);
       return;
     }
     t += (wt - t) * 0.05;
@@ -1649,6 +1658,29 @@ export function stepCity(sim, dt) {
     advanceCity(city, sim, dt / n, dtc / n);
   }
   city.t = t;
+}
+
+/**
+ * The city put at the clock t warm: everyone where his plan has him `warm` clock seconds before it (files/rules/clock.json
+ * `city`), then its life run up to t in sub-steps of `subStep` with nobody near (the far model: a few ms), so that at t
+ * those who set off in that time are on their way, its cars on the road (at real time a city put all at its places had
+ * next to nobody out for its first minutes; FEAT-319).
+ */
+function warmCity(city, sim, t) {
+  const S = CLOCK.city;
+  const t0 = t - (S.warm ?? 0);
+  for (const r of city.residents) resync(city, r, t0);
+  city.t = t0;
+  const rate = city.rate;
+  city.rate = Infinity; // (no car under the world's dynamics while it runs ahead: syncPhysics)
+  while (city.t < t - 1e-6) {
+    const d = Math.min(S.subStep, t - city.t);
+    city.t += d;
+    advanceCity(city, sim, 0, d);
+  }
+  city.t = t;
+  city.rate = rate;
+  city.warmed = true;
 }
 
 /**
