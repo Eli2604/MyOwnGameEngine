@@ -54,6 +54,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-24-cityfiles",
+   "label": "cityfiles",
+   "date": "2026-12-24",
+   "commit": "f6d07e2c",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 2,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-garments",
    "label": "garments",
    "date": "2026-12-24",

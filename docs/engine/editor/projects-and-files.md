@@ -111,7 +111,13 @@ Version 1:
 - `scene` is a scene description: the engine's models (`src/models/index.js` `MODELS`) with their parameters, a
   terrain's areas and brush layer (its `params.layer`), the weather, a world of places (`zones`, `startZone`,
   `places`), film cameras and the movie, a film's script (`scene.film`), groups placed with their definitions.
-  Nothing in it is code.
+  Nothing in it is code. A place held by an object (a city building's inside, below deck) is kept once, in its
+  object: `toSceneFile` leaves out the zone `liftPlaces` made of it (models/composite.js lifts it again as the file
+  is read, and drops such copies, so an older file holding both reads the same; FEAT-220: the Port city's file
+  2.35 to 1.52 MB, the region's 3.30 to 2.16 MB, its insides' furniture no longer twice). The index's `places` counts
+  them lifted. A city placed in the editor is saved with what the generator made for it as it opened
+  (models/citySaved.js: its streets' layout, its buildings' files and furniture, each with what it is `of`), so the
+  file is read the next time and nothing is generated ([port city](../world/port-city.md#the-citys-files)).
 - `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it a film starts as a movie,
   anything else as a place.
 - A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`) instead of `scene`:

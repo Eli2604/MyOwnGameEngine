@@ -3465,10 +3465,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-1kch0t1lmpmq",
-   "name": "City inside (1kch0t1lmpmq)",
+   "id": "buildings/city/parts/inside-1l3w9a1wt8tm",
+   "name": "City inside (1l3w9a1wt8tm)",
    "rev": 2,
-   "savedAt": "2026-12-18T21:35:07.933Z",
+   "savedAt": "2026-12-24T19:32:58.322Z",
    "files": [
     "object.glb"
    ],
@@ -3535,6 +3535,16 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/city/parts/inside-1ncn9fjkzxdo",
+   "name": "City inside (1ncn9fjkzxdo)",
+   "rev": 2,
+   "savedAt": "2026-12-24T19:32:57.657Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/city/parts/inside-1njq41xy7jgw",
    "name": "City inside (1njq41xy7jgw)",
    "rev": 2,
@@ -3579,6 +3589,16 @@
    "name": "City inside (1phd1rtyu7ds)",
    "rev": 2,
    "savedAt": "2026-12-18T21:35:09.766Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/city/parts/inside-1q21vygqlk1s",
+   "name": "City inside (1q21vygqlk1s)",
+   "rev": 2,
+   "savedAt": "2026-12-24T19:32:56.724Z",
    "files": [
     "object.glb"
    ],
@@ -3659,16 +3679,6 @@
    "name": "City inside (1uoxqs1x6u9c)",
    "rev": 2,
    "savedAt": "2026-12-18T21:35:13.247Z",
-   "files": [
-    "object.glb"
-   ],
-   "thumb": "thumb.webp"
-  },
-  {
-   "id": "buildings/city/parts/inside-1usliztrepjg",
-   "name": "City inside (1usliztrepjg)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.381Z",
    "files": [
     "object.glb"
    ],
@@ -3775,10 +3785,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-7hxgy69q8tks",
-   "name": "City inside (7hxgy69q8tks)",
+   "id": "buildings/city/parts/inside-7qzodu1cvadq",
+   "name": "City inside (7qzodu1cvadq)",
    "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.516Z",
+   "savedAt": "2026-12-24T19:32:57.028Z",
    "files": [
     "object.glb"
    ],
@@ -3835,10 +3845,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-aajx921he23d",
-   "name": "City inside (aajx921he23d)",
+   "id": "buildings/city/parts/inside-ag33k6jilg84",
+   "name": "City inside (ag33k6jilg84)",
    "rev": 2,
-   "savedAt": "2026-12-18T21:35:10.809Z",
+   "savedAt": "2026-12-24T19:32:58.019Z",
    "files": [
     "object.glb"
    ],
@@ -3849,16 +3859,6 @@
    "name": "City inside (aomf24yqu49s)",
    "rev": 2,
    "savedAt": "2026-12-18T21:35:11.457Z",
-   "files": [
-    "object.glb"
-   ],
-   "thumb": "thumb.webp"
-  },
-  {
-   "id": "buildings/city/parts/inside-b197to1bydg4",
-   "name": "City inside (b197to1bydg4)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.047Z",
    "files": [
     "object.glb"
    ],
@@ -3895,10 +3895,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-ek2d54n6khi4",
-   "name": "City inside (ek2d54n6khi4)",
+   "id": "buildings/city/parts/inside-enha3er065x4",
+   "name": "City inside (enha3er065x4)",
    "rev": 2,
-   "savedAt": "2026-12-18T21:35:09.629Z",
+   "savedAt": "2026-12-24T19:32:56.660Z",
    "files": [
     "object.glb"
    ],
@@ -3939,6 +3939,16 @@
    "name": "City inside (ifyis486t6aw)",
    "rev": 2,
    "savedAt": "2026-12-18T21:35:12.657Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
+   "id": "buildings/city/parts/inside-ipungqlqvi5s",
+   "name": "City inside (ipungqlqvi5s)",
+   "rev": 2,
+   "savedAt": "2026-12-24T19:32:56.945Z",
    "files": [
     "object.glb"
    ],
@@ -4005,6 +4015,16 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "buildings/city/parts/inside-ol4wg62nd7g4",
+   "name": "City inside (ol4wg62nd7g4)",
+   "rev": 2,
+   "savedAt": "2026-12-24T19:32:58.188Z",
+   "files": [
+    "object.glb"
+   ],
+   "thumb": "thumb.webp"
+  },
+  {
    "id": "buildings/city/parts/inside-pbwrucppby44",
    "name": "City inside (pbwrucppby44)",
    "rev": 2,
@@ -4035,10 +4055,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-qpdd9k190ajh",
-   "name": "City inside (qpdd9k190ajh)",
+   "id": "buildings/city/parts/inside-qegw54ogkh30",
+   "name": "City inside (qegw54ogkh30)",
    "rev": 2,
-   "savedAt": "2026-12-18T21:35:12.152Z",
+   "savedAt": "2026-12-24T19:32:58.717Z",
    "files": [
     "object.glb"
    ],
@@ -4075,30 +4095,10 @@
    "thumb": "thumb.webp"
   },
   {
-   "id": "buildings/city/parts/inside-svu3gk1ntd0j",
-   "name": "City inside (svu3gk1ntd0j)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:11.168Z",
-   "files": [
-    "object.glb"
-   ],
-   "thumb": "thumb.webp"
-  },
-  {
    "id": "buildings/city/parts/inside-t5bhec1yjmyf",
    "name": "City inside (t5bhec1yjmyf)",
    "rev": 2,
    "savedAt": "2026-12-18T21:35:08.196Z",
-   "files": [
-    "object.glb"
-   ],
-   "thumb": "thumb.webp"
-  },
-  {
-   "id": "buildings/city/parts/inside-tb4rma1eny1o",
-   "name": "City inside (tb4rma1eny1o)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:10.462Z",
    "files": [
     "object.glb"
    ],
@@ -5667,8 +5667,8 @@
   {
    "id": "buildings/city/fire-24x16-2x4-1mv7ng",
    "name": "Fire station (24 × 16 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:10.817Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:58.194Z",
    "files": [
     "object.glb"
    ],
@@ -8214,8 +8214,8 @@
   {
    "id": "buildings/city/shop-10x8-1x2_8-1y451r",
    "name": "Shop (10 × 8 m, 1 floor)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:07.944Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:56.674Z",
    "files": [
     "object.glb"
    ],
@@ -8224,8 +8224,8 @@
   {
    "id": "buildings/city/shop-15x14-1x4-18m2qc",
    "name": "Shop (15 × 14 m, 1 floor)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:09.636Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:57.664Z",
    "files": [
     "object.glb"
    ],
@@ -8234,8 +8234,8 @@
   {
    "id": "buildings/city/shop-24x15-1x4-1pqqdi",
    "name": "Shop (24 × 15 m, 1 floor)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:12.158Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:58.722Z",
    "files": [
     "object.glb"
    ],
@@ -8244,8 +8244,8 @@
   {
    "id": "buildings/city/shop-31_99x17-2x4-10dbus",
    "name": "Shop (31.99 × 17 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:11.175Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:58.327Z",
    "files": [
     "object.glb"
    ],
@@ -8957,8 +8957,8 @@
   {
    "id": "buildings/city/house-7_5x10-2x2_8-1mz65r",
    "name": "Terraced house (7.5 × 10 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:12.514Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:58.874Z",
    "files": [
     "object.glb"
    ],
@@ -8967,8 +8967,8 @@
   {
    "id": "buildings/city/house-7_5x10-3x2_8-8wxpih",
    "name": "Terraced house (7.5 × 10 m, 3 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:10.467Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:58.024Z",
    "files": [
     "object.glb"
    ],
@@ -8977,8 +8977,8 @@
   {
    "id": "buildings/city/house-8x10-2x2_8-uedi37",
    "name": "Terraced house (8 × 10 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.384Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:56.951Z",
    "files": [
     "object.glb"
    ],
@@ -8987,8 +8987,8 @@
   {
    "id": "buildings/city/house-8x10-3x2_8-sbycdd",
    "name": "Terraced house (8 × 10 m, 3 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.390Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:56.960Z",
    "files": [
     "object.glb"
    ],
@@ -8997,8 +8997,8 @@
   {
    "id": "buildings/city/house-8x8-2x2_8-1kc17m",
    "name": "Terraced house (8 × 8 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.056Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:56.731Z",
    "files": [
     "object.glb"
    ],
@@ -9007,8 +9007,8 @@
   {
    "id": "buildings/city/house-8_5x10-2x2_8-1tipv8",
    "name": "Terraced house (8.5 × 10 m, 2 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:08.520Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:57.033Z",
    "files": [
     "object.glb"
    ],
@@ -9017,8 +9017,8 @@
   {
    "id": "buildings/city/house-8_5x10-3x2_8-1fgget",
    "name": "Terraced house (8.5 × 10 m, 3 floors)",
-   "rev": 2,
-   "savedAt": "2026-12-18T21:35:10.396Z",
+   "rev": 3,
+   "savedAt": "2026-12-24T19:32:57.994Z",
    "files": [
     "object.glb"
    ],

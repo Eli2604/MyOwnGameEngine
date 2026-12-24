@@ -40,6 +40,16 @@
 export const SERVER = 'http://localhost:5174';
 
 export const CHECKS = {
+  'FEAT-220': [
+    { wp: 'WP-CITYFILES', title: 'The city from its smaller files', link: '/?scenario=city',
+      steps: ['Wait for the city to load; walk or fly along an avenue.', 'The buildings\' outsides as before: walls, windows, doors, roofs, their colours.',
+        'Go into a house by its front door: its rooms are walled in plaster (pale) inside the house, brick towards the stairs.', 'Go back out and into a block of flats near by: it opens as before, furnished.'],
+      answer: 'Do the buildings and their insides look as before, the house\'s inner walls there?', state: 'waiting' },
+    { wp: 'WP-CITYFILES', title: 'A city placed in the editor, saved and opened again', link: '/?mode=edit',
+      steps: ['Edit world › add › City streets (seed 3) and a City building (full detail) in an empty place.', 'Save the scene as a file and open it again.',
+        'In the console: `fire.sceneReady()` true; nothing in the console about a building made in memory.'],
+      answer: 'Does the saved city open as it was placed, its streets and the building\'s furniture the same?', state: 'waiting' },
+  ],
   'FEAT-329': [
     { wp: 'WP-BENCH', title: 'A look bench shot: the pasture at a fixed camera', link: '/?bench=pasture&tier=high',
       steps: ['Wait for the loading screen to go and the scene to settle (up to a few minutes on a cold cache).',

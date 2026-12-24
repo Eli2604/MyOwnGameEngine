@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 2346985
+   "bytes": 1519830
   },
   {
    "id": "gravityLab",
@@ -1773,7 +1773,7 @@
    },
    "places": 13,
    "summary": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once…",
-   "bytes": 48667
+   "bytes": 45018
   },
   {
    "id": "tankDuel",
@@ -1895,7 +1895,7 @@
    },
    "places": 13,
    "summary": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east:…",
-   "bytes": 49393
+   "bytes": 45744
   },
   {
    "id": "airfield",
@@ -1926,7 +1926,7 @@
    },
    "places": 182,
    "summary": "A region along a coast (FEAT-272): Port City, Eastgate and Saltmere, each a city of streets, blocks and buildings with their insides, its residents, its cars and its hourly buses, a railway station…",
-   "bytes": 3301040
+   "bytes": 2155065
   },
   {
    "id": "tracesYard",

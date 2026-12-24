@@ -261,7 +261,10 @@ export function diskScene(key) {
   const fs = process.getBuiltinModule('node:fs');
   const read = readSceneFile(fs.readFileSync(new URL(`../../public/${SCENES_DIR}${key}/${key}.scene.json`, import.meta.url), 'utf8'));
   if (read.base) throw new Error(`diskScene("${key}"): a variant of "${read.base}" (open it with sceneFiles().open)`);
-  return JSON.parse(JSON.stringify(read.scene));
+  // (a world of places: its places in objects lifted as zones, as it opens; a file keeps each once, in its object, FEAT-220.
+  // A scene of one world is left as it is: diskSceneTable and the page lift it)
+  const s = JSON.parse(JSON.stringify(read.scene));
+  return s.zones ? liftPlaces(s) : s;
 }
 
 /** The built-in scenes of their own (not the variants) by their keys, in the examples' index's order (node only: the tests, the scripts). */
