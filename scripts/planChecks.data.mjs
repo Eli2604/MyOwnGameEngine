@@ -1313,4 +1313,16 @@ export const CHECKS = {
       steps: ['In the console: `faceLab.set(\'surprise\')`: lines across the forehead; `faceLab.set(\'joy\')`: crow\'s feet and the folds from the nose; `faceLab.set(\'anger\')`: the frown between the brows; `faceLab.set(\'disgust\')`: the folds by the nose.'],
       answer: 'Do the creases come and go with the expressions, in the right places?', state: 'waiting' },
   ],
+  'FEAT-27': [
+    { wp: 'WP-WALLAI', title: 'Hands and feet on the wall', link: '/?scenario=wallCourse',
+      steps: ['Watch each lane\'s runner close up (the free camera beside the wall).',
+        'The wall run: each foot set flat on the wall where it lands and left there while he runs past it, the near hand brushing the wall; the flip: both feet on the wall ahead; the tic-tac: a foot on the side wall, then the hands on the ledge\'s edge and the feet on its face; the cat leap: the hands on the edge, the feet on the face.'],
+      answer: 'Do the hands and feet meet the wall and the edge (not in it, not short of it), and let go without a snap?', state: 'waiting',
+      note: 'The phases and offsets: src/files/rules/wallMoves.json contacts.' },
+    { wp: 'WP-WALLAI', title: 'A squad that knows the wall run takes it', link: '/?scenario=wallCourse',
+      steps: ['In the editor, put a squad of ninjas (archetype Ninja, level Elite: the wall run, tic-tac and cat leap in their tree) before the wall run\'s gap, and its threat beyond it; then a squad of soldiers the same.',
+        'The ninjas run along the wall over the gap; the soldiers go round (or drop in and climb out where they can).'],
+      answer: 'Do the ninjas take the wall run where it is the short way, and the soldiers keep to their old way?', state: 'waiting',
+      note: 'No scene has a squad with the wall moves yet; a man whose own tree has them, in action (a threat), takes them: ai/wallLinks.js.' },
+  ],
 };

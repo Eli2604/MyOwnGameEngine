@@ -55,6 +55,7 @@ import { IctHead, loadIctHead, ictHeadReady, ictCarries, ictRest, ictRelease, ic
 import { headPresetReady, loadHeadPreset } from '../objects/headPreset.js';
 import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
+import { wallContacts, contactPoint, WALL_RULES } from '../ai/wallMoves.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
 import { allows as handlingAllows } from '../ai/weapons.js';
 import { MELEE, REACT } from '../ai/melee.js';
@@ -5643,6 +5644,7 @@ const HEAD_FRAME = V3(P.H.o);
 const PK_ANKLE = 0.1;
 const PK_BAND = 0.1;
 const _pkA = new THREE.Vector3();
+const _wfT = new THREE.Vector3(), _wfE = new THREE.Vector3();
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)
 /** Each palm in its hand bone's frame (where a hand closes on a staff: the foregrip's, the pistol grip's): render/frigateCrew.js. */
@@ -7490,6 +7492,34 @@ export class OperatorFigure {
     }
   }
   /**
+   * A wall move under way (wallFit: its m.wallMove, ai/wallMoves.js: kind, geo, from, dir; whoever
+   * carries him along it sets it, render/enemies.js): his hands and feet solved onto the wall. Each
+   * contact (wallContacts at the clip's phase: the move's, as the clip is played over its time) is a
+   * point of the wall's surface or a ledge's edge; the ankle or the wrist is put off it along its
+   * normal (RULES.contacts ankle, wrist), weighed in from where the clip has it by the contact's
+   * weight, the limb solved to it (two-bone IK: solveLimb), its bones put back next update (pkBent).
+   */
+  fitWall() {
+    const W = this.wallFit, a = this.current;
+    if (!a || !W?.geo || !W.from || !WALL_CLIP[this.shown]) return;
+    const u = Math.max(0, Math.min(1, a.time / a.getClip().duration));
+    const C = wallContacts(W.kind, u, W.geo);
+    if (!C.length) return;
+    const B = this.bones, CT = WALL_RULES.contacts;
+    this.group.updateMatrixWorld(true);
+    for (const c of C) {
+      const foot = c.end.startsWith('foot'), sd = c.end.slice(-1);
+      const up = B[(foot ? 'thigh' : 'upperArm') + sd], lo = B[(foot ? 'shin' : 'foreArm') + sd], end = B[(foot ? 'foot' : 'hand') + sd];
+      if (!up || !lo || !end) continue;
+      const P = contactPoint(c, W.from, W.dir, foot ? CT.ankle : CT.wrist);
+      end.getWorldPosition(_wfE);
+      _wfT.set(P[0], P[1], P[2]).sub(_wfE).multiplyScalar(Math.min(1, c.w)).add(_wfE);
+      this.keepBone(up);
+      this.keepBone(lo);
+      solveLimb(up, lo, end, _wfT, null);
+    }
+  }
+  /**
    * World point the upper body turns to while it moves (null: look where you go). Taken as where
    * the target stands: while aiming he pitches the rifle up or down at its chest (1.2 m above it).
    */
@@ -7607,6 +7637,7 @@ export class OperatorFigure {
     motion?.pose(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
     if (this.pkFit) this.fitParkour();
+    if (this.wallFit) this.fitWall();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
     // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
     if (this.bodyLo) this.fitPose();

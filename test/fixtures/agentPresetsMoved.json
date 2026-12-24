@@ -16,6 +16,20 @@
   "Two-sword samurai",
   "Riot officer",
   "Miner",
+  "Halberdier",
+  "Flemish militiaman",
+  "Crossbowman",
+  "Wizard",
+  "Veteran",
+  "Carnival reveller",
+  "Shaman",
+  "Raider",
+  "Standard-bearer",
+  "Climber",
+  "Ninja",
+  "Guard",
+  "Pirate",
+  "Jet pilot",
   "Rex",
   "Alley cat",
   "Jeep"
@@ -3372,16 +3386,25 @@
   {
    "name": "Crusader",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: crusader.",
+   "notes": "Crusader: built from scratch (his own body, head and clothes by patterns), his gear what the crusader kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "knight",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "longsword",
+    "sidearm": "none",
     "armour": "none",
     "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
     "gear": {
      "sheath": "hip",
      "shield": "heater",
@@ -3399,9 +3422,12 @@
      "over": "surcoat",
      "overColour": "#f2efe6",
      "head": "greatHelm",
+     "face": "none",
      "acc": [
       "belt"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -3594,26 +3620,6 @@
        ]
       },
       {
-       "t": "tabard",
-       "col": "#2e3366",
-       "col2": "#b38c40",
-       "print": "cross",
-       "s": [
-        [
-         0,
-         1,
-         1,
-         4
-        ],
-        [
-         0,
-         5,
-         1,
-         0
-        ]
-       ]
-      },
-      {
        "t": "boots",
        "col": "#2a2018",
        "h": 0.32
@@ -3720,16 +3726,25 @@
   {
    "name": "Viking",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: viking.",
+   "notes": "Viking: built from scratch (his own body, head and clothes by patterns), his gear what the viking kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "knight",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "battleAxe",
+    "sidearm": "none",
     "armour": "none",
     "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
     "gear": {
      "shield": "round",
      "shieldMat": "ironRim",
@@ -3751,10 +3766,13 @@
      "overColour": "#5a3a24",
      "feet": "riding",
      "head": "nasal",
+     "face": "none",
      "acc": [
       "belt",
       "pouch"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -4073,14 +4091,25 @@
   {
    "name": "Two-sword samurai",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: two-sword samurai.",
+   "notes": "Two-sword samurai: built from scratch (his own body, head and clothes by patterns), his gear what the samuraiPair kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "samurai",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "katana",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
     "gear": {
      "offhand": "wakizashi",
      "sheath": "hip",
@@ -4088,7 +4117,10 @@
       "lamellar"
      ],
      "metal": "blackened",
-     "feet": "sandals"
+     "feet": "sandals",
+     "face": "none",
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -4410,18 +4442,25 @@
   {
    "name": "Riot officer",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: riot officer.",
+   "notes": "Riot officer: built from scratch (his own body, head and clothes by patterns), his gear what the riot kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "soldier",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "pistol",
     "sidearm": "none",
     "armour": "soft",
     "helmet": true,
     "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
     "gear": {
      "shield": "riot",
      "tools": [
@@ -4433,7 +4472,9 @@
      "face": "gasMask",
      "acc": [
       "belt"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -4489,10 +4530,10 @@
     "garment": "none",
     "garmentColour": "#d9d4c4",
     "skin": "dark",
-    "hair": "long",
+    "hair": "short",
     "hairColour": "#1e1611",
-    "beard": "stubble",
-    "age": 0.3,
+    "beard": "clean",
+    "age": 0.25,
     "tattoos": false,
     "chains": false,
     "ropes": false,
@@ -4500,8 +4541,8 @@
      "v": 1,
      "regions": {
       "scalp": {
-       "len": 0.22,
-       "curl": 0.35
+       "len": 0.03,
+       "curl": 0.2
       }
      }
     },
@@ -4510,8 +4551,7 @@
      "g": [
       {
        "t": "trousers",
-       "mat": "denim",
-       "col": "#2e3c5a",
+       "col": "#23262c",
        "ease": 0.04,
        "s": [
         [
@@ -4553,7 +4593,7 @@
        ]
       },
       {
-       "t": "tshirt",
+       "t": "shirt",
        "col": "#6a4f3a",
        "s": [
         [
@@ -4615,13 +4655,61 @@
          4,
          3,
          2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
         ]
        ]
       },
       {
        "t": "boots",
        "n": "Shoes",
-       "col": "#4a3624",
+       "col": "#5a3e28",
        "h": 0.08
       }
      ]
@@ -4652,18 +4740,18 @@
    "animal": null,
    "vehicle": null,
    "anim": null,
-   "sculpt": null,
+   "sculpt": "civilian",
    "voice": null
   },
   {
    "name": "Miner",
    "kind": "human",
-   "notes": "Kitted in the Agent tab: miner.",
+   "notes": "Miner: built from scratch (his own body, head and clothes by patterns), his gear what the miner kit carried (WP-KITS).",
    "nodeClips": null,
    "archetype": "soldier",
    "role": "rifleman",
    "skill": "veteran",
-   "rank": "PVT",
+   "rank": "",
    "kit": {
     "primary": "none",
     "sidearm": "none",
@@ -4671,7 +4759,12 @@
     "helmet": false,
     "pack": "none",
     "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
     "knife": false,
+    "torch": false,
     "gear": {
      "tools": [
       {
@@ -4697,9 +4790,12 @@
      ],
      "feet": "combat",
      "head": "cap",
+     "face": "none",
      "acc": [
       "belt"
-     ]
+     ],
+     "headset": false,
+     "scarf": false
     }
    },
    "skills": [
@@ -4754,11 +4850,11 @@
     "outfitAmount": 0,
     "garment": "none",
     "garmentColour": "#d9d4c4",
-    "skin": "dark",
-    "hair": "long",
-    "hairColour": "#1e1611",
-    "beard": "stubble",
-    "age": 0.3,
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#8a6a40",
+    "beard": "clean",
+    "age": 0.25,
     "tattoos": false,
     "chains": false,
     "ropes": false,
@@ -4766,8 +4862,1483 @@
      "v": 1,
      "regions": {
       "scalp": {
-       "len": 0.22,
-       "curl": 0.35
+       "len": 0.03,
+       "curl": 0.2
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "col": "#23262c",
+       "ease": 0.04,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "shirt",
+       "col": "#7a8aa0",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Shoes",
+       "col": "#1c1a18",
+       "h": 0.08
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "shortStocky",
+    "head": 0.98,
+    "neck": 0.8,
+    "neckW": 1.25,
+    "chest": 0.92,
+    "waist": 0.88,
+    "torsoW": 1.18,
+    "shoulders": 1.1,
+    "hips": 1.08,
+    "upperArm": 0.9,
+    "upperArmW": 1.22,
+    "foreArm": 0.9,
+    "foreArmW": 1.2,
+    "hand": 0.95,
+    "thigh": 0.86,
+    "thighW": 1.2,
+    "shin": 0.86,
+    "shinW": 1.18,
+    "foot": 0.93
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
+   "voice": null
+  },
+  {
+   "name": "Halberdier",
+   "kind": "human",
+   "notes": "Halberdier: built from scratch (his own body, head and clothes by patterns), his gear what the halberdier kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "knight",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "halberd",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "armour": [
+      "gambeson",
+      "breastplate"
+     ],
+     "over": "tabard",
+     "overColour": "#2c4a8a",
+     "feet": "combat",
+     "head": "nasal",
+     "face": "none",
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a3a1e",
+    "beard": "full",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "beard": {
+       "len": 0.03,
+       "clump": 0.45
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "mat": "wool",
+       "col": "#3a3430",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Gambeson",
+       "mat": "cotton",
+       "col": "#c8bca0",
+       "col2": "#a89a7c",
+       "print": "herringbone",
+       "ease": 0.12,
+       "thick": 6,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2a2018",
+       "h": 0.32
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "heavy",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1.3,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1.3,
+    "shoulders": 1.1,
+    "hips": 1.16,
+    "upperArm": 1,
+    "upperArmW": 1.22,
+    "foreArm": 1,
+    "foreArmW": 1.12,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 1.24,
+    "shin": 1,
+    "shinW": 1.14,
+    "foot": 1.03,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Flemish militiaman",
+   "kind": "human",
+   "notes": "Flemish militiaman: built from scratch (his own body, head and clothes by patterns), his gear what the flemish kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "knight",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "goedendag",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "shield": "buckler",
+     "shieldMat": "steel",
+     "tools": [
+      {
+       "id": "pouch",
+       "at": "belt"
+      }
+     ],
+     "armour": [
+      "gambeson"
+     ],
+     "over": "tabard",
+     "overColour": "#c9a227",
+     "head": "cap",
+     "face": "none",
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a3a1e",
+    "beard": "full",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "beard": {
+       "len": 0.03,
+       "clump": 0.45
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "mat": "wool",
+       "col": "#3a3430",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Gambeson",
+       "mat": "cotton",
+       "col": "#c8bca0",
+       "col2": "#a89a7c",
+       "print": "herringbone",
+       "ease": 0.12,
+       "thick": 6,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2a2018",
+       "h": 0.32
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "heavy",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1.3,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1.3,
+    "shoulders": 1.1,
+    "hips": 1.16,
+    "upperArm": 1,
+    "upperArmW": 1.22,
+    "foreArm": 1,
+    "foreArmW": 1.12,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 1.24,
+    "shin": 1,
+    "shinW": 1.14,
+    "foot": 1.03,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Crossbowman",
+   "kind": "human",
+   "notes": "Crossbowman: built from scratch (his own body, head and clothes by patterns), his gear what the crossbowman kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "knight",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "crossbow",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "offhand": "dagger",
+     "sheath": "hip",
+     "shield": "tower",
+     "shieldMat": "wood",
+     "shieldPaint": "#6b1f1f",
+     "shieldPaint2": "#e8d7a5",
+     "shieldDesign": "chevron",
+     "tools": [
+      {
+       "id": "pouch",
+       "at": "belt"
+      }
+     ],
+     "armour": [
+      "gambeson"
+     ],
+     "head": "nasal",
+     "face": "none",
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a3a1e",
+    "beard": "full",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "beard": {
+       "len": 0.03,
+       "clump": 0.45
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "mat": "wool",
+       "col": "#3a3430",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Gambeson",
+       "mat": "cotton",
+       "col": "#c8bca0",
+       "col2": "#a89a7c",
+       "print": "herringbone",
+       "ease": 0.12,
+       "thick": 6,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "tabard",
+       "col": "#2e3366",
+       "col2": "#b38c40",
+       "print": "cross",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         0
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2a2018",
+       "h": 0.32
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "heavy",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1.3,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1.3,
+    "shoulders": 1.1,
+    "hips": 1.16,
+    "upperArm": 1,
+    "upperArmW": 1.22,
+    "foreArm": 1,
+    "foreArmW": 1.12,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 1.24,
+    "shin": 1,
+    "shinW": 1.14,
+    "foot": 1.03,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Wizard",
+   "kind": "human",
+   "notes": "Wizard: built from scratch (his own body, head and clothes by patterns), his gear what the wizard kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "magician",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "none",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "over": "cloak",
+     "overColour": "#2b1f4a",
+     "feet": "sandals",
+     "wand": "staff",
+     "face": "none",
+     "acc": [
+      "pouch"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "long",
+    "hairColour": "#d8d8d8",
+    "beard": "full",
+    "age": 0.9,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "jewellery": [
+     "ring",
+     "necklace"
+    ],
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.32,
+       "curl": 0.25
+      },
+      "beard": {
+       "len": 0.14,
+       "clump": 0.6,
+       "curl": 0.35,
+       "lie": 0.92
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "col": "#2a1a30",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "dress",
+       "n": "Robe",
+       "mat": "wool",
+       "col": "#38194f",
+       "ease": 0.18,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ]
+       ]
+      },
+      {
+       "t": "hood",
+       "col": "#2a1240",
+       "s": [
+        [
+         0,
+         0,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Soft boots",
+       "col": "#2a2018",
+       "h": 0.12
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "tallLean",
+    "head": 1.02,
+    "neck": 1.15,
+    "neckW": 0.9,
+    "chest": 1.08,
+    "waist": 1.12,
+    "torsoW": 0.86,
+    "shoulders": 0.98,
+    "hips": 0.94,
+    "upperArm": 1.1,
+    "upperArmW": 0.84,
+    "foreArm": 1.1,
+    "foreArmW": 0.86,
+    "hand": 1.08,
+    "thigh": 1.12,
+    "thighW": 0.85,
+    "shin": 1.13,
+    "shinW": 0.86,
+    "foot": 1.08,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "deltoids": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "chest": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "biceps": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "triceps": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "forearms": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "lats": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "abs": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "glutes": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "quads": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "hamstrings": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "calves": {
+       "v": -0.75,
+       "d": 0.15
+      }
+     },
+     "fat": {
+      "total": 0.08,
+      "belly": 0.6,
+      "hips": 0.6,
+      "buttocks": 0.6,
+      "thighs": 0.6,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Veteran",
+   "kind": "human",
+   "notes": "Veteran: built from scratch (his own body, head and clothes by patterns), his gear what the veteran kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "pistol",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "over": "mantle",
+     "overColour": "#3d3a33",
+     "head": "hat",
+     "face": "none",
+     "headset": false,
+     "scarf": false,
+     "limbs": {
+      "armL": "paralysed",
+      "legR": "weak"
+     },
+     "crutch": true
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "long",
+    "hairColour": "#3a2a1a",
+    "beard": "stubble",
+    "age": 0.75,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.2,
+       "curl": 0.3
       }
      }
     },
@@ -4777,7 +6348,7 @@
       {
        "t": "trousers",
        "mat": "denim",
-       "col": "#2e3c5a",
+       "col": "#4a4236",
        "ease": 0.04,
        "s": [
         [
@@ -4820,7 +6391,7 @@
       },
       {
        "t": "tshirt",
-       "col": "#6a4f3a",
+       "col": "#d8d2c4",
        "s": [
         [
          0,
@@ -4887,8 +6458,2410 @@
       {
        "t": "boots",
        "n": "Shoes",
-       "col": "#4a3624",
+       "col": "#1c1a18",
        "h": 0.08
+      }
+     ]
+    },
+    "marks": [
+     {
+      "at": "foreArmR",
+      "design": "anchor",
+      "scale": 1.2,
+      "rot": 0
+     },
+     {
+      "at": "neck",
+      "design": "stars",
+      "scale": 0.8,
+      "rot": 0
+     }
+    ]
+   },
+   "body": {
+    "preset": "shortStocky",
+    "head": 0.98,
+    "neck": 0.8,
+    "neckW": 1.25,
+    "chest": 0.92,
+    "waist": 0.88,
+    "torsoW": 1.18,
+    "shoulders": 1.1,
+    "hips": 1.08,
+    "upperArm": 0.9,
+    "upperArmW": 1.22,
+    "foreArm": 0.9,
+    "foreArmW": 1.2,
+    "hand": 0.95,
+    "thigh": 0.86,
+    "thighW": 1.2,
+    "shin": 0.86,
+    "shinW": 1.18,
+    "foot": 0.93
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
+   "voice": null
+  },
+  {
+   "name": "Carnival reveller",
+   "kind": "human",
+   "notes": "Carnival reveller: built from scratch (his own body, head and clothes by patterns), his gear what the reveller kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "rapier",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "offhand": "dagger",
+     "over": "mantle",
+     "overColour": "#7a1630",
+     "feet": "riding",
+     "head": "hat",
+     "face": "carnival",
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a4a3a",
+    "beard": "clean",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.016,
+       "curl": 0
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "col": "#2e3c5a",
+       "ease": 0.04,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "shirt",
+       "col": "#3e5a48",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Shoes",
+       "col": "#3a2a1e",
+       "h": 0.08
+      }
+     ]
+    },
+    "jewellery": [
+     "earrings",
+     "nose",
+     "brow",
+     "bracelet"
+    ],
+    "freckles": 0.6
+   },
+   "body": {
+    "preset": "shortStocky",
+    "head": 0.98,
+    "neck": 0.8,
+    "neckW": 1.25,
+    "chest": 0.92,
+    "waist": 0.88,
+    "torsoW": 1.18,
+    "shoulders": 1.1,
+    "hips": 1.08,
+    "upperArm": 0.9,
+    "upperArmW": 1.22,
+    "foreArm": 0.9,
+    "foreArmW": 1.2,
+    "hand": 0.95,
+    "thigh": 0.86,
+    "thighW": 1.2,
+    "shin": 0.86,
+    "shinW": 1.18,
+    "foot": 0.93
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
+   "voice": null
+  },
+  {
+   "name": "Shaman",
+   "kind": "human",
+   "notes": "Shaman: built from scratch (his own body, head and clothes by patterns), his gear what the shaman kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "magician",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "none",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "tools": [
+      {
+       "id": "torch",
+       "at": "hand"
+      }
+     ],
+     "feet": "barefoot",
+     "wand": "wand",
+     "face": "ritual",
+     "acc": [
+      "pouch"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "long",
+    "hairColour": "#b8b4ac",
+    "beard": "full",
+    "age": 0.85,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "marks": [
+     {
+      "at": "chest",
+      "design": "tribal",
+      "scale": 1.6,
+      "rot": 0
+     },
+     {
+      "at": "upperArmL",
+      "design": "tribal",
+      "scale": 1,
+      "rot": 0
+     },
+     {
+      "at": "upperArmR",
+      "design": "tribal",
+      "scale": 1,
+      "rot": 0
+     }
+    ],
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.32,
+       "curl": 0.25
+      },
+      "beard": {
+       "len": 0.14,
+       "clump": 0.6,
+       "curl": 0.35,
+       "lie": 0.92
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "col": "#2a1a30",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "dress",
+       "n": "Robe",
+       "mat": "wool",
+       "col": "#38194f",
+       "ease": 0.18,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ]
+       ]
+      },
+      {
+       "t": "hood",
+       "col": "#2a1240",
+       "s": [
+        [
+         0,
+         0,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "cloak",
+       "col": "#2a1240"
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "tallLean",
+    "head": 1.02,
+    "neck": 1.15,
+    "neckW": 0.9,
+    "chest": 1.08,
+    "waist": 1.12,
+    "torsoW": 0.86,
+    "shoulders": 0.98,
+    "hips": 0.94,
+    "upperArm": 1.1,
+    "upperArmW": 0.84,
+    "foreArm": 1.1,
+    "foreArmW": 0.86,
+    "hand": 1.08,
+    "thigh": 1.12,
+    "thighW": 0.85,
+    "shin": 1.13,
+    "shinW": 0.86,
+    "foot": 1.08,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "deltoids": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "chest": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "biceps": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "triceps": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "forearms": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "lats": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "abs": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "glutes": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "quads": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "hamstrings": {
+       "v": -0.75,
+       "d": 0.15
+      },
+      "calves": {
+       "v": -0.75,
+       "d": 0.15
+      }
+     },
+     "fat": {
+      "total": 0.08,
+      "belly": 0.6,
+      "hips": 0.6,
+      "buttocks": 0.6,
+      "thighs": 0.6,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Raider",
+   "kind": "human",
+   "notes": "Raider: built from scratch (his own body, head and clothes by patterns), his gear what the raider kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "knight",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "handAxe",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "offhand": "handAxe",
+     "armour": [
+      "gambeson"
+     ],
+     "feet": "combat",
+     "face": "balaclava",
+     "acc": [
+      "belt",
+      "pouch"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a3a1e",
+    "beard": "full",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "beard": {
+       "len": 0.03,
+       "clump": 0.45
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "mat": "wool",
+       "col": "#3a3430",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Gambeson",
+       "mat": "cotton",
+       "col": "#c8bca0",
+       "col2": "#a89a7c",
+       "print": "herringbone",
+       "ease": 0.12,
+       "thick": 6,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "tabard",
+       "col": "#2e3366",
+       "col2": "#b38c40",
+       "print": "cross",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         0
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2a2018",
+       "h": 0.32
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "heavy",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1.3,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1.3,
+    "shoulders": 1.1,
+    "hips": 1.16,
+    "upperArm": 1,
+    "upperArmW": 1.22,
+    "foreArm": 1,
+    "foreArmW": 1.12,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 1.24,
+    "shin": 1,
+    "shinW": 1.14,
+    "foot": 1.03,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Standard-bearer",
+   "kind": "human",
+   "notes": "Standard-bearer: built from scratch (his own body, head and clothes by patterns), his gear what the standard kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "knight",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "bannerSpear",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "banner": "#b3161b",
+     "shield": "kite",
+     "shieldMat": "hide",
+     "shieldPaint": "#b3161b",
+     "shieldPaint2": "#e9c95a",
+     "shieldDesign": "dragon",
+     "armour": [
+      "mail"
+     ],
+     "over": "surcoat",
+     "overColour": "#b3161b",
+     "head": "nasal",
+     "face": "none",
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "short",
+    "hairColour": "#5a3a1e",
+    "beard": "full",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "beard": {
+       "len": 0.03,
+       "clump": 0.45
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "mat": "wool",
+       "col": "#3a3430",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Gambeson",
+       "mat": "cotton",
+       "col": "#c8bca0",
+       "col2": "#a89a7c",
+       "print": "herringbone",
+       "ease": 0.12,
+       "thick": 6,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2a2018",
+       "h": 0.32
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "heavy",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1.3,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1.3,
+    "shoulders": 1.1,
+    "hips": 1.16,
+    "upperArm": 1,
+    "upperArmW": 1.22,
+    "foreArm": 1,
+    "foreArmW": 1.12,
+    "hand": 1.04,
+    "thigh": 1,
+    "thighW": 1.24,
+    "shin": 1,
+    "shinW": 1.14,
+    "foot": 1.03,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Climber",
+   "kind": "human",
+   "notes": "Climber: built from scratch (his own body, head and clothes by patterns), his gear what the climber kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "none",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "tools": [
+      {
+       "id": "rope",
+       "at": "belt"
+      }
+     ],
+     "feet": "climbing",
+     "face": "none",
+     "acc": [
+      "chalkBag",
+      "harness"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "ponytail",
+    "hairColour": "#c8b080",
+    "beard": "full",
+    "age": 0.6,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.24,
+       "curl": 0
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "col": "#3c4a5a",
+       "ease": 0.05,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "tshirt",
+       "col": "#3a8a4a",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Climbing shoes",
+       "col": "#d8a820",
+       "h": 0.06
+      }
+     ]
+    },
+    "freckles": 0.4,
+    "jewellery": [
+     "studs"
+    ]
+   },
+   "body": {
+    "preset": "shortStocky",
+    "head": 0.98,
+    "neck": 0.8,
+    "neckW": 1.25,
+    "chest": 0.92,
+    "waist": 0.88,
+    "torsoW": 1.18,
+    "shoulders": 1.1,
+    "hips": 1.08,
+    "upperArm": 0.9,
+    "upperArmW": 1.22,
+    "foreArm": 0.9,
+    "foreArmW": 1.2,
+    "hand": 0.95,
+    "thigh": 0.86,
+    "thighW": 1.2,
+    "shin": 0.86,
+    "shinW": 1.18,
+    "foot": 0.93
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
+   "voice": null
+  },
+  {
+   "name": "Ninja",
+   "kind": "human",
+   "notes": "Ninja: built from scratch (his own body, head and clothes by patterns), his gear what the ninja kit carried (WP-KITS).",
+   "nodeClips": null,
+   "archetype": "ninja",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "shuriken",
+    "sidearm": "none",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "tools": [
+      {
+       "id": "rope",
+       "at": "belt"
+      },
+      {
+       "id": "pouch",
+       "at": "belt"
+      }
+     ],
+     "feet": "climbing",
+     "head": "hood",
+     "face": "balaclava",
+     "acc": [
+      "belt",
+      "pouch"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "tan",
+    "hair": "short",
+    "hairColour": "#111111",
+    "beard": "clean",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.012,
+       "dens": 0.85
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "trousers",
+       "n": "Ninja trousers",
+       "col": "#101014",
+       "ease": 0.12,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Ninja jacket",
+       "mat": "cotton",
+       "col": "#141419",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Soft boots",
+       "mat": "cotton",
+       "col": "#0d0d10",
+       "h": 0.06
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "average",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 0.97,
+    "shoulders": 1,
+    "hips": 1,
+    "upperArm": 1,
+    "upperArmW": 1,
+    "foreArm": 1,
+    "foreArmW": 1,
+    "hand": 1,
+    "thigh": 1,
+    "thighW": 1.02,
+    "shin": 1,
+    "shinW": 1,
+    "foot": 1,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "deltoids": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "chest": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "biceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "triceps": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "forearms": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "lats": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "abs": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "glutes": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "quads": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "hamstrings": {
+       "v": 0.1,
+       "d": 0.55
+      },
+      "calves": {
+       "v": 0.1,
+       "d": 0.55
+      }
+     },
+     "fat": {
+      "total": 0.1,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  },
+  {
+   "name": "Guard",
+   "kind": "human",
+   "notes": "Guard: the baked figure of the library (creatures/humans/guard) built from scratch (WP-KITS): his own body and head, olive fatigues as cloth garments (a smock, cargo trousers, boots, gloves), a plate carrier, a helmet and a rifle.",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "regular",
+   "rank": "",
+   "kit": {
+    "primary": "rifle",
+    "sidearm": "none",
+    "armour": "plates",
+    "helmet": true,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": true,
+    "torch": false,
+    "gear": {
+     "face": "none",
+     "acc": [
+      "belt"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "ponytail",
+    "hairColour": "#1e1611",
+    "beard": "full",
+    "age": 0.6,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.24,
+       "curl": 0
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "cargo",
+       "col": "#4b5240",
+       "ease": 0.06,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "smock",
+       "col": "#4b5240",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#1c1d1e"
+      },
+      {
+       "t": "gloves",
+       "col": "#1c1d1e"
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "average",
+    "head": 1,
+    "neck": 1,
+    "neckW": 1,
+    "chest": 1,
+    "waist": 1,
+    "torsoW": 1,
+    "shoulders": 1,
+    "hips": 1,
+    "upperArm": 1,
+    "upperArmW": 1,
+    "foreArm": 1,
+    "foreArmW": 1,
+    "hand": 1,
+    "thigh": 1,
+    "thighW": 1,
+    "shin": 1,
+    "shinW": 1,
+    "foot": 1,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "deltoids": {
+       "v": 0.6,
+       "d": 0.7
+      },
+      "chest": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "biceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "triceps": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "forearms": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.6,
+       "d": 0.65
+      },
+      "abs": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "glutes": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "quads": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "hamstrings": {
+       "v": 0.5,
+       "d": 0.65
+      },
+      "calves": {
+       "v": 0.5,
+       "d": 0.65
+      }
+     },
+     "fat": {
+      "total": 0.11,
+      "belly": 1,
+      "hips": 1,
+      "buttocks": 1,
+      "thighs": 1,
+      "chest": 1,
+      "arms": 1,
+      "face": 1
+     },
+     "skin": {
+      "veins": null,
+      "tendons": null,
+      "age": null,
+      "scars": []
+     }
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "soldier",
+   "voice": null
+  },
+  {
+   "name": "Pirate",
+   "kind": "human",
+   "notes": "Pirate: the baked figure of the library (creatures/humans/pirate) built from scratch (WP-KITS): his own body and head, a shirt, loose trousers, a sash, a red coat and sea boots as cloth garments, a cocked hat, a sabre and a pistol.",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "regular",
+   "rank": "",
+   "kit": {
+    "primary": "sabre",
+    "sidearm": "pistol",
+    "armour": "none",
+    "helmet": false,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "head": "hat",
+     "face": "none",
+     "acc": [
+      "belt",
+      "earrings"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#8a6a40",
+    "beard": "clean",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.016,
+       "curl": 0
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "shirt",
+       "col": "#e2dccb",
+       "ease": 0.12,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ],
+        [
+         6,
+         2,
+         0,
+         0
+        ],
+        [
+         7,
+         2,
+         1,
+         7
+        ],
+        [
+         6,
+         1,
+         7,
+         3
+        ],
+        [
+         6,
+         3,
+         7,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "trousers",
+       "n": "Loose trousers",
+       "col": "#cfc4a2",
+       "ease": 0.3,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "scarf",
+       "n": "Sash",
+       "col": "#a8241a",
+       "s": [
+        [
+         0,
+         1,
+         0,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "periodCoat",
+       "col": "#6e1d18",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         9,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         7,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         8
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         0,
+         2,
+         3
+        ],
+        [
+         4,
+         3,
+         4,
+         1
+        ],
+        [
+         5,
+         0,
+         3,
+         3
+        ],
+        [
+         5,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "n": "Sea boots",
+       "col": "#2a1b11",
+       "h": 0.34
       }
      ]
     }
@@ -4918,7 +8891,269 @@
    "animal": null,
    "vehicle": null,
    "anim": null,
-   "sculpt": null,
+   "sculpt": "civilian",
+   "voice": null
+  },
+  {
+   "name": "Jet pilot",
+   "kind": "human",
+   "notes": "Jet pilot: the baked figure of the library (creatures/humans/jet-pilot) built from scratch (WP-KITS): his own body and head, a sage flight suit (a jacket and cargo trousers), a yellow life vest, boots and gloves as cloth garments, a harness, a helmet and a pistol. (No ejection seat or parachute: they were the model's.)",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "veteran",
+   "rank": "",
+   "kit": {
+    "primary": "none",
+    "sidearm": "pistol",
+    "armour": "none",
+    "helmet": true,
+    "pack": "none",
+    "radio": "none",
+    "nvg": false,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "knife": false,
+    "torch": false,
+    "gear": {
+     "face": "none",
+     "acc": [
+      "harness"
+     ],
+     "headset": false,
+     "scarf": false
+    }
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "long",
+    "hairColour": "#c8b080",
+    "beard": "stubble",
+    "age": 0.45,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.2,
+       "curl": 0.3
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "cargo",
+       "n": "Flight suit (legs)",
+       "col": "#5d6b4a",
+       "ease": 0.05,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "n": "Flight suit",
+       "col": "#5d6b4a",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "waistcoat",
+       "n": "Life vest",
+       "col": "#e6c21a",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#23262a"
+      },
+      {
+       "t": "gloves",
+       "col": "#23262a"
+      }
+     ]
+    }
+   },
+   "body": {
+    "preset": "shortStocky",
+    "head": 0.98,
+    "neck": 0.8,
+    "neckW": 1.25,
+    "chest": 0.92,
+    "waist": 0.88,
+    "torsoW": 1.18,
+    "shoulders": 1.1,
+    "hips": 1.08,
+    "upperArm": 0.9,
+    "upperArmW": 1.22,
+    "foreArm": 0.9,
+    "foreArmW": 1.2,
+    "hand": 0.95,
+    "thigh": 0.86,
+    "thighW": 1.2,
+    "shin": 0.86,
+    "shinW": 1.18,
+    "foot": 0.93
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
    "voice": null
   },
   {
@@ -5109,6 +9344,62 @@
    [
     "p:Miner",
     "Preset: Miner"
+   ],
+   [
+    "p:Halberdier",
+    "Preset: Halberdier"
+   ],
+   [
+    "p:Flemish militiaman",
+    "Preset: Flemish militiaman"
+   ],
+   [
+    "p:Crossbowman",
+    "Preset: Crossbowman"
+   ],
+   [
+    "p:Wizard",
+    "Preset: Wizard"
+   ],
+   [
+    "p:Veteran",
+    "Preset: Veteran"
+   ],
+   [
+    "p:Carnival reveller",
+    "Preset: Carnival reveller"
+   ],
+   [
+    "p:Shaman",
+    "Preset: Shaman"
+   ],
+   [
+    "p:Raider",
+    "Preset: Raider"
+   ],
+   [
+    "p:Standard-bearer",
+    "Preset: Standard-bearer"
+   ],
+   [
+    "p:Climber",
+    "Preset: Climber"
+   ],
+   [
+    "p:Ninja",
+    "Preset: Ninja"
+   ],
+   [
+    "p:Guard",
+    "Preset: Guard"
+   ],
+   [
+    "p:Pirate",
+    "Preset: Pirate"
+   ],
+   [
+    "p:Jet pilot",
+    "Preset: Jet pilot"
    ]
   ],
   "animal": [
@@ -5163,10 +9454,9 @@
  "coast": {
   "format": "fireSim.data",
   "kind": "portCoast",
-  "about": "The coast of the Port city world as data (PLAN3 HE, FEAT-205 (e)(5)): the sea's level and the land's, its places' frames (its scene's zones' own, the one source: written here by node scripts/scenes.mjs export, compared by check; FEAT-205), the harbour's quay, yard and spur, the highway's cross-section and interchange, the way up to the city, the ground's kinds and what they are made of. Read by src/models/portCoast.js (its surface functions stay code).",
+  "about": "The coast of the Port city world, made from its scene (FEAT-205: the scene the one source; do not edit here): its places' frames (the scene's zones') and the land's data (the scene's lands.portCoast: the sea's level and the land's, the harbour's quay, yard and spur, the highway's cross-section and interchange, the way up to the city, the ground's kinds and what they are made of), written by node scripts/scenes.mjs export, compared by check. Read by src/models/portCoast.js at start (its surface functions stay code).",
   "placesFrom": "portCity.scene.json",
-  "seaY": 6,
-  "land": 4,
+  "landFrom": "portCoast",
   "places": {
    "harbour": {
     "origin": [
@@ -5234,6 +9524,8 @@
     "h": 1
    }
   },
+  "seaY": 6,
+  "land": 4,
   "quayZ": 100,
   "hw": {
    "median": 1,
