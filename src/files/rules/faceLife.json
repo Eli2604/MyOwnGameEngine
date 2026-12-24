@@ -68,5 +68,6 @@
     "alert": { "pose": { "browIn": 0.6, "browOut": 0.5, "lid": -0.25 }, "shapes": {} },
     "content": { "pose": { "jaw": 0.02, "corner": 0.1, "browIn": 0.1, "lid": 0.22, "squint": 0.2 }, "shapes": {} },
     "sad": { "pose": { "jaw": 0.02, "wide": -0.05, "corner": -0.6, "browIn": 0.7, "browOut": -0.3, "lid": 0.25, "squint": 0.1 }, "life": { "flare": 0.05, "flush": 0.1 }, "shapes": { "mouthShrugLower": 0.35, "mouthLowerDown": 0.05 } }
-  }
+  },
+  "puff": { "_": "The cheeks blown out (FEAT-240: a blowpipe's puff, operator/blowpipeRig.js sets FaceAnim.puff 0..1 with the shot): the pose eased to these channels by it (the jaw shut, the lips pursed and pressed on the mouthpiece: the sculpted head's), and the ICT head's shapes by it (cheekPuff its own).", "pose": { "jaw": 0, "wide": -0.45, "press": 1 }, "shapes": { "cheekPuff": 1, "mouthPress": 0.3 } }
 }

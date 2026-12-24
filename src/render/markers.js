@@ -4,6 +4,7 @@ import { groundAt } from '../ai/dragon.js';
 import { mat } from './materials.js';
 import { fileShape, loadFileShapes, drawsShapesFrom } from './fileShapes.js';
 import { HELI_WEAPONS } from './heliMesh.js';
+import { DartRenderer } from './darts.js';
 
 /**
  * What flies that is a library object already (WP-L: one object for one kind of thing): a rocket is the helicopter's
@@ -33,6 +34,8 @@ export class MarkerRenderer {
     this.grenades.count = 0;
     cullDynamic(this.grenades);
     scene.add(this.grenades);
+    // a blowpipe's darts, in flight and stuck: the library's dart (render/darts.js, FEAT-240)
+    this.darts = new DartRenderer(scene);
     // arrows (shaft + fletching as one thin box) and rockets
     const ag = new THREE.BoxGeometry(0.02, 0.02, 0.8);
     this.arrows = new THREE.InstancedMesh(ag, mat('wood', { color: 0x6b4a2b, rough: 0.8, maps: false }), 64);
@@ -242,6 +245,7 @@ export class MarkerRenderer {
       }
     }
     this.grenades.count = ng;
+    this.darts.update(world);
     // the wires at the doors, until they go off
     let nc = 0, nw = 0;
     for (const t of world?.traps ?? []) {

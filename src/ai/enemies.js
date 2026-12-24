@@ -28,6 +28,7 @@ import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
 import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
+import { tipPace } from '../sim/darts.js';
 import { shieldAbsorb } from './bookMagic.js';
 
 /**
@@ -749,7 +750,8 @@ export class EnemyAI {
       if (e.state !== 'patrol' || e.moving) e.holdStance = null;
       const running = e.state === 'flee' || e.state === 'retreat' || (e.state === 'investigate' && e.urgent);
       // (his load: ai/loadout.js, with a loadout from the scene)
-      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1));
+      // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)
+      if (!e.aiming) this.move(e, dt, (running ? RUN : SPEED) * pace * (e.speedFactor ?? 1) * (running ? e.paceK?.run ?? 1 : e.paceK?.walk ?? 1) * (e.tips ? tipPace(e, w.time) : 1));
       this.closeBehind(e);
       const tr = (e.trail ??= []);
       const last = tr[tr.length - 1];
