@@ -50,6 +50,10 @@ in parallel, from any PC with this repository. The round's packages (with their 
   read with `tuned()` in `src/rig/rigTuning.js`.
 - Before a push: syntax-check all of src and load a scene in the browser (node tests have missed a page-breaking error).
 - Don't touch files outside the package's scope when it can be avoided; say in the report which shared files you edited.
+- **Browser checks** (what only a person can judge: motion and looks by eye, the editor by hand, the GPU's numbers) go
+  into `scripts/planChecks.data.mjs` under the item's id, one entry per check (the link on the integration server, the
+  steps, the question, `state: 'waiting'`; its format is at the top of that file); `node scripts/planSync.mjs` lists them
+  in [the user checks](#user-checks). Not in a separate page.
 - Every package ends with: its tests passing; this plan updated (the item's left part, or the item taken out and
   recorded in [the done items](history/done-items.md)); the engine docs describing what was built; and a short report:
   what was done, what is left, and any question for the user.
