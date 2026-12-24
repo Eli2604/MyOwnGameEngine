@@ -299,11 +299,21 @@ sail shot away, holes, torn sails and tatters drawn, the launch off her booms), 
 (clips, crossing, cutlass and pistol, the fallen as ragdolls, prisoners, pirates' clothes),
 test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the spring).
 
+## Fleets
+
+(FEAT-193, src/ai/commanders/fleet.js.) Frigates in a fleet (a group of kind `fleet`: its vessels and squadrons) sail
+and fight under its orders: line ahead (each on her station astern of the ship ahead), close (the weather gauge),
+engage (raking), board, break off. A ship's morale (her men down, shot striking her, outnumbered; struck: broken)
+rolls up to her squadron and fleet; a fleet that breaks orders all its ships off (each captain flees) and one whose
+ships stand boards ship for ship. See [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets).
+
 ## Limits
 
 - Not yet seen in the browser (node tests only): the drawn damage, the boarding clips, the prisoners, the
   pirates' clothes, the ragdolls and the wad fires.
-- A ship fights one enemy (the first her lookout saw); no squadrons.
+- A ship fights one enemy (the first her lookout saw, or the one her fleet sets her on: FEAT-193,
+  [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets)); a fleet's ships keep
+  station only in line ahead, and only until they engage.
 - Off her place's grid a ship grounds on the world of places' land, not on another place's voxels (piers).
 - Shot holes are drawn over her side (decals standing a few centimetres out of it), not cut through it (no
   light through them, nothing seen inside). Sail tears are cut in the shader but not in the sails' shadow
