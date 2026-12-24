@@ -516,7 +516,12 @@ function subStep(city, h, t) {
 
 /* ------------------------------------------------------------------ on the flow model (WP-TRAFFIC2) */
 
-/** Which cars are flow now: the ordinary ones on the move beyond city.near m of the focus (city.flowFocus). */
+/**
+ * Where a city's car becomes flow (m from the focus): the city's own `flowNear` (the scene's: its place's city, set in
+ * the editor's ⛰ Terrain › City life and by the assistant's setCityLife, FEAT-247 (6)), else the rules file's city.near.
+ */
+export const flowNearOf = (city) => (city?.opts?.flowNear > 0 ? Math.max(CITY.margin + 1, +city.opts.flowNear) : CITY.near);
+/** Which cars are flow now: the ordinary ones on the move beyond flowNearOf(city) m of the focus (city.flowFocus). */
 function flowLod(city) {
   const F = city.flowFocus;
   for (const c of city.cars) {
@@ -525,7 +530,8 @@ function flowLod(city) {
       continue;
     }
     const d = hyp(c.x - F[0], c.z - F[2]);
-    c.flow = d > (c.flow ? CITY.near - CITY.margin : CITY.near);
+    const near = flowNearOf(city);
+    c.flow = d > (c.flow ? near - CITY.margin : near);
   }
 }
 

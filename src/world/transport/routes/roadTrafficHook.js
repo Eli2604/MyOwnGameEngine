@@ -7,7 +7,7 @@
  * with it. Imported for its effect (editor/routingPanel.js): it registers itself.
  */
 import { registerRoadTraffic } from './routing.js';
-import { layerRouteTraffic, layerWithRouteTraffic, trafficSetting, normalizeTrafficSpec, SCALE_MAX } from './flowSpec.js';
+import { layerRouteTraffic, layerWithRouteTraffic, trafficSetting, normalizeTrafficSpec, kindScale, SCALE_MAX } from './flowSpec.js';
 import { flowCounts, setRouteTraffic } from './flow.js';
 import { cityTrafficCounts } from './traffic.js';
 
@@ -36,7 +36,9 @@ export function readRoadTraffic(scene, routeId) {
   // (off or scaled to 0: its kept curve and mix shown, the defaults where it kept none)
   const S = set ?? normalizeTrafficSpec({ ...(raw && typeof raw === 'object' ? raw : {}), on: true, scale: 1 }) ?? normalizeTrafficSpec(true);
   const shown = set === undefined ? normalizeTrafficSpec(true) : S;
-  const scale = raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : 1;
+  // (not set: its kind's density, FEAT-247 (5))
+  const kind = (o.params.layer.routes ?? []).find((r) => r?.id === routeId || r?.name === routeId)?.kind ?? 'road';
+  const scale = raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : set === undefined ? kindScale(kind) : 1;
   return {
     density: shown.curve.slice(), mix: { ...shown.mix }, ...(shown.limit ? { limit: shown.limit } : {}),
     scale, on: !(raw === false || raw?.on === false), default: set === undefined, none: set === null, max: SCALE_MAX,
@@ -56,7 +58,8 @@ export function writeRoadTraffic(scene, routeId, { density, mix, limit, on, scal
   if (reset) spec = undefined;
   else {
     const raw = layerRouteTraffic(node.params.layer, routeId, { raw: true });
-    const was = raw && typeof raw === 'object' ? raw : raw === true || raw == null ? normalizeTrafficSpec(true) : {};
+    const kind = (node.params.layer.routes ?? []).find((r) => r?.id === routeId || r?.name === routeId)?.kind ?? 'road';
+    const was = raw && typeof raw === 'object' ? raw : raw === true || raw == null ? normalizeTrafficSpec({ scale: kindScale(kind) }) ?? {} : {};
     spec = { ...was, ...(density ? { curve: density } : {}), ...(mix ? { mix } : {}), ...(limit != null ? { limit } : {}), ...(scale != null ? { scale } : {}) };
     if (on != null) spec.on = !!on;
     else if (raw === false) spec.on = false;
