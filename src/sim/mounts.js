@@ -64,6 +64,18 @@ export function stepMounts(sim, dt) {
   for (const G of w.mounts ?? []) for (const a of G.members) placeRiders(sim, a, now);
 }
 
+/**
+ * Each rider put in his saddle or his howdah place as the world is made, before any step (FEAT-297:
+ * Edit world, the sim paused, showed the knights and the king standing inside their mounts, at the
+ * spots the object spawned them, till Play's first step seated them).
+ */
+export function seatRiders(sim) {
+  const w = sim.world;
+  if (!w.animals?.some((a) => a.mountId != null)) return;
+  if (!w.mountsLinked) linkRiders(w);
+  for (const a of w.animals) if (a.riders?.length) placeRiders(sim, a, w.time ?? 0);
+}
+
 /** Once: each rider to his animal (by its mountId), each group its animals in order. */
 function linkRiders(w) {
   w.mountsLinked = true;

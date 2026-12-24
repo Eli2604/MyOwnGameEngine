@@ -11,6 +11,7 @@ import { primeWindPressure } from './airPressure.js';
 import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
+import { seatRiders } from './mounts.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../world/life/life.js';
 import { attachRail, LINE_PLACES } from '../world/transport/rail/trains.js';
@@ -141,6 +142,8 @@ export function createSimulation(scene, prebuilt = null) {
   // runs (main.js attaches it again to each place as it is made the one that runs)
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), zone ? scene.zone ?? scene.startZone : null, zone ? zone.origin ?? null : [0, 0, 0]);
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
+  // (riders in their saddles from the start: Edit world shows the world unstepped, sim/mounts.js)
+  seatRiders(sim);
   return sim;
 }
 
