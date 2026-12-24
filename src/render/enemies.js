@@ -1101,6 +1101,11 @@ export class EnemyRenderer {
       f.setLoadout(kit);
       f.outfitShown = null;
     }
+    // a shot off his crossbow's string (ai/soldier.js m.loosedAt): it snaps forward and is spanned again
+    // (operator/crossbowRig.js); one before the figure was made is not shown
+    const seen = f.loosedSeen;
+    f.loosedSeen = e.loosedAt ?? null;
+    if (seen !== undefined && e.loosedAt != null && seen !== e.loosedAt) f.loose?.();
     // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
     // (one's own: a city's resident in his clothes' colour, e.outfit)
     const outfitKey = cast ? cast.outfit : e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : '');

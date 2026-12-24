@@ -39,7 +39,8 @@ with the upper tip over his left shoulder, and taken into the hand for a shot:
 - **The string** follows the draw hand: its nock is the right hand's grip point (where the fingers
   hook it) from the arrow on the string to the loose, to the millimetre. **The limbs** are one
   bent tube whose curve deepens with how far the string is drawn past the brace (`draw.bend` at the
-  full `draw.length`), the string running tip to tip through the nock. **The arrow** comes from the
+  full `draw.length`), the string running tip to tip through the nock (a cord in the library's rope,
+  `operator/drawnString.js`, the crossbow's string the same). **The arrow** comes from the
   quiver in the string hand, lies on the string from the nock to the grip, and is gone at the loose.
 - **The arrow in flight** leaves from the nock at full draw (`ai/archery.js` `nockWorld`: under his
   jaw), along the aim, at the arrow's speed off the string (its munition, `v0`) (`sim/acts.js`
@@ -56,8 +57,30 @@ draws with the same `bowDraw` clip.
 **Limits:** the bow goes back on his back without a clip (it glides there over a quarter second);
 no quiver is drawn; the left fist does not close round the grip by its fingers (the hand's grip,
 [FEAT-202](../../plans/PLAN.md#feat-202)); the aim is level (the arrow's arc is the act's).
-**Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/rig.js` (`bowTakePose`,
+**Files:** `src/ai/archery.js`, `src/operator/bowRig.js`, `src/operator/drawnString.js`, `src/operator/rig.js` (`bowTakePose`,
 `bowDrawPose`), `src/sim/acts.js` (`shootBow`), `public/examples/rigs/bows.rig.json`.
+
+### The crossbow's string
+
+A crossbow (its 📦 file, `kit/weapons/crossbow`: Stock, Prod, Trigger, String, Bolt, Bolt head) has its string drawn as the
+bow's is ([FEAT-198](../../plans/history/done-items.md#feat-198), WP-XBOW; `operator/crossbowRig.js`, the cord of
+`operator/drawnString.js` in the String piece's own rope material):
+- **Cocked** (as it is carried, and once spanned and loaded): the string from the prod's tips back to the latch
+  (`draw.latch` up the stock from the grip), the steel prod's tips bent back `draw.bend`, the bolt laid in the groove
+  with its nock against the string.
+- **The shot**: the sim's crossbowman (`ai/soldier.js`) looses at most every `draw.every` s (and never sooner than the
+  cycle below); `render/enemies.js` tells his figure (`OperatorFigure.loose()`, from `m.loosedAt`). The string snaps
+  off the latch to the tips' line in `draw.loose` s, the bolt gone, and quivers out (`draw.quiver` m).
+- **Spanned again**: braced and empty for `draw.spanAfter` s, drawn back to the latch over `draw.span` s (the prod
+  bending with it), a bolt laid over `draw.load` s (`ai/crossbow.js` `xbowPhase`, `xbowCycle`).
+- **Parameters**: the crossbow's `draw.*` in `public/examples/rigs/bows.rig.json` (live, the Rig's edit plays). The
+  prod lies across the stock's front on its deck (the old code's stood up over the stock: laid flat by
+  `node scripts/bakeWornGear.mjs crossbow-prod`).
+
+**Limits:** his hands do not span it (no spanning clip or goat's foot: the string moves on its own while he stands
+in idle); the bolt appears when laid, not carried from a quiver; the formations' volleys (no figure clip) do not tell the
+figure of their shots. **Files:** `src/ai/crossbow.js`, `src/operator/crossbowRig.js`, `src/operator/kitGear.js`
+(`weaponOf`: the moving pieces kept their own meshes), `test/crossbowString.test.js`.
 
 ## Blowpipe
 

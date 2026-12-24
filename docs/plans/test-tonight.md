@@ -59,6 +59,16 @@ Start the page server first: `npm run serve` (port 5173). Every URL is on `http:
 - Rig workbench › Weapons › Blowpipe: blowTake and blowShot; a ninja's dart on an unaware guard.
 - showcase.html: each new card opens its scene; its How to ▸ opens its topic.
 
+## The crossbow's string (WP-XBOW, FEAT-198)
+
+- `?scenario=armoury`, the crossbowman behind his pavise: his crossbow carried cocked, the string from the prod's tips
+  back to the latch, a bolt in the groove against it; the prod flat across the stock's front (it stood up over it before).
+- A crossbowman shooting (in the armoury's fight, or any agent with the crossbow in his hands against an enemy more than
+  4 m off): at the shot the string snaps forward to the tips' line and quivers, the bolt is gone; about a second later it
+  is drawn back to the latch over 2.4 s, the prod's tips bending back a little, and a bolt appears. Too fast or slow:
+  the crossbow's `draw.*` in the Rig (bows.rig.json).
+- The string reads as a thin cord at a few metres (not a line that vanishes), on the bow too (`?scenario=petYard`'s archer).
+
 ## Sails, cloth and skins tearing in the world (WP-TEAR, FEAT-201)
 
 The user's check before FEAT-201 closes.

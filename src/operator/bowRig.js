@@ -1,7 +1,8 @@
 /**
  * The bow on the figure (FEAT-216; its numbers from the bow's rig file through ai/archery.js): carried on his back,
  * taken into the left hand by the bowTake clip, held on the aim through the bowDraw clip. Its limbs are one bent tube
- * (one draw), the string a line from tip to tip through the nock, and the nocked arrow a shaft with its head:
+ * (one draw), the string a cord from tip to tip through the nock (operator/drawnString.js, the crossbow's too, in the
+ * library's rope), and the nocked arrow a shaft with its head:
  *
  *   on his back      flat across it, the upper tip over his left shoulder (the chest's bone)
  *   in the left hand from the moment the hand closes on it in bowTake (TAKE_GRAB) through bowDraw, and BOW.stowAfter s
@@ -13,7 +14,7 @@
  *   the arrow        from the quiver in the string hand, then on the string along the aim (from the nock to the bow's
  *                    grip); gone at the loose (the act's arrow flies from the nock: sim/acts.js shootBow)
  *
- *   makeBow(o)       the bow's group (o: { wood, leather, steel: materials, grip: { p, q } its frame in the left hand,
+ *   makeBow(o)       the bow's group (o: { wood, leather, steel, string: materials (the string's: mat('rope')), grip: { p, q } its frame in the left hand,
  *                    back: { p, q } on the chest bone, handR: the right hand's grip point from its wrist, where the
  *                    fingers hook the string }); userData.bow its state
  *   bowStep(fig, dt) each frame after the clip and the kit (OperatorFigure.update): where it is, the string, the limbs
@@ -21,9 +22,10 @@
  */
 import * as THREE from 'three';
 import { BOW, bowTimes, bowPhase, TAKE_GRAB } from '../ai/archery.js';
+import { mat } from '../render/materials.js';
+import { makeCords, setCords, quiver } from './drawnString.js';
 
 const SEG = 16, SIDES = 6, HALF = 0.74;
-const STRING_MAT = new THREE.LineBasicMaterial({ color: 0xe8e2d0 });
 
 /** Other clips that shoot it (its string not drawn by them): the horse archer's. */
 const HELD_CLIPS = /^horseBow/;
@@ -76,10 +78,7 @@ export function makeBow(o) {
   const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.12, 8), o.leather);
   grip.castShadow = true;
   g.add(grip);
-  const sGeo = new THREE.BufferGeometry();
-  sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
-  const string = new THREE.Line(sGeo, STRING_MAT);
-  string.frustumCulled = false;
+  const string = makeCords(o.string ?? mat('rope', { color: '#e8e2d0' }), 0.0015);
   g.add(string);
   // the arrow: along its +x from the nock (the shaft, the head at its end)
   const arrow = new THREE.Group();
@@ -108,15 +107,11 @@ function setArrowLength(S) {
   S.head.position.set(L + 0.0225, 0, 0);
 }
 /** The string from tip to tip through the nock (the bow's frame; null: straight, at rest). */
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
 function setString(S, N) {
-  const P = S.string.geometry.attributes.position;
-  P.setXYZ(0, -S.c, S.tip, 0);
-  if (N) P.setXYZ(1, N.x, N.y, N.z);
-  else P.setXYZ(1, -S.c, 0, 0);
-  P.setXYZ(2, -S.c, -S.tip, 0);
-  P.needsUpdate = true;
   if (N) S.nock.copy(N);
   else S.nock.set(-S.c, 0, 0);
+  setCords(S.string, _a.set(-S.c, S.tip, 0), S.nock, _b.set(-S.c, -S.tip, 0));
 }
 
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -194,7 +189,7 @@ export function bowStep(fig, dt) {
   if (Math.abs(k - S.k) > 0.003) setLimbs(S, k);
   if (!N && phase?.loosed) {
     const s = phase.since;
-    const q = 0.03 * Math.sin(s * 70) * Math.exp(-s / 0.09);
+    const q = quiver(s, 0.03);
     if (Math.abs(q) > 1e-4) N = _v.set(-S.c - q, 0, 0).clone();
   }
   setString(S, N);
