@@ -2,7 +2,7 @@
  * Outfits as library objects (FEAT-198: what a figure wears is the library's objects; FEAT-234 SL-1b): an outfit is
  * a data-only 📦 entry, public/library/objects/kit/outfits/<name>/entry.json, its `outfit` block naming the garment
  * objects it is made of and the colours a seed chooses among. Read once at start (this module waits for them at
- * its end, so its importers do: files/publicFiles.js, as ai/kitPresets.js and rig/rigFiles.js read theirs).
+ * its end, so its importers do: files/publicFiles.js, as rig/rigFiles.js reads its).
  *
  *   { "outfit": { "v": 1, "id": "sailor", "mix": 1, "skin": "medium", "barefoot": false,
  *       "garments": { "cloth": "kit/garments/shirt", …, "hat": { "knit": "kit/headgear/cap", … } },

@@ -1,7 +1,7 @@
 /**
  * A file of the site's public/ folder read as JSON, the same in the page, a module worker and node (WP-O: one reader
- * for the files the code reads at start, by an index in their folder: the rig files, rig/rigFiles.js; the agent kit
- * presets, ai/kitPresets.js). In node (tests, scripts) from the disk; in the page fetched next to it.
+ * for the files the code reads at start, by an index in their folder: the rig files, rig/rigFiles.js; the agents' and
+ * groups' examples, files/exampleItems.js). In node (tests, scripts) from the disk; in the page fetched next to it.
  *
  *   readPublicJson('examples/rigs/index.json')   → its JSON (throws with the reason)
  *   servedBase(href)                             where the page is served from, for a module worker's address

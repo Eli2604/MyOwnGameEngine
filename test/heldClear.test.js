@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { OperatorFigure } from '../src/operator/rig.js';
 import { assets } from './opAssets.js';
-import { KIT_PRESETS } from '../src/ai/kitPresets.js';
+import { KIT_AGENTS, exampleAgent } from '../src/ai/kitAgents.js';
 import { AGENT_PRESETS } from '../src/ai/agents.js';
 import { SHIELD_KINDS } from '../src/ai/agentKit.js';
 import { fullKit, PRIMARY } from '../src/ai/loadout.js';
@@ -87,7 +87,8 @@ export function worstThrough(kit) {
 }
 
 const KITS = [
-  ...Object.entries(KIT_PRESETS).map(([id, X]) => [id, X.kit]),
+  // (the kits that were, agents now: WP-KITS)
+  ...Object.keys(KIT_AGENTS).map((id) => [id, exampleAgent(id).kit]),
   ...AGENT_PRESETS.filter((a) => a.kit?.gear?.shield).map((a) => ['agent ' + a.name, a.kit]),
   ...Object.keys(SHIELD_KINDS).filter((k) => k !== 'none').flatMap((k) => [[`sabre and ${k}`, { primary: 'sabre', gear: { shield: k } }], [`spear and ${k}`, { primary: 'spear', gear: { shield: k } }]]),
 ];
