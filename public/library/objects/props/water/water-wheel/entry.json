@@ -35,8 +35,8 @@
  "design": {
   "from": "layout with parameters"
  },
- "rev": 1,
- "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, hidden axle and (overshot) its flume on trestles are voxels. Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).",
+ "rev": 2,
+ "notes": "The wheel itself is drawn turning (render/waterworks.js, sim/river.js mills); its piers, axle and (overshot) its flume on trestles are hidden voxels (simulated: the water runs on and round them), drawn as their exact boxes by render/waterworks.js (FEAT-298: at the world's 0.25 m cells a 5 cm flume floor showed as a 25 cm slab of voxels). Undershot on a path: its axle at the water level, never so low the wheel would cut the bed. On a path its race is the path (a race of timber or stone; FEAT-235 W3: the old mill-race object retired).",
  "params": {
   "kind": {
    "value": "undershot",
@@ -93,7 +93,8 @@
     "anchored": true,
     "mirror": [
      "z"
-    ]
+    ],
+    "hidden": true
    },
    {
     "name": "axle",
@@ -140,7 +141,8 @@
     "when": {
      "param": "kind",
      "is": "overshot"
-    }
+    },
+    "hidden": true
    },
    {
     "name": "flume side",
@@ -168,7 +170,8 @@
     "when": {
      "param": "kind",
      "is": "overshot"
-    }
+    },
+    "hidden": true
    },
    {
     "name": "trestle",
@@ -201,7 +204,8 @@
       -3.5,
       -1.6
      ]
-    }
+    },
+    "hidden": true
    }
   ],
   "points": {

@@ -26,6 +26,7 @@
  * towards +x), y up, origin on the ground (on a path: on its bed).
  */
 import { layoutModel, layoutFilePrims } from './layoutModel.js';
+import { objectEntry } from './buildingFile.js';
 
 /** Their files (read with the buildings: models/buildingFile.js BUILDING_FILES). */
 export { WATER_FILES } from './buildingFile.js';
@@ -34,7 +35,13 @@ export { WATER_FILES } from './buildingFile.js';
 function gateOf(label, leaf, h, { openAt = 0, latch = 60, reclose = false } = {}) {
   const hinge = [leaf.min[0] + (leaf.max[0] - leaf.min[0]) / 2, leaf.max[1], (leaf.min[2] + leaf.max[2]) / 2];
   const width = leaf.max[2] - leaf.min[2];
-  return { label, p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width, height: leaf.max[1], y0: 0, leaf, openAt: openAt || null, latch: latch * 1000, reclose: reclose ? 0.15 : 0, mass: width * leaf.max[1] * Math.max(h, 0.12) * 650, damping: 400, stop: 1.35, angle: 0, omega: 0 };
+  // (its leaf's numbers on its hinge: the library entry's gate, FEAT-298)
+  const Gt = objectEntry('props/water/sluice-gate')?.gate ?? {};
+  return {
+    label, p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width, height: leaf.max[1], y0: 0, leaf, openAt: openAt || null, latch: latch * 1000,
+    reclose: reclose ? Gt.relatch ?? 0.15 : 0, mass: width * leaf.max[1] * Math.max(h, 0.12) * (Gt.wood ?? 650), damping: Gt.damping ?? 400, stop: Gt.stop ?? 1.35,
+    drag: Gt.waterDrag ?? 0, added: Gt.addedMass ?? 0, lag: Gt.levelLag ?? 0, angle: 0, omega: 0,
+  };
 }
 
 export const spout = layoutModel('props/water/spout', {
@@ -115,6 +122,9 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
   pass(out, p) {
     const R = p.radius, ww = p.width, over = p.kind === 'overshot';
     const Q = p.flow / 1000;
+    // (its piers, its flume and trestles: hidden voxels, drawn as their own boxes with the wheel, from its axle:
+    // render/waterworks.js; FEAT-298)
+    const frame = out.prims.filter((q) => q.hidden && q.shape === 'box').map((q) => ({ min: [q.min[0], q.min[1] - p.axle, q.min[2]], max: [q.max[0], q.max[1] - p.axle, q.max[2]], material: q.material, color: q.color }));
     out.spouts = [];
     if (over) {
       // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot)
@@ -128,7 +138,7 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
       cd: 1.8, turn: -1,
       // (the wheel's own: ~250 kg of oak at its rim, its gearing; no millstones on it)
       // and its load: what it drives (a pump, a saw, a pair of stones) takes damping·ω² of its power
-      inertia: 250 * R * R + 120, friction: 10, damping: p.load,
+      inertia: 250 * R * R + 120, friction: 10, damping: p.load, frame,
     }];
     return out;
   },

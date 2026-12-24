@@ -7,6 +7,7 @@ import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
 import { LIVE } from './quality.js';
 import { patchShader } from './shaderPatch.js';
 import { cullDynamic } from './culling.js';
+import SHEET from '../files/rules/waterSheet.json' with { type: 'json' };
 
 const MAX = 80000;
 // s the depth drawn takes to fall to 1/e of what it was (RainPuddleRenderer.update)
@@ -190,7 +191,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.23, 0.14), pm);`,
       this.waves.update(renderer, eye, ground, WATER_UNIFORMS.uWRain.value, LIVE.puddleWaves ?? 0, dt);
     }
     this.t = (this.t ?? 0) + dt;
-    if (P.version === this.seen || this.t < 0.5) return;
+    // (running water drawn anew at each of its steps, still water every redrawStill s: FEAT-298)
+    if (P.version === this.seen || (!P.running && this.t < SHEET.redrawStill)) return;
     const step = this.t;
     this.t = 0;
     this.seen = P.version;
