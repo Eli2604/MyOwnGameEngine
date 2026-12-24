@@ -300,32 +300,51 @@ grain), roughness, metal, relief (mm), grain, a **blend** (normal, multiply, ove
 
 #### Coatings
 
-**Coatings** (FEAT-309; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
+**Coatings** (FEAT-309, FEAT-326; `objects/coatingPanel.js`, `models/coatings.js`, numbers in
 `src/files/rules/coatings.json`): **🌿 Ivy** and **🪨 Boulders** are brushes of this editor, not of the Terrain
 mode (the user: *"brushes in the object editor on objects which kind of applies a procedural material with specific
 code behind it to make the climbing work"*). Materials › Coatings: 🌿 Ivy, 🪨 Boulders, ⌫ Erase, the brush's size,
 and per coating a line (its dabs, its climbable wall patches or its boulders) with ✕ to take it off. A stroke is one
 step of the undo.
 
+**A brush over part of the object, not the whole object** (FEAT-326; the user: *"It's really a brush that we can
+use to go over the area of the object to apply it to a certain surface."*): each stroke stamps the brush's
+footprint (a disc of the **Brush size** radius, its own, not the sculpt brush's; at most a quarter of the object's
+size, the rules' `brush.objects`) on the surface under the cursor, and the coating is only there: its look, its
+climb faces, its leaves and its boulders. Nothing is grown over the rest of the object.
+
 - **The look**: a material layer of the region painted (above), made from a built-in look of the material browser
-  (the rules' `look`: ivy **Moss**, boulders **Rock**; no material of its own), masked to the dabs painted. The layer
+  (the rules' `look`: ivy **Moss**, boulders **Rock**; no material of its own), masked to the dabs painted (a dab paints only the side it was put on, not through a thin wall: the coat's
+  normals in `objects/materialLayers.js` `strokeGrid`). The layer
   carries `coat: { kind, seed, n }`, the dabs' normals beside its mask's strokes; the object is unwrapped first if
   it has no uv (as the first layer is).
 - **The behaviour**, kept in the entry as `coatings` (`[{ kind, seed, dabs: [[x, y, z, nx, ny, nz, r]] }]`, made
   from the layers when it is saved: `coatingsFromRegions`; the scene's copy of a small object carries it too) and
   read when the object is built (`models/imported.js` → `coatingBuild`), so every copy has it:
   - ivy: **climbable**. The dabs on near-vertical faces are grouped by the way they face and their plane
-    (`wallPatches`); a patch at least 0.8 m wide and 1.2 m high becomes a climb face (`models/climbRock.js`
+    (`wallPatches`); each group's dabs are laid on a grid of the wall (`climb.cell` m: a cell is painted when its
+    middle is inside a dab's disc) and the painted cells are cut into filled rectangles (`bestRect`, the largest
+    first, `climb.maxFaces` at most): a rectangle at least 0.8 m wide and 1.2 m high becomes a climb face (`models/climbRock.js`
     `rockSpec`, easy, `coating: 'ivy'`, a little out from the wall) in `world.climbRocks`: its holds are found
     by the existing hold interface (`extractHolds`, `ai/climbAI.js` `holdsOf`, `climbLanes`, the squads'
-    climb links), the ivy grown up it by `render/ivy.js`; `render/climbRock.js` draws no rock for it (the wall is
-    the object's own).
+    climb links); `render/climbRock.js` draws no rock for it (the wall is the object's own). Two strokes apart on a
+    wall are two faces, not one over the wall between them. The ivy itself (`ivyGrowth`, the rules' `ivy.growth`):
+    a stem along each run of a stroke's dabs and leaves scattered in each dab's disc, at most one per `step` m cell,
+    handed to the world as the built object's `ivy` (`world.ivy`, drawn by `render/ivy.js`); none off the dabs.
   - boulders: **collision and cover**. Along the dabs, a boulder (`models/boulder.js`'s lumps, a rock of the
-    rules) every `every` m: against a painted wall at the object's foot, or on a painted top; stone voxels of the
-    placed object.
-- **In Edit world**: right-click a placed object › **🌿 Grow ivy over it…** / **🪨 Boulders against it…** opens it
-  here with that brush (`editor/editor.js` `coatInObjects`, the panel's `startCoating`). An object built in code
-  (no library entry) gets the old treatment instead: the place's ivy over it, boulder objects at its foot.
+    rules) every `every` m, where it was painted: on a painted top; against a wall painted low down (within
+    `footReach` m of the foot) on the ground in front of it; higher up a wall, set into the wall at the dab. Stone
+    voxels of the placed object.
+- **In Edit world** (FEAT-326): right-click a placed object › **🌿 Ivy brush on it…** / **🪨 Boulders brush on it…**
+  makes the brush work on it right there (`editor/coatBrush.js`): a bar over the view with the same row (🌿 Ivy,
+  🪨 Boulders, ⌫ Erase, Brush size: `coatBrushRow`; the rules' `brush.world`), the ring the brush's footprint on
+  the object under the cursor, a mark per dab; a press off the object still turns the view. When the stroke ends,
+  its dabs are put in the object's frame and kept with the scene's copy of the object (its `coatings`:
+  `coatStroke`), one undo step, and the scene is built again (the voxelizer adds them: `withCoatings`). This works on
+  an object built in code (a house generator, a wall) as on a library object's copy; Esc or ✓ Done stops it.
+  **📦 Coat it in Objects (every copy)…** (a library object) opens it here with the 🌿 Ivy brush
+  (`coatInObjects`, the panel's `startCoating`): coatings painted here are the entry's, so every copy has them.
+  The old fallback (ivy grown all round the object's box, boulders all round its foot: `objectBrush`) is gone.
 - What was painted before (a place's `surfacePaint` ivy strokes, boulder objects, a terrain's ivy and its climb
   faces) loads and builds as it did.
 
@@ -511,7 +530,9 @@ Into the scene where Edit world's view looks.
   layout at 1280×720 and 1920×1080), `test/materialLayers.test.js`, `test/objectsEditMore.test.js` (edge bevels, knife,
   bridge, edge loops, slot tiling, packed roughness/metalness, ghost sized on one axis), `test/assistantObjects.test.js`,
   `test/topBar.test.js`, `test/kitFollow.test.js`, `test/story.test.js`, `test/coatings.test.js` (a coating's
-  layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone).
+  layer, saved with the entry, an ivy-coated wall's holds and lane, a boulders coating's stone; FEAT-326: a stroke
+  over part of a wall coats only that part, its holds, ivy and boulders there; a stroke on a code-built wall in a
+  scene kept with the scene and covering only the stroke).
 
 ## Limits
 

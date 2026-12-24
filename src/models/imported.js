@@ -179,11 +179,13 @@ export default {
     const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
     // its light pieces (lights of the deck, cabin, lamp, headlights: their schedules)
     const lights = pieceLightsFromEntry(E, null, { scale: k });
-    // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds), boulders' stone (collision, cover)
+    // its coatings (FEAT-309, models/coatings.js): ivy's climb faces (holds) and leaves, boulders' stone (collision, cover), only where painted (FEAT-326)
     const coat = coatingBuild(E, k);
     return {
       prims: coat.prims.length ? [...prims, ...coat.prims] : prims,
       ...(coat.climbRocks.length ? { climbRocks: coat.climbRocks } : {}),
+      // (the ivy's stems and leaves, grown only on the painted dabs: render/ivy.js, FEAT-326)
+      ...(coat.ivy ? { ivy: coat.ivy } : {}),
       ...(ignite ? { ignite } : {}),
       ...(lights.length ? { lights } : {}),
       // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)

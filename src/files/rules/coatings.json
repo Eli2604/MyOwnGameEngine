@@ -17,10 +17,30 @@
    "maxHeight": 12,
    "out": 0.02,
    "grade": "easy",
-   "maxNormalY": 0.5
+   "maxNormalY": 0.5,
+   "cell": 0.2,
+   "maxFaces": 12
   },
   "density": 0.8,
+  "growth": {
+   "note": "FEAT-326: the ivy's stems and leaves grown only on the painted dabs (models/coatings.js ivyGrowth): a stem along each stroke's dabs (a new one where the next dab is further than `link` radii or turned away), leaves scattered in each dab's disc on the surface, at most one per `step` m cell.",
+   "link": 2.5,
+   "turn": 0.5,
+   "out": 0.015,
+   "stemR": [0.005, 0.009],
+   "step": 0.12,
+   "perDab": 5,
+   "maxLeaves": 6000,
+   "leafSize": [0.1, 0.18],
+   "leafOut": [0.02, 0.05]
+  },
   "burns": true
+ },
+ "brush": {
+  "note": "FEAT-326: the coating brush's footprint (its radius, m): the 📦 Objects slider and the Edit world brush on a placed object. `spacing`: a dab every spacing × radius along a stroke.",
+  "objects": { "min": 0.02, "max": 1.5, "value": 0.15 },
+  "world": { "min": 0.1, "max": 3, "value": 0.5 },
+  "spacing": 0.3
  },
  "boulders": {
   "label": "🪨 Boulders",
@@ -33,6 +53,8 @@
   "rocks": ["hillRock", "basalt", "sandstone", "stone"],
   "onTopNormalY": 0.6,
   "gap": 0.05,
+  "footReach": 1.2,
+  "wallSink": 0.4,
   "cover": true
  }
 }

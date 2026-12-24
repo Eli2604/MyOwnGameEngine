@@ -22,6 +22,7 @@ import { companionCreature } from '../sim/companions.js';
 import { sceneObjectRig } from '../rig/rigFiles.js';
 import { swarmsToWorld } from './swarmPaint.js';
 import { applySurfacePaint } from './surfacePaint.js';
+import { withCoatings } from './coatings.js';
 import { linkPlaces } from '../ai/placeAreas.js';
 import { expandSetups, linkCamps } from './homeSetups.js';
 import { followPaths } from './pathStructures.js';
@@ -470,7 +471,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   const rig = obj.rig != null || model.rig != null ? sceneObjectRig(obj, model) : null;
   // (its numeric y given too: a model read from files takes the one made for where it puts its frame between two
   // voxels' middles, models/primFile.js yPhase)
-  const built = model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 });
+  // (the scene's copy's own coatings, painted on it in Edit world: ivy, boulders only where brushed, FEAT-326: models/coatings.js)
+  const built = withCoatings(model.build(params, { h, rng, rig, y: typeof obj.y === 'number' ? obj.y : 0 }), obj.coatings);
   // Snap the origin to a voxel centre so thin, axis aligned parts (wicks,
   // bars) map onto exactly one voxel line.
   const ox = (Math.floor((obj.x ?? world.size[0] / 2) / h) + 0.5) * h;

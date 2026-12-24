@@ -74,8 +74,7 @@ import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 import { askText, askConfirm, notify } from '../ui/dialogs.js';
-import { aroundBox, bouldersAlong, surfaceStroke } from '../models/surfacePaint.js';
-import { walkHost } from '../sim/walkStart.js';
+import { CoatBrush } from './coatBrush.js';
 import { FOCUS_RULES, frameSphere, liveBounds } from './focusFrame.js';
 
 const STORE = 'fireEditor.scenes';
@@ -275,6 +274,8 @@ export class Editor {
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
     this.terrainMode = new TerrainMode(this);
+    // the coating brush on a placed object (🌿 Ivy, 🪨 Boulders only where brushed: editor/coatBrush.js, FEAT-326)
+    this.coatBrush = new CoatBrush(this);
     // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; PLAN3 FN)
     this.annotations = new AnnotationsUi(this);
     // picking in the view (a click without a drag, so orbiting still works)
@@ -1961,9 +1962,10 @@ export class Editor {
         { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
         { label: '⌖ Focus', title: 'The view turned to it, all of it in the view', action: () => this.focusObject() },
         '-',
-        // (the object brushes, FEAT-309: coatings of the object, painted in 📦 Objects › Materials › Coatings; shortcuts opening that brush)
-        { label: '🌿 Grow ivy over it…', title: 'Opens it in 📦 Objects with the 🌿 Ivy coating brush: paint where it grows; climbable, saved with the object (every copy has it). An object built in code (not of the library): ivy grown over its walls here.', action: () => this.coatInObjects('ivy') },
-        { label: '🪨 Boulders against it…', title: 'Opens it in 📦 Objects with the 🪨 Boulders coating brush: paint where they lie against it and on it; saved with the object. An object built in code: boulders put at its foot here.', action: () => this.coatInObjects('boulders') },
+        // (the coating brushes, FEAT-309/FEAT-326: brushed on part of it, only where the brush passes; a library object's own coatings (every copy) in 📦 Objects)
+        { label: '🌿 Ivy brush on it…', title: 'A brush on it here: drag over the part to coat (the ring is the brush’s footprint); ivy only where brushed, climbable where it covers a wall area big enough. Kept with this copy in the scene (a code-built object too).', action: () => this.coatInObjects('ivy') },
+        { label: '🪨 Boulders brush on it…', title: 'A brush on it here: drag where boulders lie against it or on it; only where brushed. Kept with this copy in the scene.', action: () => this.coatInObjects('boulders') },
+        ...(ob.type === 'imported' && getEntry(ob.params?.id) ? [{ label: '📦 Coat it in Objects (every copy)…', title: 'Opens it in 📦 Objects › Materials › Coatings: the coating painted there is saved with the object, so every copy has it', action: () => this.coatInObjects('ivy', { objects: true }) }] : []),
         '-',
         { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },
         { label: '⇤ Out', disabled: e.parent < 0, title: 'Take it out of the object it is in', action: () => this.moveOut() },
@@ -2021,51 +2023,17 @@ export class Editor {
     return true;
   }
   /**
-   * The object's menu's 🌿 Ivy / 🪨 Boulders (FEAT-309): a library object opened in 📦 Objects with that coating's
-   * brush (objects/coatingPanel.js); an object built in code (no library entry to keep a coating) as before: the
-   * place's ivy over it, boulder objects at its foot (objectBrush).
+   * The object's menu's 🌿 Ivy / 🪨 Boulders (FEAT-309, FEAT-326): the coating brush on it here, in Edit world
+   * (editor/coatBrush.js: only where brushed, kept with the scene's copy of it, a code-built object too); with
+   * { objects: true } a library object opened in 📦 Objects with that coating's brush (its entry's coatings: every copy).
    */
-  async coatInObjects(kind) {
+  async coatInObjects(kind, { objects = false } = {}) {
     const node = this.node();
     const id = node?.type === 'imported' ? node.params?.id : null;
-    if (!id || !getEntry(id)) {
-      notify(`${kind === 'ivy' ? '🌿' : '🪨'} It is built in code, not an object of the library: ${kind === 'ivy' ? 'ivy grown over it' : 'boulders put at its foot'} here. (A library object opens in 📦 Objects to paint it as a coating.)`, { ms: 5000 });
-      return this.objectBrush(kind);
-    }
+    if (!objects || !id || !getEntry(id)) return this.coatBrush.start(kind);
     await this.selectObject(id);
     const st = await this.stage('objects');
     st?.panel?.startCoating?.(kind);
-    return true;
-  }
-  /**
-   * An object brush over the selected object (FEAT-264, its menu): ivy grown over its walls from their foot
-   * all round, or boulders scattered at its foot and on its top (models/surfacePaint.js). One undo step.
-   */
-  objectBrush(tool) {
-    const C = this.ctx;
-    const w = C.sim?.world;
-    if (this.sel < 0 || !w) return false;
-    this.placeGizmo();
-    const b = this.box.box;
-    if (b.isEmpty()) return false;
-    const min = b.min.toArray(), max = b.max.toArray();
-    const height = max[1] - min[1];
-    const radius = +Math.min(6, Math.max(1.5, height * 0.8)).toFixed(2);
-    const pts = aroundBox(min, max, Math.max(1, radius * 0.6));
-    const name = this.node()?.label ?? MODELS[this.node()?.type]?.label?.replace(/ \(.*\)$/, '') ?? 'it';
-    if (tool === 'boulders') {
-      const recs = bouldersAlong(w, surfaceStroke('boulders', pts, { radius: Math.min(radius, 2), strength: 0.5, seed: (this.sel % 997) + 1 }));
-      if (!recs.length) return void notify('🪨 No floor round it to put a boulder on.', { error: true });
-      this.snapshot();
-      C.scene.objects.push(...recs);
-      notify(`🪨 ${recs.length} boulders against ${name} (each an object).`, { ms: 3500 });
-    } else {
-      const host = walkHost(C.scene);
-      this.snapshot();
-      (host.surfacePaint ??= []).push(surfaceStroke('ivy', pts, { radius, density: 0.75, kind: 'ivy', seed: (this.sel % 997) + 1 }));
-      notify(`🌿 Ivy grown over ${name} (one undo step; the ⌫ Erase brush takes it away where you paint).`, { ms: 3500 });
-    }
-    this.rebuild();
     return true;
   }
   /** Take the selected object out of the one it is in (to after it, in the one that one is in). */

@@ -129,9 +129,9 @@ The panel on the left holds the tools, grouped under **Brushes** and **Polyline*
 
 **🌿 Ivy and 🪨 Boulders are not Terrain brushes** (FEAT-309): they are coatings of an object, painted in
 📦 Objects › Materials › Coatings ([the Objects editor](objects-editor.md#coatings)). In Edit world an object's
-menu (**🌿 Grow ivy over it…**, **🪨 Boulders against it…**) opens a library object there with that brush; an
-object built in code (not of the library, so no entry to keep a coating) still gets the old treatment: the
-place's ivy grown over it, boulder objects at its foot. Ivy and boulders painted before (a place's
+menu (**🌿 Ivy brush on it…**, **🪨 Boulders brush on it…**) makes that brush work on it right there, only where it
+passes (FEAT-326, `editor/coatBrush.js`), kept with the scene's copy of the object (a code-built one too); a
+library object's own coatings (every copy) are painted in Objects (**📦 Coat it in Objects (every copy)…**). Ivy and boulders painted before (a place's
 `surfacePaint` ivy strokes, boulder objects, a terrain's ivy cells and their climb faces) load and build as they
 did: nothing to migrate.
 | **🌋 Lava stream** | Along a line: a channel dug to the depth, filled with lava, its bed and banks. |

@@ -8,6 +8,8 @@
  * undo (the stage's sculpt begin/end over the regions' layers).
  *
  *   COAT_BRUSH                 the brush kinds: coatIvy, coatBoulders, coatErase
+ *   coatBrushRow(B, pick, o)   the brushes' row (kinds, ⌫ Erase, Brush size): here and in Edit world (editor/coatBrush.js)
+ *   coatRange(R, ext)          the brush size's range: at most a quarter of the object (FEAT-326)
  *   coatLayer(kind, seed)      a coating's material layer (its look from the material library)
  *   coatDab(D, B, h)           a dab of the coating brush on the hit h ({ p, n, region }) → done
  *   drawCoatings(to, ctx)      ctx: { doc(), brush, say(t), redraw(), unwrapFirst(layer, k) }
@@ -75,18 +77,43 @@ function summary(c) {
   return `${c.dabs.length} dabs · about ${Math.round(n)} boulders`;
 }
 
+/** A button of the coating rows. */
+function btn(text, fn, title, id, on = false) {
+  const b = mk('button', on ? 'on' : '', text);
+  b.type = 'button';
+  b.title = title;
+  b.dataset.id = id;
+  b.addEventListener('click', fn);
+  return b;
+}
+
+/** The brush's size range (rules' brush.objects or brush.world) for an object ext m across: at most a quarter of it. */
+export function coatRange(R, ext = Infinity) {
+  const max = Math.max(R.min, Math.min(R.max, Number.isFinite(ext) && ext > 0 ? ext / 4 : R.max));
+  return { min: R.min, max, value: Math.min(max, R.value) };
+}
+
+/**
+ * The coating brushes' row (FEAT-326; the same in 📦 Objects and on a placed object in Edit world): 🌿 Ivy, 🪨 Boulders,
+ * ⌫ Erase and the brush's size (m: its footprint on the surface, each dab a disc of that radius where the cursor is).
+ * B: the brush ({ kind, radius }); pick(kind); o: { range, prefix (the buttons' ids), onRadius(v) }. → [row, slider]
+ */
+export function coatBrushRow(B, pick, { range, prefix = 'obj', onRadius = (v) => (B.radius = v) } = {}) {
+  const row = mk('div', 'row');
+  row.append(
+    btn('🌿 Ivy', () => pick('coatIvy'), 'Paint ivy where you drag (the brush’s footprint only): its leaves there, and climbable holds where it covers a wall area big enough to climb', `${prefix}CoatIvy`, B.kind === 'coatIvy'),
+    btn('🪨 Boulders', () => pick('coatBoulders'), 'Paint where boulders lie (drag): against a wall low down, set into it higher up, or on a top; only where you paint', `${prefix}CoatBoulders`, B.kind === 'coatBoulders'),
+    btn('⌫ Erase', () => pick('coatErase'), 'Take the coatings away where you paint', `${prefix}CoatErase`, B.kind === 'coatErase'),
+  );
+  const out = [row];
+  if (COAT_BRUSH.includes(B.kind)) out.push(rangeRow('Brush size (m)', { value: B.radius, min: range.min, max: range.max, step: 0.01, id: `${prefix}CoatRadius`, title: 'The brush’s radius: each dab covers a disc this big on the surface under the cursor, nothing else' }, onRadius));
+  return out;
+}
+
 export function drawCoatings(to, ctx) {
   const D = ctx.doc();
   if (!D?.mesh) return;
   const B = ctx.brush;
-  const btn = (text, fn, title, id, on = false) => {
-    const b = mk('button', on ? 'on' : '', text);
-    b.type = 'button';
-    b.title = title;
-    b.dataset.id = id;
-    b.addEventListener('click', fn);
-    return b;
-  };
   /** The coating brush picked (unwrapped first when the object has no uv: a layer needs one). */
   const pick = (kind) => {
     B.kind = kind;
@@ -98,15 +125,12 @@ export function drawCoatings(to, ctx) {
     ctx.redraw();
   };
   to.append(mk('div', 'lab', 'Coatings (🌿 Ivy, 🪨 Boulders)'));
-  to.append(mk('p', 'hint', 'A coating is painted on the object: a look (a layer of the material library’s Moss or Rock, in the layers below) and what it does in the world. 🌿 Ivy: climbable, climbers find holds where it covers a wall. 🪨 Boulders: stone against the painted walls at its foot and on its painted tops; they block and give cover. Saved with the object: every copy of it has them.'));
-  const row = mk('div', 'row');
-  row.append(
-    btn('🌿 Ivy', () => pick('coatIvy'), 'Paint ivy on the object (drag): its look, and climbable holds on the walls it covers', 'objCoatIvy', B.kind === 'coatIvy'),
-    btn('🪨 Boulders', () => pick('coatBoulders'), 'Paint where boulders lie (drag): against a wall at the object’s foot, or on a top', 'objCoatBoulders', B.kind === 'coatBoulders'),
-    btn('⌫ Erase', () => pick('coatErase'), 'Take the coatings away where you paint', 'objCoatErase', B.kind === 'coatErase'),
-  );
-  to.append(row);
-  if (COAT_BRUSH.includes(B.kind)) to.append(rangeRow('Coating brush (m)', { value: B.radius, min: 0.02, max: 1.5, step: 0.01, id: 'objCoatRadius' }, (v) => (B.radius = v)));
+  to.append(mk('p', 'hint', 'A coating is brushed on part of the object, only where you drag (the brush’s footprint): a look (a layer of the material library’s Moss or Rock, in the layers below) and what it does in the world. 🌿 Ivy: its leaves where painted; climbers find holds where it covers a wall area big enough to climb. 🪨 Boulders: stone where painted (on the ground against a wall low down, on a top); they block and give cover. Saved with the object: every copy of it has them.'));
+  // (the brush's size its own, FEAT-326: not the sculpt brush's; at most a quarter of the object, so one dab never covers it all)
+  const S = D.entry?.shape, ext = S?.min && S?.max ? Math.max(S.max[0] - S.min[0], S.max[1] - S.min[1], S.max[2] - S.min[2]) : Infinity;
+  const range = coatRange(COAT_RULES.brush.objects, ext);
+  if (COAT_BRUSH.includes(B.kind)) B.radius = Math.min(range.max, B.coatRadius ?? range.value);
+  to.append(...coatBrushRow(B, pick, { range, prefix: 'obj', onRadius: (v) => (B.coatRadius = B.radius = v) }));
   const list = coatingsFromRegions(D.mesh.regions);
   for (const c of list) {
     const r = mk('div', 'row');
