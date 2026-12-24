@@ -101,6 +101,33 @@ All on `faces.html?quality=high` (and once each on `quality=ultra`); turn him wi
 - What to tell: where hair still goes through the coat or the shoulders (`&turn=` the angle), where the beard's edge
   sits wrong (lips, ears), and whether the strands look like hair or like plastic.
 
+## The 2026-12-24 answers' follow-ups (WP-ANS, FEAT-247, FEAT-256, FEAT-268)
+
+- `?scenario=portCity` (the harbour): the stacks stand on the land's blocks 5 and 6 as before; in ⛰ Terrain move
+  block 5 of the coast and reload: its stacks go with it.
+- The editor's 🧍 Rig › Agent section: **⭐ Save as preset**, then **New agent…**: "Preset: Name (yours)" offered; a
+  new agent from it looks as the saved one.
+- The assistant: "what are the frigate's tuning numbers for the sails?", then "set sail.tornSim to 400": the Rig's
+  Tuning section shows 400 at once.
+- `?scenario=seaBattle`: tear a sail by shot, then pull the camera back to 300–600 m: the torn sail still flaps
+  and hangs torn (it was laid flat at mid distance).
+- `?scenario=portCity`: the side streets visibly quieter than the avenues; ⛰ Terrain › 🏙 City life: "cars as flow
+  beyond" 300 m (the near cars further out), the buses on a timetable from 07:00 to 20:00 every 30 min; the assistant:
+  "make the side streets busier", "cars run as flow beyond 200 m".
+- `?scenario=spellHall`, 🎬 film pane: no "New spells in the skill tree" while every magic node has its beat; give a
+  scene a new magic node (or delete a `spell:` beat): the entry offers **✨ + Add the beats of …**, the beat plays.
+- `?scenario=campNight` (or a group with the campfire set-up): at night one man sits by the fire on watch, the rest
+  asleep; fire a shot: the camp up; two quiet minutes later back to the routine.
+- 📦 Objects: **New** is a small dialog (as high as its content); **⤒ Import…** opens its own dialog and shuts when
+  the file is in.
+- `faces.html?quality=high&lashes=mh&brows=mh` against `lashes=own&brows=own`: choose the set (FEAT-268 (1)); the
+  Rig sculpt › 😀 Face › Head "female": the woman's body comes with it (3).
+- 📖 Story › Factions: Spain and France allied; 👥 Groups › a group's Faction; two allied groups side by side do not
+  fight (5), (6).
+- The container crane in the Rig (its rig item): the Boom key at 1.4 raises the boom (7).
+- `?scenario=officeMovie`: the laser in the dusk and the rain a faint soft glow at most, in the smoke a soft drifting
+  glow (dust in a sunbeam), never a hard line; the dot always (8).
+
 ## Motion, by eye
 
 - **Deer and horse** (`?project=pasture`, Edit world › 📦 Red deer, 📦 Horse): walk, trot, gallop as one animal.

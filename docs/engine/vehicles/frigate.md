@@ -235,6 +235,10 @@ always the sailing model's**: the same law on one flat panel between the sail's 
 weathercocking within its sheet's swing). Yards brace to ±35° (`SAIL.braceMax`: shrouds and stays stop
 them).
 
+**A torn sail at mid distance** (FEAT-247 (4)): within the frigate's tuning `sail.tornSim` (700 m, at most the
+tier's `sailSway`) a torn, rent or netted sail is simulated even where the others only sway, so its rent flaps
+and hangs as it does near (vehicles/ship/frigateSim.js; the colliders worked out once a step).
+
 ### Rigging under load (src/vehicles/ship/rigging.js)
 
 Every line's tension comes from the sails' forces: a square sail's sheets ~30 % of its force each, a

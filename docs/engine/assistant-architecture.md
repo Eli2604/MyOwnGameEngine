@@ -53,7 +53,8 @@ takes `--tools <groups>` and offers `loadTools` / `unloadTools`.
 | objectParts | 9 | 3 140 | 📦 Objects: pieces, textures, layers, physics, rig role |
 | movie | 9 | 2 580 | the film script, shots, cameras, record |
 | logic | 7 | 1 180 | game rules and JavaScript game scripts |
-| transport | 4 | 930 | routes of any kind with named stations, lines and timetables, departures ([transport](world/transport.md#the-assistants-tools)) |
+| tuning | 2 | 373 | a rig file's numbers (`getRigTuning`, `setRigTuning`) |
+| transport | 7 | 1 477 | routes of any kind with named stations, lines and timetables, departures; a road's traffic, the city's life ([transport](world/transport.md#the-assistants-tools)) |
 | scripts | 16 | 6 350 | steps and events of films, stories, conversations; play, fire an event |
 
 The scripts group is the largest; splitting it is [FEAT-161](../plans/PLAN.md#feat-161). The numbers counted by a

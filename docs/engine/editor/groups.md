@@ -141,6 +141,11 @@ place as before. The fire is lit at its hours (real fire in its kindling). Meanw
 them (`actTask 'home'`); a loud noise near (a shot, a blast), the player seen by a sentry, or one of them in action
 and the whole camp is up: every man back to the AI for two minutes.
 
+**The night watch and the alarm** (FEAT-247 (10); the set-up's `routine`): at night `nightWatch` men (1 in the
+campfire and the military camp) keep the watch sitting by the fire (warming their hands), besides the sentries; the
+others sleep. An alarm keeps the camp up for `alarm` s (120); once it has been quiet for `quiet` s (90) the camp
+goes back to its routine (the event `campQuiet`).
+
 The assistant: `setHomeSetup { place, setup, x, z, turn, tweaks }` (the rally point in world metres), and
 `placeGroup { home, setup }`.
 

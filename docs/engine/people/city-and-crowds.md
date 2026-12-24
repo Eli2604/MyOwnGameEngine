@@ -181,6 +181,14 @@ where their people go, the police's and the thieves' fields), on its streets' la
   0.22 ms a step before, 0.12 ms with the far ones as flow (all near: 0.18 ms, MOBIL added). The Port city's city
   (93 cars, a few on the move at a time): ~0.01–0.02 ms a step either way.
 
+**The city's life as the place's settings** (FEAT-247 (5)–(7), (9); ⛰ Terrain › 🏙 City life, editor/cityLifeRows.js,
+world/life/cityLifeSettings.js): where its cars become flow (`flowNear`, m, within `city.flowNearRange` 40–800
+in src/files/rules/traffic.json; unset: `city.near`) and its buses' hours (on a timetable or not; every, first,
+last: `city.busTimetable`). Side streets are quieter by default: a route's density is its kind's
+(`defaults.kindScale`: a street 0.35, the rest 1; world/transport/routes/flowSpec.js `kindScale`), the baked
+city's streets written with it. The assistant: `setRoadTraffic` (a route or a match: density, on, reset),
+`getCityLife`, `setCityLife` (editor/assistantCityTraffic.js, the transport group).
+
 Left: the far cars still step on the city's substep (0.25 s) one by one (as flow, not as a link's aggregate); conflicts
 inside a junction (a left turn across the oncoming traffic) are the lights' and the give-way's only; the city's streets
 are not links of the routes' net (`net.city` is left out of `attachRoadTraffic`), so a road's traffic does not drive on

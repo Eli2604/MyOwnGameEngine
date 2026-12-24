@@ -358,6 +358,11 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   in bits (sim/shatter.js); the men giving way to each other, rifles lowered by a wall (ai/giveWay.js); the thrown
   man flat on his back; the monitors guard on his chair; a ragdoll built in the floor lifted out of it.
 
+**The laser's look** (FEAT-268 (8); render/soldierFx.js, its numbers src/files/rules/laserGlow.json): never a hard
+line, in any weather. Where the air holds something (smoke, dust, fog, rain, haze) the beam is a soft glow, fading
+to nothing at its edges, its strength by the air's particles (`beamScatter(fog, smoke, rain, dust)`), drifting
+through the light like dust in a sunbeam (`beamMotes`); in clear air only the dot, which always shows.
+
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
 With an object selected that moves by a drawn track, its folder in the properties draws it in the view

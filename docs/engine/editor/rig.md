@@ -48,6 +48,11 @@ adjusted), is written to the agent in the library a moment later. The Agent sect
 a squad, another man selected is not). A figure that is no agent of the library says so and offers **💾 Keep as a new
 agent**.
 
+**⭐ Save as preset** (FEAT-247 (2); the Agent section's row, rig/agentPanel.js): the agent as he is now kept as a
+preset of yours (ai/agents.js `saveAsPreset`, in this browser: `fireSim.agents.presets`); **New agent…** offers it
+as "Preset: Name (yours)" next to the file's presets (`templatesFor`, `u:Name`). A preset of the file saved again
+becomes "Name (mine)", the file's left as it is.
+
 ### A companion at heel
 
 Agent › **Companion (at heel)**: a dog breed, a species, or a dog or animal agent of the library, on his left or right
@@ -332,6 +337,15 @@ trolley and hoist in cranes.rig.json) stands as its object drawn with those join
 `objectModel(id, { joints })`), even when its 📦 entry has pivots of its own; its animations with `keys` (`{ joint:
 [[s, value]] }`: a slide's offset from where the object has the piece, m; a turn's angle, rad) are its clips in the
 Animations list and play on its pieces (rig/jointPieces.js `jointPoser`); 'At rest' holds it as its file has it.
+
+**A turn's axis** is `'x' | 'y' | 'z'` or a vector (`[-1, 0, 0]`; rig/jointPieces.js and render/riggedObject.js
+both take it). The container crane's boom turns about −x (its boom reaches out to +z): its key growing raises
+its tip, as test/craneBoomKey.test.js checks (FEAT-268 (7)).
+
+**The assistant reads and sets these numbers** (FEAT-247 (3), the tuning group; rig/rigTuningTools.js):
+`getRigTuning` (a rig by its item id, `file#rig` or file, the workbench's item by default; a group or a search) and
+`setRigTuning` (`key`, `value`, or `values`, or `reset`): written as the Rig events' edits are (the rigEvents
+library), the live tables retuned at once.
 
 ### Animations
 
