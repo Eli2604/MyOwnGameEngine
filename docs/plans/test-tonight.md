@@ -870,3 +870,28 @@ railRiders, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
    close up. The king and his archers stand in the howdah, over its back.
 6. **The seat is data**: in public/examples/rigs/horse.rig.json (tuning, the *seat.* rows) set seat.stirrup's first
    number (across) from 0.4 to 0.5 and reload 1.: the knights' feet stand further out from the horse. Put it back.
+
+## Ivy and boulders brushed on part of an object, not the whole object (WP-COAT2, FEAT-326)
+
+Tests (node, all pass): coatings (8: 3 new), surfacePaint, ivyBrush, materialLayers, objectsPanel, coatLook, climbAI,
+climbRock, terrainMode, srcLayout, rigTuningMoved, assistantMcpLoad; scenes check. Page:
+[objects-editor.md](../engine/editor/objects-editor.md#coatings).
+
+1. **In 📦 Objects** (`http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment`): Materials ›
+   Coatings › 🌿 Ivy. A ring the size of **Brush size** follows the cursor; drag one short stroke on the left part of
+   the wall's face. Only that stroke turns moss green (not the back of the wall, not the rest of the face). Paint a
+   second stroke on the right part, apart from the first, top to bottom: the line under the buttons counts the
+   climbable patches by the painted areas (two strokes apart: two, or none for a stroke smaller than 0.8 × 1.2 m),
+   never one patch over the gap. The brush size slider goes no larger than a quarter of the object.
+2. **Edit world, a code-built house** (`http://localhost:5174/?scenario=armourRange`, Edit world): right-click the house (or a
+   wall) in the outliner › **🌿 Ivy brush on it…**. A bar appears over the view (Coating …: 🌿 Ivy, 🪨 Boulders, ⌫ Erase, Brush
+   size, ✓ Done) and a green ring on the house under the cursor. Drag over one patch of one wall: green marks follow
+   the stroke; on release the scene builds again and ivy leaves are on that patch only, not round the whole house.
+   Drag on the ground (off the house): the view turns as usual. Pick 🪨 Boulders and dab the foot of the wall:
+   boulders there only. ⌫ Erase over the ivy takes it away; Ctrl+Z undoes a stroke. Esc (or ✓ Done) stops the brush.
+3. **Kept with the scene**: save the scene (Ctrl+S), reload the page: the ivy and boulders are where you brushed.
+4. **A library object** (place the wall segment of 1. in Edit world): its menu has 🌿 Ivy brush on it… (this copy, as
+   in 2.) and **📦 Coat it in Objects (every copy)…** (opens Objects with the Ivy brush, as before).
+
+Answer: did any coating still cover the whole object (which step, which object)? Was the brush's ring the size of what
+it painted? Did the Edit world brush ever pick the object or turn the view while you were brushing on it?
