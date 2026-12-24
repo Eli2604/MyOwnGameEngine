@@ -302,6 +302,47 @@ the submarine's men have home stations too.
 `src/models/agentGroup.js`, `src/ai/crews/crewGroups.js`.
 History: [PLAN3 phase GO](../../plans/history/plan3-ga-gq.md#phase-go--crews-as-groups-stations-on-a-moving-object-orders-as-data-members-working-a-machine-crewgroups)
 
+## Groups of groups and fleets
+
+(FEAT-193.) A group's member may be a group (a sub-group) or a vessel with her crew
+([a group's members](../editor/groups.md#a-group)); `src/ai/fleets.js` is their chain of command, pure logic, its
+numbers in `src/files/rules/fleets.json`.
+
+- **The tree** (`commandTree(g, { groups, lib })`): a node per group (level `fleet` when it holds vessels or fleets,
+  else `group`, its own men counted), per vessel (`vessel`) and under each vessel her officers' **divisions**
+  (`orders.officers`: the sailing master's sails and braces, the gunner's guns' crews, the lieutenant of the
+  boarders), her crew's men shared out to them by their roles (`bindCrew`).
+- **Orders down the chain** (`giveOrder`): captain → officers → sub-groups → men. A fleet's order (`lineAhead`,
+  `lineAbreast`, `close`, `engage`, `board`, `breakOff`) goes to its squadrons and vessels; each vessel's becomes
+  her strategy (`orders.fleet`: close → the weather gauge, engage → rake, …) and that her captain's order
+  (`orders.vessel[*].captain`: src/ai/commanders/battle.js `captainOrder` engage, board, flee; none in line ahead)
+  and each officer's (a crew order of src/ai/crews/crew.js, `hold` or `standBy`), set on his men (`m.fleetOrder`).
+  Every step is logged on the root (`log`: `{ t, level: fleet | vessel | officer | men | morale, from, to, order }`).
+- **Morale up and down** (`stepVesselMorale`, `stepCommand`): a vessel's level by ai/groupMorale.js (her crew's men
+  down since the last look, round shot striking her, outnumbered within `morale.reach`; struck, sunk or taken:
+  broken outright); a parent's is its members' weighted by their men (`weightedLevel`), and it breaks under its
+  `breakAt` or when `breakShare` of them (by men) are broken. A parent breaking shakes its vessels (`shock` off
+  their levels, broken if that takes them under theirs) and passes `breakOff` down whatever it was told (its
+  standing order kept); rallied, it passes its standing order down again.
+- **A vessel's strategies** (src/ai/strategy.js `VESSEL_STRATEGIES`, `chooseVesselStrategy(order, vesselAssess(…))`):
+  line ahead, the weather gauge, raking, closing to board, breaking off; broken she breaks off whatever the order,
+  short of men (under `strategy.men` × his) she rakes instead of boarding, far and to leeward she works up for the
+  gauge first.
+- **At sea** (src/ai/commanders/fleet.js): `bindFleet(sim, def, ships)` binds a fleet's vessels to her frigates (the
+  scene's, tagged by `groupVehicles`: `bindSceneFleets`, once, from `stepWorldFleets`, the
+  ships' world step after the frigates', src/vehicles/ship/register.js, which steps `world.fleets`); `fleetOrder(sim, fleet, order, { enemy })`; every `every.think` s
+  each ship's morale is read off her, the chain's rolled up and down, and each vessel's strategy carried out by her
+  captain and crew; in line ahead her sailing master steers for her station `line.spacing` m astern of the ship
+  ahead (ai/tactics.js `lineStations`). Her enemy: the ship at her own place in the enemy fleet's line, else the
+  nearest hostile; once boarding or boarded her order stands.
+
+**Files:** `src/ai/fleets.js`, `src/ai/commanders/fleet.js`, `src/ai/strategy.js`, `src/ai/tactics.js`,
+`src/ai/groups.js`, `src/files/rules/fleets.json`; test/fleets.test.js (two fleets in line: one breaks on morale,
+the other boards). **Limits:** a crew group's own sub-groups are not divisions of her (her divisions are the rules'
+officers); the strategies' weather gauge and raking are her captain's own closing (up wind of him, across his bow),
+not a separate manoeuvre; no line abreast station-keeping (`lineAbreast` keeps line ahead); a fleet's order is
+given by code or a test (no Story or editor control yet); not seen in the browser.
+
 ## Known limits
 
 - Gas thrown back: you pick it up and throw it at once (no held canister, no burn of your hand beyond a little health).

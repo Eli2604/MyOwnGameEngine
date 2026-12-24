@@ -1452,4 +1452,9 @@ export const CHECKS = {
       steps: ['The Assistant pane: ask something with a long answer ("describe the scene in detail").', 'The words appear as the model writes them, in one bubble.', 'Ask again and press ■ Stop half-way: the words so far stay, "Stopped." under them, the model stops at once.'],
       answer: 'Does the reply stream in, and does Stop stop it at once keeping what came?', state: 'waiting' },
   ],
+  'FEAT-193': [
+    { wp: 'WP-FLEETS', title: 'A fleet placed from the Groups', link: '/?mode=edit',
+      steps: ['In 👥 Groups, ⇪ Import a group file with a fleet: { "kind": "fleet", "name": "Spanish squadron", "faction": "spain", "members": [{ "vessel": "frigate", "name": "San Felipe" }, { "vessel": "frigate", "name": "Santa Rosa" }] }.', 'Open the Sea battle scene in Edit world and place the fleet at sea from the 👥 list, away from the two frigates already there; ▶ Play.', 'The two Spanish frigates sail in line ahead, the second closing up on her station about 220 m astern of the first; when the British frigate comes in sight they beat to quarters and engage her.'],
+      answer: 'Does the fleet place as two frigates in line, and do they sail as a line and then fight? (Anything wrong in the Groups panel with a fleet selected: its members are not agents.)', state: 'waiting' },
+  ],
 };

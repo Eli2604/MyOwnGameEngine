@@ -29,7 +29,8 @@ Back to the [editor index](../editor-and-tools.md).
 `normalizeGroup` in ai/groups.js:
 
 - its **name**, **kind** (`GROUP_KINDS`: squad, patrol, crew, flock, herd, pack, school, troop, cohort (foot in close
-  order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron)), **side** (friend:
+  order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron), fleet (vessels with their
+  crews, squadrons: FEAT-193)), **side** (friend:
   blue, yours; enemy: red; neutral: nobody's), its **faction** (FEAT-268: a faction of `src/files/rules/factions.json`,
   a nation or an army's side, edited in the Story's [Factions pane](story.md#the-factions-pane), or nobody's; by default
   its side's: friend blue, enemy red. A faction sets its side by how it stands to you: friend when it is yours or
@@ -40,7 +41,14 @@ Back to the [editor index](../editor-and-tools.md).
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
   (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
-  label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader;
+  label, count }`). Stored as `members: [{ agent | species | object, count }]`. The first is the leader. A member
+  may also be **a group** (FEAT-193: `{ group, count, label }`, a library group's id or name or the group written
+  in, nested to `depth.max` of src/files/rules/fleets.json) or **a vessel with her crew** (`{ vessel: 'frigate' |
+  'submarine', crew, name, faction, seed }`, her crew a crew group by id or name or written in; none: her own
+  fifty). `memberList` leaves both out (they are not men of the group: old readers see what they saw);
+  `subUnits(g, groups)` lists them; placed, a fleet's vessels go in line ahead (`groupVehicles`: each frigate
+  tagged `fleet`, `fleetSlot`, the first with the fleet's group as `fleetDef`). Their chain of command, orders and
+  morale: [groups of groups and fleets](../people/squad-tactics.md#groups-of-groups-and-fleets);
 - its **formation** (`FORMATIONS`, `formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
   cloud (in the air for birds), at stations (each member at a named place of a vehicle or ship: ai/stations.js),
   and the historic drill formations (ai/formations.js `DRILLS`: the testudo, the shield wall, the phalanx, the pike
