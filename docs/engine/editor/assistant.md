@@ -92,6 +92,7 @@ another. The groups (`TOOL_GROUPS`, the code is the reference):
 | objectParts | pieces, textures, material layers, physics, rig roles | `importTexture`, `setMaterialLayers`, `splitObject`, `proposePieceSplit`, `setObjectPieces`, `objectRig`, `promotePiece`, `absorbObject`, `setObjectPhysics` |
 | movie | the place's movie: script, shots, camera moves, play, record | `getFilmScript`, `editFilmScript`, `addShot`, `playMovie`, `setCamera`, `keyCamera`, `record`, `wait`, `getRecording` |
 | transport | routes (road, railway, sea, air) with named stations, lines with their timetables, departures | `layRoute`, `makeLine`, `listTransport`, `getDepartures` |
+| ground | the Rig's View › Ground: the soil under its item, its depth, a trace scene (FEAT-258) | `setRigGround` |
 | logic | the scene's game logic rules and scripts | `listLogic`, `checkLogic`, `setLogicRule`, `deleteLogicRule`, `setLogicScript`, `deleteLogicScript` |
 | scripts | every script's steps and events; play, fire, reply | `listScripts`, `getScript`, `listScriptEvents`, `createScript`, `updateScript`, `deleteScript`, `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`, `setScriptEvent`, `deleteScriptEvent`, `playScript`, `getScriptState`, `fireEvent`, `chooseReply` |
 

@@ -4,6 +4,9 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { GC, newContactImage, drawContacts, imageStats, shareLoads, snowTarget, bekkerSink, texelAt } from '../src/sim/contactImage.js';
 import { marksOf, marksStats, stampContacts, footfall, rutAt } from '../src/sim/groundMarks.js';
 import { loadTraceScene, stepTraceScene, sceneLoads, rigGround, TRACES } from '../src/sim/traceRigs.js';
+import { propGround } from '../src/sim/groundProps.js';
+// (the cart's wheels' gauge: its rig file's, public/examples/rigs/ground-props.rig.json, FEAT-258)
+const GA = propGround('ground-props#cart').parts[0].across;
 
 // FEAT-246: every rigged thing's parts on the ground drawn into one contact image (seen from below:
 // pressure, traction, slip, motion), applied by the surface's rules; loads shared by what links them.
@@ -86,11 +89,11 @@ test('a horse pulling a cart in snow: the hooves\' prints and the cart\'s two ru
   assert.ok(horse.p[0] > 17, `it walked (${horse.p[0].toFixed(1)})`);
   const hooves = marksOf(w).prints.filter((p) => p.shape === 3 && p.kind === 'snow');
   assert.ok(hooves.length >= 12, `hoof prints in the snow: ${hooves.length}`);
-  // the ruts: along the cart's wheels (z = 8 ± 0.62), the snow packed; between them as it fell
+  // the ruts: along the cart's wheels (z = 8 ± GA), the snow packed; between them as it fell
   const x = 10;
   const d0 = S.depthAt(x, 10.5);
-  const ruts = [S.depthAt(x, 8 + 0.62), S.depthAt(x, 8 - 0.62)];
-  const between = S.depthAt(x, 8.31);
+  const ruts = [S.depthAt(x, 8 + GA), S.depthAt(x, 8 - GA)];
+  const between = S.depthAt(x, 8 + GA / 2);
   assert.ok(ruts.every((d) => d < d0 * 0.45), `the wheels' ruts ${ruts.map((d) => (d * 100).toFixed(1))} cm of ${(d0 * 100).toFixed(1)}`);
   assert.ok(between > d0 * 0.9, `between the wheels ${(between * 100).toFixed(1)} cm`);
   // the cart's load on its wheels, its tongue's on the horse; its resistance pulled through the hooves
@@ -104,7 +107,7 @@ test('a horse pulling a cart in snow: the hooves\' prints and the cart\'s two ru
 test('a horse pulling a cart on mud: ruts pressed with their berms, the rolling wheels heaping no plough', async () => {
   const { w } = ground('mud', { moist: 0.6 });
   await run(w, 'horseCart', 9);
-  const rut = rutAt(w, 10, 8 + 0.62), mid = rutAt(w, 10, 8.31);
+  const rut = rutAt(w, 10, 8 + GA), mid = rutAt(w, 10, 8 + GA / 2);
   assert.ok(rut > 0.02, `a rut ${(rut * 100).toFixed(1)} cm deep`);
   assert.ok(mid < rut * 0.3, `none between the wheels (${(mid * 100).toFixed(2)} cm)`);
   assert.ok(marksStats(w).cells > 200, 'the field pressed');
@@ -194,7 +197,7 @@ test('the rigs\' ground blocks and the scenes are files: masses from the rig fil
   assert.ok(Object.keys(h.contacts).length === 2 && Object.keys(hr.contacts).length === 4, 'two soles, four hooves');
   for (const k of ['horseCart', 'football', 'crate', 'rider']) assert.ok(TRACES.examples[k], k);
   const scn = await loadTraceScene('horseCart');
-  assert.equal(scn.by.cart.mass, 150 + 250, 'the cart: its library entry\'s 150 kg and its cargo');
+  assert.equal(scn.by.cart.mass, 150 + 250, 'the cart: its rig file\'s 150 kg and its cargo (ground-props.rig.json)');
 });
 
 test('cost: a scene step (the image drawn and applied) is a few tens of µs', async () => {

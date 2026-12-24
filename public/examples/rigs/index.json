@@ -62,7 +62,8 @@
     "bows",
     "firearms",
     "shields",
-    "tools"
+    "tools",
+    "ground-props"
   ],
   "items": {
     "dragon": "dragon#dragon",
@@ -196,6 +197,9 @@
     "shieldMaterials": "shields#materials",
     "tools": "tools#tools",
     "pickaxe": "tools#pickaxe",
-    "torch": "tools#torch"
+    "torch": "tools#torch",
+    "groundCart": "ground-props#cart",
+    "football": "ground-props#football",
+    "groundCrate": "ground-props#crate"
   }
 }

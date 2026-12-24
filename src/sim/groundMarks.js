@@ -609,7 +609,7 @@ export function applyContactImage(w, I) {
   const R = GC.surfaces, planted = GC.image.planted;
   const n = I.n, area = I.cell * I.cell, now = w.time ?? 0;
   const C = I.contacts;
-  for (const c of C) (c._d = 0), (c._sank = 0), (c._print = null);
+  for (const c of C) (c._d = 0), (c._sank = 0), (c._print = null), (c._thrown = 0), (c._heap = 0);
   const wetRoad = (M.rainWet ?? 0) > R.wet.rain;
   SNOWJ.clear();
   if (!BERM.w || BERM.w.length < n * n) (BERM.w = new Float32Array(n * n)), (BERM.list = new Int32Array(n * n));
@@ -622,7 +622,8 @@ export function applyContactImage(w, I) {
     if (!(p > 0)) continue;
     const c = C[I.part[t] - 1];
     const S = c?.S;
-    if (!S || S.ice || S.water > 0.03) continue;
+    // (a wheel's rut is pressed under shallow water too: a puddle, a ford)
+    if (!S || S.ice || (S.water > 0.03 && !c.strip)) continue;
     const pe = effPressure(p, I.tr[t]);
     texelXZ(I, t, xz);
     const moving = c.rolling || I.slip[t] > planted || (c.kick ?? 0) > 0;
@@ -638,15 +639,22 @@ export function applyContactImage(w, I) {
     }
     const kd = kindId(S.kind);
     const G = GROUND_OF[kd];
-    const crush = G?.crush ? Math.min(1, pe / R.grass.crushPa) : 0;
+    const sp = c.strip;
+    const crush = G?.crush ? Math.max(Math.min(1, pe / R.grass.crushPa), sp?.crush ?? 0) : 0;
     const wetMark = !S.bek && wetRoad && moving && (S.kind === 'asphalt' || S.kind === 'cobbles') ? R.wet.mark : 0;
-    const d = S.bek && !S.frozen ? bekkerSink(S.bek, pe, contactWidth(c)) : 0;
-    if (!(d > 1e-4) && !crush && !wetMark) continue;
+    const soft = S.bek && !S.frozen;
+    // (a tyre's or a track's rut: the vehicle's own sinkage, passes and digging, FEAT-258; else Bekker's by the pressure)
+    const d = soft && !sp ? bekkerSink(S.bek, pe, contactWidth(c)) : 0;
+    if (!(d > 1e-4) && !(soft && sp) && !crush && !wetMark) continue;
     const cx = I.ox + (t % n), cz = I.oz + Math.floor(t / n);
     const { T, j } = cellRef(M, cx, cz, true, REF);
     if (!T.live) T.y0.fill(S.y);
     const cur = -T.dh[j] * DH;
-    const nd = Math.min(-DH_MIN, Math.max(cur, d));
+    let nd = Math.min(-DH_MIN, Math.max(cur, d)), dug = 0;
+    if (soft && sp) {
+      const q = stripDepth(sp, xz[0], xz[1], cur);
+      if (q) (nd = Math.min(-DH_MIN, q.nd)), (dug = Math.min(Math.max(0, nd - cur), q.dug));
+    }
     if (T.kind[j] === 0 || nd > cur) T.kind[j] = kd;
     if (T.y0[j] === 0 || !T.dh[j]) T.y0[j] = S.y;
     const cr = Math.max(crush, wetMark) * 255;
@@ -655,27 +663,35 @@ export function applyContactImage(w, I) {
       T.dh[j] = Math.round(-nd / DH);
       out.pressed += (nd - cur) * area;
       out.cells++;
-      heap += (nd - cur) * area * (G?.loose ?? 0.4) * R.soft.bermShare;
-      bermKind = kd;
-      bermY = S.y;
-      // (round it, where the pushed soil goes: more ahead of a sliding part)
-      const i = t % n, jj = Math.floor(t / n);
-      const sl = I.slip[t] > planted && !c.rolling;
-      const vl = Math.hypot(I.vx[t], I.vz[t]) || 1;
-      for (let dz = -1; dz <= 1; dz++)
-        for (let dx = -1; dx <= 1; dx++) {
-          if (!dx && !dz) continue;
-          const ii = i + dx, kk = jj + dz;
-          if (ii < 0 || kk < 0 || ii >= n || kk >= n) continue;
-          const q = ii + n * kk;
-          if (I.p[q] > 0) continue;
-          let wq = 1;
-          if (sl) wq += R.soft.plough * Math.max(0, (dx * I.vx[t] + dz * I.vz[t]) / (vl * Math.hypot(dx, dz)));
-          if (!BERM.w[q]) BERM.list[BERM.n++] = q;
-          BERM.w[q] += wq;
-        }
+      c._thrown += dug * area;
+      if (sp) {
+        // (a rut's berms beside it, as wide as its own, more to the outside of a pivot turn: stripBerms after; what was
+        // dug out is thrown, not heaped: the vehicle throws it, sim/groundContact.js)
+        c._heap = (c._heap ?? 0) + (nd - cur - dug) * area * (sp.loose ?? G?.loose ?? 0) * R.soft.bermShare;
+        c._bk = kd;
+      } else {
+        heap += (nd - cur) * area * (G?.loose ?? 0.4) * R.soft.bermShare;
+        bermKind = kd;
+        bermY = S.y;
+        // (round it, where the pushed soil goes: more ahead of a sliding part)
+        const i = t % n, jj = Math.floor(t / n);
+        const sl = I.slip[t] > planted && !c.rolling;
+        const vl = Math.hypot(I.vx[t], I.vz[t]) || 1;
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dz) continue;
+            const ii = i + dx, kk = jj + dz;
+            if (ii < 0 || kk < 0 || ii >= n || kk >= n) continue;
+            const q = ii + n * kk;
+            if (I.p[q] > 0) continue;
+            let wq = 1;
+            if (sl) wq += R.soft.plough * Math.max(0, (dx * I.vx[t] + dz * I.vz[t]) / (vl * Math.hypot(dx, dz)));
+            if (!BERM.w[q]) BERM.list[BERM.n++] = q;
+            BERM.w[q] += wq;
+          }
+      }
     }
-    if (d > c._d) c._d = d;
+    if (Math.max(d, nd - cur) > c._d) c._d = Math.max(d, nd - cur);
     T.v++;
     T.t = now;
     T.live = 1;
@@ -698,6 +714,8 @@ export function applyContactImage(w, I) {
       T.live = 1;
     }
   } else for (let k = 0; k < BERM.n; k++) BERM.w[BERM.list[k]] = 0;
+  // (a rut's berms beside it: FEAT-258)
+  for (const c of C) if (c.strip && c._heap > 1e-9) stripBerms(M, c, now);
   if (out.cells || out.crushed) M.version++;
   // the snow: packed (its mass kept) and ploughed ahead by what slides
   if (SNOWJ.size) {
@@ -709,7 +727,20 @@ export function applyContactImage(w, I) {
       if (d <= 0.002) continue;
       if (Math.abs((c.S.snow?.base ?? c.y ?? 0) - F.base[j]) > d + R.snow.reach) continue;
       // (packed by its pressure; the top layer pressed further where a sole, hoof or paw lands: firm snow takes a print too)
-      const P = snowPress(d, F.rho[j], e.pe, !!c.print);
+      let P = snowPress(d, F.rho[j], e.pe, !!c.print);
+      const sp = c.strip;
+      if (sp) {
+        // (a tyre or a track: no deeper than the vehicle sinks in it; its spin digs it out and throws it, FEAT-258)
+        if (P && sp.sink != null) {
+          const nd0 = Math.max(P.d, d - sp.sink);
+          P = nd0 < d - 1e-6 ? { d: nd0, rho: (d * F.rho[j]) / nd0 } : null;
+        }
+        const take = Math.min(P?.d ?? d, (sp.dig ?? 0));
+        if (take > 1e-6) {
+          P = { d: (P?.d ?? d) - take, rho: P?.rho ?? F.rho[j] };
+          c._thrown += take * F.sh * F.sh;
+        }
+      }
       if (!P) continue;
       const target = P.rho;
       let nd = P.d;
@@ -741,7 +772,8 @@ export function applyContactImage(w, I) {
     if (!S) continue;
     const slip = c.rolling ? 0 : c.slip ?? 0;
     const kick = slip > planted ? slip : 0;
-    if ((kick > 0 || (c.kick ?? 0) > 0.2) && D.kinds.includes(S.kind) && !(S.wet > D.dryUnder)) {
+    // (a vehicle raises its own dust and roost: sim/groundContact.js)
+    if (!c.strip && (kick > 0 || (c.kick ?? 0) > 0.2) && D.kinds.includes(S.kind) && !(S.wet > D.dryUnder)) {
       const [mx, mz] = contactMid(c);
       const kg = D.kgPerM2 * (c._area ?? 0.03) * (kick + (c.kick ?? 0)) * (S.kind === 'soil' ? D.soil : 1);
       const vl = Math.hypot(c.vx ?? 0, c.vz ?? 0) || 1;
@@ -758,6 +790,42 @@ export function applyContactImage(w, I) {
     }
   }
   return out;
+}
+
+/** What a tyre's or a track's rut pressed (c._heap m³) heaped in berms beside it, bermW wide, more to one side in a pivot turn (FEAT-258: stampStrip's berms). */
+function stripBerms(M, c, now) {
+  const s = c.strip, cell = MARK_CELL;
+  const r = s.r, bw = s.bermW, rb = r + bw;
+  const sx = s.bx - s.ax, sz = s.bz - s.az, L2 = sx * sx + sz * sz;
+  const x0 = Math.floor((Math.min(s.ax, s.bx) - rb) / cell), x1 = Math.floor((Math.max(s.ax, s.bx) + rb) / cell);
+  const z0 = Math.floor((Math.min(s.az, s.bz) - rb) / cell), z1 = Math.floor((Math.max(s.az, s.bz) + rb) / cell);
+  const berm = (M._berm ??= []);
+  berm.length = 0;
+  let sw = 0;
+  for (let cz = z0; cz <= z1; cz++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const px = (cx + 0.5) * cell, pz = (cz + 0.5) * cell;
+      const t = L2 > 1e-12 ? clamp(((px - s.ax) * sx + (pz - s.az) * sz) / L2, 0, 1) : 0;
+      const qx = px - (s.ax + sx * t), qz = pz - (s.az + sz * t);
+      const d = Math.hypot(qx, qz);
+      if (d <= r || d > rb) continue;
+      let wq = 1 - (d - r) / bw;
+      if (s.side) wq *= 1 + s.sideK * Math.sign(qx * -s.fz + qz * s.fx) * s.side;
+      if (wq > 0) berm.push(cx, cz, wq), (sw += wq);
+    }
+  if (!(sw > 0)) return;
+  const y0 = c.S?.y ?? 0, area = cell * cell;
+  for (let q = 0; q < berm.length; q += 3) {
+    const { T, j } = cellRef(M, berm[q], berm[q + 1], true, REF);
+    if (!T.live) T.y0.fill(y0);
+    if (!T.kind[j]) T.kind[j] = c._bk;
+    if (!T.dh[j]) T.y0[j] = y0;
+    T.dh[j] = Math.round(Math.min(DH_MAX, T.dh[j] * DH + (c._heap * berm[q + 2]) / sw / area) / DH);
+    T.v++;
+    T.t = now;
+    T.live = 1;
+  }
+  M.version++;
 }
 
 /** A part's print (a sole, a hoof, a paw) as deep as the image pressed it, kept with the others; null where it left none. */
@@ -835,6 +903,71 @@ export function stampMark(w, o) {
   }
 }
 
+/** The kinds whose marks are drawn into the contact image as parts (FEAT-258): a vehicle's tyres and tracks. */
+export const IMAGE_STRIPS = ['tyre', 'skid', 'track'];
+
+/**
+ * A wheel's patch over this frame's run, or a track's whole run, as a part of the contact image (FEAT-258): a capsule
+ * from a to b, r either side, at its patch's pressure (o.pressure, else public/library/ground/contact.json strips'
+ * for its kind) and slip (a skid slides; a tyre or a track rolls), moving along it; its rut's own numbers (the
+ * vehicle's sinkage `press` and `sink`, its passes `add`, its spin's `dig`, `maxD`, tread and its amplitude, braking
+ * `bumps`, `loose`, a pivot's berm to one `side`, `bermW`, `crush`) kept with it as `strip`, which the surfaces'
+ * rules read (applyContactImage). S: the surface under it.
+ */
+export function stripPart(kind, o, S) {
+  const bx = o.bx ?? o.ax, bz = o.bz ?? o.az;
+  const V = GC.strips[kind] ?? GC.strips.tyre;
+  const sx = bx - o.ax, sz = bz - o.az, L = Math.hypot(sx, sz);
+  let fx = o.fx, fz = o.fz;
+  if (L > 1e-4) (fx = sx / L), (fz = sz / L);
+  if (!(fx * fx + fz * fz > 0)) (fx = 1), (fz = 0);
+  const r = Math.max(MARK_CELL * 0.6, o.r ?? 0.1);
+  const slip = o.slip ?? V.slip ?? 0;
+  return {
+    shape: 'capsule', ax: o.ax, az: o.az, bx, bz, r, pressure: o.pressure ?? V.pressure, load: 1, rolling: !(slip > GC.image.planted), slip,
+    vx: fx * (o.speed ?? slip), vz: fz * (o.speed ?? slip), S, y: S?.y ?? o.y0 ?? 0, by: o.by, kind,
+    strip: { ax: o.ax, az: o.az, bx, bz, r, fx, fz, press: o.press ?? 0, add: o.add ?? 0, dig: o.dig ?? 0, maxD: Math.min(-DH_MIN, o.maxD ?? 0.4), tread: o.tread ?? null, amp: o.amp, bumps: o.bumps ?? 0, loose: o.loose, side: o.side ?? 0, sideK: o.sideK ?? 0.6, bermW: o.bermW ?? Math.max(0.06, r * 0.6), crush: o.crush ?? 0, sink: o.sink },
+  };
+}
+
+/**
+ * The rut a strip part presses at (px, pz), its depth there now cur (m): flat-bottomed with rounded shoulders, its
+ * tread's pattern, braking bumps, deeper by its passes and its spin's digging, no deeper than maxD (what stampStrip
+ * did, now per texel of the contact image). → { nd (m), e (its section there, 0..1), dug (m), across (−1..1) } or null
+ * (outside it).
+ */
+export function stripDepth(s, px, pz, cur, tread = treadAt) {
+  const sx = s.bx - s.ax, sz = s.bz - s.az, L2 = sx * sx + sz * sz;
+  const t = L2 > 1e-12 ? clamp(((px - s.ax) * sx + (pz - s.az) * sz) / L2, 0, 1) : 0;
+  const qx = px - (s.ax + sx * t), qz = pz - (s.az + sz * t);
+  const r = s.r, d = Math.hypot(qx, qz);
+  if (d > r) return null;
+  const across = (qx * -s.fz + qz * s.fx) / r;
+  const e = d < 0.7 * r ? 1 : Math.cos(((d - 0.7 * r) / (0.3 * r)) * Math.PI * 0.5) ** 0.7;
+  const u = px * s.fx + pz * s.fz;
+  const wave = Math.sin((u / 0.85) * Math.PI * 2);
+  const press = s.press ?? 0, amp = s.amp ?? 0;
+  let target = press * e;
+  if (amp > 0 && press > 0.001 && s.tread) target += amp * tread(s.tread, u, across) * e;
+  if (s.bumps) target *= 1 + 0.35 * s.bumps * wave;
+  const dug = (s.dig ?? 0) * e;
+  const nd = Math.min(Math.max(cur, target) + (s.add ?? 0) * e * (s.bumps ? 1 + 0.6 * wave : 1) + dug, s.maxD ?? 0.4);
+  return { nd, e, dug, across };
+}
+
+const STRIP_IMG = { I: null };
+/** A strip drawn into the contact image and applied (FEAT-258): its rut pressed, the snow packed, grass laid, a wet road marked. */
+function stripImage(w, kind, o, S) {
+  const c = stripPart(kind, o, S);
+  // (the amplitude of the tread as stampStrip set it: × the ground's hold, by the press)
+  const G = GROUND_OF[kindId(S.kind)];
+  if (c.strip.tread) c.strip.amp = (o.amp ?? Math.min(0.012, 0.3 * (o.press ?? 0) + 0.003)) * (G?.hold ?? 0);
+  const I = (STRIP_IMG.I ??= newContactImage(GC.strips.image ?? 128, MARK_CELL));
+  const r = stampContacts(w, [c], { image: I });
+  if (S.snow) return { thrown: c._thrown ?? 0, pressed: 0, cells: r.snow, surface: 'snow' };
+  return r.cells || r.crushed ? { thrown: c._thrown ?? 0, pressed: r.pressed, cells: r.cells, surface: S.kind } : null;
+}
+
 /** A strip's mark (a wheel's patch, a track's run, a keel, a scuff) on the surface under it. */
 function stripMark(w, kind, o) {
   const bx = o.bx ?? o.ax, bz = o.bz ?? o.az;
@@ -845,6 +978,8 @@ function stripMark(w, kind, o) {
     if (!g) return null;
     S = surfaceAt(w, g, mx, mz);
   }
+  // a vehicle's tyres and tracks: parts of the contact image, as every foot, hoof and wheel is (FEAT-258)
+  if (IMAGE_STRIPS.includes(kind)) return S.ice ? null : stripImage(w, kind, o, S);
   if (S.snow) {
     const thrown = packSnowStrip(w, o.ax, o.az, bx, bz, o.r, S.snow.base, o.sink ?? Math.max(0.02, o.press ?? 0), o.dig ?? 0);
     return { thrown, pressed: 0, cells: 0, surface: 'snow' };

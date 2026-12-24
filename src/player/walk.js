@@ -8,6 +8,7 @@ import { wade } from '../sim/wading.js';
 import { surgeAt } from '../sim/waveSpray.js';
 import { mudAt, mudSlow, stepIn } from '../sim/mud.js';
 import { footfall } from '../sim/groundMarks.js';
+import { useGroundProp, playerGroundLoad } from '../sim/groundProps.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -568,6 +569,12 @@ export class Walkthrough {
       returnCanister(w, can, null, to, kick ? 'kick' : 'throw', [this.pos.x, this.pos.y, this.pos.z]);
       if (can.burning && !kick) this.hurt?.(2);
       return this.say(kick ? 'You kick the canister away' : 'You throw the canister back', 2);
+    }
+    // a ball at your feet: kicked the way you look (Shift: booted, lofted); a crate by you: taken hold of to drag, E again
+    // lets go (sim/groundProps.js, FEAT-258)
+    if (!this.seated && w.groundProps?.length) {
+      const said = useGroundProp(w, [this.pos.x, this.pos.y, this.pos.z], this.yaw + Math.PI, this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'));
+      if (said) return this.say(said, 2);
     }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
@@ -3280,7 +3287,7 @@ export class Walkthrough {
       const pf = this.feetPrev ?? [this.pos.x, this.pos.z];
       const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
       this.feetPrev = [this.pos.x, this.pos.z];
-      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot });
+      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { by: 'player', weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl, foot: this.gear().foot, traction: playerGroundLoad(w).traction });
     }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];

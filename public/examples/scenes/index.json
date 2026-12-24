@@ -1730,6 +1730,21 @@
    "bytes": 3301040
   },
   {
+   "id": "tracesYard",
+   "title": "Traces yard: a cart behind its horse, a football, crates (FEAT-258)",
+   "category": "Other examples",
+   "thumbnail": "tracesYard/thumbnail.svg",
+   "scene": "tracesYard.scene.json",
+   "scenes": [
+    "tracesYard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two…",
+   "bytes": 3417
+  },
+  {
    "id": "teaGarden",
    "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
    "category": "Other examples",

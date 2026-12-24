@@ -1,0 +1,130 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "tracesYard",
+ "name": "Traces yard: a cart behind its horse, a football, crates (FEAT-258)",
+ "description": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two wheels leave their ruts with the mud heaped beside them, the horse's hooves sink deeper for the cart's weight on its shafts and for pulling it. A football lies by you: walk into it and it goes on ahead of you (a dribble), E at your feet kicks it, Shift E boots it up and away; its trail is a thin line. Walk into a crate to push it (its drag mark ploughs the mud, your boots dig in deeper), or E by it to take hold and drag it behind you (E: let go); the full one is too heavy to move. Weather › Snow cover: the same in snow.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Traces yard: a cart behind its horse, a football, crates (FEAT-258)",
+  "description": "A farmyard of wet mud after rain (sim/groundProps.js; their traces through the one contact image, sim/contactImage.js). A horse walks its round with a loaded cart in its shafts: the cart's two wheels leave their ruts with the mud heaped beside them, the horse's hooves sink deeper for the cart's weight on its shafts and for pulling it. A football lies by you: walk into it and it goes on ahead of you (a dribble), E at your feet kicks it, Shift E boots it up and away; its trail is a thin line. Walk into a crate to push it (its drag mark ploughs the mud, your boots dig in deeper), or E by it to take hold and drag it behind you (E: let go); the full one is too heavy to move. Weather › Snow cover: the same in snow.",
+  "world": {
+   "size": [
+    40,
+    6,
+    32
+   ],
+   "h": 0.2,
+   "ground": "mud"
+  },
+  "weather": {
+   "ambient": 9,
+   "humidity": 0.85,
+   "windSpeed": 1,
+   "windDir": 220,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.5,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "spring",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 10,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    20,
+    5,
+    30
+   ],
+   "target": [
+    20,
+    0.5,
+    14
+   ]
+  },
+  "walkStart": {
+   "p": [
+    20,
+    null,
+    26
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "groundProp",
+    "params": {
+     "what": "cart",
+     "cargo": -1,
+     "round": 16,
+     "coat": "bay"
+    },
+    "x": 20,
+    "z": 12
+   },
+   {
+    "type": "groundProp",
+    "params": {
+     "what": "ball",
+     "cargo": -1,
+     "round": 0,
+     "coat": "bay"
+    },
+    "x": 20.5,
+    "z": 24
+   },
+   {
+    "type": "groundProp",
+    "params": {
+     "what": "crate",
+     "cargo": -1,
+     "round": 0,
+     "coat": "bay"
+    },
+    "x": 24,
+    "z": 24
+   },
+   {
+    "type": "groundProp",
+    "params": {
+     "what": "crate",
+     "cargo": 400,
+     "round": 0,
+     "coat": "bay"
+    },
+    "x": 26,
+    "z": 25
+   },
+   {
+    "type": "fence",
+    "x": 20,
+    "z": 2
+   }
+  ]
+ }
+}

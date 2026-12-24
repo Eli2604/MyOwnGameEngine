@@ -28,6 +28,7 @@ import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
 import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { transportMethods, transportPlans } from './assistantTransport.js';
+import { groundMethods } from './assistantGround.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
@@ -1207,6 +1208,8 @@ Object.assign(AssistantApi.prototype.plans, logicPlans);
 // the transport tools (FEAT-238 RT4: editor/assistantTransport.js): routes with stations, lines, departures
 Object.assign(AssistantApi.prototype, transportMethods);
 Object.assign(AssistantApi.prototype.plans, transportPlans);
+// the Rig's View › Ground (FEAT-258: editor/assistantGround.js): done when called
+Object.assign(AssistantApi.prototype, groundMethods);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called

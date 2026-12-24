@@ -19,6 +19,7 @@ import { wake, wildThreat, catAtBay } from './animalLife.js';
 import { heelSpot, heelOffset } from './companions.js';
 import { tuned } from '../rig/rigTuning.js';
 import { randomInPoly } from '../ai/patrol.js';
+import { groundLoadOf } from './groundProps.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -141,7 +142,9 @@ export function stepAnimals(sim, dt) {
       // (FEAT-246: what it carries goes into its hooves too: its riders, the king's men in a howdah)
       let carried = 0;
       for (const r of a.riders ?? []) if (r && !r.dead && r.mount === a) carried += r.kg ?? 80;
-      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order });
+      // (FEAT-258: a cart hitched to it, sim/groundProps.js: its shafts' weight on it, its rolling resistance pulled through its hooves)
+      const H = groundLoadOf(a, w.time ?? 0);
+      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 });
     }
     // lying animals leave a body trail
     if (S && !a.air && !a.tree && a.anim === 'lie') {
@@ -288,6 +291,8 @@ function think(sim, a, dt) {
   // its day and year (sim/animalLife.js): gone for the winter (hibernating, migrated) or a bat in its
   // roost; asleep, its senses dulled: a man close, a bang, a fire or a wound wakes it
   if (a.dormant) return void (a.hidden = true);
+  // a horse in a cart's shafts (sim/groundProps.js, FEAT-258): its round at a walk, whatever else goes on
+  if (a.drive?.route?.length) return driveStep(sim, a, S, dt);
   if (a.asleep && !a.air && !a.tree && !a.leap && !a.charge) {
     const t = senseNow(sim, a);
     if (loudNoise(sim, a) || (t && t.d < (S.alertAt ?? 10) * 0.4) || envNow(sim, a, S) || (a.hurtT ?? -9) > now - 2 || (a.herdKey && (w.herds?.[a.herdKey]?.alarm?.until ?? 0) > now) || (S.kind === 'ungulate' && wildThreat(sim, a, S))) wake(a, now);
@@ -480,6 +485,16 @@ export function followStep(sim, a, S, dt) {
   a.yaw = turnTo(a.yaw ?? 0, h.yaw ?? 0, dt * 4);
   a.heelStill = (a.heelStill ?? 0) + dt;
   a.anim = S.kind === 'feline' && a.heelStill > 1.5 && !h.moving ? 'sit' : 'stand';
+}
+
+/** Its round with a cart: on to each point of drive.route in turn (in the world: [x, z]), at drive.speed. */
+function driveStep(sim, a, S, dt) {
+  const D = a.drive;
+  D.k = (D.k ?? 0) % D.route.length;
+  let q = D.route[D.k];
+  if (Math.hypot(q[0] - a.p[0], q[1] - a.p[2]) < (D.reach ?? 1.5)) (D.k = (D.k + 1) % D.route.length), (q = D.route[D.k]);
+  move(sim, a, [q[0], a.p[1], q[1]], D.speed ?? S.gaits.walk, dt, S);
+  a.anim = 'move';
 }
 
 function nextAct(sim, a, S, now) {

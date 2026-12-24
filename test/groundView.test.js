@@ -5,6 +5,9 @@ import { GroundBed, PosedContacts, bedSurface, GroundView } from '../src/rig/gro
 import { normalizeGround, groundWhyNot, GROUND_SOILS, normalizeWorkbenchItem } from '../src/rig/rigWorkbench.js';
 import { shareLoads, GC } from '../src/sim/contactImage.js';
 import { rigOf } from '../src/rig/rigFiles.js';
+import { propGround } from '../src/sim/groundProps.js';
+// (the cart's wheels' gauge: its rig file's, public/examples/rigs/ground-props.rig.json, FEAT-258)
+const GA = propGround('ground-props#cart').parts[0].across;
 
 // FEAT-246: the Rig's View › Ground: a bed of soil under the thing on the stage, its traces previewed live, by the
 // same contact image and surfaces' rules as the scenes; not for sky or underwater motions.
@@ -184,7 +187,7 @@ test('a scene of ground/traces.json plays on the bed: a horse pulling a cart lea
   const cart = gv.scn.by.cart;
   const t = (x, z) => Math.floor(x / B.cell) - B.ox + B.n * (Math.floor(z / B.cell) - B.oz);
   const x = cart.p[0] - 1.2;
-  assert.ok(B.depth[t(x, cart.p[2] + 0.62)] < 0.15 && B.depth[t(x, cart.p[2] + 0.31)] > 0.29, 'a wheel\'s rut, the snow between the wheels untouched');
+  assert.ok(B.depth[t(x, cart.p[2] + GA)] < 0.15 && B.depth[t(x, cart.p[2] + GA / 2)] > 0.29, 'a wheel\'s rut, the snow between the wheels untouched');
   assert.ok(packed > 60, `${packed} texels packed`);
   assert.match(gv.text(), /A horse pulling a cart/);
   gv.dispose();

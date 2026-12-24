@@ -425,7 +425,9 @@ as it goes; a crate slides); its weight (the stage's mass) shared over them, the
 as the world ([the contact image](../rendering/ground-marks-and-dust.md#the-contact-image-feat-246)). The stage's floor
 is lowered under a soil bed while it shows. Not offered for sky or underwater motions: in the air, on the sea or in
 space, a fish, a whale, a boat (contact.json `noGround`), and hidden while a flyer is airborne (the dragon walking
-leaves its prints). The soil and depth are kept with the item.
+leaves its prints). The soil and depth are kept with the item. The assistant sets them (FEAT-258): `setRigGround {
+soil, depth, scene, item, show }` (editor/assistantGround.js, its own tool group `ground`): on the open Rig through
+the panel, else on the item kept in this browser; refused, with why, for what swims or flies.
 
 **View › Overlays** (FEAT-255, the top bar's View menu, rig/viewToggles.js): what is drawn over the figure switched off
 so he can be seen: **Boxes** (the physics parts above; the hit areas are their own switch), **IK handles** (the IK
