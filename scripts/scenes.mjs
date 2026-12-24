@@ -151,6 +151,7 @@ export async function exampleProjects() {
   const SF = await imp('src/editor/sceneFile.js');
   const P = await imp('src/editor/project.js');
   const { diskSceneTable, openKey } = await imp('src/editor/sceneKeys.js');
+  const { liftPlaces } = await imp('src/models/composite.js');
   const SCENARIOS = diskSceneTable();
   const openScenario = (key) => openKey(key, SCENARIOS);
   const { categories, of } = await showcaseCategories();
@@ -184,7 +185,8 @@ export async function exampleProjects() {
     if (file.base) Object.assign(e, { base: file.base, zone: file.at?.zone });
     const s = file.scene;
     if (s?.page) e.page = s.page;
-    if (s?.zones) e.places = Object.keys(s.zones).length;
+    // (its places as it opens: those in its objects lifted, the file keeping each once, FEAT-220)
+    if (s?.zones) e.places = Object.keys(liftPlaces(JSON.parse(JSON.stringify(s))).zones).length;
     if (s && SF.hasMovie(s)) e.movie = true;
     if (description) e.summary = description.length > 200 ? description.slice(0, description.lastIndexOf(' ', 197)) + '…' : description;
     if (sc?.card) e.showcase = sc.card;
@@ -359,7 +361,7 @@ export async function validateExamples({ root = DIR } = {}) {
     if (!!e.movie !== SF.hasMovie(sc)) bad(`scenes/index.json ${e.id}: movie ${!!e.movie}, its file ${SF.hasMovie(sc)}`);
     if ((e.page ?? null) !== (sc.page ?? null)) bad(`scenes/index.json ${e.id}: page ${e.page}, its file ${sc.page}`);
     if (e.bake && !existsSync(join(SCENES, e.id, e.bake))) bad(`scenes/index.json ${e.id}: lists its bake ${e.bake}, not on the disk (bake it: node scripts/scenes.mjs bake ${e.id}, or export to unlist it)`);
-    if ((e.places ?? null) !== (sc.zones ? Object.keys(sc.zones).length : null)) bad(`scenes/index.json ${e.id}: ${e.places} places, its file ${sc.zones ? Object.keys(sc.zones).length : 'none'}`);
+    if ((e.places ?? null) !== (sc.zones ? Object.keys(lifted.zones).length : null)) bad(`scenes/index.json ${e.id}: ${e.places} places, its file ${sc.zones ? Object.keys(lifted.zones).length : 'none'}`);
   }
   for (const d of await readdir(SCENES, { withFileTypes: true }).catch(() => [])) if (d.isDirectory() && !byId.has(d.name)) bad(`scenes/${d.name}/: not in the index (add it, or remove the folder)`);
   for (const d of await readdir(root, { withFileTypes: true })) {

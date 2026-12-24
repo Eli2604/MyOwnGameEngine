@@ -306,10 +306,32 @@ export function cityBuildingDesign(p = {}, id = null) {
       for (const side of ['x0', 'x1', 'z0', 'z1']) {
         if (r.outer.includes(side)) continue;
         const across = L.rooms.filter((q) => q !== r && touches(r.rect, q.rect, side));
-        const same = r.unit && across.length && across.every((q) => q.unit === r.unit);
-        const box = side === 'x0' || side === 'x1' ? [[(side === 'x0' ? x0 : x1) - IW / 2, 0, z0 - IW / 2], [(side === 'x0' ? x0 : x1) + IW / 2, wtop, z1 + IW / 2]] : [[x0 - IW / 2, 0, (side === 'z0' ? z0 : z1) - IW / 2], [x1 + IW / 2, wtop, (side === 'z0' ? z0 : z1) + IW / 2]];
-        const wk = JSON.stringify(box.map(v4));
-        if (!walls.has(wk) || !same) walls.set(wk, { box, party: !same });
+        // (the wall a run along its side for each room across: a partition where that room is of its flat, a party
+        // wall where it is not or none is. One box the whole side made every partition next to a party wall one, the
+        // party wall's brick taking the voxels both had: the houses' plaster partitions were lost, FEAT-220)
+        const alongX = side === 'z0' || side === 'z1';
+        const [a0, a1] = alongX ? [x0, x1] : [z0, z1];
+        const runs = [];
+        let c = a0;
+        for (const s of across.map((q) => [Math.max(a0, alongX ? q.rect[0] : q.rect[1]), Math.min(a1, alongX ? q.rect[2] : q.rect[3]), !(r.unit && q.unit === r.unit)]).filter((s) => s[1] - s[0] > 0.02).sort((p, q) => p[0] - q[0])) {
+          if (s[0] > c + 0.02) runs.push([c, s[0], true]);
+          runs.push(s);
+          c = Math.max(c, s[1]);
+        }
+        if (a1 > c + 0.02) runs.push([c, a1, true]);
+        // (runs of one kind side by side one wall)
+        const merged = [];
+        for (const s of runs) {
+          const last = merged[merged.length - 1];
+          if (last && last[2] === s[2] && s[0] <= last[1] + 0.02) last[1] = Math.max(last[1], s[1]);
+          else merged.push([...s]);
+        }
+        const at = side === 'x0' ? x0 : side === 'x1' ? x1 : side === 'z0' ? z0 : z1;
+        for (const [s0, s1, party] of merged) {
+          const box = alongX ? [[s0 - IW / 2, 0, at - IW / 2], [s1 + IW / 2, wtop, at + IW / 2]] : [[at - IW / 2, 0, s0 - IW / 2], [at + IW / 2, wtop, s1 + IW / 2]];
+          const wk = JSON.stringify(box.map(v4));
+          if (!walls.has(wk) || party) walls.set(wk, { box, party });
+        }
       }
     }
     const holes = L.doors

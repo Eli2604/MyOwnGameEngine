@@ -242,6 +242,42 @@ Measured in node (test/cityBuildings.test.js):
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |
 
+### The city's files
+
+(FEAT-220, WP-CITYFILES.) **Their size.** The building files' meshes are written small (src/objects/glbCompact.js
+`compactGlb`, by tools/authoring/makeCity.mjs as it writes them; `makeCity.mjs compact` for the files on the disk): no
+normals (the world voxelizes the triangles and render/cityDrawing.js draws them flat; a reader without normals works
+them out flat), the points that are bit for bit the same one, 16-bit indices under 65 535 points. Each region's
+triangles read back corner for corner as they were (test/cityFiles.test.js makes every set and piece again with the
+generator and compares them with the files). The 505 meshes 15.7 to 3.4 MB; the folder (meshes, entries, pictures)
+23.6 to 11.2 MB. `makeCity.mjs buildings` writes only what changed: a piece already on the disk is its shape (its id
+its shape's hash); a set the same as on the disk is left with its picture and time; one that changed keeps its picture
+for the bake to make again (its rev newer). Left: the entries (6.4 MB: the collision shape, the plan, the parts'
+physics written out in full) as they are.
+
+**The scene's file.** Each inside is kept once, in its building's children (editor/sceneFile.js `toSceneFile` leaves
+out the zones models/composite.js `liftPlaces` made of places in objects; lifted again as the file is read, an older
+file with both reads the same): the Port city's file 2.35 to 1.52 MB, the region's 3.30 to 2.16 MB.
+
+**Built again.** A building's voxel claims (models/meshVoxels.js `claimGrid`: the triangles' crossings along each
+axis) are kept between builds (`voxelMemo`; models/buildingFile.js `buildingPrims`, keyed by the file, the ctx its
+pieces were laid by, its colours aside, the voxel size and the grid's exact phase; at most `memoCells` cells,
+src/files/rules/buildingVoxels.json, the oldest let go first), so a zone built again or an inside entered again reads
+them. The worlds are the same cell for cell. Measured in node (warm, the build alone): the city zone 645 to 390 ms,
+city-b20 770 to 540 ms, city-b0 (a house) 120 to 90 ms; from the files and from the generator the same (the generator's
+buildings are the same files).
+
+**Partitions.** A wall between two rooms of one flat is plaster, a wall to another flat, the stairs or the corridor
+brick or concrete, run by run along a room's side (models/cityBuildingDesign.js; one box a side made a partition beside
+a party wall one, its brick taking the voxels both had): the Port city's house city-b0 has 1208 voxels of plaster
+partitions where it had none (nine inside pieces made again, the twelve sets that place them).
+
+**A city placed in the editor** is saved as the Port city is: models/citySaved.js `citiesSaved` (run by
+`toSceneFile`) writes a City streets object's layout (`layout`, with `of`: the seed, size, station and centre it is
+of) and a City building's file (`file`) and, in full detail, its furniture (`furniture`, with `of`: its file, seed
+and band of floors) into the file, so it opens with nothing generated; what is of other params (its seed changed
+since) is laid out or furnished anew and saved again.
+
 ## The climbing gym
 
 On the city's main avenue (the highway's way in), at the south end of the car park by the station road (x 205,

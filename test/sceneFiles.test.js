@@ -67,7 +67,8 @@ test('what the page adds as it runs is not saved; the weather as it is now is', 
   assert.equal(f.scene.zone, undefined);
   assert.equal(f.scene.world, undefined, 'a world of places keeps its places only');
   assert.equal(f.scene.weather.ambient, 3);
-  assert.deepEqual(Object.keys(f.scene.zones), Object.keys(SCENARIOS.carrier.zones));
+  // (its places in objects kept there, not again as zones: FEAT-220)
+  assert.deepEqual(Object.keys(f.scene.zones), Object.keys(SCENARIOS.carrier.zones).filter((k) => SCENARIOS.carrier.zones[k].type !== 'place'));
 });
 
 test('an old export (a bare scene) opens; what is not a scene file does not', () => {
