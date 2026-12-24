@@ -629,17 +629,7 @@ export function openSculpt(env) {
     mp.add(new Option('Build…', ''));
     for (const k of LAYER_PRESET_KEYS) mp.add(new Option(LAYER_PRESETS[k].label, k));
     mp.addEventListener('change', () => {
-      if (!mp.value) return;
-      const P = layersPreset(mp.value);
-      L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lc.skin.scars } }) : null;
-      // (a build with a skeleton of its own: the woman's; the others keep his bones)
-      const bp = LAYER_PRESETS[mp.value].bones;
-      // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
-      if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
-      else if (bones) bones = AVG_BONES;
-      layersChanged();
-      commit();
-      draw();
+      if (mp.value) startFrom(mp.value);
     });
     body.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Start from' }), mp));
     for (const k of MUSCLE_KEYS) {
@@ -727,6 +717,20 @@ export function openSculpt(env) {
     camera.lookAt(c);
     controls.update();
   };
+  /** His body started from a build (sim/bodyLayers.js LAYER_PRESETS: the Body tab's Start from, a head preset's matching body). */
+  const startFrom = (key) => {
+    if (!LAYER_PRESETS[key]) return;
+    const P = layersPreset(key);
+    L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lnow().skin.scars } }) : null;
+    // (a build with a skeleton of its own: the woman's; the others keep his bones)
+    const bp = LAYER_PRESETS[key].bones;
+    // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
+    if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
+    else if (bones) bones = AVG_BONES;
+    layersChanged();
+    commit();
+    draw();
+  };
   const faceT = faceTab({
     stored: () => looksOf().face ?? null,
     save: (f) => setLooks({ ...looksOf(), face: f ?? undefined }),
@@ -739,6 +743,8 @@ export function openSculpt(env) {
     // (FEAT-273: his skin and age, made on the head)
     looks: looksOf,
     setLook: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    // (a head preset's matching body, FEAT-268 (3): the woman's head brings the woman's body; the Body tab adjusts it)
+    bodyFrom: startFrom,
   });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });

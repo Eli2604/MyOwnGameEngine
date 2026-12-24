@@ -405,6 +405,10 @@ Library files carry the entry's LOD data and files.
 
 ### Import/Export
 
+**⤒ Import…** opens a dialog of its own (objects/panel.js `openImport`: the 3D files, a point cloud, a photo), shut
+when the import is done; the panel's section keeps the button and the exports. The **New** dialog is compact (the
+overlay's `compact` option: as high as its content, only its place remembered) (FEAT-256).
+
 - **3D files** (glTF / GLB with its .bin and textures, OBJ with its .mtl, FBX, STL, PLY: `models/meshTools.js` with
   three.js's loaders); photogrammetry meshes from Meshroom, RealityCapture or Polycam come in this way, textured.
 - **A point cloud** (PLY of points, XYZ / TXT / PTS / CSV, LAS 1.0–1.4 uncompressed; **LAZ is refused**) meshed in a

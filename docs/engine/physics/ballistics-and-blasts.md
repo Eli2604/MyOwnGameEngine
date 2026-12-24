@@ -155,7 +155,7 @@ frigate's rig (vehicles/ship/frigateWorld.js `shipBlast`) is one of blast's cons
   - on the voxel grid: the voxels (explosions.js `blastVoxels`: thrown, cracked, the crater, trees, gas
     pipes, the fireball and its scorch, the event; under water no fire and no fragments: the dome and
     plume are [sim/shake.js's](impacts-and-quakes.md#vibration-and-pressure-waves-simshakejs)); at
-    coarse voxels (h > `SHATTER.above`, 0.15 m) a thrown block of a built thing breaks into
+    coarse voxels (h > `SHATTER.above`, 0.15 m; its numbers in src/files/rules/shatter.json, FEAT-268 (9)) a thrown block of a built thing breaks into
     `SHATTER.bits` bits of a few centimetres (sim/shatter.js `shatterVoxel`), drawn and landing as a
     clod does and not put back as blocks: a door blown in at 0.25 m shows no cubes; the crater's
     ground and a statue's pieces still fly whole;

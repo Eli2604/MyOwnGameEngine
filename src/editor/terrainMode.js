@@ -48,6 +48,7 @@ import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS
 import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
 import { placeStation, stationPanel } from './transitTools.js';
 import { cityBakeRows } from './cityBakeTools.js';
+import { cityLifeRows } from './cityLifeRows.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -66,7 +67,7 @@ import { SURFACE_TOOLS, OBJECT_TOOLS } from '../models/surfacePaint.js';
 import { registerPane, registerViewOptions, viewOptionsChanged } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 import { askConfirm, notify } from '../ui/dialogs.js';
-import { ROAD_KINDS, SCALE_MAX, keptTraffic } from '../world/transport/routes/flowSpec.js';
+import { ROAD_KINDS, SCALE_MAX, keptTraffic, kindScale } from '../world/transport/routes/flowSpec.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -1305,6 +1306,8 @@ export class TerrainMode {
     if (T?.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
     // (a placed city or airport made into the scene's own objects, FEAT-269: editor/cityBakeTools.js)
     P.append(...cityBakeRows(this));
+    // (the place's city's own settings: its cars as flow beyond, its buses' hours, FEAT-247: editor/cityLifeRows.js)
+    P.append(...cityLifeRows(this));
     // the view (Top, Tilt 3D, Fit and Wind are in the top bar's View menu)
     if (T)
       P.append(
@@ -1493,7 +1496,7 @@ export class TerrainMode {
           // 0: none; the 🚆 Routing pane has the same slider: world/transport/routes/roadTrafficHook.js)
           if (ROAD_KINDS.has(cur.kind)) {
             const raw = cur.traffic;
-            const tv = { on: !(raw === false || raw?.on === false), scale: raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : 1 };
+            const tv = { on: !(raw === false || raw?.on === false), scale: raw && typeof raw === 'object' && raw.scale != null ? +raw.scale : raw == null ? kindScale(cur.kind) : 1 };
             const keep = (patch) => this.setRouteProp('traffic', keptTraffic({ ...(raw && typeof raw === 'object' ? raw : {}), ...patch }));
             uf.add(tv, 'on').name('Traffic (off: none)').onChange((v) => keep({ on: !!v }));
             uf.add(tv, 'scale', 0, SCALE_MAX, 0.05).name('Traffic density (× the day’s curve, 0: none)').onFinishChange((v) => keep({ scale: v }));

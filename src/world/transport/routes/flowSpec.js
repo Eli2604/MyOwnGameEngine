@@ -15,7 +15,8 @@
  *   trafficKinds()                      { kind: { kind, name, object, rig, len, w, h, cruise, accel, decel, headway, gap } }
  *   normalizeTrafficSpec(spec)          the spec kept clean (null: off, or scaled to 0); true → the defaults
  *   trafficSetting(raw)                 undefined: not set (the defaults); null: none, said so; else the spec
- *   effectiveTraffic(raw, defaults)     the spec in effect (every road has the defaults unless it says none)
+ *   effectiveTraffic(raw, defaults, kind)   the spec in effect (every road has the defaults unless it says none; a
+ *                                       road left alone its kind's density: kindScale, a side street less)
  *   keptTraffic(spec)                   what a route keeps for a spec (off kept as off, with its curve and scale)
  *   curveAt(curve, hour)                vehicles an hour at that hour (between the hours' values, linearly; the day wraps)
  *   layerRouteTraffic(layer, routeId)   a saved terrain layer's route's traffic in effect (null: none)
@@ -116,10 +117,21 @@ export function trafficSetting(raw) {
   return normalizeTrafficSpec(raw);
 }
 
-/** A route's traffic in effect: its own setting, else (not set) the defaults when `defaults` (true), else none. */
-export function effectiveTraffic(raw, defaults = true) {
+/**
+ * A road kind's default density (FEAT-247 (5): the rules file's defaults.kindScale, × the defaults' curve; a side
+ * street less than a main road): 1 for a kind it does not name.
+ */
+export function kindScale(kind) {
+  const v = RULES.defaults?.kindScale?.[kind];
+  return Number.isFinite(+v) && v !== null ? densityScale(+v, SCALE_MAX) : 1;
+}
+/** The defaults for a road of that kind: the rules file's curve and mix, its kind's density. */
+export const kindDefaults = (kind = 'road') => normalizeTrafficSpec({ scale: kindScale(kind) });
+
+/** A route's traffic in effect: its own setting, else (not set) the defaults (for its kind) when `defaults` (true), else none. */
+export function effectiveTraffic(raw, defaults = true, kind = 'road') {
   const S = trafficSetting(raw);
-  return S === undefined ? (defaults ? normalizeTrafficSpec(true) : null) : S;
+  return S === undefined ? (defaults ? kindDefaults(kind) : null) : S;
 }
 
 /**
@@ -157,7 +169,8 @@ export function layerRouteTraffic(layer, routeId, o = {}) {
   if (i < 0) return null;
   const raw = layer.routes[i].traffic;
   if (o.raw) return raw;
-  return ROAD_KINDS.has(layer.routes[i].kind ?? 'road') ? effectiveTraffic(raw, o.defaults ?? true) : normalizeTrafficSpec(raw);
+  const kind = layer.routes[i].kind ?? 'road';
+  return ROAD_KINDS.has(kind) ? effectiveTraffic(raw, o.defaults ?? true, kind) : normalizeTrafficSpec(raw);
 }
 /** The route kinds that carry road traffic (world/transport/routes/flow.js's links). */
 export const ROAD_KINDS = new Set(['road', 'highway', 'street', 'avenue']);

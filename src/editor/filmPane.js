@@ -21,6 +21,7 @@
  * it where the view is, looking where the view looks; a film's beat: ＋ Shot from view adds one there.
  */
 import { searchWords, matchesWords, markWords } from '../ui/navPane.js';
+import { missingSpellBeats, addSpellBeats } from '../cinema/spellBeats.js';
 import { ACTIONS, ACTION_KINDS, CONDITIONS, newBeat, newCue, newAction, normalizeScript, beatTimes, cueList, cueTime, reorder, actionText, condText, sortCues } from '../cinema/filmScript.js';
 import { LOOK_NAMES, LOOK_MENU, lookName, chooseLook } from '../cinema/filmLook.js';
 import { addClip, clipEnd, sortClips } from '../cinema/timeline.js';
@@ -182,6 +183,14 @@ export class FilmPane {
     });
     // a film of places
     const film = this.ed.ctx.scene?.film;
+    // (the spell hall: a spell new in the skill tree offered its beat, FEAT-247 (8): cinema/spellBeats.js)
+    const newSpells = missingSpellBeats(film);
+    if (newSpells.length)
+      sections.push({
+        key: 'newSpells',
+        title: 'New spells in the skill tree',
+        items: [{ id: 'newSpells', text: `✨ + Add the beats of ${newSpells.map((N) => N.label).join(', ')} (made like the others: adjust their target and shots)`, cls: 'group', click: () => (this.ed.snapshot(), addSpellBeats(film), this.ed.files?.changed?.(), this.render()) }],
+      });
     if (film?.beats?.length) {
       const fs = beatTimes(film).starts;
       sections.push({

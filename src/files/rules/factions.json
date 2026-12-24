@@ -274,6 +274,13 @@
  "relations": {
   "default": "hostile",
   "note": "Each pair: { a, b, is: 'allied' | 'neutral' | 'hostile', note? } (either order). None: every two factions are hostile (ships of different flags fight when they meet, the sides' teams fight each other).",
-  "pairs": []
+  "pairs": [
+   {
+    "a": "spain",
+    "b": "france",
+    "is": "allied",
+    "note": "The example alliance (FEAT-268): the Bourbon Family Compact of the 1780s, Spain and France against Great Britain; change or remove it in the Story's Factions pane"
+   }
+  ]
  }
 }

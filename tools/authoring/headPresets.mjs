@@ -3,7 +3,8 @@
  * combination of the ICT head's identity modes, written as 📦 library objects of data only
  * (public/library/objects/anatomy/heads/<id>/entry.json, its `headPreset`: { v, base, c [32], woman, about }) and named
  * in public/library/objects/index.json. A face names one (looks.face.head: objects/headPreset.js); the face sliders lie
- * on top of it.
+ * on top of it. A preset may name a matching body (`body`: a build of sim/bodyLayers.js LAYER_PRESETS, its skeleton with
+ * it): the woman's head brings the woman's body (FEAT-268 (3)), chosen with the head and still adjustable.
  *
  *   node tools/authoring/headPresets.mjs          (reads head.json and head.bin from the library; ~1 s)
  *
@@ -24,7 +25,7 @@ const CREATED = 1798070400000;
 export const PRESETS = [
   { id: 'male', name: 'a man (the default man\'s look)', base: 'look', about: 'The default man: lean, a strong brow ridge, high cheekbones, deep-set eyes, a defined jaw and chin, a muscular neck (the ICT head\'s own look).', moves: [] },
   {
-    id: 'female', name: 'a woman', base: 'neutral', woman: true,
+    id: 'female', name: 'a woman', base: 'neutral', woman: true, body: 'woman',
     about: 'A woman\'s head from the scans\' mean: a flatter brow ridge and glabella, a fuller forehead, a narrower jaw with its angle higher, a smaller, narrower chin, fuller cheeks, a smaller nose, fuller lips, a slimmer neck.',
     moves: [
       ['brow ridge flatter', 'front', 0.012, 0.041, 2, -0.0022, 2], ['brow ridge flatter', 'front', 0.03, 0.041, 2, -0.002, 2],
@@ -159,7 +160,7 @@ if (process.argv[1]?.replace(/\\/g, '/').endsWith('tools/authoring/headPresets.m
       transform: { scale: 1, height: null, up: 'y', rot: [0, 0, 0], pivot: 'base' }, collision: { mode: 'voxels', cell: 0.05 }, parts: [], kg: null, shape: null, thumb: null,
       category: 'Anatomy: heads', design: { from: 'headPreset' }, rev: 0,
       about: `A head preset (FEAT-248, src/objects/headPreset.js): the ICT head's identity modes for ${P.name}; a face names it (looks.face.head), the face sliders on top. Written by tools/authoring/headPresets.mjs. Data only, no model.`,
-      headPreset: { v: 1, base: 'anatomy/heads/ict-face', woman: !!P.woman, about: P.about, fit, c },
+      headPreset: { v: 1, base: 'anatomy/heads/ict-face', woman: !!P.woman, ...(P.body ? { body: P.body } : {}), about: P.about, fit, c },
     };
     mkdirSync(new URL(`anatomy/heads/${P.id}/`, LIB), { recursive: true });
     writeFileSync(new URL(`anatomy/heads/${P.id}/entry.json`, LIB), JSON.stringify(entry, null, 2).replace(/\n/g, '\r\n') + '\r\n');

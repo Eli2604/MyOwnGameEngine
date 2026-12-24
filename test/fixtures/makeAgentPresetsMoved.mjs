@@ -14,7 +14,7 @@ import { diskScene } from '../../src/editor/sceneKeys.js';
 export function terminalRun(seconds = 300) {
   const def = JSON.parse(JSON.stringify(diskScene('portCity').zones.harbour.terminal));
   const sim = { world: { events: [] } };
-  const T = attachTerminal(sim, def);
+  const T = attachTerminal(sim, def, diskScene('portCity').lands);
   const L = { blocks: T.L.blocks, ship: T.L.ship, cranes: T.L.cranes };
   const at0 = createHash('sha256').update(JSON.stringify(T.boxes.map((b) => [b.x, b.y, b.z, b.color, b.kg]))).digest('hex');
   for (let k = 0; k < seconds * 10; k++) stepTerminal(sim, 0.1);

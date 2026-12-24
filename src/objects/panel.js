@@ -462,7 +462,7 @@ export function mountObjectsPanel(root, o = {}) {
       const tools = mk('div', 'tools');
       tools.append(
         btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object from a primitive or import', '', 'objNavNew'),
-        btn('Import', () => section('io'), 'Import a model, photo or point cloud', '', 'objNavImport'),
+        btn('Import', () => openImport(), 'Import a model, photo or point cloud (a dialog)', '', 'objNavImport'),
       );
       list.append(tools);
       return;
@@ -471,7 +471,7 @@ export function mountObjectsPanel(root, o = {}) {
     const navTools = mk('div', 'tools');
     navTools.append(
       btn('+ New', () => openNewObject({ host: root, onCreate: async ({ name, from }) => create({ name, from }) }), 'Create an object', '', 'objNavNew'),
-      btn('Import', () => section('io'), 'Import files or create from a photo/cloud', '', 'objNavImport'),
+      btn('Import', () => openImport(), 'Import files or create from a photo/cloud (a dialog)', '', 'objNavImport'),
       btn('Tools', (e) => { const r = e.currentTarget.getBoundingClientRect(); openObjectContextMenu(r.left, r.bottom); }, 'Right-click tools for the object', '', 'objNavTools'),
     );
     list.append(navTools);
@@ -758,7 +758,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.loading) return to.append(mk('p', 'hint', 'Reading its mesh…')), false;
     to.append(mk('p', 'hint', D.error ?? 'Its mesh is not in this browser.'));
     const r = mk('div', 'row');
-    r.append(btn('Import its files again…', () => section('io'), 'Import/Export: its 3D files', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
+    r.append(btn('Import its files again…', () => openImport(), 'Import: its 3D files (a dialog)', '', 'objNeedImport'), btn('Create a primitive', () => openPrimitiveMenu(), 'Create a new primitive in the outliner', '', 'objNeedPrimitive'));
     to.append(r);
     return false;
   };
@@ -771,8 +771,8 @@ export function mountObjectsPanel(root, o = {}) {
           label: `Add ${PRIMITIVES[k].toLowerCase()}`,
           action: () => D.entry ? addShape(k) : create({ from: k }),
         })),
-        { label: 'Import a 3D file', action: () => section('io') },
-        { label: 'Create from photo / point cloud', action: () => section('io') },
+        { label: 'Import a 3D file', action: () => openImport() },
+        { label: 'Create from photo / point cloud', action: () => openImport() },
       ],
     });
   }
@@ -853,7 +853,7 @@ export function mountObjectsPanel(root, o = {}) {
       { label: 'Remove region', danger: true, action: () => removeRegion(brush.region) },
     ] : [
       { label: 'New primitive', action: () => openPrimitiveMenu(x, y) },
-      { label: 'Import…', action: () => section('io') },
+      { label: 'Import…', action: () => openImport() },
       { label: 'Add region', action: () => addRegionTool() },
       { label: 'Add hit zone', action: () => addHitZoneTool() },
       '-',
@@ -2486,12 +2486,35 @@ export function mountObjectsPanel(root, o = {}) {
     else to.append(mk('p', 'hint', 'No part mapped yet: Auto-suggest, pick faces in Edit and give them to a part, or set a part’s physics.'));
     if (M?.rigFile || file) to.append(mk('p', 'hint', `Its skeleton: ${M?.rigFile ?? `${file.file}#${file.id}`} (its rig file; edited in the Rig’s Skeleton & IK).`));
   }
+  /**
+   * Import as a dialog (FEAT-256: not the properties view): 3D files, a point cloud or scan, a photo to 3D, in a
+   * compact overlay of its own; a file picked and read, it closes (a photo stays: its preview and what to make of it).
+   */
+  let importDlg = null;
+  function openImport() {
+    if (importDlg) return importDlg;
+    importDlg = openOverlay({ title: 'Import', subtitle: '3D files, a scan or point cloud, a photo to 3D', compact: true, section: null, mount: (body) => (importBody = body), onClose: () => ((importDlg = null), (importBody = null)) });
+    drawImportDlg();
+    return importDlg;
+  }
+  let importBody = null;
+  function drawImportDlg() {
+    if (!importBody) return;
+    importBody.replaceChildren();
+    const panel = mk('div', 'panel');
+    drawImport(panel, () => importDlg?.close());
+    importBody.append(panel);
+  }
   function drawIo(to) {
     to.append(mk('div', 'lab', 'Import'));
-    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => importFiles(F), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
+    to.append(btn('⤒ Import…', () => openImport(), '3D files, a scan or point cloud, a photo to 3D: in a dialog', '', 'objIoImport'));
+    drawExport(to);
+  }
+  function drawImport(to, done = () => {}) {
+    to.append(filePick('⤒ 3D files…', FILE_ACCEPT, true, (F) => (done(), importFiles(F)), 'objImport', 'glTF / GLB (with its .bin, textures), OBJ (with its .mtl), FBX, STL, PLY; photogrammetry meshes (Meshroom, RealityCapture, Polycam) too'));
     to.append(mk('div', 'sub', 'A point cloud or scan, meshed here (normals, a signed distance, marching cubes; at most 2 M points)'));
     to.append(field('Detail (cells)', num(cloudO.res, 32, 192, 8, (v) => (cloudO.res = v), 'objCloudRes')));
-    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => importCloud(F[0]), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
+    to.append(filePick('⤒ Point cloud…', CLOUD_ACCEPT, false, (F) => (done(), importCloud(F[0])), 'objCloud', 'PLY (points), XYZ / TXT (x y z [r g b] [nx ny nz]), LAS (uncompressed)'));
     to.append(mk('div', 'sub', 'A photo to 3D (this machine, or a rented GPU server when allowed)'));
     to.append(field('Make', select(Object.entries(PHOTO_MODES), photo.mode, (v) => ((photo.mode = v), draw()), 'objPhotoMode')));
     const relief = photo.mode === 'relief' || photo.mode === 'slab';
@@ -2520,6 +2543,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (photo.preview) to.append(photo.preview);
     if (photo.img && !photo.busy) to.append(btn(`Make it: ${PHOTO_MODES[photo.mode].toLowerCase()}`, () => (full ? makeModelFromPhoto() : makeFromPhoto()), '', 'big', 'objPhotoGo'));
     if (photo.busy) to.append(btn('■ Stop', () => photo.busy.abort(), 'Stop waiting for the model (the server finishes the job it is on)', '', 'objGenStop'));
+  }
+  function drawExport(to) {
     to.append(mk('div', 'lab', 'Export this object'));
     const ex = mk('div', 'row');
     ex.append(btn('GLB', () => exportAs('glb'), 'glTF binary (its regions as materials, its photo)', '', 'objExportGlb'), btn('OBJ', () => exportAs('obj'), 'Wavefront OBJ (and its .mtl)', '', 'objExportObj'), btn('STL', () => exportAs('stl'), 'STL (triangles: for printing)', '', 'objExportStl'));
@@ -2983,6 +3008,7 @@ export function mountObjectsPanel(root, o = {}) {
   function draw() {
     drawProps();
     drawList();
+    drawImportDlg();
   }
 
   draw();
@@ -3077,6 +3103,8 @@ export function mountObjectsPanel(root, o = {}) {
     lodWork: () => lodJob,
     importFiles,
     importCloud,
+    /** Import as a dialog (FEAT-256). */
+    openImport,
     modelFromPhoto,
     rigPerson,
     // (the cut-outs of this session's models made from photos, by id: FEAT-166)
@@ -3102,7 +3130,9 @@ export function openNewObject({ onCreate, host = null } = {}) {
   const S = { name: '' };
   return openOverlay({
     title: 'New object',
-    subtitle: 'Name the object. Create it, then choose a primitive or import through the tool menu.',
+    subtitle: 'Its name; then a primitive or Import from the tool menu.',
+    // (FEAT-256: small, sized to what it holds)
+    compact: true,
     host,
     section: null,
     mount: (body, close) => {

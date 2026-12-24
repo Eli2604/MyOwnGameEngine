@@ -41,6 +41,7 @@
     "v": 1,
     "base": "anatomy/heads/ict-face",
     "woman": true,
+    "body": "woman",
     "about": "A woman's head from the scans' mean: a flatter brow ridge and glabella, a fuller forehead, a narrower jaw with its angle higher, a smaller, narrower chin, fuller cheeks, a smaller nose, fuller lips, a slimmer neck.",
     "fit": 0.981,
     "c": [

@@ -45,7 +45,7 @@ test('the nations from frigate.rig.json: the same flags, names and friends as th
   }
   assert.equal(nationOf({}), 'spain');
   assert.ok(piratical({ nation: 'pirates' }) && !piratical({ nation: 'britain' }));
-  assert.ok(friends({ nation: 'france' }, { nation: 'france' }) && !friends({ nation: 'france' }, { nation: 'spain' }));
+  assert.ok(friends({ nation: 'france' }, { nation: 'france' }) && !friends({ nation: 'france' }, { nation: 'britain' }));
   assert.deepEqual(checkTuning(tuningTable('frigate#frigate')), []);
 });
 

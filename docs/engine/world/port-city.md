@@ -133,6 +133,11 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   accelerations within their limits, kept apart, the cranes 22 m apart, no box jumping, the swing settling, the routes'
   arcs).
 
+**The blocks are the land's** (FEAT-247 (1)): the terminal's stacking blocks name the land's block they stand on
+(`zones.harbour.terminal.land`: `portCoast`; each block `{ "block": 5, … }`) and take its rectangle from it
+(world/transport/port/terminal.js `terminalBlockRect`; the lands passed in by sim/createSimulation.js), so a block
+moved on the land moves its stacks; a block with its own `x0..z1` still works.
+
 ## The city: its layout, its buildings, their insides
 
 A city is a place of its own. Its contents are **generated into the scene's file** (PLAN3

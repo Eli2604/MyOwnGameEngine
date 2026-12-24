@@ -153,10 +153,12 @@ export function createFlow(net, o = {}) {
   // the defaults, o.defaults false: none), then o.specs over them
   const roads = new Set(links.map((L) => L.route));
   const own = new Map((net?.routes ?? []).map((r) => [r.id, r.traffic]));
+  // (a road left alone: its kind's density, FEAT-247 (5): a side street less than a main road)
+  const kindOf = new Map((net?.routes ?? []).map((r) => [r.id, r.kind ?? 'road']));
   for (const id of roads) {
     const set = trafficSetting(own.get(id));
     if (set === null) T.none.add(id);
-    else setRouteTraffic(T, id, effectiveTraffic(own.get(id), T.defaults));
+    else setRouteTraffic(T, id, effectiveTraffic(own.get(id), T.defaults, kindOf.get(id)));
   }
   for (const [id, s] of Object.entries(o.specs ?? {})) setRouteTraffic(T, id, s);
   setLod(T, true);
@@ -871,7 +873,7 @@ export function attachRoadTraffic(world, net, o = {}) {
   if (was?.net === net) return was;
   const defaults = o.defaults ?? world.roadTrafficDefaults !== false;
   const roads = new Set(net.edges.filter((E) => ROADS.has(E.kind)).map((E) => E.route));
-  const any = (net.routes ?? []).some((r) => roads.has(r.id) && effectiveTraffic(r.traffic, defaults)) || Object.keys(o.specs ?? {}).length;
+  const any = (net.routes ?? []).some((r) => roads.has(r.id) && effectiveTraffic(r.traffic, defaults, r.kind ?? 'road')) || Object.keys(o.specs ?? {}).length;
   if (!any) return (world.roadTraffic = null);
   const T = createFlow(net, { ...o, defaults, focus: was?.focus ?? o.focus, hour: was ? was.t / 3600 : o.hour });
   // (the live specs set through the API kept over a rebuild)

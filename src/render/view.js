@@ -2245,7 +2245,7 @@ export class View {
     this.passFluid.update(dt);
     // (after the figures' clips: their severed bones folded, crushed parts, the unseen hidden; the post's senses pass)
     this.bodyHarm.update(dt, { world: this.world, enemies: this.enemies, camera: this.camera, root: this.root, flames: this.flames, post: this.preset?.post ? this.post : null, playerSenses: this.playerSenses });
-    this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0 });
+    this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0, dust: this.dustLayerR?.airDust ?? 0 });
     this.props.update(dt);
     this.voxelDecals?.update(dt);
     {

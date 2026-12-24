@@ -30,7 +30,13 @@ Back to the [editor index](../editor-and-tools.md).
 
 - its **name**, **kind** (`GROUP_KINDS`: squad, patrol, crew, flock, herd, pack, school, troop, cohort (foot in close
   order), horse (a troop of riders), objects (rigged objects: a grove, a platoon, a squadron)), **side** (friend:
-  blue, yours; enemy: red; neutral: nobody's), a call sign (Alpha … Echo), notes;
+  blue, yours; enemy: red; neutral: nobody's), its **faction** (FEAT-268: a faction of `src/files/rules/factions.json`,
+  a nation or an army's side, edited in the Story's [Factions pane](story.md#the-factions-pane), or nobody's; by default
+  its side's: friend blue, enemy red. A faction sets its side by how it stands to you: friend when it is yours or
+  allied with you, neutral when neutral, else enemy; a side chosen sets the faction back to the side's. The AI
+  takes friend and foe from it: `ai/groups.js` `groupSide`, `ai/sides.js` `hostile`. Written in the group only when
+  it is not the side's own; a placed group's `faction` param overrides it in that scene), a call sign (Alpha … Echo),
+  notes;
 - its **members**: agents of the library with counts (humans, dogs, animals, vehicles), species with counts
   (`GROUP_SPECIES`: every animal of models/animal.js, the starling, the grey wolf and the sheepdog (run as dogs),
   gorillas and chimpanzees, the schooling fish), or 📦 objects of the library with their rig (`{ object, rig,
@@ -134,6 +140,11 @@ first men, at most one less than they are) at the posts day and night, looking o
 place as before. The fire is lit at its hours (real fire in its kindling). Meanwhile the guard and squad AI leave
 them (`actTask 'home'`); a loud noise near (a shot, a blast), the player seen by a sentry, or one of them in action
 and the whole camp is up: every man back to the AI for two minutes.
+
+**The night watch and the alarm** (FEAT-247 (10); the set-up's `routine`): at night `nightWatch` men (1 in the
+campfire and the military camp) keep the watch sitting by the fire (warming their hands), besides the sentries; the
+others sleep. An alarm keeps the camp up for `alarm` s (120); once it has been quiet for `quiet` s (90) the camp
+goes back to its routine (the event `campQuiet`).
 
 The assistant: `setHomeSetup { place, setup, x, z, turn, tweaks }` (the rally point in world metres), and
 `placeGroup { home, setup }`.

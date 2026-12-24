@@ -134,9 +134,9 @@ export const QUALITY_PRESETS = {
 /**
  * The soldiers' kit that shows (render/soldierFx.js, render/windows.js), by tier: the laptop's
  * integrated GPU runs medium and below, a discrete GPU high and ultra.
- *   beamSeg     samples along a laser designator's beam (its brightness follows the smoke it runs through)
- *   beamSmoke   the air's smoke sampled along it; beamHalo: the soft halo round its core;
- *   beamShimmer the motes drifting through it; dotLight: the dot lights what it lies on
+ *   beamSeg     samples along a laser designator's glow (its brightness follows the air it runs through)
+ *   beamSmoke   the air's smoke sampled along it; beamHalo: the dot's wider halo;
+ *   beamShimmer the finer grain of the dust drifting through it; dotLight: the dot lights what it lies on
  *   flareLights how many flares light the scene at once; flareGain: × their light
  *   flareTrail  points of a flare's smoke trail; flareSparks: sparks dripping off them (at once)
  *   shards      the most glass shards drawn of each kind (the simulation keeps them all)

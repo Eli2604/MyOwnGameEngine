@@ -246,6 +246,11 @@ face, then a walk, a `shoot` and a `throwStone`): from in front of the stone wal
 rifle round and a thrown stone go through it from the court, and it sets again; filmed over his shoulder, from
 the side, from the far side, and as it sets.
 
+**A new spell's beat** (FEAT-247 (8); cinema/spellBeats.js): a spell new in the skill tree (ai/skills.js, a magic
+node) with no `spell:<id>` beat in the spell hall's film is offered in the 🎬 film pane ("New spells in the skill
+tree", **✨ + Add the beats of …**): its beat made from the first spell beat, its spell swapped in, put before the
+closing beat, the captions' "n/N" recounted.
+
 **Cost** (node, a 40 × 40 m court, h 0.25, 20 men): the cast 2.4 ms (80 cells); `stepMagic` with an area and a
 man in it ~11 µs a step (0.9 without); `groundAt` 0.15 → 0.24 µs a call while an area exists, `passable`
 +~15 ns; the nav tiles round it rebuilt on the next query (a path through it 7 ms with the build). Renderer: one

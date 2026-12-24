@@ -10,7 +10,9 @@
  *
  *   HEAD_PRESET_IDS          the presets shipped (anatomy/heads/…)
  *   headPresetId(x)          → a preset's id ('female' → 'anatomy/heads/female'), or null
- *   headPreset(id)           → { id, name, c, woman, about } now, or null (the browser: not read yet, its read started)
+ *   headPreset(id)           → { id, name, c, woman, body, about } now, or null (the browser: not read yet, its read started);
+ *                              body: the matching body it brings (a build of sim/bodyLayers.js LAYER_PRESETS: the woman's
+ *                              head the woman's body, FEAT-268 (3)), null: the body left as it is
  *   headPresetReady(id)      is it read (or known missing)?
  *   loadHeadPreset(id)       → Promise of it (null: not found)
  *   registerHeadPreset(E)    an entry known (tests, the editor's own)
@@ -57,7 +59,7 @@ function entryOf(id) {
 const resolve = (id, E) => {
   const P = E?.headPreset;
   if (!P || !Array.isArray(P.c) || !P.c.every(Number.isFinite)) return null;
-  return { id, name: E.name ?? id, c: P.c, woman: !!P.woman, about: P.about ?? '' };
+  return { id, name: E.name ?? id, c: P.c, woman: !!P.woman, body: typeof P.body === 'string' ? P.body : null, about: P.about ?? '' };
 };
 
 export function headPresetReady(id0) {

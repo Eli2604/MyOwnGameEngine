@@ -132,7 +132,7 @@ export function createSimulation(scene, prebuilt = null) {
   if (railPlace) attachRail(sim, railPlace, zone.origin ?? [0, 0, 0]);
   // a container terminal at work (src/world/transport/port/terminal.js): the harbour's cranes and straddle carriers
   const term = scene.terminal ?? zone?.terminal;
-  if (term) attachTerminal(sim, term);
+  if (term) attachTerminal(sim, term, scene.lands);
   // an airport's travellers on the scene's flights, buses and trains (src/world/life/travellers.js, FEAT-272): the place's
   const trav = scene.travellers ?? zone?.travellers;
   if (trav && world.transit) attachTravellers(sim, trav);

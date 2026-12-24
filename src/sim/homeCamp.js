@@ -9,6 +9,8 @@
  *  - the evening (routine.evening): sitting round the fire, talking and drinking ('talkSit', 'drinkSit');
  *  - the sentries (routine.sentries, at most one man less than they are): at the sentry posts, day and night,
  *    looking out;
+ *  - the night watch (routine.nightWatch men, FEAT-247 (10)): awake at the fire through the night, sitting by it
+ *    and warming his hands, while the others sleep;
  *  - by day: none of this, the guard AI and the squad AI have them as before (their patrol of the place).
  * The fire is lit (real fire: sim.ignite in the pile's kindling) at the hours of routine.fire when nothing
  * burns there; it burns out by itself.
@@ -16,8 +18,9 @@
  * While a man is at one of these, the guard AI and the squad AI leave him (e.actTask 'home', as sim/acts.js's
  * acts); so the camp listens and looks for them: a loud noise within routine.wake.noise m (a shot, a blast),
  * the player seen by a sentry (within routine.wake.sight m, in front of him, a clear line), or one of the men
- * in action (his squad alerted, a guard not on patrol) and the whole camp is up: every man let go at once
- * (CAMP.alarm s), the AI has them again.
+ * in action (his squad alerted, a guard not on patrol) and the whole camp is up: every man let go at once, the AI
+ * has them again; for routine.alarm s at least, and until it has been quiet (nothing of the kind) for routine.quiet s
+ * (FEAT-247 (10): both the set-up file's); then back to its routine.
  *
  * The walking is the voyages' crews' (world/transport/sea/ashore.js goTo: the guards' paths); into a tent
  * a man is put on his bed once he is near it (a tent's walls stop the path's search at its door).
@@ -29,8 +32,8 @@ import { goTo, fireAt, handPropOf } from '../world/transport/sea/ashore.js';
 import { sightLine } from '../ai/perception.js';
 import { statusOf } from '../story/agentStatus.js';
 
-/** The camp's own numbers (s, m): how long an alarm keeps them up; how near a bed puts a man on it; how often the camp looks again. */
-export const CAMP = { alarm: 120, bedSnap: 3.2, stuckSnap: 8, relink: 5, fireCheck: 20, cone: 0.35, chatEvery: 11 };
+/** The camp's own numbers (s, m): how near a bed puts a man on it; how often the camp looks again. (The alarm's time and the quiet spell: the set-up file's routine.alarm, routine.quiet.) */
+export const CAMP = { bedSnap: 3.2, stuckSnap: 8, relink: 5, fireCheck: 20, cone: 0.35, chatEvery: 11 };
 
 /** Is the hour within [from, to) (to past midnight when it is less)? */
 export function inHours(h, [from, to]) {
@@ -56,16 +59,19 @@ export function namesCamp(e, C) {
 
 /**
  * Who goes where (pure): men (in their order), the camp → Map(man index → { task, k }) for the phase:
- * the first `sentries` (at most posts, at most men − 1) to the posts; the others to beds (sleep) or seats
- * (meal, evening); by day nothing for the others.
+ * the first `sentries` (at most posts, at most men − 1) to the posts; at night the next `nightWatch` (at most the
+ * men left − 1) keep the watch at the fire; the others to beds (sleep) or seats (meal, evening); by day nothing for
+ * the others.
  */
 export function campDuties(n, C, phase) {
   const R = C.routine ?? {};
   const sentries = Math.max(0, Math.min(R.sentries ?? 0, C.posts?.length ?? 0, n - 1));
+  const watch = phase === 'sleep' ? Math.max(0, Math.min(R.nightWatch ?? 0, n - sentries - 1)) : 0;
   const out = new Map();
   for (let k = 0; k < n; k++) {
     if (k < sentries) out.set(k, { task: 'post', k });
-    else if (phase === 'sleep') out.set(k, { task: 'sleep', k: k - sentries });
+    else if (k < sentries + watch) out.set(k, { task: 'watch', k: k - sentries });
+    else if (phase === 'sleep') out.set(k, { task: 'sleep', k: k - sentries - watch });
     else if (phase === 'meal' || phase === 'evening') out.set(k, { task: phase === 'meal' ? 'eat' : 'sit', k: k - sentries });
   }
   return out;
@@ -129,13 +135,21 @@ export function stepHomeCamps(sim, dt) {
     const men = C.men.filter((e) => !e.dead && !e.down);
     if (!men.length) continue;
     const why = alarmOf(sim, C, men);
+    const now = w.time ?? 0, R = C.routine ?? {};
     if (why) {
-      if (!(C.alarmUntil > (w.time ?? 0))) w.events?.push({ type: 'campAlarm', pos: C.rally.slice(), time: w.time, name: `the camp at ${C.ref} is up: ${why}` });
-      C.alarmUntil = (w.time ?? 0) + CAMP.alarm;
+      if (!C.up) w.events?.push({ type: 'campAlarm', pos: C.rally.slice(), time: w.time, name: `the camp at ${C.ref} is up: ${why}` });
+      if (!C.up) C.alarmUntil = now + (R.alarm ?? 0);
+      C.up = true;
+      C.lastAlarm = now;
     }
-    if (C.alarmUntil > (w.time ?? 0)) {
+    // (up: for the alarm's time at least, then until it has been quiet for the quiet spell; then its routine again)
+    if (C.up && (now < C.alarmUntil || now - C.lastAlarm < (R.quiet ?? 0))) {
       for (const e of men) release(e);
       continue;
+    }
+    if (C.up) {
+      C.up = false;
+      w.events?.push({ type: 'campQuiet', pos: C.rally.slice(), time: w.time, name: `the camp at ${C.ref} is quiet again: back to its routine` });
     }
     keepFire(sim, C, hour, dt);
     const phase = campPhase(hour, C.routine ?? {});
@@ -159,6 +173,12 @@ export function stepHomeCamps(sim, dt) {
 /** The spot of a duty: { p, yaw, kind, tent, height }. */
 function spotOf(C, d) {
   if (d.task === 'post') return C.posts[d.k % C.posts.length] ?? null;
+  if (d.task === 'watch') {
+    // (the night watch: on the ground by the fire, facing it)
+    const c = C.fire ?? C.rally;
+    const a = Math.PI + (d.k / 6) * 2 * Math.PI;
+    return { p: [c[0] + Math.sin(a) * 2.2, c[1], c[2] + Math.cos(a) * 2.2], yaw: a + Math.PI, height: 0 };
+  }
   if (d.task === 'sleep') {
     if (C.beds.length) return C.beds[d.k % C.beds.length];
     // (no beds: on the ground round the fire)
@@ -192,6 +212,10 @@ function doDuty(sim, C, e, T, S, dt, k) {
   if (T.task === 'post') {
     e.p = [S.p[0], S.p[1], S.p[2]];
     e.anim = 'idle';
+  } else if (T.task === 'watch') {
+    // (awake by the fire: looking into it and round, now and then his hands to its warmth)
+    e.p = [S.p[0], S.p[1], S.p[2]];
+    e.anim = Math.floor(((w.time ?? 0) + 3 * k) / CAMP.chatEvery) % 3 === 2 ? 'warmHands' : 'sitGround';
   } else if (T.task === 'sleep') {
     e.p = [S.p[0], S.p[1], S.p[2]];
     e.anim = 'sleep';

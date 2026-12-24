@@ -34,6 +34,13 @@
   }
  },
  "defaults": {
+  "kindScaleNote": "FEAT-247 (5): a road left alone has the defaults' curve × its kind's density (the density slider's value): side streets less than the main roads (avenues, roads, highways); a city's baked streets take their kind's (street, avenue) when their traffic is switched on",
+  "kindScale": {
+   "highway": 1,
+   "avenue": 1,
+   "road": 1,
+   "street": 0.35
+  },
   "curve": [
    40,
    25,
@@ -88,6 +95,9 @@
  },
  "city": {
   "near": 150,
-  "margin": 30
+  "margin": 30,
+  "settingsNote": "FEAT-247 (6), (9): a city's own settings (its place's `city` in the scene: flowNear, m, where its cars become flow, within flowNearRange; buses: { every (min), first, last (hh:mm) }, its buses' hours), set in the editor's ⛰ Terrain › City life and by the assistant's setCityLife; busTimetable: what a timetable switched on starts from",
+  "flowNearRange": [40, 800],
+  "busTimetable": { "every": 60, "first": "06:00", "last": "23:00" }
  }
 }

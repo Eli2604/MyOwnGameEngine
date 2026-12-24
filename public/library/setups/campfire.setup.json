@@ -11,6 +11,9 @@
   "evening": [19.25, 22],
   "fire": [[6.5, 8], [11.75, 13], [18, 23]],
   "sentries": 0,
+  "nightWatch": 1,
+  "alarm": 120,
+  "quiet": 90,
   "wake": { "noise": 40, "sight": 22 }
  },
  "items": [

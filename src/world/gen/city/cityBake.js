@@ -3,6 +3,7 @@ import { emptyLayer, encodeLayer, applyRoute, surfaceId, vegId, BARE, polylineNe
 import { newArea } from '../../../models/terrain.js';
 import { ROADS } from './layout.js';
 import { STATION } from '../../transport/rail/plan.js';
+import { kindScale } from '../../transport/routes/flowSpec.js';
 
 /**
  * A city baked into its scene (FEAT-269, WP-CITY): what the city generator made (src/world/gen/city/cityMake.js
@@ -158,7 +159,8 @@ export function cityTerrain(L, S, key = 'city', B = BAKE) {
       lanes: l.lanes,
       crossing: !!B.crossings?.[l.kind],
       streetlight: B.lights?.[l.kind] ?? 'none',
-      ...(T ? { traffic: { ...T, limit: Math.round(l.speed * 3.6) } } : {}),
+      // (its kind's density when switched on: a side street less than an avenue, FEAT-247 (5))
+      ...(T ? { traffic: { ...T, limit: Math.round(l.speed * 3.6), ...(kindScale(l.kind) !== 1 ? { scale: kindScale(l.kind) } : {}) } } : {}),
     };
     applyRoute(D, route, flat);
     routes.push({ id: route.id, edges: l.edges, kind: l.kind });

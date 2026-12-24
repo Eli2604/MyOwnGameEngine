@@ -376,10 +376,18 @@ export class Frigate {
     const rain = env.rain ?? 0;
     this.clothLod = lod;
     // (her masts, yards and hull as her sails' cloth meets them: FEAT-241)
-    if (lod === 'sim') sailColliders(this);
+    let colliders = lod === 'sim';
+    if (colliders) sailColliders(this);
+    // (a torn sail simulated farther, its rags and pieces meeting her rig and hull at mid distance too: SAIL.tornSim,
+    // the rig file's, FEAT-247 (4))
+    const tornSim = lod === 'sway' && env.cloth == null && env.near == null && eye ? Math.min(SAIL.tornSim ?? 0, CT.sailSway) : 0;
     for (const s of Object.values(this.sails)) {
       if (rain > 0 || s.wet > 0) s.wet = Math.max(0, Math.min(0.5, (s.wet ?? 0) + (rain > 0 ? rain / 120 : -(1 + this.wind.speed / 8) / 900) * dt));
       let sl = lod;
+      if (eyeD < tornSim && !s.lost && ((s.torn ?? 0) > 0 || (s.rent ?? 0) > 0 || (s.net?.tornTo ?? 0) > 0)) {
+        sl = 'sim';
+        if (!colliders) (sailColliders(this), (colliders = true));
+      }
       if (sl === 'sim' && budget && spread(s) >= 0.03 && !s.lost) {
         if (budget.points < NN) sl = 'sway';
         else budget.points -= NN;

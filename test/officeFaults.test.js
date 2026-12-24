@@ -133,12 +133,20 @@ test('a wound bleeds from where it is now: standing where it went in; lying, nea
   assert.deepEqual(woundPoint(e, s), [6, 4.15, 5.5], 'a ragdoll: its bone');
 });
 
-test("a laser designator's beam: a dot only in clear air, rain and the dark; a line through smoke or dust, a trace in a thick fog", async () => {
-  const { beamScatter } = await import('../src/render/soldierFx.js');
-  assert.equal(beamScatter(0, 0), 0, 'clear air: no beam');
-  assert.equal(beamScatter(0.3, 0), 0, 'a light mist (the office raid: 0.14-0.3): no beam');
-  assert.ok(beamScatter(0, 0.5) > 0.5, 'through smoke: seen');
-  assert.ok(beamScatter(1, 0) > 0 && beamScatter(1, 0) < 0.3, 'a thick fog: a faint trace');
+test("a laser designator's beam: never a hard line; a soft glow by the air's particles (smoke, dust, fog, rain, haze), none in clear air (FEAT-268 (8))", async () => {
+  const { beamScatter, beamMotes, LASER_GLOW } = await import('../src/render/soldierFx.js');
+  assert.equal(beamScatter(0, 0), 0, 'clear air: nothing of it, the dot alone');
+  const haze = beamScatter(0.3, 0), fog = beamScatter(1, 0), rain = beamScatter(0, 0, 10), dust = beamScatter(0, 0, 0, 0.5), smoke = beamScatter(0, 0.5);
+  assert.ok(haze > 0 && haze < 0.2, 'a haze (the office raid: 0.14-0.3): a faint glow, ' + haze.toFixed(3));
+  assert.ok(fog > haze && fog < smoke, 'a thick fog: more than a haze, less than smoke');
+  assert.ok(rain > 0 && rain <= LASER_GLOW.air.rainMost, 'rain: a faint glow');
+  assert.ok(dust > rain && smoke > 0.5, 'dust and smoke: seen most');
+  assert.ok(beamScatter(1, 1, 50, 1) <= LASER_GLOW.air.most, 'capped');
+  // the dust drifting through the light: patches within its contrast, moving with time
+  const at = (t) => beamMotes(1.3, 2.1, 0.7, t, true);
+  const lo = 1 - LASER_GLOW.motes.contrast;
+  for (const t of [0, 0.5, 1, 2.5]) assert.ok(at(t) >= lo - 1e-9 && at(t) <= 1 + 1e-9);
+  assert.ok(Math.abs(at(0) - at(1.5)) > 1e-3, 'it drifts');
 });
 
 test('a breaching charge at coarse voxels: the door flies as bits of a few centimetres, no 25 cm cube thrown, none put back', () => {

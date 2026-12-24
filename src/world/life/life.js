@@ -100,7 +100,8 @@ export function cityLife(sim, layout, o = {}) {
   const w = sim?.world ?? null;
   // (a city kept going while one is away from it: the same city again, its people where they are)
   const key = o.persist ? `${o.seed ?? 1}|${layout.size ?? ''}|${layout.buildings?.length}` : null;
-  if (key && LIVE.has(key)) return attach(LIVE.get(key), sim, null);
+  // (its settings as the scene has them now: where its cars become flow, its buses' hours: FEAT-247 (6), (9))
+  if (key && LIVE.has(key)) return attach(settle(LIVE.get(key), o), sim, null);
   // (each building with its frame: a contract-only layout's from its footprint)
   layout = { ...layout, buildings: (layout.buildings ?? []).map(framed) };
   const opts = { residents: 300, cars: 100, seed: 1, origin: [0, 0, 0], buses: true, ...o };
@@ -128,6 +129,21 @@ export function cityLife(sim, layout, o = {}) {
   cursor(city, 'dangers', { from: 'now' }).reset(eventsOf(w));
   city.view = null;
   if (key) LIVE.set(key, city);
+  return city;
+}
+
+/**
+ * A city kept going given the scene's settings again (the editor changed them): where its cars become flow
+ * (flowNear), its buses' timetable (buses: { every, first, last }; none: they stand their time at each stop).
+ */
+export function settle(city, o = {}) {
+  city.opts.flowNear = o.flowNear;
+  const was = JSON.stringify(city.opts.buses ?? null), now = JSON.stringify(o.buses ?? null);
+  if (o.buses !== undefined && was !== now) {
+    city.opts.buses = o.buses;
+    const tt = busTimetableOf(o.buses);
+    for (const b of city.cars) if (b.kind === 'bus' && b.stops) tt ? timetableBus(b, tt) : delete b.timetable;
+  }
   return city;
 }
 

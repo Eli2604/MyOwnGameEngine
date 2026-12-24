@@ -151,6 +151,7 @@
   "burnWeak": 0.8,
   "braceMax": 0.61,
   "gustPeak": 4.5,
+  "tornSim": 700,
   "chainShot": {
    "shape": "capsule",
    "size": [

@@ -16,7 +16,8 @@ import { alongPath } from '../../gen/city/streets.js';
  * their portals; the straddle carriers pick them up there and drive them into the yard's rows,
  * where they set them down on a stack; for the export, the other way round.
  *
- *   attachTerminal(sim, def)   world.terminal from the place's `terminal` (the Port city's file)
+ *   attachTerminal(sim, def, lands)   world.terminal from the place's `terminal` (the Port city's file; its blocks name
+ *                              the scene's lands[def.land] stack blocks)
  *   stepTerminal(sim, dt)      each step (sim/simulation.js), at real time (sub-steps of 0.1 s)
  *
  * The scheduler: a ship at the berth is a *call* (a vessel of a line, def.vessels: her name, her moves); each
@@ -87,7 +88,18 @@ const rng = (seed) => mulberry32(seed >>> 0 || 1);
  * merges `merges` (the locked boxes where lanes meet, one carrier at a time).
  */
 const TOP = ['ground', 'craneZ', 'cranes', 'ship', 'shipFill', 'seed', 'blocks', 'lanes', 'gaps', 'merges', 'vessels', 'call'];
-const BLOCK = ['x0', 'z0', 'x1', 'z1', 'bays', 'rows', 'bayGap', 'rowGap', 'tiers', 'fill'];
+const RECT = ['x0', 'z0', 'x1', 'z1'];
+const BLOCK = ['bays', 'rows', 'bayGap', 'rowGap', 'tiers', 'fill'];
+/**
+ * A working block's rectangle (x0, z0, x1, z1): the yard ground's stack block it names (FEAT-247 (1): `block`, the index
+ * in the land's `blocks`, the def's `land`: the scene's lands[land], the coordinates written once), else its own.
+ */
+export function terminalBlockRect(def, B, lands = null) {
+  if (B?.block == null) return B;
+  const R = lands?.[def?.land]?.blocks?.[B.block];
+  if (!R) throw new Error(`terminal: its block ${B.block} is not in the land "${def?.land}"'s blocks (the scene's lands, given to attachTerminal)`);
+  return { x0: R.x0, z0: R.z0, x1: R.x1, z1: R.z1 };
+}
 /**
  * What a terminal's def lacks of what the module reads (none of its numbers are the code's, WP-F205b: the ship's fill,
  * the blocks' bays, rows, gaps, tiers and fill, the seed are the scene's): the missing keys' paths ('shipFill',
@@ -96,11 +108,12 @@ const BLOCK = ['x0', 'z0', 'x1', 'z1', 'bays', 'rows', 'bayGap', 'rowGap', 'tier
 export function terminalDefGaps(def) {
   if (def === null || def === undefined) return TOP.slice();
   const missing = TOP.filter((k) => def[k] === undefined || def[k] === null);
-  if (Array.isArray(def.blocks)) def.blocks.forEach((B, i) => BLOCK.forEach((k) => (B?.[k] === undefined || B?.[k] === null) && missing.push(`blocks[${i}].${k}`)));
+  if (Array.isArray(def.blocks)) def.blocks.forEach((B, i) => (B?.block == null ? [...RECT, ...BLOCK] : BLOCK).forEach((k) => (B?.[k] === undefined || B?.[k] === null) && missing.push(`blocks[${i}].${k}`)));
+  if (Array.isArray(def.blocks) && def.blocks.some((B) => B?.block != null) && !def.land) missing.push('land');
   return missing;
 }
 
-export function terminalLayout(def) {
+export function terminalLayout(def, lands = null) {
   const gaps = terminalDefGaps(def);
   if (gaps.length) throw new Error(`terminal: its def (the place's terminal in the scene) lacks ${gaps.join(', ')}`);
   if (!def.vessels.length) throw new Error('terminal: no vessels in its def (the place\'s terminal.vessels)');
@@ -113,7 +126,8 @@ export function terminalLayout(def) {
     x: sp.x, z: sp.z, keel: sp.keel, floor: sp.keel + S.floor,
     bays: S.bays.map((b) => sp.x + b + FT40 / 2), rows: S.rows.map((r) => sp.z + r + CW / 2),
   };
-  const blocks = def.blocks.map((B, k) => {
+  const blocks = def.blocks.map((B0, k) => {
+    const B = { ...B0, ...terminalBlockRect(def, B0, lands) };
     const { bays, rows, tiers } = B;
     const pitchX = FT40 + B.bayGap, pitchZ = CW + B.rowGap;
     const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
@@ -145,8 +159,8 @@ export function terminalLayout(def) {
 
 /* ------------------------------------------------------------------ attach */
 
-export function attachTerminal(sim, def) {
-  const L = terminalLayout(def);
+export function attachTerminal(sim, def, lands = null) {
+  const L = terminalLayout(def, lands);
   const R = rng(def.seed);
   const LN = L.lanes;
   const T = {

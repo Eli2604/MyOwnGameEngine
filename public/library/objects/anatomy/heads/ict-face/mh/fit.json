@@ -1,0 +1,23 @@
+{
+  "format": "mhBrowsLashesFit",
+  "about": "How MakeHuman's CC0 eyebrows and eyelashes (FEAT-268 (1), LICENSE.txt) are fitted to the ICT head by tools/authoring/mhBrowsLashes.mjs (it writes fitted.json; operator/mhBrowsLashes.js draws them, faces.html brows=mh, lashes=mh). mhUnit: metres per MakeHuman unit (decimetres). The brows: moved with the eyes (the two lash rings' middles onto the ICT lid strips' middles, one scale for both), scale and offset (head-local m) on top, each vertex then laid on the skin lift above it; anchored to the skin's nearest vertex within reach (they follow his brows and his head's identity). The lashes: each eye's ring onto the ICT lid strip of that eye (its middle and width), scale and offset on top; anchored to the lid margin's nearest vertex (the skin within reach of the eye's middle, ahead of it: they blink with the lid). material: alphaTest (the texture's alpha below it not drawn), tint (× the texture's colour), roughness.",
+  "mhUnit": 0.1,
+  "eye": [0.031, 0.017, 0.0765],
+  "brows": {
+    "obj": "eyebrow001.obj",
+    "texture": "eyebrow001.png",
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "lift": 0.0006,
+    "reach": 0.03,
+    "material": { "alphaTest": 0.3, "tint": "#ffffff", "roughness": 0.8 }
+  },
+  "lashes": {
+    "obj": "eyelashes02.obj",
+    "texture": "eyelashes02.png",
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "reach": 0.024,
+    "material": { "alphaTest": 0.3, "tint": "#ffffff", "roughness": 0.7 }
+  }
+}

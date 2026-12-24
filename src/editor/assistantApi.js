@@ -29,11 +29,13 @@ import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assis
 import { logicMethods, logicPlans } from '../logic/logicTools.js';
 import { transportMethods, transportPlans } from './assistantTransport.js';
 import { groundMethods } from './assistantGround.js';
+import { cityTrafficMethods, cityTrafficPlans } from './assistantCityTraffic.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
 import { rigEventMethods, rigEventPlans, RIG_EVENT_LIBRARY } from '../rig/rigEvents.js';
 import { rigDetailMethods, rigDetailPlans, RIG_DETAIL_LIBRARY } from '../rig/rigDetail.js';
+import { rigTuningMethods, rigTuningPlans, RIG_TUNING_LIBRARY } from '../rig/rigTuningTools.js';
 import { rigLayoutMethods, rigLayoutPlans, RIG_LAYOUT_LIBRARY } from '../rig/rigLayoutEdit.js';
 import { speechMethods, speechPlans, SPEECH_LIBRARY } from './assistantSpeech.js';
 import { sceneMethods, scenePlans, SCENE_TOOL_LIBRARY } from './assistantSceneTools.js';
@@ -228,6 +230,11 @@ export class AssistantApi {
       const { loadStories } = await import('../story/story.js');
       return { lib: loadStories(this.o.storage), live: !copy };
     }
+    // (the factions, FEAT-268: ai/factions.js, the file's with the browser's edits; a copy, put in place whole)
+    if (lib === 'factions') {
+      const { loadFactions } = await import('../ai/factions.js');
+      return { lib: loadFactions(this.o.storage), live: !copy };
+    }
     // (the material library: render/materialLibrary.js)
     if (lib === 'materials') {
       const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
@@ -331,6 +338,18 @@ export class AssistantApi {
           if (this.ed.mode === 'story') this.ed.stages?.story?.show?.();
         } catch (e) {
           console.warn('assistant: the Story page not refreshed', e);
+        }
+      };
+    }
+    if (kind === 'factions') {
+      const { saveFactions } = await import('../ai/factions.js');
+      return (v) => {
+        saveFactions(v, this.o.storage);
+        try {
+          this.ed.stages?.story?.refresh?.();
+          this.ed.stages?.groups?.reload?.();
+        } catch (e) {
+          console.warn('assistant: the factions not shown again', e);
         }
       };
     }
@@ -754,7 +773,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, ...RIG_EVENT_LIBRARY, ...RIG_DETAIL_LIBRARY, ...RIG_TUNING_LIBRARY, ...RIG_LAYOUT_LIBRARY, ...SPEECH_LIBRARY, ...SCENE_TOOL_LIBRARY, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -1199,9 +1218,9 @@ Object.assign(AssistantApi.prototype, {
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
-Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, rigLayoutMethods, sceneMethods, speechMethods);
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods, rigEventMethods, rigDetailMethods, rigTuningMethods, rigLayoutMethods, sceneMethods, speechMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
-Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigLayoutPlans, scenePlans, speechPlans);
+Object.assign(AssistantApi.prototype.plans, rigEventPlans, rigDetailPlans, rigTuningPlans, rigLayoutPlans, scenePlans, speechPlans);
 // the game logic's tools (FEAT-152: logic/logicTools.js): the scene's rules and scripts
 Object.assign(AssistantApi.prototype, logicMethods);
 Object.assign(AssistantApi.prototype.plans, logicPlans);
@@ -1210,6 +1229,9 @@ Object.assign(AssistantApi.prototype, transportMethods);
 Object.assign(AssistantApi.prototype.plans, transportPlans);
 // the Rig's View › Ground (FEAT-258: editor/assistantGround.js): done when called
 Object.assign(AssistantApi.prototype, groundMethods);
+// (a road's traffic density, the city's flow distance and buses' hours, FEAT-247: editor/assistantCityTraffic.js)
+Object.assign(AssistantApi.prototype, cityTrafficMethods);
+Object.assign(AssistantApi.prototype.plans, cityTrafficPlans);
 // the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
 Object.assign(AssistantApi.prototype, objectMethods);
 // the generation tools (FEAT-3, FEAT-4: editor/assistantGenerate.js): done when called
