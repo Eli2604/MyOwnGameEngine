@@ -362,3 +362,49 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
     back();
   }
 });
+
+test('the look bench’s rig-garment (Ines, WP-BENCHFIX2): every garment drawn, opaque unless sheer, outside her body; dressed only once in', async () => {
+  const { AGENT_EXAMPLE_FILES } = await import('../src/ai/agents.js');
+  const { benchAgent, shotOf } = await import('../src/render/lookBench.js');
+  const { dressedNow } = await import('../src/operator/clothFigure.js');
+  const { clothOpen } = await import('../src/sim/clothPattern.js');
+  const { growOf } = await import('../src/sim/clothDrape.js');
+  // (not dressed: drapes still in the worker, his old painted clothes, nothing drawn yet; dressed: no garments, or put away)
+  const C = (o) => ({ cloth: { on: true, cloth: { g: [] }, dressing: false, items: [{ mesh: { visible: true } }], bare: true, mode: 'baked', ...o } });
+  assert.equal(dressedNow(C({})), true);
+  for (const o of [{ dressing: true }, { items: [] }, { bare: false }, { mode: 'painted' }, { mode: null }, { items: [{ mesh: { visible: false } }] }]) assert.equal(dressedNow(C(o)), false, JSON.stringify(o));
+  assert.equal(dressedNow({ cloth: null }), true);
+  assert.equal(dressedNow(C({ on: false, dressing: true })), true, 'put away (the sculpt mode’s Body tab)');
+  // her figure as the bench puts her on the Rig (her file, the shot's kit), a sheer chiffon scarf over her garments
+  const B = shotOf('rig-garment');
+  const E = AGENT_EXAMPLE_FILES.find((e) => e.id === B.figure);
+  const ag = normalizeAgent(benchAgent(E.file.agents.find((a) => a.name === E.title), { kit: B.kit, looks: B.looks }));
+  const f = new OperatorFigure(A);
+  f.play('idle', { fade: 0 });
+  if (ag.body) f.setBody(ag.body);
+  f.setLooks({ ...ag.looks, cloth: { g: [...normalizeCloth(ag.looks.cloth).g, templateGarment('scarf', { mat: 'chiffon' })] } });
+  await settle(f);
+  f.cloth.force = 1;
+  for (let i = 0; i < 3; i++) f.update(1 / 30);
+  assert.ok(dressedNow(f), 'dressed');
+  const S = f.cloth.stats();
+  assert.ok(S.bare && S.mode !== 'painted', `drawn over her bare body (${S.mode})`);
+  const grow = growOf(f.flesh?.B?.layers ?? null);
+  const kinds = f.cloth.items.map((it) => it.g.t);
+  for (const k of ['tshirt', 'jacket', 'cargo', 'scarf']) assert.ok(kinds.includes(k), `her ${k}`);
+  for (const it of f.cloth.items) {
+    const m = it.liveMesh?.visible ? it.liveMesh : it.mesh, M = m.material, g = m.geometry;
+    const what = `${it.g.t} (${it.g.mat})`;
+    assert.ok(m.visible && m.parent, `${what}: drawn`);
+    assert.ok((g.index?.count ?? 0) > 0 && g.drawRange.count > 0, `${what}: its triangles drawn`);
+    assert.ok(M.visible && M.colorWrite !== false && M.depthTest, `${what}: its material drawn`);
+    if (clothOpen(it.g.mat) > 0) assert.ok(M.transparent, `${what}: sheer, blended`);
+    else assert.ok(!M.transparent && M.opacity === 1 && !M.alphaTest && !M.alphaHash, `${what}: opaque`);
+    assert.equal(M.userData.cloth.uOpen.value.x, clothOpen(it.g.mat), `${what}: its openness`);
+    // (on her, not in her: the fitted drape in the bind pose against her build's body)
+    let inside = 0;
+    const P = it.D.pos;
+    for (let i = 0; i < it.D.n; i++) if (bodyDistance([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], grow) < 0) inside++;
+    assert.ok(inside <= Math.max(5, it.D.n * 0.01), `${what}: ${inside} of ${it.D.n} vertices inside her`);
+  }
+});

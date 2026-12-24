@@ -1,4 +1,4 @@
-import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset } from '../ai/agents.js';
+import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -45,6 +45,9 @@ import { wearsOf, headOf, oldLooksOff } from './rigReferences.js';
 export function mountAgentPanel(el, o) {
   const storage = o.storage ?? globalThis.localStorage;
   const lib = ensureLibrary(storage);
+  // (the names it has read or written: one in the kept library that is not among them was put there elsewhere since, the
+  // assistant's newAgent, the look bench's agent (editor.js benchFigure); an autosave of this copy keeps it, not writes over it)
+  let known = new Set(lib.map((a) => a.name));
   const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el, gear: o.panes?.gear ?? el };
   const split = !!o.panes;
   let current = null; // (its name in the library)
@@ -122,6 +125,10 @@ export function mountAgentPanel(el, o) {
     else putAgent(lib, next);
     current = next.name;
     seen = JSON.stringify(next);
+    // (the agents put in the library elsewhere since this copy was read: kept, not written over by it; the look bench's
+    // agent was lost so, an autosave of the agent shown at the page's start landing between its save and its pick)
+    for (const a of loadLibrary(storage)) if (!known.has(a.name) && !lib.some((q) => q.name === a.name)) lib.push(a);
+    known = new Set(lib.map((a) => a.name));
     state = saveLibrary(lib, storage) ? 'saved' : 'failed';
     saveRigAgent(current, storage);
     drawStatus();
@@ -498,6 +505,7 @@ export function mountAgentPanel(el, o) {
     reload() {
       const L = ensureLibrary(storage);
       lib.splice(0, lib.length, ...L);
+      known = new Set(lib.map((a) => a.name));
       if (current && !lib.some((a) => a.name === current)) (current = null), (state = 'none');
       else if (current) {
         // (the agent edited here changed elsewhere, the assistant's tools: taken again, so that a later autosave of the

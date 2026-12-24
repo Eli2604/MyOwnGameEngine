@@ -818,13 +818,23 @@ export class Editor {
     const A0 = (E.file?.agents ?? []).find((q) => q?.name === E.title);
     if (!A0) throw new Error(`the agent file of "${a.figure}" has no ${E.title}`);
     const A = normalizeAgent(benchAgent(A0, { kit: a.kit, looks: a.looks, name: `${E.title} (look bench)` }));
-    const lib = ensureLibrary();
-    putAgent(lib, A);
-    saveLibrary(lib);
+    // (put in once the Rig is up, its agent panel read again at once: its autosave of the agent shown at the page's start,
+    // a moment later, wrote its old copy of the library over the bench's agent, rig-hands' "No agent")
     const st = await this.stage('rig');
     await st.ready;
-    st.agents?.reload?.();
+    const put = () => {
+      const lib = ensureLibrary();
+      putAgent(lib, A);
+      if (!saveLibrary(lib)) throw new Error(`the agent library could not be saved (the browser's storage full or off): ${A.name}`);
+      st.agents?.reload?.();
+    };
+    put();
     await this.selectAgent(A.name);
+    // (still there? else put again and picked again: the figure shown and the library's one the same agent)
+    if (!ensureLibrary().some((q) => q.name === A.name)) {
+      put();
+      await this.selectAgent(A.name);
+    }
     const { AssistantApi } = await import('./assistantApi.js');
     this.assistantApi ??= new AssistantApi(this);
     const r = await this.assistantApi.showAgent({ name: A.name, view: a.view, detail: a.detail ?? 'high', shot: a.shot, turn: a.turn, ...(a.distance ? { distance: a.distance } : {}) });

@@ -43,10 +43,14 @@ async function hdriStudio(studio) {
 
 /**
  * A Rig close-up shows the figure alone: the workbench's View set to the object (no skeleton, IK handles, physics
- * bodies, hit zones, forces, LOD or ground), the transport's hand and foot paths off, and every element of the page
- * over the stage's canvas hidden (the docks, the clip bar, the Force box: they are drawn over the canvas's rect).
+ * bodies, hit zones, forces, LOD or ground), the transport's hand and foot paths off, the stage's own helpers hidden
+ * (its bench shot, rig/stage.js setBenchShot: the selection ring, the clip editors' hand and foot balls and the bone
+ * gizmo, the motion paths and ghosts, the objects on the bench beside him; the page's only, the user's View ›
+ * Overlays untouched), and every element of the page over the stage's canvas hidden (the docks, the clip bar, the
+ * Force box: they are drawn over the canvas's rect).
  */
-function cleanRigShot(canvas) {
+function cleanRigShot(canvas, stage = null) {
+  stage?.setBenchShot?.(true);
   const P = globalThis.__rigWorkbenchPanel;
   const it = P?.curItem?.();
   if (it) {
@@ -100,7 +104,14 @@ export async function runBench(B, ctx) {
       await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, kit: B.kit, looks: B.looks, ...(B.distance ? { distance: B.distance } : {}) });
       if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
       canvas = st.renderer.domElement;
-      cleanRigShot(canvas);
+      cleanRigShot(canvas, st);
+      // (dressed as he will be drawn: his drapes made in a worker, his bare body under them, the fabrics' scans in; shot
+      // before, the rig-garment close-up showed his painted outfit and no garment. Not dressed in time: no picture)
+      const { dressedNow, FABRIC_SCAN_STATS } = await import('../operator/clothFigure.js');
+      const fig = () => st.selected?.fig ?? null;
+      if (!(await until(() => dressedNow(fig()), S.timeoutSec))) throw new Error(`${B.figure} not dressed in ${S.timeoutSec} s: ${JSON.stringify(fig()?.cloth?.stats?.() ?? null)}`);
+      // (what the shot shows of his garments: the lead's check that they are drawn)
+      out.figure = { cloth: fig()?.cloth?.stats?.() ?? null, scanned: FABRIC_SCAN_STATS.garments };
       // (the docks hidden: the picture not shifted over to the room between them, the figure in its middle)
       camera.clearViewOffset();
       camera.updateProjectionMatrix();
