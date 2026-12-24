@@ -12,6 +12,7 @@ import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } from './barkLook.js';
 import { cullDynamic } from './culling.js';
+import { overLeaves } from './treeOver.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -984,8 +985,24 @@ export class TreeRenderer {
       if (WOOD.has(name)) wood.push(i);
       else if (LEAF.has(name)) leaves.push(i);
     }
+    // (its crown past the world's top, FEAT-295: render/treeOver.js; each card set tied to a leaf voxel under it)
+    let spare = -1;
+    if (t.over?.length) for (const i of wood) if (spare < 0 || Math.floor(i / w.nx) % w.ny > Math.floor(spare / w.nx) % w.ny) spare = i;
+    const over = overLeaves(w, t.over, leaves, spare);
     // (in a shuffled order: drawing only the first part of them far off thins the crown evenly)
-    leaves.sort((a, b) => hash(a, 0, 7) - hash(b, 0, 7));
+    let keys = null;
+    const centres = new Map();
+    if (over.length) {
+      const L = [...leaves.map((i) => ({ i, key: i, c: null })), ...over];
+      L.sort((a, b) => hash(a.key, 0, 7) - hash(b.key, 0, 7));
+      leaves.length = 0;
+      keys = [];
+      L.forEach((e, j) => {
+        leaves.push(e.i);
+        keys.push(e.key);
+        if (e.c) centres.set(j, e.c);
+      });
+    } else leaves.sort((a, b) => hash(a, 0, 7) - hash(b, 0, 7));
     const segVox = t.segs.map(() => []);
     for (const i of wood) {
       const c = w.center(...w.coords(i));
@@ -1053,8 +1070,9 @@ export class TreeRenderer {
     const pos = new THREE.Vector3();
     const one = new THREE.Vector3(1, 1, 1);
     let n = 0;
-    for (const i of leaves) {
-      const c = w.center(...w.coords(i));
+    for (let j = 0; j < leaves.length; j++) {
+      const i = keys ? keys[j] : leaves[j];
+      const c = centres.get(j) ?? w.center(...w.coords(leaves[j]));
       for (let k = 0; k < cards; k++) {
         const r1 = hash(i, k, 1);
         const r2 = hash(i, k, 2);
@@ -1093,7 +1111,7 @@ export class TreeRenderer {
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
     // (phase: the trees shaded each on its own beat, not all in the same frame)
-    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
+    const it = { t, segMesh, leafMesh, segVox, leaves, keys, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
     this.shade(it);
     return it;
   }
@@ -1274,11 +1292,15 @@ export class TreeRenderer {
         cch = true;
       }
     };
+    const keys = it.keys;
     let n = 0;
-    for (const i of leaves) {
+    for (let j = 0; j < leaves.length; j++) {
+      const i = leaves[j];
+      // (a card set past the world's top: its proxy voxel's state, its own key's look; render/treeOver.js)
+      const q = keys ? keys[j] : i;
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
-        const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * (F.flowerCover ?? 0.35);
+        const off = F && hash(q, k, 13) >= F.leaf + (F.flower ?? 0) * (F.flowerCover ?? 0.35);
         if (gone || off) {
           if (im[n * 16] !== 0 || im[n * 16 + 5] !== 0 || im[n * 16 + 10] !== 0) {
             leafMesh.setMatrixAt(n, zero);
@@ -1294,12 +1316,12 @@ export class TreeRenderer {
             }
         if (F) {
           // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
-          const v = 0.85 + 0.3 * hash(i, k, 9);
-          const bloom = F.flower > 0 && F.flowerColour && hash(i, k, 17) < F.flower * (F.flowerShare ?? 0.45);
+          const v = 0.85 + 0.3 * hash(q, k, 9);
+          const bloom = F.flower > 0 && F.flowerColour && hash(q, k, 17) < F.flower * (F.flowerShare ?? 0.45);
           // (each leaf turns at its own pace: an autumn crown green, gold and red at once)
           let col = bloom ? F.flowerColour : F.colour;
           if (!bloom && F.autumn > 0 && F.autumn < 1 && F.green && F.turned) {
-            const a = Math.min(1, Math.max(0, F.autumn * 1.6 - 0.6 * hash(i, k, 21)));
+            const a = Math.min(1, Math.max(0, F.autumn * 1.6 - 0.6 * hash(q, k, 21)));
             col = [0, 1, 2].map((e) => F.green[e] + (F.turned[e] - F.green[e]) * a);
           }
           const c = 1 - 0.9 * w.char[i];
@@ -1311,10 +1333,12 @@ export class TreeRenderer {
         }
         // the voxel's own colour (dries and browns), charred towards black
         const c = 1 - 0.9 * w.char[i];
-        const v = 0.85 + 0.3 * hash(i, k, 9);
-        let r = w.tint[i * 3] / 255;
-        let g = w.tint[i * 3 + 1] / 255;
-        let b = w.tint[i * 3 + 2] / 255;
+        const v = 0.85 + 0.3 * hash(q, k, 9);
+        // (a card set past the world's top tied to the wood under it: its crown's own colour, models/voxelizer.js overTop)
+        const own = q !== i && it.t?.overColor && !LEAF.has(MATERIALS[w.mat[i]].name) ? it.t.overColor : null;
+        let r = own ? own[0] : w.tint[i * 3] / 255;
+        let g = own ? own[1] : w.tint[i * 3 + 1] / 255;
+        let b = own ? own[2] : w.tint[i * 3 + 2] / 255;
         // grass in the season: fresh in spring, straw in winter
         const gs = it.grass ? GRASS_SEASON[this.season.name] : null;
         if (gs) {

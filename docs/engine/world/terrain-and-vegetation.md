@@ -234,16 +234,32 @@ Tests: test/treeDetail.test.js. Phase:
 - **Its height**: a vegetation setting's trees grow with their `treeAge` towards their kind's full height
   (models/treeKinds.js `GROWTH` / `grownSize`: an oak 25 m, a spruce or beech 35 m, a kapok 45 m, a jungle giant
   50 m); a `tree`'s own `height` goes to 60 m (it stopped at 16 m), its crown radius to 20 m, its trunk's to 2.5 m.
-  The one real limit is the world's top: a crown past it is cut there (and anchored, `anchorCutTrees`). So that
-  it is not, the world is built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
-  tallest tree's top (its foot: its numeric `y`, or for `'auto'` the terrains' surface under it; a ground
+  The world's top is the limit of what of a tree is simulated. So that as much of it as can be is, the world is
+  built taller for its trees (models/voxelizer.js `treeRoom`, `TREE_ROOM`): to the
+  tallest tree's top (its foot: its numeric `y`, or for `'auto'` the terrains' surface under it; the trees inside
+  composite objects too, by their records in the world, under a parent put down `'auto'` on the ground under it; a ground
   built in code, or taken over from one, not counted: the taken-over world stays the generator's voxel for voxel) and `pad` 1 m
   over it, at most to `maxTop` 64 m and `maxAdd` 2.5 M voxels more than the scene asked for (each voxel, air
   too, is ~95 bytes of the world's fields: ~240 MB). The scene's own `world.size` is left as it is (the built
   world's `size` is the taller one); `world.treeRoom` says `{ asked, top, need, cut }` (`cut`: a tree still past
-  the top: raise the scene's height). `"fitTrees": false` in a scene's `world` keeps its size.
+  the top). `"fitTrees": false` in a scene's `world` keeps its size.
+- **Past the world's top** (FEAT-295; the pasture's wood, planes and birches to 21 m in a world of 12 m raised to 16.25
+  by the budget, every crown cut flat at one height: "the terrain procedural generated ones seem to be capped in height
+  still"): a crown past the top is drawn there, not cut. models/voxelizer.js `overTop`: the voxels a tree's leaf
+  primitives would fill above the top (their test and fill share as below it) kept on its record, `world.trees[].over`
+  (`[x, y, z, …]` voxel places, `y ≥ ny`; `overMat`, `overColor`); its wood there is drawn from its skeleton as
+  before (its voxels at the top anchored, `anchorCutTrees`). render/treeOver.js `overLeaves`: each tied to a voxel
+  of its crown (its column's highest leaf, or the nearest column's within 4, else its highest leaf; a crown wholly past
+  the top: its highest wood), whose state it takes: it burns, chars and falls with it; render/trees.js draws a leaf card
+  set at each, shuffled in with the others (far off the crown thins evenly), its season's colour by its own key. A
+  Terrain-mode stroke moves them with the tree (models/treeFoot.js). Rather this than raising every scene's world (a
+  voxel of air is ~95 bytes).
 - **Its foot** (`y: 'auto'`, models/voxelizer.js `placeObject`): the first ground under the sky in its trunk's
-  column, past other trees' voxels and water, down to the world's ground layer (y 0). (That layer was not looked at:
+  column, past other trees' voxels and water, down to the world's ground layer (y 0); a tree: the lowest of the
+  columns its trunk covers (its `trunkRadius`; models/treeFoot.js `footGround`), at most `TREE_FOOT.maxSink`
+  0.75 m under its middle's (at a cliff's edge it does not drop down the cliff), so that on a slope its downhill side
+  stands on the ground (it stood a voxel or two up); a stroke sets it down by the same (`groundUnder(…, r)`,
+  `world.trees[].footR`). (That layer was not looked at:
   a tree under another's crown on a scene's flat ground found only the crown and stood on its underside, metres up:
   the wildlife scene's copse.)
 - **The ground changed under it** (a Terrain-mode stroke laid in part, models/terrainRebuild.js `regroundTerrain`;
@@ -254,7 +270,8 @@ Tests: test/treeDetail.test.js. Phase:
   drawn again (`view.trees.setWorld`) only when one moved. In the running world a tree whose ground is blasted or
   dug away lets go and falls (sim/simulation.js `checkSupport`). Nothing is looked at while nothing changes.
 
-Tests: test/treeFoot.test.js (FEAT-217).
+Tests: test/treeFoot.test.js (FEAT-217), test/treeHeights.test.js (FEAT-295: the scattered trees in their species'
+ranges, a crown past the top drawn to its full height, composite trees counted, a trunk on a steep slope).
 
 ## Limits
 
@@ -265,7 +282,9 @@ Tests: test/treeFoot.test.js (FEAT-217).
   out; the great forest's webs and wildflowers have only been checked in node, not seen in the browser.
 - **Trees close up**: `?treeDetail=0` did not take together with `?project=…` in the one load that tried it.
 - **A tree's height and its foot**: the world raised for its trees within its budget only (a 400 × 400 m world at
-  0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.5 m): past that the crowns are cut at the top as before (`world.treeRoom.cut`); a tree inside a
-  composite object is not counted. A tree stands on what its trunk's middle column finds (on a steep slope its
-  downhill side is a voxel or two above the ground); on tall grass voxels it may stand on the grass. A tree put down at a
-  numeric `y` stays there when the ground under it changes. Checked in node only (FEAT-217).
+  0.25 m, 2.56 M columns, gains not one layer; the wildlife scene 10 → 17 m, the pasture 12 → 16.25 m): past that the
+  crown is drawn, not simulated (FEAT-295): its leaves there do not burn on their own, catch no rain or snow of their
+  own, are not shaken by a blast's voxels, and cast a shadow only where the sun's shadow map reaches; its wood there is
+  the skeleton's bark only. Trees on a ground built in code (or taken over from one) are not counted by `treeRoom`
+  (drawn past the top all the same). On tall grass voxels a tree may stand on the grass. A tree put down at a numeric
+  `y` stays there when the ground under it changes. Checked in node only (FEAT-217, FEAT-295).
