@@ -113,7 +113,8 @@ export function stepOrdnance(ctx, dt) {
     g.t += dt;
     const S = g.spec ?? {};
     if (g.type === 'flare') {
-      // a flare: falls slowly under its little chute of drag, burns out (sim/projectiles.js)
+      // a flare (a helicopter's IR decoy: no parachute, FEAT-2's audit): its burning pellet slowed by its own
+      // drag as it falls, burns out (sim/projectiles.js)
       stepProjectile(g, dt, { decay: 1.6 });
       if (g.t < (S.burn ?? 4.5)) keep.push(g);
       continue;
