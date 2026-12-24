@@ -63,12 +63,23 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
   `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
   ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
+<<<<<<< HEAD
 - **`preset.cascades`** (render/shadowCascades.js, contactShadows.js, cardShadows.js; src/files/rules/shadows.json `tiers`;
   FEAT-346, AAA A12): the sun's `near` cascades (3 on ultra, 2 on high, none below: the sun's one map as before), their
   `splits` m and `tile` texels, `farEvery` (the sun's own map, the far cascade, every 2nd / 3rd frame then), `pcss` on
   the nearest (high and ultra; PCF below), the screen-space `contact` shadows { on, steps 16 / 12, res 1 / 0.5 }, the
   hair and coat `cards`' shadow. The near light is made at the start tier's count (none on medium and below: their
   programs as before); a tier without hides it, compiling nothing: [shadows.md](shadows.md).
+=======
+- **`preset.skyLut`** (render/sky.js, render/atmosphere.js, src/files/rules/sky.json `tiers`; FEAT-345, AAA A13): Hillaire's
+  sky-view LUT, `lut` 128 × 64 / 96 × 48 / 64 × 32 / 48 × 24 on ultra / high / medium / low (none on the lowest: the keyed
+  sky), its `steps`, `rows` baked a frame when the sun has moved; `aerial`: the aerial perspective on every fogged
+  material on medium and up (standing in for `fog`, the quality's haze; low and lowest keep the old fog). No compile on a
+  change: [the physical sky](../weather/sky-and-clouds.md#the-physical-sky).
+- **`preset.buildingTrim`** (render/buildingTrim.js, src/files/rules/buildingTrim.json `tiers`; FEAT-345): `trim` the
+  voxel buildings' sills, frames, lintels and fascia (low and up), `interior` the rooms behind their windows (high and
+  up): [trim and windows](../world/models.md#trim-and-windows).
+>>>>>>> integrate-dec24
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),

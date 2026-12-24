@@ -343,6 +343,23 @@ presses round, N/m, against the cloth's strength) parts the threads under it the
 `rigTear`: [Forces from a rig's animation](rig-forces.md#where-they-land-simrigforcesinksjs)); a tear started so runs on
 by its front.
 
+## A parachute on the solver
+
+(FEAT-2, WP-CHUTE: sim/parachute.js `Canopy`; [the parachute](../vehicles/aircraft.md#the-parachute).) Near the
+eye a canopy is a cloth of this solver: `makeCloth` in nylon of its kind's weight, a round's flat circular canopy
+the disc of the grid (the cells outside it cut as made: why 0, so no tear runs from them; `sealCloth` after), a
+ram-air the span × chord. Its suspension lines (`cord`, two segments each), risers (`nylon`) and brake lines are
+cords added to the same net by `addCords(net, cords)` (additive in sim/lines.js: the net's arrays grown, each
+segment a tension-only constraint of the kind's EA and breaking load after the cloth's own, `net.cordStart`; a
+`strut` holds both ways: a ram-air's cells), so what pulls on the cloth pulls on the lines and on the harness
+pins at his shoulders, and the man's pull is the risers' tension. Each step its owner puts into `net.force` the
+ram's pressure inside it on every whole panel along its normal (`cp`·q·its fill, breathing), less what that
+sums to, plus the air law's pull for the area its shape shows the air (drag along the relative air, a round's
+drive or a wing's lift across it, the brakes): the pressure shapes it, the law sizes its pull, so its descent is
+the far form's. Its own face drag is light (`sheetDrag`): it flaps, blows about and lies down on the ground. What
+the cloth has already: a round's hole (`roundThroughLines`: `c.shoot`; a cell gone leaks its pressure), tears
+under load and their fronts, snags (`env.snags`), the ground, the water, the voxels, his body as capsules.
+
 ## Soft bodies: closed skins in the line solver (sim/softBodies.js)
 
 A soft body is a net of type `soft`: a closed triangle skin of points, its edges and bends the solver's

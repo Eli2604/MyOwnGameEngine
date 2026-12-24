@@ -79,6 +79,17 @@ Its editor (`mountClipEditor`, rig/overlays.js `openClipEditor`, the figure live
 | **In the skill tree** | a node in an existing discipline (its tier, cost in points, the nodes it needs first) or in a **new discipline** made here (name, icon, colour: drawn in that colour in the tree) |
 | **Save** | 💾 into the library (in this browser, in use at once), 🗑 delete, ⤓ export / ⤒ import: the agents, the archetypes' adjustments, the clips and disciplines as one JSON (`exportAll` / `importAll`) |
 
+### Keyed by the assistant (FEAT-7)
+
+The assistant keys a clip of your own as this editor does (`keyClip`, editor/assistantAuthoring.js): one key
+(`setKey`) or a whole motion at once (`setKeys`: "wave the right hand twice over 2 s" as the model writes it,
+`[{ bone, t, rot: [x°, y°, z°] }]`, one undo step). The bones are the Bones section's; a bone not there is refused
+and the call names those there are. Each turn is clamped into its joint's limits (src/rig/clipKeys.js; the degrees
+per axis over the base pose in src/files/rules/assistRig.json `limits`: a knee does not bend sideways, a head turns
+70° at most) and the answer says what was clamped. The clip is made first (`makeClip`: blank or a copy). The
+assistant also rigs a library object (`rigModel`: "rig this", opened here in the Rig) and moves the view's camera
+(`moveCamera`): [the assistant](../assistant-architecture.md#rigging-clip-keys-camera-moves-and-streamed-replies-feat-7).
+
 ### A custom clip in use
 
 ai/customAnims.js `installCustom`, run at start by main.js and the Rig and again on each save:
@@ -391,6 +402,7 @@ test/fixtures/stepAndBend.bvh is a hand-written test file of our own.
   `sampleBase`, `saveAsClip`, `parkourMoveOf`, `exportAll` / `importAll`), src/ai/customReg.js (`HANDS`),
   src/ai/skills.js, src/ai/melee.js, src/ai/weapons.js
 - Sound: src/audio/cues.js, src/audio/cueSounds.js
+- The assistant's keys: src/rig/clipKeys.js, src/files/rules/assistRig.json (`limits`); test/assistRig.test.js
 - Shipped data: src/files/clips.js; scripts/clips.mjs, scripts/clipData.mjs, scripts/serve.mjs (`--dev-save`)
 - Motion matching and foot locking: src/operator/motionMatch.js, src/operator/motionDb.js, scripts/motionDb.mjs,
   src/files/motionDb.json (+ motionDb.js), src/files/rules/motionMatching.json; BVH: src/rig/bvhImport.js,
@@ -428,4 +440,5 @@ test/fixtures/stepAndBend.bvh is a hand-written test file of our own.
 - [Phase BH](../../plans/history/plan3-ba-bz.md#phase-bh--custom-animations-in-the-skill-tree): new animations, in the skill tree.
 - [Phase CL](../../plans/history/plan3-ca-cz.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles): editing any clip, the transport, undo, keys, bake, src/files/clips.js, the crowd's gait, parkour feet, the skeleton and flow.
 - [Phase DA](../../plans/history/plan3-da-dn.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack): a clip's soundtrack.
+- [FEAT-7](../../plans/PLAN.md#feat-7) (WP-ASSISTRIG): the assistant keys a whole motion (`keyClip` `setKeys`) within the joints' limits.
 - [FEAT-340](../../plans/PLAN.md#feat-340) (AAA A10, WP-MOTION): motion matching over our own clips, foot locking, the walk's and run's knee phase, a BVH import.

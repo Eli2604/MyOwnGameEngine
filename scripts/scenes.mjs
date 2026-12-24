@@ -75,6 +75,16 @@ const VARIANT_NOTES = {
   eastgate: 'Eastgate',
   crag: 'the climbing gym, busy on an evening (the Crag that was)',
   climbGym: 'the climbing gym',
+  greatForestTrunks: 'among the trunks',
+  frigateGunDeck: 'the gun deck',
+  frigateUpperDeck: 'the upper deck',
+  frigateQuay: 'from the quay',
+  frigateShipyard: 'the shipyard',
+  cityStation: 'the station',
+  cityTrain: 'in the train',
+  cityAvenue: 'down the avenue',
+  cityNight: 'at night',
+  railwayLine: 'the line',
 };
 
 const sceneName = (id) => `${id}.scene.json`;

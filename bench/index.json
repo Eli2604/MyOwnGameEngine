@@ -145,6 +145,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-shorefix",
+   "label": "shorefix",
+   "date": "2026-12-24",
+   "commit": "2f2d3471",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 6,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-skin-check",
    "label": "skin-check",
    "date": "2026-12-24",
@@ -155,6 +168,32 @@
    ],
    "renderer": "webgl",
    "shots": 2,
+   "failed": 0
+  },
+  {
+   "dir": "2026-12-24-sky",
+   "label": "sky",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 17,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-sky2",
+   "label": "sky2",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 4,
    "failed": 0
   },
   {

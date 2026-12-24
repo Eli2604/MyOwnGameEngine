@@ -251,7 +251,11 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   the water's own colour in front; under a pond's surface its water voxels are not drawn, the bed is. The sea's
   floor is tinted for its depth already (addUnderwater) and is only bent. Something nearer than the water at the
   point looked up (a leg in front) is not taken for the bed. Puddles are a few centimetres deep: the bend is less
-  than a pixel, the ground under them is drawn as it is.
+  than a pixel, the ground under them is drawn as it is. Where the bent ray's point falls off the copy (the
+  water at the screen's bottom edge looking down to a bed below it), the point is mirrored back in across that
+  edge (`wRefrUv`, `refrUv` in JS; FEAT-344): each pixel reads its own place a little inside, the bed's
+  continuation. It was clamped axis by axis, which read the copy's edge row for every such pixel and drew vertical
+  streaks up the water's bottom ~40 px.
 - **Cost**: the mirror only covers the part of the screen the water does (the mirrored camera's view narrowed to
   it), is not drawn when no water is in view, and does not draw the shadows again; the copy is a blit. The
   refraction is taken where the scene is drawn into a texture in linear light (with ambient occlusion or

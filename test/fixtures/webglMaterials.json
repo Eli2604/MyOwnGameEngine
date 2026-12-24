@@ -6420,6 +6420,10 @@
     "uMilkyOct",
     "uRainLean",
     "uRainShaft",
+    "uSkyLut",
+    "uSkyLutK",
+    "uSkyLutPeak",
+    "uSkyLutSun",
     "uSunCol",
     "uSunDir",
     "uSunDisc",
@@ -6428,7 +6432,7 @@
     "uZenith"
    ],
    "vertex": 167,
-   "fragment": 11782
+   "fragment": 12827
   }
  },
  "moon": {
