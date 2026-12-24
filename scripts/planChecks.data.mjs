@@ -1505,4 +1505,9 @@ export const CHECKS = {
       answer: 'Does a gale still put water over the open quay?', state: 'waiting',
       note: 'The drawn sea is still the open sea\'s (the shelter is the simulation\'s: the impacts, the surge, the spray, the boats with no view); the waves drawn in the harbour are not yet lower.' },
   ],
+  'FEAT-48': [
+    { wp: 'WP-RAMP', title: 'The winter pass\'s hill road a ramp', link: '/?scene=winterPass',
+      steps: ['Fly the camera to the hill in the middle of the road (east of your car, before the bridge) and look along the road up its side at a low angle.', 'The paved road runs up the hill as a smooth slope, like the snowy fields beside it: no steps of a hand\'s height across it.', 'Watch the cars lapping over the hill (or drive yours, E at its door): they roll up and down it on their wheels, no bump at each step, the wheels on the drawn road (not sunk in it, not floating over it).', 'At the bridge: its deck and parapets as square as before.'],
+      answer: 'Is the hill road a smooth slope, with the cars driving on it without bumps?', state: 'waiting' },
+  ],
 };

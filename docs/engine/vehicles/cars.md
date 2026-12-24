@@ -107,7 +107,10 @@ their keys are in [people-in-vehicles.md](people-in-vehicles.md#the-mirrors).
   moment's more throttle, then brakes and holds it straight, tries again, and after two goes lets it back
   down on the brakes for a run at it (`ai/carDriver.js`). Braking down an icy 6 % grade takes > 1.8× the
   flat distance. Coarse terraces (voxels > 0.2 m) are driven as the slope they are (`sim/cars.js
-  smoothGround`).
+  smoothGround`): on the ground drawn as a ramp (earth, sand, grass; a terrain's paving and asphalt:
+  `sim/groundRamp.js`) each column's height is its top on its terrace's ramp, edge to edge, as
+  `render/mesher.js` draws it (a road up a hill of 0.25 m voxels is driven on the slope it is drawn as, not on
+  its steps: FEAT-48); elsewhere the mean of the 5 × 5 columns of the same slope round it.
 - **The wind on the car** (`sim/carWind.js` → `carPhysics aeroForces`; `physics/carCore.js` applies it at
   the centre of pressure): the weather's wind at the side's height (sheltered under a roof) with gusts of
   its own; drag from the relative wind, a side force (a car's centre of pressure ahead of the middle: the

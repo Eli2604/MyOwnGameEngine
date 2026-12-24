@@ -22,6 +22,14 @@ render/mesher.js, render/worldSurface.js:
   - **Masonry, timber, roofs**: dual contouring with the normals of a 3³ blur, snapped to the axis on a face or a box's
     edge, so walls keep their corners and ridges while a roof's voxel staircase becomes its plane; normals split at
     creases over 35°.
+  - **The ground's terraces as ramps** (earth, sand, grass, shingle; not rock, not concrete): its upward vertices laid
+    onto a height field blurred over 17×17 columns whose columns lie on the ramp of their terrace, from the edge one
+    voxel down to the one up (`groundRamp` columns each way, a quality tier's). Which materials:
+    `sim/groundRamp.js RAMPED_NAMES`, the wheels' rule too (`sim/cars.js smoothGround`), so a car drives on the
+    ground it is drawn on. A terrain's **paving and asphalt** are concrete voxels laid as ground (`sim/world.js
+    F_GROUND`, set by `models/terrain.js` for a surface marked `laid`): their samples carry `LAID_GROUND`
+    (`render/mesher.js`; ids < 128) and are ramped and smooth as earth, so a road up a hill is a ramp, not 0.25 m
+    steps; a kerb, a slab, a floor (concrete not the terrain's) keep their shape (FEAT-48).
   - **Glass and other materials that must keep their edges**: the triangle's own face voxel decides its material
     (`fmat`, `paneByFace`), not the majority of its corners (a pane would spread past its frame). A pane's edge
     against its wall is placed by the corners' weights alone, not the brick's relief.
