@@ -13,6 +13,7 @@ import {
 import { sectionsFor } from '../src/rig/agentPanel.js';
 import { mountRigWorkbenchPanel } from '../src/rig/rigWorkbenchPanel.js';
 import { rigDoorExample, loadRigEvents } from '../src/rig/rigEvents.js';
+import { loadSpeciesPresets } from '../src/sim/groomPresets.js';
 
 const memStorage = () => {
   const m = new Map();
@@ -145,7 +146,8 @@ test('FEAT-179: physics and environment presets, the user sets them, one preview
   assert.ok(floor.p[1] >= 0, 'the ground holds it at 0');
 });
 
-test('FEAT-180: each animal species is a grooms preset with its coat\'s colours and markings', () => {
+test('FEAT-180: each animal species is a grooms preset with its coat\'s colours and markings', async () => {
+  await loadSpeciesPresets(); // (the creatures' entries' coats, FEAT-275)
   assert.ok(SPECIES_KEYS.includes('horse') && SPECIES_KEYS.includes('fox') && SPECIES_KEYS.includes('lion') && SPECIES_KEYS.includes('crow'));
   const fox = speciesGroomPreset('fox');
   assert.equal(fox.species, 'fox');
@@ -176,7 +178,7 @@ test('workbench storage: one item per kind keeps zones, view, environment and it
   assert.equal(an.coat, 'lion');
 });
 
-test('the workbench panel: the same sections, hit zones made and hit, view and environment set, saved', () => {
+test('the workbench panel: the same sections, hit zones made and hit, view and environment set, saved', async () => {
   installFakeDom();
   const S = memStorage();
   let views = 0;
@@ -213,7 +215,7 @@ test('the workbench panel: the same sections, hit zones made and hit, view and e
   assert.notEqual(before, undefined);
   // species groom preset (on an animal item)
   P.setId('animal');
-  P.applySpecies('horse', 'bay');
+  await P.applySpecies('horse', 'bay');
   assert.equal(P.curItem().species, 'horse');
   assert.equal(P.curItem().coat, 'bay');
   assert.ok(Object.keys(P.curItem().groom.regions).length > 0);

@@ -56,6 +56,7 @@ import {
 } from './rigForcesBench.js';
 import { FORCE_KINDS, CONTACT_SHAPES } from '../sim/rigForces.js';
 import { GC } from '../sim/contactImage.js';
+import { loadSpeciesPresets } from '../sim/groomPresets.js';
 import { TRACES } from '../sim/traceRigs.js';
 import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
 import { ragdollSpec } from '../physics/ragdoll.js';
@@ -1171,8 +1172,10 @@ export function mountRigWorkbenchPanel(o = {}) {
       return r;
     },
     // species groom
-    applySpecies(species, coat = null) {
+    // (the coats read from the creatures' entries first, FEAT-275: sim/groomPresets.js loadSpeciesPresets)
+    async applySpecies(species, coat = null) {
       try {
+        await loadSpeciesPresets();
         const it = this.curItem();
         const P = speciesGroomPreset(species, coat);
         it.kind = 'animal';
