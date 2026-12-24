@@ -138,7 +138,9 @@ test('the routine: by the hour, who goes where', () => {
   assert.ok(fireHour(20, R) && !fireHour(15, R));
   const C = { routine: R, posts: [{}, {}] };
   const night = campDuties(5, C, 'sleep');
-  assert.deepEqual([...night.values()].map((d) => d.task), ['post', 'post', 'sleep', 'sleep', 'sleep']);
+  assert.deepEqual([...night.values()].map((d) => d.task), ['post', 'post', 'watch', 'sleep', 'sleep'], 'the night watch at the fire (FEAT-247 (10))');
+  assert.deepEqual([...campDuties(2, { routine: HOME_SETUPS.campfire.routine, posts: [] }, 'sleep').values()].map((d) => d.task), ['watch', 'sleep']);
+  assert.deepEqual([...campDuties(1, { routine: HOME_SETUPS.campfire.routine, posts: [] }, 'sleep').values()].map((d) => d.task), ['sleep'], 'one man alone sleeps');
   assert.deepEqual([...campDuties(5, C, 'day').values()].map((d) => d.task), ['post', 'post'], 'by day only the sentries');
   assert.deepEqual([...campDuties(2, C, 'meal').values()].map((d) => d.task), ['post', 'eat'], 'one sentry fewer than men');
   assert.equal(campDuties(3, { routine: HOME_SETUPS.campfire.routine, posts: [] }, 'evening').get(0).task, 'sit', 'a campfire: no sentries');
@@ -155,8 +157,11 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   assert.ok(men.every((e) => e.actTask === 'home'), 'the AI leaves them');
   const posts = men.filter((e) => e.homeTask.task === 'post');
   const sleepers = men.filter((e) => e.homeTask.task === 'sleep');
+  const watch = men.filter((e) => e.homeTask.task === 'watch');
   assert.equal(posts.length, 2);
-  assert.equal(sleepers.length, 2);
+  assert.equal(watch.length, 1, 'one man keeps the night watch');
+  assert.equal(sleepers.length, 1);
+  if (watch[0].homeTask.at) assert.ok(['sitGround', 'warmHands'].includes(watch[0].anim) && Math.hypot(watch[0].p[0] - C.fire[0], watch[0].p[2] - C.fire[2]) < 3, 'awake by the fire');
   for (const e of sleepers) {
     assert.ok(e.homeTask.at, `${e.name} at his bed`);
     assert.equal(e.anim, 'sleep');
@@ -168,6 +173,20 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   stepHomeCamps(sim, 0.1);
   assert.ok(men.every((e) => e.actTask !== 'home'), 'up');
   assert.ok(sim.world.events.some((ev) => ev.type === 'campAlarm'));
+  // (FEAT-247 (10): up for the alarm's time, then back to its routine once it has been quiet for the quiet spell: the file's)
+  const R = C.routine;
+  assert.ok(R.alarm > 0 && R.quiet > 0);
+  for (const e of men) (e.alerted = e.alarm = e.alert = e.fear = e.panic = null), (e.state = 'patrol');
+  const t0 = sim.world.time;
+  let back = null;
+  for (let k = 0; k < (R.alarm + R.quiet + 30) * 10 && back == null; k++) {
+    sim.world.time += 0.1;
+    for (const e of men) (e.alerted = e.alarm = e.alert = null), (e.state = 'patrol');
+    stepHomeCamps(sim, 0.1);
+    if (men.some((e) => e.actTask === 'home')) back = sim.world.time - t0;
+  }
+  assert.ok(back != null && back >= R.alarm - 0.2 && back >= R.quiet - 0.2, `back to its routine after ${back?.toFixed(1)} s`);
+  assert.ok(sim.world.events.some((ev) => ev.type === 'campQuiet'));
 });
 
 test('set on a scene (the assistant\'s setHomeSetup): by the place\'s name, the rally point from the world, none takes it away', async () => {
