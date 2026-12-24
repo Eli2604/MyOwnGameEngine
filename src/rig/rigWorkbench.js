@@ -20,6 +20,7 @@
  */
 import { SPECIES, COATS } from '../models/animal.js';
 import { speciesPreset } from '../sim/groomPresets.js';
+import { GC } from '../sim/contactImage.js';
 
 /** The one section order for every rig kind (FEAT-170). */
 export const RIG_SECTIONS = [
@@ -106,9 +107,9 @@ import { normalizeZones } from '../models/hitZones.js';
 
 /* ------------------------------------------------------------------ view (FEAT-173) */
 
-export const VIEW_PARTS = ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod'];
-/** The parts off until asked for (FEAT-202: its hit zones, the forces on it and its level of detail). */
-export const VIEW_OFF = ['zones', 'forces', 'lod'];
+export const VIEW_PARTS = ['object', 'skeleton', 'zones', 'ik', 'physics', 'forces', 'lod', 'ground'];
+/** The parts off until asked for (FEAT-202: its hit zones, the forces on it and its level of detail; FEAT-246: the ground under it). */
+export const VIEW_OFF = ['zones', 'forces', 'lod', 'ground'];
 export function normalizeView(v = {}) {
   const o = {};
   for (const k of VIEW_PARTS) o[k] = VIEW_OFF.includes(k) ? v?.[k] === true : v?.[k] !== false;
@@ -121,6 +122,31 @@ export function toggleView(v, part) {
   o[part] = !o[part];
   if (!VIEW_PARTS.some((k) => o[k])) o.object = true;
   return o;
+}
+
+/* ------------------------------------------------------------------ View › Ground (FEAT-246) */
+
+/** The soils View › Ground offers (public/examples/ground/contact.json soils: snow, dust, mud, sand, grass, wet ground). */
+export const GROUND_SOILS = Object.keys(GC.soils);
+/** The ground under it as set: { soil, depth (m: the snow's height, the mud's …) } in the soil's range. */
+export function normalizeGround(g = {}) {
+  const soil = GROUND_SOILS.includes(g?.soil) ? g.soil : GROUND_SOILS[0];
+  const S = GC.soils[soil];
+  const d = Number.isFinite(+g?.depth) && g?.depth !== null && g?.depth !== '' ? +g.depth : S.depth;
+  return { soil, depth: Math.max(S.min ?? 0, Math.min(S.max ?? 1, d)) };
+}
+/**
+ * Why View › Ground is not offered for it, or null: not for sky or underwater motions (the user, 2026-12-24): in the
+ * air, on the sea or in space; a thing of the water (contact.json noGround.water: a fish, a whale, a boat); a flyer
+ * while it flies (o.airborne). o: { item, environment, airborne }.
+ */
+export function groundWhyNot(o = {}) {
+  const env = o.environment?.environment ?? o.environment ?? 'land';
+  if (env === 'air' || env === 'space') return 'it is in the air: no ground under it';
+  if (env === 'sea' || (GC.noGround?.water ?? []).includes(o.item)) return 'it moves in the water: no ground to leave traces in';
+  if ((GC.noGround?.sky ?? []).includes(o.item)) return 'it flies: no ground under it';
+  if (o.airborne) return 'it is flying now: the ground shows again when it lands';
+  return null;
 }
 
 /* ------------------------------------------------------------------ pivot rigs (FEAT-176) */
@@ -268,6 +294,7 @@ export function normalizeWorkbenchItem(d = {}, id = 'human') {
     entry: { hitZones: normalizeZones(d.entry?.hitZones) },
     view: normalizeView(d.view),
     environment: normalizeEnvironment(d.environment),
+    ground: normalizeGround(d.ground),
     ...(sp ? { species: sp, coat } : {}),
   };
 }

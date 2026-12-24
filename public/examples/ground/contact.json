@@ -56,6 +56,11 @@
     "size": 128,
     "note": "the Rig's ground view: a bed of size² texels of the image's cell (6.4 m) under the figure, its soil and depth set there"
   },
+  "noGround": {
+    "water": ["fish", "octopus", "shark", "jellyfish", "ray", "kraken", "dolphin", "whale", "submarine", "frigate", "boat", "rowBoat", "motorBoat", "rowBoatMesh", "ferry"],
+    "sky": ["jet", "jetMesh", "heliMesh", "heliParts", "birds", "bat"],
+    "note": "the Rig's items View › Ground is not offered for (rig/rigWorkbench.js groundWhyNot): what moves in the water, what only flies; the dragon, the phoenix and the helicopter walk or stand too: theirs is hidden only while they are airborne"
+  },
   "pose": {
     "boneRadius": 0.04,
     "lowVertices": 20000,
