@@ -134,6 +134,25 @@ The user's check before FEAT-241 closes. `http://localhost:5173/?scenario=intro`
   is a station ("Regional airport"); make a line (Plane, every 30 min) from it to an airport on a drawn air route: the
   airliner pushes back from a stand by a jet bridge, taxis, takes off into the wind and flies to the other airport.
 
+## A group's rally point as a campfire or a military camp (WP-CAMP, FEAT-251)
+
+- Tests: `homeCamp`, `placeAreas`, `assistant`, `terrainMode`.
+- In a scene with a terrain (a new scene, + a terrain 80 × 80 m): ⛰ Terrain › ◩ Areas › **+ Place**, then in its
+  **Home set-up** folder pick **Military camp**: after the rebuild the camp stands round the area's middle: the fire in
+  its stone ring, four logs round it, three crew tents and the command tent with their doors to the fire, crates,
+  sacks and barrels, a woodpile, a floodlight pole, two sandbag posts 14 m out looking away. Everything on the ground
+  (not floating, not sunk), nothing in a tree. The orange ring and cross on the ground at the rally point.
+- Move the rally point (x 6), turn it 45°: the camp follows in one rebuild; Ctrl+Z brings it back in one step.
+  **Pieces moved** `2.0: 2 0 20` moves and turns the first tent; `6.0: off` takes the barrels away. Plant trees on
+  one side (Plant brush) or put a lake there: the pieces in the way move round (the line under the folder says which)
+  or are left out. Save, reload: the same camp. Pick **Campfire**: a fire, three logs, a woodpile; **None**: gone.
+- The group: place a soldier squad on patrol (or a 👥 group placed with its Home the place). ☁ Weather › time 23:00,
+  Play: two men walk to the posts and stand looking out, the others go to the tents and lie in them; at 07:00 and
+  18:30 they sit on the logs eating, in the evening talking and drinking round the fire, lit at dusk (real flames);
+  by day they patrol the place. Fire a shot near the camp at night: they are all up at once and the squad AI has them.
+  Walk up to a post from outside in front of a sentry: the same.
+- The assistant: "set up the place Home as a campfire" (`setHomeSetup`): the folder shows Campfire, one undo step.
+
 ## The services: hourly buses, the calendar, ferries by the voyages, trams, ferries and boards (WP-TR2, FEAT-236, FEAT-238)
 
 - Tests: `transportServices`, `transportService`, `transportRouting`, `transportRoutes`, `airports`, `voyages`,

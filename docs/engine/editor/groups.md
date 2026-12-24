@@ -98,6 +98,51 @@ on it); the linked area is drawn green and dashed on the ground while the object
 group stands; birds in flight use the place's middle and reach (a circle), not its outline; the Groups stage does
 not draw the linked place (it has no scene).
 
+### Home set up round its rally point: a campfire, a military camp
+
+FEAT-251. A home place can be set up as a camp the group lives in. In the Terrain editor (the ⛰ Terrain mode's ◩
+Areas tool, or a terrain's properties in Edit world), the picked area's **Home set-up** folder: **Set-up** *None*,
+*Campfire* or *Military camp*; the **rally point** (x, z m from the area's middle, in its frame; drawn on the ground
+as an orange ring and cross, the cross's long arm the set-up's front), its **Turn**, and **Pieces moved** (per piece,
+by its key: `2.0: 1 -0.5 30` moves the first tent 1 m along and 0.5 m back and turns it 30°, `6.0: off` leaves the
+barrels out). Under it the pieces' keys by role and what the last build did: placed, moved to fit, no room. Each
+change is one undo step and rebuilds the scene. Saved in the scene file as the area's `setup`
+(`{ preset, at, turn, tweaks }` in the terrain's params); the pieces are not saved, they are laid out again on every
+build.
+
+**The set-ups are files** (public/library/setups/: `index.json` lists them, one `<id>.setup.json` each; read by
+src/models/homeSetups.js): a layout of library objects round the rally point (`at` [x, z], `polar` [°, r] or a `ring`
+{ r, n, from, span }; `face` centre / out / none; a footprint `radius`; `parts` more objects in its frame), the spots
+the group uses (`sit` on a log, `beds` in a tent or on the ground, `post` a sentry's, `fire`), the fit's numbers
+(`maxSlope`, `clear`, `tries`, `step`) and the routine's hours. A hunters' lodge or a bandits' hideout is another file.
+
+- **Campfire**: the fire (Wood pile (fire)), three dead logs round it to sit on, a woodpile; five sleeping spots on
+  the ground round the fire; no sentries.
+- **Military camp**: the camp scene's pieces: three crew tents and the command tent facing the fire (four and two
+  beds), four logs round the fire, supply stacks (crates, sacks, barrels), a woodpile, a floodlight pole, two sentry
+  posts of sandbags out at 14 m looking out; two sentries.
+
+**Fitted to the ground** when the world is built (models/voxelizer.js `buildScene` → `expandSetups`): each piece a
+library object (`imported`, y `auto`) where the file puts it; one whose footprint is too steep, in water, off the
+terrain, on a tree, a boulder, another object or a piece already placed is moved round the rally point and in or out,
+step by step, until it fits, or left out. `linkCamps` then gathers the spots in the world (`world.homeCamps`).
+
+**The group uses it** (src/sim/homeCamp.js): the men whose home or patrol area is the place keep the file's routine
+by the sky's clock: at night (22:00–06:00) asleep in the tents' beds (or round the fire), at the meals (07:00, 12:00,
+18:30) sitting on the logs eating, in the evening sitting round the fire talking and drinking; the sentries (the
+first men, at most one less than they are) at the posts day and night, looking out; by day the others patrol the
+place as before. The fire is lit at its hours (real fire in its kindling). Meanwhile the guard and squad AI leave
+them (`actTask 'home'`); a loud noise near (a shot, a blast), the player seen by a sentry, or one of them in action
+and the whole camp is up: every man back to the AI for two minutes.
+
+The assistant: `setHomeSetup { place, setup, x, z, turn, tweaks }` (the rally point in world metres), and
+`placeGroup { home, setup }`.
+
+**Left** (FEAT-251): no example scene uses it yet; the men walk to a tent's bed and are put on it near its door (the
+tent's walls stop the path); a sentry's look-out is a cone and a clear line to the player, not the guards' full
+perception; the fire is lit but not tended or doused; an area of a terrain taken over from a generated scene
+(a heightmap) gets no set-up.
+
 ## The module: stage and panels
 
 src/editor/groups/stage.js (the view) and src/editor/groups/panel.js (the panels), laid out by the editor's layout rule
