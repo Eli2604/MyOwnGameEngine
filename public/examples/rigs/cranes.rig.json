@@ -274,7 +274,6 @@
         "laneBand": 4,
         "clearUnder": 3,
         "askGap": 32,
-        "yieldAfter": 20,
         "passOn": 22,
         "dropLift": 1.2
       },

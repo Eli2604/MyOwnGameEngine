@@ -87,33 +87,43 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
   blocks) and `merges` (the locked boxes where the lanes meet, `{ id, x0, x1, z0, z1 }`). The machines' numbers are
   public/examples/rigs/cranes.rig.json's: the crane's `tuning` (sizes, clearances, lock times, and its driving:
   `swayDamp`, `settleAngle`, `settleRate`, `settleMax`, `lowOver`, `laneHold`, `homeBack`), the carrier's `machine`
-  (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `yieldAfter`, `passOn`, `dropLift`). Shared with the city's
+  (speeds, sizes, and `laneBand`, `clearUnder`, `askGap`, `passOn`, `dropLift`); the dispatch's are
+  src/files/rules/dispatch.json `terminal`'s ([below](#the-dispatch-for-machine-fleets)). Shared with the city's
   traffic: a route's point and heading along it (world/gen/city/streets.js `alongPath`); its own: the routes' rounded corners
-  (`makeRoute`: arcs and their speed limits), the gaps' one-direction locks, the machines' trapezoidal axes.
+  (`makeRoute`: arcs and their speed limits), the machines' trapezoidal axes.
 - **The ship's calls**: the vessel alongside is a call (her name and line: *Maersk Antwerp*, *MSC Scheldt*, …); each
   crane has the bays in its reach (the ship's eight: 3, 2, 3) and a share of the call, three moves a bay each way: its
   discharge first (the highest stack of its bays first, the nearest when they tie), then its load (the lowest stack
   first). The moves done and nothing between ship and yard, she sails (`vesselSailed`, her moves and minutes in
   `world.events`) and after 90 s the next is alongside (`vesselBerthed`). The hull stays (it is the place's voxels):
-  only her deck's boxes are the terminal's. A call of 48 moves takes ~54–57 min with six carriers.
+  only her deck's boxes are the terminal's. A call of 48 moves takes ~43–49 min with six carriers (the file's first
+  call 45.9 min; before the dispatch, FEAT-194: 56.2 min, and 5 of 8 seeds of the same file stuck in their first call).
 - **The cranes**: each its gantry along the rails (0.75 m/s), its trolley along the boom (3 m/s), its hoist (1.2 m/s
   with a box, 2.2 empty), each with its acceleration (trapezoidal profiles), travelling with the box 19 m over the quay.
   The spreader hangs on its ropes as a damped pendulum driven by the trolley's acceleration; the driver waits for it to
   settle (or 8 s) before he lowers onto a stack or the apron. The spreader locks (4 s) and unlocks (3 s). The gantries
-  are interlocked: 22 m between any two; a crane out of work goes home to a bay of its own. A box is set down on the
-  apron's lane under the crane (z 82) only when no carrier is under it and its last box there has been taken; an
-  export box is asked for as soon as the crane chooses its stack.
+  are interlocked: 22 m between any two; a crane out of work goes home to a bay of its own, and steps aside along its
+  rails when another's bay is too near it (of two that keep each other from their bays, the higher number backs off).
+  A box is set down on the apron's lane opposite its bay (z 82: the quay slot) only when no carrier is under it and
+  the slot is free; its load moves ask for their export boxes a move ahead (the next box fetched while one is worked).
 - **The straddle carriers**: along routes of the lanes (one-way: east along the apron under the cranes, west along the
   yard's front at z 66.5, the rows westwards from the gap east of a block; their corners arcs of up to 5 m) at up to
   6 m/s with a box and 7.5 empty, accelerating at 0.5 m/s², braking at 1.1 (2.5 at most when something comes into their
   way), slowing for each arc (1.2 m/s² across), stopping for the carrier ahead (two that see each other at a merge: the
   lower number first), for a crane's spreader low over the lane, and at the end of the route. The gaps between the
-  blocks and the two merges onto the yard's lane are locked (one direction at a time in a gap, one carrier in a merge;
-  one who waits 20 s the other way is let in first). The hoist (0.45 m/s) works while it drives; a box is lifted over
+  blocks and the two merges onto the yard's lane are locked, one carrier at a time (the dispatch's lanes: the one
+  stopped nearest first, one who waits 20 s let in first; a carrier with another ahead of it short of the gap neither
+  asks for it nor keeps it). The hoist (0.45 m/s) works while it drives; a box is lifted over
   the rows' three tiers before it goes into a row. The yard: a stack reserved for each box it brings (the lowest with
   room) or takes (the highest). The free ones queue in two lanes at the apron's east end, first in first out.
-- **The dispatcher**: a box set down under a crane to the nearest free carrier (with a stack for it); a crane waiting
-  for an export box, a carrier sent to a stack for one; the rest to the queue.
+- **The dispatch** ([below](#the-dispatch-for-machine-fleets)): each crane move a job of its own; a carrier's import job
+  (the box from the quay slot to a yard stack) ready when the crane's discharge has set it down; the crane's load move
+  after the carrier's export job (a box from a stack to the quay slot); imports first, then the order they became
+  ready; each to the free carrier nearest in time along its lanes; the ship's and the yard's stacks and the quay slots
+  reserved, one owner each (an export may be booked after a box already in its slot, when that box's carrier is ahead
+  of it on the apron's lane, and waits short of the slot); a broken carrier (`breakCarrier`) towed off, the job it had
+  not begun handed on (`jobHandedOn`; `repairCarrier` sends it back); a job not begun in 15 min or a carrier stopped
+  10 min: `jobOverdue`. The rest to the queue.
 - **Drawn** (render/terminal.js, seven draw calls for all of it): the cranes' portal, boom and A-frame one geometry read
   from the crane's library file (public/library/objects/machines/harbour/sts-crane: its Portal and Boom pieces, their
   colours per vertex; render/fileModels.js) as instances where their gantries are; the trolleys with their cabs (its
@@ -137,6 +147,34 @@ than a hoist holds stalls it under the hook ([physics-and-sound.md](../physics-a
 (`zones.harbour.terminal.land`: `portCoast`; each block `{ "block": 5, … }`) and take its rectangle from it
 (world/transport/port/terminal.js `terminalBlockRect`; the lands passed in by sim/createSimulation.js), so a block
 moved on the land moves its stacks; a block with its own `x0..z1` still works.
+
+## The dispatch for machine fleets
+
+src/ai/dispatch.js (FEAT-194; pure: no three.js, no world): a job queue, assignment, reservations and locks for a
+fleet of machines; the fleet keeps its machines' motion and routes and tells the dispatch what they do. Its numbers are
+src/files/rules/dispatch.json, one entry a fleet (`terminal` now).
+
+- **Jobs**: `D.job({ kind, prio, after, only, needs: { kind, load }, at })`; ready when the jobs it is `after` are done;
+  `D.assign(machines, { claim, travel, may })` hands the ready ones (higher `prio` first, then the order they became
+  ready) each to the free machine of the right kind and capacity that is cheapest in time (`travel`: the fleet's way
+  there, else the straight line; `/ speed`; `+ kindCost`), once `claim` has its places; `start`, `done`, `cancel`.
+- **Places**: `reserve`, `book` (the next owner, in order), `release`, `holder`: one owner a place.
+- **Lanes**: `enter(lane, owner, { dir, excl, dist })`, `leave`: one way at a time (or one at a time), never head-on;
+  the waiters in one order (those past `yieldAfter` s the longest first, then the nearest their entrance), so no two
+  hold back for each other. The fleet keeps the physical order: a machine with another ahead of it short of the lane
+  neither asks for it nor keeps it.
+- **Overdue**: `D.overdue(now, stateOf)`: a broken machine's job, a stuck one's (`stuckAfter`), one not begun in
+  `startTimeout`; `D.unassign` gives it back to the queue with its places.
+- **Next: the shipyard and the railway** (not converted yet): the shipyard's cranes and carts as machines, a hull's
+  steps as jobs after each other (plates before frames are welded), its slipways and stores as places; the railway's
+  yard: its shunting engines as machines, wagons brought as jobs the train's departure is after, its sidings as places
+  and single-track sections as lanes (one way at a time). Each an entry of its own in dispatch.json; their routes
+  their own (a `travel` and a `may` from them).
+
+test/dispatch.test.js: the module on its own; the terminal from its file working two calls of 48 moves faster than
+before (45.9 min, 56.2 before), no two carriers on one stack or quay slot, no head-on in a gap, one in a merge at any
+step; three other seeds without a stop over 2 min; a carrier broken on its way to a job, the job handed on, the call
+still worked.
 
 ## The city: its layout, its buildings, their insides
 
@@ -391,7 +429,9 @@ train, along it into its cab and through its gangway, the cars' colliders, Eastg
 
 - **The terminal**: the cranes, the carriers and the worked boxes are not voxels (you walk through them; they do not
   burn or block a shot); the hull does not sail off and in; no lorries or trains served (the gate and the rail spur
-  stand still); no people on the quay (lashers, drivers).
+  stand still); no people on the quay (lashers, drivers). A carrier broken with a box on it keeps it (the call is not
+  finished); a stuck carrier's job is handed on only between its routes (no turning mid-route); a crane's lookahead is
+  one move (two stall the calls).
 - **The roads**: the road edges' bands are the city's carriageways only (not the pavement's edge to the lawn, nor the
   Fantasy world's dirt roads).
 - **The city**: its buildings are shells on the city's grid; their floors exist only in their insides, built when
