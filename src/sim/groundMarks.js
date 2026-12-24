@@ -386,7 +386,8 @@ export function soleSink(S, pKPa, b) {
  * dz)), dist: m this step. o: { weight (kg, all of him and what he carries), sole ('boot', 'shoe',
  * 'bare', 'hoof', 'paw'), foot (his footwear's sole spec, ai/agentKit.js footSpecOf: L, W, A, sole,
  * tread, groove), speed (m/s), crawl, fight (0..1: stepping about in a fight), legs (2 or 4),
- * gauge (m between the feet: 0.2) }. The print's size, grooves and depth come from the sole and
+ * gauge (m between the feet: 0.2), order (four-legged: its feet in turn, 'LH', 'LF', 'RH', 'RF'), along (m from
+ * its middle to its fore and hind feet) }. The print's size, grooves and depth come from the sole and
  * his weight; it lands through stampMark (o.by: who). On snow the sole packs the snow field and
  * its print is kept; on hard ground no print. → the print made (or null).
  */
@@ -408,12 +409,17 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
   const pace = o.pace ?? (o.crawl ? 0.45 : legs > 2 ? clamp(0.5 + 0.18 * sp, 0.5, 1.6) : clamp(0.55 + 0.22 * sp, 0.62, 1.7));
   if (st.stride < pace) return null;
   st.stride = Math.min(st.stride - pace, pace);
-  st.side = -(st.side || -1);
   st.n = (st.n ?? 0) + 1;
+  // four-legged with its feet's order (o.order: 'LH', 'LF', 'RH', 'RF') and o.along (m from its middle
+  // to a fore or hind foot): each foot in its turn, the fore ones ahead, the hind ones behind (FEAT-278);
+  // otherwise left and right in turn under its middle
+  const limb = legs > 2 && o.order?.length ? o.order[(st.n - 1) % o.order.length] : null;
+  st.side = limb ? (limb[0] === 'L' ? 1 : -1) : -(st.side || -1);
+  const along = limb ? (limb[1] === 'F' ? 1 : -1) * (o.along ?? 0) : 0;
   const yaw = st.dir ?? dir;
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const gauge = (o.gauge ?? (legs > 2 ? 0.28 : 0.2)) / 2;
-  const x = p[0] + c * gauge * st.side, z = p[2] - s * gauge * st.side;
+  const x = p[0] + c * gauge * st.side + s * along, z = p[2] - s * gauge * st.side + c * along;
   const turn = clamp((st.turn ?? 0) / 1.2 + fight * 0.5, 0, 1);
   const sk = o.foot?.sole ?? o.sole ?? (legs > 2 ? 'hoof' : 'boot');
   return stampMark(w, { ...o, kind: sk === 'hoof' ? 'hoof' : sk === 'paw' ? 'paw' : 'foot', x, z, y: p[1], yaw, side: st.side, turn, speed: sp });
@@ -443,14 +449,17 @@ export function beastFoot(o = {}) {
  */
 export function trackFeet(w, e, dt, o) {
   const q = e.pawAt ?? e.p;
-  const d = Math.hypot(e.p[0] - q[0], e.p[2] - q[2]);
+  // (the way it went taken before its last place is moved on: e.pawAt is that same array; FEAT-278:
+  // read after, every print faced north, its gauge east-west whichever way it walked)
+  const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
+  const d = Math.hypot(dx, dz);
   if (e.pawAt) {
     e.pawAt[0] = e.p[0];
     e.pawAt[1] = e.p[1];
     e.pawAt[2] = e.p[2];
   } else e.pawAt = [e.p[0], e.p[1], e.p[2]];
   if (!(d > 1e-3 && d < 3)) return null;
-  return footfall(w, (e._paw ??= {}), e.p, Math.atan2(e.p[0] - q[0], e.p[2] - q[2]), d, dt, o);
+  return footfall(w, (e._paw ??= {}), e.p, Math.atan2(dx, dz), d, dt, o);
 }
 
 /**

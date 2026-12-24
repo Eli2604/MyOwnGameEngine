@@ -1456,12 +1456,17 @@ export class AnimalRenderer {
       }
       const kind = SPECIES[a.species]?.kind ?? 'feline';
       const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
-      if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden || a.dormant) {
+      // (a ridden one: drawn as far as its riders are, they are not left riding the air: FEAT-278; a.drawn tells
+      // render/enemies.js whether it is, so a rider shows and hides with his mount)
+      const ridden = !!a.riders?.some((e) => e && !e.dead);
+      if ((!ridden && d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5) || a.hidden || a.dormant) {
         if (F) F.root.visible = false;
+        a.drawn = false;
         continue;
       }
       if (!F) {
         F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
+        a.drawn = !!F;
         if (!F) continue; // (its body's file still coming)
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
@@ -1484,6 +1489,7 @@ export class AnimalRenderer {
       // view's frustum, as the figures are culled; none in a test without one)
       const out = !F.world && detail.inView && !detail.inView(a.p[0], a.p[1], a.p[2], F.cullR);
       F.root.visible = !out;
+      a.drawn = true;
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);

@@ -760,7 +760,8 @@ export class Simulation {
     const trees = !!w.trees?.length;
     w.enemies.forEach((e, k) => {
       const q = prev[k];
-      if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar || e.onBike) return;
+      // (a rider on his horse or in a howdah: his mount's feet press the ground, not his: FEAT-278)
+      if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar || e.onBike || e.mount) return;
       const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
       const d = Math.hypot(dx, dz);
       if (d > 2 || dt <= 0) return;

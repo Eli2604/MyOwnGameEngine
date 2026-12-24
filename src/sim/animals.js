@@ -8,6 +8,7 @@ import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
 import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import TRACKS from '../files/rules/beastTracks.json' with { type: 'json' };
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
@@ -132,12 +133,15 @@ export function stepAnimals(sim, dt) {
       const size = a.size ?? 1;
       const legs = isBird ? 2 : 4;
       const foot = isBird ? beastFoot({ sole: 'paw', L: S.shoulder * 0.09, W: S.shoulder * 0.06, size }) : beastFoot(footOfSpecies(S, size));
-      const gauge = isBird ? S.shoulder * 0.14 * size : S.shoulder * 0.35 * size;
-      const pace = isBird ? Math.max(0.05, S.shoulder * 0.3 * size) : Math.max(0.07, S.shoulder * 0.45 * size);
+      // (FEAT-278: four-legged, each foot its own print in the walk's order, fore and hind along its
+      // body, files/rules/beastTracks.json; a bird left and right)
+      const T = isBird ? TRACKS.biped : TRACKS.quadruped, sh = S.shoulder * size;
+      const gauge = sh * T.gauge;
+      const pace = isBird ? Math.max(TRACKS.minStep, sh * T.pace) : Math.max(TRACKS.minStep, (sh * T.stride) / T.order.length);
       // (FEAT-246: what it carries goes into its hooves too: its riders, the king's men in a howdah)
       let carried = 0;
       for (const r of a.riders ?? []) if (r && !r.dead && r.mount === a) carried += r.kg ?? 80;
-      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace });
+      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order });
     }
     // lying animals leave a body trail
     if (S && !a.air && !a.tree && a.anim === 'lie') {
