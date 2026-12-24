@@ -171,6 +171,32 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-sky",
+   "label": "sky",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 17,
+   "failed": 1
+  },
+  {
+   "dir": "2026-12-24-sky2",
+   "label": "sky2",
+   "date": "2026-12-24",
+   "commit": "da70c409",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 4,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-taa2",
    "label": "taa2",
    "date": "2026-12-24",

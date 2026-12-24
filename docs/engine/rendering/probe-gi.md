@@ -7,6 +7,10 @@ A room, an alley, the underside of an eave and an open field were filled alike, 
 the lit one only darker). Now a grid of probes over the world's box knows how much of the sky each place sees and what
 light the voxels round it throw back, and every lit material's ambient is scaled by it.
 
+The rooms drawn behind the buildings' windows (FEAT-345, render/buildingTrim.js) are lit by the probe inside each window
+alone (their quad's normal turned into the room, no sun): [trim and windows](../world/models.md#trim-and-windows). The aerial
+perspective (render/aerialPerspective.js) is a separate addition, to three's fog chunks.
+
 Code: render/probeGI.js (the grid, the texture, the shared chunk, the update), render/probeTrace.js (the tracer: pure,
 no three.js), render/probeGI.worker.js (the tracer off the page's thread). Numbers: src/files/rules/probeGI.json. Tests:
 test/irradianceProbes.test.js.
