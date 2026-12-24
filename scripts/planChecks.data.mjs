@@ -933,4 +933,11 @@ export const CHECKS = {
       steps: ['Edit world › 🦴 Rig, Ferry (a line\'s vessel) under Ships & boats: the afloat.* and fleet.* numbers.', 'Change draught to 2.5 and play: the ferry sits deeper.'],
       answer: 'Does the ferry sit deeper with the larger draught?', state: 'waiting' },
   ],
+  'FEAT-323': [
+    { wp: 'WP-HOOF', title: 'Hoof prints under the hoof as it lands', link: '/?scenario=fantasy',
+      steps: ['Walk close (within ~12 m) to the village\'s cavalry or an elephant as it walks on soft ground.',
+        'Watch one hoof: its print appears as the hoof comes down, not before, and under it (not a few cm beside it).',
+        'Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait\'s stride is longer than the leg\'s sweep: see FEAT-323).'],
+      answer: 'Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?', state: 'waiting' },
+  ],
 };

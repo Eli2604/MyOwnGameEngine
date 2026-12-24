@@ -299,6 +299,8 @@ export function poseAnimal(F, a, t, dt) {
   const K = (F.flapping && !F.noClips ? phased(clipFor(F.clipKey, 'wingbeat')) : null) ?? clipOf(F, a.anim);
   if (K) {
     playClip(F, K, t, null);
+    // (a clip of its own: its feet down by how low they are, not by the built-in gait's: rig/beastClips.js footLock)
+    F.downOn = false;
     // (a snake's spine: its bones' places again down the chain from the keys, layered over its track's wave)
     if (F.boneOrder) {
       bonesFromLocal(F.boneOrder);
