@@ -40,7 +40,7 @@ export const AREAS = [
 /** Which area an item belongs to. */
 export const AREA_OF = {
   files: 'FEAT-177 FEAT-200 FEAT-205 FEAT-206 FEAT-220 FEAT-226 FEAT-227 ENG-128 FEAT-234 FEAT-243 FEAT-245',
-  people: 'FEAT-197 FEAT-198 FEAT-202 FEAT-24 FEAT-25 FEAT-27 FEAT-28 FEAT-29 FEAT-34 FEAT-36 FEAT-41 FEAT-50 FEAT-51 FEAT-53 FEAT-193 FEAT-194 FEAT-195 FEAT-196 FEAT-216 FEAT-204 FEAT-190 FEAT-191 FEAT-192 FEAT-240 FEAT-249 FEAT-257',
+  people: 'FEAT-197 FEAT-198 FEAT-202 FEAT-24 FEAT-25 FEAT-27 FEAT-28 FEAT-29 FEAT-34 FEAT-36 FEAT-41 FEAT-50 FEAT-51 FEAT-53 FEAT-193 FEAT-194 FEAT-195 FEAT-196 FEAT-216 FEAT-204 FEAT-190 FEAT-191 FEAT-192 FEAT-240 FEAT-249 FEAT-257 FEAT-262',
   creatures: 'FEAT-38 FEAT-39 FEAT-215 FEAT-222 FEAT-230 FEAT-180 FEAT-208',
   vehicles: 'FEAT-2 FEAT-21 FEAT-22 FEAT-32 FEAT-40 FEAT-46 FEAT-47 FEAT-49 FEAT-100 FEAT-101 FEAT-102 FEAT-250 FEAT-252 FEAT-260',
   world: 'FEAT-26 FEAT-37 FEAT-42 FEAT-48 FEAT-209 FEAT-214 FEAT-217 FEAT-218 FEAT-207 FEAT-235 FEAT-236 FEAT-253',
@@ -256,6 +256,8 @@ export const EXTRA = [
     text: 'The user, 2026-12-24: "the driver getting into the car isn\'t using a proper rigged animation with opening the door and taking place at the seat!" So: one generic get-in (and get-out) for every vehicle with doors and seats: walk to the door, reach for the handle, the door (a rigged part of the car\'s object) swings open, step in and sit (the hips to the seat, the hands to the wheel for a driver), the door pulled shut; its timings and the seat and handle points in the vehicle\'s rig file. Built on WP-FILM2\'s getting out of a car by its door ([FEAT-242](#feat-242)); used by the winterMorning man, the player, the AI drivers and the films.' },
   { id: 'FEAT-261', pri: 'P1', size: 'M', title: 'The gravity lab: its objects as modelled ones, not voxels; its water and ground smooth', from: 'the user, 2026-12-24 (?scenario=gravityLab)',
     text: 'The user, 2026-12-24: "Gravity zones: some of the objects should be modelled while still being voxels I guess now, and the water and ground also still show voxel-like behaviour." So: in the gravity lab (and wherever the same holds) the crates, the windows\' frames and glass shards, the tree\'s leaves and whatever floats in a zone are drawn and moved as their library models (rigid bodies with their meshes), not as voxel clumps; the ground drawn smooth (the terrain\'s surface, not voxel steps) and the water as the water surface, also where a zone\'s gravity is low or sideways (the water\'s surface and what floats in it following the zone\'s pull, smoothly). Find each place the scene still shows voxels, list it, and move it to the modelled path; a test that the scene has no voxel-drawn movable objects.' },
+  { id: 'FEAT-262', pri: 'P1', size: 'L', title: 'The arena\'s fighters: their bodies, their clothes and their detail levels', from: 'the user, 2026-12-24 (?scenario=arena)',
+    text: 'The user, 2026-12-24: "The arena knights scene shows we still have issues with humans, their cloth and the LOD." A headless look (2026-12-24, software rendering, from the default camera) shows two sides of five fighting at 15–25 m; too far and too coarse to see the faults, and the scene never reports ready (its surface not ready, as fantasy, waterWorks, reef, petYard, motocross and officeMovie last night). To do: walk the arena at each detail rung (near, mid, far) and list what breaks: clothes through bodies, the rungs\' switches popping or changing the figure\'s shape or clothes, the far figures\' look; fix in the figure and garment code for every figure (with [FEAT-257](#feat-257) a figure in one piece and WP-HEADP\'s head); the user\'s own list of what was wrong is asked for.' },
 ];
 
 /** The roadmap of the look (from the AAA plan, section 4): the steps still open, in its order. */
@@ -332,7 +334,7 @@ export const ROUND = [
   '**13 · WP-ANS · the 2026-12-24 answers\' follow-ups** ([FEAT-247](#feat-247), [FEAT-256](#feat-256); P1 · M): the terminal\'s blocks, Save as preset, rig numbers by the assistant, mid-distance sail collisions, side streets\' traffic, the far-model distance as a property, the density tool, a spell\'s film beat offered. And the objects editor\'s smaller New dialog and Import as a dialog (the user, 2026-12-24).',
   '**16 · WP-FERRY · the 40 m ferry sailable** ([FEAT-250](#feat-250); P1 · L): after WP-AIR2 (both touch src/world/transport).',
   '**17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M).',
-  '**18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default).',
+  '**18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257), [FEAT-262](#feat-262); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default). With the arena\'s fighters: clothes and detail levels ([FEAT-262](#feat-262)).',
   '**19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant\'s ground tool.',
   '**20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth.',
 ];

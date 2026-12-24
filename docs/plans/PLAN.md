@@ -22,7 +22,7 @@ right.
 | focus area | P0 | P1 | P2 | P3 | open |
 |---|---|---|---|---|---|
 | [What is still made in code (code to files)](#area-files) | 4 | 4 | 2 | · | 10 |
-| [People and crews](#area-people) | 3 | 1 | 6 | 11 | 21 |
+| [People and crews](#area-people) | 3 | 2 | 6 | 11 | 22 |
 | [Creatures](#area-creatures) | 1 | · | · | 4 | 5 |
 | [Vehicles, ships and aircraft](#area-vehicles) | · | 2 | 5 | 7 | 14 |
 | [World, terrain, water and weather](#area-world) | 2 | 1 | 3 | 5 | 11 |
@@ -34,7 +34,7 @@ right.
 | [Making a game: logic, screens, packaging, sound](#area-game) | · | 1 | 5 | 5 | 11 |
 | [Showcases and films](#area-showcase) | · | 3 | 1 | 5 | 9 |
 | [Tests, checks, saves and stability](#area-quality) | · | 2 | 5 | 1 | 8 |
-| **all** | 14 | 33 | 73 | 93 | 213 |
+| **all** | 14 | 34 | 73 | 93 | 214 |
 
 **First to fix (P0):** [FEAT-177](#feat-177) Every object an example file, not code · [FEAT-197](#feat-197) Skin and cloth that get wet, muddy, stained and sandy, and keep the traces · [FEAT-200](#feat-200) The files are the source: no models built in code · [FEAT-201](#feat-201) Forces from a rig's animation, in its rig file, handled by the physics · [FEAT-202](#feat-202) The human's rig by the LOD: fingers, toes, face and muscle up close · [FEAT-205](#feat-205) Scenes from their files, not from code · [FEAT-206](#feat-206) A kind's numbers, layout and routines in its rig file · [FEAT-215](#feat-215) The deer's animation looks like two overlapping deer · [FEAT-216](#feat-216) Shooting a bow: the bow is not taken and the string not drawn · [FEAT-217](#feat-217) Tree growth capped in height, and floating trees · [FEAT-218](#feat-218) Trails and ground marks the same for everything that moves · [FEAT-246](#feat-246) Ground traces from every rigged motion: one contact image seen from below · [FEAT-251](#feat-251) A group's rally point set up as a military camp or a campfire, from the terrain editor · [FEAT-259](#feat-259) No boot prints in the freezing morning's snow (a regression after WP-TRACE).
 
@@ -67,7 +67,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **13 · WP-ANS · the 2026-12-24 answers' follow-ups** ([FEAT-247](#feat-247), [FEAT-256](#feat-256); P1 · M): the terminal's blocks, Save as preset, rig numbers by the assistant, mid-distance sail collisions, side streets' traffic, the far-model distance as a property, the density tool, a spell's film beat offered. And the objects editor's smaller New dialog and Import as a dialog (the user, 2026-12-24).
 - **16 · WP-FERRY · the 40 m ferry sailable** ([FEAT-250](#feat-250); P1 · L): after WP-AIR2 (both touch src/world/transport).
 - **17 · WP-SPAN · spanning the crossbow by hand** ([FEAT-249](#feat-249); P2 · M).
-- **18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default).
+- **18 · WP-FIT · a figure in one piece** ([FEAT-257](#feat-257), [FEAT-262](#feat-262); P1 · M): feet inside shoes, no seams, kit on the body; every example group checked; after WP-HEADP (its head the default). With the arena's fighters: clothes and detail levels ([FEAT-262](#feat-262)).
 - **19 · WP-TRACE2 · traces, next** ([FEAT-258](#feat-258); P1 · L): tyres and tracks on the contact image; carts, balls and crates as real things; the assistant's ground tool.
 - **20 · WP-GRAV · the gravity lab without voxels** ([FEAT-261](#feat-261); P1 · M): its objects as modelled bodies, its ground and water smooth.
 
@@ -150,6 +150,7 @@ Bodies, kit, skills, close combat, crews and editor/groups. How they work now: [
 **P1**
 
 - <a id="feat-257"></a>**FEAT-257** · P1 · M — **A figure in one piece: no feet through shoes, no seams between its parts (the Groups' fire team)**: The user, 2026-12-24: "the groups fire team as an example still has the old ugly face and seems to be knitted together with different components (feet through shoes, …)". So: the figures as the Groups editor and the scenes show them get the realistic head (WP-HEADP makes it the default everywhere, the Groups' stage included), and a figure's parts fit: the feet hidden or shrunk inside the shoes and boots (the garment's fit masks what it covers), no gaps or overlaps at the neck, wrists and waist, the kit (vest, pouches, helmet, pack) on the body not through it; checked on every example group (the fire team, the squads, the crews) by a test of the parts' overlaps. *(From the user, 2026-12-24 (the Groups editor's fire team).)*
+- <a id="feat-262"></a>**FEAT-262** · P1 · L — **The arena's fighters: their bodies, their clothes and their detail levels**: The user, 2026-12-24: "The arena knights scene shows we still have issues with humans, their cloth and the LOD." A headless look (2026-12-24, software rendering, from the default camera) shows two sides of five fighting at 15–25 m; too far and too coarse to see the faults, and the scene never reports ready (its surface not ready, as fantasy, waterWorks, reef, petYard, motocross and officeMovie last night). To do: walk the arena at each detail rung (near, mid, far) and list what breaks: clothes through bodies, the rungs' switches popping or changing the figure's shape or clothes, the far figures' look; fix in the figure and garment code for every figure (with [FEAT-257](#feat-257) a figure in one piece and WP-HEADP's head); the user's own list of what was wrong is asked for. *(From the user, 2026-12-24 (?scenario=arena).)*
 
 **P2**
 
