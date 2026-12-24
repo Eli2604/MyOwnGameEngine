@@ -42,7 +42,7 @@ right.
 
 ## User checks
 
-The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 180 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
+The checks only a person can make (motion and looks by eye, the editor by hand, the GPU's numbers), each kept with its item in [scripts/planChecks.data.mjs](../../scripts/planChecks.data.mjs). Go through them in this order: open the link on the integration server (http://localhost:5174), do the steps, and answer the question; the answer is recorded with the check (passed, or failed and made an item). 181 waiting; 12 passed and 24 failed so far ([the answers](history/done-items.md#user-checks-passed-and-failed)).
 
 1. <a id="check-feat-246-1"></a>**The Rig's View › Ground** · [FEAT-246](#feat-246) · WP-TRACE — [http://localhost:5174/?mode=rig](http://localhost:5174/?mode=rig)
    - A man, a walk clip: View › Ground on, Snow, 30 cm: boot prints a stride apart, deeper at the toe when he runs; the depth slider raises the bed.
@@ -732,20 +732,25 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - A horse still has its short sleek coat close up.
    - The king and his archers stand in the howdah.
    - **Answer:** Does the elephant stay bare at every distance, the horse keeping its coat?
-170. <a id="check-feat-324-1"></a>**The water works' wheels** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+170. <a id="check-feat-323-1"></a>**Hoof prints under the hoof as it lands** · [FEAT-323](#feat-323) · WP-HOOF — [http://localhost:5174/?scenario=fantasy](http://localhost:5174/?scenario=fantasy)
+   - Walk close (within ~12 m) to the village's cavalry or an elephant as it walks on soft ground.
+   - Watch one hoof: its print appears as the hoof comes down, not before, and under it (not a few cm beside it).
+   - Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait's stride is longer than the leg's sweep: see [FEAT-323](#feat-323)).
+   - **Answer:** Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?
+171. <a id="check-feat-324-1"></a>**The water works' wheels** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - Zoom to each wheel: two felloes with an iron band, eight arms a side, the paddles (the overshot's buckets, water in the loaded ones), the axle to the piers; no cubes.
    - Each turns with the water (the overshot faster as its buckets fill); zoomed out a round wheel, then gone far off.
    - **Answer:** If cubes still show: the race's lining under it, or on the wheel itself?
-171. <a id="check-feat-324-2"></a>**The intro's mill wheel** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=intro](http://localhost:5174/?scenario=intro)
+172. <a id="check-feat-324-2"></a>**The intro's mill wheel** · [FEAT-324](#feat-324) · WP-WHEEL — [http://localhost:5174/?scenario=intro](http://localhost:5174/?scenario=intro)
    - The island's mill house on its river: its undershot wheel drawn the same way, turning.
    - **Answer:** Is it a wheel, turning?
-172. <a id="check-feat-326-1"></a>**Ivy brushed on part of a wall in Objects** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
+173. <a id="check-feat-326-1"></a>**Ivy brushed on part of a wall in Objects** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment](http://localhost:5174/?mode=objects&object=buildings/parts/wall-segment)
    - Materials › Coatings › 🌿 Ivy: a ring the size of Brush size follows the cursor.
    - Drag one short stroke on the left of the face: only that stroke turns moss green (not the back, not the rest).
    - A second stroke on the right, apart, top to bottom: the line under the buttons counts the climbable patches per painted area, never one patch over the gap.
    - The brush size slider goes no larger than a quarter of the object.
    - **Answer:** Does the ivy go only where you brushed, and is the ring the size of what it paints?
-173. <a id="check-feat-326-2"></a>**Ivy and boulders brushed on a house in Edit world** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
+174. <a id="check-feat-326-2"></a>**Ivy and boulders brushed on a house in Edit world** · [FEAT-326](#feat-326) · WP-COAT2 — [http://localhost:5174/?scenario=armourRange](http://localhost:5174/?scenario=armourRange)
    - Edit world: right-click the house (or a wall) in the outliner › 🌿 Ivy brush on it…: a bar over the view and a green ring on the house.
    - Drag over one patch of one wall: on release the ivy leaves are on that patch only, not round the whole house.
    - Drag on the ground off the house: the view turns as usual.
@@ -753,34 +758,34 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Save (Ctrl+S) and reload: the coatings are where you brushed.
    - A placed library object's menu has 🌿 Ivy brush on it… (this copy) and 📦 Coat it in Objects (every copy)….
    - **Answer:** Did any coating still cover the whole object (which step, which object)? Did the brush ever pick the object or turn the view while brushing on it?
-174. <a id="check-feat-325-1"></a>**The pond fed by a race and a flume** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+175. <a id="check-feat-325-1"></a>**The pond fed by a race and a flume** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - West of the square walled pond: a grassy bank with a timber race along its top; a wooden flume on trestles from the race's end over the pond's back wall, pouring into the pond. Nothing else pours into it.
    - Shove the gate open: the flume stops pouring; when it shuts, the flume pours and the pond fills (about every two minutes).
    - North of the overshot wheel: a stone leat on a raised bank feeding the wheel's flume; the wheel turns as before.
    - **Answer:** Is each water's source clear now? Are the cube-drawn stone and timber linings (0.25 m) acceptable for now?
-175. <a id="check-feat-325-2"></a>**The sources editable** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
+176. <a id="check-feat-325-2"></a>**The sources editable** · [FEAT-325](#feat-325) · WP-WSRC — [http://localhost:5174/?scenario=waterWorks](http://localhost:5174/?scenario=waterWorks)
    - Edit world › Terrain › Polyline › 〰 River: Head race, Tail race, Wheel leat and Pond feed race listed.
    - Set the leat's flow to 0 and run: the overshot wheel slows to a stop. Set the feed race's flow to 0: the pond no longer fills.
    - + Add › Water: Spout, Hose jet, Flume, Sluice gate, Water wheel, Tipping trough, Weir, Lock, Culvert; a hose, a spout and the flume each show their flow, speed and on/off times.
    - **Answer:** Do the paths' flows drive the wheel and the pond, and is the Water group complete?
-176. <a id="check-feat-217-2"></a>**Lower/Raise under an auto tree, on a slope too** · [FEAT-217](#feat-217) · WP-TREES2 — [http://localhost:5174/?scenario=apeGlade](http://localhost:5174/?scenario=apeGlade)
+177. <a id="check-feat-217-2"></a>**Lower/Raise under an auto tree, on a slope too** · [FEAT-217](#feat-217) · WP-TREES2 — [http://localhost:5174/?scenario=apeGlade](http://localhost:5174/?scenario=apeGlade)
    - Edit world › Terrain: Lower with a big brush under a tree put down 'auto' (one of the glade's own): it sinks with the ground, its trunk on it.
    - Raise under another: it rises with the ground, not buried.
    - A tree on a steep bank (riverBank, `?scenario=riverBank`): walk round its trunk; the downhill side stands on the ground, no gap of a voxel or two under it.
    - **Answer:** Any tree floating or sunk after the stroke, or standing up off a slope's downhill side?
-177. <a id="check-feat-295-1"></a>**The pasture's wood to its species' heights** · [FEAT-295](#feat-295) · WP-TREES2 — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+178. <a id="check-feat-295-1"></a>**The pasture's wood to its species' heights** · [FEAT-295](#feat-295) · WP-TREES2 — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Look at the wood along the north (the far side from the start): oaks, maples, birches and planes, the planes and birches the tallest (to ~21 m).
    - Their tops are round and at different heights: none cut flat at one height (the world's top is ~16 m: the crowns above it are drawn, not simulated).
    - The hand-placed oaks and birch in the pasture as before.
    - *Note:* A crown past the world's top burns only with the top of the crown under it (those leaves are not voxels).
    - **Answer:** Do the wood's trees stand at their own heights, none capped or cut flat? Any leaves floating apart above a crown?
-178. <a id="check-feat-294-1"></a>**Animals by name in the list, and the kind filter** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+179. <a id="check-feat-294-1"></a>**Animals by name in the list, and the kind filter** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Edit world (E). The outliner has a branch 🐾 Animals: each animal by its species and icon (🦌 Red deer ×7, 🐗 Wild boar ×5, 🐎 Horse …), none called "Animal"; two of one species numbered (Horse 1, Horse 2).
    - Right-click one: the menu's title is that name; select it: the properties' title is "n. 🐎 Horse 1".
    - Rename one (✎ Rename… Bella): the list shows 🐎 Bella with Horse beside it.
    - The kind filter under the list: 🐾 Animals shows only the animals; 🧍 People only the riders (Cavalry); All kinds everything again.
    - **Answer:** Can you find each animal in the list by its name now, and does the filter show only that kind?
-179. <a id="check-feat-294-2"></a>**A horse's gaits played in Edit world** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
+180. <a id="check-feat-294-2"></a>**A horse's gaits played in Edit world** · [FEAT-294](#feat-294) · WP-ANIMLIST — [http://localhost:5174/?project=pasture](http://localhost:5174/?project=pasture)
    - Edit world: select the horses (🐎 Horse in the list). At the top of the properties: ▶ Gaits & moves.
    - Click ▶ Walk, then ▶ Trot, ▶ Canter, ▶ Gallop: the horses play each gait in place (they do not move off, the world does not run).
    - Move Speed (× its own) to 0.3 and to 2: the gait plays slower and faster.
@@ -788,7 +793,7 @@ The checks only a person can make (motion and looks by eye, the editor by hand, 
    - Select the red deer and play its Gallop; then select another object: the deer stop.
    - ↶ Undo stays as it was before you played them (no undo step made).
    - **Answer:** Do the gaits play plainly named, at the speed set, and does Stop put them back with nothing changed in the scene?
-180. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
+181. <a id="check-feat-216-1"></a>**The bow's full draw** · [FEAT-216](#feat-216) — [http://localhost:5174/?scenario=petYard](http://localhost:5174/?scenario=petYard)
    - The archer at x 34, z 29.5.
    - The full draw to the anchor under the jaw.
    - **Answer:** Does he draw fully to the anchor?
@@ -848,7 +853,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **40 · WP-OBRUSH · Ivy and boulders as object brushes, Cut away plain** ([FEAT-309](#feat-309), [FEAT-308](#feat-308); P1 · M): 🌿 Ivy and 🪨 Boulders as coatings painted in 📦 Objects (their look and their climbing behaviour), ✂ Cut away explained where it is looked for, a pin cursor for the walk-in start. **Done on its branch 2026-12-24** (the coatings in Objects: look and behaviour saved with the object, holds for the climbing AI; ✂ Cut away at the panel's top, explained; the pin cursor; the browser checks left).
 - **41 · WP-KFILM · The kraken in the editor** ([FEAT-310](#feat-310), [FEAT-311](#feat-311); P0 · M): ⌖ Focus outside a ship's hull and on a creature under water; the kraken's film as scene data with its cameras and keys in Movie. After WP-SPLASH (both the kraken scene). **Done on its branch 2026-12-24** (Focus from a ship's drawn frame, followed as she sails, under the sea with the kraken; the kraken's film as its scene file's film, five beats with their cameras and keys; the browser check left).
 - **42 · WP-RIDE · Riders astride, the elephant's hide** ([FEAT-321](#feat-321), [FEAT-322](#feat-322); P0 · M): a mounted man's legs either side of the mount and his near rung close up; no fur on a near elephant. **Started 2026-12-24.** **Done on its branch** (2026-12-24): the riders astride by the horse rig's seat (IK over the clips, the stand-ins astride too), their rung as a walker's; the elephant a bare hide at every distance; tested (test/rideAstride.test.js); the browser checks in [the user checks](PLAN.md#user-checks).
-- **43 · WP-HOOF · Prints under the hoof** ([FEAT-323](#feat-323); P1 · S): a beast's print where its drawn hoof lands, when it lands. After WP-TRACE2 (both the trace code). **Started 2026-12-24.**
+- **43 · WP-HOOF · Prints under the hoof** ([FEAT-323](#feat-323); P1 · S): a beast's print where its drawn hoof lands, when it lands. After WP-TRACE2 (both the trace code). **Started 2026-12-24.** **Done on its branch** (2026-12-24): the hoofed ones' stride kept by the simulation and drawn by it, their feet read off their figures, each print under the sole as its hoof is planted; the hoof slides off its print late in a stance (the gaits' stride longer than the legs' sweep), and the cats, dogs and apes keep the stride's guess.
 - **44 · WP-WHEEL · The water wheels as models** ([FEAT-324](#feat-324); P0 · S): the undershot and overshot wheels drawn as their models turning with the sim, their voxels hidden. **Started 2026-12-24.** **Done on its branch** (2026-12-24): both wheels and the mill's drawn from their numbers and the entry's wheel block, turning with the sim.
 - **45 · WP-UCHECK · User checks in the plan** ([FEAT-327](#feat-327); P0 · M): each item's browser check with the item (link, what to look at, what to answer, its state); PLAN.md lists the waiting ones in order; the old test-tonight page moved in and retired. **Done on its branch** (2026-12-24): scripts/planChecks.data.mjs, the User checks section, the old page's 197 checks moved in with the user's answers; tested (test/planChecks.test.js).
 - **46 · WP-COAT2 · Ivy and boulders brushed on part of an object** ([FEAT-326](#feat-326); P0 · M): the coating only where the brush passes, on any object, in Objects and in Edit world. **Done on its branch 2026-12-24** (the whole-object paths found and removed: the menu's fallback, the climb face from all the dabs' bounds, ivy over whole faces; the brush on a placed object in Edit world kept with the scene's copy; node tests; the user check left).
@@ -1002,7 +1007,7 @@ Animals, monsters, swarms and sea life. Now: [creatures](../engine/creatures/REA
 **P1**
 
 - <a id="feat-322"></a>**FEAT-322** · P1 · S · partly done ([so far](history/done-items.md#feat-322)) — **The elephant has no fur close up**: Done on its branch (WP-RIDE, 2026-12-24): the cause: the elephant's figure file has two fur shells (its look), drawn at the near and middle levels (render/beasts.js lods: two, two, one), so up close its hide gained a fuzz of strands. Now a coat whose groom in its creature's library entry is all shorter than the hoofed rig's bareBelow (rigs/animals.rig.json, 2 mm) or of no density is a bare hide (sim/groom.js groomBare, render/beasts.js coatIsBare; the entry read with the figure): one shell, the hide itself, at every level; the horse keeps its coat. test/rideAstride.test.js (a near elephant one shell at 3, 20 and 80 m; a near horse more). **Left:** the browser check ([the user checks](PLAN.md#user-checks), WP-RIDE). *(From the user, 2026-12-24 (recheck, ?scenario=fantasy).)*
-- <a id="feat-323"></a>**FEAT-323** · P1 · S — **Hoof prints under the hoof, at the moment it lands**: The user, 2026-12-24: "the tracks they leave are a not in line with their way of walking (a few cm's off and sometimes appear before the foot presses teh ground)". A beast's print stamped where its drawn hoof is (the rendered foot's position, not the sim's gait guess) and when it lands (the foot's contact phase from its clip), for horses, elephants and every animal; a node test of the print's place and time against the foot over a stride. *(From the user, 2026-12-24 (recheck of FEAT-278, ?scenario=fantasy).)*
+- <a id="feat-323"></a>**FEAT-323** · P1 · S · partly done ([so far](history/done-items.md#feat-323)) — **Hoof prints under the hoof, at the moment it lands**: Done on its branch (WP-HOOF, 2026-12-24; [ground marks › under the hoof, as it lands](../engine/rendering/ground-marks-and-dust.md#under-the-hoof-as-it-lands-feat-323)): the cause: the prints were stamped by the simulation's own guess of the stride (sim/groundMarks.js trackFeet: a print every quarter stride at a fixed offset along the body, files/rules/beastTracks.json quadruped), while the drawn legs kept a phase of their own (render/beasts.js, its own clock from a random start) and landed ahead of that offset (the horse's fore hooves 1.07 m ahead of its middle, not 0.62); a ridden horse's feet were also stamped before it moved that step. Now the hoofed (horse, deer, cattle, sheep, boar, fox, elephant) keep one stride phase in the simulation (a.gaitPh, sim/hoofGait.js) that poseBeast draws by, the legs swung by the same function; their feet read off their figures into beastTracks.json beasts (scripts/beastFeet.mjs); a print is made in the frame the hoof lands (its bone within 4 % of its leg of its height upright) under the sole's middle, footLock holding that hoof there from then (told by the gait, the hoof kept flat) and the feet stamped after the mounted have moved (sim/animals.js stepFeet). footLock's planted place drifted on a beast of size ≠ 1 (fixed). test/hoofPrints.test.js (a horse at a walk and a trot, an elephant at a walk and a big one ambling: each print made in the frame its hoof is planted, its sole on the ground, and within 3–4 cm of the planted hoof while the leg reaches it; the feet file against the figures). **Left:** the browser check ([the user checks](PLAN.md#user-checks), WP-HOOF); in every hoofed gait the stride is longer than the legs sweep while down, so late in a stance the leg no longer reaches its print and the hoof slides back ~10 cm (horse walk) to ~18 cm (elephant amble) before it lifts: the gaits' numbers to change (a look decision); the cats, small animals, dogs and apes still print by their stride's guess (sim/groundMarks.js trackFeet). *(From the user, 2026-12-24 (recheck of FEAT-278, ?scenario=fantasy).)*
 
 **P3**
 

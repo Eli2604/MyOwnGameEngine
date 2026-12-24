@@ -269,3 +269,32 @@ marks' renderer 1.9–2.9 ms of CPU a frame (100–160 tiles drawn), the dust's 
 A four-legged beast's feet fall in the order of src/files/rules/beastTracks.json (left hind, left fore, right hind, right
 fore), each its own print at the gauge and the offset along the body given there, its pace from its stride; a biped's two
 (FEAT-278). Each print faces the way the foot moved (they all faced north before).
+
+### Under the hoof, as it lands (FEAT-323)
+
+The hoofed (render/beasts.js BEAST_SPECIES: the horse, the deer, cattle, sheep, the boar, the fox and the elephant) print
+where their drawn hooves land and when, not by a guess of their stride (the user: "a few cm's off and sometimes appear
+before the foot presses the ground"):
+
+- **One stride's phase.** The simulation keeps it (a.gaitPh, sim/hoofGait.js hoofSteps: moved on by its speed over its
+  gait's stride, the rig file's `<gait>Stride` × the figure's scale × its size) and render/beasts.js poseBeast draws the
+  legs by it, with the same swing (sim/hoofGait.js legSwing, legTurn: the legs' phases, duty and swing of
+  public/examples/rigs/animals.rig.json `hoofed`, live).
+- **Its feet from its figure.** src/files/rules/beastTracks.json `beasts`: each leg's hip, its hoof's bone and the
+  sole's middle (from the hoof's lowest vertices), read off the figure file by `node scripts/beastFeet.mjs` (`--check`:
+  whether the file is still as the figures are; test/hoofPrints.test.js checks it too).
+- **When it lands.** In its time down (0 to the duty) the hoof has landed once its bone is within `hoof.landAt` (4 %) of
+  its leg of its height upright (sim/hoofGait.js contactOn). From then to the duty rig/beastClips.js footLock holds it
+  there (poseBeast tells it, F.down; a clip of its own goes back to the lowest-point rule), the hoof flat on the ground,
+  and the print is made there in that frame (sim/groundMarks.js trackHooves: the body where it was then in the step,
+  turned by its yaw, × its size). Its feet are stamped after the mounted have moved (sim/animals.js stepFeet), so a
+  ridden horse's prints are where it is drawn.
+- footLock's held place was in the figure's frame but went on by metres: a beast of size ≠ 1 drifted off its planted
+  feet by (size − 1) × the way it went. Fixed (its run divided by its size).
+
+**Limit.** In every hoofed gait the stride is longer than the legs sweep while down (the horse's walk: 0.99 m gone in a
+stance against 0.6 m of sweep; an elephant's 1.74 m against 0.9 m), so for about the second half of each stance the leg
+no longer reaches its planted hoof and the hoof is drawn short of its print, sliding back up to ~10 cm (horse, walk) to
+~18 cm (elephant, amble) before it lifts. The print and the hoof agree from the landing while the leg reaches it
+(within 1–2 cm). Making the feet stay planted all through needs the gaits' numbers changed (a shorter stride: quicker
+steps; or a longer swing with the body lowered): a look decision.

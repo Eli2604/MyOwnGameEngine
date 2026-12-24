@@ -975,4 +975,11 @@ export const CHECKS = {
       steps: ['Edit world: select the horses (🐎 Horse in the list). At the top of the properties: ▶ Gaits & moves.', 'Click ▶ Walk, then ▶ Trot, ▶ Canter, ▶ Gallop: the horses play each gait in place (they do not move off, the world does not run).', 'Move Speed (× its own) to 0.3 and to 2: the gait plays slower and faster.', 'Click ▶ Graze, then ■ Stop: they stand as they were.', 'Select the red deer and play its Gallop; then select another object: the deer stop.', '↶ Undo stays as it was before you played them (no undo step made).'],
       answer: 'Do the gaits play plainly named, at the speed set, and does Stop put them back with nothing changed in the scene?', state: 'waiting' },
   ],
+  'FEAT-323': [
+    { wp: 'WP-HOOF', title: 'Hoof prints under the hoof as it lands', link: '/?scenario=fantasy',
+      steps: ['Walk close (within ~12 m) to the village\'s cavalry or an elephant as it walks on soft ground.',
+        'Watch one hoof: its print appears as the hoof comes down, not before, and under it (not a few cm beside it).',
+        'Late in each step the leg may not reach its print any more and the hoof slides back a little before it lifts (the gait\'s stride is longer than the leg\'s sweep: see FEAT-323).'],
+      answer: 'Are the prints under the hooves and made as they land? How far does a hoof slide off its print before it lifts?', state: 'waiting' },
+  ],
 };

@@ -7,7 +7,8 @@ import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
-import { beastFoot, trackFeet, stampBody } from './groundMarks.js';
+import { beastFoot, trackFeet, trackHooves, stampBody } from './groundMarks.js';
+import { hoofSteps, hoofFeetOf, gaitMoving } from './hoofGait.js';
 import TRACKS from '../files/rules/beastTracks.json' with { type: 'json' };
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
@@ -104,6 +105,8 @@ export function stepAnimals(sim, dt) {
   const w = sim.world;
   if (!w.animals?.length) return;
   const eyes = eyesOf(sim);
+  // (their feet after the mounted have moved too: a hoof's print where it is drawn, sim/hoofGait.js)
+  const stepped = [];
   for (const a of w.animals) {
     if (a.dead) continue;
     // (afloat in a gravity zone: sim/zoneBodies.js has it; in a time zone its own step, held in stasis: sim/timeZones.js)
@@ -125,6 +128,29 @@ export function stepAnimals(sim, dt) {
     a.lodN = 0;
     a.t = (a.t ?? 0) + step;
     think(sim, a, step);
+    stepped.push(a, step);
+    // lying animals leave a body trail
+    const S = SPECIES[a.species];
+    if (S && !a.air && !a.tree && a.anim === 'lie') {
+      const size = a.size ?? 1;
+      stampBody(w, { x: a.p[0], y: a.p[1], z: a.p[2], yaw: a.yaw ?? 0, weight: S.kg * size ** 3, len: (S.length ?? S.shoulder * 2) * 0.6 * size, wid: S.shoulder * 0.4 * size });
+    }
+  }
+  // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
+  stepMounts(sim, dt);
+  for (let i = 0; i < stepped.length; i += 2) stepFeet(w, stepped[i], stepped[i + 1]);
+}
+
+/**
+ * An animal's feet over its step: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js,
+ * sim/snow.js). A hoofed one (sim/hoofGait.js): its stride's phase moved on (the one drawn) and a print where each
+ * hoof lands as it lands; the others each foot a stride apart (trackFeet).
+ */
+function stepFeet(w, a, step) {
+  if (a.dead) return;
+  {
+    const hoofed = !!hoofFeetOf(a.species), gait = gaitOf(a.species, a.speed ?? 0);
+    const downs = hoofed ? hoofSteps(a, a.species, gait, a.speed ?? 0, step, gaitMoving(gait, a.anim ?? 'stand')) : null;
     // its feet: its own bare paw or hoof on soft ground and in snow (sim/groundMarks.js, sim/snow.js): its
     // foot's length and width and its weight (kg × size³) set the print's size and depth (cats and up;
     // no mice, snakes or birds)
@@ -144,16 +170,12 @@ export function stepAnimals(sim, dt) {
       for (const r of a.riders ?? []) if (r && !r.dead && r.mount === a) carried += r.kg ?? 80;
       // (FEAT-258: a cart hitched to it, sim/groundProps.js: its shafts' weight on it, its rolling resistance pulled through its hooves)
       const H = groundLoadOf(a, w.time ?? 0);
-      trackFeet(w, a, step, { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 });
-    }
-    // lying animals leave a body trail
-    if (S && !a.air && !a.tree && a.anim === 'lie') {
-      const size = a.size ?? 1;
-      stampBody(w, { x: a.p[0], y: a.p[1], z: a.p[2], yaw: a.yaw ?? 0, weight: S.kg * size ** 3, len: (S.length ?? S.shoulder * 2) * 0.6 * size, wid: S.shoulder * 0.4 * size });
-    }
+      const o = { by: a.species, weight: S.kg * size ** 3 + carried, legs, foot, gauge, pace, along: isBird ? 0 : sh * T.along, order: isBird ? null : T.order, load: H.load, traction: H.traction / 2 };
+      // (FEAT-323: a hoofed one's under each hoof as it lands, where it is drawn)
+      if (downs) trackHooves(w, a, step, downs, o);
+      else trackFeet(w, a, step, o);
+    } else if (hoofed) a.pawAt = [a.p[0], a.p[1], a.p[2]];
   }
-  // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
-  stepMounts(sim, dt);
 }
 
 /** The eyes on the world: you (walking) and the camera (w.eye, from the view). */

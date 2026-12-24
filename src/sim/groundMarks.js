@@ -463,6 +463,48 @@ export function trackFeet(w, e, dt, o) {
 }
 
 /**
+ * A hoofed beast's hooves landing since its last step (FEAT-323): each print where its drawn hoof lands, when it lands
+ * (downs: sim/hoofGait.js hoofSteps, each { f: when in this step 0..1, side, at: its sole's middle in its figure's
+ * frame at size 1 }), its body then between where it was (e.pawAt, kept here) and where it is (e.p), turned by its
+ * yaw (e.yaw), × its size (e.size); pressed as footfall presses (o as footfall's: foot, weight, legs, load, traction,
+ * by). → the last print made (or null).
+ */
+export function trackHooves(w, e, dt, downs, o = {}) {
+  const q = e.pawAt ?? e.p;
+  const q0 = q[0], q1 = q[1], q2 = q[2];
+  const dx = e.p[0] - q0, dz = e.p[2] - q2;
+  const d = Math.hypot(dx, dz);
+  if (e.pawAt) {
+    e.pawAt[0] = e.p[0];
+    e.pawAt[1] = e.p[1];
+    e.pawAt[2] = e.p[2];
+  } else e.pawAt = [e.p[0], e.p[1], e.p[2]];
+  // turning: how fast its heading swings (rad/s, smoothed: footfall's)
+  const st = (e._paw ??= {});
+  const dir = Math.atan2(dx, dz);
+  if (st.dir !== undefined && d > 1e-4) {
+    let a = dir - st.dir;
+    a -= Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+    st.turn = (st.turn ?? 0) * Math.exp(-dt * 3) + Math.abs(a);
+  } else st.turn = (st.turn ?? 0) * Math.exp(-dt * 3);
+  if (d > 1e-4) st.dir = dir;
+  if (!w?.mat || !downs?.length || !(d < 3)) return null;
+  const sp = o.speed ?? (dt > 0 ? d / dt : 0);
+  const turn = clamp((st.turn ?? 0) / 1.2, 0, 1);
+  const yaw = e.yaw ?? st.dir ?? dir, c = Math.cos(yaw), s = Math.sin(yaw), size = e.size ?? 1;
+  const sk = o.foot?.sole ?? o.sole ?? 'hoof';
+  let last = null;
+  for (const h of downs) {
+    if (!h.at) continue;
+    const px = q0 + dx * h.f, py = q1 + (e.p[1] - q1) * h.f, pz = q2 + dz * h.f;
+    const x = px + (h.at[0] * c + h.at[2] * s) * size, z = pz + (-h.at[0] * s + h.at[2] * c) * size;
+    st.n = (st.n ?? 0) + 1;
+    last = stampMark(w, { ...o, legs: 4, kind: sk === 'paw' ? 'paw' : 'hoof', x, z, y: py, yaw, side: h.side, turn, speed: sp, leg: h.id }) ?? last;
+  }
+  return last;
+}
+
+/**
  * One foot pressing the ground at (x, z), its height yRef (m), facing yaw, on the walker's side
  * (side ±1), scuffed by turn (0..1: a turn on it, a fight), at speed sp (m/s), o (foot, weight,
  * crawl, fight, legs, speed, load (N more on it: what he carries, a rider), traction (N: what he
