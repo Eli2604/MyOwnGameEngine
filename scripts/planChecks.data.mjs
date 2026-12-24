@@ -652,6 +652,17 @@ export const CHECKS = {
   ],
 
   // ---- spanning the crossbow by hand (WP-SPAN)
+  'FEAT-240': [
+    { wp: 'WP-BLOW2', title: 'The ninja\'s blowpipe on his back, from its file', link: '/rig.html',
+      steps: ['Agent tab: the Ninja (agents › Ninja).', 'A bamboo tube across his back from the start, the mouthpiece at his left hip and the muzzle over his right shoulder (the library\'s kit/weapons/blowpipe, not a plain cylinder).', 'Play blowTake: his right hand goes over his right shoulder to the tube and brings it round low; his left hand meets it; both stay on it held low.'],
+      answer: 'Is the pipe on his back from the start, and are his hands on it when he takes it and holds it low?', state: 'waiting' },
+    { wp: 'WP-BLOW2', title: 'The cheeks\' puff and the dart in flight', link: '/rig.html',
+      steps: ['The Ninja, close up on his face: play blowShot.', 'At the puff his cheeks blow out (the ICT head), his lips pressed on the mouthpiece; they ease back after.', 'In a scene with an Actor (Act: blowpipe) aimed at a guard: the dart (a needle with a pale tail) flies from the muzzle and sticks in the guard, and goes with him.'],
+      answer: 'Do the cheeks puff with the shot, and is the dart seen in flight and stuck where it hit?', state: 'waiting' },
+    { wp: 'WP-BLOW2', title: 'Darted: the guard slows, the player sleeps', link: '/?mode=edit',
+      steps: ['Edit world › + Add: a guard, and an Actor (Act: blowpipe) aimed at him 10 m off; another Actor aimed where you will stand; ▶ Play.', 'A guard darted: he slows, now and then stumbles, then lies asleep after a few seconds.', 'Stand in the dart\'s way: the HUD says DARTED – DROWSY n %, you walk slower, the screen darkens to black (ASLEEP) and fades back after about a minute: "You wake".'],
+      answer: 'Does the darted guard slow and sleep, and does the player\'s screen fade to black and back with the HUD saying it?', state: 'waiting' },
+  ],
   'FEAT-249': [
     { wp: 'WP-SPAN', title: 'Spanned in the stirrup', link: '/?scenario=armoury',
       steps: ['Watch the crossbowman behind his pavise shoot (more than 4 m from him) and span again.', 'He sets the crossbow down nose first, the stirrup at its nose over the toes of his front foot, bends over it and takes the string in both hands either side of the stock.', 'He draws the string up to the latch: the string moves with his hands (not on its own), the prod bending; then his right hand takes a bolt at his right hip and lays it in the groove against the string, and he lifts the crossbow back into his hand.', 'His feet stay where they were all through (no sliding).'],

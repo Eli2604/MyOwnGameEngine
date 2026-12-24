@@ -106,6 +106,7 @@ import { attachToFigure } from '../operator/attachMeshes.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 import { mat } from '../render/materials.js';
+import { dartedNow, dartFade, setDartFade } from './darted.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -2964,7 +2965,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.passSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.passSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1) * (this.dartPace ?? 1); // (a dog holding you: sim/dogs.js; a dart in you: player/darted.js)
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -3723,6 +3724,13 @@ export class Walkthrough {
     if (this.el.heat) this.el.heat.style.opacity = String(heat * (0.6 + 0.4 * Math.sin(w.time * 6)));
     const mins = this.air / Math.max(1, lpm);
     const warn = [];
+    // a blowpipe's dart in you (FEAT-240, player/darted.js): slowed, asleep (the screen black, then you wake), poisoned
+    const dart = dartedNow(w);
+    this.dartPace = dart.pace;
+    if (dart.bite > 0) this.hurt(dart.bite);
+    if (dart.warn) warn.push(dart.warn);
+    if (dart.woke) this.say('You wake: the dart\'s sleep has worn off', 3);
+    if (dart.fade > 0 || this.el.dartFade) setDartFade((this.el.dartFade ??= dartFade()), dart.fade);
     if (bar < 55) warn.push('LOW AIR – WITHDRAW');
     if (this.onFire > 0) warn.push('ON FIRE');
     if (this.health < 30) warn.push('HEALTH CRITICAL');

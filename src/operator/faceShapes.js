@@ -7,7 +7,8 @@
  *  - speech: the shapes the channels do not reach (the lower lip down, the lips' shrug, the dimples, the jaw forward),
  *    the two visemes the mouth is between (mouthAt's va, vb, u) crossfaded;
  *  - emotions: the same for each expression by its share of the face now (FaceAnim.ew, eased as the expression is);
- *  - the blink: its own shapes at its height (FaceAnim.blinkV) besides the lids'.
+ *  - the blink: its own shapes at its height (FaceAnim.blinkV) besides the lids';
+ *  - the puff (FEAT-240: a blowpipe's): the table's puff.shapes (cheekPuff) by FaceAnim.puff.
  *
  *   poseChannels(F, L)              → { jaw, lidL, lidR, wide, browIn, … } of a face pose
  *   faceShapeWeights(F, names, L, out) → each named shape's weight (Float32Array by names: an ICT head's D.exprs' names)
@@ -89,5 +90,7 @@ export function faceShapeWeights(F, names, L = LIFE, out = new Float32Array(name
   }
   // the blink at its height
   if (F.blinkV > 0) for (const n in L.blink.shapes) add(n, L.blink.shapes[n] * F.blinkV);
+  // the cheeks blown out (a blowpipe's puff)
+  if (F.puff > 0 && L.puff) for (const n in L.puff.shapes) add(n, L.puff.shapes[n] * Math.min(1, F.puff));
   return out;
 }

@@ -1109,6 +1109,8 @@ export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
   const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
   fig.kitGearKit = kit;
+  // (a blowpipe carried on his back from the start, FEAT-240: operator/blowpipeRig.js draws it from its file, his clips take it)
+  if (G?.pipe) fig.carriesPipe = true;
   if (fig.kitGearKey === key) return fig.kitGear;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   removeKitGear(fig);
@@ -1702,7 +1704,7 @@ export function kitPose(fig) {
   fig.kitClear = true;
 }
 /** His hand towards a world point (the arm's two bones, the elbow out and down), eased by k. */
-function reachTo(fig, s, T, k = 1) {
+export function reachTo(fig, s, T, k = 1) {
   const B = fig.bones;
   const up = B['upperArm' + s], fore = B['foreArm' + s], hand = B['hand' + s];
   up.getWorldPosition(_a);

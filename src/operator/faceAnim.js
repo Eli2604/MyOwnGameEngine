@@ -417,6 +417,8 @@ export class FaceAnim {
     this.tmo = { out: 0, up: 0, side: 0, flicker: 0, jaw: 0, done: false };
     this.cap = null;
     this.capTrack = null;
+    // (FEAT-240) the cheeks blown out 0..1 (a blowpipe's puff: operator/blowpipeRig.js), close up: faceLife.json puff
+    this.puff = 0;
     // (PLAN3 ET) the life besides the pose: L (flare, ear, tears, red), M (blindL, blindR, flush, freckles) (garment.js
     // uFL, uFM); what it eases towards (setLife), a vocal sound's face over the expression (vocal), the ears' twitch
     this.L = [0, 0, 0, 0];
@@ -700,6 +702,14 @@ export class FaceAnim {
     T[3] = Math.max(0, Math.min(1, C.press * (sp ? 0.3 : 1) + (sp ? M.press : 0)));
     R[0] = sp ? M.rollU : 0;
     R[1] = sp ? M.rollL : 0;
+    // (FEAT-240) the cheeks blown out (a blowpipe's puff): the jaw shut, the lips pursed and pressed by it (faceLife.json puff.pose)
+    const pf = stillFace ? 0 : Math.max(0, Math.min(1, this.puff || 0));
+    if (pf > 0) {
+      const P = LIFE.puff?.pose ?? {};
+      this.A[0] += ((P.jaw ?? 0) - this.A[0]) * pf;
+      this.A[3] += ((P.wide ?? 0) - this.A[3]) * pf;
+      T[3] = Math.max(T[3], (P.press ?? 0) * pf);
+    }
     // (FEAT-233 T9) his tongue's own motion over it: out past speech's, its tip up or down, to the side, a forked tip's
     // flicker; the jaw open as it needs
     R[2] = R[3] = 0;

@@ -68,7 +68,7 @@ export const ARCHETYPES = {
   },
   ninja: {
     label: 'Ninja',
-    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'] } },
+    kit: { primary: 'shuriken', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, gear: { head: 'hood', face: 'balaclava', tools: [{ id: 'rope' }, { id: 'pouch' }], feet: 'climbing', acc: ['belt', 'pouch'], pipe: true } },
     outfit: { id: 'ninja', cloth: [0.07, 0.07, 0.09], mix: 1, trim: [0.16, 0.14, 0.12] },
     skills: ['ninja', 'cloak', 'parkour', 'jump'],
     extra: ['knife', 'trailTrace', 'trackTrace', 'brushTrace'],

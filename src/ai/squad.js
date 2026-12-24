@@ -140,6 +140,7 @@ import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 import { simRandom } from '../sim/rng.js';
+import { tipPace } from '../sim/darts.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
 const SCOUT_R = [10, 16];
@@ -1172,6 +1173,8 @@ export class SquadAI {
     let sp = SPEED[mode] * (m.speedFactor ?? 1) * gaitK(m, mode) * Math.max(0, Math.cos(dy)) ** 2;
     // (and what he carries: ai/loadout.js, × a rifleman's pace; spent from running, slower still)
     if (m.paceK) sp *= mode === 'run' ? m.paceK.run * (m.tired ?? 1) : m.paceK.walk;
+    // (a dart's tip in him: slowed by its share, a stumble now and then, sim/darts.js tipPace, FEAT-240)
+    if (m.tips) sp *= tipPace(m, this.host.world?.time ?? this.time);
     // in the water (ai/swim.js): wading slows him; deep, he swims at what his load lets him
     if (m.swimming) return this.swimMove(m, dt, dx, dz, dy);
     if (m.wading) sp *= wadeK(this.waterAt(m.p[0], m.p[2], m)?.depth ?? 0);

@@ -317,6 +317,8 @@ export function normalizeGear(g) {
   for (const k of Object.keys(LIMBS)) if (g.limbs?.[k] === 'weak' || g.limbs?.[k] === 'paralysed') limbs[k] = g.limbs[k];
   if (Object.keys(limbs).length) o.limbs = limbs;
   if (g.crutch && (limbs.legL || limbs.legR)) o.crutch = true;
+  // (a blowpipe on his back, FEAT-240: the ninja's; its darts ai/blowpipe.js, sim/darts.js)
+  if (g.pipe === true) o.pipe = true;
   return Object.keys(o).length ? o : null;
 }
 
@@ -458,6 +460,7 @@ export function gearItems(g) {
   for (const w of G.worn ?? []) add(`${w.name ?? w.object} (worn: ${w.at})`, objectInfo(w.object)?.kg ?? 0.2);
   for (const w of G.garments ?? []) add(`${w.name ?? w.object} (a garment)`, objectInfo(w.object)?.kg ?? 0.6);
   if (G.crutch) add('A crutch', 1.2);
+  if (G.pipe) add('A blowpipe (on the back)', objectInfo('kit/weapons/blowpipe')?.kg ?? 0.25);
   // (barefoot or sandals: less than the uniform's boots, a negative item)
   if (G.feet && FOOTWEAR[G.feet].kg < FOOTWEAR.auto.kg) out.push([`${FOOTWEAR[G.feet].label} (for the boots)`, +(FOOTWEAR[G.feet].kg - FOOTWEAR.auto.kg).toFixed(2)]);
   return out;
@@ -576,6 +579,9 @@ export function applyGear(m, kit) {
   m.sole = m.foot.sole;
   if (G?.offhand) m.offhand = G.offhand;
   else delete m.offhand;
+  // (a blowpipe on his back: its darts, ai/soldier.js blowpipeTurn)
+  if (G?.pipe) (m.carriesPipe = true), (m.dartsLeft ??= 6);
+  else delete m.carriesPipe;
   return m;
 }
 

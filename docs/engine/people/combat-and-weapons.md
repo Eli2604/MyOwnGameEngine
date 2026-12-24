@@ -109,21 +109,35 @@ the moving pieces kept their own meshes), `test/crossbowString.test.js`, `test/c
 
 A ninja's blowpipe (FEAT-239) is a silent ranged weapon: a bamboo tube 1.35 m long
 (`kit/weapons/blowpipe`) that blows a needle dart with a fluff tail (`kit/weapons/blowdart`). It
-is carried on his back, the muzzle over his right shoulder, and taken into both hands for a shot:
+is carried on his back from the start (his kit's `gear.pipe`: the ninja's kit preset in
+`ai/archetypes.js` and `ninja.agent.json`), the muzzle over his right shoulder, drawn from its
+library file (`operator/blowpipeRig.js`: no mesh built in code), and taken into both hands for a
+shot (FEAT-240 finished it):
 - **Take** (`blowTake`): the right hand goes over his right shoulder, closes on the pipe and
   brings it round low before him, the left hand meeting it. Only when it is not in his hands
-  already: it stays there `blow.stowAfter` s after a shot, then goes back on his back.
+  already: it stays there `blow.stowAfter` s after a shot (or a take), held low with both hands
+  on it, then goes back on his back.
 - **The shot** (`blowShot`): **raise** (the mouthpiece to his lips, the tube level along the aim,
   the head along it), **aim**, **breath** (in through the nose, the chest filling), **blow** (the
   puff: the dart leaves the muzzle halfway through), **recover** (the pipe lowered).
 - **The hands** are IK targets in the clip (figure space; `ai/blowpipe.js` `mouthPoint` and
   `pipeGrips`: the right hand `blow.gripR` and the left `blow.gripL` along the tube from the
-  mouthpiece), not keyed bones.
+  mouthpiece), not keyed bones. Held low and on his back, their targets are the rig file's
+  `hold.*`: the pipe held low (`hold.lowAt`, `hold.lowDir`; the hands on the same grips along
+  it), on his back (`hold.backAt`, `hold.backDir`), the right hand taking it there
+  (`hold.backGrip` along the tube, `hold.backReach` from it), the wrists from their grip
+  points (`hold.wristR`, `hold.wristL`). Between his clips his hands are kept on the pipe
+  held low (`operator/kitGear.js` `reachTo`).
+- **The cheeks** puff out with the shot (`pipePhase` `puff` → the face's `puff`,
+  `operator/faceAnim.js`): the ICT head's `cheekPuff` shapes, and on both heads the jaw shut
+  and the lips pursed and pressed on the mouthpiece (`src/files/rules/faceLife.json` `puff`).
 - **The dart in flight** leaves from the muzzle (his lips and the tube's length along the aim) at
   the dart's `v0`, on the arc that reaches the target (`sim/acts.js` `blowpipeShot` and
   `puffDart`), and flies with gravity and its tail's drag (`sim/darts.js`, on
   `sim/projectiles.js` `stepProjectile`): about half its speed is gone by 20 m. A man whose body
-  its path crosses is pricked.
+  its path crosses is pricked. **Drawn** (`render/darts.js`, kept by `render/markers.js`): the
+  library's dart, its tip along its flight; stuck where it hit (the ground, a wall, or a man:
+  it goes with him).
 - **Silent:** the puff is `blow.puffDb` (32 dB at 1 m) and the prick 25 dB: heard a few metres
   off, not by a guard 15 m away (a gunshot is). No alarm.
 - **The tip** (the munition's `tip`: `effect`, `dose`, `onset` s, `duration` s; `sim/darts.js`
@@ -132,12 +146,23 @@ is carried on his back, the muzzle over his right shoulder, and taken into both 
     asleep (`asleep`; held where he is by `stunnedUntil`, so the guards' and squads' AI leaves
     him be; drawn lying) for the duration, then it wears off over a fifth of it and he wakes.
     Under 1 it only slows him (`tipSlow`).
+  - **Slowed:** his walk and run are × `tipSlow` (`ai/enemies.js`, `ai/squad.js`,
+    `player/walk.js`: `sim/darts.js` `tipPace`), and he stumbles now and then
+    (`tip.stumbleRate` × the share it takes off a second; his step × `tip.stumblePace` for
+    `tip.stumbleFor` s; an event `stumble`).
   - `poison`: dose × 100 health over the duration after the onset (in 5-point bites).
   - `paralytic`: slowed to 1 − 0.8 × dose for the duration.
   - `none`: a prick.
+- **The player darted** (`player/darted.js`; his tips kept on the world's `w.playerDart`, as
+  his own object is made again each frame): slowed and stumbling as a sedative takes, the
+  screen fading to black from `tip.fadeFrom` of the dose, asleep (no step) for its duration,
+  then the black fades as it wears off and he wakes ("You wake"); a poison's bites come off his
+  health. The HUD's warning line says it: `DARTED – DROWSY n %`, `ASLEEP`, `POISONED`,
+  `SLOWED`.
 - **Parameters, in the blowpipe's rig file** (`public/examples/rigs/blowpipe.rig.json`, its
   `blow.*` tuning; live): `take`, `raise`, `aim`, `breath`, `blow`, `recover`, `stowAfter`,
-  `length`, `mouth`, `gripR`, `gripL`, `range` (the AI's), `puffDb`. The dart in its
+  `length`, `mouth`, `gripR`, `gripL`, `range` (the AI's), `puffDb`; `hold.*` (above);
+  `tip.stumbleRate`, `tip.stumbleFor`, `tip.stumblePace`, `tip.fadeFrom`. The dart in its
   `munitions`: 1.5 g, 50 m/s, drag `cd` 0.9 on its tail's area, range 18 m, its tip a
   sedative (dose 1, onset 4 s, duration 60 s).
 
@@ -145,11 +170,15 @@ is carried on his back, the muzzle over his right shoulder, and taken into both 
 *Actor* with *Act* blowpipe blows a dart at its target again and again. The ninja AI
 (`ai/soldier.js` `blowpipeTurn`) uses it before the shuriken against a man who does not know he
 is there, from 6 m to `blow.range` (`ai/blowpipe.js` `prefersBlowpipe`), six darts.
-**Limits:** the pipe on the figure is drawn by code at the object's size, in the bow's wood
-colour (not yet loaded from its library file); no cheek puff on the face; `tipSlow` is set but
-the walking code does not read it yet; the player cannot be put to sleep (only the guards' and
-the AI's men are stepped).
+**A patrol put to sleep** (`test/blowpipeFinish.test.js`): a ninja darts two guards of three
+(12 m and 11.7 m off); both sleep after the onset; the third, 15 m from him and 7.8 m from the
+nearer sleeper, hears neither the puffs nor the pricks and stays on his patrol.
+**Limits:** the sculpted head's cheeks do not bulge (its lips press and purse; the bulge is the
+ICT head's); no trail behind the dart in flight; a dart in a man sleeping on the ground stays
+where it went in as he stood; the guards do not yet find a sleeping comrade or a dart in him;
+the AI does not blow darts at the player (a dart that reaches him does its work).
 **Files:** `src/ai/blowpipe.js`, `src/sim/darts.js`, `src/operator/blowpipeRig.js`,
+`src/render/darts.js`, `src/player/darted.js`,
 `src/operator/rig.js` (`blowTakePose`, `blowShotPose`), `src/sim/acts.js` (`blowpipeShot`,
 `puffDart`), `public/examples/rigs/blowpipe.rig.json`.
 

@@ -77,7 +77,7 @@ import { XBOW, SPAN, spanTimes, xbowPhase } from '../ai/crossbow.js';
 import { braceFrame, leverAt } from './crossbowSpan.js';
 import { bannerStep } from './bannerCloth.js';
 import { makePipe, pipeStep, pipeBack } from './blowpipeRig.js';
-import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB } from '../ai/blowpipe.js';
+import { pipeTimes, pipePhase, pipeGrips, PIPE_GRAB, HOLD, lowGrips, backHand } from '../ai/blowpipe.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { FigureMotion } from './motionMatch.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
@@ -2883,18 +2883,25 @@ export function bowDrawPose(t) {
   return p;
 }
 /* the blowpipe (FEAT-239, ai/blowpipe.js: its times and points from the blowpipe's rig file; operator/blowpipeRig.js) */
-/** The right hand at the pipe on his back (over his right shoulder), the hands holding it low before him (figure space, wrists). */
-const PIPE_BACK_HAND = [-0.17, 1.56, -0.1];
-const PIPE_LOW_R = [-0.16, 0.98, 0.2], PIPE_LOW_L = [0.0, 1.13, 0.5];
-/** The wrist from its grip point on the tube (the tube on the hand's fingers from below, the forearm along the aim). */
-export const PIPE_WRIST = { R: [-0.03, -0.035, -0.06], L: [0.03, -0.035, -0.06] };
+/** The wrist from its grip point on the tube (the tube on the hand's fingers from below, the forearm along it): its rig file's hold.wristR, wristL (live). */
+export const PIPE_WRIST = {
+  get R() {
+    return HOLD.wristR;
+  },
+  get L() {
+    return HOLD.wristL;
+  },
+};
+/** The right wrist at the pipe on his back (over his right shoulder: ai/blowpipe.js backHand) and the wrists holding it low before him, on its grips (figure space; FEAT-240: from its rig file's hold.*). */
+const PIPE_BACK_HAND = () => backHand();
+const PIPE_LOW_R = () => add3(lowGrips().R, HOLD.wristR), PIPE_LOW_L = () => add3(lowGrips().L, HOLD.wristL);
 /** The pipe taken off his back (t s into blowTake): the right hand over his right shoulder, closing on it, the left hand meeting it before him, held low. */
 export function blowTakePose(t) {
   const p = handsFree(stance(pose0()));
   p.sling2 = 1;
   const u = t / pipeTimes().take;
-  const R = u < PIPE_GRAB ? mix3(FREE_R, PIPE_BACK_HAND, sm01(u / PIPE_GRAB)) : mix3(PIPE_BACK_HAND, PIPE_LOW_R, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
-  const L = mix3(FREE_L, PIPE_LOW_L, sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const R = u < PIPE_GRAB ? mix3(FREE_R, PIPE_BACK_HAND(), sm01(u / PIPE_GRAB)) : mix3(PIPE_BACK_HAND(), PIPE_LOW_R(), sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
+  const L = mix3(FREE_L, PIPE_LOW_L(), sm01((u - PIPE_GRAB) / (1 - PIPE_GRAB)));
   const look = env(u, 0.05, 0.3, 0.45, 0.75);
   p.head = [0, -0.35 * look, 0];
   HANDS_FRONT(p, L, R);
@@ -2907,8 +2914,8 @@ export function blowShotPose(t) {
   p.sling2 = 1;
   const S = pipePhase(t);
   const G = pipeGrips();
-  const R = mix3(PIPE_LOW_R, add3(G.R, PIPE_WRIST.R), S.raise);
-  const L = mix3(PIPE_LOW_L, add3(G.L, PIPE_WRIST.L), S.raise);
+  const R = mix3(PIPE_LOW_R(), add3(G.R, PIPE_WRIST.R), S.raise);
+  const L = mix3(PIPE_LOW_L(), add3(G.L, PIPE_WRIST.L), S.raise);
   // (the head along the tube: the chin a little down to it; the chest filling with the breath, emptying in the puff)
   p.head = [0.05 * S.raise, 0, 0];
   p.chest = [-0.04 * S.breath, 0, 0];
@@ -7788,9 +7795,9 @@ export class OperatorFigure {
     else if (this.sword?.userData.kind === 'crossbow') crossbowStep(this, dt, HAND_GRIP, spanFoot());
     // (a banner spear's banner live cloth, flying in the wind at him and swinging as he goes: operator/bannerCloth.js, FEAT-243)
     else if (this.sword?.userData.kind === 'bannerSpear') bannerStep(this, dt);
-    // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe), in his hands through its clips: operator/blowpipeRig.js)
+    // (the blowpipe, FEAT-239: on his back once he has used it or carries it (carriesPipe: his kit's gear.pipe, operator/kitGear.js), in his hands through its clips: operator/blowpipeRig.js)
     if (!this.pipe && (this.shown === 'blowTake' || this.shown === 'blowShot' || this.carriesPipe)) {
-      this.pipe = makePipe({ wood: mat('wood', { color: '#7a5230', rough: 0.65 }), dark: mat('leather', { color: '#3a2a1c', rough: 0.75 }) });
+      this.pipe = makePipe();
       this.pipeBack = pipeBack(REST.chest);
       this.pipe.position.copy(this.pipeBack.p);
       this.pipe.quaternion.copy(this.pipeBack.q);
