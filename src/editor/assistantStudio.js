@@ -719,10 +719,22 @@ export const studioPlans = {
       const P = findPlace(L, a.home);
       if (!P) throw new Error(`No terrain area "${a.home}" in the scene${L.length ? ` (${L.map((q) => q.name).join(', ')})` : ''}.`);
       node.params.homeArea = P.ref;
+      // (set up round its rally point: a campfire, a military camp, FEAT-251)
+      if (a.setup) {
+        const { applyHomeSetup } = await import('../models/homeSetups.js');
+        applyHomeSetup(T.scene.objects, P.ref, { setup: a.setup }, T.scene.world?.h ?? 0.25);
+      }
     }
     T.scene.objects.push(node);
     const id = this.entries(T.scene).findIndex((e) => e.node === node);
     return { summary: `Place the group ${g.name} at ${node.x}, ${node.z} (${G.describeGroup(g, ensureLibrary(this.o.storage))})`, ghost: { rings: [[node.x, node.z, Math.max(2, g.formation.spacing * 2)]], colour: 0x3fa0ff }, select: node, result: { id } };
+  },
+  /** A home place set up round its rally point (models/homeSetups.js applyHomeSetup; FEAT-251). */
+  async setHomeSetup(a, T) {
+    const { applyHomeSetup, HOME_SETUPS } = await import('../models/homeSetups.js');
+    const r = applyHomeSetup(T.scene.objects, a.place, { setup: a.setup, x: a.x, z: a.z, turn: a.turn, tweaks: a.tweaks }, T.scene.world?.h ?? 0.25);
+    const name = r.setup ? HOME_SETUPS[r.setup.preset]?.name ?? r.setup.preset : 'nothing';
+    return { summary: `${r.area.name ?? 'The area'} set up as ${r.setup ? `a ${name.toLowerCase()}` : 'nothing'}${r.setup && (r.setup.at[0] || r.setup.at[1]) ? ` (its rally point ${r.setup.at.join(', ')} m from its middle)` : ''}`, select: r.terrain, result: { place: r.area.id || r.area.name, setup: r.setup } };
   },
 };
 

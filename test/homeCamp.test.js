@@ -169,3 +169,56 @@ test('in the sim: at night they sleep in the tents and the sentries keep the pos
   assert.ok(men.every((e) => e.actTask !== 'home'), 'up');
   assert.ok(sim.world.events.some((ev) => ev.type === 'campAlarm'));
 });
+
+test('set on a scene (the assistant\'s setHomeSetup): by the place\'s name, the rally point from the world, none takes it away', async () => {
+  const { applyHomeSetup } = await import('../src/models/homeSetups.js');
+  const objects = [terrain([HOME(undefined, { x: 4, z: -2 })], { rotation: 90 })];
+  const r = applyHomeSetup(objects, 'home', { setup: 'Military camp', x: 30.25 - 2, z: 30.25 - 4, turn: 45 }, 0.5);
+  assert.equal(r.setup.preset, 'military-camp');
+  assert.equal(objects[0].params.areas[0].setup.turn, 45);
+  // the rally point where it was asked, back in the world through the build's own frames
+  const R = expandSetups(objects, 0.5, { size: SIZE.size });
+  const fire = R.records.find((q) => q.setup.role === 'fire');
+  assert.ok(Math.hypot(fire.x - (30.25 - 2), fire.z - (30.25 - 4)) < 0.3, `fire at ${fire.x}, ${fire.z}`);
+  // tweaks kept when only the set-up is named again
+  applyHomeSetup(objects, 'area-home', { tweaks: { '2.0': { off: true } } }, 0.5);
+  assert.deepEqual(applyHomeSetup(objects, 'Home', { setup: 'military-camp' }, 0.5).setup.tweaks, { '2.0': { off: true } });
+  assert.throws(() => applyHomeSetup(objects, 'Nowhere', { setup: 'campfire' }), /No terrain area/);
+  assert.throws(() => applyHomeSetup(objects, 'Home', { setup: 'castle' }), /No set-up/);
+  assert.equal(applyHomeSetup(objects, 'Home', { setup: 'none' }).setup, null);
+  assert.equal(objects[0].params.areas[0].setup, undefined);
+});
+
+test('the Terrain editor\'s area panel: the set-up picked, its rally point and turn, its pieces\' tweaks; each change one commit', async () => {
+  const { installFakeDom } = await import('./fakeDom.js');
+  installFakeDom();
+  const { TerrainEditing } = await import('../src/editor/terrainPanel.js');
+  // a stand-in for lil-gui's folder: its controllers by property, their callbacks
+  const ctl = {};
+  const folder = () => ({
+    $children: { append: () => {} },
+    addFolder: () => folder(),
+    add(obj, key) {
+      const c = { obj, key, name: () => c, onChange: (f) => ((c.change = f), c), onFinishChange: (f) => ((c.finish = f), c) };
+      ctl[key] = c;
+      return c;
+    },
+  });
+  const a = HOME(undefined);
+  let commits = 0;
+  const me = { ed: { ctx: { sim: { world: { setupReports: [{ ref: 'area-home', placed: 15, moved: ['1.0'], left: ['9.1'], off: [] }] } } }, select: () => {}, sel: 0 } };
+  TerrainEditing.prototype.setupFolder.call(me, folder(), a, () => commits++);
+  assert.equal(ctl.setup.obj.setup, 'None');
+  ctl.setup.obj.setup = 'Military camp';
+  ctl.setup.change();
+  assert.deepEqual(a.setup, { preset: 'military-camp' });
+  assert.equal(commits, 1);
+  TerrainEditing.prototype.setupFolder.call(me, folder(), a, () => commits++);
+  ctl.x.obj.x = 3;
+  ctl.turn.obj.turn = -30;
+  ctl.tweaks.obj.tweaks = '2.0: 1 0.5; 6.0: off';
+  ctl.tweaks.finish();
+  assert.deepEqual(a.setup, { preset: 'military-camp', at: [3, 0], turn: -30, tweaks: { '2.0': { dx: 1, dz: 0.5 }, '6.0': { off: true } } });
+  ctl.setup.obj.setup = 'None';
+  assert.equal(a.setup, undefined, 'none: taken away');
+});

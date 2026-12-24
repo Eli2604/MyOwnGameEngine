@@ -20,6 +20,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { groundAt } from '../sim/ground.js';
 import { el } from '../ui/dom.js';
+import { HOME_SETUPS, setupOptions, normalizeSetup, setupPieces, tweaksToText, textToTweaks, turnXZ } from '../models/homeSetups.js';
 
 // (what stands on the ground, not the ground: a tree's crown and trunk, plants)
 const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood', 'wood', 'grass', 'kelp', 'seaweed', 'seagrass', 'water']);
@@ -212,6 +213,26 @@ export class TerrainEditing {
       const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), mat);
       line.renderOrder = on ? 6 : 5;
       this.group.add(line);
+      // its rally point, when the area is set up as a home (FEAT-251): a ring and a cross on the ground
+      const S = normalizeSetup(a.setup);
+      if (S) {
+        const r = resolveArea(a);
+        const ring = [];
+        for (let q = 0; q <= 24; q++) ring.push([Math.sin((q / 24) * 2 * Math.PI) * 0.9, Math.cos((q / 24) * 2 * Math.PI) * 0.9]);
+        const [fx, fz] = turnXZ(0, 1.6, S.turn);
+        const shapes = [ring, [[-1.3, 0], [1.3, 0]], [[0, 0], [fx, fz]]];
+        for (const L of shapes) {
+          const P = L.map(([x, z]) => {
+            const [tx, tz] = fromArea(r, S.at[0] + x, S.at[1] + z);
+            const p = T.frame.toWorld(tx, 0, tz);
+            const y = groundTopAt(w, Math.floor(p[0] / h), Math.floor(p[2] / h));
+            return new THREE.Vector3(p[0], Math.max(0, y) + 0.08, p[2]);
+          });
+          const m = new THREE.Line(new THREE.BufferGeometry().setFromPoints(P), new THREE.LineBasicMaterial({ color: 0xff7043, transparent: true, opacity: on ? 1 : 0.6, depthTest: false }));
+          m.renderOrder = 7;
+          this.group.add(m);
+        }
+      }
     });
   }
 
@@ -326,6 +347,78 @@ export class TerrainEditing {
     });
   }
 
+  /* ---------------- a home's set-up (FEAT-251) ---------------- */
+  /**
+   * The area as a group's home, set up round its rally point (models/homeSetups.js): none, a campfire, a military camp
+   * (the set-up files); the rally point (m from the area's middle, in its frame), the set-up's turn, and its pieces'
+   * tweaks (moved, turned, left out). What the last build placed, moved and could not place is said under it.
+   */
+  setupFolder(fe, a, change) {
+    const fs = fe.addFolder('Home set-up: the rally point (a campfire, a military camp)');
+    const opts = setupOptions();
+    const names = Object.fromEntries(opts.map(([id, n]) => [n, id]));
+    const cur = () => normalizeSetup(a.setup);
+    const put = (fn) => {
+      const S = cur() ?? { preset: null, at: [0, 0], turn: 0, tweaks: {} };
+      fn(S);
+      if (!S.preset) delete a.setup;
+      else a.setup = { preset: S.preset, ...(S.at[0] || S.at[1] ? { at: S.at } : {}), ...(S.turn ? { turn: S.turn } : {}), ...(Object.keys(S.tweaks).length ? { tweaks: S.tweaks } : {}) };
+    };
+    const f = {
+      get setup() {
+        const S = cur();
+        return S ? HOME_SETUPS[S.preset]?.name ?? S.preset : 'None';
+      },
+      set setup(n) {
+        put((S) => (S.preset = names[n] && names[n] !== 'none' ? names[n] : null));
+      },
+      get x() {
+        return cur()?.at[0] ?? 0;
+      },
+      set x(v) {
+        put((S) => (S.at = [r2(v), S.at[1]]));
+      },
+      get z() {
+        return cur()?.at[1] ?? 0;
+      },
+      set z(v) {
+        put((S) => (S.at = [S.at[0], r2(v)]));
+      },
+      get turn() {
+        return cur()?.turn ?? 0;
+      },
+      set turn(v) {
+        put((S) => (S.turn = r2(v)));
+      },
+      get tweaks() {
+        return tweaksToText(cur()?.tweaks ?? {});
+      },
+      set tweaks(t) {
+        put((S) => (S.tweaks = textToTweaks(t)));
+      },
+    };
+    fs.add(f, 'setup', opts.map(([, n]) => n)).name('Set-up').onChange(() => (change(), this.ed.select?.(this.ed.sel)));
+    const S = cur();
+    if (!S) {
+      fs.$children.append(el('p', { class: 'muted small' }, 'The group whose home or patrol area this is uses it as its home: it sleeps, eats and keeps watch there.'));
+      return;
+    }
+    const r = resolveArea(a);
+    const R = Math.max(4, (Math.max(r.width ?? 8, r.depth ?? 8) || 8) / 2);
+    fs.add(f, 'x', -R, R, 0.1).name('Rally point x (m from the middle)').onFinishChange(change);
+    fs.add(f, 'z', -R, R, 0.1).name('Rally point z (m from the middle)').onFinishChange(change);
+    fs.add(f, 'turn', -180, 180, 1).name('Turn (°)').onFinishChange(change);
+    fs.add(f, 'tweaks').name('Pieces moved (key: dx dz turn | off; …)').onFinishChange(change);
+    // its pieces by key (for the tweaks), and what the last build did with them
+    const P = setupPieces(HOME_SETUPS[S.preset]);
+    const byRole = new Map();
+    for (const q of P) byRole.set(q.role, [...(byRole.get(q.role) ?? []), q.key]);
+    const rep = (this.ed.ctx.sim?.world?.setupReports ?? []).find((q) => q.ref === (a.id || a.name));
+    const says = [el('p', { class: 'muted small' }, 'Pieces: ', [...byRole].map(([role, K]) => `${role} ${K.join(' ')}`).join(' · '))];
+    if (rep) says.push(el('p', { class: 'muted small' }, `Placed ${rep.placed}${rep.moved.length ? ` · moved to fit: ${rep.moved.join(' ')}` : ''}${rep.left.length ? ` · no room (left out): ${rep.left.join(' ')}` : ''}${rep.off.length ? ` · taken out: ${rep.off.join(' ')}` : ''}`));
+    fs.$children.append(...says);
+  }
+
   /* ---------------- the properties ---------------- */
   /** The terrain's areas in its properties (gui: the object's lil-gui, change: its commit). */
   folder(gui, ob, change) {
@@ -411,6 +504,7 @@ export class TerrainEditing {
     if (r.character === 'reef') ['reefDepth', 'reefCrest', 'reefLife'].forEach(add);
     if (r.character === 'dune') ['duneSurface', 'duneRows', 'duneHeight', 'duneBlowout', 'dunePaths', 'duneMarram'].forEach(add);
     if (r.character === 'lava' || r.character === 'lavaStream' || r.character === 'lavaRiver') ['lavaFlow', 'lavaWidth', 'lavaDepth', 'level'].forEach(add);
+    this.setupFolder(fe, a, change);
     // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
     const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
     for (const k of VEG_KEYS) add(k, fv);

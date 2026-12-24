@@ -28,7 +28,7 @@
  *
  * Pure: no three.js, no DOM.
  */
-import terrainModel, { terrainField, terrainAt, resolveArea, fromArea, SURFACES } from './terrain.js';
+import terrainModel, { terrainField, terrainAt, resolveArea, fromArea, toArea, SURFACES, DEFAULT_AREAS } from './terrain.js';
 import { rotationMatrix } from './composite.js';
 import { readPublicJson } from '../files/publicFiles.js';
 
@@ -332,4 +332,49 @@ export function linkCamps(world, spots = [], groundY = null, S = HOME_SETUPS) {
   for (const C of camps.values()) if (C.rally[1] == null) C.rally[1] = C.fire?.[1] ?? C.seats[0]?.p[1] ?? 0;
   world.homeCamps = [...camps.values()];
   return world.homeCamps;
+}
+
+/* ---------------- set on a scene (the assistant's setHomeSetup, placeGroup { setup }) ---------------- */
+
+/**
+ * A terrain area of a scene's objects set up as a home (or none): place its id or name (ai/placeAreas.js finds it the
+ * same way); setup a set-up's id or name, or 'none'; x, z the rally point in the world (m; none: as it was, else
+ * the area's middle); turn (°); tweaks { key: { dx, dz, turn, off } }. A terrain still on the model's default areas
+ * gets its own copy first. → { area, terrain, setup (as kept, null: none) }; throws when the place or the set-up is
+ * not known.
+ */
+export function applyHomeSetup(objects, place, { setup, x, z, turn, tweaks } = {}, h = 0.25, S = HOME_SETUPS) {
+  const want = String(place ?? '').trim();
+  const lo = want.toLowerCase();
+  const found = [];
+  const walk = (L) => {
+    for (const o of L ?? []) {
+      if (o?.type === 'terrain') (Array.isArray(o.params?.areas) ? o.params.areas : DEFAULT_AREAS).forEach((a, k) => a && found.push({ o, a, k }));
+      if (o?.children) walk(o.children);
+    }
+  };
+  walk(objects);
+  const hit = found.find((q) => q.a.id && q.a.id === want) ?? found.find((q) => q.a.name === want) ?? found.find((q) => String(q.a.name ?? '').toLowerCase() === lo);
+  if (!hit) throw new Error(`No terrain area "${want}" in the scene${found.length ? ` (${found.map((q) => q.a.name).join(', ')})` : ''}.`);
+  const id = setup == null ? normalizeSetup(hit.a.setup, S)?.preset ?? null : setupId(setup, S);
+  if (setup != null && !id && String(setup).trim().toLowerCase() !== 'none') throw new Error(`No set-up "${setup}" (${Object.keys(S).join(', ')} or none).`);
+  const { o } = hit;
+  if (!Array.isArray(o.params.areas)) o.params.areas = JSON.parse(JSON.stringify(DEFAULT_AREAS));
+  const a = o.params.areas[hit.k];
+  if (!id) {
+    delete a.setup;
+    return { area: a, terrain: o, setup: null };
+  }
+  const was = normalizeSetup(a.setup, S) ?? { at: [0, 0], turn: 0, tweaks: {} };
+  let at = was.at;
+  if (Number.isFinite(x) && Number.isFinite(z)) {
+    // the world's point → the terrain's frame (its origin as the build puts it) → the area's
+    const ox = (Math.floor((o.x ?? 0) / h) + 0.5) * h, oz = (Math.floor((o.z ?? 0) / h) + 0.5) * h;
+    const [lx, lz] = turnXZ(x - ox, z - oz, -(o.rotation ?? 0));
+    const r = resolveArea(a);
+    at = toArea(r, lx, lz).map(r2);
+  }
+  const next = normalizeSetup({ preset: id, at, turn: Number.isFinite(turn) ? turn : was.turn, tweaks: tweaks ?? was.tweaks }, S);
+  a.setup = { preset: next.preset, ...(next.at[0] || next.at[1] ? { at: next.at } : {}), ...(next.turn ? { turn: next.turn } : {}), ...(Object.keys(next.tweaks).length ? { tweaks: next.tweaks } : {}) };
+  return { area: a, terrain: o, setup: next };
 }
