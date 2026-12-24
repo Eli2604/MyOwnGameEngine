@@ -527,6 +527,36 @@ dust a few hundred points.
 `shakeOut`, `payCard`, `carryDrink`, `makeCoffee`; with the bar's (`drinkBar`, `talk`, `wipeBar`,
 `pourWine`), the seated ones (`sitChair`, `drinkSit`, `talkSit`) and the climb's own.
 
+**The gym, next (FEAT-306, WP-GYM2).** Seven fixes, their numbers in `src/files/rules/climbGym.json`
+(`GYM_PEOPLE`; tested in test/climbGymPeople.test.js):
+- *The corner wall:* the slab leans 12° over 4.2 m, so its top stood 0.89 m back; at `bz` 0.35 it went
+  through the hall's back wall. Now `bz` 1.25 (models/climbGym.js GYM_WALLS, the port city's slab moved
+  the same): the face lies wholly in the hall, and climbers on it stay out of the wall.
+- *Dressed as climbers:* `gymKit(P, climbing)` gives a member the climber agent's gear
+  (public/examples/agents/climber.agent.json): climbing shoes, chalk bag, a harness on the rope walls,
+  and no headset or scarf (`gear.scarf:false`, the soldier's scarf came from a kit without `gear`);
+  `sculpt:'civilian'`; looks are the agent's under the member's own clothes, face and hair. The
+  harness and chalk bag drawn in code (render/climbGym.js) are gone: the kit's 📦 objects are drawn.
+- *Round the props:* the layout lists its props as boxes (`props`: benches, changing-room lockers, the desk,
+  the bar's counters, the training frame, tables with chairs, buckets). `aroundProps` routes each leg
+  round a box padded by `propPad` (0.3 m) by its shorter corner way; a walker blocked 1.5 s
+  routes again. Measured over 600 s at 18:36: 682 walker-steps in a prop before, 1 after (a corner graze).
+- *The belayer's hands:* `belayHands` gives the guide hand on the climber's strand (`guide`, above the
+  device at `device` [0.17 m ahead, 0.95 m up]) and the brake hand below (`brake`), stroking (`stroke`
+  0.4 m of rope a pull) as rope is taken or given; render/enemies.js `belayIK` puts the hands there,
+  and render/climbRock.js runs the rope climber → anchor → guide hand → device → brake hand → tail.
+- *No knots:* `spreadOut` pushes standing people (waiting, chalking, talking) apart to `personal`
+  (0.75 m) on walkable floor, out of props and on their side of the front; belayers, tying-in and queuing
+  people stay. Knots under 0.6 m: ~258 pair-steps before, 0 after.
+- *A fall:* caught, he hangs `ropeRest` (4–9 s), then tries again; after `tries` (3) he says "Take!"
+  and gives up, and his belayer lowers him at `lower` (0.8 m/s) until he stands. A timeout lowers him
+  too (`takeOff`); the pair swap by walking. No climber is put on the floor.
+- *The high walls' routes:* the planner's partial plan is now taken (it died on the 12.5 m walls, so a rope
+  climber had no plan shown) and he plans again at its end; 🧗 Routes shows them like the bouldering
+  wall's. Over 600 s: 0 of 7332 rope-steps with a plan before, ~5400 of 8410 after.
+Left: some set rope routes have dead ends the planner cannot pass (a lead route at 1.9 m, top-rope
+routes at 3.4, 5.0 and 5.7 m): route setting (models/climbRock.js `gymRoutes`) should be checked.
+
 **Use:** the gym model's `members` param (how many come); the quality setting's `crowdNear` bounds
 it.
 **Files:** `src/sim/climbGym.js`, `src/render/climbGym.js`, `src/ai/climbPlan.js`, `src/ai/climbAI.js`,

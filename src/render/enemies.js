@@ -219,6 +219,15 @@ export function doorIK(e, out = null) {
   // (reach: leaning out to it when his arm alone does not get there: operator/rig.js reachFor)
   return { hands: { [H.hand]: v }, w: { hands: Math.min(1, H.w), feet: 0, seat: 0 }, reach: true };
 }
+/** A belayer's hands where they hold the rope (sim/climbGym.js belayHands: e.belayHands { L, R, w }): the figure's IK pose. */
+export function belayIK(e, out) {
+  const H = e?.belayHands;
+  if (!H?.L || !H?.R) return null;
+  out.hands.L.set(H.L[0], H.L[1], H.L[2]);
+  out.hands.R.set(H.R[0], H.R[1], H.R[2]);
+  out.w.hands = H.w ?? 1;
+  return out;
+}
 export function carRest(e) {
   if (!e || e.dead || e.held || e.ejected || e.body) return null;
   const B = e.boarding;
@@ -1174,6 +1183,8 @@ export class EnemyRenderer {
     // on a bike: his hips, hands and feet on its saddle, grips and pegs or pedals (render/riderIK.js)
     // (near the camera his grips and his feet's edges too: CLIMB_NEAR; further, the limbs on the holds only)
     // at a car's door: his hand on its handle (sim/occupants.js doorHand, FEAT-260)
+    // a belayer's hands on the rope (sim/climbGym.js belayHands, FEAT-306)
+    if (!f.rideIK && e.belayHands && !e.onRock) f.rideIK = belayIK(e, (f.belayIKPose ??= { hands: { L: new THREE.Vector3(), R: new THREE.Vector3() }, w: { hands: 1, feet: 0, seat: 0 }, reach: false }));
     if (!f.rideIK && e.doorHand) {
       const P = doorIK(e, f.doorIKPose);
       if (P) f.rideIK = f.doorIKPose = P;
