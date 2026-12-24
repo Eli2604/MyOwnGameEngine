@@ -677,7 +677,7 @@
    "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on…",
    "showcase": "portCity",
-   "bytes": 2256127
+   "bytes": 2346923
   },
   {
    "id": "gravityLab",
@@ -1711,7 +1711,7 @@
     "as": "environment"
    },
    "summary": "A small airfield, Westfield, on a summer morning, and Eastholm 24 km down the coast airway (FEAT-238 RT5: src/world/transport/air/). Each is an airport on the air route (Terrain › Polyline › 🚏…",
-   "bytes": 6752
+   "bytes": 18829
   },
   {
    "id": "teaGarden",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { diskScene } from '../src/editor/sceneKeys.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { MATERIALS } from '../src/sim/materials.js';
-import { cityOfZone } from '../src/world/gen/city/cityMake.js';
+import { bakeCity } from '../src/world/gen/city/cityMake.js';
 import { cityLife } from '../src/world/life/life.js';
 import { GENERATOR_RUNS, floorPlan } from '../src/world/gen/city/plan.js';
 import { cityPlanOf } from '../src/models/cityBuilding.js';
@@ -11,7 +11,7 @@ import { cityPlanOf } from '../src/models/cityBuilding.js';
 /**
  * The Port city opened from its file (FEAT-205 (e) 8, PLAN3 HI): its streets, plots, buildings, their furniture and
  * its people's plans read, nothing generated; and what it holds what the generator (src/world/gen/city/cityMake.js, written by
- * tools/authoring/makeCity.mjs scene) makes from the seed and the rules: the zones the same, the worlds built from them the
+ * tools/authoring/makeCity.mjs scene, baked: src/world/gen/city/cityBake.js) makes from the seed and the rules: the zones the same, the worlds built from them the
  * same (voxels by material, doors, furniture, seats, ways in and out, where one starts), its people the same.
  */
 const scene = diskScene('portCity');
@@ -20,7 +20,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o));
 /** The scene as the generator makes it, without what the file adds: no file named, no furniture stored. */
 function generated(key) {
   const s = copy(scene);
-  const { zone, interiors } = cityOfZone(copy(s.zones[key]), key);
+  const { zone, interiors } = bakeCity(copy(s.zones[key]), key);
   const bare = JSON.parse(JSON.stringify({ zone, interiors }, (k, v) => (k === 'furniture' || (k === 'file' && typeof v === 'string') ? undefined : v)));
   s.zones[key] = bare.zone;
   Object.assign(s.zones, bare.interiors);
@@ -49,13 +49,14 @@ function worldOf(s, zone) {
 test('the Port city zones: what the generator makes from their seeds the file holds', () => {
   for (const key of ['city', 'city2']) {
     const zd = scene.zones[key];
-    const { zone, interiors } = cityOfZone(copy(zd), key);
+    const { zone, interiors } = bakeCity(copy(zd), key);
     assert.deepEqual(copy(zone), zd, `${key}: its zone`);
     assert.ok(Object.keys(interiors).length > 50, `${key}: ${Object.keys(interiors).length} insides`);
     for (const [k, z] of Object.entries(interiors)) assert.deepEqual(copy(z), scene.zones[k], k);
     // what the file adds: each building its file, each inside its furniture, the streets their layout
     assert.ok(zd.city.layout.buildings.every((b) => b.file), `${key}: every plot its building's file`);
-    assert.ok(zd.objects.find((o) => o.type === 'cityStreets').params.layout.roads.nodes.length > 10);
+    // (its streets baked into its terrain's routes, FEAT-269: src/world/gen/city/cityBake.js)
+    assert.ok(zd.objects.find((o) => o.type === 'terrain' && o.baked === 'city').params.layer.routes.length > 8);
   }
 });
 

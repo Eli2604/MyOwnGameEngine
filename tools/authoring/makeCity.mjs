@@ -14,19 +14,23 @@
  *                                           src/world/gen/city/cityMake.js cityOfZone): its layout (`city.layout`: what its
  *                                           crowd, traffic, police and people read), its streets' layout, its buildings
  *                                           (each its file), their furniture where it stands, its insides as places
- *                                           of their own; written into the scene's file (the buildings' files first)
+ *                                           of their own; written into the scene's file (the buildings' files first),
+ *                                           baked (src/world/gen/city/cityBake.js, FEAT-269): its ground a terrain with
+ *                                           its streets and railway as routes, its blocks as areas
  *
  * The sets: the library's three (the baked examples' and the tests': a shop, a terraced house, a block of flats) and
  * every city building of the scenes' files (the Port city's).
  */
 import { readFile, readdir, rm, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { makeCityBuildingFiles, cityBuildingFileId, cityFabric, CITY_PARTS } from '../../src/models/cityBuildingDesign.js';
 import { cityBuildingsOf } from '../../src/models/cityBuilding.js';
-import { cityOfZone } from '../../src/world/gen/city/cityMake.js';
+import { bakeCity } from '../../src/world/gen/city/cityMake.js';
+import { isBakedCity } from '../../src/world/gen/city/cityBake.js';
 import { writeObject, readIndex, LIBRARY_DIR } from '../../scripts/devObjects.mjs';
 
-const ROOT = new URL('../..', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1');
+const ROOT = fileURLToPath(new URL('../..', import.meta.url)).replace(/[\\/]$/, '');
 /** The scenes whose files hold city buildings. */
 export const CITY_SCENES = ['portCity'];
 /** The library's own sets (the baked examples city-shop, city-house, city-apartments; the tests'; the model's defaults). */
@@ -112,8 +116,8 @@ async function writeScenes() {
     const done = [];
     const S = F.scene;
     for (const [k, zd] of Object.entries(S.zones ?? {})) {
-      if (!zd?.city || !zd.objects?.some((o) => o.type === 'cityStreets')) continue;
-      const { zone, interiors } = cityOfZone(zd, k);
+      if (!zd?.city || !(zd.objects?.some((o) => o.type === 'cityStreets') || isBakedCity(zd))) continue;
+      const { zone, interiors } = bakeCity(zd, k);
       S.zones[k] = zone;
       Object.assign(S.zones, interiors);
       done.push(`${k} (${zone.city.layout.buildings.length} buildings, ${Object.keys(interiors).length} insides)`);

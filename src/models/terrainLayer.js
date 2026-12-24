@@ -83,7 +83,7 @@ export const ROUTE_LIMITS = { width: [0.5, 60], shoulder: [0, 10], depth: [0.2, 
 /** The route's waypoint features (the Terrain editor's Route and Railway tools; models/routeNet.js). */
 export const ROUTE_STATIONS = ['none', 'bus', 'train'];
 export const ROUTE_LIGHTS = ['none', 'right', 'middle'];
-const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand'];
+const ROUTE_SURFACES = ['grass', 'soil', 'mud', 'sand', 'gravel', 'paving', 'rock', 'volcanic', 'ash', 'snow', 'water', 'whiteSand', 'asphalt'];
 /** One route kept clean: { id, name, kind, points: [[x, z], …], width, shoulder, surface, depth,
  *  lanes, height, station, roundabout, crossing, streetlight, waypoints, showcase }. The fields
  *  after depth are the route's waypoint features: lanes (how many lanes it has), height (m above

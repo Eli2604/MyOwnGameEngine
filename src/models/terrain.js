@@ -80,6 +80,10 @@ export const SURFACES = {
   channelTimber: { label: 'Water in a timber-lined race (plank bed)', top: 'oak', under: 'soil', fluid: 'water' },
   masonry: { label: 'Masonry (dressed stone: a channel\'s wall, a quay)', top: 'ashlar', under: 'soil', thick: 2 },
   planking: { label: 'Planking (timber: a race\'s sides, a walkway)', top: 'oak', under: 'soil' },
+  // (a city's ground baked into its scene, WP-CITY: src/world/gen/city/cityBake.js; the colours the city's streets had,
+  // which render/worldSurface.js draws as asphalt and a mown lawn)
+  asphalt: { label: 'Asphalt (a road, a car park)', top: 'concrete', under: 'soil', color: [0.2, 0.2, 0.22] },
+  lawn: { label: 'Lawn (a city block\'s mown ground)', top: 'soil', under: 'soil', color: [0.36, 0.42, 0.26] },
 };
 /** The coral's colours (a reef in its living colours, a voxel column each). */
 const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];

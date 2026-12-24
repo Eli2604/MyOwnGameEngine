@@ -95,6 +95,24 @@ The ICT head is now every figure's default (`head=sculpted` for the old one; `he
 - Rig workbench › Weapons › Blowpipe: blowTake and blowShot; a ninja's dart on an unaware guard.
 - showcase.html: each new card opens its scene; its How to ▸ opens its topic.
 
+## Port City and the airport baked into objects (WP-CITY, FEAT-269)
+
+- `?scenario=portCity`: the city as before (streets, blocks, buildings, the station, the bus, the cars), now from the
+  scene's data. In the editor's ⛰ Terrain panel the city's terrain lists its avenues, streets and the two rail tracks in
+  the 🚆 Routing pane; its blocks and park are its areas. Opening is no slower than before.
+- The harbour: the container ship is one library object (hull, superstructure, funnel, cell guides, containers stacked
+  on deck), not voxels; the trains on the quay are a shunting loco and container wagons with containers; the yard and road
+  light masts are objects. Click each: it selects as one object. (The ship stands still on the water: it does not float
+  on the water sim yet.)
+- `?scenario=airfield`: Westfield has a terminal (glazed, three doors on the landside, six gates to the apron) and a
+  parking tower behind the landside road with a bus stop and a rail link with its station; runways, taxiways and the
+  apron are paved ground. The flights still push back, taxi, take off and land as before, parked at the same gates.
+  Walk into the terminal: the check-in desks, security, the shops and the food court on the mezzanine.
+- The editor: place a *City streets* object on a terrain-less scene and use **🏙 Bake city into the scene**; on a scene
+  with a procedural airport (an airport stop on an air route), **✈ Convert the airport into objects**: one undo step
+  each, Ctrl+Z puts it back.
+- The new library objects need their pictures (the integrator's bake).
+
 ## The crossbow's string (WP-XBOW, FEAT-198)
 
 - `?scenario=armoury`, the crossbowman behind his pavise: his crossbow carried cocked, the string from the prod's tips

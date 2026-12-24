@@ -34,14 +34,23 @@ test/portCityPlaceFrames.test.js) says when it differs from the scene.
   water, where the sea is drawn), and the island group renderer draws the same land round the place you are in
   (`lands: ['portCoast']`, registered in `LANDS`), so the ground runs on past a place's edge.
 - **The harbour** (after Antwerp's Deurganckdok; models/port.js): a straight quay along deep water (z 100), three
-  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (`containerShip`: a hollow hull,
-  the hatch covers of its eight bays, the accommodation aft, its lines to the bollards); behind the apron the yard:
+  ship-to-shore gantry cranes (`stsCrane`) over a 160 m container ship moored alongside (the 📦 object
+  `ships/ships/container-ship`: her hull, the hatch covers and cell guides of her eight bays, the accommodation aft, the
+  funnel; her numbers, `vessel`, and her bays as named points in her entry); behind the apron the yard:
   blocks of stacks (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three high, the
   straddle lanes between the rows), a block of reefers in their rack, the freight station's shed, light masts; along its
-  back a rail spur with a container train (`railWagons`); in the east the offices and the gate (`terminalGate`: four
+  back a rail spur with a container train (the 📦 `vehicles/rail/shunting-loco` and `vehicles/rail/container-wagon`, the
+  boxes on them the container objects in the lines' looks); in the east the offices and the gate (`terminalGate`: four
   lanes, their booths, the canopy, the OCR portal) where the access road leaves for the highway. The cranes, six
   straddle carriers (`straddleCarrier`), the boxes on the ship's deck and in the yard's two front blocks are not voxels
   but the terminal's, at work (below). Its deploy point and walk-in start: on the quay under the cranes.
+- **The port's things are objects** (FEAT-269, WP-CITY): the ship, the train and the light masts (the yard's
+  `props/lights/yard-light-mast`, the highway's `props/lights/road-light-mast`) are 📦 library objects modelled by
+  tools/authoring/makePortFiles.mjs (own geometry, the library's materials) and placed in the scene where the voxel models
+  of models/port.js stood (`makePortFiles.mjs scene`: `portObjects`, run again it changes nothing); the models stay in
+  Edit world's Port group for a scene of one's own. The ship is placed moored at her draught (her keel at y −6 of the
+  harbour's frame) as a still object: she does not yet ride the water simulation (the frigate's sim/buoyancy.js), nor
+  is her gangway rigged.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge lines and dashes in the
   ground, a concrete barrier on the median with lighting masts on it, guard rails along the edges) level with the
   polder all the way, from the harbour's gate road (both on the axis z 40) to the city's west edge. Half way a diamond
@@ -135,6 +144,36 @@ its **layout** (src/world/gen/city/layout.js `cityLayout({ seed, size })`: pure,
 with the city's people and traffic), its streets (models/cityStreets.js `streetsData`), trees, buildings (each its
 library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
+
+**Baked into the scene** (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js, run by `makeCity.mjs scene` through
+cityMake.js `bakeCity`): the city's ground is a **terrain** (models/terrain.js, `baked: 'city'`, in the place of the city
+streets object that laid it before) with the streets and the railway modelled on it, so the Terrain mode, the 🚆 Routing
+pane and the route network see and edit them:
+
+- its level (`base` 1 m: one voxel over the world's ground, the buildings and trees on it at y 1), a mown lawn
+  (surface `lawn`), the rail trough a metre under it (its brush layer's heights);
+- its **streets as road routes** (`kind: 'road'`), one per straight line of a kind through its junctions (*Avenue 1
+  (east–west)*, *Street 4 (north–south)* …; their points the junctions), their width, lanes, zebra crossings and
+  traffic setting (`traffic: { on, limit }`, the limit the road's speed in km/h; off by the rules: the city's own
+  residents' cars drive them, world/life), carriageways `asphalt`, pavements, car parks and the station's platforms
+  and forecourt painted (`paving`, `asphalt`), the park a lawn of grass with its gravel paths;
+- its **railway's two tracks as rail routes** through the trough (`kind: 'railway'`), the station a stop of kind
+  `railStation` on each (its name the station's);
+- its **blocks as the terrain's areas** (no height of their own; `block: { id, district, use, buildings }`), its park
+  the same (`park`); the zone's `city.blocks` the same as data, `city.baked` the streets' params it was made from
+  (seed, size, station, centre: to bake it again; `unbakeCityZone` gives the zone back as the generator reads it).
+
+Its numbers are the rules' `bake` (src/files/rules/cityRules.json: the cell, the level, the trough, the surfaces, each
+road kind's traffic, crossings and lights, the tracks' width and the stop's kind and dwell). The buildings stay the
+generator's placed objects (models/cityBuilding.js: each its library file `buildings/city/…`, its door a portal into its
+inside): moved and turned in the editor as any object. The page runs no generator as it opens (test/cityBake.test.js
+against the generator's streets, blocks, buildings, rails and stations; test/cityFromFile.test.js). The world built
+from the terrain is the one the streets object built (the same voxels by material within a few hundred of 239 000).
+In the editor, ⛰ Terrain › **🏙 Bake city into the scene** does the same for a city placed there (a City streets object:
+editor/cityBakeTools.js, cityMake.js `bakePlacedCity`; its insides are not made there). Left: the city does not follow
+an edit of its routes or areas (a street redrawn, a block moved: its buildings, pavements and the layout its people read
+stay as baked); the harbour, the highway and the railway's places are still the coast's land (`lands.portCoast`), not a
+terrain.
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
   of varied sizes between them (55–110 m apart); the main avenue runs along the middle from the place's west edge,

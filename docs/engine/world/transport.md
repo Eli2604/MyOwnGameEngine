@@ -262,6 +262,19 @@ Without one it is laid out by the rules file's defaults. `airportLayout(stop, ro
 runways (each with its two ends' holding points and its exits along it), its taxi graph, its gates (where each stands,
 nose in, and where its pushback ends), its apron and its terminal.
 
+**A procedural airport converted into objects** (FEAT-269, WP-CITY; `src/world/gen/airport/airportConvert.js`, its
+numbers `src/files/rules/airports.json`'s `convert`): the ⛰ Terrain panel's **✈ Convert the airport into objects**
+(editor/cityBakeTools.js) makes each procedural airport on the place's terrains the scene's own, one undo step. Its
+layout becomes its `custom` (as its parameters laid it out, its heading fixed: its flights fly it as before) and its
+`object` the terminal; its apron, taxiways and runways are painted on the terrain as paved ground (paving, asphalt);
+the library's **terminal** (`buildings/airport/terminal`: 140 × 36 m, three doors, twelve check-in desks, security,
+a shopping mall of eight shops with a food court on the mezzanine, six gates) and **parking tower**
+(`buildings/airport/parking-tower`: five decks and their ramps) are placed on its landside, turned with its runway,
+each marked `airport: <stop id>`; a landside road with a bus stop and a rail link with a station, both named
+"<name> Airport", are added as routes of the terrain. Their walkable floors, doors, gates, desks and shops are named
+points, boxes and spaces in their entries (`layout`), made by `tools/authoring/makeAirportBuildings.mjs`
+(`scene` converts the airfield's). An airport beyond its terrain's edge (the airfield's Eastholm) stays as it is.
+
 **The aircraft** (`air/aircraft.js aircraftOf(kind)`): a flight line's vehicle kind is a library aircraft whose numbers
 are its rig file's tuning (the rules file names them): `plane` → the library's **airliner** (`vehicles/air/airliner`,
 WP-AIR2: a regional twinjet, 31.7 m long, 26 m across, ~76 seats; own geometry, made by
@@ -363,7 +376,9 @@ past the margin, no flapping in a gusty crosswind; a flight off into the wind tu
 wind backing while it flies and its circuit to the new end; the world's weather on the service);
 `test/airportObjects.test.js` (the airliner, its numbers its rig file's, its rolls on a 1000 m runway; the regional
 airport placed, turned, two of them, its station's id stamped; a flight from it to an airport on a drawn route; the
-ground in layers, no notch at any join).
+ground in layers, no notch at any join); `test/airportConvert.test.js` (WP-CITY: the airfield's Westfield converted,
+converting again the same objects and stops, flown where it was, its runway and apron paved, nothing converted twice; the
+terminal's and parking tower's named points).
 
 ## Limits
 
