@@ -482,7 +482,8 @@ since FEAT-248 (2026-12-24).
   ARKit names: `ictWeightsFromArkit`. Visemes and expressions reach it through the same face pose.
 - **Identity:** the default man's look is a fit of the modes to a list of moves (LOOK_TARGETS: a strong brow ridge,
   high cheekbones, deep-set eyes, lean cheeks, a defined jaw and chin, a muscular neck). Seven face sliders move it
-  through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face); the
+  through the modes (nose length, jaw, chin, ears, ears out, forehead, face width; also `setAgentLooks` face) by the
+  mapping in `src/files/rules/faceIdentity.json` ([below](#the-face-sliders-behind-the-identity)); the
   four other nose sliders and the cheekbones stay the shader's fields (the modes explain too little of them).
 - **Drawn:** a skinned mesh in the figure, with a sibling of the operator material (same program key, no new program
   to compile; its vertices marked `aG.x` 3.25 so the shader leaves the sculpted face's moves off them: FEAT-286, they
@@ -562,9 +563,10 @@ since FEAT-248 (2026-12-24).
   idle clip's head no longer turns to and fro; no restless wobble, no ear twitch at rest): human.rig.json tuning,
   groups `face` (faceAnim.js `FACE_REST`) and `idle` (rig.js `IDLE`).
 - **Not yet:** the teeth sets' shapes on its mouth; the near copy does not blink or put its tongue out; the hair's fit
-  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's eyes (its brows and lashes are
-  there to compare: [below](#makehumans-brows-and-lashes-to-compare)); moles,
-  scars and the scalp's stubble; every figure a person by default (now `looks.person`). Long hair, a woman's styles and
+  is radial (a long fringe over a very different brow is moved as a whole); MakeHuman's brows, lashes, eyes and teeth on
+  a figure's looks (only faces.html wears them: [below](#makehumans-brows-and-lashes-to-compare)); moles,
+  scars and the scalp's stubble; every figure a person by default (now `looks.person`). MakeHuman's eyes and teeth:
+  [below](#makehumans-eyes-and-teeth-feat-337). Long hair, a woman's styles and
   the beard grow on the ICT head's own skin since WP-HAIR ([hair that hangs as hair](#grooming-hair-and-a-creatures-coat)).
 
 ### Head presets
@@ -609,6 +611,86 @@ for now: a figure's looks do not name a set yet.
 `tools/authoring/mhBrowsLashes.mjs`, `test/mhBrowsLashes.test.js`; WP-FACE: `src/operator/faceWrinkles.js`,
 `src/operator/jiggleShader.js` (`cheekJiggle`), `src/sim/personLooks.js`, `src/files/rules/face.json`,
 `src/files/rules/personLooks.json`, `test/faceFaults.test.js`, `test/personLooks.test.js`
+
+### A5 against the code (FEAT-337)
+
+The AAA roadmap's step A5 ([the plan](../../plans/history/AAA-plan.md)) checked against what the code does (2026-12-24):
+
+| A5 asks for | Before FEAT-337 | FEAT-337 |
+|---|---|---|
+| The ICT head on our rig | Done (WP-HEAD, WP-HEADP): fitted, skinned, every figure's default, shared near copy | Kept |
+| Identity modes behind the face sliders, the assistant's `setAgentLooks` face | 7 of 11 sliders through the modes, their combinations inside head.json; the assistant only set the values | One rules file (`faceIdentity.json`): which slider moves which modes, by how much, a limit; the head and the assistant read it |
+| 100 identity modes | 32 kept (ictHead.mjs `--modes 32`, 5.9 MB) | Kept at 32 (the first 32 carry most of the scans' spread) |
+| The 53 shapes as the face's life | The pose drove 40 of them through code (`ictWeights`); visemes, emotions and the blink's timing in code | One table (`faceLife.json`): the pose's rows, the visemes' and emotions' own shapes (the lower lip, the shrugs, dimples, cheek raise, jaw forward: 13 more of the shapes), the blink's timing and shapes; a sad face |
+| MakeHuman CC0 brows and lashes | Done (WP-ANS, faces.html `brows=mh`, `lashes=mh`) | Kept |
+| MakeHuman CC0 eyes and teeth | Not vendored (the ICT head's own eyeballs and teeth) | Fetched at a pinned commit and a pinned pack, fitted, drawn in place of the head's own in faces.html (`mhEyes=1`, `mhTeeth=1`) |
+| A far-face bake | None (the far meshes keep the sculpted head) | `scripts/farFaceBake.mjs`: each head preset's look baked in node to a 64 px picture; the far meshes do not read it yet |
+
+### The face sliders behind the identity
+
+`src/files/rules/faceIdentity.json` (written by `node tools/authoring/faceIdentity.mjs` from the head's own fit,
+head.json `sliders`; tune a slider's `gain` or a mode's weight by hand): per face slider its `fit` (how much of the
+slider's field on the sculpted head the modes explain), `gain` and `modes` (`{ "<mode>": weight }` at the slider's +1, in
+the scans' standard deviations; `null`: the shader's field, as for the nose's width, bridge and tip and the
+cheekbones), and `limit`: no identity coefficient past 3 standard deviations whatever the preset, his own identity
+(`face.ident`) and the sliders add (no caricature). `src/sim/faceIdentity.js` reads it: `ictCoeffs` (the head),
+the assistant's `listLooks` (`face.identity`: the sliders it carries, their modes and fit, the limit) and
+`setAgentLooks` (its summary says what each slider set does to the head: "the head's identity: jaw 0.4 (27 modes)").
+`slidersFromIdentity` goes back from a move of the identity to the slider values (least squares).
+
+### The face's life on its 53 shapes
+
+One table, `src/files/rules/faceLife.json`, read by `operator/faceAnim.js` (what the face does) and
+`operator/faceShapes.js` (the ICT shapes' weights for it: `ictWeights`):
+
+- **pose**: each shape's weight from the face's pose channels (the jaw, each lid, the width, the brows, the corners, the
+  upper lip, the squint, the gaze, the funnel, press and rolls): a sum of channel × factor plus a bias, or the least of
+  two (`mouthClose`); `sides` for the _L and _R pair;
+- **visemes**: the mouth's 17 shapes of speech (`mouth`: the channels; `w`: how long it is held) and `shapes`, the
+  ICT shapes the channels do not reach, crossfaded between the two visemes the mouth is between (`mouthAt`'s `va`,
+  `vb`, `u`);
+- **emotions**: the expressions (calm, strain, fear, pain, anger, shout, dead, asleep, joy, surprise, disgust, **sad**
+  (new: the inner brows up, the corners down, the chin raised) and the apes' threat, hoot, alert, content): their
+  `pose`, `life` (the nostrils' flare, the flush) and `shapes` (joy the cheeks raised and dimples, disgust and pain the
+  nose's sneer, fear the mouth stretched, anger the jaw forward), each by its share of the face as it eases in and out
+  (`FaceAnim.ew`);
+- **blink**: its timing (closing 70 ms, shut 35 ms, opening 130 ms; a double blink by chance; sooner in fear and pain;
+  how often at rest stays human.rig.json's tuning, group `face`) and the shapes at its height besides the lids (a
+  little cheek squint and brow down).
+
+### MakeHuman's eyes and teeth (FEAT-337)
+
+Beside its brows and lashes ([above](#makehumans-brows-and-lashes-to-compare)), in the same folder
+(`public/library/objects/anatomy/heads/ict-face/mh/`, CC0: `LICENSE.txt`, listed by `node scripts/credits.mjs`):
+the high-poly eyes with their brown material and texture (`eyes-high-poly.obj`, `eyes-brown.mhmat`,
+`eyes-brown.png`: github.com/makehumancommunity/makehuman at commit a8bc2d54, makehuman/data/eyes/) and
+`teeth_base.obj`, `teeth.mhmat` (read by HTTP ranges out of MakeHuman's 280 MB system assets pack, each file's CRC-32
+pinned). `node tools/authoring/mhEyesTeeth.mjs [--fetch]` fetches them and fits them into `mh/eyesTeeth.json` (its
+numbers `mh/fit.json` `eyes`, `teeth`):
+
+- **the eyes**: the stray small parts left out, each eye (an eyeball and a cornea over it) moved so the sphere fitted to
+  it has the ICT eyeball's middle and radius; kept as offsets from that middle, turned by his gaze as the shader turns
+  the head's own (`operator/mhEyesTeeth.js` `eyeVertices`); the cornea's front within 1 mm of the ICT eyeball's;
+- **the teeth**: MakeHuman's gums left out (the ICT head keeps its own), the 32 teeth's box onto the ICT teeth's, then
+  each tooth matched to the nearest ICT tooth and moved onto its middle, each vertex hung on that tooth's vertices
+  (the lower row goes with the jaw); behind each lip at rest and with the jaw open (test/headA5.test.js). Their colour
+  is fit.json's (the face's teeth shade, gaps and missing teeth are not painted on them yet).
+
+faces.html `mhEyes=1`, `mhTeeth=1` draws them and reads the head without its own eyeballs or teeth
+(`parseIctHead` `hide`). A figure's looks do not name them yet.
+
+### The far-face bake
+
+`node scripts/farFaceBake.mjs [--only female,older] [--dry]`: each head preset's ICT head (and the default man's look),
+shaped by its identity, seen from the front and drawn in node (no browser): its shape's light, the eyes, lips and
+brows at its landmarks on a neutral skin, into a 64 × 64 picture (`public/library/objects/anatomy/heads/ict-face/far/
+<preset>.png`, `far.json`: the window drawn, the skin); its numbers `src/files/rules/farFace.json`. **Left:** the far
+meshes reading it (their face's colour from it, tinted by his skin); a bake per person (his sliders and colours) rather
+than per preset.
+
+**Files (FEAT-337):** `src/files/rules/faceIdentity.json`, `src/sim/faceIdentity.js`, `tools/authoring/faceIdentity.mjs`,
+`src/files/rules/faceLife.json`, `src/operator/faceShapes.js`, `src/operator/mhEyesTeeth.js`,
+`tools/authoring/mhEyesTeeth.mjs`, `scripts/farFaceBake.mjs`, `src/files/rules/farFace.json`, `test/headA5.test.js`
 
 ## Face sculpt
 

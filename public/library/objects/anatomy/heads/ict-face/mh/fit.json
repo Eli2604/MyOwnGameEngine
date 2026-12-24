@@ -19,5 +19,22 @@
     "offset": [0, 0, 0],
     "reach": 0.024,
     "material": { "alphaTest": 0.3, "tint": "#ffffff", "roughness": 0.7 }
+  },
+  "eyes": {
+    "_": "FEAT-337: MakeHuman's high-poly eyes (tools/authoring/mhEyesTeeth.mjs): each side's eye (its parts of minPart vertices or more: the eyeball and the cornea) moved so the sphere fitted to it has the ICT eyeball's middle and radius times scale; offset (head-local m) on top. material: the texture's tint and roughness.",
+    "obj": "eyes-high-poly.obj",
+    "texture": "eyes-brown.png",
+    "scale": 1,
+    "offset": [0, 0, 0],
+    "minPart": 16,
+    "material": { "tint": "#ffffff", "roughness": 0.15 }
+  },
+  "teeth": {
+    "_": "FEAT-337: MakeHuman's teeth_base, its teeth only (parts of maxPart vertices or fewer; its gums left out, the ICT head's own kept): the set's box onto the ICT teeth's (per axis times scale, plus offset, head-local m); each tooth hung on the ICT tooth vertices of its row. material: the colour (no texture: the face's teeth shade) and roughness.",
+    "obj": "teeth_base.obj",
+    "maxPart": 150,
+    "scale": [1, 1, 1],
+    "offset": [0, 0, 0],
+    "material": { "tint": "#ece6d8", "roughness": 0.35 }
   }
 }

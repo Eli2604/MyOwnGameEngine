@@ -1230,4 +1230,16 @@ export const CHECKS = {
         'Tick three, Import the chosen: they appear in the grid and in public/library/objects/imported/kenney-…, each with LICENSE.txt.'],
       answer: 'Are the pack\'s models listed and imported with their textures?', state: 'waiting' },
   ],
+  'FEAT-337': [
+    { wp: 'WP-HEAD', title: 'The face sliders move the realistic head', link: '/?mode=rig',
+      steps: ['The Rig sculpt › 😀 Face › 👃 Nose, cheeks, jaw, ears: move each of Nose length, Jaw width, Chin, Ears: size, Ears: out, Forehead, Face width from one end to the other.', 'Each changes the head\'s own shape (the identity modes, src/files/rules/faceIdentity.json), the face stays human at both ends; Nose width, bridge, tip and Cheekbones still move it as before.'],
+      answer: 'Does each slider do what its name says, and stay human at its ends?', state: 'waiting' },
+    { wp: 'WP-HEAD', title: 'A blink and a spoken line', link: '/faces.html?quality=high&dist=0.6',
+      steps: ['Watch the eyes for a few seconds: the lids shut and open quickly, now and then twice.', 'In the console: `faceLab.say(\'map the moon, please\')`: the lips press on m and p, the jaw opens on the vowels, the lower lip drops a little on them.', '`faceLab.set(\'joy\')`, then `faceLab.set(\'sad\')`: the cheeks rise with joy; sad lifts the inner brows, turns the corners down and raises the chin.'],
+      answer: 'Do the blink, the line and the two faces read as a person\'s?', state: 'waiting' },
+    { wp: 'WP-HEAD', title: 'MakeHuman\'s eyes and teeth', link: '/faces.html?quality=high&dist=0.5&mhEyes=1&mhTeeth=1&jaw=0.8',
+      steps: ['Against the same page without `mhEyes=1&mhTeeth=1` (the head\'s own).', 'The eyes sit in the sockets under the lids and follow the gaze; the teeth sit behind the lips, the lower row with the jaw.'],
+      answer: 'Which eyes and teeth look better; is anything through the lips or lids?', state: 'waiting',
+      note: 'The MakeHuman teeth take one colour (the face\'s teeth shade, gaps and missing teeth are not painted on them yet).' },
+  ],
 };

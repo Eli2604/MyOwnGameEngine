@@ -12,7 +12,7 @@ screen. See also [free asset sources](../docs/engine/free-asset-sources.md).
 | [assets/hdri/LICENSE](../assets/hdri/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All HDRIs in this folder are from Poly Haven (polyhaven.com) and released under CC0 1.0 Universal (public domain dedication): |
 | [assets/textures/LICENSE](../assets/textures/LICENSE) | CC0 1.0 | <https://creativecommons.org/publicdomain/zero/1.0/> | All textures in this folder are released under CC0 1.0 Universal (public domain dedication): |
 | [public/library/objects/anatomy/heads/ict-face/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/LICENSE.txt) | MIT | <https://github.com/USC-ICT/ICT-FaceKit> | The ICT Face Model Light (FaceXModel), from https://github.com/USC-ICT/ICT-FaceKit (commit da5f95a607f5e6b37755b38d3385d7f2853732e5), |
-| [public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt) | CC0 1.0 | <http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip> | MakeHuman's eyebrows and eyelashes (FEAT-268 (1)): eyebrow001 and eyelashes02, from the MakeHuman system assets, |
+| [public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt](../public/library/objects/anatomy/heads/ict-face/mh/LICENSE.txt) | CC0 1.0 | <http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip> | MakeHuman's eyebrows, eyelashes, eyes and teeth, all CC0: |
 
 ## Texture sets and HDRIs
 

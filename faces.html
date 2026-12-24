@@ -31,6 +31,9 @@
               cards and his groomed brows; mh MakeHuman's CC0 eyelashes02 and eyebrow001 fitted to it (operator/
               mhBrowsLashes.js; their files and licence in library/objects/anatomy/heads/ict-face/mh/), his own then not drawn
               (with brows=mh the skin's painted brow line stays under them)
+    &mhEyes=1&mhTeeth=1   MakeHuman's CC0 eyes (high-poly, brown) and teeth (teeth_base) fitted to the ICT head in place of
+              its own (FEAT-337: operator/mhEyesTeeth.js; their files and licence in the same mh/ folder); the eyes turn with
+              his gaze, the lower teeth with his jaw
   &pitch=<deg>&turn=<deg>   the view's height and the figures turned; drag to orbit, the wheel nearer or further, a double
               click back to the start (FEAT-254)
   window.faceLab: { ready, fig, figs, view { yaw, pitch, dist }, turn(deg), head(kind), set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ..., tUp, tOut, funnel,
@@ -51,6 +54,7 @@ import { loadIctHead } from './src/operator/ictHead.js';
 import { TONGUE_TE } from './src/operator/faceTeeth.js';
 import { personOf } from './src/sim/personLooks.js';
 import { loadMhBrowsLashes, MhOnFigure } from './src/operator/mhBrowsLashes.js';
+import { loadMhEyesTeeth, MhEyesTeethOnFigure } from './src/operator/mhEyesTeeth.js';
 import { PerfReadout } from './src/ui/perfReadout.js';
 
 const qs = new URLSearchParams(location.search);
@@ -83,8 +87,12 @@ const n = num('n', 1);
 // (FEAT-268 (1): MakeHuman's lashes and brows, or the head's own; the head read without its own lashes before any figure reads it)
 const mhWant = { lashes: qs.get('lashes') === 'mh', brows: qs.get('brows') === 'mh' };
 const MH = mhWant.lashes || mhWant.brows ? await loadMhBrowsLashes() : null;
-if (mhWant.lashes && MH) await loadIctHead({ lashes: 'off' }).catch(() => {});
-lab.mh = { want: mhWant, loaded: !!MH };
+// (FEAT-337: MakeHuman's eyes and teeth in place of the head's own: the head read without them)
+const etWant = { eyes: qs.get('mhEyes') === '1', teeth: qs.get('mhTeeth') === '1' };
+const ET = etWant.eyes || etWant.teeth ? await loadMhEyesTeeth() : null;
+const hide = ET ? Object.keys(etWant).filter((k) => etWant[k]) : [];
+if ((mhWant.lashes && MH) || hide.length) await loadIctHead({ lashes: mhWant.lashes && MH ? 'off' : true, hide }).catch(() => {});
+lab.mh = { want: mhWant, loaded: !!MH, eyesTeeth: { want: etWant, loaded: !!ET } };
 info.textContent = 'sculpting…';
 const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
 lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
@@ -109,6 +117,7 @@ for (let i = 0; i < n; i++) {
     fig.setLooks({ ...L, groom: { ...g, regions: { ...(g.regions ?? {}), brows: { ...(g.regions?.brows ?? {}), dens: 0 } } } });
   }
   if (MH) fig.mh = new MhOnFigure(fig, MH, mhWant);
+  if (ET) fig.mhET = new MhEyesTeethOnFigure(fig, ET, etWant);
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
   scene.add(fig.group);
@@ -265,7 +274,7 @@ function tick() {
   const dt = Math.min(0.05, raw);
   if (qs.get('still') !== '1' || frames < 3 || (frames < 120 && lab.figs.some((f) => f.headModelNow() === 'ict' && !f.ictOn))) for (const f of lab.figs) f.update(dt);
   applyManual();
-  for (const f of lab.figs) f.mh?.update();
+  for (const f of lab.figs) f.mh?.update(), f.mhET?.update();
   frame();
   renderer.render(scene, camera);
   perf.update(raw, renderer);
