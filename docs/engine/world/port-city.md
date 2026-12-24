@@ -136,6 +136,36 @@ with the city's people and traffic), its streets (models/cityStreets.js `streets
 library file's id) and their insides (each building's furniture: src/world/gen/city/furnish.js `furnishData`); the zone's other
 objects (its land, the climbing gym, the signposts, the railway) are kept where they were.
 
+**Baked into the scene** (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js, run by `makeCity.mjs scene` through
+cityMake.js `bakeCity`): the city's ground is a **terrain** (models/terrain.js, `baked: 'city'`, in the place of the city
+streets object that laid it before) with the streets and the railway modelled on it, so the Terrain mode, the 🚆 Routing
+pane and the route network see and edit them:
+
+- its level (`base` 1 m: one voxel over the world's ground, the buildings and trees on it at y 1), a mown lawn
+  (surface `lawn`), the rail trough a metre under it (its brush layer's heights);
+- its **streets as road routes** (`kind: 'road'`), one per straight line of a kind through its junctions (*Avenue 1
+  (east–west)*, *Street 4 (north–south)* …; their points the junctions), their width, lanes, zebra crossings and
+  traffic setting (`traffic: { on, limit }`, the limit the road's speed in km/h; off by the rules: the city's own
+  residents' cars drive them, world/life), carriageways `asphalt`, pavements, car parks and the station's platforms
+  and forecourt painted (`paving`, `asphalt`), the park a lawn of grass with its gravel paths;
+- its **railway's two tracks as rail routes** through the trough (`kind: 'railway'`), the station a stop of kind
+  `railStation` on each (its name the station's);
+- its **blocks as the terrain's areas** (no height of their own; `block: { id, district, use, buildings }`), its park
+  the same (`park`); the zone's `city.blocks` the same as data, `city.baked` the streets' params it was made from
+  (seed, size, station, centre: to bake it again; `unbakeCityZone` gives the zone back as the generator reads it).
+
+Its numbers are the rules' `bake` (src/files/rules/cityRules.json: the cell, the level, the trough, the surfaces, each
+road kind's traffic, crossings and lights, the tracks' width and the stop's kind and dwell). The buildings stay the
+generator's placed objects (models/cityBuilding.js: each its library file `buildings/city/…`, its door a portal into its
+inside): moved and turned in the editor as any object. The page runs no generator as it opens (test/cityBake.test.js
+against the generator's streets, blocks, buildings, rails and stations; test/cityFromFile.test.js). The world built
+from the terrain is the one the streets object built (the same voxels by material within a few hundred of 239 000).
+In the editor, ⛰ Terrain › **🏙 Bake city into the scene** does the same for a city placed there (a City streets object:
+editor/cityBakeTools.js, cityMake.js `bakePlacedCity`; its insides are not made there). Left: the city does not follow
+an edit of its routes or areas (a street redrawn, a block moved: its buildings, pavements and the layout its people read
+stay as baked); the harbour, the highway and the railway's places are still the coast's land (`lands.portCoast`), not a
+terrain.
+
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h), their pavements, blocks
   of varied sizes between them (55–110 m apart); the main avenue runs along the middle from the place's west edge,
   where the highway comes in (`entry`). A graph: `roads.nodes [{ id, p }]`, `roads.edges [{ id, a, b, lanes, speed,

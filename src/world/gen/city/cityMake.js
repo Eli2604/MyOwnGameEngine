@@ -6,6 +6,7 @@ import { buildingRig } from '../../../models/buildingFile.js';
 import { floorBand } from '../../../models/cityBuilding.js';
 import { GYM_SIZE } from '../../../models/climbGym.js';
 import { liftPlaces } from '../../../models/composite.js';
+import { bakeCityZone, unbakeCityZone } from './cityBake.js';
 
 /**
  * The city generator as a tool (FEAT-205 (e) 8, PLAN3 HI): what a scene's city place holds, made again from its seed
@@ -75,6 +76,38 @@ export function cityOfZone(zd, key) {
   const interiors = {};
   for (const b of built.interiors) for (const k of b.keys) interiors[k] = lifted[k];
   return { zone, interiors, layout: L };
+}
+
+/**
+ * The city generator run once and its city baked into the scene (FEAT-269, WP-CITY: src/world/gen/city/cityBake.js): the
+ * zone made again as cityOfZone makes it (a baked zone taken back to the streets it was made from first), its streets
+ * then the terrain's routes, its blocks the terrain's areas. → { zone, interiors, layout }, as cityOfZone.
+ */
+export function bakeCity(zd, key) {
+  const { zone, interiors, layout } = cityOfZone(unbakeCityZone(zd), key);
+  return { zone: bakeCityZone(zone, key), interiors, layout };
+}
+
+/**
+ * A city placed in the editor (its city streets object: seed, size, station, centre; no layout of its own) laid out by
+ * the generator once and baked as the Port city is: → { objects, city } — the terrain (its streets and railway as
+ * routes, its blocks as areas), its trees and buildings (each its library file's id), moved to where the streets object
+ * stood (its middle at its x, z), and the place's `city` (its layout, `baked`, `blocks`). Their insides are not
+ * made here (a city of the scene's file has them: tools/authoring/makeCity.mjs scene).
+ */
+export function bakePlacedCity(node, { h = 1, key = 'city' } = {}) {
+  const p = node.params ?? {};
+  const w = p.width ?? 400, d = p.depth ?? 400;
+  const built = cityPlace({ seed: p.seed ?? 1, size: [w, d], h, interiors: false, ...(p.rail ? { rail: { from: p.rail, name: p.station || undefined } } : {}), ...(p.centreX || p.centreZ ? { centre: [p.centreX, p.centreZ] } : {}) });
+  const L = built.layout;
+  for (const b of L.buildings) b.file = cityBuildingFileId({ kind: b.kind, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, mixed: b.mixed, seed: b.seed % 999999 || 1 });
+  for (const o of built.objects) if (o.type === 'cityBuilding') fileOf(o.params);
+  const st = built.objects.find((o) => o.type === 'cityStreets');
+  st.params = { ...st.params, lights: p.lights ?? true };
+  const zone = bakeCityZone({ objects: built.objects, city: { layout: L, seed: p.seed ?? 1 } }, key);
+  const dx = (node.x ?? w / 2) - w / 2, dz = (node.z ?? d / 2) - d / 2;
+  const objects = zone.objects.map((o) => ({ ...o, x: (o.x ?? 0) + dx, z: (o.z ?? 0) + dz }));
+  return { objects, city: { ...zone.city, ...(dx || dz ? { at: [dx, dz] } : {}) } };
 }
 
 /** A building's params given its file's id. */

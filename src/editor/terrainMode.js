@@ -47,6 +47,7 @@ import { regroundTerrain } from '../models/terrainRebuild.js';
 import { PATH_KINDS, PATH_LININGS, PATH_SOURCES, PATH_MOUTHS, PATH_KIND_DEFAULTS, PATH_LIMITS, pathSpeeds, pathFlow, pathProfile } from '../models/waterPaths.js';
 import { PATH_STRUCTURES, hasPathLinks } from '../models/pathStructures.js';
 import { placeStation, stationPanel } from './transitTools.js';
+import { cityBakeRows } from './cityBakeTools.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
@@ -1300,6 +1301,8 @@ export class TerrainMode {
       if (this.tool !== 'walkstart' && !SURFACE_TOOLS.has(this.tool)) this.tool = 'paint';
     }
     if (T?.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
+    // (a placed city or airport made into the scene's own objects, FEAT-269: editor/cityBakeTools.js)
+    P.append(...cityBakeRows(this));
     // the view (Top, Tilt 3D, Fit and Wind are in the top bar's View menu)
     if (T)
       P.append(
