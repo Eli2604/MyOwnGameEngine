@@ -36,6 +36,7 @@ import { cloneScene, pageScenes } from './sceneKeys.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
+import { rigFileActions } from '../rig/rigFileMenu.js';
 import { TopBar, moduleOf } from './topBar.js';
 import { ensureLibrary, saveLibrary, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
 // the 👥 Groups module (ai/groups.js, src/editor/groups/): named groups of agents, placed as one object (models/agentGroup.js)
@@ -762,6 +763,14 @@ export class Editor {
     // (its file actions; the agents, creatures and rig objects: File › Open…; the agent shown's Duplicate, Rename, Delete: the second row, libActs)
     this.libraryFiles.menu('agent', m, item);
     void lib;
+    // (FEAT-314: the rig file of what is on the stage, loaded, saved, exported, imported here as the other editors' files)
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.fileOf) {
+      const R = rigFileActions(P);
+      const box = el('div', { class: 'libFile', 'data-kind': 'rigFile' }, el('h4', {}, R.title));
+      for (const a of R.items) box.append(item(a.label, () => Promise.resolve(a.run()).catch((e) => console.warn('rig file', e)), '', a.title));
+      m.append(box);
+    }
     const t = RIG_PLACE[this.rigKind];
     if (t && MODELS[t]) {
       m.append(el('h4', {}, 'Into the scene'));

@@ -112,6 +112,8 @@ import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../si
 import { SoundScape } from '../audio/sound.js';
 import { PartsRig } from './partsRig.js';
 import { RigBench } from './rigBench.js';
+import { gesture, dragDirection, pickZoneByRay } from './testPhysics.js';
+import { benchPropsStage } from './benchPropsStage.js';
 import { dragonFlyer, phoenixFlyer, heliFlyer, chaseFlyer } from './flyerEnv.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { ragdollPose, frameAt } from '../physics/ragdoll.js';
@@ -677,12 +679,12 @@ export function mountRig(root, opts = {}) {
           kindOf: (id) => kindOfItem(id),
           zones: (id) => seedZones(id),
           onZones: (id, zones) => zonesInForce(id, zones),
-          onView: (v) => bench?.setView(v),
+          onView: (v) => (bench?.setView(v), viewOptionsChanged('rig')),
           // (FEAT-246: View › Ground: the soil under it, its depth; not while a flyer flies)
           onGround: (g) => bench?.setGround(g),
           airborne: () => bench?.T?.flyer?.airborne?.() ?? false,
           groundReadout: () => bench?.groundText?.() ?? null,
-          onHit: (r, it, force) => bench?.hit(r, force) ?? null,
+          onHit: (r, it, force, aim) => bench?.hit(r, force, aim) ?? null,
           // (FEAT-201: a force clip's arrows, pressure and test object on the stage)
           onForces: (f) => bench?.drawForces(f),
           // (FEAT-202: View › LOD's rung forced; an item's lod changed in Skeleton & IK: the figures on the stage take it)
@@ -696,6 +698,13 @@ export function mountRig(root, opts = {}) {
           onEnvironment: (env) => bench?.setEnvironment(env),
           onPush: (dv) => bench?.impulse(dv),
           onTow: (on) => bench?.tow(on),
+          // (FEAT-316: other 📦 objects on the bench animated with it: drawn, posed at the transport's time, his hands on them)
+          onProps: (def) => (propsStage ??= benchPropsStage({ scene })).set(def),
+          carrier: (bone, t) => propsStage?.carrier(bone, t) ?? null,
+          propNow: (id) => propsStage?.now(id) ?? null,
+          libraryObjects: () => libraryEntries().filter((e) => e?.id && !e.rig).map((e) => ({ id: e.id, name: e.name ?? e.id })).sort((a, b) => a.name.localeCompare(b.name)),
+          objectName: (id) => getEntry(id)?.name ?? null,
+          objectShape: (id) => getEntry(id)?.shape ?? null,
           // (FEAT-203: 🫠 Go limp from its rig file's ragdoll; the ragdoll as edited here)
           onLimp: (on) => bench?.goLimp(on) ?? null,
           onRagdoll: (sec) => bench?.setRagdoll(sec),
@@ -1900,12 +1909,17 @@ export function mountRig(root, opts = {}) {
         {
           key: 'hitAreas',
           label: 'Hit areas',
-          hint: 'the hit zones drawn on the figures',
-          on: zonesByHand,
-          select: () => {
-            zonesByHand = !zonesByHand;
-            showHitZones();
-          },
+          hint: 'the hit zones drawn on the figures (the same switch as the workbench’s View › Zones)',
+          on: hitAreasOn(),
+          select: () => setHitAreas(!hitAreasOn()),
+        },
+        {
+          // (FEAT-314: the ground traces plain to find: the workbench's View › Ground, its footprints and marks)
+          key: 'footprints',
+          label: '👣 Footprints',
+          hint: 'the traces it leaves in a bed of soil under it as its clips play (the workbench’s View › Ground)',
+          on: !!globalThis.__rigWorkbenchPanel?.curItem?.().view?.ground,
+          select: () => globalThis.__rigWorkbenchPanel?.toggleView?.('ground'),
         },
       ],
     },
@@ -2426,9 +2440,24 @@ export function mountRig(root, opts = {}) {
       wbDriving = false;
     }
   }
-  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on (and View › Overlays › Boxes is). */
+  /**
+   * FEAT-317: View › Show › Hit areas and the workbench's View › Zones are one switch, the item's (its view.zones):
+   * before, the menu set a flag of its own that the workbench's view put back off whenever it was applied again (an
+   * overlay switched, the item synced), and Overlays › Boxes off hid them too, so on the soldier they never showed.
+   */
+  function hitAreasOn() {
+    const P = globalThis.__rigWorkbenchPanel;
+    return P?.curItem ? !!P.curItem().view?.zones : zonesByHand;
+  }
+  function setHitAreas(on) {
+    const P = globalThis.__rigWorkbenchPanel;
+    if (P?.curItem && !!P.curItem().view?.zones !== on) return P.toggleView('zones');
+    zonesByHand = on;
+    showHitZones();
+  }
+  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Hit areas is on. */
   function showHitZones() {
-    const on = (zonesBySection || zonesByHand) && rigOverlays.boxes;
+    const on = zonesBySection || zonesByHand;
     // (over the body, the one picked lit: operator/rig.js showZones)
     showZones(on, +($('zoneSel')?.value ?? -1));
     // (a stand-in's own hit areas: the View option's, or the Hit zones section's)
@@ -4245,6 +4274,9 @@ export function mountRig(root, opts = {}) {
   // the simulation's: sim/zoneTables.js puts them into its tables, saved with the item's rig definition)
   // eslint-disable-next-line no-var
   var bench = null, benchKey = null;
+  // (FEAT-316: the objects on the bench, rig/benchPropsStage.js; made when the workbench first names them)
+  // eslint-disable-next-line no-var
+  var propsStage = null;
   // (a flyer's mass is not here: its rig file's, WP-B; benchTarget's T.mass reads it)
   const KIND_MASS = { human: 80, dog: 30, animal: 300, car: 1200, jet: 12000, boat: 650, rowBoat: 180, tank: 62000, suv: 2000, van: 2500 };
   const WEAPON_OF = { fist: 'arrow', knife: 'arrow', bullet: 'bullet', shell: 'rocket', fire: 'bullet', water: 'arrow' };
@@ -4595,22 +4627,57 @@ export function mountRig(root, opts = {}) {
     if (scene.fog?.isFog) (scene.fog.near = Math.max(22, dc * 0.8)), (scene.fog.far = Math.max(80, dc * 1.6 + r * 4));
   }
   /**
-   * FEAT-174: the workbench's Hit it open, a click on the item hits the zone nearest the ray (its own
-   * place: on its bones, its parts), with the force chosen there.
+   * FEAT-174, FEAT-315: the workbench's Test physics open, the item is the target: the hit zone under the cursor lit; a
+   * click on it uses the tool chosen there (a hit, a push, a splat, go limp, a force clip) at that zone; a drag from it
+   * aims (an arrow from where it comes to the point: along the drag in the view plane) and sets how hard (its length:
+   * rigLayout.json testPhysics). The camera does not orbit while aiming; a drag off the item orbits as before.
    */
   {
-    let wbDown = null;
-    renderer.domElement.addEventListener('pointerdown', (ev) => (wbDown = [ev.clientX, ev.clientY]));
-    renderer.domElement.addEventListener('pointerup', (ev) => {
+    let wbDown = null, wbAim = null, held = false;
+    const testOn = () => {
       const P = globalThis.__rigWorkbenchPanel;
-      if (!P?.open || P.section !== 'hit' || !bench?.T || !wbDown || Math.hypot(ev.clientX - wbDown[0], ev.clientY - wbDown[1]) > 6) return;
+      return P?.open && P.section === 'hit' && bench?.T ? P : null;
+    };
+    const basis = () => {
+      camera.updateMatrixWorld();
+      const e = camera.matrixWorld.elements;
+      return { right: [e[0], e[1], e[2]], up: [e[4], e[5], e[6]], forward: [-e[8], -e[9], -e[10]] };
+    };
+    renderer.domElement.addEventListener('pointerdown', (ev) => {
+      wbDown = [ev.clientX, ev.clientY];
+      wbAim = null;
+      const P = testOn();
+      if (!P || ev.button !== 0) return;
       const z = benchPick(ev.clientX, ev.clientY);
-      // (FEAT-197: with Splat on the click, a throw at the figure where it was clicked instead)
-      if (P.splatClick && globalThis.__rigSplat?.fig) {
-        P.splat({ x: ev.clientX, y: ev.clientY });
-        return;
+      if (z) {
+        wbAim = { z, at: bench.zoneWorld(z) };
+        held = controls.enabled;
+        controls.enabled = false;
       }
-      if (z) P.hit(z.id, P.force ?? 'bullet');
+    });
+    renderer.domElement.addEventListener('pointermove', (ev) => {
+      const P = testOn();
+      if (!P) return bench?.setHover?.(null);
+      if (wbAim && wbDown) {
+        const g = gesture(wbDown, [ev.clientX, ev.clientY]);
+        bench.aim(wbAim.at, dragDirection(g.drag ? g.screen : [0, 0], basis()), g.strength);
+        bench.setHover(wbAim.z);
+      } else if (!wbDown || ev.buttons === 0) bench.setHover(benchPick(ev.clientX, ev.clientY));
+    });
+    renderer.domElement.addEventListener('pointerup', (ev) => {
+      const P = testOn();
+      const down = wbDown, aim = wbAim;
+      wbDown = wbAim = null;
+      if (aim) controls.enabled = held || controls.enabled;
+      bench?.aim?.(null);
+      if (!P || !down) return;
+      const g = gesture(down, [ev.clientX, ev.clientY]);
+      const dir = dragDirection(g.drag ? g.screen : [0, 0], basis());
+      // (a drag off the item orbited the camera: nothing done)
+      if (!aim && g.drag) return;
+      // (a splat lands where the figure was clicked, a zone or not)
+      if (!aim && !(P.tool === 'splat' && globalThis.__rigSplat?.fig)) return;
+      P.stageAct({ zone: aim?.z ?? null, point: aim?.at.toArray() ?? null, dir, strength: g.strength, x: down[0], y: down[1] });
     });
   }
   /**
@@ -4636,7 +4703,8 @@ export function mountRig(root, opts = {}) {
     F.root.traverse((m) => m.isMesh && m.visible !== false && meshes.push(m));
     const hit = rc.intersectObjects(meshes, false)[0];
     if (!hit) return null;
-    const p = hit.point, d = rc.ray.direction;
+    // (FEAT-315: aimed by a drag on the stage, o.dir; else from the camera)
+    const p = hit.point, d = o.dir ? new THREE.Vector3(...o.dir).normalize() : rc.ray.direction;
     return { ...o, world: true, at: p.toArray(), from: [p.x - d.x * 0.8, p.y - d.y * 0.8, p.z - d.z * 0.8] };
   };
   globalThis.__rigSplat = {
@@ -4671,7 +4739,7 @@ export function mountRig(root, opts = {}) {
         rc.setFromCamera(new THREE.Vector2(((o.x - r.left) / r.width) * 2 - 1, -((o.y - r.top) / r.height) * 2 + 1), camera);
         const hit = rc.intersectObjects(splatMeshes(f), false)[0];
         if (!hit) return { hits: 0, readout: 'Missed him: click on the figure.' };
-        const B = bindOfHit(hit.object, hit, rc.ray.direction);
+        const B = bindOfHit(hit.object, hit, o.dir ? new THREE.Vector3(...o.dir).normalize() : rc.ray.direction);
         at = B.p;
         from = B.from;
       }
@@ -4725,16 +4793,8 @@ export function mountRig(root, opts = {}) {
     rc.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1), camera);
     const P = globalThis.__rigWorkbenchPanel;
     const zones = P?.curItem ? listZonesOf(P.curItem().entry) : [];
-    const k = bench.T?.frameScale ?? 1;
-    let best = null;
-    for (const z of zones) {
-      const at = bench.zoneWorld(z);
-      const d = rc.ray.distanceToPoint(at);
-      const reach = Math.max(0.12, (Math.max(...z.size) * k) / 2) * 1.2;
-      const score = d / reach;
-      if (score <= 1 && (!best || score < best.score - 1e-3 || (Math.abs(score - best.score) < 1e-3 && z.size[0] < best.z.size[0]))) best = { z, score };
-    }
-    return best?.z ?? null;
+    // (rig/testPhysics.js: the zone nearest the ray within its reach; its place on its bones or parts)
+    return pickZoneByRay(zones, { origin: rc.ray.origin.toArray(), dir: rc.ray.direction.toArray() }, (z) => bench.zoneWorld(z).toArray(), bench.T?.frameScale ?? 1);
   }
   globalThis.__rigBenchPick = (x, y) => (bench ? benchPick(x, y) : null);
   // (FEAT-175: the weights brush on a figure rigged by its own skeleton, the bat's: rig/weightPaint.js, from Skeleton & IK)
@@ -5357,6 +5417,12 @@ export function mountRig(root, opts = {}) {
         syncBench();
       }
       bench?.update(frozen ? 0 : dt);
+      // (FEAT-316: the objects on the bench at the transport's time, the figure's hands on them: after his pose)
+      if (propsStage && globalThis.__rigWorkbenchPanel?.curRig) {
+        const P = globalThis.__rigWorkbenchPanel;
+        const r = bench?.root?.();
+        propsStage.step({ def: P.curRig(), anim: P.propAnim(), t: P.transport.t, fig: selected?.fig && (kind === 'human' || kind === 'squad') && !standInFor ? selected.fig : r ? { group: r, bones: null } : null });
+      }
       // (the workbench's animation transport on with the stage: FEAT-171)
       if (!frozen && globalThis.__rigWorkbenchPanel?.transport?.playing) globalThis.__rigWorkbenchPanel.tickTransport(dt);
       // (FEAT-201: its force clip against the test object, on with the stage)

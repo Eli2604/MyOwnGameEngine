@@ -1,23 +1,30 @@
 /**
  * The Rig workbench panel (FEAT-170 … FEAT-181 + the chat's updates): one pane, the same sections
  * in the same order for every rig kind:
- *   Animations · Events · Hit zones · View · Hit it · Skeleton & IK · Physics & environment
+ *   Animations · Events · Hit zones · View · Test physics · Skeleton & IK · Environment
  * It uses rig/rigEvents.js for animations and events and rig/rigWorkbench.js for the rest. Hit
  * zones, view, environment and the species groom are saved per item in this browser
  * (fireSim.rigWorkbench); the assistant edits the same stores.
  *
  * The item's rig file (rig/rigFiles.js: public/examples/rigs/<name>.rig.json, attached to its 📦 object) is
- * opened and saved from the Animations section (Load from the rig file, Save the rig file: kept in this browser and
- * downloaded); its acts are played from there, and an animation has its transport (play, scrub, speed, loop:
+ * loaded, saved, exported and imported from the 🦴 Rig ▾ picker's File section (FEAT-314: rig/rigFileMenu.js, as the
+ * other editors' files; loadFromFile, saveToFile, importRigFile, revertRigFile); its acts are played from the
+ * Animations section, and an animation has its transport (play, scrub, speed, loop:
  * FEAT-171, one animation pane for every kind). Skeleton & IK edits the bones and IK chains (FEAT-175,
  * rig/rigSkeleton.js), saved on the rig and, with the file, as its joints (FEAT-176).
  *
- * Hit it has the Splat beside it (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
+ * Test physics (FEAT-315, its section id still 'hit'; rig/testPhysics.js, rigLayout.json testPhysics): one pane for trying
+ * physics on the item, apart from the Environment: a tool (💥 Hit, ➡ Push, 💦 Splat, 🫠 Go limp, 🧲 Force clip:
+ * setTool), then on the stage the zone under the cursor lit, a click acts there and a drag aims (an arrow) and sets how
+ * hard (stageAct: rig/stage.js turns the gesture into a zone, a direction and a strength); the old fields (each zone's
+ * 💥, the splat's numbers, a push along an axis, a tow, the force clips, the ragdoll) under ▸ Advanced.
+ *
+ * Test physics has the Splat (FEAT-197): what is thrown (water, mud, sand, blood, oil, fuel, wine, paint, rain,
  * a puddle stepped in, or a preset throw: wine in the face, a fall in the mud…), how much and how wide, thrown at
  * once or by a click on the figure; time sped up or paused, what is on him read out; washed off by Hit it's one ↺ Reset hits and splats (FEAT-273: resetAll, the stage's
  * onReset and onSplatReset together; the stage's onSplat, onSplatReset, onSplatSpeed, splatReadout: rig/stage.js, his trace map sim/traceMap.js).
  *
- * Hit it has the Forces under it (FEAT-201): the item's force clips (its rig file's `forces`: push, grip, pull, strike,
+ * Test physics has the Forces (FEAT-201): the item's force clips (its rig file's `forces`: push, grip, pull, strike,
  * a joint motor) played against a test object (a crate, a container, a man, a brick wall, a steel plate:
  * rig/rigForcesBench.js), the arrows and the pressure drawn on the stage (onForces: rig/rigBench.js drawForces), what
  * the object does read out; its contacts (on a bone, a shape, an area, the mass behind it) and the clip's tracks
@@ -27,8 +34,9 @@
  * all the time; its section tabs are the only ones, grouped by what rigging is and shown by the item's kind's layout
  * (FEAT-273: rigWorkbench.js rigNav, src/files/rules/rigLayout.json). A kind's own controls sit in the shared sections
  * (o.ownPane); an agent's own sections (Agent, Looks, Body, Skills, Gear & loadout: o.extraSections) sit in those groups,
- * drawn dashed. The Animations section records one from motion capture (o.mocap: a person's skeleton; else why
- * not) and opens the keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
+ * drawn dashed. The Animations section's Clips › ＋ New clip makes one blank, from a clip, or recorded from motion
+ * capture (FEAT-314; o.mocap: a person's skeleton; else why not), has 👣 Footprints (View › Ground) and opens the
+ * keys and IK on a timeline (o.keys: the dragon's, the phoenix's, a dog's or an animal's; a
  * person's in his clip editor); View has Follow (o.onFollow: the camera goes with it, FEAT-178).
  *
  * mountRigWorkbenchPanel({ host, dock, storage, onView, onAct, onPlay, onForces, onSection, extraSections, mocap, keys, onFollow }) → panel API
@@ -44,7 +52,7 @@ import {
   RIG_TRIGGERS, loadRigEvents, saveRigEvents, normalizeRigDef, addRigAnimation, removeRigAnimation,
   addRigEvent, removeRigEvent, updateRigEvent, dueRigEvents,
 } from './rigEvents.js';
-import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
+import { rigFile, rigFileOfItem, withRigEdits, keepRigFile, forgetRigFile, readRigFile, rigFileText, RIG_FILE_EXT, actLabels } from './rigFiles.js';
 import { tuningTable, tuningSections, setTuningValue, retune, tuningOf } from './rigTuning.js';
 import { munitionsOf, remunition, setMunitionValue, checkMunition, MUNITION_FIELDS } from './munitions.js';
 import { readParts, layoutParts, checkLayout } from './rigLayout.js';
@@ -61,6 +69,8 @@ import { TRACES } from '../sim/traceRigs.js';
 import { attachPoints as fileAttachPoints, setAttachPoint as setPoint, normalizeAttachPoints, ATTACH_BONES, pointLabel } from './attachPoints.js';
 import { ragdollSpec } from '../physics/ragdoll.js';
 import { ragdollSummary } from './ragdollView.js';
+import { TEST_TOOLS, TEST_TOOL_IDS, TP, testAction } from './testPhysics.js';
+import { BP, addBenchProp, removeBenchProp, setBenchProp, keyProp, unkeyProp, propEvent, removePropEvent, propTrack, propPose } from './benchProps.js';
 import { normalizeSkeleton, skeletonFromJoints, skeletonFromPivots, jointsFromSkeleton, addBone, updateBone, removeBone, setIK, removeIK, chainTo } from './rigSkeleton.js';
 import { detailItems, setDetailLod as setDetailLodOf, LOD_RUNGS } from './rigDetail.js';
 
@@ -179,6 +189,8 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (changed) this.limping = false;
       // (its ragdoll as edited here, FEAT-203; else its file's)
       o.onRagdoll?.(this.rigs[this.id]?.ragdoll ?? null);
+      // (FEAT-316: the objects on its bench, on the stage)
+      o.onProps?.(this.curRig(), this.id);
       // (an item that applies forces from its rig file, with no animations of its own, shows them once when opened: the kraken)
       if (this.autoForcesFor !== this.id) {
         const R = this.fileOf()?.rig;
@@ -234,6 +246,64 @@ export function mountRigWorkbenchPanel(o = {}) {
       this.render();
       return this.following;
     },
+    /**
+     * FEAT-314: Clips › ＋ New clip: its form opened or closed. spec: { from: 'blank' | 'clip' | 'record', name, source,
+     * file, model, mirror } kept while it is open.
+     */
+    openNewClip(on = true, spec = {}) {
+      this.newClipOpen = !!on;
+      this.newClipSpec = { from: 'blank', name: '', source: '', model: 'full', mirror: false, file: null, ...(this.newClipSpec ?? {}), ...spec };
+      this.render();
+      return this.newClipSpec;
+    },
+    /** The new clip made as its form says: blank, a copy of one of its clips, or recorded from motion capture. */
+    async createClip(spec = this.newClipSpec ?? {}) {
+      const S = { ...(this.newClipSpec ?? {}), ...spec };
+      if (S.from === 'record') {
+        const r = await this.recordMocap({ name: S.name, model: S.model, mirror: S.mirror, file: S.file });
+        if (r && !/^Error|Choose|not/.test(r)) this.newClipOpen = false;
+        this.render();
+        return r;
+      }
+      const D = this.curRig();
+      const src = S.from === 'clip' ? D.animations.find((a) => a.id === S.source) : null;
+      if (S.from === 'clip' && !src) return this.fail('Choose the clip to start from.'), null;
+      const { id: _id, ...copy } = src ?? {};
+      this.addAnimation(src ? { ...copy, name: S.name || `${src.name} (copy)` } : S.name ? { name: S.name } : {});
+      this.newClipOpen = false;
+      this.render();
+      return this.curRig().animations.at(-1);
+    },
+    newClipBlock(D) {
+      const S = (this.newClipSpec ??= { from: 'blank', name: '', source: '', model: 'full', mirror: false, file: null });
+      const mwhy = o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.';
+      const rec = S.from === 'record' && !mwhy;
+      const B = el('div', { class: 'wbBox', 'data-id': 'wbNewClipForm', style: 'display:grid;gap:4px;border:1px solid #445;padding:4px;border-radius:4px' });
+      const from = el('select', { 'data-id': 'wbNewClipFrom', title: 'What the new clip starts from', onchange: (e) => this.openNewClip(true, { from: e.target.value }) },
+        ...[['blank', 'Blank'], ['clip', 'A copy of one of its clips'], ['record', '🎥 Recorded from motion capture']].map(([k, l]) => el('option', { value: k, selected: k === S.from, disabled: k === 'record' && !!mwhy }, l)));
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'New clip'), from,
+        el('input', { type: 'text', placeholder: 'its name', value: S.name, style: 'width:100px', 'data-id': 'wbNewClipName', onchange: (e) => (S.name = e.target.value) })));
+      if (S.from === 'clip') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'from'),
+        el('select', { 'data-id': 'wbNewClipSource', onchange: (e) => (S.source = e.target.value) }, el('option', { value: '' }, '(choose)'), ...D.animations.map((a) => el('option', { value: a.id, selected: a.id === S.source }, a.name)))));
+      // (FEAT-171, moved here by FEAT-314: a person's skeleton tracked from a video; else why not)
+      if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
+      else if (S.from === 'record') B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
+        el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (S.file = e.target.files?.[0] ?? null) }),
+        el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (S.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === S.model }, k))),
+        el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: S.mirror, onchange: (e) => (S.mirror = e.target.checked) }), ' mirror')));
+      B.append(el('div', { class: 'wbRow' },
+        el('button', { 'data-id': rec ? 'wbMocapGo' : 'wbNewClipGo', title: rec ? 'Track the video and make the clip: in its clips, opened in the clip editor' : 'Make the clip', disabled: S.from === 'record' && !rec, onclick: () => this.createClip() }, rec ? '⏺ Record' : 'Create'),
+        el('button', { onclick: () => this.openNewClip(false) }, 'Cancel')));
+      return B;
+    },
+    /** FEAT-314: 👣 Footprints: the traces it leaves (View › Ground) switched on from its clips, with why not. */
+    footprintsRow(it = this.curItem()) {
+      const no = this.groundWhyNot();
+      return el('label', { class: 'wbRow', 'data-id': 'wbFootprints', title: 'Its footprints and marks on a bed of soil under it as its clips play (View › Ground: the soil, its depth, the readout)' },
+        el('input', { type: 'checkbox', checked: !!it.view?.ground && !no, disabled: !!no, onchange: () => this.toggleView('ground') }),
+        el('span', {}, '👣 Footprints'),
+        el('span', { class: 'wbSmall' }, no ? `not here (${no})` : it.view?.ground ? 'on: the soil and its depth under View' : 'the traces it leaves in the ground as it moves'));
+    },
     /** Animations › motion capture (FEAT-171): a video of a person → a clip of its skeleton, in its animations. */
     async recordMocap(spec = {}) {
       const why = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
@@ -272,11 +342,44 @@ export function mountRigWorkbenchPanel(o = {}) {
     loadFromFile() {
       const F = this.fileOf();
       if (!F) return this.fail(`“${this.id}” has no rig file.`);
-      const r = F.rig;
-      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips'].filter((k) => r[k]).map((k) => [k, r[k]])) });
-      this.saveRig();
-      this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${r.acts ? `, ${r.acts.length} acts` : ''}.`;
+      this.loadRig(F.rig);
+      this.status = `Loaded ${F.file}${RIG_FILE_EXT} (${F.id}): ${(F.rig.animations ?? []).length} animations, ${(F.rig.events ?? []).length} events${F.rig.acts ? `, ${F.rig.acts.length} acts` : ''}.`;
       this.render();
+      return this.rigs[this.id];
+    },
+    /**
+     * FEAT-314: a .rig.json imported (the ▾ picker's File › Import rig file…): read and checked, kept in this browser in
+     * place of the item's file (its rig: the one of the item's id, else the file's first), its rig loaded into the item.
+     * An item without a rig file: its rig loaded (kept with the item in this browser). → the rig, or null.
+     */
+    importRigFile(text, name = 'the file') {
+      let file;
+      try {
+        file = readRigFile(text);
+      } catch (e) {
+        return this.fail(`${name}: ${e.message}`), null;
+      }
+      const F = this.fileOf();
+      const id = F && file.rigs[F.id] ? F.id : Object.keys(file.rigs)[0];
+      const r = file.rigs[id];
+      if (F) keepRigFile(F.file, { ...file, rigs: { ...file.rigs, [F.id]: r } }, storage);
+      this.loadRig(r);
+      this.status = `Imported ${name} (${id}): ${(r.animations ?? []).length} animations, ${(r.events ?? []).length} events${F ? `, kept as ${F.file}${RIG_FILE_EXT} in this browser` : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /** FEAT-314: this browser's copy of its rig file forgotten, the built-in loaded again. */
+    revertRigFile() {
+      const F = this.fileOf();
+      if (!F) return this.fail(`“${this.id}” has no rig file.`);
+      forgetRigFile(F.file, storage);
+      return this.loadFromFile();
+    },
+    /** A rig's animations, events, zones, joints and tables into the item (what it plays). */
+    loadRig(r) {
+      this.rigs[this.id] = normalizeRigDef({ ...this.curRig(), id: this.id, label: r.label ?? this.id, object: r.object ?? this.id, animations: r.animations ?? [], events: r.events ?? [], ...(r.hitZones ? { hitZones: r.hitZones } : {}), ...(r.joints ? { joints: r.joints } : {}), ...(r.skeleton ? { skeleton: r.skeleton } : {}), ...(r.attach ? { attach: r.attach } : {}), ...(r.contacts ? { contacts: r.contacts } : {}), ...(r.forces ? { forces: r.forces } : {}), ...Object.fromEntries(['ragdoll', 'bones', 'digits', 'chains', 'poses', 'muscles', 'tuning', 'layout', 'munitions', 'weights', 'clips', 'benchProps', 'propTracks'].filter((k) => r[k]).map((k) => [k, r[k]])) });
+      this.saveRig();
+      o.onProps?.(this.rigs[this.id], this.id);
       return this.rigs[this.id];
     },
     /**
@@ -627,6 +730,116 @@ export function mountRigWorkbenchPanel(o = {}) {
       const a = this.curRig().animations.find((x) => x.id === id || x.name === id);
       if (!a) return this.fail(`No animation “${id}”.`);
       return this.setTransport({ anim: a.id, t: 0, playing: true, speed: a.speed ?? 1, loop: !!a.loop });
+    },
+    /* ---------- FEAT-316: other objects on the bench, animated with it (rig/benchProps.js) ---------- */
+    /** The objects on its bench: [{ id, object, label, at, rot, scale, grip }]. */
+    benchProps() {
+      return (this.curRig().benchProps ?? []).slice();
+    },
+    /** A def changed: kept with the rig (its file on 💾), on the stage at once. */
+    propsChanged(D, what) {
+      this.rigs[this.id] = normalizeRigDef(D);
+      this.saveRig();
+      o.onProps?.(this.rigs[this.id], this.id);
+      if (what) this.status = `${what}${this.fileOf() ? ' (💾 Save the rig file keeps it)' : ''}.`;
+      this.render();
+      return this.rigs[this.id];
+    },
+    /** ＋ Add object: a 📦 library object beside it (its grip points on its sides by its shape). */
+    addProp(object, label = null) {
+      try {
+        const D = addBenchProp(this.curRig(), { object, label: label ?? o.objectName?.(object) ?? null, shape: o.objectShape?.(object) ?? null });
+        return this.propsChanged(D, `＋ ${D.benchProps.at(-1).label} on the bench`).benchProps.at(-1);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    removeProp(id) {
+      return this.propsChanged(removeBenchProp(this.curRig(), id), `✕ ${id} off the bench`);
+    },
+    /** Where it is put (no clip keyed): at [m], rot [deg]. */
+    placeProp(id, patch) {
+      try {
+        return this.propsChanged(setBenchProp(this.curRig(), id, patch), `${id} placed`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    /** The clip the objects are keyed in: the transport's animation (else the first). */
+    propAnim() {
+      const A = this.curRig().animations;
+      return A.find((a) => a.id === this.transport.anim)?.id ?? A[0]?.id ?? null;
+    },
+    /** ◆ Its transform keyed at the transport's time in the clip (as given, else as it is now on the stage). */
+    keyPropAt(id, { t = this.transport.t, at = null, rot = null } = {}) {
+      try {
+        const anim = this.propAnim();
+        const now = propPose(this.curRig(), anim, id, t, o.carrier ?? null);
+        const P = this.benchProps().find((p) => p.id === id);
+        const live = o.propNow?.(id) ?? null;
+        const D = keyProp(this.curRig(), anim, id, t, { at: at ?? live?.at ?? now?.at ?? P?.at, rot: rot ?? live?.rot ?? P?.rot });
+        return this.propsChanged(D, `◆ ${id} keyed at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    unkeyPropAt(id, t = this.transport.t) {
+      return this.propsChanged(unkeyProp(this.curRig(), this.propAnim(), id, t), `${id}: key at ${(+t).toFixed(2)} s removed`);
+    },
+    /** ✊ Grab (attached to a carrier: the hands, a hand, the chest, the hips) or ✋ Release at the transport's time. */
+    propGrab(id, bone = 'hands', t = this.transport.t) {
+      try {
+        return this.propsChanged(propEvent(this.curRig(), this.propAnim(), id, { t, type: 'grab', bone }), `✊ ${id} grabbed (${bone}) at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    propRelease(id, t = this.transport.t) {
+      try {
+        return this.propsChanged(propEvent(this.curRig(), this.propAnim(), id, { t, type: 'release' }), `✋ ${id} released at ${(+t).toFixed(2)} s`);
+      } catch (e) {
+        return this.fail(e.message), null;
+      }
+    },
+    removePropEventAt(id, t) {
+      return this.propsChanged(removePropEvent(this.curRig(), this.propAnim(), id, t), `${id}: event at ${(+t).toFixed(2)} s removed`);
+    },
+    propsBlock() {
+      const B = el('div', { 'data-id': 'wbProps', style: 'display:grid;gap:4px' });
+      const list = this.benchProps();
+      const objs = o.libraryObjects?.() ?? [];
+      const pick = el('select', { 'data-id': 'wbPropPick', title: 'A 📦 library object to animate with it (a crate to pick up…)' },
+        el('option', { value: '' }, '(a library object)'), ...objs.map((x) => el('option', { value: x.id, selected: x.id === this.propPick }, x.name ?? x.id)));
+      pick.onchange = (e) => (this.propPick = e.target.value);
+      B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Objects with it'), pick,
+        el('button', { 'data-id': 'wbPropAdd', title: `Put it on the bench beside it (at most ${BP.max}); key it in the clip, grab and release it`, onclick: () => (this.propPick || pick.value) && this.addProp(this.propPick || pick.value) }, '＋ Add object')));
+      if (!list.length) {
+        B.append(el('p', { class: 'wbSmall' }, 'None: ＋ Add object puts a library object beside it (a crate), keyed in its clips with it (he picks it up).'));
+        return B;
+      }
+      const anim = this.propAnim(), t = this.transport.t;
+      B.append(el('p', { class: 'wbSmall' }, anim ? `Keyed in “${this.curRig().animations.find((a) => a.id === anim)?.name}” at the transport’s time (${(+t).toFixed(2)} s).` : 'Add a clip (＋ New clip) to key them in.'));
+      for (const P of list) {
+        const T = anim ? propTrack(this.curRig(), anim, P.id) : { keys: [], events: [] };
+        const num = (v, on, title) => el('input', { type: 'number', step: 0.01, value: v, title, style: 'width:54px', onchange: (e) => on(+e.target.value) });
+        const at = P.at.slice(), rot = P.rot.slice();
+        const carrier = el('select', { title: 'What it is attached to on a grab', 'data-id': 'wbPropCarrier' }, ...BP.carriers.map((c) => el('option', { value: c, selected: c === (this.propCarrier ?? 'hands') }, c)));
+        carrier.onchange = (e) => (this.propCarrier = e.target.value);
+        B.append(el('div', { class: 'wbRow', 'data-prop': P.id },
+          el('span', { style: 'flex:1 1 100px' }, `📦 ${P.label}`),
+          ...[0, 1, 2].map((k) => num(at[k], (v) => ((at[k] = v), this.placeProp(P.id, { at })), `at ${'xyz'[k]} (m)`)),
+          num(rot[1], (v) => ((rot[1] = v), this.placeProp(P.id, { rot })), 'turned (deg about up)'),
+          el('button', { 'data-id': 'wbPropKey', title: 'Key where it is now at this time of the clip', disabled: !anim, onclick: () => this.keyPropAt(P.id) }, '◆ Key'),
+          carrier,
+          el('button', { 'data-id': 'wbPropGrab', title: 'Attached here: it follows the carrier from this time (the hands reach its grip points)', disabled: !anim, onclick: () => this.propGrab(P.id, this.propCarrier ?? 'hands') }, '✊ Grab'),
+          el('button', { 'data-id': 'wbPropRelease', title: 'Let go here: it stays where it is', disabled: !anim, onclick: () => this.propRelease(P.id) }, '✋ Release'),
+          el('button', { title: 'Off the bench', onclick: () => this.removeProp(P.id) }, '✕')));
+        if (T.keys.length || T.events.length)
+          B.append(el('div', { class: 'wbRow wbSmall', 'data-prop-track': P.id },
+            ...T.keys.map((k) => el('button', { title: `Key at ${k.t} s: at (${k.at.join(', ')}); click: to there; ⇧-click: removed`, onclick: (e) => (e?.shiftKey ? this.unkeyPropAt(P.id, k.t) : this.setTransport({ t: k.t, playing: false })) }, `◆ ${k.t.toFixed(2)}`)),
+            ...T.events.map((ev) => el('button', { title: `${ev.type} at ${ev.t} s${ev.bone ? ` (${ev.bone})` : ''}; ⇧-click: removed`, onclick: (e) => (e?.shiftKey ? this.removePropEventAt(P.id, ev.t) : this.setTransport({ t: ev.t, playing: false })) }, `${ev.type === 'grab' ? '✊' : '✋'} ${ev.t.toFixed(2)}`))));
+      }
+      return B;
     },
     stopAnimation() {
       return this.setTransport({ playing: false });
@@ -1031,21 +1244,58 @@ export function mountRigWorkbenchPanel(o = {}) {
       }
       this.render();
     },
-    hit(zoneRef, force = 'bullet') {
+    hit(zoneRef, force = 'bullet', aim = null) {
       try {
         const it = this.curItem();
         const { entry, result: r } = applyHit(it.entry, zoneRef, force);
         it.entry = entry;
         this.saveItem();
         this.glow = { ...r.zone, hp: r.hpAfter, broken: r.broken, effect: r.effect, amount: r.amount };
-        // (on the stage: the kind's own hit and the zone's effect played, FEAT-174: rig/rigBench.js)
-        const own = o.onHit?.(r, it, force);
+        // (on the stage: the kind's own hit and the zone's effect played, FEAT-174: rig/rigBench.js; FEAT-315: aimed on the
+        // stage, aim: { dir, blow } the blow's way and how hard)
+        const own = o.onHit?.(r, it, force, aim);
         this.last = { ...r, own: own ?? null, force };
         this.status = `💥 ${r.text}${own ? ` ${own}` : ''}`;
       } catch (e) {
         this.status = `Error: ${e?.message ?? e}`;
       }
       this.render();
+    },
+    /** FEAT-315: Test physics' tool (rigLayout.json testPhysics.tools): what a click or a drag on the stage does. */
+    setTool(t) {
+      this.tool = TEST_TOOL_IDS.includes(t) ? t : TP.default;
+      // (the old switch: a click throws the splat)
+      this.splatClick = this.tool === 'splat';
+      this.status = `${TEST_TOOLS.find((x) => x.id === this.tool).label}: ${TEST_TOOLS.find((x) => x.id === this.tool).note}.`;
+      this.render();
+      return this.tool;
+    },
+    /**
+     * FEAT-315: the tool used on the stage: at the zone clicked (zone: { id, … }; point: world [x, y, z]), along dir
+     * (world), as hard as strength (0..1: the drag's length), x/y the canvas point (a splat's aim). → what was done.
+     */
+    stageAct({ zone = null, point = null, dir = [0, 0, -1], strength = TP.click, x = null, y = null } = {}) {
+      const tool = this.tool ?? TP.default;
+      const A = testAction({ tool, zone, point, dir, strength, force: this.force ?? 'bullet', clip: this.forceClip ?? null });
+      if (tool === 'hit') {
+        if (!zone) return this.fail('Click on one of its hit zones (lit under the cursor).'), null;
+        this.hit(zone.id, A.force, { dir: A.dir, blow: A.blow });
+      } else if (tool === 'push') {
+        o.onPush?.(A.dv, A.at);
+        this.status = `➡ Pushed at ${zone?.name ?? 'it'}: ${Math.hypot(...A.dv).toFixed(1)} m/s.`;
+        this.render();
+      } else if (tool === 'splat') {
+        this.splatAmount = A.amount;
+        this.splat({ ...(x != null ? { x, y } : {}), dir: A.dir });
+      } else if (tool === 'limp') {
+        this.limp(true);
+        if (Math.hypot(...A.dv) > 0) o.onPush?.(A.dv, point);
+      } else if (tool === 'force') {
+        if (!A.clip) return this.fail('No force clip in its rig file: its forces are made under Test physics › Advanced.'), null;
+        this.playForces(A.clip);
+      }
+      this.lastAct = A;
+      return A;
     },
     // the Splat (FEAT-197): a throw at the figure on the stage (q: { x, y } a click on the canvas), or its preset
     splat(q = {}) {
@@ -1293,8 +1543,11 @@ export function mountRigWorkbenchPanel(o = {}) {
       if (sec === 'munitions') B.append(this.munitionsBlock());
       if (sec === 'layout') B.append(this.layoutBlock());
       if (sec === 'animations') {
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Animations'), el('button', { onclick: () => this.addAnimation({}) }, '＋ Animation')));
-        if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No animations yet.'));
+        // (FEAT-314: a new clip blank, from one of its clips, or recorded from motion capture: one place)
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Clips'),
+          el('button', { 'data-id': 'wbNewClip', class: this.newClipOpen ? 'on' : '', title: 'A new clip: blank, from one of its clips, or recorded from motion capture', onclick: () => this.openNewClip(!this.newClipOpen) }, '＋ New clip')));
+        if (this.newClipOpen) B.append(this.newClipBlock(D));
+        if (!D.animations.length) B.append(el('p', { class: 'wbSmall' }, 'No clips yet.'));
         for (const a of D.animations) {
           B.append(el('div', { class: 'wbRow', 'data-anim': a.id },
             el('button', { title: 'Play it (the transport below)', onclick: () => this.playAnimation(a.id) }, '▶'),
@@ -1314,19 +1567,10 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('span', { class: 'wbSmall' }, '×'), el('input', { type: 'number', min: 0.05, max: 10, step: 0.05, value: T.speed, onchange: (e) => this.setTransport({ speed: +e.target.value || 1 }) }),
             el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: T.loop, onchange: (e) => this.setTransport({ loop: e.target.checked }) }), ' loop')));
         }
-        // (FEAT-171: a new one recorded from motion capture: a person's skeleton; else why not)
-        const mwhy = (o.mocap ? o.mocap.why?.() ?? null : 'Motion capture is not wired here.');
-        if (mwhy) B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' }, el('span', { class: 'wbSmall' }, '🎥 Motion capture'), el('span', { class: 'wbSmall' }, mwhy)));
-        else {
-          const M = (this.mocapSpec ??= { name: '', model: 'full', mirror: false, file: null });
-          B.append(el('div', { class: 'wbRow', 'data-id': 'wbMocap' },
-            el('strong', {}, '🎥 Record from motion capture'),
-            el('input', { type: 'file', accept: 'video/*,.gif', 'data-id': 'wbMocapFile', title: 'A video (or a GIF) of a person, the whole body in view: tracked by MediaPipe’s pose, retargeted onto the skeleton', onchange: (e) => (M.file = e.target.files?.[0] ?? null) }),
-            el('input', { type: 'text', placeholder: 'its name', value: M.name, style: 'width:90px', onchange: (e) => (M.name = e.target.value) }),
-            el('select', { title: 'The pose model: lite is fast, heavy is exact', onchange: (e) => (M.model = e.target.value) }, ...['lite', 'full', 'heavy'].map((k) => el('option', { value: k, selected: k === M.model }, k))),
-            el('label', { class: 'wbSmall' }, el('input', { type: 'checkbox', checked: M.mirror, onchange: (e) => (M.mirror = e.target.checked) }), ' mirror'),
-            el('button', { 'data-id': 'wbMocapGo', title: 'Track the video and make the clip: in its animations, opened in the clip editor', onclick: () => this.recordMocap({ ...M }) }, '⏺ Record')));
-        }
+        // (FEAT-316: other objects on the bench, animated with it: a crate he picks up)
+        B.append(this.propsBlock());
+        // (FEAT-314: the traces it leaves, plain to find: its footprints and marks on a bed of soil, View › Ground's)
+        B.append(this.footprintsRow(it));
         // (FEAT-171: its keys and IK on a timeline: the dragon's, the phoenix's, a dog's, an animal's)
         const K = o.keys?.() ?? { why: 'No keys here.' };
         if (K.why) B.append(el('div', { class: 'wbRow', 'data-id': 'wbKeys' }, el('span', { class: 'wbSmall' }, '🦴 Keys & IK'), el('span', { class: 'wbSmall' }, K.why)));
@@ -1347,11 +1591,11 @@ export function mountRigWorkbenchPanel(o = {}) {
         }
         // (the rig file it is in)
         const F = this.fileOf();
+        // (FEAT-314: loaded, saved, exported and imported in the 🦴 Rig ▾ picker's File section, as the other editors' files)
         B.append(el('div', { class: 'wbRow', 'data-id': 'wbRigFile' },
           el('span', { class: 'wbSmall' }, 'Rig file'),
           el('span', {}, F ? `${F.file}${RIG_FILE_EXT} · ${F.id}${F.rig.object ? ` · 📦 ${F.rig.object}` : ''}` : 'none (kept in this browser)'),
-          F ? el('button', { title: 'Its animations, events, zones and joints from the rig file', onclick: () => this.loadFromFile() }, '📂 Load from the file') : '',
-          F ? el('button', { title: 'Save the changes into the rig file: kept in this browser (played from the next load) and downloaded', onclick: () => this.saveToFile() }, '💾 Save the rig file') : ''));
+          el('span', { class: 'wbSmall' }, 'load, save, export, import: 🦴 Rig ▾ › File')));
       } else if (sec === 'events') {
         B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Events'), el('button', { onclick: () => this.addEvent({}) }, '＋ Event')));
         if (!D.events.length) B.append(el('p', { class: 'wbSmall' }, 'No events yet.'));
@@ -1406,7 +1650,7 @@ export function mountRigWorkbenchPanel(o = {}) {
           }
           B.append(el('label', { class: 'wbRow' },
             el('input', { type: 'checkbox', checked: !!it.view[k], onchange: () => this.toggleView(k) }),
-            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k[0].toUpperCase() + k.slice(1)),
+            el('span', {}, k === 'ik' ? 'IK handles' : k === 'physics' ? 'Physics parts' : k === 'lod' ? 'LOD' : k === 'ground' ? '👣 Ground traces (footprints)' : k === 'zones' ? 'Zones (hit areas)' : k[0].toUpperCase() + k.slice(1)),
             el('span', { class: 'wbSmall' }, { object: 'the item as it is', skeleton: 'only its skeleton (and bones)', zones: 'its hit zones', ik: 'IK chains and targets', physics: 'its physics parts', forces: 'the forces on it as a clip plays: where, which way, how hard, the pressure on each contact', lod: 'each bone, digit, chain and muscle by its lod; the rung it is at now', ground: 'a bed of soil under it: the traces it leaves as it moves, live' }[k])));
         }
         // (FEAT-246: View › Ground's soil and its depth)
@@ -1436,9 +1680,22 @@ export function mountRigWorkbenchPanel(o = {}) {
         const zones = listZones(it.entry);
         this.force = FORCE_KEYS.includes(this.force) ? this.force : 'bullet';
         const fSel = el('select', { title: 'The weapon or force', 'data-id': 'wbForce', onchange: (e) => { this.force = e.target.value; } }, ...FORCE_KEYS.map((k) => el('option', { value: k, selected: k === this.force }, FORCES[k].label)));
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Hit it'), el('span', { class: 'wbSmall' }, 'with'), fSel,
-          el('span', { class: 'wbSmall' }, 'then click the item on the stage (or a zone’s 💥 here): its damage and effect play'),
+        // (FEAT-315: one pane for trying physics: a tool, then where and how hard on the stage; the old fields under Advanced)
+        const tool = (this.tool = TEST_TOOL_IDS.includes(this.tool) ? this.tool : TP.default);
+        const T = TEST_TOOLS.find((x) => x.id === tool);
+        B.append(el('div', { class: 'wbRow', 'data-id': 'wbTestTools' }, el('strong', {}, 'Test physics'),
+          ...TEST_TOOLS.map((x) => el('button', { 'data-tool': x.id, class: x.id === tool ? 'on' : '', title: x.note, onclick: () => this.setTool(x.id) }, x.label)),
           el('button', { title: 'Everything the hits and the splats did undone: its zones and hp whole, alive and standing where it stood, broken parts back, the effects out, clean and dry', 'data-id': 'wbReset', onclick: () => this.resetAll() }, '↺ Reset hits and splats')));
+        B.append(el('p', { class: 'wbSmall', 'data-id': 'wbTestHow' }, `On the stage: point at it (the hit zone under the cursor lit), click to ${T.label.replace(/^\S+\s/, '').toLowerCase()} there, or drag from it: the arrow is the direction, its length how hard. ${T.note}.`));
+        if (tool === 'hit') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'with'), fSel));
+        if (tool === 'force') B.append(this.forcesBlock());
+        if (tool === 'limp') B.append(this.ragdollBlock());
+        const adv = el('div', { 'data-id': 'wbTestAdvanced', style: 'display:grid;gap:6px' });
+        B.append(el('button', { 'data-id': 'wbTestAdvancedToggle', class: this.testAdvanced ? 'on' : '', title: 'The fields as numbers: each zone’s 💥, the splat’s what and how much, a push along an axis, a tow, the force clips, the ragdoll', onclick: () => ((this.testAdvanced = !this.testAdvanced), this.render()) }, this.testAdvanced ? '▾ Advanced' : '▸ Advanced'));
+        const B0 = B;
+        {
+          const B = adv;
+          if (tool !== 'hit') B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'Hit with'), fSel));
         if (!zones.length) B.append(el('p', { class: 'wbSmall' }, 'No hit zones yet: add them under Hit zones.'));
         for (const z of zones) {
           const pct = z.hpMax > 0 ? Math.round((100 * z.hp) / z.hpMax) : 0;
@@ -1453,7 +1710,9 @@ export function mountRigWorkbenchPanel(o = {}) {
           const pr = el('select', { title: 'A throw as it is done (its own what, how much, from where)', 'data-id': 'wbSplatPreset', onchange: (e) => { this.splatPreset = e.target.value; this.render(); } }, el('option', { value: '', selected: !this.splatPreset }, 'at the chest / the click'), ...Object.entries(THROWS).map(([k, t]) => el('option', { value: k, selected: k === this.splatPreset }, t.label)));
           const num = (k, d, title, step, max) => el('input', { type: 'number', step, min: 0, max, value: this[k] ?? d, title, onchange: (e) => (this[k] = +e.target.value) });
           const sp = el('select', { title: 'How fast time runs for it (0: paused)', 'data-id': 'wbSplatSpeed', onchange: (e) => this.splatSpeed(e.target.value) }, ...[[0, '⏸ paused'], [1, '1×'], [10, '10×'], [60, '60×']].map(([v, t]) => el('option', { value: v, selected: v === (this.splatSpeedV ?? 1) }, t)));
-          B.append(el('div', { class: 'wbRow', 'data-id': 'wbSplat' }, el('strong', {}, 'Splat'), fl, pr,
+          // (FEAT-315: with the Splat tool, what is thrown in the pane itself; else under Advanced)
+          const SB = tool === 'splat' ? B0 : B;
+          SB.append(el('div', { class: 'wbRow', 'data-id': 'wbSplat' }, el('strong', {}, 'Splat'), fl, pr,
             el('span', { class: 'wbSmall' }, 'how much'), num('splatAmount', 0.4, 'How much (0..1: a glass ~0.4, a bucket 1)', 0.05, 1),
             el('span', { class: 'wbSmall' }, 'how wide'), num('splatSpread', 0.15, 'The cone of drops (rad)', 0.05, 1.2),
             ...((this.splatFluid ?? '') === 'paint' && !this.splatPreset ? [el('input', { type: 'color', value: this.splatColour ? '#' + this.splatColour.map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('') : '#d9d9d9', title: 'The paint’s colour', onchange: (e) => { const h = e.target.value; this.splatColour = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); } })] : []),
@@ -1461,12 +1720,20 @@ export function mountRigWorkbenchPanel(o = {}) {
             el('label', { class: 'wbField', title: 'A click on the figure throws it there (instead of a hit)' }, el('input', { type: 'checkbox', checked: !!this.splatClick, 'data-id': 'wbSplatClick', onchange: (e) => (this.splatClick = e.target.checked) }), 'by a click on him'),
             sp));
           const out = this.splatOut ?? o.splatReadout?.() ?? '';
-          B.append(el('p', { class: 'wbOut', 'data-id': 'wbSplatOut' }, out || 'Throw something at him: it soaks, runs, spreads, sticks, dries and washes off; the readout says what is where.'));
+          SB.append(el('p', { class: 'wbOut', 'data-id': 'wbSplatOut' }, out || 'Throw something at him: it soaks, runs, spreads, sticks, dries and washes off; the readout says what is where.'));
           // (the readout kept up while it runs and dries)
           clearInterval(this.splatTimer);
           if (o.splatReadout && typeof setInterval === 'function') this.splatTimer = setInterval(() => { const p = panel.querySelector('[data-id="wbSplatOut"]'); if (!p || this.section !== 'hit' || panel.hidden) return clearInterval(this.splatTimer); p.textContent = o.splatReadout() || p.textContent; }, 1000);
         }
-        B.append(this.forcesBlock());
+          if (tool !== 'force') B.append(this.forcesBlock());
+          // (moved from Physics: a push along an axis, a tow; the ragdoll's go limp and its edits)
+          B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'push'),
+            el('button', { title: 'A shove: 2 m/s along +x', onclick: () => this.push([2, 0, 0]) }, '➡ Push +x'),
+            el('button', { title: 'A blow from above: 2 m/s down', onclick: () => this.push([0, -2, 0]) }, '⬇ Push down'),
+            el('button', { class: this.towing ? 'on' : '', title: 'A tow line 6 m off along +x pulls it', onclick: () => this.tow(!this.towing) }, this.towing ? '⛓ Let go' : '⛓ Tow')));
+          if (tool !== 'limp') B.append(this.ragdollBlock());
+        }
+        if (this.testAdvanced) B0.append(adv);
         const L = this.last;
         if (L) B.append(el('p', { class: 'wbOut', 'data-id': 'wbReadout' }, `Last: ${L.zone.name} hit by ${FORCES[L.force]?.label ?? L.force} — ${L.damage} damage, ${L.hpBefore} → ${L.hpAfter} hp; ${L.effect === 'none' ? 'it holds' : `${L.effect}${L.amount ? ` (${L.amount})` : ''}${L.killed ? ': it dies' : ''}`}.${L.own ? ` ${L.own}` : ''}`));
       } else if (sec === 'skeleton') {
@@ -1554,7 +1821,7 @@ export function mountRigWorkbenchPanel(o = {}) {
         const E = it.environment;
         const envSel = el('select', { onchange: (e) => { const d = ENVIRONMENTS[e.target.value]; this.setEnvironment({ environment: e.target.value, gravity: d.gravity, buoyancy: d.buoyancy, wind: d.wind, drag: d.drag, weather: d.weather }); } },
           ...ENVIRONMENT_KEYS.map((k) => el('option', { value: k, selected: k === E.environment }, ENVIRONMENTS[k].label)));
-        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Physics & environment'), el('span', { class: 'wbSmall' }, 'where it is'), envSel));
+        B.append(el('div', { class: 'wbRow' }, el('strong', {}, 'Environment'), el('span', { class: 'wbSmall' }, 'where it is'), envSel));
         for (const f of ENV_FIELDS) {
           B.append(el('label', { class: 'wbRow' }, el('span', { style: 'width:90px' }, f), el('input', { type: 'number', step: f === 'gravity' ? 0.1 : 0.01, value: E[f], onchange: (e) => this.setEnvironment({ [f]: +e.target.value }) }),
             el('span', { class: 'wbSmall' }, { gravity: 'm/s²', buoyancy: '0..1 on the sea: the water’s density (1 sea water: Archimedes floats it by its size and mass); in the air: what holds up a thing without wings, × its weight (a flyer’s lift is its wings’ or rotor’s: this does not drop it)', wind: '× the wind speed', drag: 'air/water drag' }[f])));
@@ -1563,12 +1830,8 @@ export function mountRigWorkbenchPanel(o = {}) {
         B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'weather'), wSel,
           el('button', { title: 'Advance the floating preview 1/60 s', onclick: () => this.stepEnv(1 / 60) }, '▶ Step 1/60 s'),
           el('button', { title: 'A steady force on it, N per kg (again: off)', onclick: () => this.setEnvironment({ force: it.environment.force[0] ? [0, 0, 0] : [10, 0, 0] }) }, it.environment.force[0] ? 'Force off' : 'Force +x (10 N/kg)')));
-        B.append(el('div', { class: 'wbRow' }, el('span', { class: 'wbSmall' }, 'custom forces'),
-          el('button', { title: 'A shove: 2 m/s along +x', onclick: () => this.push([2, 0, 0]) }, '➡ Push'),
-          el('button', { title: 'A blow from above: 2 m/s down', onclick: () => this.push([0, -2, 0]) }, '⬇ Push down'),
-          el('button', { class: this.towing ? 'on' : '', title: 'A tow line 6 m off along +x pulls it', onclick: () => this.tow(!this.towing) }, this.towing ? '⛓ Let go' : '⛓ Tow'),
-          el('span', { class: 'wbSmall' }, 'a hit (Hit it) pushes it too')));
-        B.append(this.ragdollBlock());
+        // (FEAT-315: a push, a tow, a hit and going limp are tried under Test physics: this is where it is)
+        B.append(el('p', { class: 'wbSmall' }, 'A hit, a push, a splat, going limp or a force clip: Test physics.'));
         const st = o.envState?.();
         if (st) B.append(el('p', { class: 'wbOut', 'data-id': 'wbEnvState' }, `On the stage: offset (${st.p.join(', ')}) m, v (${st.v.join(', ')}) m/s, roll ${st.roll}, pitch ${st.pitch}, wind ${st.wind} m/s${st.floats ? ` · floats by Archimedes${st.draft != null ? `, draft ${(+st.draft).toFixed(2)} m` : ''}${st.sunk ? ' · sunk' : ''}` : ''}${st.flight ? ` · in flight: ${st.flight}` : ''}.`));
       }

@@ -9,6 +9,8 @@
  *   bench.setLodForce(rung | null)                              (FEAT-202: View › LOD previews a rung: the ladder forced)
  *   bench.setZones(zones)                                       (the user's: the ones added are drawn here)
  *   bench.playHit(result, at)                                   (FEAT-174: the zone's effect plays)
+ *   bench.hit(result, force, aim?)                              (FEAT-315: aim { dir, blow }: the blow's way and how hard)
+ *   bench.setHover(zone | null); bench.aim(at, dir, strength)   (FEAT-315: Test physics on the stage: the zone lit, the arrow)
  *   bench.setEnvironment(env); bench.impulse([x, y, z]); bench.tow(on)
  *   (a flyer, T.flyer: the dragon, the phoenix, the helicopter, rig/flyerEnv.js: moved in its own simulation)
  *   bench.drawForces(frame)                                     (FEAT-201: a force clip's arrows, its test object)
@@ -39,6 +41,8 @@ import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bring
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
 import { maskView } from './viewToggles.js';
+import { zoneOverlay } from './zoneOverlay.js';
+import { TP } from './testPhysics.js';
 import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
@@ -145,6 +149,8 @@ export class RigBench {
     }
     this.goLimp(false);
     this.ragEdit = null;
+    this.setHover(null);
+    this.aim(null);
     this.unwrap();
     this.showObject(true);
     this.restoreBroken();
@@ -184,6 +190,7 @@ export class RigBench {
     this.clearLayer();
   }
   clearLayer() {
+    this.extra?.dispose();
     for (const c of [...this.layer.children]) {
       this.layer.remove(c);
       c.geometry?.dispose?.();
@@ -295,31 +302,22 @@ export class RigBench {
     } else if (this.phys) this.phys.visible = false;
     for (const o of [this.skel, this.ikPts, this.phys]) if (o) o.visible = o === this.skel ? !!this.view.skeleton : o === this.ikPts ? !!this.view.ik : !!this.view.physics;
     this.drawRagdoll(full);
-    // the zones the user added (no table row: the kind's own drawing does not know them), in its frame
+    // the zones the kind's own drawing does not know (a tank's, a rigged object's, one the user added), in its frame:
+    // one see-through mesh per zone over the body (FEAT-317, rig/zoneOverlay.js)
     const extras = this.view.zones ? this.zones.filter((z) => this.T?.isExtra?.(z.id) ?? true) : [];
     if (extras.length) {
       if (!this.extra) {
-        this.extra = new THREE.LineSegments(new THREE.BufferGeometry(), this.mat.zone);
-        this.extra.name = 'rigBench.zones';
-        this.extra.renderOrder = 32;
-        this.extra.frustumCulled = false;
-        this.layer.add(this.extra);
+        this.extra = zoneOverlay();
+        this.extraOf = null;
+        this.layer.add(this.extra.group);
       }
-      const frame = this.T?.frame?.() ?? r;
-      frame.updateMatrixWorld(true);
-      const pos = new Float32Array(extras.length * 72);
-      extras.forEach((z, i) => {
-        const e = boxEdges(new THREE.Vector3(...z.center.map((v, j) => v - z.size[j] / 2)), new THREE.Vector3(...z.center.map((v, j) => v + z.size[j] / 2)));
-        const v = new THREE.Vector3();
-        for (let k = 0; k < 24; k++) {
-          v.set(e[k * 3], e[k * 3 + 1], e[k * 3 + 2]).multiplyScalar(this.T?.frameScale ?? 1).applyMatrix4(frame.matrixWorld);
-          pos.set([v.x, v.y, v.z], i * 72 + k * 3);
-        }
-      });
-      this.extra.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      this.extra.visible = true;
-      this.extra.userData.n = extras.length;
-    } else if (this.extra) this.extra.visible = false;
+      const key = extras.map((z) => `${z.id}:${z.shape}:${z.center}:${z.size}:${z.effect}`).join('|');
+      if (this.extraOf !== key) (this.extra.set(extras), (this.extraOf = key));
+      this.extra.place(this.T?.frame?.() ?? r, this.T?.frameScale ?? 1);
+      this.extra.light(this.zoneLit ?? null);
+      this.extra.group.visible = true;
+      this.extra.group.userData.n = extras.length;
+    } else if (this.extra) this.extra.group.visible = false;
     // (FEAT-202: the forces on it with their magnitudes and pressures; its bones, digits and muscles by their lod)
     if (this.view.forces) this.drawViewForces(full);
     else this.vForces?.hide();
@@ -399,7 +397,7 @@ export class RigBench {
       skeleton: this.skel?.visible ? this.skel.userData.n : 0,
       ik: this.ikPts?.visible ? this.ikPts.userData.n : 0,
       physics: this.phys?.visible ? this.phys.userData.n : 0,
-      zones: this.extra?.visible ? this.extra.userData.n : 0,
+      zones: this.extra?.group.visible ? this.extra.group.userData.n : 0,
       ragdoll: this.ragBodies?.visible ? this.ragBodies.userData.n : 0,
       cones: this.ragJoints?.visible ? this.ragJoints.userData.n : 0,
       limp: !!this.limp,
@@ -530,17 +528,66 @@ export class RigBench {
    * A hit: the kind's own hit (its wounds, its parts' damage: what the simulation does to it) and the
    * zone's effect played here with its amount. → the readout's text.
    */
-  hit(result, forceKey = 'bullet') {
+  hit(result, forceKey = 'bullet', aim = null) {
     const z = result.zone;
     const at = this.zoneWorld(z);
     const own = this.T?.hit?.(z.id, forceKey, result) ?? null;
     this.playHit(result, at);
-    // the blow pushes it (its environment's body): the force's momentum, from the camera's side
+    // the blow pushes it (its environment's body): the force's momentum, from the camera's side, or (FEAT-315) along the
+    // arrow it was aimed with on the stage, × how hard (aim.blow)
     const F = FORCES[forceKey] ?? FORCES.bullet;
-    const dir = at.clone().sub(this.camera.position).setY(0).normalize();
+    const dir = aim?.dir ? new THREE.Vector3(...aim.dir).normalize() : at.clone().sub(this.camera.position).setY(0).normalize();
     const m = this.T?.mass ?? 100;
-    this.impulse(dir.multiplyScalar(Math.min(4, (F.damage * 4) / m)).toArray());
+    this.impulse(dir.multiplyScalar(Math.min(4 * (aim?.blow ?? 1), (F.damage * 4 * (aim?.blow ?? 1)) / m)).toArray());
     return own;
+  }
+  /**
+   * FEAT-315: the hit zone under the cursor (Test physics) lit on the stage: a see-through mesh of its size at its place
+   * (on its bones or parts: zoneWorld), whatever its kind draws of its own; null: none.
+   */
+  setHover(z) {
+    if (!z) {
+      if (this.hover) this.hover.group.visible = false;
+      this.hoverZone = null;
+      return null;
+    }
+    if (!this.hover) {
+      this.hover = zoneOverlay();
+      this.hover.group.name = 'rigBench.hover';
+      this.scene.add(this.hover.group);
+    }
+    if (this.hoverZone !== z.id) this.hover.set([{ ...z, center: [0, 0, 0] }]), this.hover.light(z.id), (this.hoverZone = z.id);
+    const frame = this.T?.frame?.() ?? this.root();
+    this.hover.place(frame, this.T?.frameScale ?? 1);
+    this.hover.group.matrix.setPosition(this.zoneWorld(z));
+    this.hover.group.visible = true;
+    return this.hover.meshes[0] ?? null;
+  }
+  /**
+   * FEAT-315: the arrow of an aim on the stage: into the point at (world), along dir, as long as strength (0..1) of
+   * rigLayout.json testPhysics.arrow.length; null: away.
+   */
+  aim(at, dir = null, strength = 0) {
+    if (!at || !dir) {
+      if (this.arrow) this.arrow.visible = false;
+      return null;
+    }
+    const A = TP.arrow;
+    const len = Math.max(0.05, A.length * Math.max(0.05, strength));
+    const d = new THREE.Vector3(...(dir.isVector3 ? dir.toArray() : dir)).normalize();
+    const from = (at.isVector3 ? at.clone() : new THREE.Vector3(...at)).addScaledVector(d, -len);
+    if (!this.arrow) {
+      this.arrow = new THREE.ArrowHelper(d, from, len, A.colour, len * 0.25, len * 0.15);
+      this.arrow.name = 'rigBench.aim';
+      this.arrow.renderOrder = 40;
+      this.arrow.traverse((o) => o.material && ((o.material.depthTest = false), (o.material.transparent = true)));
+      this.scene.add(this.arrow);
+    }
+    this.arrow.position.copy(from);
+    this.arrow.setDirection(d);
+    this.arrow.setLength(len, len * 0.25, len * 0.15);
+    this.arrow.visible = true;
+    return { from: from.toArray(), dir: d.toArray(), length: len };
   }
   playHit(r, at) {
     const k = Math.min(3, 0.6 + (r.amount || 1) * 0.25);

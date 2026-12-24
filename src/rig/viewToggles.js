@@ -2,7 +2,7 @@
  * The Rig's View › Overlays (FEAT-255): what is drawn over the figure, switched off and on from the top bar's View menu
  * so the figure can be seen, remembered per user (localStorage, `rig.overlays`):
  *
- *   boxes   the hit and collision boxes (the workbench's physics parts and hit zones, the figures' hit areas)
+ *   boxes   the collision boxes (the workbench's physics parts); the hit areas are View › Show › Hit areas (FEAT-317)
  *   ik      the IK handles (the workbench's IK targets, the clip editors' hand and foot balls)
  *   bones   the skeleton's lines
  *   ghosts  the clip as made over him and the onion skins
@@ -19,7 +19,7 @@
  * Pure but for the storage given (default: the page's localStorage, none in node).
  */
 export const RIG_OVERLAYS = [
-  { key: 'boxes', label: 'Boxes', hint: 'The hit and collision boxes: physics parts, hit zones, hit areas' },
+  { key: 'boxes', label: 'Boxes', hint: 'The collision boxes: its physics parts (its hit areas: View › Show › Hit areas)' },
   { key: 'ik', label: 'IK handles', hint: 'The IK targets and the hand and foot balls' },
   { key: 'bones', label: 'Bones', hint: 'The skeleton’s lines' },
   { key: 'ghosts', label: 'Ghosts', hint: 'The clip as made over him, the onion skins' },
@@ -54,7 +54,8 @@ export function saveOverlays(o, storage = pageStorage()) {
 }
 export function maskView(view = {}, o = {}) {
   const v = { ...view };
-  if (o.boxes === false) (v.physics = false), (v.zones = false);
+  // (the hit areas are their own switch, View › Show › Hit areas = the item's View › Zones: not hidden by Boxes, FEAT-317)
+  if (o.boxes === false) v.physics = false;
   if (o.ik === false) v.ik = false;
   if (o.bones === false) v.skeleton = false;
   return v;
