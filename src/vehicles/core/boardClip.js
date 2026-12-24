@@ -56,7 +56,9 @@ export class PlayerBoard {
     // from your eyes: standing, crouched under the frame, sitting
     const low = /Sit|sit|Drive|crouch|Hatch/.test(R.anim ?? '') ? 0.95 : 1.6;
     const cam = this.view.camera;
-    cam.position.set(R.p[0], R.p[1] + low, R.p[2]);
+    // (step by step into a shaped car, FEAT-328: your eyes over your hips as they go down and in, ducked under the frame)
+    if (R.ik?.hips) cam.position.set(R.ik.hips[0], R.ik.hips[1] + 0.68 * Math.cos(Math.max(0, R.ik.lean)), R.ik.hips[2]);
+    else cam.position.set(R.p[0], R.p[1] + low, R.p[2]);
     cam.rotation.set(this.look[1], R.yaw + Math.PI + this.look[0], 0, 'YXZ');
     cam.updateMatrixWorld();
     if (going) return;

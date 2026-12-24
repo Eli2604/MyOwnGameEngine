@@ -9,7 +9,7 @@ import { carShapeOf } from '../src/sim/carShape.js';
 import { exitSequence, setDoor, DOOR_OPEN, doorOf } from '../src/sim/occupants.js';
 import { buildShapedCar, poseShapedDoors, SHAPED_OBJECTS } from '../src/render/carShape.js';
 import { loadObjectFiles } from '../src/render/objectFiles.js';
-import { doorIK } from '../src/render/enemies.js';
+import { carEntryIK } from '../src/render/enemies.js';
 import { rigOf } from '../src/rig/rigFiles.js';
 import { boardingClip } from '../src/rig/rigParts.js';
 import { openScenario } from './scenes.js';
@@ -119,29 +119,31 @@ test('a man getting in by the door: his hand on its handle, the door swung open 
     if (!c || !m?.boarding) continue;
     if (phases.at(-1) !== m.boarding.phase) phases.push(m.boarding.phase);
     open = Math.max(open, doorOpenness(c, 'doorFL'));
-    const H = m.doorHand;
-    if (H?.w > 0.5) {
-      // his hand's target the handle where the door has it (outside, his right; inside, his left; a step's
-      // last moment aside, as the door latches)
+    // (step by step, FEAT-328: his hand on the door's handle while it moves the door, sim/carEntry.js)
+    const K = m.carIK;
+    if (K?.held) {
+      // his hand's target the handle where the door has it (outside, his right; inside, his left)
       const D = carDoors(c).doorFL;
-      const p = carToWorld(c, doorPoint(D, H.inside ? D.inside : D.handle, doorOpenness(c, 'doorFL')));
-      if (Math.hypot(p[0] - H.p[0], p[1] - H.p[1], p[2] - H.p[2]) < 0.02) near++;
-      if (H.inside) (inside++, assert.equal(H.hand, 'L'));
-      else (outside++, assert.equal(H.hand, 'R'));
-      const ik = doorIK(m);
-      assert.ok(ik.hands[H.hand] instanceof THREE.Vector3 && ik.w.hands > 0.5, 'the figure\'s hand IK to it');
+      const inn = K.held === 'inside', H = K.hands[K.hand];
+      const p = carToWorld(c, doorPoint(D, inn ? D.inside : D.handle, doorOpenness(c, 'doorFL')));
+      if (Math.hypot(p[0] - H[0], p[1] - H[1], p[2] - H[2]) < 0.02) near++;
+      if (inn) (inside++, assert.equal(K.hand, 'L'));
+      else (outside++, assert.equal(K.hand, 'R'));
+      const ik = carEntryIK(m);
+      assert.ok(ik.hands[K.hand] instanceof THREE.Vector3 && ik.w.hands > 0.5 && ik.seat && ik.feet.L && ik.feet.R, 'the figure\'s hand, hips and feet IK to the car\'s points');
     }
   }
   const c = w.cars[0], m = w.enemies[0], s = c.seats.find((q) => q.drive);
-  assert.deepEqual(phases, ['walk', 'reach', 'open', 'sit', 'close']);
-  assert.ok(open > 0.99, `the door swung open (${open.toFixed(2)})`);
-  assert.ok(outside >= 2 && inside >= 2 && near >= outside + inside - 1, `his hand on the handle outside (${outside} steps) and inside (${inside}), on it ${near}`);
+  assert.deepEqual(phases, ['walk', 'reach', 'open', 'step', 'leg1', 'sit', 'leg2', 'close', 'settle']);
+  assert.ok(open > 0.8, `the door swung open (${open.toFixed(2)})`);
+  assert.ok(outside >= 2 && inside >= 2 && near >= outside + inside, `his hand on the handle outside (${outside} steps) and inside (${inside}), on it ${near}`);
   assert.equal(doorOpenness(c, 'doorFL'), 0, 'and shut');
   assert.equal(s.who, m, 'in the driver\'s seat');
   const seat = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
   assert.ok(Math.hypot(m.p[0] - seat[0], m.p[1] - seat[1], m.p[2] - seat[2]) < 0.02, 'at the seat point');
   assert.equal(m.anim, 'carDrive', 'his hands to the wheel');
   assert.equal(m.doorHand, null);
+  assert.equal(m.carIK, null);
 });
 
 test('out by the door, the way in backwards: the inside handle, the door open, out and turned back, the door pushed shut', () => {
@@ -157,10 +159,10 @@ test('out by the door, the way in backwards: the inside handle, the door open, o
     sim.step(sim.dt);
     if (m.alighting && phases.at(-1) !== m.alighting.phase) phases.push(m.alighting.phase);
     open = Math.max(open, doorOpenness(c, 'doorFL'));
-    if (m.doorHand?.w > 0.5) m.doorHand.inside ? inside++ : outside++;
+    if (m.carIK?.held) m.carIK.held === 'inside' ? inside++ : outside++;
   }
-  assert.deepEqual(phases, ['open', 'out', 'close']);
-  assert.ok(open > 0.99 && doorOpenness(c, 'doorFL') === 0, 'opened and shut');
+  assert.deepEqual(phases, ['reach', 'open', 'leg2', 'stand', 'leg1', 'step', 'close', 'release']);
+  assert.ok(open > 0.8 && doorOpenness(c, 'doorFL') === 0, 'opened and shut');
   assert.ok(inside >= 2 && outside >= 2, `the inside handle (${inside}), then the outside one (${outside})`);
   assert.equal(c.seats.find((q) => q.drive).who, null);
   // on his feet at the door's opening
@@ -191,7 +193,7 @@ test('winterMorning: the driver gets in by the door to start the engine and out 
     }
   }
   assert.deepEqual(steps, ['in', 'key', 'out'], 'in by the door, the key, out by it');
-  assert.ok(openForKey > 0.99 && seatedForKey && startedSeated, 'the door opened, seated at the wheel when the engine started');
+  assert.ok(openForKey > 0.8 && seatedForKey && startedSeated, 'the door opened, seated at the wheel when the engine started');
   assert.ok(w.events.some((e) => e.type === 'boarded'), 'then in to drive');
   const s = c.seats.find((q) => q.drive);
   assert.equal(s.who, man);

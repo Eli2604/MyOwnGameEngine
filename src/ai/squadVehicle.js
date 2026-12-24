@@ -541,7 +541,7 @@ function stepJob(sq, B, dt) {
       if (R.doorOf) doorHand(R.doorOf.car, m, R, R.doorOf.D);
       if (!going) {
         m.animPhase = null;
-        m.doorHand = null;
+        m.doorHand = m.carIK = null;
         J.run = null;
         seat(sq, B, m);
         B.i++;
