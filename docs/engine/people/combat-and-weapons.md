@@ -348,7 +348,9 @@ frame on the sim's body: render/enemies.js):
 - **Held**: his clip (`<throw>_d`) until he leaves the thrower (`THROW_FLIGHT.release`).
 - **In the air**: let go from the release point (over the thrower's hip or shoulder; off his swept
   foot) with the throw's momentum (a hip throw ~3.2 m/s along, a shoulder throw ~3.6, a sweep 2
-  back), under gravity, his body a ball round his hips.
+  back), under gravity, his body a ball round his hips. He turns over at the throw's `spin` (× the
+  thrower's power) as far as flat (`flatAfter`: on his back after a hip or shoulder throw) and no
+  further, so a hard throw does not send him head over heels through the air.
 - **A wall** in the way: he hits it at the speed into it (an impact, `sim/impact.js`: flesh on
   brick or concrete; it hurts) and comes back off it (a third of that speed), sliding down it.
 - **Landing**: on his back, rolled onto. The throw's own landing is in its damage already; only

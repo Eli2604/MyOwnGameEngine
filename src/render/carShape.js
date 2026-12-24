@@ -123,7 +123,9 @@ function shapeLines(S) {
   for (let i = soft0; i < X.length; i++) soft.add(i);
   if (S.cab) X.push(S.cab.x0), Y.push(S.cab.H);
   // (inside: the seats where the sim seats its people, sim/cars.js carSeats: the front seats' backs 0.85 m
-  // behind the firewall at 0.2 L, the rear bench, the dash; a van's cab its bulkhead and steering wheel)
+  // behind the firewall at 0.2 L, the rear bench, the dash; a van's cab its bulkhead and steering wheel. The files'
+  // seats were made there; a van's and a truck's people now sit in its cab, sim/carShape.js cabSeat, and the
+  // steering wheel is drawn by their driver's seat, render/cars.js: these lines stay where the files' seats are)
   const fx = 0.2 * S.L - DASH.seatBack;
   const soft1 = X.length;
   if (S.glass) {

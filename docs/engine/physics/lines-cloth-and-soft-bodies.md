@@ -117,7 +117,9 @@ Hanging cloth has its own distances and budget (*By distance and budget* in
     piled at the foot. Lowered by a man (`rope.lowered`) it leaves his hands as a coil (`throwCoil`) and
     runs out by the simulation. A man on it holds it at his harness (`m.rope.lineS`: his place from the
     anchor): taut above him, slack below; the stretch through his hands is the figure's (operator/rig.js,
-    render/enemies.js `ropeDrawEnds`). Left hanging after; `pullDown(sim, rope)` lets go at the anchor
+    render/enemies.js `ropeDrawEnds`). Under his weight the run from the edge to his harness is straight
+    (`tautTo`: its segments' rest lengths share the run, `ROPE_LOADED` 0.995 of it), and once he is in through
+    a window it goes from the edge over the window's head to him (`loadedRun`), not through the wall (FEAT-242). Left hanging after; `pullDown(sim, rope)` lets go at the anchor
     (it slides over the edge and falls; out of world.ropes).
   - A fast rope (`fastrope`) hangs from its top (a helicopter's door: it swings under it; cut loose, its
     top is let go and it falls).

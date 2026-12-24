@@ -729,6 +729,25 @@ export function anatomyRecord(e, zone, kind, p, dir) {
   return { seg: P.seg.id, zone, kind, type: WOUND_TYPE[kind] ?? 'penetrating', at: toLocal(e, p), dir: d.slice(), depth: path.depthIn, bone: path.bone, boneName: path.boneName ?? null, bones: path.bones ?? [], cartilage: path.cartilage ?? [], vessels: path.vessels, organs: path.organs, muscles: path.muscles ?? [], effects: path.effects, bleed: path.bleed, junctional: !!path.junctional, depths: path.depths ?? {}, tissue: path.tissue ?? null };
 }
 
+/** The bone of his ragdoll (sim/bodyRagdoll.js m.body.bones) a wound to each zone bleeds from. */
+const ZONE_BONE = { head: 'neck', torso: 'spine', armL: 'foreArmL', armR: 'foreArmR', legL: 'shinL', legR: 'shinR' };
+/** A man lying (dead, down, knocked down, crawling, prone, thrown): his wounds this high over where he lies (m). */
+export const LYING_WOUND = 0.22;
+/**
+ * Where a wound s of his (its `at`: where it went in, from his feet as he stood) bleeds from now: on his ragdoll's
+ * bone for its zone while he has one; lying (no ragdoll), its height laid down near the floor under where it was; else
+ * where it went in. (FEAT-242: the office raid's men bled from the height they were shot at, standing, after they went
+ * down: drops starting in the air over a body on the floor.)
+ */
+export function woundPoint(e, s) {
+  if (!s) return [e.p[0], e.p[1] + (lying(e) ? LYING_WOUND : 1), e.p[2]];
+  const B = e.body?.bones?.[ZONE_BONE[s.zone] ?? 'spine'];
+  if (B?.p) return B.p.slice();
+  if (lying(e)) return [e.p[0] + s.at[0], e.p[1] + Math.min(s.at[1], LYING_WOUND), e.p[2] + s.at[2]];
+  return [e.p[0] + s.at[0], e.p[1] + s.at[1], e.p[2] + s.at[2]];
+}
+const lying = (e) => !!(e.dead || e.down || e.crawling || e.prone || e.thrown || e.anim === 'woundedDown' || e.anim === 'die' || e.anim === 'proneAim');
+
 /** Every step: wounds bleed (health drains, drops fall), drops land as stains. */
 export function stepWounds(sim, dt) {
   const w = sim.world;
@@ -738,8 +757,7 @@ export function stepWounds(sim, dt) {
     // a wound clots slowly; a dead body stops bleeding soon
     e.bleed *= Math.exp(-dt / (e.dead ? 8 : 60));
     if (sim.rand() < dt * Math.min(6, e.bleed * 1.5)) {
-      const s = e.stains?.[e.stains.length - 1];
-      const from = s ? [e.p[0] + s.at[0], e.p[1] + s.at[1], e.p[2] + s.at[2]] : [e.p[0], e.p[1] + 1, e.p[2]];
+      const from = woundPoint(e, e.stains?.[e.stains.length - 1]);
       // a wound under the water (wading, swimming, a body in it): the blood goes into the water (sim/bloodWater.js)
       const sw = waterSurfaceAt(w, from[0], from[2], from[1] + 0.5);
       if (sw != null && from[1] < sw && bleedIntoWater(w, from[0], from[2], BLOOD.drop)) continue;

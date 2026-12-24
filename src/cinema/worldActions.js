@@ -73,6 +73,7 @@ import { driveTo } from '../ai/carDriver.js';
 import { setWipers, washer, glassInRain } from '../sim/carWinter.js';
 import { startEngine, carToWorld } from '../sim/carPhysics.js';
 import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
+import { exitSequence } from '../sim/occupants.js';
 import { Helicopter, HeliAI } from '../ai/helicopter.js';
 import { startRope } from '../ai/rope.js';
 import { entryWindows } from '../ai/windowEntry.js';
@@ -102,7 +103,14 @@ const carsNamed = (I, name) => (I.w.cars ?? []).filter((c) => c.params?.film ===
 function drive(I, a) {
   for (const c of a.all ? carsNamed(I, a.car) : [I.car(a.car)]) {
     if (!c) continue;
-    if (a.empty) for (const s of c.seats) if (s.who) leaveCar(c, s.who);
+    if (a.empty)
+      for (const s of c.seats)
+        if (s.who) {
+          const m = s.who;
+          leaveCar(c, m);
+          if (m.inCar === c) m.inCar = null;
+          m.alighting = null;
+        }
     if (a.set) Object.assign(c, a.set);
     if (a.brake) c.input = { throttle: 0, brake: 1, steer: 0, handbrake: true };
     if (a.engine) startEngine(c);
@@ -179,14 +187,33 @@ function stations(I, a, hooks, B) {
     }
   }
 }
+/**
+ * Into its seats in that order, seated as any man in a car is (sim/cars.js boardCar; m.inCar: drawn in his seat, the
+ * driver's hands on the wheel, render/enemies.js carSeated). (Before, he had the seat's weight and clip but not
+ * inCar: drawn as a squad's man standing where the seat was.)
+ */
 function embark(I, a) {
   const c = I.car(a.vehicle);
-  ids(a.who).forEach((id, i) => boardCar(c, I.man(id), i));
+  ids(a.who).forEach((id, i) => {
+    const m = I.man(id);
+    if (m && boardCar(c, m, i) >= 0) m.inCar = c;
+  });
   placeAboard(c);
 }
+/**
+ * Out of it by his door (sim/occupants.js exitSequence: the door pushed open, his legs out, he ducks under the frame
+ * and stands beside it, the door pushed shut; the car's getting-out clip, rig/rigParts.js car.getOut); the film's
+ * walk for him waits till he is out (cinema/filmDirector.js busy). A car still moving, or a world that does not
+ * step its people: put beside it at `at` (its frame), the clip played `dur` s.
+ */
 function disembark(I, a) {
   const c = I.car(a.vehicle);
   const m = I.man(a.who);
+  if (!c || !m) return;
+  if (!c.bk && Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5 && exitSequence(c, m, { done: () => I.mark(`out:${a.who}`, { again: true }) })) {
+    m.aboard = null;
+    return;
+  }
   leaveCar(c, m);
   m.aboard = null;
   m.inCar = null;

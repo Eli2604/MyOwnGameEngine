@@ -145,7 +145,9 @@ flares).
   gearing up first).
 - **Laser marking** (ai/laserMark.js, used by ai/fireSupport.js; drawn by render/soldierFx.js): the beam
   and its dot, the call with grid and description, the strike on the dot (a tank's and a sniper's fire follow it), a
-  moving target followed; off when the marker is hit or loses sight (`LASER`: range 800 m).
+  moving target followed; off when the marker is hit or loses sight (`LASER`: range 800 m). The beam is seen only
+  where the air scatters it (render/soldierFx.js `beamScatter`, `BEAM_SCATTER`: smoke and dust, a thick fog
+  past half): in clear air, rain and the dark only its dot on the target shows (FEAT-242).
 - **The flare gun** (sim/signalFlares.js): red and green signal stars and illumination flares: the rise, the parachute,
   the drift, the light for the AI's eyes (`w.flareBeams`); one that lands burning sets fire to what it lands on; friends
   come, enemies look.

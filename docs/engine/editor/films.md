@@ -136,7 +136,8 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   vehicle boarded…); `{ flag, is }`; `{ arrived: '<who>' }`; `{ vessel, is: aground | wrecked | sunk |
   boarded }`; `{ all | any | not }`; `{ hook }` (a film's code, for a film of one's own).
 - **Actions**: `say` (a line in the dialogue box; text null clears it), `caption`, `walk` / `run` (along
-  points), `put` (stand at, an animation, facing), `board` / `leave` a vehicle (by its film name, its name
+  points), `put` (stand at, an animation, facing; put to sit, `deskSit` or `sitChair`, on the free chair within
+  `SIT_REACH` 1 m of the spot, facing its way, up off it when he is walked on), `board` / `leave` a vehicle (by its film name, its name
   or `car 1`), `fire` (real rounds at a point or a man), `play` (a clip for a while), `spawn` / `remove`
   (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell; kind `lightning` with
   `near`, `off`), `weather` (any weather field), `time` (time of day), `sound` / `music`
@@ -350,6 +351,12 @@ choking, a flare for help). Its sound: the rain and its world's events (`cinema/
   the laser mark, the flare, the blocked way. Security-camera shots are black and white with grain and a
   barrel lens.
 - Headless: `cinema/filmRuns.js` `runOffice` (`test/officeMovie.test.js`, `test/officeJump.test.js`).
+- **Its faults fixed in the engine** (WP-FILM2, FEAT-242; `test/officeFaults.test.js`): the van's driver in its
+  cab (sim/carShape.js `cabSeat`) and the squad out by its doors (sim/occupants.js `exitSequence`); the door gun
+  kept in while the door is shut; the fast ropes paid out before anyone goes down them; a loaded rappel rope taut
+  and over the window's head; a down man bleeding from his body; the laser a dot but in smoke; the breach's door
+  in bits (sim/shatter.js); the men giving way to each other, rifles lowered by a wall (ai/giveWay.js); the thrown
+  man flat on his back; the monitors guard on his chair; a ragdoll built in the floor lifted out of it.
 
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
@@ -411,7 +418,11 @@ With an object selected that moves by a drawn track, its folder in the propertie
   history: in full on medium and low, at half beside the velocity blur on high and ultra); the speed lines
   are the camera's motion, not a subject's; the cel look is a post pass, not a material switch.
 - **Scripts**: the agents of a script walk straight lines between their points, through what is in the
-  way; a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
+  way (a film's cast steps round the people in its way, [ai/giveWay.js](../../../src/ai/giveWay.js): round one
+  standing, behind one walking on ahead the same way, the other side when a wall or a car is on this one; at
+  a 0.2 s step two men running at each other through a one-man gap still brush; one aiming where he stands
+  with a wall nearer than his rifle reaches holds it lowered, `AIM_LOWERED`; not round walls or furniture);
+  a ScriptPlayer does not rewind (it plays with ▶ Play movie, not under Edit world's scrubbed playhead);
   a film's beat played from the pane starts the film there (its setup), not a scrub of the running world;
   the film pane edits a film's beats and cues but not its shots (they stay in the file).
 - **The intro**: seen headless in stills (the dock, the kraken, the wreck, the morning), not played through

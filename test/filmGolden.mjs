@@ -15,6 +15,10 @@
 // The intro's pirates and kraken re-recorded 2026-12-24 (WP-FILM1, FEAT-241) after the crew's brace order took hands off
 // the guns (it waited behind beat-to-quarters): the same marks, the kraken's snatch 0.6 s earlier, its dragging under
 // and the wreck beat 2.2 s later, the ships within 1 m.
+// The office's seven beats and the spell hall's spell:haste re-recorded 2026-12-24 (WP-FILM2, FEAT-242): the van's
+// men in its cab and out by their doors (arrival: out:b1–b4 marks), the fast ropes paid out first (the roof's marks
+// 2 s later), the film's men giving way to each other (creaks, the cast within a metre or so), the monitors guard on
+// his chair (heliCall), the breach's door in bits (carPark: two spills fewer), the lab's choking 0.4 s sooner.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FIX = new URL('./fixtures/filmGolden.json', import.meta.url);
