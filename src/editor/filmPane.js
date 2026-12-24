@@ -7,7 +7,7 @@
  *  - the cameras of the place (✎ draw its path, ◆ a key at the playhead);
  *  - the script of the sequence shown (its script track: cinema/filmScript.js): its beats, their cues
  *    (at a time, or on an event or a condition) and what each does;
- *  - a film of places (the scene's `film`: the intro, the office raid): its beats, their cues and shots.
+ *  - a film of places (the scene's `film`: the intro, the office raid, the spell hall, the kraken): its beats, their cues and shots.
  *
  * A click moves the playhead there (a clip: looked through; a cue: its time; a beat: its start; a
  * film's beat or shot: the film played from there). Drag an entry onto another of its list to reorder
@@ -195,7 +195,7 @@ export class FilmPane {
       const fs = beatTimes(film).starts;
       sections.push({
         key: 'film',
-        title: `The film · ${film.hooks === 'office' ? 'the office raid' : film.hooks === 'intro' ? 'the intro' : film.hooks === 'spellHall' ? 'the spell hall (a beat per spell)' : 'of places'}`,
+        title: `The film · ${film.hooks === 'office' ? 'the office raid' : film.hooks === 'intro' ? 'the intro' : film.hooks === 'spellHall' ? 'the spell hall (a beat per spell)' : film.hooks === 'kraken' ? 'the kraken (its frigate, its rising, its arms, her crew)' : 'of places'}`,
         items: film.beats.flatMap((B, bi) => [
           { id: `fbeat:${bi}`, text: `🎬 ${B.title ?? B.id} · ${r2(fs[bi])} s${B.place ? ` · ${B.place}` : ''}`, cls: 'group' + (this.pick?.film && this.pick.kind === 'beat' && this.pick.bi === bi ? ' here' : ''), drag: { list: 'fbeats', i: bi }, click: () => this.pickBeat(bi, true) },
           ...(B.cues ?? []).map((cue, ci) => ({ id: `fcue:${bi}:${ci}`, text: `${cueTime(cue) == null ? '⚡' : '◆'} ${condText(cue.at)} — ${(cue.do ?? []).map(actionText).join(' · ')}`, cls: 'sub' + (this.pick?.film && this.pick.kind === 'cue' && this.pick.bi === bi && this.pick.ci === ci ? ' here' : ''), drag: { list: `fcues:${bi}`, i: ci }, click: () => this.pickCue(bi, ci, true) })),

@@ -942,4 +942,20 @@ export const CHECKS = {
       steps: ['Edit world › Terrain › Polyline › 〰 River: Head race, Tail race, Wheel leat and Pond feed race listed.', 'Set the leat\'s flow to 0 and run: the overshot wheel slows to a stop. Set the feed race\'s flow to 0: the pond no longer fills.', '+ Add › Water: Spout, Hose jet, Flume, Sluice gate, Water wheel, Tipping trough, Weir, Lock, Culvert; a hose, a spout and the flume each show their flow, speed and on/off times.'],
       answer: 'Do the paths\' flows drive the wheel and the pond, and is the Water group complete?', state: 'waiting' },
   ],
+  'FEAT-311': [
+    { wp: 'WP-KFILM', title: 'The kraken plays as a film', link: '/?scenario=kraken',
+      steps: ['It opens letterboxed with a skip button: the frigate cruising, the kraken coming up on her port side, the captain\'s "bear away", its arms on her, her masts going, "Abandon ship!", the boat pulling clear, her dragged under.', 'It ends on the open sea with the usual orbit camera (no walk).', '?scenario=krakenStorm is unchanged (no film, the kraken comes up by itself after 2 s).'],
+      answer: 'Does each shot show what its beat is about? Which shot, if any, looks at empty sea or from inside her?', state: 'waiting' },
+    { wp: 'WP-KFILM', title: 'The film\'s beats in the Movie pane', link: '/?scenario=kraken&mode=edit',
+      steps: ['🎬 Movie › 🗂 Film: "The film · the kraken" with five beats (cruise, rises, arms, crew, under), each with its cues and shots.', 'Click a beat: the film plays from there.', 'Change a shot (📷 From view) or the rising key\'s time (1.8 s), save, reload: kept and played so.'],
+      answer: 'Can you edit the film\'s shots and keys and are they kept?', state: 'waiting' },
+  ],
+  'FEAT-310': [
+    { wp: 'WP-KFILM', title: 'Focus on the frigate, followed', link: '/?scenario=kraken&mode=edit',
+      steps: ['Right-click the frigate › ⌖ Focus: all of her in view (hull, masts, sails), the camera outside her, never inside the hull.', 'Let the world run: the camera stays on her as she sails; orbit and zoom with the mouse are kept.', 'Pick something else: the camera stops following.'],
+      answer: 'Is she framed from outside and followed?', state: 'waiting' },
+    { wp: 'WP-KFILM', title: 'Focus on the kraken under water', link: '/?scenario=kraken&mode=edit',
+      steps: ['Right-click the kraken › ⌖ Focus before it rises (world paused, or the first seconds): the camera goes under the sea, level with it.', 'The body and arms show through the water.', 'Pick something else or leave Edit world: the water as murky as before.'],
+      answer: 'Is the whole kraken visible under water?', state: 'waiting' },
+  ],
 };

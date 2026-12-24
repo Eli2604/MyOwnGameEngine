@@ -145,8 +145,10 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   `later` (after s), `flag`, `mark`, `hook` (a film's code by name). The generic world actions
   (`cinema/worldActions.js`, `cinema/vesselActions.js`): `pose` (a cast member's animation), `kill`,
   `strike` (a blow at a man: `move`, `power`, `damage`), `vessel` (a ship placed aboard or beside another
-  with `heading`, `speed`; sailed; her crew drilled; a captain's order, a broadside, stand down), `damage`
-  (refit, batter, dismast, lean), `creature` (the kraken raised at a vessel), `rig` (a car's or ship's rig
+  with `heading`, `speed`; sailed; `cruise`: on a course, as a scene's frigate cruises; her crew drilled; a captain's
+  order, a broadside, stand down), `damage` (refit, batter, dismast, lean), `creature` (the kraken raised at a
+  vessel; `hold`: the scene's own kraken, its prop's, held for the film, its plan left to it; `attack`: that one
+  up from the deep and after a vessel, on a `side`: FEAT-311), `rig` (a car's or ship's rig
   control set, a signal sent), `adopt` (`named`: the cast taken by their names, `loose` left to the zones of
   magic, `side`), `restore` (the place put back as it was the first time a film did this: its weather, voxels,
   bodies, men and zones, `cinema/hallReset.js`), `cast` (a spell of `ai/magic.js` at a Spot with `r`, or
@@ -178,7 +180,7 @@ the spell hall). `src/cinema/filmScript.js` has the format and the sums, without
   straight along their points; lines and captions go to the cinema bar.
 
 **Films of places** (several places, a ship carried between them) all go one path:
-`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`,
+`cinema/films.js` `filmOf(scene)` picks the film's kind (`filmKindOf`, cinema/filmKinds.js: `intro`, `office`, `spellHall`, `kraken`,
 by `film.hooks` or the kind's own data on the scene; the one check, which the scene files' reader, editor/sceneFile.js
 `hasMovie` and `defaultStart`, and the assistant's film player read too: FEAT-205), its script (`hydrateFilm` of the scene's `film`) and its end title
 and skip button's label (the film's `endTitle` and `skipLabel`, data, any film; else the kind's: FEAT-241 moved the intro's into its
@@ -189,7 +191,7 @@ data: seed, substep, build); `cinema/filmPlayer.js` `FilmPlayer` is the browser 
 the others built as the film gets to them, the picture from `director.js` `playScript`, the dialogue box,
 the captions, the sound `audio/introSound.js`, Esc / skip, and the hand-over to the walk-through);
 `cinema/filmStage.js` `makeFilmStage` / `runFilm` and `cinema/filmRuns.js` (`runIntro`, `runOffice`,
-`runSpellHall`) play them headless in node. main.js plays the scene's own `film` when it has one (an
+`runSpellHall`, `runKraken`) play them headless in node. main.js plays the scene's own `film` when it has one (an
 edited and saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a
 file's `film` as the file has it; `check` compares the rest. The spell hall's film is its scene file's too
 (FEAT-244: one beat per node of the skill tree's Magic branch, in the tree's order; a spell added to the tree
@@ -326,6 +328,35 @@ departure 24, night 5–8, pirates 8–9, kraken 7–11, wreck 5–10, morning 5
 with its heat and air running (100 × 20 × 84 m at 0.5 m, ground a 1.5 m shell), ~4 ms held. The whole film
 (about 5½ minutes) runs in ~25 s in node. In the browser a ship's cloth sails near the camera add ~10 ms;
 the pirate's sails are always flat panels (`F.clothOff`), so only our ship's are cloth.
+
+## The kraken's film
+
+`?scenario=kraken` plays it (FEAT-311; **Esc** skips to its end); in Edit world its beats, keys and cameras are in
+**🎬 Movie › 🗂 Film pane** ("The film · the kraken"), shown and edited as any film's. It is the kraken scene's file's
+`film` (`hooks: 'kraken'`, no code of its own): the place is the scene's, the frigate and the kraken its objects, the
+simulation does what they do (src/sim/kraken.js, ai/commanders/naval.js, sim/shipWreck.js); the film says when and
+shows it. Five beats, each ended by a mark of the world's events (`film.marks`: `kraken:{kind}`, `flees`, `abandon`):
+
+| Beat | Its keys | Its cameras | Ends |
+| --- | --- | --- | --- |
+| cruise · A frigate in a fresh breeze | her course (`vessel` `cruise: 90`); the kraken held (`creature` `hold`); at 1.8 s **the kraken rises** (`creature` `attack: 'ours'`, `side: 'port'`); a caption | following her; under her lee; from her deck to the sea where it comes | it surfaces |
+| rises · It rises | the captain's "bear away" when she flees | standing off her, on it; from her deck | it has her |
+| arms · Its arms round her | | off her far side; up her masts from the deck; the whole of it | her crew abandon her |
+| crew · Abandon ship | the captain's order | off her quarter, low; following as the boat pulls clear | dragged under |
+| under · Dragged under | | standing off | it has gone down |
+
+Each beat after the first sends it after her again (`attack`: nothing when it is already), so a beat played from the
+pane stands on its own. Its end hands over without a walk (`handOver` `walk: false`): the place as it is, the camera
+the orbit's again; skipped before it rose, it is sent after her then. Played headless (`runKraken`) it rises,
+seizes her, takes her masts, her crew abandon her and she is dragged under within 0.2 s of the scene played without
+the film (test/krakenFilm.test.js: the prop's 2 s delay is the film's 1.8 s, the world one step ahead of the film).
+The scene's kraken keeps its own plan (`params` `delay`, `side`, `range`) for the scene played without the film
+(test/kraken.test.js) and for `krakenStorm`, which has no film.
+
+**Films in the scenes** (FEAT-311's check, 2026-12-24): as data, the intro, the office raid, the spell hall and the
+kraken (`film`), and the camera movies of `armourRange`, `battleFormations`, `rescueTeam` and `suvTrack` (`movie`
+sequences of camera clips). None is coded any more; `krakenStorm` and `seaBattle` have no film (the simulation and
+the "follow the battle" camera, render/followShips.js).
 
 ## The office raid
 

@@ -110,6 +110,7 @@ export const PREY = {};
  *   K.on(event, fn)            'surfaced' | 'seized' | 'mastSnapped' | 'draggedUnder' | 'submerged' | 'flinched' | 'state'
  *   K.state, K.visible, K.health, K.target, K.arms[i] { x (Float32Array 3·n), grips, task }
  *   stepKrakens(sim, dt)       (sim/simulation.js, after the frigates' step)
+ *   placedKrakens(world)       the scene's own (its props), spawned the first time
  */
 /** Its body as its rig file has it (public/examples/rigs/kraken.rig.json body, FEAT-200: the file is the source; its look is its 📦 library object's, creatures/fantasy/kraken). */
 const BODY = rigOf('kraken').body;
@@ -2173,10 +2174,12 @@ function hurts(sim, K, dt) {
   }
 }
 
-/** The world's krakens for dt (sim/simulation.js): those placed (models/kraken.js props), their step. */
-export function stepKrakens(sim, dt) {
-  const w = sim.world;
-  if (!(dt > 0)) return;
+/**
+ * The krakens a world's scene placed (models/kraken.js props), spawned the first time (each with its plan: after
+ * its delay, the nearest ship). A film that says itself when it rises (cinema/vesselActions.js creature hold) takes
+ * them from here before their plan runs. → [Kraken]
+ */
+export function placedKrakens(w) {
   if (!w._krakenScan) {
     w._krakenScan = true;
     for (const pr of w.props ?? []) {
@@ -2191,6 +2194,14 @@ export function stepKrakens(sim, dt) {
       pr.kraken = K;
     }
   }
+  return (w.props ?? []).filter((pr) => pr.type === 'kraken' && pr.kraken).map((pr) => pr.kraken);
+}
+
+/** The world's krakens for dt (sim/simulation.js): those placed (models/kraken.js props), their step. */
+export function stepKrakens(sim, dt) {
+  const w = sim.world;
+  if (!(dt > 0)) return;
+  if (!w._krakenScan) placedKrakens(w);
   if (!w.krakens?.length) return;
   const t0 = now();
   if (w.krakens?.length) {

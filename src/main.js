@@ -1940,7 +1940,9 @@ function frame(now) {
   if (!overloaded) prebuild.pump();
   view.placeBusy = !!prebuild.busy; // (a place built in the background: not the scene's pace, render/view.js governQuality)
   updatePlaces(dt);
-  if (shipCam.on && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
+  // (the object ⌖ Focused in Edit world followed as it moves, FEAT-310: then not the battle)
+  const focusing = editor.followFocus(dt, editor.mode === 'edit' && !walk.active && !view.cinema?.active);
+  if (shipCam.on && !focusing && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
     const f = followShips(view.camera.position, view.controls.target, sim.world, dt, { state: shipCam });
     if (f) {
       view.controls.maxDistance = Math.max(view.controls.maxDistance, f.want * 1.3);
@@ -2638,6 +2640,8 @@ function playIntro(opts = {}) {
     prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && prebuild.want(name, zoneDesc(name), 4000),
     dialogueBox,
     startWalk: (h) => {
+      // (a film that ends on the place as it is, no walk: the kraken's, its hand-over walk: false)
+      if (h?.walk === false) return;
       if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
       startWalk();
       walk.say(filmEndTitle(scene), 4);

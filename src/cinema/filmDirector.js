@@ -175,7 +175,7 @@ export class FilmDirector {
   ours() {
     const N = this.ships?.ours?.nation;
     if (!N) return null;
-    if (this._ours && this.whereShip(this._ours)) return this._ours;
+    if (this._ours && this.whereShip(this._ours) != null) return this._ours;
     for (const pl of [this.stage.current(), ...(this.places ?? [])]) {
       const F = this.stage.sim(pl, pl === this.stage.current())?.world.frigates?.find((f) => f.nation === N);
       if (F) return (this._ours = F);
@@ -188,9 +188,9 @@ export class FilmDirector {
     if (!P) return null;
     return this.stage.sim(P.place, false)?.world.frigates?.find((f) => f.nation === P.nation) ?? null;
   }
-  /** The place whose world a ship is in. */
+  /** The place whose world a ship is in (a film of one place, no places of its own: the running one's). */
   whereShip(F) {
-    for (const pl of this.places ?? []) if (this.stage.sim(pl, false)?.world.frigates?.includes(F)) return pl;
+    for (const pl of this.places ?? [this.stage.current()]) if (this.stage.sim(pl, false)?.world.frigates?.includes(F)) return pl;
     return null;
   }
   /** The place that plays the beat made the running one: the film's ship carried across the world to it, its made cast with it. */

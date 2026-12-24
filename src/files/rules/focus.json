@@ -1,13 +1,13 @@
 {
-  "_": "The editor's Focus (src/editor/focusFrame.js, FEAT-266): how far out the camera stands to see an object whole.",
+  "_": "The editor's Focus (src/editor/focusFrame.js, FEAT-266, FEAT-310): how far out the camera stands to see an object whole; under the sea (underwater): its elevation (degrees), how far under the surface at least (m), and the share of the light the water's murk may take at its far side while it is focused.",
   "margin": 1.12,
   "minRadius": 1,
   "minElevationDeg": 12,
   "defaultDir": [0.6, 0.45, 0.66],
-  "maxSamples": 20000,
   "nearShare": 0.002,
   "farTimes": 6,
   "person": { "radius": 0.45, "height": 1.9 },
   "creature": { "radius": 1.2, "height": 1.6 },
-  "kraken": { "size": 6, "body": 0.7, "reach": 2.1 }
+  "kraken": { "size": 6, "body": 0.7, "reach": 2.1 },
+  "underwater": { "elevationDeg": 0, "below": 3, "farFog": 0.6 }
 }

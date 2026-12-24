@@ -2192,9 +2192,9 @@ export class View {
       this.monkeys.update(this.world, this.time, dt, eye);
     }
     if (this.world?.apes?.length || this.world?.apeThrown?.length || this.apes.figs.size) this.apes.update(this.world, this.time, dt, (this._apeEye ??= new THREE.Vector3()).set(...this.cameraLocal()));
-    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR, murkCap: this.murkCap });
     // (the camera's water, the sea's or a lake's murk round it, with no submarine about too)
-    else if (this.world) this.subs.cameraWater(this.world, this.camera, { sea: this.sea, scene: this.scene, sky: this.skyR }, this.world.sea?.level ?? 0, this.time);
+    else if (this.world) this.subs.cameraWater(this.world, this.camera, { sea: this.sea, scene: this.scene, sky: this.skyR, murkCap: this.murkCap }, this.world.sea?.level ?? 0, this.time);
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);

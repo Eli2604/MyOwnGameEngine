@@ -1,12 +1,12 @@
 /**
  * The films of places by kind (PLAN3 HE, FEAT-205): one path for main.js instead of a flag per film. Which kind a
- * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office', 'spellHall';
+ * scene plays is cinema/filmKinds.js's one check (its `film` names a kind, `film.hooks`: 'intro', 'office', 'spellHall', 'kraken';
  * or the scene has the kind's own data). Each kind: its player's options (cinema/filmPlayer.js: the sounds, the skip's label), how its
  * script is made from the scene's film (cinema/filmScript.js hydrateFilm through the kind's hooks), and
  * the place you walk from at its end. The director is the one for all (cinema/filmDirector.js), set by
  * the film's data (film.director).
  *
- *   filmKindOf(scene)   → 'intro' | 'office' | 'spellHall' | null
+ *   filmKindOf(scene)   → 'intro' | 'office' | 'spellHall' | 'kraken' | null
  *   isFilm(scene)       → whether it plays a film
  *   filmOf(scene)       → the player's options with its script ({ Director, script, sound?, skipLabel? })
  *   filmEndTitle(scene) → what is said as you walk in at its end
@@ -21,6 +21,7 @@ import './vesselActions.js';
 import INTRO_FILE from '../../public/examples/scenes/intro/intro.scene.json' with { type: 'json' };
 import OFFICE_FILE from '../../public/examples/scenes/officeMovie/officeMovie.scene.json' with { type: 'json' };
 import SPELL_FILE from '../../public/examples/scenes/spellHall/spellHall.scene.json' with { type: 'json' };
+import { FILM_SCENES } from '../files/filmScenes.js';
 import { OFFICE_AMBIENCE, officeEventSound } from '../audio/introSound.js';
 
 /** The intro as the player plays it (its skip button's label and its end's title: its scene file's film, skipLabel and endTitle). */
@@ -37,11 +38,14 @@ export const SPELL_FILM = {
   sound: { ambience: {}, eventSound: officeEventSound },
   skipLabel: 'Skip the spells ▸▸ (Esc)',
 };
+/** The kraken's film as the player plays it (FEAT-311): the intro's sounds (the sea, the guns, the kraken); its shots, beats and keys its scene file's film. */
+export const KRAKEN_FILM = { Director: FilmDirector, sound: {} };
 
 export const FILM_KINDS = {
   intro: { flag: FILM_FLAGS.intro, base: INTRO_FILM, script: (film) => hydrateFilm(film), file: INTRO_FILE },
   office: { flag: FILM_FLAGS.office, base: OFFICE_FILM, script: (film) => hydrateFilm(film), file: OFFICE_FILE, endTitle: 'The lab' },
   spellHall: { flag: FILM_FLAGS.spellHall, base: SPELL_FILM, script: (film) => hydrateFilm(film), file: SPELL_FILE, endTitle: 'The spell hall' },
+  kraken: { flag: FILM_FLAGS.kraken, base: KRAKEN_FILM, script: (film) => hydrateFilm(film), file: FILM_SCENES.kraken },
 };
 
 /** The kind of film a scene plays, or null (cinema/filmKinds.js: the one check). */

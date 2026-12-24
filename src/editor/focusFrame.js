@@ -1,13 +1,18 @@
 /**
- * The editor's ⌖ Focus (FEAT-266): the whole object in the view.
+ * The editor's ⌖ Focus (FEAT-266, FEAT-310): the whole object in the view.
  *
- * liveBounds: where the selected object really is now, not only its voxels at their place: a frigate
- * under way (her voxels stashed at her berth, src/vehicles/ship/frigateWorld.js) where she sails, a kraken
- * (src/sim/kraken.js) its body and every arm's points, under water or out of it, people, animals, dogs,
- * dragons and the other live things a record put in the world (their owner, or objIndex).
+ * liveBounds: where the selected object really is now, as it is drawn, not its voxels at their place: a frigate
+ * her drawn frame (hull, masts, yards, sails: her layout) carried by her pose where she sails, whatever voxels are
+ * left at her berth; a kraken (src/sim/kraken.js) its body and every arm's points, under water or out of it, people,
+ * animals, dogs, dragons and the other live things a record put in the world (their owner, or objIndex).
  *
  * frameSphere: the camera outside them, at the distance that fits their bounding sphere into the view
  * (the narrower of the vertical and horizontal field), looking at their middle.
+ *
+ * focusView: frameSphere, and under the sea (the whole of it under the surface: a kraken lurking) the camera under
+ * the sea too, level with it, with how thin the water's murk must be to see it all from there (render/submarine.js
+ * cameraWater takes it: view.murkCap). The editor follows it after (editor.js followFocus: the camera carried as
+ * its middle moves).
  *
  * The numbers are src/files/rules/focus.json's. No DOM, no three.js: test/focusFrame.test.js.
  */
@@ -59,27 +64,6 @@ function frigateFrame(F, b) {
   }
 }
 
-/** A frigate's stashed voxels (she is under way) carried from her berth's frame into where she is now. */
-function frigateNow(w, F, b) {
-  const S = F.stash, B = F.berthBody, ship = F.ship;
-  if (!S?.idx?.length || !B || !ship?.body || !ship.H) return false;
-  const now = ship.body, R0 = B.R, R1 = now.R, h = w.h / 2;
-  const step = Math.max(1, Math.ceil(S.idx.length / RULES.maxSamples));
-  for (let j = 0; j < S.idx.length; j += step) {
-    const [x, y, z] = w.coords(S.idx[j]);
-    const c = w.center(x, y, z);
-    // (in her frame: Rᵀ·(c − berth), then out again where she is)
-    const dx = c[0] - B.X, dy = c[1] - B.Y, dz = c[2] - B.Z;
-    const lx = R0[0] * dx + R0[3] * dy + R0[6] * dz, ly = R0[1] * dx + R0[4] * dy + R0[7] * dz, lz = R0[2] * dx + R0[5] * dy + R0[8] * dz;
-    const X = now.X + R1[0] * lx + R1[1] * ly + R1[2] * lz;
-    const Y = now.Y + R1[3] * lx + R1[4] * ly + R1[5] * lz;
-    const Z = now.Z + R1[6] * lx + R1[7] * ly + R1[8] * lz;
-    grow(b, X - h, Y - h, Z - h);
-    grow(b, X + h, Y + h, Z + h);
-  }
-  return true;
-}
-
 /** A kraken: its body round K.p and each arm's chain of points; not yet risen from its prop: its reach. */
 function krakenNow(pr, b) {
   const K = pr.kraken, k = RULES.kraken;
@@ -108,15 +92,16 @@ function krakenNow(pr, b) {
 export function liveBounds(w, sel, end, voxels = null) {
   const b = empty();
   const mine = (o) => o != null && o >= sel && o < end;
-  // a frigate: her whole frame (hull, masts, yards, sails) where she is now; under way her voxels are
-  // away from her berth (stashed): those too, carried to where she sails
+  // a frigate: her whole frame as drawn (hull, masts, yards, sails) where she is now; not the voxels (under
+  // way her hull's are stashed, what is left at her berth is not her: FEAT-310), nor her origin
+  let ship = false;
   for (const F of w.frigates ?? [])
     if (mine(F.ownerHome ?? F.owner) || mine(F.pr?.owner)) {
       frigateFrame(F, b);
-      frigateNow(w, F, b);
+      ship ||= !isEmptyBox(b);
     }
-  // (and its voxels where they are: at her berth what is not stashed, a jetty, her boats)
-  if (!isEmptyBox(voxels)) {
+  // (any other object: its voxels where they are)
+  if (!ship && !isEmptyBox(voxels)) {
     grow(b, ...voxels.min);
     grow(b, ...voxels.max);
   }
@@ -164,3 +149,31 @@ export function frameSphere(box, dir, fovDeg, aspect, rules = FOCUS_RULES) {
   }
   return { target: c, position: [c[0] + dx * dist, c[1] + dy * dist, c[2] + dz * dist], radius: R, distance: dist };
 }
+
+/** A direction (any length) turned to the elevation e (degrees) over the level, its way round kept ([1, 0, 0] when it has none). */
+export function levelDir(dir, e) {
+  const [dx = 0, , dz = 0] = dir ?? [];
+  const n = Math.hypot(dx, dz);
+  const a = (e * Math.PI) / 180;
+  return n > 1e-6 ? [(dx / n) * Math.cos(a), Math.sin(a), (dz / n) * Math.cos(a)] : [Math.cos(a), Math.sin(a), 0];
+}
+/** The water's murk (fog exp²) that hides share `f` of the light at `d` m: sqrt(−ln(1 − f)) / d. */
+export const murkFor = (d, f) => Math.sqrt(-Math.log(1 - f) / d / d);
+
+/**
+ * The camera to see a box whole, above the sea or under it: frameSphere's, and when all of the box is under the sea
+ * (sea: its level, in the box's frame) the camera under it too, level with its middle (rules.underwater.elevationDeg),
+ * at least `below` m under the surface, and murk: the water's fog thin enough to see its far side from there
+ * (farFog of the light lost there), else null. → { target, position, radius, distance, under, murk }
+ */
+export function focusView(box, dir, fovDeg, aspect, { sea = null } = {}, rules = FOCUS_RULES) {
+  const U = { ...FOCUS_RULES.underwater, ...rules.underwater };
+  const under = Number.isFinite(sea) && box.max[1] < sea;
+  if (!under) return { ...frameSphere(box, dir, fovDeg, aspect, rules), under: false, murk: null };
+  const f = frameSphere(box, levelDir(dir, U.elevationDeg), fovDeg, aspect, { ...rules, minElevationDeg: U.elevationDeg });
+  if (f.position[1] > sea - U.below) f.position[1] = sea - U.below;
+  return { ...f, under: true, murk: murkFor(f.distance + f.radius, U.farFog) };
+}
+
+/** The middle of a box (null: none). */
+export const boxMiddle = (b) => (isEmptyBox(b) ? null : [0, 1, 2].map((k) => (b.min[k] + b.max[k]) / 2));
