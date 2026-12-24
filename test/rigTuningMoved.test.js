@@ -31,7 +31,7 @@ test('groups: a key of a group read by its group only; the groups listed', () =>
   assert.deepEqual(tuningOf(rig), { a: 1 });
   assert.deepEqual(tuningOf(rig, {}, { group: 'g' }), { a: 2, b: 5 }, 'within its range');
   assert.deepEqual(tuningGroups(rig.tuning), ['', 'g', 'h']);
-  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard', 'flag', 'nation']);
+  assert.deepEqual(tuningGroups(tuningTable('frigate#frigate')), ['gun', 'sail', 'hull', 'damage', 'fire', 'battle', 'tactics', 'anchor', 'crew', 'rigging', 'yard']); // (flag.*, nation.*: src/files/rules/factions.json, FEAT-243)
   assert.deepEqual(tuningGroups(tuningTable('submarine#submarine')), ['sim', 'dyn', 'captain', 'torpedo']);
 });
 

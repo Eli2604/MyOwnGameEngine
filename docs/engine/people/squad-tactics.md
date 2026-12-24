@@ -22,7 +22,9 @@ continue, and calls a pursuit when the threat moves away. "Threat has moved, now
 
 Each team has a *Side* param (`ai/sides.js`): *red* (the default) fight you and the blue teams; *blue* are on your side
 and fight the red ones (never you: their rounds pass you by, and on a drawn patrol their guards do not take you for an
-enemy); *green* is a third side against both. Teams of different sides fight each other: each sees the other's men as
+enemy); *green* is a third side against both. Teams of different sides fight each other, unless the factions file
+(src/files/rules/factions.json, `ai/factions.js` `relationOf`: the sides and the nations in one file, FEAT-243) or a
+story's `relation` action makes them allies or neutral: each sees the other's men as
 it sees you (`ai/perception.js`: distance, light, smoke, walls, a moment to notice), the nearest one made out is its
 threat and each man fires at the nearest he sees; rounds of another side crack past them (`m.shotAt`: pinned down),
 knives and fists land on them too.

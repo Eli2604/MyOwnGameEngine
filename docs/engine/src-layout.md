@@ -109,7 +109,7 @@ Names kept on purpose: `sim/`, `ai/`, `render/`, `models/`, `rig/`, `objects/` s
 | frigateWorld.js (1485) | M | vessel-in-world (step, add, hits, holes, stash fire, rays) → vehicles/water/vesselWorld.js (merge sub/subWorld); sailDemo, toQuay, berthAtOnce, warpToBerth demos → scene routine / film actions; landOf/floorAt → world queries | ✓ vehicles/ship/frigateWorld.js |
 | guns.js | E+D | vehicles/ship/cannon.js (muzzle-loader drill, ball); munition numbers → rig `munitions`; shares weapons/mountedGun with sim/tankGun | ✓ vehicles/ship/cannon.js |
 | hullDynamics.js | D | merge with sub/subDynamics + the cell part of sim/buoyancy → physics/floating/hull.js (cells from hull lines, foils list from rig: rudder, planes, keel) | ✓ physics/floating/hullDynamics.js |
-| nations.js | C+D | NATIONS → library rules/factions.json (flags, colours, friends); merge ai/sides, ai/vehicleSides → one ai/sides.js reading it | ✓ ai/nations.js |
+| nations.js | C+D | NATIONS → library rules/factions.json (flags, colours, friends); merge ai/sides, ai/vehicleSides → one ai/sides.js reading it | ✓ ai/nations.js; FEAT-243: src/files/rules/factions.json (nations, flags, the armies' sides, relations) read by ai/factions.js, ai/nations.js and ai/sides.js (still under files/rules/, not public/library/rules/) |
 | rigging.js, sails.js | E | vehicles/ship/rigging.js, sails.js (sim/lines cloth); sim/boats' own sail model should use sails.js (D, small) | ✓ vehicles/ship/rigging.js, vehicles/ship/sails.js |
 | shipDamage.js | M+D | damage state/repair → vehicles/core/damage.js merged with sim/vehicleParts (piece damage); MARKS → rig | ✓ vehicles/ship/damage.js |
 | shipFire.js | E | vehicles/ship/fire.js (or sim fire on moving bodies) | ✓ vehicles/ship/fire.js |

@@ -90,7 +90,7 @@ restitution, buoyant }` (physics/rigCore.js), on the plain car (car.rig.json), t
 | door, horse, ninja, health-crate, power-up | rig events examples | rig/rigEvents.js, player/rigOperate.js |
 | blowpipe | the ninja's blowpipe: `blow.*` tuning (times, the hold at the lips, range, the puff's loudness), the dart munition with its `tip`; press K, the signal `blowDart` | ai/blowpipe.js, sim/darts.js, operator/blowpipeRig.js |
 | human | attach points, contacts and strike forces, digits, chains, hand poses, muscles, each bone's `lod`, ragdoll | operator/kitGear.js, sim/closeCombat.js, operator/figureDetail.js |
-| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the frigate's nations and their flags; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
+| frigate, submarine, train | layouts (offset tables, frames, points, parts), tuning; the submarine's torpedo munitions and her walk boxes' sizes | vehicles/ship/frigateLayout.js, ai/nations.js, vehicles/sub/layout.js, render/railTrain.js |
 | tools | the small tools an agent carries (hammer, pickaxe, shovel, crowbar, lantern, torch, rope, flask, pouch, radio): per tool a tuning group, label, kg, use, long | ai/agentKit.js `TOOLS` |
 | city-building | a city building's outside | world/gen/city/cityRig.js |
 | tea, gun-rest, volcano, feast, catapult, naval-launcher, smithy, cenote, climb-gym, fairground | places and machines: tuning and routines | sim/tea.js, sim/gunRest.js, sim/volcano.js, sim/feast.js, sim/catapult.js, sim/launchers.js, sim/smithy.js, sim/cenote.js, sim/climbGym.js, sim/fairground.js |
@@ -196,9 +196,11 @@ a table without a group reads the keys with no dot).
 - Plain: the tea cup (sim/tea.js `TEA`), the gun rest, the kraken, the train (emu), the volcano, the feast, the
   drawbridge (doors.rig.json), the catapult, the cenote, the naval launcher, the cranes' STS crane, the animals, primates,
   fish, sea creatures and the giant spider.
-- **The ships' flags** (frigate.rig.json, read by ai/nations.js for the frigate and the submarine): `nation.<id>` is a
-  nation (`name`, `adjective`, `hostile`, its `ensign` and `pennant` as rules), `flag.colours` the colours by name,
-  `flag.patterns` the patterns a flag lays in a part of it (the union). A flag is rules in order, the first that holds
+- **The ships' flags** (since FEAT-243 not in frigate.rig.json but the shared factions file src/files/rules/factions.json,
+  read by ai/factions.js and ai/nations.js for the frigate and the submarine, ai/sides.js for the armies): `factions.<id>`
+  is a nation (`kind: 'nation'`, `name`, `adjective`, `hostile`, its `ensign` and `pennant` as rules) or an army's side
+  (`kind: 'side'`: blue, red, green), `colours` the colours by name, `patterns` the patterns a flag lays in a part of it
+  (the union), `relations` how they stand (`default`, `pairs: [{ a, b, is }]`). A flag is rules in order, the first that holds
   gives its colour (ai/flagPaint.js `flagColour`): conditions `'u<'`, `'u>'`, `'v<'`, `'v>'` (u from the hoist, v
   from the top), `cross: [a, b]`, `saltire: d`, `disc: { at, stretch, off, r }`, `bones: { at, stretch, mid, slope,
   half }`; a result `colour` (a name or [r, g, b]), `then` (rules) or `pattern` with its `scale`. A new flag is an

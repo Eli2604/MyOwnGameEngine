@@ -48,7 +48,9 @@ the air (*Then follow*: `followCam: { target }`: your next shot by the bullet ca
 air, a grenade, a rocket, an arrow, a drone: `cinema/followCam.js`); or send you or an agent to train at a
 place (*Then train*: the place, who, where, within how far, the disciplines, the nodes he came for, the
 master: `train: { … }`, `ai/training.js` `trainForm` / `trainOfForm`; a name or label not known is left out
-and said so).
+and said so); or set how two factions stand (`relation: { a, b, is }`, or a list: `is` `allied`, `neutral` or
+`hostile`; two nations of src/files/rules/factions.json, or two of the armies' sides: from then on their ships and
+teams fight or not, `ai/factions.js` `setRelation`, a `relation` event; the pirates stay hostile to all; FEAT-243).
 
 ## The board: menus, keys, zoom and pan
 
