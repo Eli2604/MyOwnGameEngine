@@ -571,6 +571,30 @@
           "step": 0.1,
           "note": "From this it gallops"
         },
+        "speed.walk": {
+          "value": 1.4,
+          "unit": "m/s",
+          "min": 0.3,
+          "max": 3,
+          "step": 0.05,
+          "note": "Its walk on the ground (sim/dogs.js GAITS: a pet padding round its yard, at heel; its legs a walk under the trot's speed, trotFrom)"
+        },
+        "speed.trot": {
+          "value": 3.6,
+          "unit": "m/s",
+          "min": 1.5,
+          "max": 6,
+          "step": 0.05,
+          "note": "Its trot (going to you, after a cat, to its corner, on a scent): between trotFrom and gallopFrom, its legs a trot"
+        },
+        "speed.gallop": {
+          "value": 9,
+          "unit": "m/s",
+          "min": 4,
+          "max": 16,
+          "step": 0.1,
+          "note": "Its gallop (catching up with its handler, the hunt): over gallopFrom, its legs a gallop"
+        },
         "strideWalk": {
           "value": 0.75,
           "unit": "withers",
