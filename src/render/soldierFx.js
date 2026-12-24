@@ -10,9 +10,10 @@ import { mat } from './materials.js';
  * The soldiers' kit that shows (drawn only; the logic is theirs):
  *
  *  - A laser designator's beam and dot (ai/laserMark.js: w.lasers: { from, to, until, on }). The
- *    beam is light scattered on its way: nearly nothing in clear daylight, a clear line at night,
- *    in fog or rain, and brightest where it runs through smoke (the air's smoke sampled along it:
- *    the beam lights up the cloud it passes through). A thin hot core with a soft halo round it,
+ *    beam is light scattered on its way: none in clear air, by day or night, in rain (FEAT-242: the
+ *    office raid's showed as a line in the dusk and the rain, where the user saw a dot), a trace in
+ *    thick fog, and brightest where it runs through smoke or dust (the air's smoke sampled along it:
+ *    the beam lights up the cloud it passes through; BEAM_SCATTER, beamScatter). A thin hot core with a soft halo round it,
  *    a ribbon turned to the camera. The dot is always there: a small hot point on the target,
  *    kept big enough to see from far off, with a glow round it (and a red light on what it lies
  *    on, at the higher tiers).
@@ -30,6 +31,10 @@ import { mat } from './materials.js';
  */
 const X = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), C = new THREE.Vector3();
 const MAX_BEAMS = 4, MAX_SEG = 48, MAX_FLARES = 6, MAX_TRAIL = 96, MAX_SPARKS = 240;
+/** How bright a laser's beam shows for what is in the air (each 0..1): fog (a thick one), smoke or dust along it. */
+export const BEAM_SCATTER = { fog: 0.2, smoke: 1.4, most: 1.6 };
+/** The beam's brightness at a point of it (0: none, only the dot is seen): env.fog, and the smoke there (0..1). */
+export const beamScatter = (fog = 0, smoke = 0) => Math.min(BEAM_SCATTER.most, BEAM_SCATTER.fog * Math.min(1, Math.max(0, fog - 0.5) * 2) + BEAM_SCATTER.smoke * smoke);
 
 function ribbon() {
   const g = new THREE.BufferGeometry();
@@ -168,9 +173,9 @@ export class SoldierFx {
     if (this.dotLight) this.dotLight.intensity = 0;
     if (!L.length || !cam) return;
     const seg = Math.min(MAX_SEG, fx.beamSeg);
-    // what the air scatters of it everywhere: a little by day, much in the dark, fog and rain
+    // (the dot's glow by the dark round it)
     const night = env.dark ? 1 : 1 - Math.min(1, Math.max(0, (env.light ?? 1) * 1.4));
-    const base = 0.03 + 0.42 * night + 0.5 * Math.min(1, env.fog ?? 0) + 0.25 * Math.min(1, env.rain ?? 0);
+    let seen = 0;
     const cp = this.core.geometry.attributes.position.array, cc = this.core.geometry.attributes.color.array;
     const hp = this.halo.geometry.attributes.position.array, hc = this.halo.geometry.attributes.color.array;
     L.forEach((q, b) => {
@@ -188,7 +193,8 @@ export class SoldierFx {
         const sm = fx.beamSmoke ? this.smokeAt(X) : 0;
         // (motes drifting through it: a faint shimmer along its length at the higher tiers)
         const shimmer = fx.beamShimmer ? 0.85 + 0.15 * Math.sin(u * len * 3.1 - time * 2.3 + b) * Math.sin(u * len * 0.7 + time * 1.1) : 1;
-        const k = Math.min(1.6, (base + 1.4 * sm) * shimmer);
+        const k = beamScatter(env.fog ?? 0, sm) * shimmer;
+        seen = Math.max(seen, k);
         const wc = Math.max(0.006, dist * 0.0009), wh = Math.max(0.035, dist * 0.004) * (1 + 1.5 * sm);
         const o = (b * (MAX_SEG + 1) + s) * 6;
         for (const [P, Col, wd, r, g, bl] of [[cp, cc, wc, 1, 0.42, 0.34], [hp, hc, wh, 0.5, 0.035, 0.02]]) {
@@ -232,8 +238,9 @@ export class SoldierFx {
     }
     this.core.geometry.setDrawRange(0, L.length * MAX_SEG * 6);
     this.halo.geometry.setDrawRange(0, L.length * MAX_SEG * 6);
-    this.core.visible = true;
-    this.halo.visible = !!fx.beamHalo;
+    // (clear air: the dot alone)
+    this.core.visible = seen > 0.004;
+    this.halo.visible = !!fx.beamHalo && seen > 0.004;
   }
 
   stars(w, now, time, dt, cam, env) {

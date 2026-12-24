@@ -121,3 +121,11 @@ test('a wound bleeds from where it is now: standing where it went in; lying, nea
   e.body = { bones: { spine: { p: [6, 4.15, 5.5], q: [0, 0, 0, 1] } } };
   assert.deepEqual(woundPoint(e, s), [6, 4.15, 5.5], 'a ragdoll: its bone');
 });
+
+test("a laser designator's beam: a dot only in clear air, rain and the dark; a line through smoke or dust, a trace in a thick fog", async () => {
+  const { beamScatter } = await import('../src/render/soldierFx.js');
+  assert.equal(beamScatter(0, 0), 0, 'clear air: no beam');
+  assert.equal(beamScatter(0.3, 0), 0, 'a light mist (the office raid: 0.14-0.3): no beam');
+  assert.ok(beamScatter(0, 0.5) > 0.5, 'through smoke: seen');
+  assert.ok(beamScatter(1, 0) > 0 && beamScatter(1, 0) < 0.3, 'a thick fog: a faint trace');
+});
