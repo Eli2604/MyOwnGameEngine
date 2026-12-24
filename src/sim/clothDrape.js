@@ -1570,12 +1570,14 @@ export class LiveCloth {
     pos.set(skinned);
     if (!pts.length) return pos;
     const x = N.x, px = N.px, home = N.home;
+    const press = o.press ?? -Infinity;
     for (let q = 0; q < pts.length; q++) {
       const v3 = pts[q] * 3, q3 = q * 3;
       home[q3] = skinned[v3];
       home[q3 + 1] = skinned[v3 + 1];
       home[q3 + 2] = skinned[v3 + 2];
-      if (!(L[pts[q]] > 0)) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
+      // (and, lying, what is under him: pressed to the ground by his weight, held where his skin carries it; o.press: the height)
+      if (!(L[pts[q]] > 0) || home[q3 + 1] < press) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
     }
     // the wind where he is (sheltered by him: a share of it), its gusts, a flutter across the cloth
     const t = this.t;
@@ -1593,6 +1595,8 @@ export class LiveCloth {
       return out;
     };
     env.g = -(o.g ?? -9.8);
+    // (the ground under him where he lies (a ragdoll on it: ClothRig.late): his cloak spreads on it, not through it)
+    env.floor = o.floor ?? -Infinity;
     N.wetNow = (o.wet ?? 0) * 0.6;
     N.sub = Math.max(2, Math.min(6, Math.round(iters * sub * 0.6)));
     N.asleep = false;

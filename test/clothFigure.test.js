@@ -180,7 +180,8 @@ test('the live cloth only close up: a cape moves in the wind at ultra near, is b
     assert.ok(dz / n < -0.02, `the cape blown back ${(dz / n).toFixed(3)} m`);
     assert.ok(Array.from(P).every(Number.isFinite));
     f.cloth.force = 30;
-    f.update(1 / 30);
+    // (eased back onto the drape over a moment first: test/clothRungs.test.js)
+    for (let i = 0; i < 15; i++) f.update(1 / 30);
     assert.equal(f.cloth.stats().mode, 'baked', 'past clothNear: baked');
     assert.ok(it.mesh.visible && !it.liveMesh.visible);
     tier('low');
