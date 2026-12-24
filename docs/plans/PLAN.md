@@ -94,6 +94,7 @@ The packages being built now, each one agent in its own worktree ([how a round r
 - **41 · WP-KFILM · The kraken in the editor** ([FEAT-310](#feat-310), [FEAT-311](#feat-311); P0 · M): ⌖ Focus outside a ship's hull and on a creature under water; the kraken's film as scene data with its cameras and keys in Movie. After WP-SPLASH (both the kraken scene).
 - **42 · WP-RIDE · Riders astride, the elephant's hide** ([FEAT-321](#feat-321), [FEAT-322](#feat-322); P0 · M): a mounted man's legs either side of the mount and his near rung close up; no fur on a near elephant. **Started 2026-12-24.**
 - **43 · WP-HOOF · Prints under the hoof** ([FEAT-323](#feat-323); P1 · S): a beast's print where its drawn hoof lands, when it lands. After WP-TRACE2 (both the trace code).
+- **44 · WP-WHEEL · The water wheels as models** ([FEAT-324](#feat-324); P0 · S): the undershot and overshot wheels drawn as their models turning with the sim, their voxels hidden. **Started 2026-12-24.**
 
 ## How a round runs
 
