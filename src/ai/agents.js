@@ -369,15 +369,43 @@ export function uniqueName(lib, base) {
   if (!lib.some((a) => a.name === b)) return b;
   for (let n = 2; ; n++) if (!lib.some((a) => a.name === `${b} ${n}`)) return `${b} ${n}`;
 }
-/** What a new agent can start from: blank, the presets of its kind, the library's. → [[key, label]] ('p:Name' a preset, 'l:Name' the library's, '' blank). */
-export function templatesFor(lib, kind) {
+/**
+ * The user's own presets (FEAT-247 (2): the Agent tab's 💾 Save as preset): agents kept apart from the library, offered with
+ * the files' presets when a new agent is made (templatesFor: 'u:Name'). In this browser (fireSim.agents.presets).
+ */
+const USER_PRESETS = 'fireSim.agents.presets';
+export function loadUserPresets(storage = globalThis.localStorage) {
+  try {
+    const L = JSON.parse(storage?.getItem(USER_PRESETS) ?? '[]');
+    return Array.isArray(L) ? L.map(normalizeAgent) : [];
+  } catch {
+    return [];
+  }
+}
+/** An agent saved as a preset of the user's (one of that name replaced; a file's preset's name taken: "name (mine)"). → its name, or null (storage off). */
+export function saveAsPreset(a, storage = globalThis.localStorage) {
+  const list = loadUserPresets(storage);
+  const P = normalizeAgent(JSON.parse(JSON.stringify(a)));
+  if (AGENT_PRESETS.some((q) => q.name === P.name)) P.name = `${P.name} (mine)`.slice(0, 40);
+  const i = list.findIndex((q) => q.name === P.name);
+  if (i >= 0) list[i] = P;
+  else list.push(P);
+  try {
+    storage?.setItem(USER_PRESETS, JSON.stringify(list));
+    return storage ? P.name : null;
+  } catch {
+    return null;
+  }
+}
+/** What a new agent can start from: blank, the presets of its kind (the files', then the user's), the library's. → [[key, label]] ('p:Name' a preset, 'u:Name' the user's, 'l:Name' the library's, '' blank). */
+export function templatesFor(lib, kind, mine = loadUserPresets()) {
   // (a dog is an animal: the animal templates hold the dog breeds too)
   const same = (a) => a.kind === kind || (kind === 'animal' && a.kind === 'dog');
-  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+  return [['', 'Blank'], ...AGENT_PRESETS.filter(same).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...mine.filter(same).map((a) => [`u:${a.name}`, `Preset: ${a.name} (yours)`]), ...lib.filter(same).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
 }
 /** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
-export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}) {
-  const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
+export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}, mine = loadUserPresets()) {
+  const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('u:') ? mine.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
   const keep = src && (src.kind === kind || (kind === 'animal' && src.kind === 'dog'));
   const base = keep ? JSON.parse(JSON.stringify(src)) : { kind };
   const made = base.kind ?? kind;

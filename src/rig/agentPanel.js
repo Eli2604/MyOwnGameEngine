@@ -1,4 +1,4 @@
-import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor } from '../ai/agents.js';
+import { MARKINGS, KINDS, UI_KINDS, uiKind, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor, saveAsPreset } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -218,6 +218,8 @@ export function mountAgentPanel(el, o) {
     el.append(statusEl);
     const row = mk('div', 'row');
     if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
+    // (FEAT-247 (2): kept as a preset of the user's, offered when a new agent is made: ai/agents.js saveAsPreset)
+    row.append(btn('⭐ Save as preset', () => { const n = saveAsPreset(A); statusEl.textContent = n ? `⭐ Saved as the preset “${n}”: New agent offers it` : '⚠ Not saved: this browser would not keep it'; }, 'Kept as a preset of yours: 🦴 Rig ▾ New agent offers it to start from', '', 'agentSavePreset'));
     if (A.kind !== 'human') row.append(btn('🎬 Its clips', animsOf, 'What it does in the world', ''));
     // (the squad designer moved to the 👥 Groups module: its members, formation, tactics; in the editor this opens it there)
     row.append(btn(o.openGroups ? '👥 New group with it…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? `A new squad in 👥 Groups with ${A.name || 'it'} its first member (members, formation, tactics), placed in the world` : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
