@@ -193,7 +193,9 @@ function lookout(sim, F) {
 
 /** The battle's step for one ship (after her ship's and her crew's). */
 export function stepBattle(sim, F, dt) {
-  F._look = (F._look ?? simRandom() * BATTLE.lookEvery) - dt;
+  // (her first look's phase from the simulation's own seeded stream, as frigateWorld's jitter: the process-wide
+  // simRandom is seeded from Math.random when no game seeds it, and this phase decides how a fight goes)
+  F._look = (F._look ?? (sim.rand ? sim.rand() : simRandom()) * BATTLE.lookEvery) - dt;
   if (F._look <= 0) {
     F._look = BATTLE.lookEvery;
     if (!F.struck) lookout(sim, F);

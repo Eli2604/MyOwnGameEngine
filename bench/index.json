@@ -262,6 +262,19 @@
    "failed": 1
   },
   {
+   "dir": "2026-12-24-wgpu2-gl2",
+   "label": "wgpu2-gl2",
+   "date": "2026-12-24",
+   "commit": "fac46985",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 0,
+   "failed": 1
+  },
+  {
    "dir": "2026-12-24-wgpu2-gpu",
    "label": "wgpu2-gpu",
    "date": "2026-12-24",
