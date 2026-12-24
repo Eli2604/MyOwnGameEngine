@@ -30,7 +30,9 @@ import { MAT } from './materials.js';
  *    axle when the water's weight passes it, dumps and swings back.
  *  - **Spouts** (w.spouts: a pipe, a pump, a flume's end): a stream of Q m³/s leaving at v; its arc
  *    (x = v·t, y = −½·g·t²) lands in the first container mouth, wheel bucket or water surface under
- *    it; else on the ground as the sheet's water (it runs off with the rest).
+ *    it; else on the ground as the sheet's water (it runs off with the rest). A flume (its `head`) takes
+ *    the water of the water path ending at its head, up to its own Q (FEAT-325: a pond fills only from
+ *    its feed, the race it comes from on the terrain); a pond's feed is shut while its flushing gate is open.
  *  - **Jets** (a hose, a fountain: sim/zoneWater.js drops, each with its kg and its velocity): a drop
  *    that meets a body gives it its momentum kg·(v − v_body) (a hose's 12 kg/s at 25 m/s is ~300 N),
  *    a man in the stream takes the push on his chest: past what he can stand against (JET.knock N
@@ -388,13 +390,44 @@ export function streamOf(sim, S) {
   return { kind: 'ground', p, path };
 }
 
+/**
+ * The flushing gate of the pond a feed pours into (FEAT-325: a flume of its own, its lip over the pond; or the pond's
+ * own stream, of the gate's object): null, none.
+ */
+function feedGate(w, S) {
+  const P = (w.ponds ?? []).find((r) => S.p[0] > r.min[0] - 0.5 && S.p[0] < r.max[0] + 0.5 && S.p[2] > r.min[1] - 0.5 && S.p[2] < r.max[1] + 0.5);
+  const owner = P ? P.owner : S.owner;
+  return (w.sluices ?? []).find((g) => g.owner === owner) ?? null;
+}
+
+/**
+ * The water path whose end is at a flume's head (FEAT-325): its last station within reach m of it across and rise m
+ * of its height; the nearest. null: none (the flume carries its own flow).
+ */
+export function pathEndingAt(rivers, head, reach = 1.5, rise = 1.2) {
+  let best = null, bd = reach;
+  for (const r of rivers ?? []) {
+    const L = r.stations?.[r.stations.length - 1];
+    if (!L) continue;
+    const d = Math.hypot(L.p[0] - head[0], L.p[2] - head[2]);
+    if (d <= bd && Math.abs(L.p[1] - head[1]) < rise) (best = r), (bd = d);
+  }
+  return best;
+}
+
+/** m³/s a spout pours now: a flume's, what the water path at its head brings, up to its own; else its own. */
+export const spoutFlow = (S) => (S.source ? Math.min(S.Q, Math.max(0, S.source.Qout ?? S.source.flow ?? 0)) : S.Q);
+
 function stepSpouts(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   for (const S of w.spouts) {
     // (a pond's feed: shut while its flushing gate is open, sim/waterForce.js stepSluices)
-    if (S.feed && S.sluice === undefined) S.sluice = (w.sluices ?? []).find((g) => g.owner === S.owner) ?? null;
-    if (S.on === false || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
+    if (S.feed && S.sluice === undefined) S.sluice = feedGate(w, S);
+    // (a flume: its water from the path ending at its head, FEAT-325)
+    if (S.head && S.source === undefined) S.source = pathEndingAt(w.rivers, S.head);
+    const Q = (S.Qnow = spoutFlow(S));
+    if (S.on === false || !(Q > 0) || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
       S.flowing = false;
       continue;
     }
@@ -404,7 +437,7 @@ function stepSpouts(sim, dt) {
       S.stream = streamOf(sim, S);
       S.streamT = now;
     }
-    const m3 = S.Q * dt;
+    const m3 = Q * dt;
     const T = S.stream;
     if (T.kind === 'container') {
       const got = fillContainer(T.C, m3);
@@ -686,6 +719,8 @@ export function stepWaterForce(sim, dt) {
   // a reservoir's water, once the world is whole: the sheet's up to its level
   if (w.reservoirsPending) {
     for (const r of w.reservoirsPending) fillSheet(w, r.min[0], r.min[1], r.max[0], r.max[1], r.level);
+    // (kept: the ponds their feeds find their gates by)
+    w.ponds = [...(w.ponds ?? []), ...w.reservoirsPending];
     w.reservoirsPending = null;
   }
   // the hoses: on and off at their times

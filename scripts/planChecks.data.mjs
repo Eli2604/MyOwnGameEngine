@@ -496,7 +496,8 @@ export const CHECKS = {
   'FEAT-299': [
     { wp: 'WP-SCENEFIX', title: 'No spin at the car door', link: '/?scenario=winterMorning',
       steps: ['The driver turns towards the door as he walks and gets in without spinning round.', 'Getting out he turns back to the door and closes it.'],
-      answer: 'Does he get in and out smoothly?', state: 'waiting' },
+      answer: 'Does he get in and out smoothly?', state: 'failed', date: '2026-12-24',
+      said: '"the animation of human getting in or out of the car is still wrong. He needs to grab the handle of the door, open it, put a leg in, get a seat, put other leg in, then close door."', followUp: 'FEAT-328' },
   ],
 
   // ---- Port City and the airport baked (WP-CITY), the region (WP-REGION, WP-REGION2)
@@ -932,5 +933,13 @@ export const CHECKS = {
     { wp: 'WP-FERRY', title: 'The ferry\'s numbers in the Rig', link: '/?scenario=region',
       steps: ['Edit world › 🦴 Rig, Ferry (a line\'s vessel) under Ships & boats: the afloat.* and fleet.* numbers.', 'Change draught to 2.5 and play: the ferry sits deeper.'],
       answer: 'Does the ferry sit deeper with the larger draught?', state: 'waiting' },
+  ],
+  'FEAT-325': [
+    { wp: 'WP-WSRC', title: 'The pond fed by a race and a flume', link: '/?scenario=waterWorks',
+      steps: ['West of the square walled pond: a grassy bank with a timber race along its top; a wooden flume on trestles from the race\'s end over the pond\'s back wall, pouring into the pond. Nothing else pours into it.', 'Shove the gate open: the flume stops pouring; when it shuts, the flume pours and the pond fills (about every two minutes).', 'North of the overshot wheel: a stone leat on a raised bank feeding the wheel\'s flume; the wheel turns as before.'],
+      answer: 'Is each water\'s source clear now? Are the cube-drawn stone and timber linings (0.25 m) acceptable for now?', state: 'waiting' },
+    { wp: 'WP-WSRC', title: 'The sources editable', link: '/?scenario=waterWorks',
+      steps: ['Edit world › Terrain › Polyline › 〰 River: Head race, Tail race, Wheel leat and Pond feed race listed.', 'Set the leat\'s flow to 0 and run: the overshot wheel slows to a stop. Set the feed race\'s flow to 0: the pond no longer fills.', '+ Add › Water: Spout, Hose jet, Flume, Sluice gate, Water wheel, Tipping trough, Weir, Lock, Culvert; a hose, a spout and the flume each show their flow, speed and on/off times.'],
+      answer: 'Do the paths\' flows drive the wheel and the pond, and is the Water group complete?', state: 'waiting' },
   ],
 };

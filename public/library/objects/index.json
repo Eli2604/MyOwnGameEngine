@@ -9700,6 +9700,13 @@
    "thumb": "thumb.webp"
   },
   {
+   "id": "props/water/flume",
+   "name": "Flume (a timber trough on trestles carrying a water path’s water on, pouring at its lip)",
+   "rev": 1,
+   "savedAt": "1970-01-01T00:00:00.000Z",
+   "files": []
+  },
+  {
    "id": "props/village/well",
    "name": "Well",
    "rev": 5,

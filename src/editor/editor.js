@@ -122,6 +122,9 @@ export const GROUPS = [
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
   ['Trees', Object.keys(TREE_OBJECTS)],
   ['Water & air', ['waterVortex', 'windHose', 'windJet', 'mill']],
+  // the water works (models/waterWorks.js; FEAT-325): what pours, jets, feeds and holds water, each with its flow, speed
+  // and times; the water paths they take it from are the terrain's (Terrain › Polyline › 〰 River)
+  ['Water', ['spout', 'hoseJet', 'flume', 'sluice', 'waterWheel', 'tipFrame', 'weir', 'canalLock', 'culvert']],
   ['Camp & power', ['droneCamp', 'solarPark', 'windTurbine', 'campPatrol', 'campIsland']],
   ['Military base', ['hqBuilding', 'barracks', 'helipad', 'guardPost', 'blastWall', 'road', 'commandPost']],
   ['Places', ['carrier', 'island', 'fantasyLand', 'castle', 'castleCourt', 'greatHall', 'temple', 'signpost', 'landingStage', 'seaColossus', 'causeway', 'waystone', 'catacombs', 'cryptChapel', 'carrierDeck', 'carrierBelow', 'jet', 'spaceship']],

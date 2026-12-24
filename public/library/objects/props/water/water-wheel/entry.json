@@ -66,6 +66,13 @@
    "max": 8,
    "step": 0.05,
    "label": "Axle over the bed (m; 0: by its kind)"
+  },
+  "flumeLength": {
+   "value": 6,
+   "min": 1,
+   "max": 12,
+   "step": 0.1,
+   "label": "Its flume’s length, head to lip over the wheel (m; overshot: its head at a leat’s end)"
   }
  },
  "wheel": {
@@ -189,7 +196,7 @@
     "name": "flume",
     "shape": "box",
     "min": [
-     -6,
+     "=-$flumeLength",
      "=$axle+$radius+0.17",
      "=-$width*0.4-0.05"
     ],
@@ -215,7 +222,7 @@
     "name": "flume side",
     "shape": "box",
     "min": [
-     -6,
+     "=-$flumeLength",
      "=$axle+$radius+0.22",
      "=-$width*0.4-0.05"
     ],
@@ -267,8 +274,8 @@
     "repeat": {
      "axis": "x",
      "at": [
-      -5.5,
-      -3.5,
+      "=-$flumeLength+0.5",
+      "=min(-1.6,-$flumeLength/2-0.5)",
       -1.6
      ]
     },

@@ -11,6 +11,9 @@
  *  - waterWheel: a water wheel, undershot (the current's drag on its paddles turns it: on a water path, the path's flow
  *                at its axle) or overshot under a flume (the water's weight in its buckets turns it); sim/river.js's mills
  *                (its race of its own, props/water/mill-race, retired in FEAT-235 W3: the path is its race)
+ *  - flume:      a timber trough on trestles (FEAT-325): its head at the end of a water path, it carries that path's water
+ *                (up to its own flow) to its lip and pours it there: into a pond (the waterWorks scene's is fed only by
+ *                one), onto a wheel, onto the ground. An overshot wheel's flume does the same from its head
  *  - tipFrame:   the posts a tipping trough swings between
  *  - weir, canalLock, culvert (FEAT-235 W2): a stone sill across a channel; a chamber between two gates; a bore under a bank.
  *    On a path (FEAT-235 W3, sim/pathReaches.js) a gate, a weir and a lock hold back the path's own water: the path is cut
@@ -174,9 +177,10 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
     const frame = out.prims.filter((q) => q.hidden && q.shape === 'box').map((q) => ({ min: [q.min[0], q.min[1] - p.axle, q.min[2]], max: [q.max[0], q.max[1] - p.axle, q.max[2]], material: q.material, color: q.color }));
     out.spouts = [];
     if (over) {
-      // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot)
+      // the flume's end a little past the top on the loaded side (+x: it turns the angle down, sim/river.js overshot); its
+      // head flumeLength m upstream: at a water path's end (a leat, FEAT-325) it carries that path's flow, up to its own
       const fy = p.axle + R + 0.22, fe = 0.35 * R;
-      out.spouts.push({ p: [fe + 0.02, fy + 0.05, 0], v: [0.7, 0, 0], Q, spread: ww * 0.7, from: p.from || null, kind: 'flume' });
+      out.spouts.push({ p: [fe + 0.02, fy + 0.05, 0], v: [0.7, 0, 0], Q, spread: ww * 0.7, from: p.from || null, kind: 'flume', head: [-p.flumeLength, fy, 0] });
     }
     // (undershot: the path's current at its axle turns it, sim/river.js stepMill)
     out.mills = [{
@@ -194,9 +198,29 @@ export const waterWheel = layoutModel('props/water/water-wheel', {
   params: {
     paddles: { value: 12, min: 6, max: 32, step: 1, label: 'Paddles / buckets' },
     paddleDepth: { value: 0.32, min: 0.1, max: 0.8, step: 0.02, label: 'Paddle / bucket depth (m)' },
-    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Water fed to it by its flume (l/s; overshot)' },
+    flow: { value: 180, min: 5, max: 1000, step: 5, label: 'Most its flume carries (l/s; overshot: its leat’s flow at its head, else this)' },
     from: { value: 0, min: 0, max: 600, step: 1, label: 'Water on at (s)' },
     load: { value: 40, min: 0, max: 600, step: 5, label: 'Its load (N·m per rad/s: the work it drives)' },
+  },
+});
+
+/**
+ * A flume (FEAT-325: the pond's feed, a visible thing): a trough from its head (x = 0, at the end of a water path) to its
+ * lip (x = length), pouring there. Its stream's `head`: where it takes its water (sim/waterForce.js: the path ending there,
+ * its flow, up to the flume's own; none there: its own flow). `feed`: shut while the flushing gate of the pond it pours
+ * into is open (its lip over the pond: sim/waterForce.js).
+ */
+export const flume = layoutModel('props/water/flume', {
+  label: 'Flume (a trough on trestles from a water path’s end, pouring at its lip)',
+  pass(out, p) {
+    out.spouts = [{ p: [p.length + 0.02, p.height + 0.05, 0], v: [p.speed, 0, 0], Q: p.flow / 1000, spread: p.width * 0.9, kind: 'flume', feed: true, head: [0, p.height, 0], from: p.from || null, until: p.until || null }];
+    return out;
+  },
+  params: {
+    flow: { value: 400, min: 0, max: 5000, step: 10, label: 'Flow (l/s; at most what its water path brings)' },
+    speed: { value: 0.9, min: 0.1, max: 4, step: 0.1, label: 'Speed over its lip (m/s)' },
+    from: { value: 0, min: 0, max: 600, step: 1, label: 'Opened at (s)' },
+    until: { value: 0, min: 0, max: 3600, step: 1, label: 'Shut at (s; 0: never)' },
   },
 });
 
