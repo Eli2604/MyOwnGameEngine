@@ -1,4 +1,5 @@
 import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
+import PROBE_GI_RULES from '../files/rules/probeGI.json' with { type: 'json' };
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -485,6 +486,10 @@ export const TIER_SECTIONS = {
     low: { cards: 8, birds: 2, contour: 0.3, shade: 25, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
     lowest: { cards: 0, birds: 0, contour: 0, shade: 0, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
   },
+  // the voxel irradiance probes (FEAT-343, AAA A4; render/probeGI.js, src/files/rules/probeGI.json tiers): on (off: the old
+  // ambient), spacing m, maxProbes, rays a probe, reach / sunReach m, budget probes traced a frame, weighted (the eight probes
+  // weighted against leaks, else three's hardware trilinear), specOcc
+  probeGI: Object.fromEntries(QUALITY_LEVELS.map((L) => [L, PROBE_GI_RULES.tiers[L]])),
   filmLooks: FILM_LOOK_TIERS,
   areas: {
     // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB

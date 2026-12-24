@@ -58,6 +58,10 @@ FISH_TIERS, SKY_TIERS, MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_C
   `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with beating wings (9, 6, 4, 2.5, 0), `mid` m a
   speck (45 … 10), `far` m a faint shimmer of every `shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m
   from the eye within which a colony or a host has any out (120 … 30), `hz` their steps a second (30 … 10).
+- **`preset.probeGI`** (render/probeGI.js, src/files/rules/probeGI.json `tiers`; FEAT-343, AAA A4): the voxel irradiance
+  probes: off on the lowest (the old flat ambient), `spacing` 4 / 3 / 2 / 1.5 m on low / medium / high / ultra (at most
+  `maxProbes`), `rays` a probe, `budget` probes traced a frame, `weighted` lookup (no leaks through walls) on high and
+  ultra, `specOcc`. A change of tier compiles nothing (the grid stays in the scene): [probe-gi.md](probe-gi.md).
 - The other sections are described with their systems: marks and dust
   ([ground-marks-and-dust.md](ground-marks-and-dust.md)), particles
   ([particles-fire-media.md](particles-fire-media.md)), reflections ([reflections-and-mirrors.md](reflections-and-mirrors.md)),

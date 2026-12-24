@@ -242,6 +242,9 @@ const BARK_FILL_GLSL = `#include <lights_fragment_end>
 #if NUM_HEMI_LIGHTS > 0
 {
   vec3 bounce = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.45) * vec3(0.95, 1.05, 0.85);
+  #ifdef PROBE_GI_FACTOR
+  bounce *= PROBE_GI_FACTOR; // (FEAT-343 probeGI: the fill as dark as the probes say under the canopy: render/probeGI.js)
+  #endif
   reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * bounce * 0.9;
 }
 #endif`;

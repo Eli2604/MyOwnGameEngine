@@ -67,6 +67,19 @@
    "failed": 0
   },
   {
+   "dir": "2026-12-24-gi",
+   "label": "gi",
+   "date": "2026-12-24",
+   "commit": "18f3dde0",
+   "size": [
+    1280,
+    720
+   ],
+   "renderer": "webgl",
+   "shots": 12,
+   "failed": 0
+  },
+  {
    "dir": "2026-12-24-hair",
    "label": "hair",
    "date": "2026-12-24",

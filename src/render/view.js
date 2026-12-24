@@ -8,6 +8,7 @@ import { isWebGPU, gpuInfo, gpuClassFrom, maxTextures, parallelCompile, programR
 import { fitLightCounts, overBudget } from './textureUnits.js';
 import { seaEyeStep } from './seaEye.js';
 import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
+import { ProbeGI } from './probeGI.js'; // (FEAT-343, AAA A4: the voxel irradiance probes, read by every lit material)
 import { FlameRenderer, sceneWhite, flameAdapt, SMOKE_LIT } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
 import { RainRenderer } from './rain.js';
@@ -330,6 +331,8 @@ export class View {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(this.sun);
     this.scene.add(this.sun.target);
+    // the voxel irradiance probes (FEAT-343, AAA A4: render/probeGI.js): their grid in the scene on every tier (a switch compiles nothing); not on WebGPU yet
+    this.probeGI = new ProbeGI(this.scene, { off: this.webgpu });
     // the sky by the time of day: the dome, the stars, the moon (render/sky.js; outdoors)
     this.skyR = new SkyRenderer(this.scene);
     for (const o of [this.skyR.dome, this.skyR.moon]) o.userData.noAO = true;
@@ -1900,6 +1903,7 @@ export class View {
     this.monkeys?.setCoatTier?.(P.name); // (and the monkeys')
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.swarms?.setTier(P.name); // (the painted swarms: instances a species, their reach: render/swarms.js SWARM_TIERS)
+    this.probeGI?.setTier(P.probeGI); // (the irradiance probes: their spacing, rays, budget, lookup: TIER_SECTIONS.probeGI)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -2390,6 +2394,7 @@ export class View {
     let overlayDone = false;
     // the light: the sky's (image-based) and the hemisphere's share of it, the shadow round the view
     this.updateEnvironment();
+    this.probeGI?.update(this); // (the probes: a batch traced in the worker, the texture sent: render/probeGI.js)
     const ibl = this.preset.ibl;
     this.scene.environmentIntensity = ibl ? 0.9 : 0;
     const hemiWas = this.hemi.intensity;

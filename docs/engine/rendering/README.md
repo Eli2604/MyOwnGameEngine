@@ -13,6 +13,9 @@ piece is in its PLAN3 phase, linked from the file.
   range's tree lines, the water fixes.
 - [lighting-and-frame.md](lighting-and-frame.md): sky light, the sun's shadow, the post chain, a fire's light, a steady
   image under a moving camera, three.js r187.
+- [probe-gi.md](probe-gi.md): the voxel irradiance probes (AAA A4): a probe grid traced over the voxels in a worker, L1
+  harmonics in a 3D texture, one shared chunk read by every lit material (the ambient by where a thing stands; specular
+  occlusion).
 - [look-bench.md](look-bench.md): the look bench (AAA A0): fixed shots of the teaser, the Rig's close-ups (an HDRI
   studio) and three outdoor scenes at every tier, shot before and after each roadmap step, compared side by side; the
   credits (assets/CREDITS.md).
