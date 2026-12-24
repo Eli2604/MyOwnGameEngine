@@ -51,7 +51,9 @@ export const SURFACES = {
   mud: { label: 'Mud', top: 'mud', under: 'soil', thick: 2 },
   sand: { label: 'Sand', top: 'beachSand', under: 'beachSand' },
   gravel: { label: 'Gravel', top: 'quarrySand', under: 'soil', color: [0.5, 0.49, 0.46] },
-  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55] },
+  // (laid: its top laid as ground though it is concrete (sim/world.js F_GROUND): a road up a hill drawn and driven as a
+  // ramp, its voxel terraces as earth's are, not as steps; a kerb, a slab, a floor (not the terrain's) stay as they are: FEAT-48)
+  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55], laid: true },
   rock: { label: 'Rock', top: 'hillRock', under: 'hillRock' },
   volcanic: { label: 'Volcanic rock (basalt)', top: 'basalt', under: 'basalt' },
   ash: { label: 'Volcanic ash and cinders', top: 'tephra', under: 'basalt', thick: 2 },
@@ -82,7 +84,7 @@ export const SURFACES = {
   planking: { label: 'Planking (timber: a race\'s sides, a walkway)', top: 'oak', under: 'soil' },
   // (a city's ground baked into its scene, WP-CITY: src/world/gen/city/cityBake.js; the colours the city's streets had,
   // which render/worldSurface.js draws as asphalt and a mown lawn)
-  asphalt: { label: 'Asphalt (a road, a car park)', top: 'concrete', under: 'soil', color: [0.2, 0.2, 0.22] },
+  asphalt: { label: 'Asphalt (a road, a car park)', top: 'concrete', under: 'soil', color: [0.2, 0.2, 0.22], laid: true },
   lawn: { label: 'Lawn (a city block\'s mown ground)', top: 'soil', under: 'soil', color: [0.36, 0.42, 0.26] },
 };
 /** The coral's colours (a reef in its living colours, a voxel column each). */
@@ -413,7 +415,7 @@ export function terrainPrims(p, F) {
       const cc = S.coral ? Math.floor(cellHash(i, k, 77) * CORAL_COLOURS.length) : -1;
       const topSpec = S.grass
         ? { material: 'grass', moisture: m, color: grassColor(m), anchored: true }
-        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
+        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(S.laid ? { ground: true } : {}), ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
       const topKey = `top|${S.top}|${S.grass ? m : key}${hb ? '|' + hb : ''}${cc >= 0 ? '|' + cc : ''}`;
       if (S.top === S.under) put(topKey, topSpec, c, bottom, y);
       else {

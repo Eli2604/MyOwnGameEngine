@@ -10,6 +10,7 @@ import { bikeSpec, makeBike, stepBike, bikeSeats, bikeKind, riderAnim, bikeToWor
 import { mayDrive, canVault, startVault, stepVault } from '../ai/riding.js';
 import { MATERIALS, MAT } from './materials.js';
 import { F_BROKEN } from './world.js';
+import { rampedAt, terraceRamp, GROUND_RAMP } from './groundRamp.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
@@ -296,12 +297,16 @@ export function voxelGround(w, x, z, yFrom) {
 }
 
 /**
- * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. Each cell's
- * height is the mean of the columns round it (5 × 5) that are part of the same slope (no steeper
- * than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of two
- * voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too) rather
- * than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when the
- * world's shape changes). Between the cells' centres, bilinear.
+ * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. On the ground
+ * the drawing lays as a ramp (sim/groundRamp.js: earth, sand, grass; a terrain's paving and asphalt)
+ * a cell's height is its top on the ramp of its terrace, from edge to edge, as it is drawn
+ * (render/mesher.js: a road up a hill of 0.25 m voxels with a step every 1.5 m is driven as the
+ * slope it is drawn as, not as its steps: FEAT-48). Elsewhere, and there where no terrace's edges
+ * are near, it is the mean of the columns round it (5 × 5) that are part of the same slope (no
+ * steeper than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of
+ * two voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too)
+ * rather than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when
+ * the world's shape changes). Between the cells' centres, bilinear.
  */
 export function smoothGround(w, x, z, yFrom) {
   const g0 = voxelGround(w, x, z, yFrom);
@@ -313,17 +318,49 @@ export function smoothGround(w, x, z, yFrom) {
   for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const g = voxelGround(w, (ix + a + 0.5) * h, (iz + b + 0.5) * h, yFrom);
     if (!g || Math.abs(g.y - g0.y) > h * 1.05) return g0;
-    q.push(terraced(w, ix + a, iz + b, g.y));
+    q.push(rampedAt(w, g.i) ? rampHeight(w, ix + a, iz + b, g.y) : terraced(w, ix + a, iz + b, g.y));
   }
   const y = (q[0] * (1 - tx) + q[1] * tx) * (1 - tz) + (q[2] * (1 - tx) + q[3] * tx) * tz;
   return { ...g0, y };
 }
-/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
-function terraced(w, cx, cz, y0) {
+/** The world's cache of smoothed heights (cleared when its shape changes). */
+function smoothCache(w) {
   if (w._groundSmoothV !== w.geomVersion) {
     w._groundSmooth = new Map();
     w._groundSmoothV = w.geomVersion;
   }
+  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
+  return w._groundSmooth;
+}
+/**
+ * Column (cx, cz)'s height (its ramped ground's top at y0) on the ramp of its terrace (sim/groundRamp.js
+ * terraceRamp over the columns' tops of ramped ground near y0, as render/mesher.js draws it); with no
+ * terrace's edges near, terraced.
+ */
+function rampHeight(w, cx, cz, y0) {
+  const C = smoothCache(w), h = w.h;
+  const yc = Math.round(y0 / h);
+  const key = -1 - ((cx + 1) + (cz + 1) * 70000 + yc * 4.9e9);
+  const got = C.get(key);
+  if (got !== undefined) return got;
+  // (a column's top in voxels, near the level: of ramped ground, else none)
+  const top = (x, z) => {
+    const k = -1e15 - ((x + 1) + (z + 1) * 70000 + yc * 4.9e9);
+    let t = C.get(k);
+    if (t !== undefined) return t;
+    const g = voxelGround(w, (x + 0.5) * h, (z + 0.5) * h, (yc + 2.5) * h);
+    t = g && g.i >= 0 && rampedAt(w, g.i) ? Math.round(g.y / h) : NaN;
+    C.set(k, t);
+    return t;
+  };
+  const o = terraceRamp(top, cx, cz, GROUND_RAMP);
+  const v = o === o ? (top(cx, cz) + o) * h : terraced(w, cx, cz, y0);
+  C.set(key, v);
+  return v;
+}
+/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
+function terraced(w, cx, cz, y0) {
+  smoothCache(w);
   const h = w.h;
   const key = (cx + 1) + (cz + 1) * 70000 + Math.round(y0 / h) * 4.9e9;
   const got = w._groundSmooth.get(key);
@@ -337,7 +374,6 @@ function terraced(w, cx, cz, y0) {
       n++;
     }
   const v = n ? s / n : y0;
-  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
   w._groundSmooth.set(key, v);
   return v;
 }

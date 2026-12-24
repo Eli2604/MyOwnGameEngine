@@ -78,7 +78,9 @@ with the scene like any parameter:
   [PLAN3 GB](../../plans/history/plan3-ga-gq.md#phase-gb--no-voxel-cubes-after-an-edit-rebuildkeep)).
 
 **How it is voxelised**: a height field laid as columns (the voxelizer's `columns` shape): under the hills only a shell
-of ground (`shell` metres; the rest hollow), down at least to the lowest neighbour's top so no gap shows at a step.
+of ground (`shell` metres; the rest hollow), down at least to the lowest neighbour's top so no gap shows at a step. Its **paving** and **asphalt** (concrete
+voxels, `laid` in `SURFACES`) are marked as laid ground (`sim/world.js F_GROUND`): drawn and driven as ramps
+over their voxel terraces as earth is, a road up a hill not stepped ([world-surface.md](../rendering/world-surface.md), FEAT-48).
 Objects on it stand on its surface with y *auto*. Burning at start lights its grass nearest its centre. Two ground
 materials: **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and cinders: porous
 basalt, ~1.1 t/m³, insulating, it melts as basalt does; drawn as loose dark cinders on the ground's smooth field,

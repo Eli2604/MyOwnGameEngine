@@ -1000,6 +1000,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
             variation: p.variation,
             anchored: y === 0 ? true : p.anchored,
             hidden: p.hidden,
+            ground: p.ground,
             finish: p.finish,
             density: p.densityAt ? p.densityAt(lx, ly, lz) : p.density,
             group,

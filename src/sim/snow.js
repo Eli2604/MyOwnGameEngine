@@ -1,7 +1,8 @@
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
-import { F_HIDDEN } from './world.js';
+import { F_HIDDEN, F_GROUND } from './world.js';
+import { terraceRamp } from './groundRamp.js';
 import { cursor } from './events.js';
 import { stampMark } from './groundMarks.js';
 
@@ -186,7 +187,8 @@ export function groundRamps(w, surf, topV) {
   let hash = 0;
   for (let c = 0; c < n; c++) {
     const i = topV[c];
-    const g = surf[c] >= 0 && i >= 0 && SNOW_GROUND.has(MATERIALS[mat[i]].name);
+    // (and a terrain's paving and asphalt, laid as ground: drawn on its ramps, sim/groundRamp.js)
+    const g = surf[c] >= 0 && i >= 0 && (SNOW_GROUND.has(MATERIALS[mat[i]].name) || (w.flags[i] & F_GROUND) !== 0);
     t[c] = g ? Math.round(surf[c] / h) : -1e6;
     hash = (Math.imul(hash, 31) + t[c]) | 0;
   }
@@ -194,42 +196,14 @@ export function groundRamps(w, surf, topV) {
   if (C && C.hash === hash && C.n === n) return C.r;
   const R = SNOW_RAMP;
   const r = new Float32Array(n).fill(-1);
+  const top = (X, Z) => (X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t[X + nx * Z]);
   for (let cz = 0; cz < nz; cz++)
     for (let cx = 0; cx < nx; cx++) {
       const c = cx + nx * cz;
       const tc = t[c];
       if (tc < -1e5) continue;
-      let sw = 0, sf = 0;
-      for (let ax = 0; ax < 2; ax++) {
-        let up = 0, dn = 0, flat = 0;
-        for (const sg of [-1, 1]) {
-          let d = 1;
-          for (; d <= R; d++) {
-            const X = ax ? cx : cx + sg * d, Z = ax ? cz + sg * d : cz;
-            const u = X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t[X + nx * Z];
-            if (u === tc) continue;
-            if (u === tc + 1 && !up) up = d;
-            else if (u === tc - 1 && !dn) dn = d;
-            else d = -1;
-            break;
-          }
-          if (d > R) flat++;
-          if (d < 0) up = dn = -1;
-        }
-        if (up > 0 && dn > 0 && flat === 0) {
-          sw += 1 / (up + dn - 1);
-          sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
-        } else if (up > 0 && dn === 0 && flat === 1) {
-          const span = up + R;
-          sw += 1 / span;
-          sf += (R + 0.5) / span / span;
-        } else if (dn > 0 && up === 0 && flat === 1) {
-          const span = dn + R;
-          sw += 1 / span;
-          sf += (dn - 0.5) / span / span;
-        }
-      }
-      r[c] = (sw > 0 ? tc + sf / sw - 0.5 : tc) * h;
+      const o = terraceRamp(top, cx, cz, R);
+      r[c] = (o === o ? tc + o : tc) * h;
     }
   w._snowRamps = { hash, n, r };
   return r;

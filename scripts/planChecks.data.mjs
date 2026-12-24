@@ -1531,4 +1531,9 @@ export const CHECKS = {
       steps: ['Open the scene and wait for it to settle.', 'The view moves in behind the Spanish frigate, ~110 m off her, the British one on the horizon ahead over her.', 'Set the speed to ×40 and watch to the fight: the view comes in to both ships as they close; zoom in on one with the wheel: it stays where you put it.'],
       answer: 'Is the battle framed from the start (one ship near, the other ahead), and is a ship far out (3–4 km at ×40) drawn whole near the camera with the sea under her?', state: 'waiting' },
   ],
+  'FEAT-48': [
+    { wp: 'WP-RAMP', title: 'The winter pass\'s hill road a ramp', link: '/?scene=winterPass',
+      steps: ['Fly the camera to the hill in the middle of the road (east of your car, before the bridge) and look along the road up its side at a low angle.', 'The paved road runs up the hill as a smooth slope, like the snowy fields beside it: no steps of a hand\'s height across it.', 'Watch the cars lapping over the hill (or drive yours, E at its door): they roll up and down it on their wheels, no bump at each step, the wheels on the drawn road (not sunk in it, not floating over it).', 'At the bridge: its deck and parapets as square as before.'],
+      answer: 'Is the hill road a smooth slope, with the cars driving on it without bumps?', state: 'waiting' },
+  ],
 };
