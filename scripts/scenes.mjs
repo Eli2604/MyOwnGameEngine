@@ -475,7 +475,7 @@ const readIndex = async () => JSON.parse(await readFile(join(SCENES, 'index.json
 
 async function bake(ids, { allPlaces, voxel }) {
   const SF = await imp('src/editor/sceneFile.js');
-  const { bakeScene, bakeFile } = await imp('src/sim/bake.js');
+  const { bakeSceneFile } = await imp('src/sim/bake.js');
   const index = await readIndex();
   const byId = new Map(index.map((e) => [e.id, e]));
   const load = async (id) => SF.readSceneFile(await readFile(join(SCENES, id, sceneName(id)), 'utf8'));
@@ -485,10 +485,10 @@ async function bake(ids, { allPlaces, voxel }) {
     const read = await load(id);
     const scene = await SF.sceneOfFile(read, load);
     const t0 = performance.now();
-    const raw = bakeScene(scene, { id, places: allPlaces ? 'all' : 'start', voxelScale: voxel, onPlace: (p, ms) => console.log(`  ${id}${p ? ` › ${p}` : ''}: built in ${ms} ms`) });
-    const gz = await bakeFile(raw);
+    // (each place packed as it is built, ENG-20: the places never all held unpacked; the page unpacks a place as it wants it)
+    const gz = await bakeSceneFile(scene, { id, places: allPlaces ? 'all' : 'start', voxelScale: voxel, onPlace: (p, ms) => console.log(`  ${id}${p ? ` › ${p}` : ''}: built in ${ms} ms`) });
     await writeFile(join(SCENES, id, `${id}.bake`), gz);
-    console.log(`${id}/${id}.bake: ${(gz.length / 1e6).toFixed(1)} MB (${(raw.length / 1e6).toFixed(1)} MB unpacked), ${Math.round(performance.now() - t0)} ms`);
+    console.log(`${id}/${id}.bake: ${(gz.length / 1e6).toFixed(1)} MB, ${Math.round(performance.now() - t0)} ms`);
   }
   // (the bakes listed: their project.json and the index say so, the page asks only for a listed one, FEAT-296)
   const { projects, index: idx } = await exampleProjects();
