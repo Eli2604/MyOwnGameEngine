@@ -15,6 +15,7 @@ import { SprayRenderer } from './spray.js';
 import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
+import { installSkinSSS } from './skinSSS.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
@@ -843,6 +844,8 @@ export class View {
     }
     // the post-processing chain (render/post.js): AO, the flames over it, bloom, tone mapping, grade, AA
     this.post = new PostFX(this.renderer, this.scene, this.camera, this.overlay);
+    // (FEAT-341, AAA A6: the skin's separable SSS right after the scene, on high and ultra by the tier: render/skinSSS.js)
+    installSkinSSS(this.post);
     this.composer = this.post.composer;
     this.ao = this.post.ao;
     this.post.beforeOverlay = (depth) => this.overlayDepth(depth);

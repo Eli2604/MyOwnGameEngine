@@ -5854,6 +5854,7 @@ const _jigA = [0, 0, 0];
 const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
 // (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
 const BIND_I = new THREE.Matrix4();
+const NO_WRINKLE = new Float32Array(4); // (FEAT-341: the ICT head's wrinkles by shapes when it is the shared still copy)
 // the anatomy's segments on the figure's bones (render/anatomyVision.js drawn on him: the x-ray, the echo)
 const SEG_BONE = { head: 'head', neck: 'neck', chest: 'chest', abdomen: 'spine', pelvis: 'hips', trunk: 'spine' };
 for (const s of ['L', 'R']) for (const k of ['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']) SEG_BONE[k + s] = k + s;
@@ -6728,6 +6729,9 @@ export class OperatorFigure {
       m.bind(this.skel, BIND_I);
       this.ictOn = false;
     } else if (this.ictMesh.geometry !== geo) this.ictMesh.geometry = geo;
+    // (FEAT-341, AAA A6: the wrinkles by his own head's shapes while it moves; the shared still copy none)
+    const wk = this.ictMat.userData.uWrk;
+    if (wk) wk.value = geo === this.ictHead?.geometry ? this.ictHead.wrinkle : NO_WRINKLE;
   }
   /**
    * (updateFace's) which ICT head he wears this frame: lv the face's level (2 his own, moving), detail whether he is drawn

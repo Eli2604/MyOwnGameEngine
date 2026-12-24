@@ -192,7 +192,8 @@ export const FX_TIERS = {
  *                     digits: the rig file's digits (PLAN3 HA, operator/figureDetail.js: 2 every joint at close and the pose
  *                     baked whole at near, 1 the baked pose only, 0 none), muscles: muscles working under load at close (1/0),
  *                     eyes: the close eye (FEAT-233: 2 lash cards, tear line, caruncle, the eye-occlusion shell; 1 wedge lashes),
- *                     teeth: the teeth close up (FEAT-233 T2: 1 a mesh a tooth and the gums from his teeth set; 0 the painted strip)
+ *                     teeth: the teeth close up (FEAT-233 T2: 1 a mesh a tooth and the gums from his teeth set; 0 the painted strip);
+ *                     skinShade, eyeShade, sss: skin and eyes (FEAT-341, AAA A6: operator/skinA6.js, render/skinSSS.js)
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
@@ -378,11 +379,16 @@ export const TIER_SECTIONS = {
     // eye-occlusion shell (~1.3k triangles a face, in the head's own mesh and draw); 1 the lashes as thin wedges)
     // (teeth: FEAT-233 T2, the teeth close up at the close rung: 1 a mesh a tooth and the gums (~2.2k triangles a face, in the
     // head's own mesh and draw, shaped in the vertex shader; nothing on the CPU but their fade); 0 the painted strip only)
-    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1 },
-    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1 },
-    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1 },
-    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0 },
-    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0 },
+    // (FEAT-341, AAA A6; operator/skinA6.js, src/files/rules/skin.json: skinShade 0 the GJ wrap, 1 the pre-integrated diffuse (a table
+    // lookup a light a skin pixel more), 2 + two specular lobes (one GGX more a light), 3 + pores by region at the close rung
+    // (two 8-tap cell patterns a face pixel); eyeShade 1 the cornea's highlight and the limbal ring by angle, 2 + the iris
+    // refracted (a few derivatives an eye pixel), the lids' occlusion on its reflections, the wet line; sss: the separable
+    // SSS's kernel samples (render/skinSSS.js: two full-screen passes, sss taps a skin pixel each; 0 off))
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 25 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1, jiggle: 1, digits: 2, muscles: 1, eyes: 2, teeth: 1, skinShade: 3, eyeShade: 2, sss: 17 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 1, eyes: 1, teeth: 1, skinShade: 3, eyeShade: 2, sss: 0 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0, jiggle: 1, digits: 2, muscles: 0, eyes: 1, teeth: 0, skinShade: 2, eyeShade: 1, sss: 0 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0, jiggle: 0, digits: 1, muscles: 0, eyes: 1, teeth: 0, skinShade: 1, eyeShade: 0, sss: 0 },
   },
   lines: {
     // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)

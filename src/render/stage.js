@@ -8,6 +8,7 @@ import { installAsyncCompile } from './asyncCompile.js';
 import { StylePass } from './filmStylePass.js';
 import { pbrDrawsWith, pbrStageContext } from './pbr.js';
 import { FILM_LOOK_TIERS, styleSettings } from '../cinema/filmStyles.js';
+import { stageSkinSSS } from './skinSSS.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
@@ -253,7 +254,8 @@ class EditorStage {
     r.setViewport(0, 0, w, h);
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
-    r.render(scene, camera);
+    // (FEAT-341, AAA A6: the skin's separable SSS on high and ultra by the tier, render/skinSSS.js; else drawn as before)
+    if (!(v.sss !== false && camera.isPerspectiveCamera && stageSkinSSS(this).draw(r, scene, camera, w, h))) r.render(scene, camera);
     // (a scene compiled in the background: what it queued started after the frame)
     if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
