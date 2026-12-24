@@ -38,6 +38,7 @@ import { gustAt } from '../sim/wind.js';
 import { flightAir, newFlightState, stepFlightEnv, sampleLift, flightText, bringHome, jumpedHome } from '../sim/flightEnv.js';
 import { FORCES } from '../models/hitZones.js';
 import { normalizeEnvironment, normalizeGround, groundWhyNot } from './rigWorkbench.js';
+import { maskView } from './viewToggles.js';
 import { GroundView } from './groundView.js';
 import { PhysicsWorld, VoxelGridCollider } from '../physics/index.js';
 import { createRagdoll, ragdollSpec } from '../physics/ragdoll.js';
@@ -165,10 +166,17 @@ export class RigBench {
 
   /* ---------------- the view (FEAT-173) ---------------- */
   setView(v) {
-    this.view = { ...this.view, ...v };
+    // (the item's choice kept; the top bar's View › Overlays switched off taken out of it: FEAT-255, rig/viewToggles.js)
+    this.viewWanted = { ...(this.viewWanted ?? this.view), ...v };
+    this.view = maskView(this.viewWanted, this.overlays ?? {});
     this.T?.ownZones?.(!!this.view.zones);
     this.showObject(!!this.view.object);
     this.clearLayer();
+  }
+  /** The top bar's View › Overlays (FEAT-255: boxes, IK handles, bones off over the item's own view). */
+  setOverlays(o) {
+    this.overlays = { ...o };
+    this.setView({});
   }
   setZones(zones) {
     this.zones = Array.isArray(zones) ? zones : [];
