@@ -141,10 +141,11 @@ export const studioMethods = {
     const T = await import('../models/teethSet.js');
     const TG = await import('../models/tongueSet.js');
     const HP = await import('../objects/headPreset.js');
+    const FI = await import('../sim/faceIdentity.js');
     return {
       looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
       groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
-      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), identity: { use: 'these sliders move the realistic head through its identity modes (src/files/rules/faceIdentity.json; the same mapping the head uses), each mode at most limit standard deviations; the other face sliders are painted and shaped by the shader', limit: FI.FACE_IDENTITY.limit, sliders: Object.fromEntries(FI.identitySliders().map((k) => [k, { modes: FI.sliderModes(k).length, fit: FI.FACE_IDENTITY.sliders[k].fit }])) }, colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS, heads: { ids: HP.HEAD_PRESET_IDS, use: 'face: { head: <id> } (setAgentLooks): the realistic head to start from (a man, a woman, older, younger, broader, leaner); the face sliders on top; a preset with a body of its own brings it (the woman\'s head the woman\'s body; designBody adjusts it after)', bodies: Object.fromEntries((await Promise.all(HP.HEAD_PRESET_IDS.map(async (id) => [id, (await HP.loadHeadPreset(id))?.body ?? null]))).filter(([, b]) => b)) }, teethSets: { ids: T.TEETH_SET_IDS, use: 'face: { teeth: <id> } (or sculptFace { teeth }); the teeth sliders and missing (0..19) over it' }, tongueSets: { ids: TG.TONGUE_SET_IDS, use: 'face: { tongue: <id> } (or sculptFace { tongue }): its shape, colour and motions (flick, pant, lick, shot, curl)' } },
       garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
       dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
       bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
@@ -656,7 +657,15 @@ export const studioPlans = {
     for (const [r, R] of Object.entries(a.looks?.groom?.regions ?? {})) for (const k of Object.keys(R ?? {})) if (next.looks.groom?.regions?.[r]?.[k] === undefined) kept.push(`groom.${r}.${k}`);
     if (!changed.length && !dogCh.length) throw new Error(`Nothing changed${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}. getAgent shows his looks.`);
     T.lib[i] = next;
-    return { summary: `${name}’s looks: ${[...changed, ...dogCh.map((k) => `dog.${k}`)].join(', ')}${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}` };
+    // (FEAT-337: what his face's sliders do to the realistic head, by the mapping the head uses: sim/faceIdentity.js)
+    let ident = '';
+    if (changed.includes('face')) {
+      const { identitySummary } = await import('../sim/faceIdentity.js');
+      const S = identitySummary(next.looks.face, { woman: next.body?.preset === 'woman' });
+      const on = Object.entries(S).map(([k, o]) => `${k} ${o.value} (${o.modes} modes)`);
+      if (on.length) ident = `; the head's identity: ${on.join(', ')}`;
+    }
+    return { summary: `${name}’s looks: ${[...changed, ...dogCh.map((k) => `dog.${k}`)].join(', ')}${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}${ident}` };
   },
   async dressAgent(a, T) {
     const { normalizeAgent } = await import('../ai/agents.js');

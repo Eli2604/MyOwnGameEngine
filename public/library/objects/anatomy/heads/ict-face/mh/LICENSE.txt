@@ -1,8 +1,14 @@
-MakeHuman's eyebrows and eyelashes (FEAT-268 (1)): eyebrow001 and eyelashes02, from the MakeHuman system assets,
-http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
-(packs/makehuman_system_assets.json: "license": "CC0"; each file's header: "This asset was explicitly released as
-CC0 in september 2020"). Kept here as they came (the .obj, .png, .mhmat and .mhclo files); fitted to the ICT head by
-tools/authoring/mhBrowsLashes.mjs into fitted.json, its numbers from fit.json.
+MakeHuman's eyebrows, eyelashes, eyes and teeth, all CC0:
+ - eyebrow001 and eyelashes02 (FEAT-268 (1)), from the MakeHuman system assets,
+   http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+   (packs/makehuman_system_assets.json: "license": "CC0"); fitted by tools/authoring/mhBrowsLashes.mjs into fitted.json;
+ - the eyes (FEAT-337): eyes-high-poly.obj, eyes-brown.mhmat and eyes-brown.png, from github.com/makehumancommunity/makehuman
+   at commit a8bc2d54ff0ac92e78ff71431b1023eda42bf482, makehuman/data/eyes/ (high-poly/high-poly.obj, materials/brown.mhmat,
+   materials/brown_eye.png; the repository's LICENSE.ASSETS.md: CC0 1.0 for its assets);
+ - the teeth (FEAT-337): teeth_base.obj and teeth.mhmat, teeth/teeth_base/ of the same system assets pack (ETag
+   "10bbb7ea-6160e7c0d7996", each file's CRC-32 checked by tools/authoring/mhEyesTeeth.mjs);
+fitted to the ICT head by tools/authoring/mhEyesTeeth.mjs into eyesTeeth.json, its numbers from fit.json. Each file's
+header: "This asset was explicitly released as CC0 in september 2020". Kept here as they came.
 
 The copyright holders at the point of the release to CC0 were:
 

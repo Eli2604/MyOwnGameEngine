@@ -33,11 +33,13 @@
  */
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
-import { faceValue } from '../sim/faceSculpt.js';
+import { addSliders, clampIdentity, identityCarries } from '../sim/faceIdentity.js';
 import { tuned } from '../rig/rigTuning.js';
 import { headPreset, headPresetReady } from '../objects/headPreset.js';
 import { FC, tongueShape, tongueAt, tongueLift } from './faceRig.js';
 import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
+import { faceShapeWeights } from './faceShapes.js';
+import { LIFE } from './faceAnim.js';
 
 /**
  * The head's fit and use (FEAT-248, FEAT-254: human.rig.json's tuning, group 'head', edited in the Rig's Tuning): model
@@ -96,9 +98,10 @@ const view = (buf, b) => new TYPES[b.type](buf, b.o, b.n);
 /**
  * The data from head.json (meta) and head.bin (an ArrayBuffer); lashes: true the lash cards grown on it (ictLashes), false
  * the source's lash strips as they are (the tools), 'off' neither (another set drawn instead: MakeHuman's, operator/
- * mhBrowsLashes.js, faces.html lashes=mh, FEAT-268 (1)).
+ * mhBrowsLashes.js, faces.html lashes=mh, FEAT-268 (1)). hide: the head's own parts not drawn ('eyes' its eyeballs, 'teeth'
+ * its teeth: MakeHuman's drawn instead, operator/mhEyesTeeth.js, faces.html mhEyes=1, mhTeeth=1, FEAT-337).
  */
-export function parseIctHead(meta, buf, { lashes = true } = {}) {
+export function parseIctHead(meta, buf, { lashes = true, hide = [] } = {}) {
   if (meta?.format !== 'ictHead') throw new Error('not an ictHead');
   const n = meta.n;
   const Q = view(buf, meta.pos.blk), pos = new Float32Array(n * 3);
@@ -111,7 +114,16 @@ export function parseIctHead(meta, buf, { lashes = true } = {}) {
   const I = meta.identity;
   const D = { meta, n, pos, idx: view(buf, meta.idx.blk), parts: meta.parts.map((p) => ({ ...p })), exprs, byName, identity: { K: I.K, d: view(buf, I.d), steps: I.steps }, look: meta.look, sliders: meta.sliders, teeth: meta.teeth, landmarks: meta.landmarks, fit: meta.fit };
   ictQuietEars(D);
-  return lashes === 'off' ? ictLashes(D, { ...LASH, upper: 0, lower: 0, strip: 0 }) : lashes ? ictLashes(D) : D;
+  const L = lashes === 'off' ? ictLashes(D, { ...LASH, upper: 0, lower: 0, strip: 0 }) : lashes ? ictLashes(D) : D;
+  return hide?.length ? ictHide(L, hide) : L;
+}
+/** The head without some of its own parts' triangles ('eyes': eyeL, eyeR; 'teeth'): their vertices stay (the shapes, the anchors). → D. */
+export function ictHide(D, hide) {
+  const P = D.parts.filter((p) => (hide.includes('eyes') && (p.name === 'eyeL' || p.name === 'eyeR')) || (hide.includes('teeth') && p.name === 'teeth'));
+  const out = (i) => P.some((p) => i >= p.s && i < p.s + p.c);
+  const keep = [];
+  for (let t = 0; t < D.idx.length; t += 3) if (!out(D.idx[t])) keep.push(D.idx[t], D.idx[t + 1], D.idx[t + 2]);
+  return { ...D, idx: new D.idx.constructor(keep), hidden: hide.slice() };
 }
 
 /**
@@ -252,12 +264,12 @@ export function ictLashes(D, T = LASH) {
 
 let LOADING = null, READY = null;
 /** The data, fetched once (the browser: library/objects/anatomy/heads/ict-face/). */
-export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL, lashes = true } = {}) {
+export function loadIctHead({ fetch: F = globalThis.fetch, base = ICT_URL, lashes = true, hide = [] } = {}) {
   return (LOADING ??= (async () => {
     const [m, b] = await Promise.all([F(base + 'head.json'), F(base + 'head.bin')]);
     if (!m.ok || !b.ok) throw new Error('the ICT head: not found');
     // (lashes: parseIctHead's; the first read decides, faces.html lashes=mh reads it with 'off' before any figure does)
-    READY = parseIctHead(await m.json(), await b.arrayBuffer(), { lashes });
+    READY = parseIctHead(await m.json(), await b.arrayBuffer(), { lashes, hide });
     return READY;
   })().catch((e) => {
     LOADING = null;
@@ -274,22 +286,18 @@ export function setIctHead(D) {
 
 /**
  * The identity's coefficients for a face (looks.face; ctx { woman }): its head preset's (face.head, objects/headPreset.js,
- * FEAT-248; none, or not read yet: the default man's look) plus each slider's combination by its value.
+ * FEAT-248; none, or not read yet: the default man's look) plus each slider's modes by its value (FEAT-337: the mapping in
+ * src/files/rules/faceIdentity.json, sim/faceIdentity.js, the assistant's too), each within the rules' limit.
  */
 export function ictCoeffs(D, face = null, ctx = {}, out = new Float32Array(D.identity.K)) {
   const P = face?.head ? headPreset(face.head) : null;
   out.set(P?.c?.length === D.identity.K ? P.c : D.look.c);
   // (his own place in the identity space, FEAT-291: face.ident, each mode's move in the scans' spread; sim/personLooks.js)
   if (Array.isArray(face?.ident)) for (let i = 0; i < Math.min(out.length, face.ident.length); i++) if (Number.isFinite(face.ident[i])) out[i] += face.ident[i];
-  for (const [k, S] of Object.entries(D.sliders)) {
-    if (!S.c) continue;
-    const v = faceValue(face, k, ctx);
-    if (v) for (let i = 0; i < out.length; i++) out[i] += v * S.c[i];
-  }
-  return out;
+  return clampIdentity(addSliders(out, face, ctx));
 }
 /** Is a slider carried by the identity on this head (else the shader's field moves it, as on the sculpted head)? */
-export const ictCarries = (D, k) => !!D.sliders[k]?.c;
+export const ictCarries = (D, k) => identityCarries(k);
 
 /** The head-local positions for identity coefficients c (the neutral plus each mode by its coefficient). */
 export function ictShape(D, c, out = new Float32Array(D.n * 3)) {
@@ -312,51 +320,13 @@ export function ictShape(D, c, out = new Float32Array(D.n * 3)) {
  * cheekSquint, the gaze → the lids' eyeLook shapes, funnel, press (mouthPress; mouthClose with the jaw open), the rolls.
  */
 export function ictWeights(F, D, out = new Float32Array(D.exprs.length)) {
-  out.fill(0);
-  const I = D.byName;
-  const set = (k, v) => {
-    const i = I[k];
-    if (i !== undefined) out[i] = clamp(out[i] + v);
-  };
-  const A = F.A ?? [0, 0, 0, 0], B = F.B ?? [0, 0, 0, 0], G = F.G ?? [0, 0, 0, 0], T = F.T ?? [0, 0, 0, 0], R = F.R ?? [0, 0, 0, 0];
-  const jaw = clamp(A[0]) * JAW_K;
-  set('jawOpen', jaw);
-  for (const [s, lid] of [['_L', A[1]], ['_R', A[2]]]) {
-    set('eyeBlink' + s, lid);
-    set('eyeWide' + s, -lid / 0.3);
-    set('eyeSquint' + s, G[2]);
-    set('cheekSquint' + s, 0.6 * G[2]);
-    set('browInnerUp' + s, B[0]);
-    set('browDown' + s, -B[0] - 0.5 * B[1]);
-    set('browOuterUp' + s, B[1]);
-    set('mouthSmile' + s, B[2]);
-    set('mouthFrown' + s, -B[2]);
-    set('mouthUpperUp' + s, B[3]);
-    set('noseSneer' + s, (B[3] - 0.5) * 1.4);
-    set('mouthStretch' + s, 0.7 * A[3]);
-    set('mouthPress' + s, T[3]);
-  }
-  set('mouthPucker', -A[3]);
-  set('mouthFunnel', T[2]);
-  set('mouthClose', Math.min(T[3], jaw));
-  set('mouthRollUpper', R[0]);
-  set('mouthRollLower', R[1]);
-  // (the gaze, + to his left and up: his left eye looks out, his right in; faceAnim.js faceFromArkit's inverse)
-  const gx = G[0] / GAZE_X, gy = G[1] / GAZE_Y;
-  set('eyeLookOut_L', gx);
-  set('eyeLookIn_R', gx);
-  set('eyeLookIn_L', -gx);
-  set('eyeLookOut_R', -gx);
-  set('eyeLookUp_L', gy);
-  set('eyeLookUp_R', gy);
-  set('eyeLookDown_L', -gy);
-  set('eyeLookDown_R', -gy);
-  return out;
+  // (FEAT-337: the table src/files/rules/faceLife.json, faceShapes.js: the pose's rows, and with a FaceAnim the speech's, the emotions' and the blink's own shapes)
+  return faceShapeWeights(F, D.exprNames ??= D.exprs.map((e) => e.name), LIFE, out);
 }
 /** The rig's jaw wide open (FC.JAW, 0.24 rad) as a share of ICT's jawOpen. */
-export const JAW_K = 0.5;
+export const JAW_K = LIFE.jawK;
 /** The gaze (rad) at which the lids' look shapes are whole (faceAnim.js faceFromArkit: 0.6 across, 0.4 up). */
-export const GAZE_X = 0.6, GAZE_Y = 0.4;
+export const GAZE_X = LIFE.gazeK[0], GAZE_Y = LIFE.gazeK[1];
 
 /** ARKit's blendshape name → ICT's ('eyeBlinkLeft' → ['eyeBlink_L'], 'browInnerUp' → both sides); written by qwen2.5-coder:7b (WP-HEAD). */
 export function arkitToIct(name) {
