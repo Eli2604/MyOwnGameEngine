@@ -57,6 +57,13 @@ export const CHECKS = {
         'Then a second run with another label (e.g. after a change).',
         'The page: Before and After pick two runs; a row per shot and tier, the two pictures side by side; the Shots and Tier filters; a picture opens full size.'],
       answer: 'Do the two runs show side by side, the right shot and tier on each row?', state: 'waiting' },
+    { wp: 'WP-BENCHFIX', title: 'The Rig close-ups show the named agent, bare-headed, framed close; the coats and the shore aimed', link: '/?bench=rig-face&tier=high&mode=rig&nopanel=1&t=0',
+      steps: ['The lead\'s run first: `node scripts/lookBench.mjs --label benchfix --group rig` and `node scripts/lookBench.mjs --label benchfix-out --only coats,shore,coast`.',
+        'rig-face: Ines ("Ines (look bench)" in the Rig), her own long dark hair, tan skin, clean-shaven; no helmet, sunglasses, headset or antenna; her face (forehead to chin) about two thirds of the picture\'s height, in its middle.',
+        'rig-hands: Jonas\'s bare right hand (no glove) filling most of the picture. rig-garment: Ines\'s red jacket over her t-shirt, chest up, no helmet or pack. rig-kit: Lena in her helmet, with her pack and radio, three-quarter.',
+        'coats (wolfValley, 17:24): Fern 4 m off, Grey and Ash behind her among the wood\'s trunks, the owl\'s trees beyond; no close-up of a buttress root.',
+        'shore (seaSpray, 16:30, the wind at 8 m/s): the beach from the sea, the sand meeting the causeway\'s rubble at the waterline, the soil behind, the far land along the top; the old coast shot as it was.'],
+      answer: 'Does each close-up show its own agent (looks and kit) at the framing it says, and do coats and shore show the wolves and the sand-meets-rock edge? If a wolf has wandered out of the coats shot, where was it?', state: 'waiting' },
   ],
   'FEAT-332': [
     { wp: 'WP-WGPU1', title: 'The pasture on the WebGPU path', link: '/?scenario=pasture&gpu=webgpu',

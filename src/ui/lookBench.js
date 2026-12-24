@@ -6,7 +6,8 @@
  *  - a scene's shot: the weather merged into the place's own, the sky's clock fixed at the shot's time, the camera
  *    and its target in the place's frame, the field of view; the world held (state.running false);
  *  - a Rig close-up: the HDRI studio (the rules' `studio`: a Poly Haven HDRI, CC0, assets/hdri/) as the stage's
- *    environment, the example agent on the Rig's stage framed by the Rig's shot (editor.benchFigure), the field of view.
+ *    environment, the example agent (the shot's kit and looks over its own) on the Rig's stage framed by the Rig's shot
+ *    (editor.benchFigure), the field of view.
  *
  *   runBench(parseBench(location.search), { view, state, settingsNow, syncWeather, sceneReady, busy, sceneName, editor })
  *
@@ -91,12 +92,18 @@ export async function runBench(B, ctx) {
       const ed = ctx.editor;
       if (!(await until(() => ed.mode === 'rig' && ed.stages?.rig?.renderer, S.timeoutSec))) throw new Error('the Rig did not open');
       editorStage().useEnvironment(await hdriStudio(B.studio), { intensity: B.studio.intensity, lights: B.studio.lights });
-      await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, ...(B.distance ? { distance: B.distance } : {}) });
       const st = ed.stages.rig;
       camera = st.camera;
+      // (the field of view first: the close framings' distances are by it, assistantStudio.js frameShot)
+      if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
+      // (the agent's file with the shot's own kit and looks over it: render/lookBench.js benchAgent)
+      await ed.benchFigure({ figure: B.figure, view: B.view, shot: B.framing, turn: B.turn, kit: B.kit, looks: B.looks, ...(B.distance ? { distance: B.distance } : {}) });
       if (B.fov) (camera.fov = B.fov), camera.updateProjectionMatrix();
       canvas = st.renderer.domElement;
       cleanRigShot(canvas);
+      // (the docks hidden: the picture not shifted over to the room between them, the figure in its middle)
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
       await frames(S.frames);
       await sleep(S.rigMs);
     } else {

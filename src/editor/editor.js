@@ -801,23 +801,37 @@ export class Editor {
 
   /**
    * The look bench's Rig close-up (ui/lookBench.js, AAA A0): an example agent (a { figure }: its id in
-   * public/examples/agents/; added to the library when it is not in it) on the Rig's stage, framed as the assistant's
-   * showAgent frames it ({ view, shot, turn, distance }).
+   * public/examples/agents/) on the Rig's stage, framed as the assistant's showAgent frames it ({ view, shot, turn,
+   * distance }). The agent is its file's, with the shot's own kit and looks over it (render/lookBench.js benchAgent),
+   * put in the library as "<title> (look bench)" (written again each time: a user's own agent of the title untouched).
+   *
+   * The Rig's agent panel keeps its own copy of the library, read when it was mounted: it is read again before the
+   * agent is picked, else its select finds no such agent and the figure keeps the agent it had, his kit and looks
+   * (the close-ups of Lena and Ines shot as the first preset, a soldier in his helmet, sunglasses and headset). Picked
+   * always (a page of the same run opens on the last shot's agent of that name: his old kit on the figure).
    */
   async benchFigure(a) {
-    const { AGENT_EXAMPLE_FILES, normalizeAgent } = await import('../ai/agents.js');
+    const { AGENT_EXAMPLE_FILES, normalizeAgent, putAgent } = await import('../ai/agents.js');
+    const { benchAgent } = await import('../render/lookBench.js');
     const E = AGENT_EXAMPLE_FILES.find((e) => e.id === a.figure || e.title === a.figure);
     if (!E) throw new Error(`no example agent "${a.figure}"`);
+    const A0 = (E.file?.agents ?? []).find((q) => q?.name === E.title);
+    if (!A0) throw new Error(`the agent file of "${a.figure}" has no ${E.title}`);
+    const A = normalizeAgent(benchAgent(A0, { kit: a.kit, looks: a.looks, name: `${E.title} (look bench)` }));
     const lib = ensureLibrary();
-    if (!lib.some((q) => q.name === E.title)) {
-      const A = (E.file?.agents ?? []).find((q) => q?.name === E.title);
-      if (!A) throw new Error(`the agent file of "${a.figure}" has no ${E.title}`);
-      lib.push(normalizeAgent(A));
-      saveLibrary(lib);
-    }
+    putAgent(lib, A);
+    saveLibrary(lib);
+    const st = await this.stage('rig');
+    await st.ready;
+    st.agents?.reload?.();
+    await this.selectAgent(A.name);
     const { AssistantApi } = await import('./assistantApi.js');
     this.assistantApi ??= new AssistantApi(this);
-    return this.assistantApi.showAgent({ name: E.title, view: a.view, detail: a.detail ?? 'high', shot: a.shot, turn: a.turn, ...(a.distance ? { distance: a.distance } : {}) });
+    const r = await this.assistantApi.showAgent({ name: A.name, view: a.view, detail: a.detail ?? 'high', shot: a.shot, turn: a.turn, ...(a.distance ? { distance: a.distance } : {}) });
+    // (a wrong figure is no picture: the bench says so rather than shooting another agent)
+    const on = this.stages.rig?.selected?.name;
+    if (on !== A.name) throw new Error(`the Rig shows ${on ?? 'nobody'}, not ${A.name}`);
+    return r;
   }
 
   /** The agent the Rig is on now (its definition from the library), or null. */

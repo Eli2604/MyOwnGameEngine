@@ -16,14 +16,17 @@ tools/lookBench.html (the comparison). The credits: [assets/CREDITS.md](#the-cre
 | `teaser-yard` | the movie's Cam 1, the yard (32 mm) | 33, 2.2, 47 → 26.5, 1.8, 37; 41.1° | 17:12 |
 | `teaser-door` | the movie's Cam 2, the door (45 mm) | 29.6, 1.6, 38.2 → 26.8, 1.9, 33.4; 29.9° | 17:12 |
 | `teaser-hall` | the movie's Cam 3, the hall (28 mm) | 27.6, 1.6, 36.2 → 25.4, 2.6, 31.4; 46.4° | 17:12 |
-| `rig-face` | Lena's face in the Rig (04-groom-01-face) | the Rig's `face` framing, turned 25°; 36° | — |
-| `rig-hands` | her hands | the Rig's `hands` framing; 36° | — |
-| `rig-garment` | her jacket and shirt, chest up (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |
+| `rig-face` | Ines's face in the Rig, bare-headed (04-groom-01-face; A6, A7) | the Rig's `face` framing, turned 25°; 36° | — |
+| `rig-hands` | Jonas's right hand, bare (no gloves in his clothes) | the Rig's `hands` framing; 36° | — |
+| `rig-garment` | Ines's red jacket over her t-shirt, chest up, bare-headed (04-groom-03-garments) | the Rig's `upper` framing, turned 15°; 36° | — |
+| `rig-kit` | Lena kitted as her file says: helmet, pack, radio, torch, rope, medic's bag | the Rig's `threeQuarter` framing, turned 20°; 36° | — |
 | `pasture` | grass, crowns and animals in the morning (`?scenario=pasture`) | 90, 4.5, 78 → 52, 1.2, 50; 50° | 09:30 |
 | `city-street` | the port city's avenue east, office blocks on its south side (`?scenario=city`) | 88, 2.8, 147 → 150, 6, 146; 50° | 11:00 |
 | `coast` | the sea stack and the breakwater (`?scenario=seaSpray`) | 62, 16, 18 → 46, 10, 54; 50° | 16:30 |
+| `coats` | the wolves' coats, Fern 4 m off, Grey and Ash behind her, the owl's trees beyond (`?scenario=wolfValley`; FEAT-334) | 90.2, 2.3, 39.6 → 86.2, 1.45, 36.8; 40° | 17:24 |
+| `shore` | the beach from the sea: its sand meeting the causeway's rubble, the soil behind, the far land over it (`?scenario=seaSpray`; FEAT-335; the wind at 8 m/s) | 39, 12.2, 19 → 32, 9.8, 10.5; 50° | 16:30 |
 
-Each is shot at every tier (ultra, high, medium, low, lowest): 60 pictures a run, 1280 × 720. A scene's camera and
+Each is shot at every tier (ultra, high, medium, low, lowest): 75 pictures a run (15 shots), 1280 × 720. A scene's camera and
 target are in its place's frame (as a scene file's `view`); a Rig close-up is framed from the figure's bones as the
 assistant's `showAgent` frames it (editor/assistantStudio.js frameShot), so it follows the body. A shot's `weather` is
 merged into the place's own (no rain or fog, a set wind and cloud), the sky's clock is fixed at its time, and the world
@@ -49,8 +52,24 @@ The close-ups are lit by a Poly Haven HDRI (CC0): `studio_small_09` (Sergej Majb
 assets/hdri/ with its LICENSE and manifest.json. ui/lookBench.js loads it (three's HDRLoader), prefilters it (PMREM)
 and gives it to the editor's stage as its environment (render/stage.js `useEnvironment(tex, { intensity, lights })`;
 the studio's key, fill and rim scaled by `studio.lights`, 0.35); `useEnvironment(null)` gives the sky's back. The
-backdrop stays the Rig's grey gradient. A close-up's example agent (Lena, public/examples/agents/) is added to the
-agents' library when it is not there (editor.js `benchFigure`).
+backdrop stays the Rig's grey gradient.
+
+### The agent of a close-up
+
+A close-up's `figure` is an example agent (its id in public/examples/agents/). Its `kit` and `looks`, when the shot
+has them, go over the agent's own (render/lookBench.js `benchAgent`; the kit's `gear` merged too): the face, hands and
+garment shots bare the head (`helmet: false`, `gear: { head: 'none', face: 'none', headset: false, scarf: false }`),
+else a soldier's kit puts the sunglasses on his face and the headset on his head. editor.js `benchFigure` puts the
+result in the agents' library as "<title> (look bench)" (written again each time; a user's own agent of the title
+untouched), has the Rig's agent panel read the library again, picks the agent and frames him (the assistant's
+`showAgent`); it fails rather than shoot another figure. (Before WP-BENCHFIX the panel's own copy of the library, read
+when it was mounted, had no such agent: its select did nothing and the close-ups showed the first preset, a soldier in
+his helmet, sunglasses and headset.)
+
+The close framings' distances are by the camera's field of view (editor/assistantStudio.js `frameShot`): the face,
+forehead to chin (0.21 m), and a hand (0.19 m) two thirds of the picture's height; the orbit's least distance (the
+Rig's 1 m, which held the camera off and made the face a fifth of the picture) lowered under the shot's. The shot's fov
+is set before the framing, and the view offset of the docks cleared after (ui/lookBench.js).
 
 ## Shooting a run
 
@@ -91,5 +110,9 @@ test/lookBench.test.js: the shot list's shape (its tiers the quality levels, eve
 keys, the face, hands and garment framings, three outdoor scenes), every shot's project, scene or figure there and the
 framings the Rig's, the HDRI and its licence, a link into the camera, the time, the weather and the tier, the page's
 parameters filled in, every `benchUrl` read back, the script's arguments, plan, index and dry run, the comparison's
-rows. test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
+rows; `benchAgent`; the face, hands and garment close-ups on bare figures (no helmet, glasses, headset or gloves on
+the hands) and the kitted one, the shot's kit and looks passed to `benchFigure` and the panel read again before the
+pick; the face and hand framings two thirds of the picture past the orbit's least distance; the coats' camera 4–6 m
+from a wolf of wolfValley, the owl within its range, three wolves in sight through the voxelizer's trunks and shrubs;
+the shore's target where seaSpray's sand meets the causeway's rubble, the camera over the sea, the horizon in frame. test/credits.test.js: CREDITS.md lists every licence file found and is up to date; every source CC0 or
 permissive.
