@@ -109,12 +109,15 @@ test('FEAT-285: the neck meets the body\'s top round it: no stand behind, no gap
   const se = skinEndOf(D), top = NECK_FOOT.top, yr = top - HEAD.neckRim;
   const P0 = headToFigure(ictShape(D, ictCoeffs(D)), D.n);
   const fit = (blend) => {
-    const P = P0.slice(), keepB = HEAD.neckBlend;
+    const P = P0.slice(), keepB = HEAD.neckBlend, keepS = HEAD.neckSlope;
     HEAD.neckBlend = blend;
+    // (as it was: no blend, and none of FEAT-307's limit on the neck's flare over the top)
+    if (blend < 1e-6) HEAD.neckSlope = Infinity;
     try {
       fitNeckToBody(P, se, prof);
     } finally {
       HEAD.neckBlend = keepB;
+      HEAD.neckSlope = keepS;
     }
     // just over the body's top (2.5 cm): how far the neck stands out past the body's rim, behind and all round; how far in
     let back = 0, all = 0, inside = 0, moved = 0;

@@ -46,7 +46,7 @@ import FACE_RULES from '../files/rules/face.json' with { type: 'json' };
  * skinFade, the lengths down the neck over which it turns to the body's frame and its skin to the neck bone; ownKeep (s) a
  * figure's own moving face kept after the close rung; nearCopy 1: the near rung wears a shared still copy.
  */
-export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015 }, { group: 'head' });
+export const HEAD = tuned('human#human', { model: 'ict', jawFront: -0.105, jawBack: -0.07, jawZ0: -0.02, jawZ1: 0.1, twist: 0.08, skinFade: 0.05, ownKeep: 30, nearCopy: 1, earMove: 0.2, neckBlend: 0.05, neckRim: 0.015, neckSlope: 0.35, seamSkin: 0.04, cover: 0.002, coverUp: 0.1, coverMax: 0.025 }, { group: 'head' });
 /** The jaw line's height (head-local y) at head-local z: jawBack behind jawZ0, jawFront ahead of jawZ1, a line between. */
 export const jawLine = (z, H = HEAD) => H.jawBack + (H.jawFront - H.jawBack) * clamp((z - H.jawZ0) / (H.jawZ1 - H.jawZ0));
 
@@ -577,8 +577,24 @@ export function bodyProfile(bodyPos, { y0 = 1.36, y1 = 1.52, dy = 0.01, nA = 32,
     if (j < 0 || j >= nY) return -1;
     const a = Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA) % nA;
     return R[j * nA + a];
+  },
+  /** (the same, smooth: between the rows and the bins' middles, a missing one left out; -1 where all are) */
+  near(y, x, z) {
+    const fy = (y - y0) / dy, j0 = Math.floor(fy), ty = fy - j0;
+    const fa = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * nA - 0.5, a0 = Math.floor(fa), ta = fa - a0;
+    let s = 0, w = 0;
+    for (const [j, wy] of [[j0, 1 - ty], [j0 + 1, ty]]) {
+      if (j < 0 || j >= nY) continue;
+      for (const [a, wa] of [[a0, 1 - ta], [a0 + 1, ta]]) {
+        const r = R[j * nA + ((a % nA) + nA) % nA];
+        if (r >= 0 && wy * wa > 0) (s += r * wy * wa), (w += wy * wa);
+      }
+    }
+    return w > 1e-6 ? s / w : -1;
   } };
 }
+/** The body's skin's material id (operator/shader.js: 1 skin; 0 the shirt's camo, 9 the shemagh): what of it the neck covers. */
+export const BODY_SKIN_ID = 1;
 /** Below this (bind space, m) the neck's skin is kept inside the body's shoulders; the body's top closes just above it. */
 export const NECK_FOOT = { top: 1.475, full: 1.455, inset: 0.004 };
 /**
@@ -587,18 +603,35 @@ export const NECK_FOOT = { top: 1.475, full: 1.455, inset: 0.004 };
  * NECK_FOOT.full: the neck comes out of the body's top, no gap and no skin over the shirt. Above the body's top (FEAT-285)
  * for HEAD.neckBlend more: the neck no wider than the body's rim (its outline HEAD.neckRim below its top, at that angle),
  * eased back to the head's own shape: the ICT neck's foot flares into the trapezius, and stood out behind the body's top
- * by up to 5 cm, a head set on a stand ("seen from behind you see it's put on the body").
+ * by up to 5 cm, a head set on a stand ("seen from behind you see it's put on the body"). Where the body goes on up as a
+ * neck of its own (the bare body under clothes, operator/rig.js loadAnatAssets: to 1.56 m, FEAT-307) the neck covers it, up
+ * to HEAD.coverUp above the top: no wider than it by more than HEAD.cover and not inside it (the body's neck came through
+ * the head's behind and at the sides, "stitched weird"), unless the body is more than HEAD.coverMax wider there (its
+ * shoulders, a collar: they cover the neck). cover: the profile of the body's skin alone (bodyProfile of its vertices of
+ * BODY_SKIN_ID: a shirt's or a shemagh's collar is not covered, the neck goes down into it); none: nothing covered.
+ * Over the top the neck also stands out past the rim by no more than HEAD.neckSlope of its height above it (FEAT-307: an
+ * older man's neck flares more, 2.7 cm past the rim 2 cm up), and with H (head-local positions) only below the jaw line
+ * (ictSkin's share of the neck: the chin's underside, 3-5 cm over the top in front, was pulled in with it).
  */
-export function fitNeckToBody(P, skinEnd, prof) {
+export function fitNeckToBody(P, skinEnd, prof, cover = null, H = null) {
   let moved = 0;
   const top = NECK_FOOT.top, yr = top - HEAD.neckRim;
   for (let i = 0; i < skinEnd; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     if (y > top) {
-      if (y > top + HEAD.neckBlend) continue;
+      if (y > top + Math.max(HEAD.neckBlend, HEAD.coverUp)) continue;
       const rr = prof.at(yr, x, z), r = Math.hypot(x, z), lim = rr - NECK_FOOT.inset;
-      if (rr < 0 || r <= lim) continue;
-      const k = (r + (1 - sm01((y - top) / HEAD.neckBlend)) * (lim - r)) / r;
+      let r1 = r;
+      if (rr >= 0 && r > lim) {
+        const h = y - top, out = Math.min((r - lim) * sm01(h / HEAD.neckBlend), HEAD.neckSlope * h);
+        const t = H ? sm01((jawLine(H[i * 3 + 2]) - H[i * 3 + 1]) / HEAD.skinFade) : 1;
+        r1 = r - t * (r - lim - out);
+      }
+      // (the body's own neck at this height covered)
+      const rb = cover && y < top + HEAD.coverUp ? cover.near(y, x, z) : -1;
+      if (rb >= 0 && r1 < rb + HEAD.cover && rb + HEAD.cover - r1 < HEAD.coverMax) r1 = rb + HEAD.cover;
+      if (Math.abs(r1 - r) < 1e-7) continue;
+      const k = r1 / r;
       P[i * 3] = x * k;
       P[i * 3 + 2] = z * k;
       moved++;
@@ -636,6 +669,71 @@ export function ictSkin(P, n, BI, H = null) {
     w.forEach(([b, v], k) => ((SI[i * 4 + k] = BI[b]), (SW[i * 4 + k] = v / s)));
   }
   return { SI, SW };
+}
+
+/**
+ * The neck's foot skinned as the body it goes into (FEAT-307): below the body's top (NECK_FOOT.top) each of the head's skin
+ * vertices [0, skinEnd) takes the skin weights of the body's nearest trunk vertex (body: { pos, SI, SW, keep } of the mesh
+ * he is drawn with), eased back to its own (ictSkin's) over HEAD.seamSkin above the top. ictSkin's foot was three
+ * quarters the neck bone's where the body's rim is the chest's: on any body but the average man's (the bones' maps, the
+ * woman's neckW 0.8, the heavy man's 1.25, a longer neck) and whenever the neck bent, the two surfaces parted or crossed at
+ * the seam by 1-3 cm ("the head gets stitched weird on some agents"). Where the body goes on up round the neck (prof: its
+ * trunk's bodyProfile; the bare body's own neck, the soldier's shemagh) its top at that angle stands for the top, so the
+ * two move as one; the head bone's own share (headBone: above the jaw line, the chin whole with the face, FEAT-254) is
+ * kept. SI, SW changed in place; → how many vertices.
+ */
+export function seamSkin(P, skinEnd, SI, SW, body, prof = null, headBone = -1) {
+  const top = NECK_FOOT.top, band = Math.max(1e-4, HEAD.seamSkin), cell = 0.02;
+  // (the top by angle: the body's highest row there, never under the shoulders' line)
+  const tops = new Float32Array(prof?.nA ?? 1).fill(top);
+  if (prof) for (let a = 0; a < prof.nA; a++) for (let j = prof.nY - 1; j >= 0; j--) if (prof.R[j * prof.nA + a] >= 0) {
+    tops[a] = Math.max(top, prof.y0 + j * prof.dy);
+    break;
+  }
+  const topAt = (x, z) => (prof ? tops[Math.floor(((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * prof.nA) % prof.nA] : top);
+  const y1 = Math.max(...tops) + band;
+  const B = body.pos, grid = new Map(), key = (a, b, c) => a * 1e6 + b * 1e3 + c;
+  const ix = (v) => Math.floor(v / cell) + 400;
+  for (let j = 0; j < B.length / 3; j++) {
+    const y = B[j * 3 + 1];
+    if (y < 1.3 || y > y1 + 0.04 || (body.keep && !body.keep(j))) continue;
+    const k = key(ix(B[j * 3]), ix(y), ix(B[j * 3 + 2]));
+    const c = grid.get(k);
+    c ? c.push(j) : grid.set(k, [j]);
+  }
+  if (!grid.size) return 0;
+  const w = new Map();
+  let moved = 0;
+  for (let i = 0; i < skinEnd; i++) {
+    const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+    if (y >= y1) continue;
+    // (the nearest trunk vertex: the cells round it, ring by ring)
+    let best = -1, bd = Infinity;
+    const cx = ix(x), cy = ix(y), cz = ix(z);
+    for (let r = 1; r <= 4 && best < 0; r++)
+      for (let a = -r; a <= r; a++)
+        for (let b = -r; b <= r; b++)
+          for (let c = -r; c <= r; c++)
+            for (const j of grid.get(key(cx + a, cy + b, cz + c)) ?? []) {
+              const d = (B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2;
+              if (d < bd) (bd = d), (best = j);
+            }
+    if (best < 0) continue;
+    let own = 0;
+    for (let k = 0; k < 4; k++) if (SI[i * 4 + k] === headBone) own += SW[i * 4 + k];
+    const b = (1 - sm01((y - topAt(x, z)) / band)) * (1 - own);
+    if (b <= 0) continue;
+    w.clear();
+    for (let k = 0; k < 4; k++) {
+      const bv = body.SW[best * 4 + k] * b, hv = SW[i * 4 + k] * (1 - b);
+      if (bv > 0) w.set(body.SI[best * 4 + k], (w.get(body.SI[best * 4 + k]) ?? 0) + bv);
+      if (hv > 0) w.set(SI[i * 4 + k], (w.get(SI[i * 4 + k]) ?? 0) + hv);
+    }
+    const E = [...w].sort((p, q) => q[1] - p[1]).slice(0, 4), sum = E.reduce((a, e) => a + e[1], 0);
+    for (let k = 0; k < 4; k++) (SI[i * 4 + k] = E[k]?.[0] ?? 0), (SW[i * 4 + k] = E[k] ? E[k][1] / sum : 0);
+    moved++;
+  }
+  return moved;
 }
 
 /** The ICT head's inside occluded by depth (FEAT-286; face.json mouthLight.ictAO). */
@@ -712,7 +810,7 @@ const RESTS = new Map();
 const BODY_IDS = new WeakMap();
 let BODY_N = 0;
 export const ictRests = () => RESTS;
-export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, ctx = {} } = {}) {
+export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = null, face = null, ctx = {} } = {}) {
   const c = ictCoeffs(D, face, ctx);
   let bid = 0;
   if (bodyPos) {
@@ -726,7 +824,11 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, c
     const n = D.n, H = ictShape(D, c);
     if (vr) ictIrregular(D, H, vr);
     const P = headToFigure(H, n);
-    const moved = bodyPos ? fitNeckToBody(P, skinEndOf(D), bodyProfile(bodyPos, { keep: bodyKeep })) : 0;
+    // (the body's own skin above its shoulders, to cover: FEAT-307, the bare body under clothes has a neck of its own)
+    const id = bodySkin?.id, y1 = NECK_FOOT.top + HEAD.coverUp + 0.01;
+    const cover = bodyPos && id ? bodyProfile(bodyPos, { keep: (i) => (!bodyKeep || bodyKeep(i)) && Math.round(id[i]) === BODY_SKIN_ID, y1 }) : null;
+    const trunkProf = bodyPos ? bodyProfile(bodyPos, { keep: bodyKeep, y1 }) : null;
+    const moved = bodyPos ? fitNeckToBody(P, skinEndOf(D), trunkProf, cover, H) : 0;
     const g = new THREE.BufferGeometry();
     g.setIndex(new THREE.BufferAttribute(D.idx, 1));
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
@@ -743,6 +845,8 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, c
     for (let i = 0; i < n; i++) (G[i * 2] = ICT_AG), (G[i * 2 + 1] = P[i * 3 + 1]);
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
     const { SI, SW } = ictSkin(P, n, BI, H);
+    // (the neck's foot skinned as the body it goes into: FEAT-307)
+    const seam = bodyPos && bodySkin ? seamSkin(P, skinEndOf(D), SI, SW, { pos: bodyPos, keep: bodyKeep, ...bodySkin }, trunkProf, BI.head) : 0;
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.computeBoundingSphere();
@@ -750,7 +854,7 @@ export function ictRest(D, { BI, bodyPos = null, bodyKeep = null, face = null, c
     for (const [k, v] of Object.entries(g.attributes)) near.setAttribute(k, v);
     near.setIndex(new THREE.BufferAttribute((D.nearIdx ??= ictIndexWithout(D, ICT_NEAR_OUT)), 1));
     near.boundingSphere = g.boundingSphere;
-    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved };
+    R = { key, c, H, P0: P, N0: g.getAttribute('normal').array, geometry: g, near, users: 0, moved, seam };
     RESTS.set(key, R);
   }
   R.users++;
@@ -901,16 +1005,18 @@ function disposeFitted(g) {
 /**
  * The head on one figure, his own (the close rung: its expressions mixed into his own copy of the positions and normals;
  * the rest of its attributes the shared rest head's). new IctHead(D, { BI (rig.js bone indices), bodyPos (his body's bind
- * positions: the neck's fit), bodyKeep, face, ctx }) → .geometry (position, normal own; aId, aUV, aAO, aG, skinIndex,
- * skinWeight, index shared), .rest (ictRest's); setFace(face, ctx) the identity again; pose(F) the expression shapes mixed
+ * positions: the neck's fit), bodyKeep, bodySkin ({ SI, SW, id }: his body's skin weights, the neck's foot skinned as them,
+ * and its material ids, its own neck covered: FEAT-307), face, ctx }) → .geometry (position, normal own; aId, aUV, aAO,
+ * aG, skinIndex, skinWeight, index shared), .rest (ictRest's); setFace(face, ctx) the identity again; pose(F) the expression shapes mixed
  * in (→ whether anything changed); weights the last mix; dispose() his own freed, the rest let go.
  */
 export class IctHead {
-  constructor(D, { BI, bodyPos = null, bodyKeep = null, face = null, ctx = {} } = {}) {
+  constructor(D, { BI, bodyPos = null, bodyKeep = null, bodySkin = null, face = null, ctx = {} } = {}) {
     this.D = D;
     this.BI = BI;
     this.bodyPos = bodyPos;
     this.bodyKeep = bodyKeep;
+    this.bodySkin = bodySkin;
     this.skinEnd = skinEndOf(D);
     this.weights = new Float32Array(D.exprs.length);
     this.next = new Float32Array(D.exprs.length);
@@ -922,7 +1028,7 @@ export class IctHead {
   /** The identity for a face: the shared rest head for it (built once: the neutral by the modes, to the figure, the neck's foot fitted, normals, skin weights), his own positions and normals from it. */
   build(face, ctx = {}) {
     const old = this.rest;
-    const R = (this.rest = ictRest(this.D, { BI: this.BI, bodyPos: this.bodyPos, bodyKeep: this.bodyKeep, face, ctx }));
+    const R = (this.rest = ictRest(this.D, { BI: this.BI, bodyPos: this.bodyPos, bodyKeep: this.bodyKeep, bodySkin: this.bodySkin, face, ctx }));
     ictRelease(old);
     const g = this.geometry;
     this.c = R.c;

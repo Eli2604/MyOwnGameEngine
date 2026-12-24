@@ -649,3 +649,14 @@ creatureZones, rigLayout, srcLayout, rigTuningMoved, assistantMcpLoad.
    ✊ Grab (hands): his hands go to the crate's sides. Scrub to 2.5 s: ✋ Release. ▶ the clip (a pick-up of his own
    keyed in ✏️ Edit, or any clip that lifts his hands): between 1 and 2.5 s the crate rides with his hands, after it
    stays where he let go. 🦴 Rig ▾ › 💾 Save human.rig.json, reload the page: the crate and its keys are back.
+
+## The head joined on every figure (WP-NECK, FEAT-307)
+
+- `?scenario=climbGym`: walk up close to the climbers and the people at the bar and the desk (they wear clothes: the
+  bare body under them has a neck of its own). From behind and from the side, where the head meets the shoulders: one
+  neck, no second neck's skin showing through it behind or at the sides, no step or ring at the collar line. Watch one
+  turn his head or look up at the wall: the join stays closed (no skin poking through, no gap opening).
+- `?scenario=armoury`: the heavy men (the knights, the vikings: a thick neck, their muscle baked on): the same from
+  behind and in profile.
+- `faces.html` with n > 1 (a woman's body, an older man's head): the join at the back of the neck, and as the head
+  turns. Note any figure where it still looks stitched: who, and from which side.
