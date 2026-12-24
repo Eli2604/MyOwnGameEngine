@@ -39,13 +39,18 @@ import { cullDynamic } from './culling.js';
 const M4 = new THREE.Matrix4();
 const V3 = new THREE.Vector3();
 
-export function driveFrigate(d, dt) {
+/**
+ * Her hull's drawing tied to her voxels only while she is berthed over them: under way they are taken up
+ * (src/vehicles/ship/frigateWorld.js getUnderWay), and it stops following them, keeping its look; berthed
+ * again, it follows them again. Called before the hull's drawing is brought up to its voxels (render/frigate.js
+ * update): FEAT-241, called after it, the frame she cast off found a fifth of her parts' voxels gone and took
+ * those parts away for good (her planking at the bow and stern as she sailed out).
+ */
+export function hullFollowsBerth(d) {
   const w = d.world;
   const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
-  if (!F) return;
-  const ship = F.ship;
-  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
-  if (d.hull) {
+  if (!F || !d.hull) return;
+  {
     const free = F.mode && F.mode !== 'berth';
     if (free && d.hull.bound) {
       d._hullBound = true;
@@ -59,6 +64,15 @@ export function driveFrigate(d, dt) {
       d.hull.bind();
     }
   }
+}
+
+export function driveFrigate(d, dt) {
+  const w = d.world;
+  const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
+  if (!F) return;
+  const ship = F.ship;
+  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
+  hullFollowsBerth(d);
   // her colours: hauled down when she strikes (src/ai/commanders/battle.js)
   {
     const want = F.struck ? 0 : 1;
