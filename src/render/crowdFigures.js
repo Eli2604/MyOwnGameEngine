@@ -69,10 +69,38 @@ export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed
  * darker, as the full figure's uniform recoloured looks from afar; his hair).
  */
 export function figureLook(o) {
-  let look = outfitLook(o);
+  let look = garmentLook(outfitLook(o), o.looks);
   // (a soldier's helmet, his loadout's: its colour and its dome far off, as the full figure wears it; his hair without)
   if ((!o.outfit || o.outfit.id === 'soldier') && !o.civilian && (o.kit ? o.kit.helmet : o.helmet)) look = { ...look, head: lin([0.3, 0.32, 0.26]), flags: look.flags | FIG_FLAG.helm };
   return o.kit?.gear ? kitLook(look, o.kit.gear) : look;
+}
+/** (his garments by patterns over his trunk, outermost first; over his legs; those whose skirts hang past his hips) */
+const TRUNK_WEAR = ['cloak', 'coat', 'dress', 'smock', 'tabard', 'jacket', 'waistcoat', 'shirt', 'tshirt'];
+const LEG_WEAR = ['dress', 'skirt', 'trousers', 'cargo', 'breeches'];
+const SKIRTS = new Set(['cloak', 'coat', 'dress', 'smock']);
+/**
+ * His garments by patterns far off (FEAT-300; the user, winterMorning and the climbing gym: "the lod of the human is
+ * also not good"): the crowd figure in the colours of what he wears close up, not his outfit's (the climber's green
+ * shirt was his trousers' colour too, a shade darker; a coat's colour twice made linear, near black): his outermost
+ * garment over his trunk the body's colour (a coat's, a dress's, a cloak's skirts as the coat's), his trousers or skirt
+ * the legs', his hood up. No garments of his own: the outfit's look as it was.
+ */
+export function garmentLook(look, looks) {
+  const gs = Array.isArray(looks?.cloth?.g) ? looks.cloth.g.filter((g) => g && g.t && g.col) : [];
+  if (!gs.length) return look;
+  const L = { ...look };
+  const of = (t) => gs.find((g) => g.t === t);
+  const top = TRUNK_WEAR.map(of).find(Boolean);
+  const legs = LEG_WEAR.map(of).find(Boolean);
+  if (top) {
+    L.cloth = hex(top.col);
+    if (SKIRTS.has(top.t)) (L.flags |= FIG_FLAG.coat), (L.extra = hex(top.col));
+  }
+  if (legs) L.legs = hex(legs.col);
+  else if (top?.t === 'dress') L.legs = hex(top.col);
+  const hood = of('hood');
+  if (hood) (L.flags |= FIG_FLAG.hood), (L.head = hex(hood.col));
+  return L;
 }
 /** (the metals of the Agent tab's armour, sRGB: ai/agentKit.js ARMOUR_METALS) */
 const KIT_METAL = { steel: [0.66, 0.68, 0.7], iron: [0.37, 0.38, 0.4], blackened: [0.16, 0.16, 0.18], bronze: [0.69, 0.54, 0.29], gilt: [0.79, 0.64, 0.29] };
